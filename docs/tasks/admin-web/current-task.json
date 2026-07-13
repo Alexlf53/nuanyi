@@ -1,34 +1,30 @@
 {
-  "id": "ADMIN-B03-AUTH-API-CONSUMPTION-01",
-  "module": "platform-auth-api-consumption",
-  "goal": "平台端登录、短信验证码、密码登录和重置密码消费既有 admin auth API，并将登录会话用于后续平台请求。",
+  "id": "ADMIN-PERF-INTERVIEW-DETAIL-FANOUT-01",
+  "module": "admin-interview-read-performance",
+  "goal": "消除平台面试列表的 1 + N 详情请求，保持现有列表、筛选、详情与动作 DTO/交互不变。",
   "scope": [
     "apps/admin-web",
     "docs/tasks/admin-web"
   ],
   "files_hint": [
-    "apps/admin-web/src/app/login",
-    "apps/admin-web/src/features/platform-pages/shared",
-    "apps/admin-web/scripts/acceptance",
-    "apps/admin-web/scripts/source-guards"
+    "apps/admin-web/src/features/platform-pages/interviews",
+    "apps/admin-web/scripts"
   ],
   "acceptance": [
-    "密码登录、短信验证码登录和密码重置调用 /api/v1/admin/auth/* 正常 API",
-    "不保留 501 或 mock 认证回退路径",
-    "登录返回的 accountId 和 roleCode 保存为平台请求 session seam，并用于 RBAC 请求 header",
-    "无已保存 API session 时不得回退 env 或演示身份，必须明确要求登录"
+    "首屏列表只产生一次列表 HTTP 请求，不为每个列表项并发详情请求",
+    "打开单条详情时才请求详情，或列表 DTO 已包含当前列表展示字段",
+    "筛选、分组统计、详情与动作读回保持原有行为",
+    "补请求次数/adapter 回归、typecheck、build 与 diff check"
   ],
   "test": [
-    "ADMIN_AUTH_API_BASE_URL=http://127.0.0.1:3011 pnpm --filter @nuanyi/admin-web acceptance:admin-auth-api-consumption",
+    "新增或更新平台面试请求扇出回归",
     "pnpm --filter @nuanyi/admin-web typecheck",
     "pnpm --filter @nuanyi/admin-web build",
-    "cd apps/admin-web && pnpm verify:admin-auth-api-consumption",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "API 集成服务地址为 http://127.0.0.1:3011",
-    "不改状态规则、DTO 或 API 领域逻辑",
-    "禁止 mock 成功、手工写库、env/demo 会话回退或接入真实短信供应商"
+    "不改 API、shared-kernel、状态规则或权限语义。",
+    "优先消费现有列表字段；若缺少必要字段，记录 API contract 缺口，不能在前端批量补详情。"
   ]
 }

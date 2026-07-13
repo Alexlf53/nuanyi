@@ -1,31 +1,31 @@
 {
-  "id": "ENTERPRISE-A05-ROLE-PERMISSION-READBACK-01",
-  "module": "enterprise-role-permission-readback",
-  "goal": "企业账号与角色页接入持久化 RBAC API，移除页面 mock session 和本地账号 fallback。",
+  "id": "ENTERPRISE-B02-AUTH-API-CONSUMPTION-01",
+  "module": "enterprise-auth-api-consumption",
+  "goal": "消费 API-B02 返回的 companyId、accountId、roleCode，完成企业登录、短信验证码、密码重置及登录后请求 session seam；移除演示验证码和本地 mock role/cookie 成功路径。",
   "scope": [
     "apps/enterprise-web",
     "docs/tasks/enterprise-web"
   ],
   "files_hint": [
-    "apps/enterprise-web/src/features/enterprise-pages/enterprise-rbac-client.ts",
-    "apps/enterprise-web/src/features/enterprise-pages/accounts-management-board.tsx",
-    "apps/enterprise-web/src/features/enterprise-pages/roles-management-board.tsx"
+    "apps/enterprise-web/src/app/login",
+    "apps/enterprise-web/src/features/enterprise-auth",
+    "apps/enterprise-web/src/features/enterprise-pages"
   ],
   "acceptance": [
-    "账号和角色页通过既有企业 RBAC API 读取",
-    "角色保存仅提交 permissionCodes 并读回映射结果",
-    "页面不再读取 mock role/session，账号请求失败不回退本地账号",
-    "完成 source verification、typecheck、build 与 diff check"
+    "密码登录、短信登录、发送验证码、重置密码均调用 /api/v1/enterprise/auth/*",
+    "仅保存 API 返回的 companyId、accountId、roleCode；无会话时请求明确失败，不回退本地账号、cookie 或默认角色",
+    "登录后企业 RBAC 或职位请求携带正确 x-enterprise-session-* headers",
+    "完成真实 HTTP 验收、typecheck、build、页面 HTTP 200 与 diff check"
   ],
   "test": [
-    "pnpm --filter @nuanyi/enterprise-web verify:rbac-api-readback",
+    "新增企业 auth API consumption 验收",
     "pnpm --filter @nuanyi/enterprise-web typecheck",
     "pnpm --filter @nuanyi/enterprise-web build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "保留当前 header session seam，通过 NEXT_PUBLIC_ENTERPRISE_SESSION_* 覆盖默认演示 header",
-    "不改 API、shared-kernel 或真实登录"
+    "依赖 API-B02-ENTERPRISE-AUTH-ROLECODE-01；API 合入前不要伪造 roleCode 或提交半成品。",
+    "不接真实短信供应商。"
   ]
 }

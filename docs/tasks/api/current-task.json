@@ -1,36 +1,31 @@
 {
-  "id": "API-D06-APPLICATION-PRISMA-READBACK-01",
-  "module": "miniapp-application-prisma-readback",
-  "goal": "让小程序投递列表与详情在 Prisma 持久化模式下复用 resume-lead Prisma read repository，读回已落库投递。",
+  "id": "API-B02-ENTERPRISE-AUTH-ROLECODE-01",
+  "module": "enterprise-auth-session-contract",
+  "goal": "让既有企业认证 API 的密码登录和短信登录返回稳定的 companyId、accountId、roleCode，会话契约可被企业端直接保存并用于现有 header session seam。",
   "scope": [
     "apps/api",
-    "apps/mp/scripts/verify-miniapp-application-runtime-e2e.ts",
     "docs/tasks/api"
   ],
   "files_hint": [
-    "apps/api/src/modules/domain/applications/resume-lead.prisma-read-repository.ts",
-    "apps/api/src/modules/domain/applications/resume-lead.application-domain-service.ts",
-    "apps/api/src/modules/apps/miniapp/applications"
+    "apps/api/src/modules/apps/enterprise/auth",
+    "apps/api/src/modules/domain/auth",
+    "apps/api/test"
   ],
   "acceptance": [
-    "GET /miniapp/applications 在 Prisma 模式下按当前求职者读取已落库投递",
-    "GET /miniapp/applications/:id 在 Prisma 模式下按当前求职者读取已落库投递",
-    "投递列表对当前求职者的最新面试仅进行一次批量 Prisma read，不按投递逐条查询",
-    "同一投递多轮面试按既有最新优先排序保留首次记录，不被后续旧记录覆盖",
-    "不改 DTO、前端接口、shared permission code、Prisma schema 或 migration",
-    "小程序应用运行时 E2E 使用 PostgreSQL 完整通过"
+    "企业密码登录和短信登录响应均包含非空 companyId、accountId、roleCode 与 token",
+    "roleCode 源自服务端稳定映射或既有角色来源，不由企业前端默认或拼接",
+    "重置密码不改变该会话响应契约",
+    "提供真实 HTTP contract，证明企业端可用返回字段构造现有 x-enterprise-session-* header"
   ],
   "test": [
-    "DATABASE_URL=postgresql://nuanyi:nuanyi_dev_password@127.0.0.1:5432/nuanyi_mvp pnpm --filter @nuanyi/api exec tsx ../../apps/mp/scripts/verify-miniapp-application-runtime-e2e.ts",
-    "pnpm --filter @nuanyi/api exec tsx test/resume-lead-prisma-read-contract.test.ts",
-    "pnpm --filter @nuanyi/api exec tsx test/miniapp-application-http-error-shape-contract.test.ts",
+    "新增或更新企业 auth HTTP contract",
     "pnpm --filter @nuanyi/api typecheck",
     "pnpm --filter @nuanyi/api build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "复用现有 header session seam 与 resume-lead Prisma read repository；不手写数据库。",
-    "单一分支提交；不推送 main。"
+    "不接真实外部 session 或短信供应商；保留当前 header session seam。",
+    "禁止在企业端用默认 roleCode 或 mock session 绕过此契约。"
   ]
 }
