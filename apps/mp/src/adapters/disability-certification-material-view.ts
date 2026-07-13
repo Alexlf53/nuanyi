@@ -1,4 +1,5 @@
 import type { MiniappMaterialProviderContract } from './miniapp-material-provider';
+import { createMiniappSessionHeader } from './miniapp-session';
 
 export interface MiniappSafeDisabilityMaterialSummary {
   materialId: string;
@@ -101,8 +102,6 @@ export function createMiniappMaterialAccessRequest(
 
   return {
     url: `${baseUrl}/api/v1/materials/${encodeURIComponent(material.materialId)}/miniapp`,
-    header: {
-      'x-miniapp-session-user-id': input.miniappSessionUserId,
-    },
+    header: createMiniappSessionHeader(),
   };
 }

@@ -17,8 +17,8 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/44ee/MVP` |
 | 主目录 | `apps/mp` |
 | 当前主线 | 小程序我的页、投递记录、面试记录、站内消息、残疾证认证、小程序职位流 |
-| 最近完成 | `2026-07-13-runtime-debug-production-isolation.md` |
-| 当前派工 | `MP-CR-03-PROFILE-RUNTIME-TRUTH` |
+| 最近完成 | `2026-07-13-session-trust-boundary.md` |
+| 当前派工 | `MP-CR-02-SESSION-TRUST-BOUNDARY` 已完成，待 CR |
 
 ## 交接写法
 
