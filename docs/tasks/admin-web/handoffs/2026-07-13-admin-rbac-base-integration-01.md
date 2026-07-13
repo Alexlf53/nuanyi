@@ -19,8 +19,8 @@
 
 - 分支：`feat/admin-rbac-base-integration-20260713`。
 - 基线：`main@03572ded`。
-- 提交：待本轮提交。
-- 工作树：提交后确认 clean。
+- 运行时代码提交：`0591593a fix: unify admin rbac permission consumption`。
+- 文档修正：本段修正单独提交；提交后工作树 clean。
 
 ## 风险
 
