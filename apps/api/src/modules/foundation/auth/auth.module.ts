@@ -29,19 +29,20 @@ import {
   RBAC_PERMISSION_SOURCE,
   createRbacPermissionSourceProviderForMode,
 } from './rbac-permission-source';
+import type { RbacPermissionSourcePort } from './rbac-permission-source';
 
 @Module({
   imports: [DatabaseModule],
   providers: [
     {
       provide: SESSION_ADAPTER,
-      useFactory: (authRepository: AuthRepository) => {
-        new RuntimeAuthSessionSource(authRepository);
+      useFactory: (authRepository: AuthRepository, rbacPermissionSource: RbacPermissionSourcePort) => {
+        new RuntimeAuthSessionSource(authRepository, rbacPermissionSource);
         const mode = resolveSessionSourceMode();
 
         return createSessionAdapterForMode(mode);
       },
-      inject: [AuthRepository],
+      inject: [AuthRepository, RBAC_PERMISSION_SOURCE],
     },
     {
       provide: SESSION_SOURCE_DIAGNOSTIC,

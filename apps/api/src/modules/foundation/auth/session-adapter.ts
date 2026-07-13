@@ -9,6 +9,7 @@ import {
   PLATFORM_ROLE_PERMISSION_PRESETS,
 } from '@nuanyi/shared-kernel';
 import { AuthRepository } from '../../domain/auth/auth.repository';
+import { RbacPermissionSourcePort } from './rbac-permission-source';
 import { createAuthHttpException } from './auth-error-response';
 import { RequestActor, RequestContext, createRequestContext } from './request-context';
 
@@ -259,7 +260,10 @@ export function createRealSessionSource(): RealSessionSourcePort {
 export class RuntimeAuthSessionSource implements RealSessionSourcePort {
   static instance: RuntimeAuthSessionSource | null = null;
 
-  constructor(private readonly authRepository: AuthRepository) {
+  constructor(
+    private readonly authRepository: AuthRepository,
+    private readonly rbacPermissionSource: RbacPermissionSourcePort,
+  ) {
     RuntimeAuthSessionSource.instance = this;
   }
 
@@ -285,28 +289,9 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
 
   resolveEnterprise(headers: SessionHeaderInput): EnterpriseSessionRecord | null {
     const session = this.resolveSession(headers);
-    if (!session || session.surface !== 'enterprise' || !session.companyId) return null;
-    const actor: RequestActor = {
-      actorId: session.accountId,
-      actorType: 'enterprise_account',
-      accountId: session.accountId,
-      companyId: session.companyId,
-    };
-    const role = resolveEnterpriseHeaderRole(session.roleCode);
-    const roles = [role];
-    const permissions = role === EnterpriseRoleCode.Hr
-      ? [...enterpriseHrPermissions]
-      : role === EnterpriseRoleCode.Readonly
-        ? [...enterpriseReadonlyPermissions]
-        : [...enterpriseAdminPermissions];
-    return {
-      companyId: session.companyId,
-      accountId: session.accountId,
-      actor,
-      roles,
-      permissions,
-      requestContext: createRequestContext({ actor, source: 'enterprise', roles, permissions }),
-    };
+    if (!session || session.surface !== 'enterprise' || !session.companyId || !matchesEnterpriseCompany(headers.companyId, session.companyId)) return null;
+    const role = resolveEnterpriseRuntimeRole(session.roleCode);
+    return role ? createEnterpriseSessionRecord(session.companyId, session.accountId, role, enterprisePermissionsForRole(role)) : null;
   }
 
   resolveMiniapp(headers: SessionHeaderInput): MiniappSessionRecord | null {
@@ -331,7 +316,10 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
 
   async resolveEnterpriseAsync(headers: SessionHeaderInput): Promise<EnterpriseSessionRecord | null> {
     const session = await this.resolveSessionAsync(headers);
-    return session ? this.resolveEnterprise({ authorization: `Bearer ${session.token}` }) : null;
+    if (!session || session.surface !== 'enterprise' || !session.companyId || !matchesEnterpriseCompany(headers.companyId, session.companyId)) return null;
+    const role = await this.rbacPermissionSource.getRole('enterprise', session.roleCode ?? '');
+    if (!role || !isEnterpriseRoleCode(role.roleId) || role.permissionCodes.length === 0 || !role.permissionCodes.every(isEnterprisePermissionCode)) return null;
+    return createEnterpriseSessionRecord(session.companyId, session.accountId, role.roleId, role.permissionCodes);
   }
 
   async resolveMiniappAsync(headers: SessionHeaderInput): Promise<MiniappSessionRecord | null> {
@@ -557,6 +545,56 @@ export class EnvRealSessionSource implements RealSessionSourcePort {
 
     return credential ? this.recordsByCredential.get(credential) ?? null : null;
   }
+}
+
+function createEnterpriseSessionRecord(
+  companyId: string,
+  accountId: string,
+  role: EnterpriseRoleCode,
+  permissions: readonly EnterprisePermissionCode[],
+): EnterpriseSessionRecord {
+  const actor: RequestActor = {
+    actorId: accountId,
+    actorType: 'enterprise_account',
+    accountId,
+    companyId,
+  };
+  const roles = [role];
+  const permissionList = [...permissions];
+  return {
+    companyId,
+    accountId,
+    actor,
+    roles,
+    permissions: permissionList,
+    requestContext: createRequestContext({ actor, source: 'enterprise', roles, permissions: permissionList }),
+  };
+}
+
+function enterprisePermissionsForRole(role: EnterpriseRoleCode): readonly EnterprisePermissionCode[] {
+  return role === EnterpriseRoleCode.Hr
+    ? enterpriseHrPermissions
+    : role === EnterpriseRoleCode.Readonly
+      ? enterpriseReadonlyPermissions
+      : enterpriseAdminPermissions;
+}
+
+function resolveEnterpriseRuntimeRole(rawRoleCode: string | undefined): EnterpriseRoleCode | null {
+  return rawRoleCode && Object.values(EnterpriseRoleCode).includes(rawRoleCode as EnterpriseRoleCode)
+    ? rawRoleCode as EnterpriseRoleCode
+    : null;
+}
+
+function isEnterpriseRoleCode(value: string): value is EnterpriseRoleCode {
+  return Object.values(EnterpriseRoleCode).includes(value as EnterpriseRoleCode);
+}
+
+function isEnterprisePermissionCode(value: string): value is EnterprisePermissionCode {
+  return Object.values(EnterprisePermissionCode).includes(value as EnterprisePermissionCode);
+}
+
+function matchesEnterpriseCompany(requestedCompanyId: string | undefined, sessionCompanyId: string): boolean {
+  return !requestedCompanyId?.trim() || requestedCompanyId.trim() === sessionCompanyId;
 }
 
 function resolvePlatformHeaderRole(rawRoleCode: string | undefined): PlatformRoleCode {
