@@ -22,7 +22,9 @@
 ## Git 状态
 
 - 分支：`refactor/enterprise-api-transport-unification-20260713`
-- 待提交：共享 transport、候选人与工作台 client、验收脚本和企业端 handoff。
+- 功能提交：`e1d894de`。
+- 文档提交/当前提交：`9c996388`。
+- 工作树：clean。
 
 STATUS: done
 FILES: enterprise API transport, candidate/workbench API clients, verification and handoff files
