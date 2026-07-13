@@ -19,12 +19,14 @@
 | 4 | `API-CR-04-ENTERPRISE-RBAC-MIGRATION` | P0 | 需确认历史角色迁移语义 |
 | 5 | `API-CR-05-ACCOUNT-RBAC-RUNTIME-E2E` | P0 | 01-04 |
 | 6 | `API-CR-06-ADMIN-ENTITY-AGGREGATION-QUERY` | P1 | 无 |
-| 7 | `API-CR-07-WORKBENCH-SUMMARY-AGGREGATION` | P1 | 无 |
+| 7 | `API-CR-07-WORKBENCH-SUMMARY-AGGREGATION` | 占位，未定义 | 不可派工，尚无任务正文 |
 | 8 | `API-CR-08-RESUME-LEAD-BOUNDARY-SPLIT` | P1 | 05 |
 | 9 | `API-CR-09-PERSISTENCE-MODE-CENTRALIZATION` | P1 | 01, 04 |
 | 10 | `API-CR-10-API-TEST-SUITE-SPLIT` | P1 | 01-05 |
 
 ## 当前项
+
+> 说明：CR-07 目前只有队列表格名称，没有 `docs/tasks/api/cr/API-CR-07-*.md` 任务正文；在补齐目标、范围、验收和测试前，不得把它当作可执行任务派给 API。
 
 仅执行 `API-CR-01-AUTH-SOURCE-UNIFICATION`。当前允许为低权限 403 合同补齐已有 Admin/HR roleCode 的最小解析，不等同于提前实施 CR-02。详细要求见 `cr/API-CR-01-auth-source-unification.md`。CR-01 合并后，下一项读取 ADR-001 和 `cr/API-CR-02-enterprise-runtime-role-resolution.md`。
 
