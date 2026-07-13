@@ -52,6 +52,7 @@ export function getEnterpriseSession(serializedSession: string | undefined): Ent
       shortName: session.companyId,
       authStatus: CompanyAuthStatus.Approved,
     },
+    // roleCode is retained for display context; authorization consumes permissions below.
     roles: [resolveEnterpriseRole(session.roleCode)],
     permissions: session.permissions,
     dataScope: EnterpriseDataScope.Company,

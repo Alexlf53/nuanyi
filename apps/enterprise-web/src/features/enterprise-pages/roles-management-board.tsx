@@ -101,6 +101,7 @@ export function RolesManagementBoard() {
       const items = await getEnterpriseRoles(getEnterpriseRbacSession());
       setRoles(items.map(toRoleRow));
     } catch (caught) {
+      setRoles([]);
       setError(getEnterpriseAccountLoadErrorMessage(caught));
     } finally {
       setLoading(false);
