@@ -24,4 +24,6 @@
 
 - 分支：`feat/api-cr-04-enterprise-rbac-migration-20260713`
 - 基线：`fc1845b6`
-- 提交前工作树应为 clean。
+- 功能提交：`f22e351e`
+- `f22e351e` 提交后执行 `git status --short --branch`，输出仅为 `## feat/api-cr-04-enterprise-rbac-migration-20260713`，无未提交改动。
+- 本轮 handoff 修正提交后再次确认工作树 clean。
