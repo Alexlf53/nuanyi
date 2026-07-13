@@ -12,11 +12,11 @@
 - `pnpm --filter @nuanyi/enterprise-web typecheck`
 - `pnpm --filter @nuanyi/enterprise-web build`
 - `git diff --check`
-- `http://127.0.0.1:3016/dashboard` HTTP 200；`/candidates` 在本地开发服务 5 秒内未响应。
+- `http://127.0.0.1:3016/dashboard` 与 `/candidates` 均返回 HTTP 200。
 
 ## 风险与未完成事项
 
-- 候选人本地开发路由超时，未改路由、服务或候选人 API；集成环境需继续覆盖候选人与工作台非 2xx 错误态。
+- 集成环境仍需继续覆盖候选人与工作台非 2xx 错误态。
 - 其他 API 客户端按 CR 范围保持未迁移。
 
 ## Git 状态
@@ -26,6 +26,6 @@
 
 STATUS: done
 FILES: enterprise API transport, candidate/workbench API clients, verification and handoff files
-TEST: transport boundary, typecheck, build, diff check, dashboard HTTP 200
+TEST: transport boundary, typecheck, build, diff check, dashboard/candidates HTTP 200
 NEXT: none
-RISK: candidate local runtime smoke timed out; integration coverage remains
+RISK: non-2xx integration coverage remains
