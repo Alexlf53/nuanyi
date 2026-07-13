@@ -1,11 +1,11 @@
 {
-  "id": "MP-D06-APPLICATION-RUNTIME-E2E-01",
-  "module": "miniapp-application-runtime-e2e",
-  "goal": "复用 API-D06 正常 API 流程生成的可重复数据，完成小程序投递闭环真实 PostgreSQL runtime E2E。",
-  "scope": ["apps/mp", "docs/tasks/mp"],
-  "files_hint": ["apps/mp/scripts/verify-miniapp-application-runtime-e2e.ts", "apps/mp/src/adapters/application-adapter.ts", "apps/mp/src/adapters/interview-adapter.ts", "apps/mp/src/adapters/message-adapter.ts"],
-  "acceptance": ["真实 HTTP 流程覆盖投递前置校验、创建、记录列表及详情读回", "创建、取消与面试邀请/响应后的状态消息从 miniapp messages API 读回", "取消经企业正常 API 流程触发，面试接受和拒绝经小程序正常 API 流程提交", "不得手写数据库或 mock 成功"],
-  "test": ["DATABASE_URL=postgresql://nuanyi:nuanyi_dev_password@127.0.0.1:5432/nuanyi_mvp pnpm --filter @nuanyi/api exec tsx ../../apps/mp/scripts/verify-miniapp-application-runtime-e2e.ts", "git diff --check"],
+  "id": "MP-CR-01-APPLICATION-RECORD-API-TRUTH",
+  "module": "miniapp-application-record-api-truth",
+  "goal": "让小程序投递、详情和面试记录默认只消费 API 数据，API 失败或未启用时不再回填 fixture 记录。",
+  "scope": ["apps/mp/src/adapters/application-adapter.ts", "apps/mp/src/adapters/miniapp-application-record-store.ts", "apps/mp/src/pages/records/index.vue", "apps/mp/src/pages/applications/detail.vue", "apps/mp/scripts", "docs/tasks/mp"],
+  "files_hint": ["docs/tasks/mp/cr/MP-CR-01-application-record-api-truth.md", "apps/mp/src/adapters/application-adapter.ts", "apps/mp/src/adapters/miniapp-application-record-store.ts", "apps/mp/src/pages/records/index.vue", "apps/mp/src/pages/applications/detail.vue"],
+  "acceptance": ["默认环境投递和面试记录只使用 API 响应", "API 失败或未启用时不展示 fixture 记录且页面保留错误/重试状态", "空 API 响应显示空态", "创建后详情和状态通过 API 真实读回"],
+  "test": ["本任务新增或更新的投递记录数据源验证", "pnpm --filter @nuanyi/mp typecheck", "pnpm --filter @nuanyi/mp build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["复用现有 runtime E2E；本地 PostgreSQL 需要已有 job-demo-1，脚本通过正常 API 为唯一用户准备简历与投递数据。"]
+  "notes": ["只读取并实施 docs/tasks/mp/cr/MP-CR-01-application-record-api-truth.md；不得提前读取或实施 MP-CR-02 及后续项。", "完成前必须按 handoff 协议更新小程序端 handoff、commit 并保持工作树 clean。"]
 }
