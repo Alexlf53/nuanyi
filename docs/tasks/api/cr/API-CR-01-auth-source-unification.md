@@ -11,17 +11,19 @@
 3. `apps/api/src/modules/domain/auth/auth.repository.ts`
 4. `apps/api/src/modules/domain/auth/auth.module.ts`
 5. `apps/api/src/modules/foundation/auth/session-adapter.ts`
-6. 当前企业账号 Prisma repository、auth module provider 和相关 auth tests
+6. `apps/api/src/modules/apps/enterprise/rbac` 中企业账号创建与 Prisma repository 的最小路径
+7. `prisma/schema.prisma`、本任务新增的 auth migration 和相关 auth tests
 
-不要读取或修改 RBAC migration、路由 guard、workbench、resume lead、其他 CR 任务文件。
+不要读取或修改既有 RBAC migration、路由 guard、workbench、resume lead、其他 CR 任务文件。
 
 ## 实施范围
 
-1. 为企业 surface 提供 Prisma-backed `AuthRepositoryPort` 路径，至少覆盖账号按手机号读取、密码更新、session 保存/读取。
-2. 企业员工创建后以固定初始密码 `123456` 登录成功，session 返回 `mustChangePassword: true`。
-3. 企业改密成功后，Prisma 账号密码与 `mustChangePassword: false` 一起持久化；重启/新 repository 后以新密码登录成功。
-4. 既有 admin、miniapp 演示认证不得被本任务改变；内存实现如保留，必须不能参与企业真实认证路径。
-5. 不实现首次登录弹窗、业务接口限制、角色授权解析或角色 migration。
+1. 补齐企业 auth 真源所缺的最小 Prisma schema 字段、migration 和 repository；`auth_accounts` 必须保存企业账号的 roleCode 与 `mustChangePassword`。
+2. 为企业 surface 提供 Prisma-backed `AuthRepositoryPort` 路径，至少覆盖账号按手机号读取、密码更新、session 保存/读取。
+3. 补齐创建企业员工所需的最小 repository/API 编排，创建后以固定初始密码 `123456` 登录成功，session 返回 `mustChangePassword: true`。
+4. 企业改密成功后，Prisma 账号密码与 `mustChangePassword: false` 一起持久化；重启/新 repository 后以新密码登录成功。
+5. 既有 admin、miniapp 演示认证不得被本任务改变；内存实现如保留，必须不能参与企业真实认证路径。
+6. 不实现首次登录弹窗、强制改密拦截、业务接口限制、角色授权解析、角色权限迁移或 RBAC CRUD。
 
 ## 验收
 

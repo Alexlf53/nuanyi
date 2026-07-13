@@ -2,10 +2,10 @@
   "id": "API-CR-01-AUTH-SOURCE-UNIFICATION",
   "module": "api-cr-auth-source-unification",
   "goal": "让企业员工账号创建、登录、改密、session 和 mustChangePassword 使用同一份 Prisma auth_accounts 真源。",
-  "scope": ["apps/api/src/modules/domain/auth", "apps/api/src/modules/foundation/auth", "apps/api/src/modules/apps/enterprise/rbac", "apps/api/test", "docs/tasks/api"],
-  "files_hint": ["docs/tasks/api/cr/API-CR-01-auth-source-unification.md", "apps/api/src/modules/domain/auth/auth.contracts.ts", "apps/api/src/modules/domain/auth/auth.domain-service.ts", "apps/api/src/modules/domain/auth/auth.repository.ts", "apps/api/src/modules/domain/auth/auth.module.ts", "apps/api/src/modules/foundation/auth/session-adapter.ts"],
+  "scope": ["apps/api/src/modules/domain/auth", "apps/api/src/modules/foundation/auth", "apps/api/src/modules/apps/enterprise/rbac", "apps/api/test", "prisma/schema.prisma", "prisma/migrations", "docs/tasks/api"],
+  "files_hint": ["docs/tasks/api/cr/API-CR-01-auth-source-unification.md", "apps/api/src/modules/domain/auth/auth.contracts.ts", "apps/api/src/modules/domain/auth/auth.domain-service.ts", "apps/api/src/modules/domain/auth/auth.repository.ts", "apps/api/src/modules/domain/auth/auth.module.ts", "apps/api/src/modules/foundation/auth/session-adapter.ts", "prisma/schema.prisma"],
   "acceptance": ["企业新增员工可用固定初始密码 123456 走正常登录", "session 读回 mustChangePassword=true", "企业改密持久化新密码和 mustChangePassword=false", "重启后新密码仍可登录", "不增加首次登录弹窗、接口限制或角色授权逻辑"],
   "test": ["真实 PostgreSQL 企业账号创建、登录、改密、重启读回 contract", "pnpm --filter @nuanyi/api typecheck", "pnpm --filter @nuanyi/api build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["只读取并实施 docs/tasks/api/cr/API-CR-01-auth-source-unification.md；不得提前读取或实施 API-CR-02 及后续项。"]
+  "notes": ["允许同包补齐 auth_accounts 的最小 schema、migration 与企业账号 Prisma repository；不得复用未合入的 enterprise-account-role-crud 分支。", "不得实现首次登录弹窗、强制改密拦截、角色授权解析、RBAC CRUD 或角色迁移。", "只读取并实施 docs/tasks/api/cr/API-CR-01-auth-source-unification.md；不得提前读取或实施 API-CR-02 及后续项。"]
 }
