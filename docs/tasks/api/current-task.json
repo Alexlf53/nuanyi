@@ -1,32 +1,33 @@
 {
-  "id": "API-A05-RBAC-RUNTIME-ENFORCEMENT-01",
-  "module": "rbac-runtime-enforcement",
-  "goal": "按既有路由权限元数据，让平台、企业、小程序的受保护路由在运行时统一执行权限校验并返回结构化 403；不改现有 header session seam。",
+  "id": "API-A05-DATA-SCOPE-01",
+  "module": "runtime-data-scope",
+  "goal": "实现平台审核员、企业公司、求职者本人三类运行时数据范围，覆盖相关列表、详情和写操作；复用既有 session seam、路由权限和 foundation data scope policy。",
   "scope": [
     "apps/api",
     "docs/tasks/api"
   ],
   "files_hint": [
-    "apps/api/src/modules/foundation/auth/route-permission.guard.ts",
-    "apps/api/src/modules/foundation/auth/route-permission-registry.ts",
-    "apps/api/src/modules/foundation/auth/authorization-policy.ts",
+    "apps/api/src/modules/foundation/auth/data-scope-policy.ts",
+    "apps/api/src/modules/apps/admin",
+    "apps/api/src/modules/apps/enterprise",
+    "apps/api/src/modules/apps/miniapp",
     "apps/api/test/rbac-runtime-scope-http-contract.test.ts"
   ],
   "acceptance": [
-    "所有带 @RequireRoutePermission 的平台、企业、小程序 P0 路由均实际经过统一 guard，而非只覆盖平台角色保存接口",
-    "无会话、权限不足均返回稳定结构化 401/403，响应不泄露内部权限实现",
-    "平台、企业、小程序各至少有一条真实 HTTP contract 覆盖允许与拒绝路径",
-    "保留既有 controller、DTO、header session seam 和业务状态语义"
+    "平台审核员只读写其获授权的审核/线索数据，越权列表、详情和写操作均被拒绝",
+    "企业会话只能读写本公司职位、投递、面试、账号与资料数据",
+    "小程序会话只能读写本人投递、面试、认证、简历和消息数据",
+    "每类至少有真实 HTTP contract 覆盖允许与拒绝路径，结构化 403 与既有权限语义一致"
   ],
   "test": [
-    "新增或更新三端 RBAC runtime HTTP contract",
+    "新增或更新 data scope HTTP contract",
     "pnpm --filter @nuanyi/api typecheck",
     "pnpm --filter @nuanyi/api build",
     "git diff --check"
   ],
   "handoff_required": true,
   "notes": [
-    "不得在 controller/service 中散落临时角色 if/else；复用 foundation auth 的路由元数据和 policy。",
-    "API-A05-DATA-SCOPE-01 在本任务合入后再开始，避免并发改动同一 auth 底座。"
+    "不得为单一路由散落临时公司/user/审核员 if/else；先扩展 foundation policy 或其调用边界。",
+    "保留现有 header session seam，不接真实外部登录。"
   ]
 }
