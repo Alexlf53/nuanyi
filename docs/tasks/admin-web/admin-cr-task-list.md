@@ -22,7 +22,7 @@
 
 ## 当前项
 
-仅执行 `ADMIN-CR-01-OFFICIAL-LEADS-API-TRUTH`。详细要求见 `cr/ADMIN-CR-01-official-leads-api-truth.md`。
+`ADMIN-CR-01-OFFICIAL-LEADS-API-TRUTH` 已合入。`ADMIN-CR-02` 至 `ADMIN-CR-04` 等待 API 真源；当前独立执行 `ADMIN-CR-06-SOURCE-GUARD-RATIONALIZATION` 的单文件切片。详细要求见 `cr/ADMIN-CR-06-source-guard-rationalization.md`。
 
 ## 已确认边界
 

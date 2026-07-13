@@ -1,11 +1,11 @@
 {
-  "id": "ADMIN-CR-01-OFFICIAL-LEADS-API-TRUTH",
-  "module": "admin-official-leads-api-truth",
-  "goal": "让企业入驻和残障注册官网线索默认只消费 API 数据，读写失败时不再静默回退本地 mock 或伪造成功。",
-  "scope": ["apps/admin-web/src/features/platform-pages/official-leads", "apps/admin-web/scripts", "docs/tasks/admin-web"],
-  "files_hint": ["docs/tasks/admin-web/cr/ADMIN-CR-01-official-leads-api-truth.md", "apps/admin-web/src/features/platform-pages/official-leads/official-leads-api.ts", "apps/admin-web/src/features/platform-pages/official-leads/official-leads-api-client.ts", "apps/admin-web/src/features/platform-pages/official-leads/official-leads-page.tsx", "apps/admin-web/src/features/platform-pages/official-leads/official-leads-action-dialogs.tsx"],
-  "acceptance": ["默认环境官网线索列表、详情和写操作只使用 API 响应", "API 失败时不显示 mock 记录且写操作不显示成功", "API 写成功后详情重新真实读回", "mock 如保留仅能由显式开发开关启用"],
-  "test": ["本任务新增或更新的官网线索数据源验证", "pnpm --filter @nuanyi/admin-web typecheck", "pnpm --filter @nuanyi/admin-web build", "git diff --check"],
+  "id": "ADMIN-CR-06-SOURCE-GUARD-RATIONALIZATION",
+  "module": "admin-lead-source-guard-rationalization",
+  "goal": "只收敛线索模块单个过大的 source guard，保留真实回归边界并降低维护成本。",
+  "scope": ["apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts", "apps/admin-web/src/features/platform-pages/leads", "apps/admin-web/scripts", "docs/tasks/admin-web"],
+  "files_hint": ["docs/tasks/admin-web/cr/ADMIN-CR-06-source-guard-rationalization.md", "apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts"],
+  "acceptance": ["只处理 lead-pool.typecheck.ts 的拆分或重复断言清理", "API query、写操作读回、错误/403 消费和跨端状态泄漏边界仍有验证", "不改页面/API/状态机/用户文案"],
+  "test": ["本任务保留或新增的线索边界验证", "pnpm --filter @nuanyi/admin-web typecheck", "pnpm --filter @nuanyi/admin-web build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["只读取并实施 docs/tasks/admin-web/cr/ADMIN-CR-01-official-leads-api-truth.md；不得提前读取或实施 ADMIN-CR-02 及后续项。", "完成前必须按 handoff 协议更新平台端 handoff、commit 并保持工作树 clean。"]
+  "notes": ["只读取并实施 docs/tasks/admin-web/cr/ADMIN-CR-06-source-guard-rationalization.md；不得提前读取或实施 ADMIN-CR-02 至 05。", "完成前必须按 handoff 协议更新平台端 handoff、commit 并保持工作树 clean。"]
 }
