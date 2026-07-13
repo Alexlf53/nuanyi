@@ -1,5 +1,4 @@
-import { applicationCheckItems, applicationRecords } from './mp-fixture';
-import { isJobApiEnabled } from './mp-config';
+import { applicationCheckItems } from './mp-fixture';
 import { loadDisabilityCertificationView } from './disability-certification-adapter';
 import {
   createMiniappApplication,
@@ -13,7 +12,6 @@ import {
   getApplicationRecordDetail,
   mergeApplicationRecordsFromApi,
   mergeInterviewRecordsFromApi,
-  rememberCreatedApplicationRecord,
   upsertApplicationRecordFromApi
 } from './miniapp-application-record-store';
 import { getJobDetail, loadJobDetail } from './job-adapter';
@@ -28,7 +26,7 @@ export interface RecordCenterViewModel {
 
 export interface LoadableViewModel<T> {
   data: T;
-  source: 'api' | 'fixture' | 'fallback';
+  source: 'api' | 'fallback';
   notice?: string;
 }
 
@@ -102,7 +100,7 @@ const missingJobSummary: JobSummary = {
 export function getApplicationCheckData(jobId?: string) {
   return {
     job: getJobDetail() ?? { ...missingJobSummary, id: jobId ?? missingJobSummary.id },
-    fallbackApplicationId: applicationRecords[0].id,
+    fallbackApplicationId: '',
     items: applicationCheckItems,
     resumeMissingFields: ['基础信息、求职期望、教育经历、工作经历或附件简历']
   };
@@ -147,16 +145,6 @@ export function getRecordData(): RecordCenterViewModel {
 export async function loadRecordDataWithState(options: ApplicationRecordLoadOptions = {}): Promise<LoadableRecordCenterViewModel> {
   const page = options.page ?? 1;
   const pageSize = options.pageSize ?? APPLICATION_RECORD_PAGE_SIZE;
-  if (!isJobApiEnabled()) {
-    return {
-      data: getRecordData(),
-      source: 'fixture',
-      notice: '当前先展示可用记录，新的面试进展会在登录后同步。',
-      pagination: { page, pageSize, totalItems: getRecordData().applicationScene.items.length, hasMore: false },
-      interviewPagination: { page: 1, pageSize: INTERVIEW_RECORD_PAGE_SIZE, totalItems: getRecordData().interviewScene.items.length, hasMore: false },
-    };
-  }
-
   try {
     const applicationPage = await fetchMiniappApplicationRecords({ page, pageSize });
     mergeApplicationRecordsFromApi(applicationPage.items, { append: options.append ?? page > 1 });
@@ -186,14 +174,6 @@ export async function loadRecordData(): Promise<RecordCenterViewModel> {
 export async function loadInterviewRecordsWithState(options: InterviewRecordLoadOptions = {}): Promise<LoadableInterviewRecordViewModel> {
   const page = options.page ?? 1;
   const pageSize = options.pageSize ?? INTERVIEW_RECORD_PAGE_SIZE;
-  if (!isJobApiEnabled()) {
-    return {
-      data: getRecordData(),
-      source: 'fixture',
-      pagination: { page, pageSize, totalItems: getRecordData().interviewScene.items.length, hasMore: false },
-    };
-  }
-
   try {
     const interviewPage = await fetchMiniappInterviews({ page, pageSize });
     mergeInterviewRecordsFromApi(interviewPage.items, { append: options.append ?? page > 1 });
@@ -217,43 +197,33 @@ export function getApplicationDetail(applicationId?: string) {
   return getApplicationRecordDetail(applicationId);
 }
 
-export async function loadApplicationDetailWithState(applicationId?: string): Promise<LoadableViewModel<ApplicationRecord>> {
-  if (!isJobApiEnabled()) {
-    return {
-      data: getApplicationDetail(applicationId),
-      source: 'fixture',
-      notice: '当前先展示可用详情，新的面试安排会在登录后同步。'
-    };
-  }
-
+export async function loadApplicationDetailWithState(applicationId?: string): Promise<LoadableViewModel<ApplicationRecord | undefined>> {
   try {
-    let resolvedApplicationId = applicationId;
-    let applicationDetailError: unknown;
-    const cachedInterview = getApplicationDetail(applicationId).interview;
+    const cachedInterview = getApplicationDetail(applicationId)?.interview;
 
     if (applicationId) {
       try {
         upsertApplicationRecordFromApi(await fetchMiniappApplicationRecordDetail(applicationId));
-      } catch (error) {
-        applicationDetailError = error;
+      } catch {
+        return {
+          data: getApplicationDetail(applicationId),
+          source: 'fallback',
+          notice: '投递详情暂时没有同步成功，已先展示可查看详情。稍后可重试刷新。'
+        };
       }
     } else {
       const applicationPage = await fetchMiniappApplicationRecords();
       mergeApplicationRecordsFromApi(applicationPage.items, { append: false });
     }
 
-    const matchedInterview = cachedInterview ?? getApplicationDetail(resolvedApplicationId).interview;
+    const matchedInterview = cachedInterview ?? getApplicationDetail(applicationId)?.interview;
 
     if (matchedInterview?.interviewId) {
       mergeInterviewRecordsFromApi([await fetchMiniappInterviewDetail(matchedInterview.interviewId)]);
-    } else {
-      if (applicationDetailError) {
-        throw applicationDetailError;
-      }
     }
 
     return {
-      data: getApplicationDetail(resolvedApplicationId),
+      data: getApplicationDetail(applicationId),
       source: 'api'
     };
   } catch {
@@ -274,16 +244,5 @@ export async function precheckApplication(jobId: string) {
 }
 
 export async function createApplication(jobId: string) {
-  const created = await createMiniappApplication({ jobId });
-
-  if (created) {
-    try {
-      upsertApplicationRecordFromApi(await fetchMiniappApplicationRecordDetail(created.applicationId));
-    } catch {
-      const job = await loadJobDetail(jobId);
-      rememberCreatedApplicationRecord(created, job);
-    }
-  }
-
-  return created;
+  return createMiniappApplication({ jobId });
 }

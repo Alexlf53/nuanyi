@@ -13,10 +13,10 @@ import {
 import { acceptInterviewInvitation, rejectInterviewInvitation } from '@/adapters/interview-adapter';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
-import type { RuntimeStateCopy } from '@/types/models';
+import type { ApplicationRecord, RuntimeStateCopy } from '@/types/models';
 import type { InterviewAction } from './application-detail-view';
 
-const application = ref(getApplicationDetail());
+const application = ref<ApplicationRecord | undefined>(getApplicationDetail());
 const { largeTextEnabled } = useLargeText();
 const applicationId = ref<string>();
 const focusInterview = ref(false);
@@ -57,7 +57,8 @@ async function refreshApplicationDetail(apiNotice = '') {
 }
 
 async function submitInterviewAction(action: InterviewAction) {
-  if (actionSubmitting.value || application.value.interview?.status !== 'pending_confirmation') {
+  const interview = application.value?.interview;
+  if (actionSubmitting.value || interview?.status !== 'pending_confirmation') {
     return;
   }
 
@@ -65,8 +66,8 @@ async function submitInterviewAction(action: InterviewAction) {
   detailNotice.value = '';
   detailError.value = '';
   const result = action === 'accept'
-    ? await acceptInterviewInvitation(applicationId.value, application.value.interview.interviewId)
-    : await rejectInterviewInvitation(applicationId.value, application.value.interview.interviewId);
+    ? await acceptInterviewInvitation(applicationId.value, interview.interviewId)
+    : await rejectInterviewInvitation(applicationId.value, interview.interviewId);
 
   application.value = result.data;
   detailNotice.value = result.source === 'api'
@@ -91,14 +92,14 @@ async function submitInterviewAction(action: InterviewAction) {
 
 <template>
   <view class="ny-page application-detail" :class="{ 'ny-large-text': largeTextEnabled }">
-    <ApplicationSummaryCard :application="application" />
-    <view class="application-detail__status-source ny-card" role="region" aria-label="投递状态来源">
+    <ApplicationSummaryCard v-if="application" :application="application" />
+    <view v-if="application" class="application-detail__status-source ny-card" role="region" aria-label="投递状态来源">
       <text class="application-detail__status-source-title">本次反馈</text>
       <text class="application-detail__status-source-body">状态来源：{{ application.statusSourceText ?? '系统记录' }}</text>
       <text v-if="application.latestRemark" class="application-detail__status-source-body">最新说明：{{ application.latestRemark }}</text>
       <text class="application-detail__status-source-body">更新时间：{{ application.updatedAt }}</text>
     </view>
-    <ApplicationTimeline :timeline="application.timeline" />
+    <ApplicationTimeline v-if="application" :timeline="application.timeline" />
 
     <RuntimeState v-if="loadingDetail" :copy="loadingCopy" compact />
     <view v-else-if="detailError" class="application-detail__notice ny-card application-detail__notice--error" role="status" aria-label="投递详情同步失败">
@@ -110,6 +111,7 @@ async function submitInterviewAction(action: InterviewAction) {
     </view>
 
     <ApplicationInterviewSection
+      v-if="application"
       :action-submitting="actionSubmitting"
       :application="application"
       :focused="focusInterview"
@@ -118,7 +120,7 @@ async function submitInterviewAction(action: InterviewAction) {
       @reject="submitInterviewAction('reject')"
     />
 
-    <ApplicationResumeSnapshot :completion="application.resumeSnapshotCompletion" @open="showMockToast('简历快照暂不可查看')" />
+    <ApplicationResumeSnapshot v-if="application" :completion="application.resumeSnapshotCompletion" @open="showMockToast('简历快照暂不可查看')" />
   </view>
 </template>
 

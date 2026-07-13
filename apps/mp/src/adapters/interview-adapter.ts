@@ -1,5 +1,4 @@
 import { getApplicationDetail } from './application-adapter';
-import { isJobApiEnabled } from './mp-config';
 import { mergeInterviewRecordsFromApi, upsertInterviewRecord } from './miniapp-application-record-store';
 import {
   acceptMiniappInterview,
@@ -9,8 +8,8 @@ import {
 import type { ApplicationRecord } from '@/types/models';
 
 export interface InterviewActionResultViewModel {
-  data: ApplicationRecord;
-  source: 'api' | 'fixture' | 'fallback';
+  data: ApplicationRecord | undefined;
+  source: 'api' | 'fallback';
   message: string;
   notice?: string;
 }
@@ -26,15 +25,6 @@ async function submitInterviewAction(
       source: 'fallback',
       message: '暂时无法处理',
       notice: '面试记录还没有同步完成，请稍后刷新后再试。'
-    };
-  }
-
-  if (!isJobApiEnabled()) {
-    return {
-      data: getApplicationDetail(applicationId),
-      source: 'fixture',
-      message: '当前环境未连接面试服务',
-      notice: '当前环境还没有连到面试服务，请切到 API 数据源后再接受或拒绝面试。'
     };
   }
 

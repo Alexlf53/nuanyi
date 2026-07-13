@@ -1,52 +1,19 @@
-import { createApplicationRecordFromCreated } from './miniapp-application-record-mapper';
-import { applicationRecords, browseRecords, recordRuntimeCopy } from './mp-fixture';
+import { browseRecords, recordRuntimeCopy } from './mp-fixture';
 import {
   createApplicationRecordFromInterview,
   mergeApplicationRecordWithInterview,
   type MiniappInterviewViewModel
 } from './miniapp-interview-mapper';
-import type { ApplicationCreateViewModel, ApplicationRecord, JobSummary } from '@/types/models';
+import type { ApplicationRecord } from '@/types/models';
 
-type ApplicationRecordJob = Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'companyLogoUrl' | 'workDistrict'>;
-
-const createdApplicationRecords: ApplicationRecord[] = [];
 const apiApplicationRecords: ApplicationRecord[] = [];
 const apiInterviewRecords: ApplicationRecord[] = [];
-let hasLoadedApiApplicationRecords = false;
-let hasLoadedApiInterviewRecords = false;
-
-export function rememberCreatedApplicationRecord(created: ApplicationCreateViewModel, job?: ApplicationRecordJob) {
-  const nextRecord = createApplicationRecordFromCreated(created, job);
-  const existingIndex = createdApplicationRecords.findIndex((item) => item.id === nextRecord.id);
-
-  if (existingIndex >= 0) {
-    createdApplicationRecords.splice(existingIndex, 1, nextRecord);
-    return nextRecord;
-  }
-
-  createdApplicationRecords.unshift(nextRecord);
-  return nextRecord;
-}
 
 export function getApplicationRecordData() {
-  const applicationItems = hasLoadedApiApplicationRecords
-    ? [
-      ...apiApplicationRecords,
-      ...createdApplicationRecords.filter((item) => !apiApplicationRecords.some((apiRecord) => apiRecord.id === item.id)),
-    ]
-    : [
-      ...apiInterviewRecords,
-      ...apiApplicationRecords.filter((item) => !apiInterviewRecords.some((apiRecord) => apiRecord.id === item.id)),
-      ...createdApplicationRecords.filter((item) => (
-        !apiApplicationRecords.some((apiRecord) => apiRecord.id === item.id)
-        && !apiInterviewRecords.some((apiRecord) => apiRecord.id === item.id)
-      )),
-      ...applicationRecords.filter((item) => (
-        !createdApplicationRecords.some((created) => created.id === item.id)
-        && !apiApplicationRecords.some((apiRecord) => apiRecord.id === item.id)
-        && !apiInterviewRecords.some((apiRecord) => apiRecord.id === item.id)
-      ))
-    ];
+  const applicationItems = [
+    ...apiApplicationRecords,
+    ...apiInterviewRecords.filter((item) => !apiApplicationRecords.some((record) => record.id === item.id)),
+  ];
 
   return {
     browseScene: {
@@ -58,7 +25,7 @@ export function getApplicationRecordData() {
       runtimeCopy: recordRuntimeCopy
     },
     interviewScene: {
-      items: hasLoadedApiInterviewRecords ? apiInterviewRecords : applicationItems.filter((item) => item.interview),
+      items: apiInterviewRecords,
       runtimeCopy: recordRuntimeCopy
     }
   };
@@ -67,9 +34,12 @@ export function getApplicationRecordData() {
 export function getApplicationRecordDetail(applicationId?: string) {
   const data = getApplicationRecordData();
 
-  return data.applicationScene.items.find((item) => item.id === applicationId)
-    ?? data.interviewScene.items.find((item) => item.id === applicationId)
-    ?? data.applicationScene.items[0];
+  if (applicationId) {
+    return data.applicationScene.items.find((item) => item.id === applicationId)
+      ?? data.interviewScene.items.find((item) => item.id === applicationId);
+  }
+
+  return data.applicationScene.items[0];
 }
 
 export function mergeInterviewRecordsFromApi(interviews: MiniappInterviewViewModel[], options: { append?: boolean } = {}) {
@@ -83,7 +53,6 @@ export function mergeInterviewRecordsFromApi(interviews: MiniappInterviewViewMod
       : createApplicationRecordFromInterview(interview);
   });
 
-  hasLoadedApiInterviewRecords = true;
   if (!options.append) {
     apiInterviewRecords.splice(0, apiInterviewRecords.length, ...nextRecords);
     return getApplicationRecordData();
@@ -103,8 +72,6 @@ export function mergeInterviewRecordsFromApi(interviews: MiniappInterviewViewMod
 }
 
 export function mergeApplicationRecordsFromApi(records: ApplicationRecord[], options: { append: boolean }) {
-  hasLoadedApiApplicationRecords = true;
-
   if (!options.append) {
     apiApplicationRecords.splice(0, apiApplicationRecords.length, ...records);
     return getApplicationRecordData();
@@ -124,7 +91,6 @@ export function mergeApplicationRecordsFromApi(records: ApplicationRecord[], opt
 }
 
 export function upsertApplicationRecordFromApi(record: ApplicationRecord) {
-  hasLoadedApiApplicationRecords = true;
   const existingIndex = apiApplicationRecords.findIndex((item) => item.id === record.id);
 
   if (existingIndex >= 0) {
@@ -137,7 +103,6 @@ export function upsertApplicationRecordFromApi(record: ApplicationRecord) {
 }
 
 export function upsertInterviewRecord(interview: MiniappInterviewViewModel) {
-  hasLoadedApiInterviewRecords = true;
   const currentData = getApplicationRecordData();
   const existingRecord = currentData.applicationScene.items.find((item) => item.id === interview.applicationId);
   const nextRecord = existingRecord
@@ -155,9 +120,6 @@ export function upsertInterviewRecord(interview: MiniappInterviewViewModel) {
 }
 
 export function resetCreatedApplicationRecordsForTest() {
-  createdApplicationRecords.splice(0, createdApplicationRecords.length);
   apiApplicationRecords.splice(0, apiApplicationRecords.length);
   apiInterviewRecords.splice(0, apiInterviewRecords.length);
-  hasLoadedApiApplicationRecords = false;
-  hasLoadedApiInterviewRecords = false;
 }
