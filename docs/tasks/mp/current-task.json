@@ -1,11 +1,11 @@
 {
-  "id": "MP-CR-03-PROFILE-RUNTIME-TRUTH",
-  "module": "miniapp-profile-runtime-truth",
-  "goal": "小程序个人资料、概览和本人数据只消费 API 真源，不以本地 userId、fixture 或失败回退填充。",
-  "scope": ["apps/mp/src/pages/profile", "apps/mp/src/adapters/profile-adapter.ts", "apps/mp/src/adapters/me-overview-adapter.ts", "apps/mp/scripts", "docs/tasks/mp"],
-  "files_hint": ["docs/tasks/mp/cr/MP-CR-03-profile-runtime-truth.md", "apps/mp/src/pages/profile", "apps/mp/src/adapters/profile-adapter.ts"],
-  "acceptance": ["个人资料和概览请求统一携带 Bearer token", "API 失败显示明确 error/empty，不回填 fixture 或其他用户数据", "页面展示字段来自 API DTO，保持现有页面结构和文案"],
-  "test": ["小程序 profile API truth contract", "pnpm --filter @nuanyi/mp typecheck", "pnpm --filter @nuanyi/mp build", "git diff --check"],
+  "id": "MP-CR-04-RUNTIME-DEBUG-PRODUCTION-ISOLATION",
+  "module": "miniapp-runtime-debug-production-isolation",
+  "goal": "运行态调试面板只服务开发验收，生产构建不能由 URL 参数启用或篡改运行态。",
+  "scope": ["apps/mp/src/composables/useRuntimeMock.ts", "apps/mp/src/components/RuntimeMockPanel.vue", "apps/mp/src/pages", "apps/mp/scripts", "docs/tasks/mp"],
+  "files_hint": ["docs/tasks/mp/cr/MP-CR-04-runtime-debug-production-isolation.md", "apps/mp/src/composables/useRuntimeMock.ts", "apps/mp/src/components/RuntimeMockPanel.vue"],
+  "acceptance": ["生产构建即使 URL 含 runtimeMock=1 也不渲染调试面板", "开发构建仅在明确环境开关下显示面板", "职位/记录/消息正式 loading/empty/error 不变", "不新增生产 mock 数据路径"],
+  "test": ["小程序 runtime debug production guard", "pnpm exec tsc --noEmit", "pnpm exec vite build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["MP-CR-02 与 MP-CR-04 已合入；只处理个人资料/概览真源，不修改 API、RBAC、投递、消息或认证交互。", "一次只做本任务；完成前必须更新小程序 handoff、验证、commit 并保持工作树 clean。"]
+  "notes": ["MP-CR-01 与 MP-CR-02 已合入；本轮不等待 API-CR-05，不修改 API、RBAC、投递、消息或认证交互。", "一次只做本任务；完成前必须更新小程序 handoff、验证、commit 并保持工作树 clean。"]
 }
