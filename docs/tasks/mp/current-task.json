@@ -1,32 +1,11 @@
 {
-  "id": "MP-PERF-APPLICATION-RECORD-PAGINATION-READBACK-01",
-  "module": "miniapp-application-record-pagination",
-  "goal": "消费 API 小程序投递分页响应，在投递记录页完成首屏分页读回、继续加载和空页结束状态，不改变既有状态文案、详情入口或用户范围。",
-  "scope": [
-    "apps/mp",
-    "docs/tasks/mp"
-  ],
-  "files_hint": [
-    "apps/mp/src/adapters/application-adapter.ts",
-    "apps/mp/src/adapters/miniapp-application-api-client.ts",
-    "apps/mp/src/pages/applications",
-    "apps/mp/scripts"
-  ],
-  "acceptance": [
-    "首屏传递 page=1/pageSize，使用 API total/page/pageSize，而不是本地全量切片",
-    "用户可继续加载下一页；末页与空页有稳定、可访问的结束反馈",
-    "新页合并不重复记录，详情和状态消息读回保持既有 API 数据源",
-    "补真实 API pagination runtime 或 adapter contract、typecheck、build 与 diff check"
-  ],
-  "test": [
-    "pnpm --filter @nuanyi/mp verify:application-pagination-readback",
-    "pnpm --filter @nuanyi/mp typecheck",
-    "pnpm --filter @nuanyi/mp build",
-    "git diff --check"
-  ],
+  "id": "MP-PERF-INTERVIEW-PAGINATION-READBACK-01",
+  "module": "miniapp-interview-pagination-readback",
+  "goal": "将小程序面试记录读链消费现有 API 分页响应，避免在投递记录页一次读取全部面试，并提供稳定的继续加载与末页反馈。",
+  "scope": ["apps/mp", "docs/tasks/mp"],
+  "files_hint": ["apps/mp/src/adapters/miniapp-interview-api.ts", "apps/mp/src/adapters/application-adapter.ts", "apps/mp/src/pages/records", "apps/api/src/modules/apps/miniapp/interviews"],
+  "acceptance": ["面试列表请求传递 page/pageSize 并消费 items/pagination", "投递记录页不再为首屏全量拉取面试；详情只按需读取", "追加页去重，空页与末页有稳定反馈，既有投递状态展示不变", "不改 API/shared-kernel、用户范围或状态机"],
+  "test": ["补 API 分页 readback 或 adapter contract", "pnpm --filter @nuanyi/mp typecheck", "pnpm --filter @nuanyi/mp build", "git diff --check"],
   "handoff_required": true,
-  "notes": [
-    "依赖 main ff1521be 的小程序投递 Prisma 分页；不改 API、shared-kernel、投递状态或本地 mock 成功路径。",
-    "保持三 tab 与现有无障碍文案规则。"
-  ]
+  "notes": ["从最新 main 新分支实施；即使 API 后续再优化 Prisma 查询，本轮先消除前端全量请求。"]
 }

@@ -1,1 +1,11 @@
-{"id":"ADMIN-PERF-JOB-AUDIT-PAGINATION-READBACK-01","module":"admin-job-audit-pagination-readback","goal":"消费平台职位审核列表的分页响应，完成筛选保持、页码/总数读回与空页状态。","scope":["apps/admin-web","docs/tasks/admin-web"],"files_hint":["apps/admin-web/src/features/platform-pages","apps/admin-web/scripts"],"acceptance":["审核列表请求携带 page/pageSize 并消费 API total/page/pageSize","筛选切换重置分页且不混入旧页","空页和失败有安全反馈","不改 API/shared-kernel、状态或权限语义"],"test":["pnpm --filter @nuanyi/admin-web verify:job-audit-pagination-readback","ADMIN_JOB_AUDIT_API_BASE_URL=http://127.0.0.1:3014 pnpm --filter @nuanyi/admin-web acceptance:job-audit-pagination-readback","pnpm --filter @nuanyi/admin-web typecheck","pnpm --filter @nuanyi/admin-web build","git diff --check"],"handoff_required":true,"notes":["列表 API 的现有 page/pageSize 与 pagination 已消费；不改 API/shared-kernel。"]}
+{
+  "id": "ADMIN-A06-OPERATION-LOG-RUNTIME-READBACK-01",
+  "module": "admin-operation-log-runtime-readback",
+  "goal": "将平台设置的操作日志页接入现有持久化操作日志查询 API，支持列表、筛选、分页和刷新后的真实读回。",
+  "scope": ["apps/admin-web", "docs/tasks/admin-web"],
+  "files_hint": ["apps/admin-web/src/features/platform-pages/settings/logs-page.tsx", "apps/admin-web/src/features/platform-pages", "apps/api/src/modules/apps/admin/operation-logs"],
+  "acceptance": ["页面仅经 adapter 调用 GET /api/v1/admin/settings/operation-logs，不保留本地伪造日志", "筛选与分页参数和 API 响应分页字段真实读回", "空态、加载失败和重试可用，操作日志保持只读展示", "不在页面直接 fetch，不改业务状态、权限或 API 契约"],
+  "test": ["补 adapter/runtime 验收", "pnpm --filter @nuanyi/admin-web typecheck", "pnpm --filter @nuanyi/admin-web build", "git diff --check"],
+  "handoff_required": true,
+  "notes": ["从最新 main 新分支实施；API 路由已存在，先以实际 DTO 定位 adapter 映射。"]
+}
