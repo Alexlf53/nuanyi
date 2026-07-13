@@ -1,11 +1,11 @@
 {
-  "id": "API-CR-01-AUTH-SOURCE-UNIFICATION",
-  "module": "api-cr-auth-source-unification",
-  "goal": "让企业员工账号创建、登录、改密、session 和 mustChangePassword 使用同一份 Prisma auth_accounts 真源。",
-  "scope": ["apps/api/src/modules/domain/auth", "apps/api/src/modules/foundation/auth", "apps/api/src/modules/apps/enterprise/rbac", "apps/api/test", "prisma/schema.prisma", "prisma/migrations", "docs/tasks/api"],
-  "files_hint": ["docs/tasks/api/cr/API-CR-01-auth-source-unification.md", "apps/api/src/modules/domain/auth/auth.contracts.ts", "apps/api/src/modules/domain/auth/auth.domain-service.ts", "apps/api/src/modules/domain/auth/auth.repository.ts", "apps/api/src/modules/domain/auth/auth.module.ts", "apps/api/src/modules/foundation/auth/session-adapter.ts", "prisma/schema.prisma"],
-  "acceptance": ["企业新增员工可用固定初始密码 123456 走正常登录", "session 读回 mustChangePassword=true", "企业改密持久化新密码和 mustChangePassword=false", "重启后新密码仍可登录", "重启后持久化 HR token 创建员工返回结构化 403，管理员 token 返回 201", "不增加首次登录弹窗、接口限制或完整 RBAC CRUD"],
-  "test": ["真实 PostgreSQL 企业账号创建、登录、改密、重启读回 contract", "pnpm --filter @nuanyi/api typecheck", "pnpm --filter @nuanyi/api build", "git diff --check"],
+  "id": "API-CR-02-ENTERPRISE-RUNTIME-ROLE-RESOLUTION",
+  "module": "api-cr-enterprise-runtime-role-resolution",
+  "goal": "按 ADR-001 从持久化账号/角色/权限映射解析企业 requestContext，删除企业运行时管理员权限 fallback。",
+  "scope": ["apps/api/src/modules/foundation/auth", "apps/api/src/modules/domain/auth", "apps/api/src/modules/apps/enterprise/rbac", "apps/api/test", "prisma/schema.prisma", "prisma/migrations", "docs/tasks/api"],
+  "files_hint": ["docs/tasks/api/cr/API-CR-02-enterprise-runtime-role-resolution.md", "docs/decisions/ADR-001-api-rbac-reuse-aegis-model.md", "apps/api/src/modules/foundation/auth/session-adapter.ts", "apps/api/src/modules/foundation/auth/rbac-permission-source.ts"],
+  "acceptance": ["管理员和 HR token 从持久化 roleCode/permission mapping 解析不同权限", "重启后角色和权限保持一致", "未知角色、缺失映射和跨企业 token 拒绝且不扩大权限", "保持现有路由元数据、DTO 和结构化 401/403 契约", "不实现全量路由覆盖、历史角色迁移、三端前端改造或首次登录交互"],
+  "test": ["真实 PostgreSQL/HTTP 企业角色解析与拒权 contract", "pnpm --filter @nuanyi/api typecheck", "pnpm --filter @nuanyi/api build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["允许同包补齐 auth_accounts 的最小 schema、migration、企业账号 Prisma repository，以及为本轮 403 合同所需的最小 enterprise roleCode -> permissions 解析；不得复用未合入的 enterprise-account-role-crud 分支。", "只实现 HR/Admin 两个已有角色的最小运行解析，不扩展完整 RBAC CRUD、全量路由覆盖、历史角色迁移或数据范围；完整角色解析仍由 API-CR-02 负责。", "只读取并实施 docs/tasks/api/cr/API-CR-01-auth-source-unification.md；不得提前读取 API-CR-02 正文。", "API-CR-01 合并后，API-CR-02 至 05 按 docs/decisions/ADR-001-api-rbac-reuse-aegis-model.md 执行；每轮仍只读取一个任务正文。"]
+  "notes": ["先读取 docs/decisions/ADR-001-api-rbac-reuse-aegis-model.md 和本任务正文；不得提前读取 CR-03 至 CR-05。", "只改当前角色解析边界，不扩展全量路由 guard、历史迁移、数据范围或三端前端。", "完成前必须更新 API handoff、运行真实 PostgreSQL/HTTP contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
 }
