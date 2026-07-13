@@ -1,4 +1,5 @@
 import { randomUUID, scryptSync } from 'node:crypto';
+import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 import { AuthAccountRecord, AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface, AuthVerificationCodeRecord } from './auth.contracts';
 
 function hashPassword(password: string, salt: string) {
@@ -75,6 +76,7 @@ export class AuthRepository implements AuthRepositoryPort {
         status: input.status,
         companyId: input.companyId,
         userId: input.userId,
+        roleCode: input.roleCode,
         displayName: input.displayName,
       });
     };
@@ -86,6 +88,7 @@ export class AuthRepository implements AuthRepositoryPort {
       password: '123456',
       status: 'active',
       companyId: 'company-demo-1',
+      roleCode: EnterpriseRoleCode.Admin,
       displayName: '企业演示账号',
     });
     seedAccount({

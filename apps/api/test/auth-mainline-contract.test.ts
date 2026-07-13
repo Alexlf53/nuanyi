@@ -4,6 +4,7 @@ import { EnterpriseAuthController } from '../src/modules/apps/enterprise/auth/au
 import { MiniappAuthController } from '../src/modules/apps/miniapp/auth/auth.controller';
 import { AuthDomainService } from '../src/modules/domain/auth/auth.domain-service';
 import { AuthRepository } from '../src/modules/domain/auth/auth.repository';
+import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 
 async function runAuthMainlineContract() {
   const repository = new AuthRepository();
@@ -11,6 +12,9 @@ async function runAuthMainlineContract() {
   const admin = new AdminAuthController(domain);
   const enterprise = new EnterpriseAuthController(domain);
   const miniapp = new MiniappAuthController(domain);
+
+  const enterpriseAccount = await repository.findAccountByPhone('enterprise', '13812345678');
+  assert.equal(enterpriseAccount?.roleCode, EnterpriseRoleCode.Admin);
 
   const enterpriseLoginCode = await enterprise.sendCode({ phone: '13812345678', scene: 'login' });
   assert.equal(enterpriseLoginCode.code.length, 6);

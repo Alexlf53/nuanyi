@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
+import { EnterpriseRoleCode, PlatformRoleCode } from '@nuanyi/shared-kernel';
 import { AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface } from './auth.contracts';
 import { createPasswordHash, createVerificationCodeRecord, verifyPassword } from './auth.repository';
 
@@ -63,18 +64,40 @@ export class AuthDomainService {
     await this.repository.consumeVerificationCode(latest.id, new Date().toISOString());
   }
 
-  private async createSession(account: { id: string; surface: AuthSurface; companyId?: string; userId?: string }) {
+  private async createSession(account: {
+    id: string;
+    surface: AuthSurface;
+    companyId?: string;
+    userId?: string;
+    roleCode?: string;
+  }) {
     const session: AuthSessionRecord = {
       token: `dev-token-${randomUUID()}`,
       surface: account.surface,
       accountId: account.id,
       companyId: account.companyId,
       userId: account.userId,
-      roleCode: account.surface === 'admin' ? 'platform_admin' : undefined,
+      roleCode: resolveSessionRoleCode(account),
     };
     await this.repository.saveSession(session);
     return session;
   }
+}
+
+function resolveSessionRoleCode(account: { surface: AuthSurface; roleCode?: string }): string | undefined {
+  if (account.roleCode) {
+    return account.roleCode;
+  }
+
+  if (account.surface === 'admin') {
+    return PlatformRoleCode.PlatformAdmin;
+  }
+
+  if (account.surface === 'enterprise') {
+    return EnterpriseRoleCode.Admin;
+  }
+
+  return undefined;
 }
 
 function normalizePhone(phone: string) {

@@ -16,9 +16,9 @@
 | 线程 ID | `019f1cdc-afe1-72b3-b0d1-0bbfebb03cac` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
 | 主目录 | `apps/api` |
-| 当前主线 | 小程序投递 Prisma 写后读回 |
-| 最近完成 | `2026-07-13-api-d06-application-prisma-readback-latest-interview-fix-01.md` |
-| 当前派工 | API-D06-APPLICATION-PRISMA-READBACK-01 已完成，待组长验收 |
+| 当前主线 | 企业认证 session roleCode 契约 |
+| 最近完成 | `2026-07-13-api-b02-enterprise-auth-rolecode-seed-role-fix-01.md` |
+| 当前派工 | API-B02-ENTERPRISE-AUTH-ROLECODE-01 已完成，待组长验收 |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-13-api-d06-application-prisma-readback-latest-interview-fix-01.md`
-2. `handoffs/2026-07-13-api-d06-application-prisma-readback-nplusone-fix-01.md`
-3. `handoffs/2026-07-13-api-d06-application-prisma-readback-01.md`
-4. `handoffs/2026-07-13-api-a05-rbac-runtime-scope-closeout-01.md`
-5. `handoffs/2026-07-10-api-a04-company-file-postgres-restart-smoke-01.md`
-6. `handoffs/2026-07-10-api-a04-company-file-clear-lifecycle-01.md`
-7. `handoffs/2026-07-10-api-a07-station-message-prisma-persistence-01.md`
-8. `handoffs/2026-07-10-api-a06-operation-log-query-01.md`
+1. `handoffs/2026-07-13-api-b02-enterprise-auth-rolecode-seed-role-fix-01.md`
+2. `handoffs/2026-07-13-api-b02-enterprise-auth-rolecode-01.md`
+3. `handoffs/2026-07-13-api-d06-application-prisma-readback-latest-interview-fix-01.md`
+4. `handoffs/2026-07-13-api-d06-application-prisma-readback-nplusone-fix-01.md`
+5. `handoffs/2026-07-13-api-d06-application-prisma-readback-01.md`
+6. `handoffs/2026-07-13-api-a05-rbac-runtime-scope-closeout-01.md`
+7. `handoffs/2026-07-10-api-a04-company-file-postgres-restart-smoke-01.md`
+8. `handoffs/2026-07-10-api-a04-company-file-clear-lifecycle-01.md`
 
 ## 恢复阅读顺序
 

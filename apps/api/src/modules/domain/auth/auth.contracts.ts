@@ -11,6 +11,7 @@ export interface AuthAccountRecord {
   status: 'active' | 'disabled';
   companyId?: string;
   userId?: string;
+  roleCode?: string;
   displayName?: string;
 }
 
