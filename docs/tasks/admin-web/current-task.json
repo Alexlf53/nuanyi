@@ -1,11 +1,11 @@
 {
-  "id": "ADMIN-A05-RBAC-PERSISTED-MENU-ACTION-READBACK-01",
-  "module": "admin-rbac-persisted-menu-action-readback",
-  "goal": "平台菜单、路由和角色维护按钮只消费持久化 RBAC API 返回或保存后读回的 permissionCodes。",
-  "scope": ["apps/admin-web/src/features/admin-shell.tsx", "apps/admin-web/src/features/platform-pages/shared/admin-rbac-visibility.tsx", "apps/admin-web/src/features/platform-pages/settings/admin-rbac-client.ts", "apps/admin-web/src/features/platform-pages/settings/roles-page.tsx", "apps/admin-web/scripts/source-guards/admin-rbac-persisted-menu-action.typecheck.ts", "docs/tasks/admin-web"],
-  "files_hint": ["apps/admin-web/src/features/admin-shell.tsx", "apps/admin-web/src/features/platform-pages/shared/admin-rbac-visibility.tsx", "apps/admin-web/src/features/platform-pages/settings/admin-rbac-client.ts", "apps/admin-web/src/features/platform-pages/settings/roles-page.tsx", "apps/admin-web/scripts/source-guards/admin-rbac-persisted-menu-action.typecheck.ts"],
-  "acceptance": ["菜单、路由与角色维护按钮由 API 读回的 permissionCodes 决定", "角色保存后通过 GET 详情读回，并刷新当前会话角色权限", "路由或按钮缺少明确权限码时默认拒绝", "adminRouteMatrix 只保留导航展示元信息，不作为授权真源"],
-  "test": ["pnpm --filter @nuanyi/admin-web verify:rbac-persisted-menu-action", "ADMIN_RBAC_READBACK_API_BASE_URL=http://127.0.0.1:3001 pnpm --filter @nuanyi/admin-web acceptance:rbac-role-permission-readback", "pnpm --filter @nuanyi/admin-web typecheck", "pnpm --filter @nuanyi/admin-web build", "git diff --check"],
+  "id": "ADMIN-CR-01-OFFICIAL-LEADS-API-TRUTH",
+  "module": "admin-official-leads-api-truth",
+  "goal": "让企业入驻和残障注册官网线索默认只消费 API 数据，读写失败时不再静默回退本地 mock 或伪造成功。",
+  "scope": ["apps/admin-web/src/features/platform-pages/official-leads", "apps/admin-web/scripts", "docs/tasks/admin-web"],
+  "files_hint": ["docs/tasks/admin-web/cr/ADMIN-CR-01-official-leads-api-truth.md", "apps/admin-web/src/features/platform-pages/official-leads/official-leads-api.ts", "apps/admin-web/src/features/platform-pages/official-leads/official-leads-api-client.ts", "apps/admin-web/src/features/platform-pages/official-leads/official-leads-page.tsx", "apps/admin-web/src/features/platform-pages/official-leads/official-leads-action-dialogs.tsx"],
+  "acceptance": ["默认环境官网线索列表、详情和写操作只使用 API 响应", "API 失败时不显示 mock 记录且写操作不显示成功", "API 写成功后详情重新真实读回", "mock 如保留仅能由显式开发开关启用"],
+  "test": ["本任务新增或更新的官网线索数据源验证", "pnpm --filter @nuanyi/admin-web typecheck", "pnpm --filter @nuanyi/admin-web build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["不改 API、共享权限契约、状态机或页面布局；共享权限定义仅作展示元信息，实际访问判断只使用 API 返回的 permissionCodes。"]
+  "notes": ["只读取并实施 docs/tasks/admin-web/cr/ADMIN-CR-01-official-leads-api-truth.md；不得提前读取或实施 ADMIN-CR-02 及后续项。", "完成前必须按 handoff 协议更新平台端 handoff、commit 并保持工作树 clean。"]
 }
