@@ -143,8 +143,11 @@ export async function runEnterpriseCompanyDataScopeContract() {
         },
       },
     );
-    assert.equal(crossCompanySubmit.status, 404);
-    assert.equal(JSON.stringify(crossCompanySubmit.body).includes('职位不存在'), true);
+    assert.equal(crossCompanySubmit.status, 403);
+    assert.deepEqual(crossCompanySubmit.body, {
+      success: false,
+      error: { code: 'AUTH_DATA_SCOPE_DENIED', message: '无权操作当前数据' },
+    });
   } finally {
     await app.close();
   }

@@ -55,9 +55,19 @@ export class EnterpriseJobPostingApplicationService {
         companyId: session.companyId,
         accountId: session.accountId ?? '',
       };
+      const assertScope = (job: EnterpriseJobPostingDto) => {
+        assertEnterpriseCompanyScope(session, job);
+        return job;
+      };
       return this.domainService.usesPrismaRuntime()
-        ? this.domainService.submitForAuditRuntime(normalizedJobId, scope).catch((error) => mapJobPostingDomainError(error))
-        : this.domainService.submitForAudit(normalizedJobId, scope);
+        ? this.domainService.getByIdRuntime(normalizedJobId)
+          .then(assertScope)
+          .then(() => this.domainService.submitForAuditRuntime(normalizedJobId, scope))
+          .catch((error) => mapJobPostingDomainError(error))
+        : (() => {
+          assertScope(this.domainService.getById(normalizedJobId));
+          return this.domainService.submitForAudit(normalizedJobId, scope);
+        })();
     } catch (error) {
       mapJobPostingDomainError(error);
     }

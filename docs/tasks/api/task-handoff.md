@@ -14,11 +14,11 @@
 | --- | --- |
 | 负责人 | 小习 |
 | 线程 ID | `019f593c-70a8-7e60-be34-1cee36d4d37c` |
-| 长期 cwd | `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/feat/api-a05-admin-account-minimal-contract-20260714` |
+| 长期 cwd | `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/feat/api-a05-rbac-multi-role-data-scope-closeout-20260714` |
 | 主目录 | `apps/api` |
 | 当前主线 | A05 RBAC 多角色主线 |
-| 最近完成 | `2026-07-14-api-a05-admin-account-minimal-contract-01.md`（平台账号列表/创建/状态切换最小正式闭环） |
-| 当前派工 | 平台账号页已解锁最小真实读回；下一刀再决定是否进入平台账号角色绑定或 admin real session 真源 |
+| 最近完成 | `2026-07-14-api-a05-rbac-multi-role-data-scope-closeout-01.md`（企业职位跨企业 submit 已与 detail 统一为结构化 403） |
+| 当前派工 | data-scope 尾项先收了一条企业职位写语义；下一刀再看同族其他写路或别的业务族 |
 
 ## 交接写法
 
@@ -30,14 +30,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-14-api-a05-admin-account-minimal-contract-01.md`
-2. `handoffs/2026-07-14-api-a05-enterprise-account-role-binding-runtime-align-01.md`
-3. `handoffs/2026-07-14-api-a05-rbac-multi-role-postgres-e2e-01.md`
-4. `handoffs/2026-07-14-api-a05-platform-role-lifecycle-contract-01.md`
-5. `handoffs/2026-07-14-api-a05-rbac-multi-role-data-scope-01.md`
-6. `handoffs/2026-07-13-api-cr-04-enterprise-rbac-migration.md`
-7. `handoffs/2026-07-14-api-perf-job-query-pagination-enterprise.md`
-8. `handoffs/2026-07-14-api-cr-07-workbench-summary-aggregation.md`
+1. `handoffs/2026-07-14-api-a05-rbac-multi-role-data-scope-closeout-01.md`
+2. `handoffs/2026-07-14-api-a05-admin-account-minimal-contract-01.md`
+3. `handoffs/2026-07-14-api-a05-enterprise-account-role-binding-runtime-align-01.md`
+4. `handoffs/2026-07-14-api-a05-rbac-multi-role-postgres-e2e-01.md`
+5. `handoffs/2026-07-14-api-a05-platform-role-lifecycle-contract-01.md`
+6. `handoffs/2026-07-14-api-a05-rbac-multi-role-data-scope-01.md`
+7. `handoffs/2026-07-13-api-cr-04-enterprise-rbac-migration.md`
+8. `handoffs/2026-07-14-api-perf-job-query-pagination-enterprise.md`
 
 ## 恢复阅读顺序
 
