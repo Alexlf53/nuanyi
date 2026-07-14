@@ -1,6 +1,5 @@
 import {
   createResumeLeadReadRepositoryProviderFromUnknown,
-  resolveResumeLeadPersistenceMode,
   ResumeLeadPersistenceMode,
   ResumeLeadPrismaReadRepositoryPort,
 } from './resume-lead.prisma-read-repository';
@@ -8,6 +7,7 @@ import {
   createResumeLeadWriteRepositoryProviderFromUnknown,
   ResumeLeadPrismaWriteRepositoryPort,
 } from './resume-lead.prisma-write-repository';
+import { isPersistenceDatabaseConfigured, resolvePersistenceMode } from '../../foundation/persistence/persistence-mode';
 
 export const RESUME_LEAD_PERSISTENCE_DIAGNOSTIC = Symbol('RESUME_LEAD_PERSISTENCE_DIAGNOSTIC');
 
@@ -54,8 +54,8 @@ export function createResumeLeadPersistenceDiagnostic(input: {
   const writeDecision = resolveProviderDecision('write', input.writePrisma, env);
 
   return {
-    mode: resolveResumeLeadPersistenceMode(env),
-    databaseUrlConfigured: isDatabaseUrlConfigured(env),
+    mode: resolvePersistenceMode(env),
+    databaseUrlConfigured: isPersistenceDatabaseConfigured(env),
     readProvider: readDecision.provider,
     writeProvider: writeDecision.provider,
     ...(readDecision.reason ? { readFallbackReason: readDecision.reason } : {}),
@@ -72,7 +72,7 @@ function resolveProviderDecision(
   reason?: string;
   repository?: ResumeLeadPrismaReadRepositoryPort | ResumeLeadPrismaWriteRepositoryPort;
 } {
-  const mode = resolveResumeLeadPersistenceMode(env);
+  const mode = resolvePersistenceMode(env);
 
   if (mode === 'memory') {
     return {
@@ -81,7 +81,7 @@ function resolveProviderDecision(
     };
   }
 
-  if (!isDatabaseUrlConfigured(env)) {
+  if (!isPersistenceDatabaseConfigured(env)) {
     if (mode === 'prisma') {
       throw new Error('DATABASE_URL is required when NUNYI_API_PERSISTENCE_MODE=prisma');
     }
@@ -113,8 +113,4 @@ function resolveProviderDecision(
     provider: 'memory',
     reason,
   };
-}
-
-function isDatabaseUrlConfigured(env: Record<string, string | undefined>): boolean {
-  return Boolean(env.DATABASE_URL?.trim());
 }
