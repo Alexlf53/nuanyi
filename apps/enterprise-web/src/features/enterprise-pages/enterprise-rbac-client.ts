@@ -23,6 +23,24 @@ export const enterpriseRbacEndpoints = {
   resetPassword: '/api/v1/enterprise/accounts/:accountId/reset-password',
 } as const;
 
+export const enterpriseAccountUiContract = {
+  list: {
+    method: 'GET',
+    path: enterpriseRbacEndpoints.accounts,
+    responseFields: ['accountId', 'name', 'phone', 'roleName', 'scopeLabel', 'statusLabel', 'lastActiveAtLabel'],
+  },
+  create: {
+    method: 'POST',
+    path: enterpriseRbacEndpoints.accounts,
+    requestFields: ['name', 'phone', 'roleCode'],
+    initialPasswordOwnedByApi: true,
+  },
+  assignRole: { method: 'POST', path: enterpriseRbacEndpoints.assignRole, available: false },
+  enable: { method: 'POST', path: enterpriseRbacEndpoints.enableAccount, available: false },
+  disable: { method: 'POST', path: enterpriseRbacEndpoints.disableAccount, available: false },
+  resetPassword: { method: 'POST', path: enterpriseRbacEndpoints.resetPassword, available: false },
+} as const;
+
 export interface EnterpriseRoleRecord {
   roleId: string;
   roleCode: EnterpriseRoleCode | string;

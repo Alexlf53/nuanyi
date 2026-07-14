@@ -44,6 +44,7 @@ import {
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import {
   createEnterpriseAccount,
+  enterpriseAccountUiContract,
   getEnterpriseAccountLoadErrorMessage,
   getEnterpriseAccounts,
   getEnterpriseRbacSession,
@@ -103,11 +104,11 @@ const accountColumns: TableProps<AccountRow>['columns'] = [
     render: () => (
       <Space direction="vertical" size={2} className="enterprise-settings-action-stack">
         <Space size={0} wrap={false} className="enterprise-settings-action-row">
-          <Button type="link" disabled>编辑</Button>
-          <Button type="link" disabled>重置密码</Button>
+          <Button type="link" disabled={!enterpriseAccountUiContract.assignRole.available}>编辑</Button>
+          <Button type="link" disabled={!enterpriseAccountUiContract.resetPassword.available}>重置密码</Button>
         </Space>
         <Space size={0} wrap={false} className="enterprise-settings-action-row">
-          <Button type="link" danger disabled>停用</Button>
+          <Button type="link" danger disabled={!enterpriseAccountUiContract.disable.available}>停用</Button>
         </Space>
       </Space>
     ),
