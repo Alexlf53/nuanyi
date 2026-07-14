@@ -37,4 +37,4 @@ ready-for-CR：最新 main 已有公开职位分页读链：query 发送 `page/p
 
 ## GIT
 
-待提交：`test: guard public job pagination readback`。
+已完成聚焦提交：`test: guard public job pagination readback`。
