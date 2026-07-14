@@ -8,12 +8,12 @@ import type {
   EnterpriseInterviewSessionContext,
   InterviewDetail,
   InterviewListQuery,
+  InterviewListResult,
   InterviewRecord,
 } from './interview-contract';
 import {
   fromEnterpriseInterviewDetailDto,
   fromEnterpriseInterviewListItemDto,
-  matchesInterviewQuery,
 } from './interview-mapper';
 
 interface InterviewApiResponse<T> {
@@ -50,7 +50,7 @@ export function ensureEnterpriseInterviewSessionContext(
 export async function listInterviewRecordsFromApi(
   query: InterviewListQuery,
   sessionContext: EnterpriseInterviewSessionContext,
-): Promise<InterviewRecord[]> {
+): Promise<InterviewListResult> {
   const queryParams = buildEnterpriseInterviewApiListQuery(query);
   const data = await requestEnterpriseInterviewApi<PageResponseDto<EnterpriseInterviewListItemDto>>(
     `/enterprise/interviews?${queryParams.toString()}`,
@@ -61,9 +61,12 @@ export async function listInterviewRecordsFromApi(
     },
   );
 
-  return data.items
-    .map(fromEnterpriseInterviewListItemDto)
-    .filter((record) => matchesInterviewQuery(record, query));
+  return {
+    items: data.items.map(fromEnterpriseInterviewListItemDto),
+    total: data.pagination.totalItems,
+    page: data.pagination.page,
+    pageSize: data.pagination.pageSize,
+  };
 }
 
 export async function getInterviewDetailFromApi(
@@ -84,13 +87,14 @@ export async function getInterviewDetailFromApi(
 
 export function buildEnterpriseInterviewApiListQuery(query: InterviewListQuery): URLSearchParams {
   const queryParams = new URLSearchParams({
-    page: '1',
-    pageSize: '50',
+    page: String(query.page ?? 1),
+    pageSize: String(query.pageSize ?? 5),
     _: String(Date.now()),
   });
 
   appendTrimmedQueryParam(queryParams, 'keyword', query.keyword);
   appendSelectQueryParam(queryParams, 'status', query.status);
+  appendSelectQueryParam(queryParams, 'method', query.method);
 
   return queryParams;
 }

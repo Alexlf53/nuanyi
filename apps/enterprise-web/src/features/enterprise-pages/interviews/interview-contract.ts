@@ -11,6 +11,15 @@ export interface InterviewListQuery {
   keyword?: string;
   status?: InterviewStatus | 'all' | 'pending_confirmation' | 'pending_interview' | 'passed' | 'not_passed' | 'exception';
   method?: InterviewMethod | 'all';
+  page?: number;
+  pageSize?: number;
+}
+
+export interface InterviewListResult {
+  items: InterviewRecord[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export interface InterviewRecord {
