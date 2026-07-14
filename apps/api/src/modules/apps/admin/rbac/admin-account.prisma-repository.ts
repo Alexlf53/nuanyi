@@ -1,0 +1,174 @@
+import { PlatformRoleCode } from '@nuanyi/shared-kernel';
+import type { Prisma } from '@prisma/client';
+import { Inject, Injectable } from '@nestjs/common';
+import { createPasswordHash } from '../../../domain/auth/auth.repository';
+import { PrismaService } from '../../../foundation/database/prisma.service';
+import type { AdminAccountDto, AdminAccountRoleDto } from './rbac.dto';
+
+type AdminAccountWithRoles = Prisma.AuthAccountGetPayload<{
+  include: {
+    accountRoles: {
+      include: {
+        role: true;
+      };
+    };
+  };
+}>;
+
+type AdminRoleRow = Prisma.RbacRoleGetPayload<{
+  select: {
+    code: true;
+    name: true;
+    statusLabel: true;
+  };
+}>;
+
+@Injectable()
+export class AdminAccountPrismaRepository {
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  async list(): Promise<AdminAccountDto[]> {
+    const accounts = await this.prisma.authAccount.findMany({
+      where: { surface: 'admin' },
+      include: {
+        accountRoles: {
+          include: {
+            role: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    return accounts.map(toAccountDto);
+  }
+
+  async create(input: { name: string; phone: string; roleId: string }): Promise<AdminAccountDto> {
+    const password = createPasswordHash('123456');
+    const account = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.authAccount.create({
+        data: {
+          surface: 'admin',
+          accountKey: `admin-${input.phone}`,
+          phone: input.phone,
+          passwordHash: password.passwordHash,
+          passwordSalt: password.passwordSalt,
+          status: 'active',
+          roleCode: input.roleId,
+          mustChangePassword: true,
+          displayName: input.name,
+        },
+      });
+      await tx.rbacAccountRole.create({
+        data: {
+          accountId: created.id,
+          roleId: `platform:${input.roleId}`,
+        },
+      });
+      return created;
+    });
+
+    return this.get(account.id);
+  }
+
+  async listRoles(accountId: string): Promise<AdminAccountRoleDto[] | null> {
+    const account = await this.prisma.authAccount.findFirst({
+      where: { id: accountId, surface: 'admin' },
+      include: {
+        accountRoles: {
+          include: {
+            role: true,
+          },
+        },
+      },
+    });
+
+    return account ? toAccountRoles(account.accountRoles.map((item) => item.role)) : null;
+  }
+
+  async replaceRoles(accountId: string, roleIds: string[]): Promise<AdminAccountDto | null> {
+    const existing = await this.prisma.authAccount.findFirst({
+      where: { id: accountId, surface: 'admin' },
+      select: { id: true },
+    });
+    if (!existing) {
+      return null;
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.rbacAccountRole.deleteMany({ where: { accountId } });
+      if (roleIds.length > 0) {
+        await tx.rbacAccountRole.createMany({
+          data: roleIds.map((roleId) => ({
+            accountId,
+            roleId: `platform:${roleId}`,
+          })),
+        });
+      }
+      await tx.authAccount.update({
+        where: { id: accountId },
+        data: { roleCode: roleIds[0] ?? null },
+      });
+    });
+
+    return this.get(accountId);
+  }
+
+  async updateStatus(accountId: string, status: 'active' | 'disabled'): Promise<AdminAccountDto | null> {
+    const existing = await this.prisma.authAccount.findFirst({
+      where: { id: accountId, surface: 'admin' },
+      select: { id: true },
+    });
+    if (!existing) {
+      return null;
+    }
+
+    await this.prisma.authAccount.update({
+      where: { id: accountId },
+      data: { status },
+    });
+
+    return this.get(accountId);
+  }
+
+  private async get(accountId: string): Promise<AdminAccountDto> {
+    const account = await this.prisma.authAccount.findUniqueOrThrow({
+      where: { id: accountId },
+      include: {
+        accountRoles: {
+          include: {
+            role: true,
+          },
+        },
+      },
+    });
+    return toAccountDto(account);
+  }
+}
+
+function toAccountDto(account: AdminAccountWithRoles): AdminAccountDto {
+  const roles = toAccountRoles(account.accountRoles.map((item) => item.role));
+  return {
+    accountId: account.id,
+    name: account.displayName ?? '',
+    phone: account.phone,
+    status: account.status === 'disabled' ? 'disabled' : 'active',
+    roles,
+    roleCode: roles[0]?.roleId,
+  };
+}
+
+function toAccountRoles(rows: AdminRoleRow[]): AdminAccountRoleDto[] {
+  return rows
+    .map((role) => ({
+      roleId: role.code,
+      roleName: role.name,
+      roleStatus: toRoleStatus(role.statusLabel),
+      protected: Object.values(PlatformRoleCode).includes(role.code as PlatformRoleCode),
+    }))
+    .sort((left, right) => left.roleId.localeCompare(right.roleId));
+}
+
+function toRoleStatus(statusLabel: string | null): 'active' | 'disabled' {
+  return statusLabel === '停用' ? 'disabled' : 'active';
+}
