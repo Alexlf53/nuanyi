@@ -19,8 +19,8 @@
 
 - 分支：`fix/admin-perf-job-audit-keyword-contract-preflight-20260714`。
 - 基线：`main@15f29b54`。
-- 提交：待本轮提交。
-- 工作树：提交后确认 clean。
+- 提交：`f2cf4754 docs: preflight job audit keyword contract`。
+- 工作树：clean（handoff 与 preflight guard 已提交）。
 
 ## 阻塞
 
