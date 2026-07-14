@@ -7,7 +7,7 @@ import type { AdminAccountDto, AdminAccountRoleDto } from './rbac.dto';
 
 type AdminAccountWithRoles = Prisma.AuthAccountGetPayload<{
   include: {
-    accountRoles: {
+    roleBindings: {
       include: {
         role: true;
       };
@@ -31,7 +31,7 @@ export class AdminAccountPrismaRepository {
     const accounts = await this.prisma.authAccount.findMany({
       where: { surface: 'admin' },
       include: {
-        accountRoles: {
+        roleBindings: {
           include: {
             role: true,
           },
@@ -75,7 +75,7 @@ export class AdminAccountPrismaRepository {
     const account = await this.prisma.authAccount.findFirst({
       where: { id: accountId, surface: 'admin' },
       include: {
-        accountRoles: {
+        roleBindings: {
           include: {
             role: true,
           },
@@ -83,7 +83,7 @@ export class AdminAccountPrismaRepository {
       },
     });
 
-    return account ? toAccountRoles(account.accountRoles.map((item) => item.role)) : null;
+    return account ? toAccountRoles(account.roleBindings.map((item) => item.role)) : null;
   }
 
   async replaceRoles(accountId: string, roleIds: string[]): Promise<AdminAccountDto | null> {
@@ -135,7 +135,7 @@ export class AdminAccountPrismaRepository {
     const account = await this.prisma.authAccount.findUniqueOrThrow({
       where: { id: accountId },
       include: {
-        accountRoles: {
+        roleBindings: {
           include: {
             role: true,
           },
@@ -147,7 +147,7 @@ export class AdminAccountPrismaRepository {
 }
 
 function toAccountDto(account: AdminAccountWithRoles): AdminAccountDto {
-  const roles = toAccountRoles(account.accountRoles.map((item) => item.role));
+  const roles = toAccountRoles(account.roleBindings.map((item) => item.role));
   return {
     accountId: account.id,
     name: account.displayName ?? '',
