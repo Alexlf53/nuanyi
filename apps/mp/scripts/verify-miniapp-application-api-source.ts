@@ -12,6 +12,7 @@ function readSource(path: string) {
 const applicationApiSource = readSource('src/adapters/miniapp-application-api.ts');
 const applicationMapperSource = readSource('src/adapters/miniapp-application-mapper.ts');
 const applicationCheckSource = readSource('src/pages/applications/check.vue');
+const applicationCheckComposableSource = readSource('src/composables/useApplicationCheck.ts');
 const applicationRecordSource = readSource('src/pages/records/index.vue');
 const applicationDetailSource = readSource('src/pages/applications/detail.vue');
 
@@ -23,10 +24,11 @@ assert.doesNotMatch(applicationApiSource, /errorTitle:\s*['"][^'"]*(投递成功
 assert.match(applicationMapperSource, /resumeCompletion/, 'application mapper must consume API resumeCompletion');
 assert.match(applicationMapperSource, /existingApplicationId/, 'application mapper must preserve duplicate application id');
 assert.match(applicationMapperSource, /success['"]?\s+in[\s\S]*success === false[\s\S]*return undefined[\s\S]*mapMiniappApplicationCreateResponse[\s\S]*if \(!dto\)[\s\S]*return undefined/, 'application create mapper must turn structured API failure envelopes into undefined instead of success state');
-assert.match(applicationCheckSource, /if \(!jobId\.value \|\| submitting\.value \|\| !canApply\.value\)[\s\S]*created\.value = await createApplication\(jobId\.value\)[\s\S]*finally\s*\{[\s\S]*submitting\.value = false[\s\S]*if \(created\.value\)[\s\S]*投递成功/, 'application check page must only create when precheck allows it, release submitting on failure, and show success only after API create returns data');
-assert.match(applicationCheckSource, /return submitting\.value \? ['"]投递中['"] : ['"]确认投递['"]/, 'application check page must return to retryable confirm copy after create failure releases submitting');
-assert.match(applicationCheckSource, /primaryActionDisabled\s*=\s*computed\(\(\)\s*=>[\s\S]*loading\.value \|\| submitting\.value \|\| !canApply\.value\)/, 'application check page must only disable the primary action while loading, submitting, or blocked so create failure can retry after submitting releases');
-assert.doesNotMatch(applicationCheckSource, /catch[\s\S]*(created\.value|投递成功|openCreatedApplicationDetail|openRecords)/, 'application create failure must not be caught into success state, detail navigation, or records navigation');
+assert.match(applicationCheckComposableSource, /if \(!jobId\.value \|\| submitting\.value \|\| !canApply\.value\)[\s\S]*created\.value = await createApplication\(jobId\.value\)[\s\S]*finally\s*\{[\s\S]*submitting\.value = false/, 'application check composable must only create when precheck allows it and release submitting on failure');
+assert.match(applicationCheckSource, /if \(await submit\(\)\)[\s\S]*投递成功/, 'application check page must show success only after the composable returns an API create result');
+assert.match(applicationCheckComposableSource, /return submitting\.value \? ['"]投递中['"] : ['"]确认投递['"]/, 'application check composable must return to retryable confirm copy after create failure releases submitting');
+assert.match(applicationCheckComposableSource, /primaryActionDisabled\s*=\s*computed\(\(\)\s*=>[\s\S]*loading\.value \|\| submitting\.value \|\| !canApply\.value\)/, 'application check composable must only disable the primary action while loading, submitting, or blocked so create failure can retry after submitting releases');
+assert.doesNotMatch(`${applicationCheckSource}\n${applicationCheckComposableSource}`, /catch[\s\S]*(created\.value|投递成功|openCreatedApplicationDetail|openRecords)/, 'application create failure must not be caught into success state, detail navigation, or records navigation');
 assert.doesNotMatch(`${applicationCheckSource}\n${applicationRecordSource}\n${applicationDetailSource}`, /MINIAPP_APPLICATION_|statusCode|debug|token|dto|DTO|error\.code|success:\s*false/i, 'application pages must not expose structured API error codes, status, debug, token, or DTO wording');
 
 console.info('miniapp application api source verification passed');

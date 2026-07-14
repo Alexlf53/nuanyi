@@ -1,94 +1,37 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { createApplication, getApplicationCheckData, loadApplicationCheckData, precheckApplication } from '@/adapters/application-adapter';
 import { runMockNavigation } from '@/adapters/mp-navigation';
+import { useApplicationCheck } from '@/composables/useApplicationCheck';
 import { useLargeText } from '@/composables/useLargeText';
-import type { ApplicationCheckItem, ApplicationCreateViewModel, ApplicationPrecheckViewModel } from '@/types/models';
+import type { ApplicationCheckItem } from '@/types/models';
 
-const data = ref(getApplicationCheckData());
-const precheck = ref<ApplicationPrecheckViewModel | undefined>();
-const created = ref<ApplicationCreateViewModel | undefined>();
-const loading = ref(true);
-const submitting = ref(false);
-const jobId = ref('');
+const {
+  data,
+  precheck,
+  created,
+  loading,
+  jobId,
+  missingItems,
+  resumeIncomplete,
+  certificationRequired,
+  canApply,
+  visibleBlockMessages,
+  certificationHint,
+  primaryActionText,
+  primaryActionDisabled,
+  load,
+  submit,
+} = useApplicationCheck();
 const { largeTextEnabled } = useLargeText();
-const missingItems = computed(() => precheck.value?.resumeCompletion.missingItems ?? data.value.resumeMissingFields);
-const blockMessages = computed(() => precheck.value?.blockMessages ?? []);
-const resumeIncomplete = computed(() => precheck.value?.blockReasons.includes('resume_incomplete') ?? false);
-const certificationRequired = computed(() => (
-  precheck.value?.blockReasons.includes('realname_required')
-  || precheck.value?.blockReasons.includes('disability_certification_required')
-) ?? false);
-const canApply = computed(() => Boolean(precheck.value?.canApply));
-const visibleBlockMessages = computed(() => {
-  if (loading.value || canApply.value) {
-    return [];
-  }
-
-  return blockMessages.value.length ? blockMessages.value : ['投递校验暂不可用'];
-});
-const certificationHint = computed(() => {
-  if (!certificationRequired.value) {
-    return '';
-  }
-
-  if (precheck.value?.blockReasons.includes('realname_required')) {
-    return '请先补充实名信息和残疾人认证资料，再继续投递。';
-  }
-
-  return '请先补充残疾人认证资料，再继续投递。';
-});
-const primaryActionText = computed(() => {
-  if (created.value) {
-    return '查看投递详情';
-  }
-
-  if (resumeIncomplete.value) {
-    return '去完善简历';
-  }
-
-  if (certificationRequired.value) {
-    return '去认证';
-  }
-
-  if (precheck.value?.existingApplicationId) {
-    return '查看已投递记录';
-  }
-
-  return submitting.value ? '投递中' : '确认投递';
-});
-const primaryActionDisabled = computed(() => (
-  !created.value
-  && !resumeIncomplete.value
-  && !certificationRequired.value
-  && !precheck.value?.existingApplicationId
-  && (loading.value || submitting.value || !canApply.value)
-));
 
 onLoad(async (query) => {
-  jobId.value = typeof query?.jobId === 'string' ? query.jobId : '';
-  loading.value = true;
-  data.value = await loadApplicationCheckData(jobId.value);
-  precheck.value = jobId.value ? await precheckApplication(jobId.value) : undefined;
-  loading.value = false;
+  await load(typeof query?.jobId === 'string' ? query.jobId : '');
 });
 
 async function submitApplication() {
-  if (!jobId.value || submitting.value || !canApply.value) {
-    return;
-  }
-
-  submitting.value = true;
-  try {
-    created.value = await createApplication(jobId.value);
-  } finally {
-    submitting.value = false;
-  }
-
-  if (created.value) {
+  if (await submit()) {
     uni.showToast({ title: '投递成功', icon: 'none' });
   }
 }
