@@ -1,12 +1,54 @@
 # Web 后台 UI 质量门禁
 
-更新日期：2026-06-26
+更新日期：2026-07-14
 
 ## 用途
 
 本文档用于约束企业端 `apps/enterprise-web` 和平台端 `apps/admin-web` 的后台页面开发。后续任何 Web 后台 UI 切片在声明完成前，都必须先通过本文档检查。
 
 这次企业端和平台端连续出现 Ant Design 视觉不对、单页后台壳、核心页面空占位、不同菜单页面长度不一致、Shell 与页面按钮重复，根因不是单个按钮没调好，而是第一版开发把“后台壳”和“业务页面矩阵”混为一谈。
+
+本文已吸收原 `docs/lead/web-admin-reference-research.md` 的长期有效结论；后续不再单独维护调研版入口。
+
+## 0. 参考结论
+
+### 0.1 可参考项目
+
+| 项目 | 可借鉴点 | 不直接照搬点 |
+| --- | --- | --- |
+| Ant Design Pro | 路由配置、权限 access、运行时布局、请求错误处理分层清楚。 | 技术栈是 Umi，不是 Next.js App Router。 |
+| react-antd-admin | 路由模块、菜单生成、路由守卫、按钮权限、基础表格封装清晰。 | 模板较重，暖益 MVP 不需要整套引入。 |
+| IDURAR ERP CRM | 按业务资源拆页面，CRUD 模块与请求层复用清楚。 | JavaScript + Redux + MERN，不适合直接迁移。 |
+| refine CRM | 资源化 CRUD、认证、权限、路由和状态管理边界清楚。 | 不切换到 refine，只吸收资源化组织思路。 |
+
+### 0.2 长期结构结论
+
+1. 路由、菜单、页面标题和权限判断必须是独立模型，不能散落在页面组件里。
+2. 页面目录按业务资源拆分，不把页面、mock、columns、types 和大段权限判断塞进一个文件。
+3. 列表页至少包含页头、筛选区、统计摘要、主表格和底部或右侧补足模块。
+4. 菜单权限、页面访问和操作按钮要同时控制，不能只隐藏菜单。
+
+推荐最小目录：
+
+```text
+apps/<web>/src/features/
+├── <shell>/
+│   ├── route-meta.ts
+│   ├── menu-items.tsx
+│   ├── shell.tsx
+│   └── access.ts
+└── <pages>/
+    ├── shared/
+    ├── dashboard/
+    ├── audit|company|jobs|applications|interviews|settings/
+```
+
+页面组织规则：
+
+1. 单文件尽量控制在 250 行以内。
+2. 列定义超过 5 列时拆到 `*.columns.tsx`。
+3. mock 数据超过 3 条或多处复用时拆到 `*.mock.ts`。
+4. 页面组件只负责组合，不承载大段数据常量和权限规则。
 
 ## 1. P0 路由矩阵先行
 
