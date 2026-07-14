@@ -1,11 +1,11 @@
 {
-  "id": "MP-CR-05-MESSAGE-SOURCE-SEMANTICS",
-  "module": "miniapp-message-source-semantics",
-  "goal": "小程序站内消息只消费 API 返回的消息来源和业务语义，不用本地 fixture 或页面状态拼造消息。",
-  "scope": ["apps/mp/src/adapters", "apps/mp/src/pages/messages", "apps/mp/scripts", "docs/tasks/mp"],
-  "files_hint": ["docs/tasks/mp/cr/MP-CR-05-message-source-semantics.md", "apps/mp/src/adapters", "apps/mp/src/pages/messages"],
-  "acceptance": ["消息列表和未读数只来自 API", "API 失败不展示 fixture 或伪造已读/未读结果", "消息类型、关联对象和状态文案按现有 shared DTO 映射", "保持 Bearer、401/403 和正式 error/empty 状态"],
-  "test": ["小程序 message source semantics guard", "pnpm exec tsc --noEmit", "pnpm exec vite build", "git diff --check"],
+  "id": "MP-CR-06-PAGE-BOUNDARY-SPLIT",
+  "module": "miniapp-page-boundary-split",
+  "goal": "拆分小程序一个超大业务页面，保持 adapter/composable/页面职责清晰，不改变 API 和用户可见业务行为。",
+  "scope": ["apps/mp/src/pages", "apps/mp/src/components", "apps/mp/src/adapters", "apps/mp/scripts", "docs/tasks/mp"],
+  "files_hint": ["docs/tasks/mp/cr/MP-CR-06-page-boundary-split.md", "apps/mp/src/pages"],
+  "acceptance": ["只拆一个明确页面边界，页面不直接拼造 API 数据", "状态、权限、错误态继续由现有 adapter/composable 提供", "不复制 shared DTO 或业务状态机", "typecheck、vite build、diff check、handoff 和 clean 通过"],
+  "test": ["小程序 page boundary source guard", "pnpm exec tsc --noEmit", "pnpm exec vite build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["MP-CR-03 已合入；本轮只处理消息来源语义，不修改 API、RBAC、投递或认证。", "一次只做本任务；完成前更新小程序 handoff、验证、commit 并保持 clean。"]
+  "notes": ["MP-CR-05 已合入；本轮只拆一个页面边界，不修改 API、RBAC、投递或认证。", "一次只做本任务；完成前更新小程序 handoff、验证、commit 并保持 clean。"]
 }

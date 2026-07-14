@@ -1,11 +1,11 @@
 {
-  "id": "ENTERPRISE-CR-05-AUTH-FLAG-PASSTHROUGH",
-  "module": "enterprise-auth-flag-passthrough",
-  "goal": "企业端完整保留 API session 的 mustChangePassword 等认证标记，不自行增加未确认的首次改密产品交互。",
-  "scope": ["apps/enterprise-web/src/features/enterprise-session", "apps/enterprise-web/src/features/enterprise-auth", "apps/enterprise-web/scripts", "docs/tasks/enterprise-web"],
-  "files_hint": ["docs/tasks/enterprise-web/cr/ENTERPRISE-CR-05-auth-flag-passthrough.md", "apps/enterprise-web/src/features/enterprise-session"],
-  "acceptance": ["session adapter 保留 API 返回的认证标记", "刷新和重新读回 session 后标记不丢失", "不以 roleCode、默认值或 local fallback 推导标记", "不新增弹窗、强制改密或跳过规则"],
-  "test": ["enterprise auth flag source guard", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
+  "id": "ENTERPRISE-CR-07-PAGE-BOUNDARY-SPLIT",
+  "module": "enterprise-page-boundary-split",
+  "goal": "拆分企业端超大业务页面边界，保持 adapter/facade/action helper 归属清晰，不改变 API 和页面行为。",
+  "scope": ["apps/enterprise-web/src/features/enterprise-pages", "apps/enterprise-web/src/features/enterprise-shell", "apps/enterprise-web/scripts", "docs/tasks/enterprise-web"],
+  "files_hint": ["docs/tasks/enterprise-web/cr/ENTERPRISE-CR-07-page-boundary-split.md", "apps/enterprise-web/src/features/enterprise-pages"],
+  "acceptance": ["只拆一个明确页面边界，页面继续通过 adapter/facade/action helper 调 API", "不把状态机、权限或 DTO 复制到页面组件", "现有路由、筛选、动作和错误态不变", "typecheck、build、diff check、handoff 和 clean 通过"],
+  "test": ["enterprise page boundary source guard", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["企业员工账号真实 PostgreSQL/API 验收已完成；本轮只做认证标记透传，不扩展首次改密产品交互。", "一次只做本任务；完成前更新 handoff、验证、commit 并保持 clean。"]
+  "notes": ["企业 CR-05 已合入；本轮只拆一个页面边界，不修改 API、shared-kernel 或业务状态机。", "一次只做本任务；完成前更新 handoff、验证、commit 并保持 clean。"]
 }
