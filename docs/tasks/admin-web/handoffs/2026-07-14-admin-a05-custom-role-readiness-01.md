@@ -19,8 +19,8 @@
 
 - 分支：`feat/admin-a05-custom-role-readiness-20260714`。
 - 基线：`main@4c15c130`。
-- 提交：待本轮提交。
-- 工作树：提交后确认 clean。
+- 提交：`50018572 docs: define custom role api readiness stop line`。
+- 工作树：clean（handoff 与 readiness guard 已提交）。
 
 ## 阻塞与下一步
 
