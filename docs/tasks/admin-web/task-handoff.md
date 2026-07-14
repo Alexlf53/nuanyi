@@ -16,9 +16,9 @@
 | 线程 ID | `019f593c-b1bc-72b3-af4c-5c3b82395c9b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台账号页已接真实列表、新增与启停最小闭环；平台角色页已接角色生命周期真实 API 写动作 |
-| 最近完成 | `ADMIN-A05-ACCOUNT-LIFECYCLE-RUNTIME-01` |
-| 当前派工 | 平台账号页后续等待账号角色绑定 API，平台角色页已完成 lifecycle runtime |
+| 当前主线 | 平台账号页已接账号多角色真实读回与保存 |
+| 最近完成 | `ADMIN-A05-ACCOUNT-LIFECYCLE-RUNTIME-01-SLICE-02` |
+| 当前派工 | 平台账号页角色绑定已完成；本轮不继续派新任务 |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `ADMIN-A05-ACCOUNT-LIFECYCLE-RUNTIME-01`：账号页新增账号、启停账号、失败态提示已接真实 API；列表读回后刷新，未扩到角色绑定/解绑。
-2. `handoffs/2026-07-14-admin-a05-custom-role-lifecycle-runtime-01.md`
-3. `handoffs/2026-07-14-admin-a05-account-page-minimal-prep.md`
-4. `handoffs/2026-07-14-admin-a05-account-multi-role-readback-01.md`
-5. `handoffs/2026-07-14-admin-a05-custom-role-lifecycle-readiness-02.md`
-6. `handoffs/2026-07-14-admin-a05-custom-role-readiness-01.md`
-7. `handoffs/2026-07-14-admin-perf-job-audit-keyword-contract-preflight-01.md`
-8. `handoffs/2026-07-14-admin-a05-account-management-readback-01.md`
+1. `ADMIN-A05-ACCOUNT-LIFECYCLE-RUNTIME-01-SLICE-02`：账号页已接 `GET/PUT /api/v1/admin/settings/accounts/:accountId/roles`，支持多角色绑定与空数组解绑，保存后真实读回。
+2. `ADMIN-A05-ACCOUNT-LIFECYCLE-RUNTIME-01`：账号页新增账号、启停账号、失败态提示已接真实 API；列表读回后刷新。
+3. `handoffs/2026-07-14-admin-a05-custom-role-lifecycle-runtime-01.md`
+4. `handoffs/2026-07-14-admin-a05-account-page-minimal-prep.md`
+5. `handoffs/2026-07-14-admin-a05-account-multi-role-readback-01.md`
+6. `handoffs/2026-07-14-admin-a05-custom-role-lifecycle-readiness-02.md`
+7. `handoffs/2026-07-14-admin-a05-custom-role-readiness-01.md`
+8. `handoffs/2026-07-14-admin-perf-job-audit-keyword-contract-preflight-01.md`
 
 ## 恢复阅读顺序
 

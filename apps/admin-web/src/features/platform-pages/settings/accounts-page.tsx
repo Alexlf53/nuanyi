@@ -1,16 +1,20 @@
 'use client';
 
-import { PlusOutlined, ReloadOutlined, StopOutlined, TeamOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Form, Input, Modal, Popconfirm, Space, Table, Tag, Typography, message } from 'antd';
+import { LinkOutlined, PlusOutlined, ReloadOutlined, StopOutlined, TeamOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Checkbox, Form, Input, Modal, Popconfirm, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   createAdminAccount,
   fetchAdminAccountList,
+  fetchAdminAccountRoles,
+  fetchAdminRoleOptions,
   getSafeAdminAccountErrorMessage,
+  replaceAdminAccountRoles,
   updateAdminAccountStatus,
   type AdminAccountCreatePayload,
   type AdminAccountListItem,
+  type AdminAccountRoleOption,
 } from './admin-account-client';
 import { AdminPageShell } from '../shared/admin-page-shell';
 
@@ -18,6 +22,7 @@ const { Text } = Typography;
 
 const accountColumns = (
   onToggleStatus: (record: AdminAccountListItem) => Promise<void>,
+  onManageRoles: (record: AdminAccountListItem) => Promise<void>,
   pendingAccountId: string,
 ): ColumnsType<AdminAccountListItem> => [
   {
@@ -54,28 +59,33 @@ const accountColumns = (
     ),
   },
   {
-    title: '账号 ID',
-    dataIndex: 'key',
-    render: (value: string) => <Text type="secondary">{value}</Text>,
-  },
-  {
     title: '操作',
     key: 'actions',
     render: (_, record) => (
-      <Popconfirm
-        title={record.status === 'active' ? '确认停用账号？' : '确认启用账号？'}
-        onConfirm={() => onToggleStatus(record)}
-        okText="确认"
-        cancelText="取消"
-      >
+      <Space size={4} wrap>
         <Button
           type="link"
-          icon={<StopOutlined />}
-          loading={pendingAccountId === record.key}
+          icon={<LinkOutlined />}
+          loading={pendingAccountId === `${record.key}:roles`}
+          onClick={() => void onManageRoles(record)}
         >
-          {record.status === 'active' ? '停用' : '启用'}
+          角色绑定
         </Button>
-      </Popconfirm>
+        <Popconfirm
+          title={record.status === 'active' ? '确认停用账号？' : '确认启用账号？'}
+          onConfirm={() => onToggleStatus(record)}
+          okText="确认"
+          cancelText="取消"
+        >
+          <Button
+            type="link"
+            icon={<StopOutlined />}
+            loading={pendingAccountId === record.key}
+          >
+            {record.status === 'active' ? '停用' : '启用'}
+          </Button>
+        </Popconfirm>
+      </Space>
     ),
   },
 ];
@@ -90,6 +100,11 @@ export function AccountsPage() {
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [pendingAccountId, setPendingAccountId] = useState('');
+  const [roleModalOpen, setRoleModalOpen] = useState(false);
+  const [roleOptions, setRoleOptions] = useState<AdminAccountRoleOption[]>([]);
+  const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
+  const [editingAccount, setEditingAccount] = useState<AdminAccountListItem | null>(null);
+  const [savingRoles, setSavingRoles] = useState(false);
 
   const loadAccounts = useCallback(async () => {
     setLoading(true);
@@ -113,6 +128,11 @@ export function AccountsPage() {
   useEffect(() => {
     void loadAccounts();
   }, [loadAccounts]);
+
+  const activeRoleOptions = useMemo(
+    () => roleOptions.filter((role) => role.roleStatus === 'active'),
+    [roleOptions],
+  );
 
   const handleCreate = async () => {
     const values = await createForm.validateFields();
@@ -151,6 +171,48 @@ export function AccountsPage() {
     }
   };
 
+  const handleManageRoles = async (record: AdminAccountListItem) => {
+    setPendingAccountId(`${record.key}:roles`);
+    try {
+      const [roles, options] = await Promise.all([
+        fetchAdminAccountRoles(record.key),
+        fetchAdminRoleOptions(),
+      ]);
+      setEditingAccount(record);
+      setSelectedRoleIds(roles.map((role) => role.roleId));
+      setRoleOptions(options);
+      setRoleModalOpen(true);
+    } catch (error) {
+      const safeMessage = getSafeAdminAccountErrorMessage(error, 'roles_read');
+      setErrorMessage(safeMessage);
+      messageApi.error(safeMessage);
+    } finally {
+      setPendingAccountId('');
+    }
+  };
+
+  const handleSaveRoles = async () => {
+    if (!editingAccount) {
+      return;
+    }
+
+    setSavingRoles(true);
+    try {
+      await replaceAdminAccountRoles(editingAccount.key, selectedRoleIds);
+      setRoleModalOpen(false);
+      setEditingAccount(null);
+      setSelectedRoleIds([]);
+      messageApi.success('账号角色已保存');
+      await loadAccounts();
+    } catch (error) {
+      const safeMessage = getSafeAdminAccountErrorMessage(error, 'roles_save');
+      setErrorMessage(safeMessage);
+      messageApi.error(safeMessage);
+    } finally {
+      setSavingRoles(false);
+    }
+  };
+
   return (
     <AdminPageShell>
       {contextHolder}
@@ -171,7 +233,7 @@ export function AccountsPage() {
       <Card title="账号列表" extra={<Space><TeamOutlined /><Text type="secondary">共 {total} 个账号</Text></Space>}>
         {errorMessage ? <Alert type="error" showIcon message={errorMessage} style={{ marginBottom: 16 }} /> : null}
         <Table
-          columns={accountColumns(handleToggleStatus, pendingAccountId)}
+          columns={accountColumns(handleToggleStatus, handleManageRoles, pendingAccountId)}
           dataSource={rows}
           loading={loading}
           pagination={false}
@@ -203,6 +265,42 @@ export function AccountsPage() {
             <Input placeholder="请输入现有角色编码" />
           </Form.Item>
         </Form>
+      </Modal>
+      <Modal
+        title={editingAccount ? `账号角色绑定：${editingAccount.name}` : '账号角色绑定'}
+        open={roleModalOpen}
+        onOk={() => void handleSaveRoles()}
+        onCancel={() => {
+          setRoleModalOpen(false);
+          setEditingAccount(null);
+          setSelectedRoleIds([]);
+        }}
+        confirmLoading={savingRoles}
+        okText="保存"
+        cancelText="取消"
+      >
+        <Space direction="vertical" size={12} style={{ width: '100%' }}>
+          <Text type="secondary">支持多角色绑定；清空全部勾选后保存将执行解绑。</Text>
+          <Checkbox.Group
+            style={{ width: '100%' }}
+            value={selectedRoleIds}
+            onChange={(values) => setSelectedRoleIds(values as string[])}
+          >
+            <Space direction="vertical" size={8} style={{ width: '100%' }}>
+              {activeRoleOptions.map((role) => (
+                <Checkbox key={role.roleId} value={role.roleId}>
+                  <Space>
+                    <Text>{role.roleName}</Text>
+                    <Text type="secondary">{role.roleId}</Text>
+                  </Space>
+                </Checkbox>
+              ))}
+            </Space>
+          </Checkbox.Group>
+          {roleOptions.some((role) => role.roleStatus === 'disabled') ? (
+            <Text type="secondary">停用角色不会出现在可选绑定列表中。</Text>
+          ) : null}
+        </Space>
       </Modal>
     </AdminPageShell>
   );
