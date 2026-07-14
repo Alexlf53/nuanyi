@@ -4,6 +4,7 @@ import {
   JobPostingPrismaRepositoryPort,
 } from './job-posting.prisma-repository';
 import { join } from 'node:path';
+import { isPersistenceDatabaseConfigured, resolvePersistenceMode } from '../../foundation/persistence/persistence-mode';
 
 export const JOB_POSTING_PERSISTENCE_DIAGNOSTIC = Symbol('JOB_POSTING_PERSISTENCE_DIAGNOSTIC');
 
@@ -111,16 +112,7 @@ export function createJobPostingPersistenceDiagnostic(input: {
 export function resolveJobPostingPersistenceMode(
   env: Record<string, string | undefined> = process.env,
 ): JobPostingPersistenceMode {
-  const mode = env.NUNYI_API_PERSISTENCE_MODE?.trim().toLowerCase();
-
-  if (!mode || mode === 'auto') {
-    return 'auto';
-  }
-  if (mode === 'memory' || mode === 'prisma') {
-    return mode;
-  }
-
-  throw new Error(`Unsupported NUNYI_API_PERSISTENCE_MODE: ${mode}`);
+  return resolvePersistenceMode(env);
 }
 
 function createMemoryDecision(
@@ -146,7 +138,7 @@ function createMemoryDecision(
 }
 
 function isDatabaseUrlConfigured(env: Record<string, string | undefined>): boolean {
-  return Boolean(env.DATABASE_URL?.trim());
+  return isPersistenceDatabaseConfigured(env);
 }
 
 function resolveRuntimeProvider(env: Record<string, string | undefined>): JobPostingRuntimeProvider {

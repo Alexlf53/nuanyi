@@ -32,10 +32,11 @@ import {
   PrismaApplicationLeadReadRowLike,
   PrismaInterviewReadRowLike,
 } from './resume-lead.prisma-mapper';
+import { resolvePersistenceMode, PersistenceMode } from '../../foundation/persistence/persistence-mode';
 
 export const RESUME_LEAD_PRISMA_READ_REPOSITORY = Symbol('RESUME_LEAD_PRISMA_READ_REPOSITORY');
 
-export type ResumeLeadPersistenceMode = 'auto' | 'memory' | 'prisma';
+export type ResumeLeadPersistenceMode = PersistenceMode;
 
 export interface ResumeLeadReadPaginationInput {
   page?: number | string;
@@ -358,17 +359,7 @@ export function createResumeLeadReadPaginationPlan(
 export function resolveResumeLeadPersistenceMode(
   env: Record<string, string | undefined> = process.env,
 ): ResumeLeadPersistenceMode {
-  const rawMode = env.NUNYI_API_PERSISTENCE_MODE?.trim().toLowerCase();
-
-  if (!rawMode) {
-    return 'auto';
-  }
-
-  if (rawMode === 'auto' || rawMode === 'memory' || rawMode === 'prisma') {
-    return rawMode;
-  }
-
-  throw new Error(`Invalid resume lead persistence mode: ${rawMode}`);
+  return resolvePersistenceMode(env);
 }
 
 export function createResumeLeadReadRepositoryProviderFromUnknown(
