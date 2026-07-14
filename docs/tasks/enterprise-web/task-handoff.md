@@ -17,8 +17,8 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
 | 当前主线 | 企业员工账号 UI contract readiness |
-| 最近完成 | `2026-07-14-enterprise-a05-account-ui-contract-readiness-01.md` |
-| 当前派工 | `ENTERPRISE-A05-ACCOUNT-UI-CONTRACT-READINESS-01` |
+| 最近完成 | `2026-07-14-enterprise-a05-account-multi-role-readback-hold.md` |
+| 当前派工 | 等待 API RBAC CR 结论；`ENTERPRISE-A05-ACCOUNT-MULTI-ROLE-READBACK-01` 运行时页面 hold |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-14-enterprise-a05-account-ui-contract-readiness-01.md`
-2. `handoffs/2026-07-14-enterprise-perf-interview-pagination-readback-01.md`
-3. `handoffs/2026-07-14-enterprise-perf-application-pagination-readback-01.md`
-4. `handoffs/2026-07-14-enterprise-cr-08-filter-rollup.md`
-5. `handoffs/2026-07-14-enterprise-cr-07-page-boundary-split.md`
-6. `handoffs/2026-07-14-enterprise-cr-05-auth-flag-passthrough.md`
-7. `handoffs/2026-07-13-enterprise-cr-06-api-transport-unification.md`
-8. `handoffs/2026-07-13-enterprise-cr-01-candidate-api-truth.md`
+1. `handoffs/2026-07-14-enterprise-a05-account-multi-role-readback-hold.md`
+2. `handoffs/2026-07-14-enterprise-a05-account-ui-contract-readiness-01.md`
+3. `handoffs/2026-07-14-enterprise-perf-interview-pagination-readback-01.md`
+4. `handoffs/2026-07-14-enterprise-perf-application-pagination-readback-01.md`
+5. `handoffs/2026-07-14-enterprise-cr-08-filter-rollup.md`
+6. `handoffs/2026-07-14-enterprise-cr-07-page-boundary-split.md`
+7. `handoffs/2026-07-14-enterprise-cr-05-auth-flag-passthrough.md`
+8. `handoffs/2026-07-13-enterprise-cr-06-api-transport-unification.md`
 
 ## 恢复阅读顺序
 
