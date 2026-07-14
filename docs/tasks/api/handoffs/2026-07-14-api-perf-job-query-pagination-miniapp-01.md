@@ -18,5 +18,5 @@
 
 - 分支：`feat/api-perf-job-query-pagination-miniapp-01-20260714`
 - 基线：main `b02c578a`
-- 提交：`3865b0f9 test: close miniapp public job pagination contract`
+- 提交：`b6e13c81 test: close miniapp public job pagination contract`
 - 当前工作树：clean
