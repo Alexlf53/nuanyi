@@ -1,11 +1,11 @@
 {
-  "id": "MP-PERF-STATION-MESSAGE-PAGINATION-01",
-  "module": "miniapp-station-message-pagination",
-  "goal": "为站内信列表接入 API 分页/cursor 响应，限制单次读取数量并保持未读数独立计数。",
+  "id": "MP-PERF-PUBLIC-JOB-PAGINATION-READBACK-01",
+  "module": "miniapp-public-job-pagination-readback",
+  "goal": "小程序公开职位列表消费 API Prisma 分页响应，移除页面/adapter 全量读取后本地切页。",
   "scope": ["apps/mp/src/pages", "apps/mp/src/components", "apps/mp/src/adapters", "apps/mp/scripts", "docs/tasks/mp"],
-  "files_hint": ["apps/mp/src/pages/messages", "apps/mp/src/adapters/message-adapter.ts"],
-  "acceptance": ["页面消费 API pagination/cursor，不在本地全量 slice", "首次加载、继续加载、空页和错误态明确", "未读数独立读取，消息来源保持 API-only", "API 分页契约未完成时先完成 adapter seam 和 stop line，不伪造分页成功"],
-  "test": ["小程序 station message pagination source guard", "pnpm exec tsc --noEmit", "pnpm exec vite build", "git diff --check"],
+  "files_hint": ["apps/mp/src/pages/jobs/index.vue", "apps/mp/src/adapters/job-adapter.ts", "apps/mp/scripts"],
+  "acceptance": ["page/pageSize/status/keyword 传给 API 并消费 items/pagination", "不在页面本地全量 slice/filter", "刷新、空页和错误态明确，职位展示语义不变", "source guard、typecheck、vite build、diff check、handoff 和 clean 通过"],
+  "test": ["小程序 public job pagination readback", "pnpm exec tsc --noEmit", "pnpm exec vite build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["MP-CR-06 已合入；本轮只做站内信分页消费准备，不修改 API、RBAC、投递或认证。", "一次只做本任务；完成前更新小程序 handoff、验证、commit 并保持 clean。"]
+  "notes": ["站内信分页 seam 已合入；本轮只消费公开职位分页契约，不修改 API、RBAC、投递或认证。", "一次只做本任务；完成前更新小程序 handoff、验证、commit 并保持 clean。"]
 }
