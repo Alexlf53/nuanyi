@@ -1,11 +1,11 @@
 {
   "id": "MP-CR-06-PAGE-BOUNDARY-SPLIT",
   "module": "miniapp-page-boundary-split",
-  "goal": "拆分小程序一个超大业务页面，保持 adapter/composable/页面职责清晰，不改变 API 和用户可见业务行为。",
+  "goal": "只拆小程序投递前置校验页面 `/applications/check.vue` 边界，保持 adapter/composable/页面职责清晰，不改变 API 和用户可见业务行为。",
   "scope": ["apps/mp/src/pages", "apps/mp/src/components", "apps/mp/src/adapters", "apps/mp/scripts", "docs/tasks/mp"],
-  "files_hint": ["docs/tasks/mp/cr/MP-CR-06-page-boundary-split.md", "apps/mp/src/pages"],
+  "files_hint": ["docs/tasks/mp/cr/MP-CR-06-page-boundary-split.md", "apps/mp/src/pages/applications/check.vue", "apps/mp/src/adapters"],
   "acceptance": ["只拆一个明确页面边界，页面不直接拼造 API 数据", "状态、权限、错误态继续由现有 adapter/composable 提供", "不复制 shared DTO 或业务状态机", "typecheck、vite build、diff check、handoff 和 clean 通过"],
   "test": ["小程序 page boundary source guard", "pnpm exec tsc --noEmit", "pnpm exec vite build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["MP-CR-05 已合入；本轮只拆一个页面边界，不修改 API、RBAC、投递或认证。", "一次只做本任务；完成前更新小程序 handoff、验证、commit 并保持 clean。"]
+  "notes": ["MP-CR-05 已合入；目标页面固定为 `/applications/check.vue`，只拆一个边界，不修改 API、RBAC、投递或认证语义。", "一次只做本任务；完成前更新小程序 handoff、验证、commit 并保持 clean。"]
 }

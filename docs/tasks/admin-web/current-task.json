@@ -1,11 +1,11 @@
 {
-  "id": "ADMIN-CR-06-SOURCE-GUARD-RATIONALIZATION",
-  "module": "admin-source-guard-rationalization",
-  "goal": "拆分或精简线索模块过大的 source guard，保留真实 API、写后读回、403 和跨端状态边界。",
-  "scope": ["apps/admin-web/src/features/platform-pages/leads", "apps/admin-web/scripts/source-guards", "docs/tasks/admin-web"],
-  "files_hint": ["docs/tasks/admin-web/cr/ADMIN-CR-06-source-guard-rationalization.md", "apps/admin-web/src/features/platform-pages/leads/lead-pool.typecheck.ts"],
-  "acceptance": ["原单一超过 1000 行 guard 被拆分或安全精简", "关键线索边界仍有最小 source/runtime 验证", "不删除真实回归所需断言，不改页面/API/状态机", "typecheck、build、diff check、handoff 和 clean 通过"],
-  "test": ["admin lead source guards", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
+  "id": "ADMIN-PERF-JOB-AUDIT-PAGINATION-READBACK-01",
+  "module": "admin-job-audit-pagination-readback",
+  "goal": "平台职位审核列表接入 API 分页读回，避免前端读取全量审核记录后本地切页。",
+  "scope": ["apps/admin-web/src/features/platform-pages/audit", "apps/admin-web/src/adapters", "apps/admin-web/scripts", "docs/tasks/admin-web"],
+  "files_hint": ["docs/tasks/admin-web/handoffs/2026-07-13-admin-perf-job-audit-pagination-readback-01.md", "apps/admin-web/src/features/platform-pages/audit"],
+  "acceptance": ["职位审核列表将 page/pageSize/filter 传给 API 并消费 pagination", "不在页面 adapter 本地全量 slice/filter", "筛选、详情、审核动作和错误态保持不变", "完成真实列表 readback、typecheck、build、diff check、handoff 和 clean"],
+  "test": ["admin job audit pagination readback", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["平台 CR-05 已合入；本轮只处理线索 source guard，不扩展到 API、RBAC 或页面功能。", "一次只做本任务；完成前更新 handoff、验证、commit 并保持 clean。"]
+  "notes": ["平台 CR-06 已在 main；本轮切到职位审核分页读回，使用已有 API 分页契约，不修改 API。", "一次只做本任务；完成前更新 handoff、验证、commit 并保持 clean。"]
 }
