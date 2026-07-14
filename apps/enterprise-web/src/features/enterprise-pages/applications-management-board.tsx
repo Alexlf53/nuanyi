@@ -12,6 +12,8 @@ import {
 } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 
+import { normalizeEnterpriseListFilter, resetEnterpriseListFilter } from './filters/enterprise-list-filter-adapter';
+
 import {
   createEnterpriseDeliverySessionContext,
   deliveryResumeFieldLabels,
@@ -45,7 +47,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   const sessionContext = useMemo(() => createEnterpriseDeliverySessionContext(session), [session]);
   const [deliveries, setDeliveries] = useState<DeliveryRecord[]>([]);
   const [pageInfo, setPageInfo] = useState({ page: initialDeliveryQuery.page ?? 1, pageSize: initialDeliveryQuery.pageSize ?? 10, total: 0 });
-  const [submittedFilters, setSubmittedFilters] = useState<DeliveryQueryFormValues>(initialDeliveryQuery);
+  const [submittedFilters, setSubmittedFilters] = useState<DeliveryQueryFormValues>(() => resetEnterpriseListFilter(initialDeliveryQuery));
   const [loading, setLoading] = useState(true);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -233,12 +235,12 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   }
 
   async function handleSearch(values: DeliveryQueryFormValues) {
-    await loadDeliveries({ ...values, page: 1, pageSize: initialDeliveryQuery.pageSize });
+    await loadDeliveries(normalizeEnterpriseListFilter({ ...values, page: 1, pageSize: initialDeliveryQuery.pageSize }));
   }
 
   async function handleReset() {
     queryForm.resetFields();
-    await loadDeliveries(initialDeliveryQuery);
+    await loadDeliveries(resetEnterpriseListFilter(initialDeliveryQuery));
   }
 
   const columns = createApplicationsColumns({

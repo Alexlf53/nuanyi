@@ -57,6 +57,7 @@ import { InterviewDetailSections } from './interviews/interview-detail-sections'
 import { InterviewDetailStateShell } from './interviews/interview-detail-state-shell';
 import { InterviewStatusPanel } from './interviews/interview-status-panel';
 import { InterviewTimelinePanel } from './interviews/interview-timeline-panel';
+import { normalizeEnterpriseListFilter, resetEnterpriseListFilter } from './filters/enterprise-list-filter-adapter';
 import { PageSection } from './page-section';
 import { interviewStatusLabelMap, interviewStatusMeta } from '@nuanyi/shared-kernel';
 
@@ -213,11 +214,11 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   }
 
   async function refreshInterviewsAndDetail(nextInterviewId?: string) {
-    const currentQuery: InterviewListQuery = {
+    const currentQuery: InterviewListQuery = normalizeEnterpriseListFilter({
       keyword: queryForm.getFieldValue('keyword')?.trim(),
       status: queryForm.getFieldValue('status') ?? 'all',
       method: queryForm.getFieldValue('method') ?? 'all',
-    };
+    });
 
     await loadInterviews(currentQuery);
 
@@ -349,16 +350,16 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   }
 
   async function handleSearch(values: InterviewListQuery) {
-    await loadInterviews({
+    await loadInterviews(normalizeEnterpriseListFilter({
       keyword: values.keyword?.trim(),
       status: values.status ?? 'all',
       method: values.method ?? 'all',
-    });
+    }));
   }
 
   async function handleReset() {
     queryForm.resetFields();
-    await loadInterviews(interviewInitialQuery);
+    await loadInterviews(resetEnterpriseListFilter(interviewInitialQuery));
   }
 
   return (
