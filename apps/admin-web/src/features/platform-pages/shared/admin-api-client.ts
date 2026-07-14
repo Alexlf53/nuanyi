@@ -56,6 +56,14 @@ export function getAdminSessionAccountId() {
   return getAdminSession().accountId;
 }
 
+export function getAdminSessionRoleCode() {
+  const [roleCode] = getAdminSession().roles;
+  if (!roleCode) {
+    throw new Error('平台 session 未返回 roles');
+  }
+  return roleCode;
+}
+
 export function saveAdminSession(session: AdminSession) {
   if (typeof window !== 'undefined') {
     window.localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(session));

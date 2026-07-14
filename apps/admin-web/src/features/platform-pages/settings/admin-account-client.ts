@@ -8,6 +8,13 @@ import {
   requestAdminJson,
 } from '../shared/admin-api-client';
 
+type AdminAccountRoleDto = {
+  roleId: string;
+  roleName: string;
+  roleStatus: 'active' | 'disabled';
+  protected: boolean;
+};
+
 type AdminAccountDto = {
   accountId: string;
   name: string;
@@ -17,11 +24,8 @@ type AdminAccountDto = {
   roleCode?: string;
 };
 
-type AdminAccountRoleDto = {
-  roleId: string;
-  roleName: string;
-  roleStatus: 'active' | 'disabled';
-  protected: boolean;
+type AdminAccountListDto = {
+  items: AdminAccountDto[];
 };
 
 export type AdminAccountListItem = {
@@ -38,8 +42,10 @@ export type AdminAccountListViewModel = {
   total: number;
 };
 
-type AdminAccountListDto = {
-  items: AdminAccountDto[];
+export type AdminAccountCreatePayload = {
+  name: string;
+  phone: string;
+  roleId: string;
 };
 
 export class AdminAccountApiError extends Error {
@@ -54,7 +60,16 @@ export class AdminAccountApiError extends Error {
 
 export const adminAccountEndpoints = {
   list: 'GET /api/v1/admin/settings/accounts',
+  create: 'POST /api/v1/admin/settings/accounts',
+  updateStatus: 'PATCH /api/v1/admin/settings/accounts/:accountId/status',
 } as const;
+
+function createHeaders() {
+  return {
+    [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
+    [ADMIN_SESSION_ROLE_HEADER]: getAdminSessionRoleCode(),
+  };
+}
 
 function toAccountListItem(account: AdminAccountDto): AdminAccountListItem {
   if (
@@ -70,7 +85,7 @@ function toAccountListItem(account: AdminAccountDto): AdminAccountListItem {
       typeof role.protected === 'boolean'
     ))
   ) {
-    throw new AdminAccountApiError('平台账号列表接口响应格式错误', 502);
+    throw new AdminAccountApiError('平台账号接口响应格式错误', 502);
   }
 
   return {
@@ -94,30 +109,67 @@ function toAccountListViewModel(data: AdminAccountListDto): AdminAccountListView
   };
 }
 
-export async function fetchAdminAccountList() {
-  const data = await requestAdminJson<AdminAccountListDto>('/api/v1/admin/settings/accounts', {
+function requestAccountJson<T>(path: string, init?: RequestInit, invalidEnvelopeMessage = '平台账号接口响应格式错误') {
+  return requestAdminJson<T>(path, {
     init: {
+      ...init,
       headers: {
-        [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
-        [ADMIN_SESSION_ROLE_HEADER]: getAdminSessionRoleCode(),
+        ...createHeaders(),
+        ...init?.headers,
       },
     },
     includeAdminSessionHeader: true,
-    invalidEnvelopeMessage: '平台账号列表接口响应格式错误',
+    invalidEnvelopeMessage,
     createError: (message, status) => new AdminAccountApiError(message, status),
   });
-
-  return toAccountListViewModel(data);
 }
 
-export function getSafeAdminAccountErrorMessage(error: unknown) {
+export async function fetchAdminAccountList() {
+  return toAccountListViewModel(await requestAccountJson<AdminAccountListDto>(
+    '/api/v1/admin/settings/accounts',
+    undefined,
+    '平台账号列表接口响应格式错误',
+  ));
+}
+
+export async function createAdminAccount(payload: AdminAccountCreatePayload) {
+  return toAccountListItem(await requestAccountJson<AdminAccountDto>(
+    '/api/v1/admin/settings/accounts',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+    '新增账号接口响应格式错误',
+  ));
+}
+
+export async function updateAdminAccountStatus(accountId: string, status: 'active' | 'disabled') {
+  return toAccountListItem(await requestAccountJson<AdminAccountDto>(
+    `/api/v1/admin/settings/accounts/${encodeURIComponent(accountId)}/status`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    },
+    '账号状态接口响应格式错误',
+  ));
+}
+
+export function getSafeAdminAccountErrorMessage(error: unknown, action: 'list' | 'create' | 'status' = 'list') {
   if (error instanceof AdminAccountApiError && error.status === 401) {
-    return '请重新登录';
+    return '登录已失效，请重新登录';
   }
 
   if (error instanceof AdminAccountApiError && error.status === 403) {
-    return '你没有查看平台账号的权限';
+    return '你没有平台账号管理权限';
   }
 
-  return '平台账号列表加载失败，请稍后重试。';
+  if (error instanceof AdminAccountApiError && error.status >= 500) {
+    return action === 'list' ? '平台账号列表加载失败，请稍后重试。' : '平台账号操作失败，请稍后重试。';
+  }
+
+  if (error instanceof AdminAccountApiError) {
+    return error.message;
+  }
+
+  return action === 'list' ? '平台账号列表加载失败，请稍后重试。' : '平台账号操作失败，请稍后重试。';
 }
