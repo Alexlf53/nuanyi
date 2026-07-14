@@ -1,11 +1,11 @@
 {
-  "id": "ADMIN-PERF-JOB-AUDIT-KEYWORD-CONTRACT-PREFLIGHT-01",
-  "module": "admin-job-audit-keyword-contract-preflight",
-  "goal": "收口平台职位审核 keyword 服务端筛选契约前置证据，保持前端只透传、不本地 fallback。",
+  "id": "ADMIN-A05-CUSTOM-ROLE-READINESS-01",
+  "module": "admin-custom-role-readiness",
+  "goal": "为平台自定义角色生命周期补齐 API 契约前置清单和页面 stop line，不伪造角色创建、禁用或删除成功。",
   "scope": ["apps/admin-web/src/features/platform-pages/audit", "apps/admin-web/src/adapters", "apps/admin-web/scripts", "docs/tasks/admin-web"],
-  "files_hint": ["apps/admin-web/src/features/platform-pages/audit/job-audit-api.ts", "apps/admin-web/scripts/source-guards", "docs/tasks/admin-web"],
-  "acceptance": ["keyword 仅作为 API query 参数透传，不保留本地 rows.filter fallback", "明确记录 API DTO/route 缺失的 stop line 和待 API 输入", "补最小 source guard 与 adapter contract，不伪造服务端筛选成功", "typecheck、build、diff check、handoff 和 clean 通过"],
-  "test": ["admin job audit keyword contract preflight", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
+  "files_hint": ["apps/admin-web/src/features/platform-pages/settings", "apps/admin-web/scripts/source-guards", "docs/tasks/admin-web"],
+  "acceptance": ["明确自定义角色 create/disable/delete、保留角色保护、已有账号绑定和审计所需 API/DTO", "页面没有 mock 或假成功动作", "补最小 source guard 和契约 stop line", "typecheck、build、diff check、handoff 和 clean 通过"],
+  "test": ["admin custom role readiness source guard", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["平台账号 API 尚未定义；本轮转做 keyword 契约前置收口，不修改 API，不伪造成功路径。", "一次只做本任务；完成前更新 handoff、验证、commit 并保持 clean。"]
+  "notes": ["平台账号 API 尚未定义；本轮只做自定义角色契约前置与 stop line，不修改 API，不伪造成功路径。", "一次只做本任务；完成前更新 handoff、验证、commit 并保持 clean。"]
 }
