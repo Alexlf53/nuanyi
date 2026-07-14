@@ -1,11 +1,11 @@
 {
-  "id": "ENTERPRISE-A05-ACCOUNT-MANAGEMENT-POSTGRES-SMOKE-01",
-  "module": "enterprise-account-postgres-readback-smoke",
-  "goal": "验收企业员工账号闭环的真实 PostgreSQL/API 读回，确认新增员工、角色、初始密码登录、mustChangePassword 和改密后重启登录均可用。",
-  "scope": ["apps/enterprise-web/src/features/enterprise-pages", "apps/enterprise-web/src/features/enterprise-session", "apps/enterprise-web/scripts", "docs/tasks/enterprise-web"],
-  "files_hint": ["docs/tasks/enterprise-web/cr/ENTERPRISE-CR-04-account-runtime-crud.md", "apps/enterprise-web/src/features/enterprise-pages", "apps/enterprise-web/src/features/enterprise-session"],
-  "acceptance": ["企业账号页面通过真实 API 创建员工并读回列表/角色", "使用初始密码 123456 登录后读到 mustChangePassword=true", "修改密码后重启 API，旧密码失败、新密码登录成功", "没有 mock/local fallback 参与成功判断，更新企业 handoff 和验收记录"],
-  "test": ["enterprise account runtime CRUD/readback smoke", "DATABASE_URL=postgresql://nuanyi:nuanyi_dev_password@127.0.0.1:5432/nuanyi_mvp", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
+  "id": "ENTERPRISE-CR-05-AUTH-FLAG-PASSTHROUGH",
+  "module": "enterprise-auth-flag-passthrough",
+  "goal": "企业端完整保留 API session 的 mustChangePassword 等认证标记，不自行增加未确认的首次改密产品交互。",
+  "scope": ["apps/enterprise-web/src/features/enterprise-session", "apps/enterprise-web/src/features/enterprise-auth", "apps/enterprise-web/scripts", "docs/tasks/enterprise-web"],
+  "files_hint": ["docs/tasks/enterprise-web/cr/ENTERPRISE-CR-05-auth-flag-passthrough.md", "apps/enterprise-web/src/features/enterprise-session"],
+  "acceptance": ["session adapter 保留 API 返回的认证标记", "刷新和重新读回 session 后标记不丢失", "不以 roleCode、默认值或 local fallback 推导标记", "不新增弹窗、强制改密或跳过规则"],
+  "test": ["enterprise auth flag source guard", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["企业账号 CRUD 代码已合入，本轮只做真实 PostgreSQL/API 验收和必要的页面读回修正；不扩展自定义角色或首次改密产品交互。", "先确认数据库、API 服务和目标页面状态，再逐项验证并更新 handoff；若发现代码缺口只改企业端允许范围。"]
+  "notes": ["企业员工账号真实 PostgreSQL/API 验收已完成；本轮只做认证标记透传，不扩展首次改密产品交互。", "一次只做本任务；完成前更新 handoff、验证、commit 并保持 clean。"]
 }
