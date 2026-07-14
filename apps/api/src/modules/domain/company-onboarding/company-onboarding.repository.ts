@@ -88,6 +88,10 @@ export class CompanyOnboardingRepository {
       });
   }
 
+  countByStatus(status: CompanyOnboardingAuthStatus): number {
+    return this.listByStatus(status).length;
+  }
+
   async saveReview(task: CompanyOnboardingAuditTask): Promise<CompanyOnboardingAuditTask> {
     this.auditTasks.set(task.auditTaskId, task);
     // 审核结果会被企业端当前查询和平台当前态列表同时读取，必须同步公司维度和唯一键维度当前索引，避免两端状态漂移。

@@ -94,6 +94,11 @@ export class CompanyOnboardingDomainService {
     return task;
   }
 
+  async countByStatus(status: CompanyOnboardingAuthStatus): Promise<number> {
+    const runtime = this.repository as CompanyOnboardingRepository & { countByStatusRuntime?: (value: CompanyOnboardingAuthStatus) => Promise<number> };
+    return runtime.countByStatusRuntime ? runtime.countByStatusRuntime(status) : this.repository.countByStatus(status);
+  }
+
   getLatestByCompanyId(companyId: string): CompanyOnboardingAuditTask | null {
     return this.repository.findLatestByCompanyId(companyId);
   }

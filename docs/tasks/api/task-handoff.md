@@ -1,6 +1,6 @@
 # API 侧开发交接
 
-更新日期：2026-07-13
+更新日期：2026-07-14
 
 维护说明：本文件只保留当前有效摘要、交接规则和最近索引。单包正文统一写入 `docs/tasks/api/handoffs/`。
 
@@ -18,7 +18,7 @@
 | 主目录 | `apps/api` |
 | 当前主线 | API CR 整改：认证、授权、持久化和性能边界 |
 | 最近完成 | `2026-07-13-api-cr-04-enterprise-rbac-migration.md` |
-| 当前派工 | `API-CR-04-ENTERPRISE-RBAC-MIGRATION` 已完成，等待 CR；未进入 CR-05 |
+| 当前派工 | `API-CR-07-WORKBENCH-SUMMARY-AGGREGATION` 实现完成，待 CR |
 
 ## 交接写法
 
@@ -31,13 +31,13 @@
 ## 最近任务索引
 
 1. `handoffs/2026-07-13-api-cr-04-enterprise-rbac-migration.md`
-2. `handoffs/2026-07-13-api-cr-03-route-guard-coverage.md`
-3. `handoffs/2026-07-13-api-cr-02-enterprise-runtime-role-resolution.md`
-4. `handoffs/2026-07-13-api-cr-01-auth-source-unification.md`
-5. `handoffs/2026-07-13-api-perf-enterprise-interview-method-pagination-01.md`
-6. `handoffs/2026-07-13-api-a06-operation-log-query-pagination-01.md`
-7. `handoffs/2026-07-13-api-perf-admin-job-audit-pagination-01.md`
-8. `handoffs/2026-07-13-api-b02-enterprise-auth-rolecode-seed-role-fix-01.md`
+2. `handoffs/2026-07-14-api-cr-07-workbench-summary-aggregation.md`
+3. `handoffs/2026-07-13-api-cr-03-route-guard-coverage.md`
+4. `handoffs/2026-07-13-api-cr-02-enterprise-runtime-role-resolution.md`
+5. `handoffs/2026-07-13-api-cr-01-auth-source-unification.md`
+6. `handoffs/2026-07-13-api-perf-enterprise-interview-method-pagination-01.md`
+7. `handoffs/2026-07-13-api-a06-operation-log-query-pagination-01.md`
+8. `handoffs/2026-07-13-api-perf-admin-job-audit-pagination-01.md`
 
 ## 恢复阅读顺序
 

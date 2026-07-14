@@ -25,29 +25,36 @@ export class AdminWorkbenchApplicationService {
   ) {}
 
   async getSummary(scope: { accountId: string | undefined }): Promise<AdminWorkbenchSummaryDto> {
-    const leads = this.resumeLeadDomain.listAdminLeads(scope, {}).items;
-    const interviews = this.resumeLeadDomain.listAdminInterviews(scope, {}).items;
+    const [leadCounts, interviewCounts, pendingJobs, pendingCompanies] = await Promise.all([
+      this.resumeLeadDomain.countAdminLeadStatuses(scope),
+      this.resumeLeadDomain.countAdminInterviewStatuses(scope),
+      this.jobDomain.listAuditTasksPageRuntime({ status: JobStatus.PendingAudit, page: 1, pageSize: 1 }),
+      this.companyOnboardingDomain.countByStatus('platform_pending'),
+    ]);
     const disabilityTasks = await this.disabilityDomain.list({ page: 1, pageSize: 1 });
-    const abnormalStatuses = [InterviewStatus.Rejected, InterviewStatus.Cancelled, InterviewStatus.Expired];
+    const pendingJobCount = pendingJobs?.total ?? this.jobDomain.listAuditTasks({ status: JobStatus.PendingAudit }).items.length;
+    const leadTotal = Object.values(leadCounts).reduce((sum, count) => sum + count, 0);
+    const interviewTotal = Object.values(interviewCounts).reduce((sum, count) => sum + count, 0);
 
     return {
       audits: {
-        companyOnboardingPendingCount: this.companyOnboardingDomain.list('platform_pending').length,
+        companyOnboardingPendingCount: pendingCompanies,
         disabilityCertificationPendingCount: disabilityTasks.statusCounts[AuditStatus.PlatformPending] ?? 0,
-        jobPostingPendingCount: this.jobDomain.listAuditTasks({ status: JobStatus.PendingAudit }).items.length,
+        jobPostingPendingCount: pendingJobCount,
       },
       applicationLeads: {
-        totalCount: leads.length,
-        pendingAssignmentCount: leads.filter((item) => item.leadStatus === DeliveryLeadStatus.PendingAssignment).length,
-        pendingFollowCount: leads.filter((item) => item.leadStatus === DeliveryLeadStatus.PendingFollow).length,
-        followingCount: leads.filter((item) => item.leadStatus === DeliveryLeadStatus.Following).length,
+        totalCount: leadTotal,
+        pendingAssignmentCount: leadCounts[DeliveryLeadStatus.PendingAssignment] ?? 0,
+        pendingFollowCount: leadCounts[DeliveryLeadStatus.PendingFollow] ?? 0,
+        followingCount: leadCounts[DeliveryLeadStatus.Following] ?? 0,
       },
       interviews: {
-        totalCount: interviews.length,
-        pendingConfirmationCount: interviews.filter((item) => item.interview.status === InterviewStatus.PendingConfirmation).length,
-        pendingInterviewCount: interviews.filter((item) => item.interview.status === InterviewStatus.PendingInterview).length,
+        totalCount: interviewTotal,
+        pendingConfirmationCount: interviewCounts[InterviewStatus.PendingConfirmation] ?? 0,
+        pendingInterviewCount: interviewCounts[InterviewStatus.PendingInterview] ?? 0,
       },
-      abnormalStatusCount: interviews.filter((item) => abnormalStatuses.includes(item.interview.status)).length,
+      abnormalStatusCount: [InterviewStatus.Rejected, InterviewStatus.Cancelled, InterviewStatus.Expired]
+        .reduce((sum, status) => sum + (interviewCounts[status] ?? 0), 0),
     };
   }
 }
