@@ -10,6 +10,7 @@ import type {
   EnterpriseInterviewSessionContext,
   InterviewDetail,
   InterviewListQuery,
+  InterviewListResult,
   InterviewRecord,
   InterviewResultFormValues,
 } from './interview-contract';
@@ -34,6 +35,7 @@ export type {
   InterviewListQuery,
   InterviewMethod,
   InterviewRecord,
+  InterviewListResult,
   InterviewResultFormValues,
   InterviewReinviteFormGapPolicy,
   InterviewStatusPresentation,
@@ -84,13 +86,16 @@ export function createEnterpriseInterviewSessionContext(
 export async function listInterviewRecords(
   query: InterviewListQuery = {},
   sessionContext?: EnterpriseInterviewSessionContext,
-): Promise<InterviewRecord[]> {
+): Promise<InterviewListResult> {
   if (getInterviewReadSource() === 'api') {
     ensureEnterpriseInterviewSessionContext(sessionContext);
     return listInterviewRecordsFromApi(query, sessionContext);
   }
 
-  return listMockInterviewRecords(query, matchesInterviewQuery);
+  const items = await listMockInterviewRecords(query, matchesInterviewQuery);
+  const page = query.page ?? 1;
+  const pageSize = query.pageSize ?? 5;
+  return { items, total: items.length, page, pageSize };
 }
 
 export async function getInterviewDetail(

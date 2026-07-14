@@ -126,6 +126,8 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   const fieldGapPolicy = useMemo(() => getInterviewApiFieldGapPolicy(), []);
   const reinviteFormGapPolicy = useMemo(() => getInterviewReinviteFormGapPolicy(), []);
   const [interviewRows, setInterviewRows] = useState<InterviewRecord[]>([]);
+  const [pageInfo, setPageInfo] = useState({ page: 1, pageSize: 5, total: 0 });
+  const [submittedQuery, setSubmittedQuery] = useState<InterviewListQuery>(interviewInitialQuery);
   const [loading, setLoading] = useState(true);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -151,9 +153,12 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
 
   async function loadInterviews(query: InterviewListQuery = interviewInitialQuery) {
     setLoading(true);
+    setSubmittedQuery(query);
     setListErrorMessage(undefined);
     try {
-      setInterviewRows(await listInterviewRecords(query, sessionContext));
+      const result = await listInterviewRecords(query, sessionContext);
+      setInterviewRows(result.items);
+      setPageInfo({ page: result.page, pageSize: result.pageSize, total: result.total });
     } catch (error) {
       const readableError = getReadableBoardError(error, '面试列表暂不可用，请稍后重试');
       setInterviewRows([]);
@@ -173,7 +178,8 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
           return;
         }
         setListErrorMessage(undefined);
-        setInterviewRows(result);
+        setInterviewRows(result.items);
+        setPageInfo({ page: result.page, pageSize: result.pageSize, total: result.total });
       })
       .catch((error) => {
         if (ignore) {
@@ -218,6 +224,8 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
       keyword: queryForm.getFieldValue('keyword')?.trim(),
       status: queryForm.getFieldValue('status') ?? 'all',
       method: queryForm.getFieldValue('method') ?? 'all',
+      page: pageInfo.page,
+      pageSize: pageInfo.pageSize,
     });
 
     await loadInterviews(currentQuery);
@@ -354,6 +362,8 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
       keyword: values.keyword?.trim(),
       status: values.status ?? 'all',
       method: values.method ?? 'all',
+      page: 1,
+      pageSize: pageInfo.pageSize,
     }));
   }
 
@@ -393,14 +403,16 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
                   locale={{
                     emptyText: renderInterviewTableEmpty({
                       listErrorMessage,
-                      onReload: () => void loadInterviews({
-                        keyword: queryForm.getFieldValue('keyword')?.trim(),
-                        status: queryForm.getFieldValue('status') ?? 'all',
-                        method: queryForm.getFieldValue('method') ?? 'all',
-                      }),
+                      onReload: () => void loadInterviews(submittedQuery),
                     }),
                   }}
-                  pagination={{ pageSize: 5, showSizeChanger: false }}
+                  pagination={{
+                    current: pageInfo.page,
+                    pageSize: pageInfo.pageSize,
+                    total: pageInfo.total,
+                    showSizeChanger: false,
+                    onChange: (page) => void loadInterviews({ ...submittedQuery, page }),
+                  }}
                   scroll={{ x: 1160 }}
                 />
               </Card>
