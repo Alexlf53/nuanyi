@@ -11,6 +11,7 @@ import {
   Button,
   Card,
   DatePicker,
+  Drawer,
   Col,
   Descriptions,
   Empty,
@@ -524,6 +525,36 @@ export function renderDeliveryDetailContent(input: {
         variant="drawer"
       />
     </Space>
+  );
+}
+
+export function renderApplicationsDetailDrawer(input: {
+  open: boolean;
+  detailDelivery?: DeliveryRecord;
+  detailErrorMessage?: string;
+  detailLoading: boolean;
+  activeDeliveryId?: string;
+  runningActionKey?: string;
+  onReloadDetail: (deliveryId: string) => Promise<void>;
+  onClose: () => void;
+  onAction: (record: DeliveryRecord, actionType: DeliveryActionType) => Promise<void>;
+}) {
+  return (
+    <Drawer
+      title={
+        <Flex justify="space-between" align="center" gap={16} wrap>
+          <Typography.Text strong>简历详情</Typography.Text>
+          {input.detailDelivery ? <DeliveryStatusText status={input.detailDelivery.status} /> : null}
+        </Flex>
+      }
+      open={input.open}
+      width={760}
+      destroyOnHidden
+      loading={input.detailLoading}
+      onClose={input.onClose}
+    >
+      {renderDeliveryDetailContent(input)}
+    </Drawer>
   );
 }
 

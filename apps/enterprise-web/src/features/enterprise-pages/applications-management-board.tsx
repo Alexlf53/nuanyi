@@ -5,12 +5,9 @@ import {
 } from '@nuanyi/shared-kernel';
 import {
   Card,
-  Drawer,
-  Flex,
   Form,
   Space,
   Table,
-  Typography,
   message,
 } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
@@ -30,11 +27,10 @@ import {
   getReadableBoardError,
   initialDeliveryQuery,
   renderApplicationsFilterForm,
+  renderApplicationsDetailDrawer,
   renderApplicationsTableEmpty,
-  renderDeliveryDetailContent,
   renderInviteInterviewModal,
   shouldShowDeliveryActionInfo,
-  DeliveryStatusText,
   type DeliveryQueryFormValues,
 } from './applications-management-board.config';
 import {
@@ -288,30 +284,17 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
         </Card>
       </Space>
 
-      <Drawer
-        title={
-          <Flex justify="space-between" align="center" gap={16} wrap>
-            <Typography.Text strong>简历详情</Typography.Text>
-            {detailDelivery ? <DeliveryStatusText status={detailDelivery.status} /> : null}
-          </Flex>
-        }
-        open={detailOpen}
-        width={760}
-        destroyOnHidden
-        loading={detailLoading}
-        onClose={() => setDetailOpen(false)}
-      >
-        {renderDeliveryDetailContent({
-          detailDelivery,
-          detailErrorMessage,
-          detailLoading,
-          activeDeliveryId,
-          runningActionKey,
-          onReloadDetail: openDetailDrawerById,
-          onClose: () => setDetailOpen(false),
-          onAction: handleDeliveryAction,
-        })}
-      </Drawer>
+      {renderApplicationsDetailDrawer({
+        open: detailOpen,
+        detailDelivery,
+        detailErrorMessage,
+        detailLoading,
+        activeDeliveryId,
+        runningActionKey,
+        onReloadDetail: openDetailDrawerById,
+        onClose: () => setDetailOpen(false),
+        onAction: handleDeliveryAction,
+      })}
 
       {renderInviteInterviewModal({
         form: inviteInterviewForm,
