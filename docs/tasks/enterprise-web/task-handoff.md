@@ -1,6 +1,6 @@
 # 企业端开发交接
 
-更新日期：2026-07-13
+更新日期：2026-07-14
 
 维护说明：本文件只保留当前有效摘要、交接规则和最近索引。单包正文统一写入 `docs/tasks/enterprise-web/handoffs/`。
 
@@ -16,9 +16,9 @@
 | 线程 ID | `019f5a07-39a4-7a73-8786-3dacd5d6e51b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 候选人与工作台 API transport 统一 |
-| 最近完成 | `2026-07-13-enterprise-cr-06-api-transport-unification.md` |
-| 当前派工 | `ENTERPRISE-CR-06-API-TRANSPORT-UNIFICATION` |
+| 当前主线 | 企业员工账号 UI contract readiness |
+| 最近完成 | `2026-07-14-enterprise-a05-account-ui-contract-readiness-01.md` |
+| 当前派工 | `ENTERPRISE-A05-ACCOUNT-UI-CONTRACT-READINESS-01` |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-13-enterprise-cr-06-api-transport-unification.md`
-2. `handoffs/2026-07-13-enterprise-cr-01-candidate-api-truth.md`
-3. `handoffs/2026-07-13-componentization-web-filters-01.md`
-4. `handoffs/2026-07-13-enterprise-perf-application-pagination-readback-01.md`
-5. `handoffs/2026-07-13-enterprise-perf-job-list-pagination-readback-01.md`
-6. `handoffs/2026-07-13-enterprise-a05-rbac-403-consumption-01.md`
-7. `handoffs/2026-07-13-enterprise-b02-auth-api-consumption-01.md`
-8. `handoffs/2026-07-10-enterprise-a05-role-permission-readback-01.md`
+1. `handoffs/2026-07-14-enterprise-a05-account-ui-contract-readiness-01.md`
+2. `handoffs/2026-07-14-enterprise-perf-interview-pagination-readback-01.md`
+3. `handoffs/2026-07-14-enterprise-perf-application-pagination-readback-01.md`
+4. `handoffs/2026-07-14-enterprise-cr-08-filter-rollup.md`
+5. `handoffs/2026-07-14-enterprise-cr-07-page-boundary-split.md`
+6. `handoffs/2026-07-14-enterprise-cr-05-auth-flag-passthrough.md`
+7. `handoffs/2026-07-13-enterprise-cr-06-api-transport-unification.md`
+8. `handoffs/2026-07-13-enterprise-cr-01-candidate-api-truth.md`
 
 ## 恢复阅读顺序
 

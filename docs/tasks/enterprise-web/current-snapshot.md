@@ -1,6 +1,6 @@
 # 企业端当前上下文快照
 
-更新日期：2026-07-10
+更新日期：2026-07-14
 
 用途：小蒋/企业端会话恢复时优先读本文件。这里只保留稳定事实；历史任务看 `handoffs/`。
 
@@ -12,8 +12,8 @@
 | 线程 ID | `019f5a07-39a4-7a73-8786-3dacd5d6e51b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 当前范围 | `apps/enterprise-web` |
-| 当前主线 | `/applications` 投递处理、`/interviews` 面试、`/jobs` 职位管理 |
-| 当前派工 | `ENTERPRISE-D08-APPLICATION-STATUS-ACTION-READBACK-01` |
+| 当前主线 | 企业员工账号 UI contract readiness |
+| 当前派工 | `ENTERPRISE-A05-ACCOUNT-UI-CONTRACT-READINESS-01` |
 | 文档模式 | 单包正文写入 `docs/tasks/enterprise-web/handoffs/` |
 
 ## 2. 硬规则
@@ -40,6 +40,8 @@
 1. 真实 session、完整 RBAC/data scope、生产审计仍未完成。
 2. `/settings/accounts`、`/settings/roles` 仍是业务骨架/readiness，不代表生产 RBAC 完成。
 3. `/applications`、`/interviews` 是 MVP 主流程切片，不代表完整生产闭环。
+4. A05 账号列表/新增 API 字段契约已整理并提交 `eb270309`；角色分配、编辑、启停、重置密码仍为 stop line。
+5. 账号 PostgreSQL smoke 尚未完成：API 地址当前不可连接，Docker/数据库状态无法从本环境确认。
 
 ## 5. 恢复阅读顺序
 
