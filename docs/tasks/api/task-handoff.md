@@ -31,13 +31,13 @@
 ## 最近任务索引
 
 1. `handoffs/2026-07-14-api-a05-rbac-multi-role-resolution-01.md`
-2. `handoffs/2026-07-14-api-a05-rbac-multi-role-contract-01.md`
-3. `handoffs/2026-07-13-api-cr-04-enterprise-rbac-migration.md`
-4. `handoffs/2026-07-14-api-perf-job-query-pagination-enterprise.md`
-5. `handoffs/2026-07-14-api-cr-07-workbench-summary-aggregation.md`
-6. `handoffs/2026-07-13-api-cr-03-route-guard-coverage.md`
-7. `handoffs/2026-07-13-api-cr-02-enterprise-runtime-role-resolution.md`
-8. `handoffs/2026-07-13-api-cr-01-auth-source-unification.md`
+2. `handoffs/2026-07-14-api-perf-job-query-pagination-miniapp-01.md`
+3. `handoffs/2026-07-14-api-a05-rbac-multi-role-contract-01.md`
+4. `handoffs/2026-07-13-api-cr-04-enterprise-rbac-migration.md`
+5. `handoffs/2026-07-14-api-perf-job-query-pagination-enterprise.md`
+6. `handoffs/2026-07-14-api-cr-07-workbench-summary-aggregation.md`
+7. `handoffs/2026-07-13-api-cr-03-route-guard-coverage.md`
+8. `handoffs/2026-07-13-api-cr-02-enterprise-runtime-role-resolution.md`
 
 ## 恢复阅读顺序
 
