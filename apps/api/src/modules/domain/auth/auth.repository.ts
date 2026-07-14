@@ -1,5 +1,5 @@
 import { randomUUID, scryptSync } from 'node:crypto';
-import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
+import { EnterprisePermissionCode, EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 import { PrismaService } from '../../foundation/database/prisma.service';
 import { AuthAccountRecord, AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface, AuthVerificationCodeRecord } from './auth.contracts';
 
@@ -80,6 +80,58 @@ export class AuthRepository implements AuthRepositoryPort {
     return this.sessions.get(token) ?? null;
   }
 
+  async getEnterpriseRuntimeAccess(accountId: string, companyId: string): Promise<{ roles: EnterpriseRoleCode[]; permissions: EnterprisePermissionCode[] } | null> {
+    if (!this.hasDatabase()) {
+      const account = this.accounts.get(accountId);
+      if (!account || account.surface !== 'enterprise' || account.companyId !== companyId || !account.roleCode) {
+        return account && account.surface === 'enterprise' && account.companyId === companyId
+          ? { roles: [], permissions: [] }
+          : null;
+      }
+      return {
+        roles: [account.roleCode as EnterpriseRoleCode],
+        permissions: [],
+      };
+    }
+
+    const account = await this.prisma!.authAccount.findFirst({
+      where: { id: accountId, surface: 'enterprise', companyId, status: 'active' },
+      select: {
+        accountRoles: {
+          where: {
+            role: {
+              surface: 'enterprise',
+              statusLabel: { not: '停用' },
+            },
+          },
+          select: {
+            role: {
+              select: {
+                code: true,
+                rolePermissions: {
+                  select: {
+                    permissionCode: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!account) {
+      return null;
+    }
+
+    const roles = [...new Set(account.accountRoles.map((item) => item.role.code).filter(isEnterpriseRoleCode))];
+    const permissions = [...new Set(
+      account.accountRoles.flatMap((item) => item.role.rolePermissions.map((permission) => permission.permissionCode)).filter(isEnterprisePermissionCode),
+    )];
+
+    return { roles, permissions };
+  }
+
   private hasDatabase() { return Boolean(this.prisma && process.env.DATABASE_URL); }
 
   private seed() {
@@ -137,6 +189,14 @@ function toAccount(row: any): AuthAccountRecord {
 
 function toSession(row: any): AuthSessionRecord {
   return { token: row.token, surface: row.surface, accountId: row.accountId, companyId: row.companyId ?? undefined, userId: row.userId ?? undefined, roleCode: row.roleCode ?? undefined, mustChangePassword: row.mustChangePassword };
+}
+
+function isEnterpriseRoleCode(value: string): value is EnterpriseRoleCode {
+  return Object.values(EnterpriseRoleCode).includes(value as EnterpriseRoleCode);
+}
+
+function isEnterprisePermissionCode(value: string): value is EnterprisePermissionCode {
+  return Object.values(EnterprisePermissionCode).includes(value as EnterprisePermissionCode);
 }
 
 export function createVerificationCodeRecord(surface: AuthSurface, scene: AuthScene, phone: string, code: string): AuthVerificationCodeRecord {

@@ -10,8 +10,17 @@ export class EnterpriseAccountPrismaRepository {
 
   async create(input: { companyId: string; name: string; phone: string; roleCode: EnterpriseRoleCode }) {
     const password = createPasswordHash('123456');
-    return this.prisma.authAccount.create({
-      data: { surface: 'enterprise', accountKey: `enterprise-${input.phone}`, phone: input.phone, passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active', companyId: input.companyId, roleCode: input.roleCode, mustChangePassword: true, displayName: input.name },
+    return this.prisma.$transaction(async (tx) => {
+      const account = await tx.authAccount.create({
+        data: { surface: 'enterprise', accountKey: `enterprise-${input.phone}`, phone: input.phone, passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active', companyId: input.companyId, roleCode: input.roleCode, mustChangePassword: true, displayName: input.name },
+      });
+      await tx.rbacAccountRole.create({
+        data: {
+          accountId: account.id,
+          roleId: `enterprise:${input.roleCode}`,
+        },
+      });
+      return account;
     });
   }
 

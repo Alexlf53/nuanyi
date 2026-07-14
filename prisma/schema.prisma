@@ -57,6 +57,7 @@ model RbacRole {
   statusLabel     String?
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
+  accountRoles    RbacAccountRole[]
   rolePermissions RbacRolePermission[]
 
   @@unique([surface, code])
@@ -74,6 +75,18 @@ model RbacRolePermission {
   @@id([roleId, permissionCode])
   @@index([permissionCode])
   @@map("rbac_role_permissions")
+}
+
+model RbacAccountRole {
+  accountId  String
+  roleId     String
+  createdAt  DateTime    @default(now())
+  account    AuthAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  role       RbacRole    @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, roleId])
+  @@index([roleId])
+  @@map("rbac_account_roles")
 }
 
 model AuditLog {
@@ -601,6 +614,7 @@ model AuthAccount {
   displayName  String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  accountRoles RbacAccountRole[]
 
   @@index([surface, phone])
   @@map("auth_accounts")

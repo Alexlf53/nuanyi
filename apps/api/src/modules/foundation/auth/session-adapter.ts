@@ -314,9 +314,33 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
   async resolveEnterpriseAsync(headers: SessionHeaderInput): Promise<EnterpriseSessionRecord | null> {
     const session = await this.resolveSessionAsync(headers);
     if (!session || session.surface !== 'enterprise' || !session.companyId || !matchesEnterpriseCompany(headers.companyId, session.companyId)) return null;
-    const role = await this.rbacPermissionSource.getRole('enterprise', session.roleCode ?? '');
-    if (!role || !isEnterpriseRoleCode(role.roleId) || role.permissionCodes.length === 0 || !role.permissionCodes.every(isEnterprisePermissionCode)) return null;
-    return createEnterpriseSessionRecord(session.companyId, session.accountId, role.roleId, role.permissionCodes);
+    const runtimeAccess = await this.authRepository.getEnterpriseRuntimeAccess(session.accountId, session.companyId);
+    if (!runtimeAccess) {
+      return null;
+    }
+    return {
+      companyId: session.companyId,
+      accountId: session.accountId,
+      actor: {
+        actorId: session.accountId,
+        actorType: 'enterprise_account',
+        accountId: session.accountId,
+        companyId: session.companyId,
+      },
+      roles: runtimeAccess.roles,
+      permissions: runtimeAccess.permissions,
+      requestContext: createRequestContext({
+        actor: {
+          actorId: session.accountId,
+          actorType: 'enterprise_account',
+          accountId: session.accountId,
+          companyId: session.companyId,
+        },
+        source: 'enterprise',
+        roles: runtimeAccess.roles,
+        permissions: runtimeAccess.permissions,
+      }),
+    };
   }
 
   async resolveMiniappAsync(headers: SessionHeaderInput): Promise<MiniappSessionRecord | null> {
