@@ -29,5 +29,5 @@
 
 - 分支：`feat/admin-job-audit-pagination-readback-20260713`
 - 工作树：`/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/codex/admin-job-audit-pagination-readback-20260713`
-- 运行时代码提交：待本轮提交。
-- 工作树：提交后确认 clean。
+- 运行时代码提交：`bd738b48 fix: read back job audit pagination filters`。
+- 文档修正：本段修正单独提交；提交后工作树 clean。
