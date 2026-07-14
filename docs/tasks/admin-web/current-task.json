@@ -1,11 +1,11 @@
 {
-  "id": "ADMIN-PERF-INTERVIEW-DETAIL-FANOUT-01",
-  "module": "admin-interview-detail-fanout",
-  "goal": "集成已有平台面试详情扇出优化分支，确保首屏只请求一次列表，详情和动作仍真实读回。",
-  "scope": ["apps/admin-web/src/features/platform-pages/interviews", "apps/admin-web/src/adapters", "apps/admin-web/scripts", "docs/tasks/admin-web"],
-  "files_hint": ["docs/tasks/admin-web/handoffs/2026-07-13-admin-perf-interview-detail-fanout-01.md", "apps/admin-web/src/features/platform-pages/interviews"],
-  "acceptance": ["首屏面试列表只有一次 list request，不逐条请求 detail", "打开详情或执行动作时才读取单条详情", "现有筛选、统计、动作和详情读回保持不变", "完成分支集成、typecheck、build、扇出验收、handoff 和 clean"],
-  "test": ["pnpm --filter @nuanyi/admin-web acceptance:admin-interview-detail-fanout", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
+  "id": "ADMIN-CR-05-CONFIG-RUNTIME-TRUTH",
+  "module": "admin-config-runtime-truth",
+  "goal": "平台配置页在没有正式 API 契约时保持真实边界，不以静态配置骨架、mock 或 local fallback 冒充配置读写。",
+  "scope": ["apps/admin-web/src/features/platform-pages/settings", "apps/admin-web/src/adapters", "apps/admin-web/scripts", "docs/tasks/admin-web"],
+  "files_hint": ["docs/tasks/admin-web/cr/ADMIN-CR-05-config-runtime-truth.md", "apps/admin-web/src/features/platform-pages/settings"],
+  "acceptance": ["没有正式配置 API 时不伪造读写成功", "不使用 mock/local fallback 冒充真实配置", "真实 401/403 和 API 错误显示正式错误态", "不修改 API、shared-kernel 或业务状态"],
+  "test": ["admin config runtime truth source guard", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["已有 feat/admin-interview-detail-fanout 分支，先确认其提交和 main 无冲突，再集成；不修改 API、DTO 或其他端。", "一次只做本任务；完成前更新 handoff、验证、commit 并保持 clean。"]
+  "notes": ["平台面试扇出优化已合入；本轮只做 CR-05，系统配置 API 契约缺失时保持 stop line。", "一次只做本任务；完成前更新 handoff、验证、commit 并保持 clean。"]
 }
