@@ -24,16 +24,6 @@
 | API / Prisma / NestJS | 技术方案、任务拆解、`packages/shared-kernel/README.md` |
 | 反复出现的问题 | `docs/lead/development-issue-playbook.md` |
 
-## 2. 团队与线程
-
-| 工作流 | 称呼 | 线程 ID | 主目录 | 当前重点 |
-| --- | --- | --- | --- | --- |
-| 组长 | 老梁 | 当前线程 | 全仓 | 总控、巡检、派工、集成。 |
-| 企业端 | 小蒋 | 已移除 | `apps/enterprise-web` | 线程 `idle`；站内信/代录读回相关包已合入；下一轮做企业端平台代录状态读回收口。 |
-| 平台端 | 小毛 | 已移除 | `apps/admin-web` | 线程 `idle`；投递线索池主流程已合入；下一轮做平台客服代录入口与动作接线。 |
-| API 侧 | 小习 | 已移除 | `apps/api` | 线程 `idle`；小程序站内信 API 已合入主仓 `a4ad9bd0` + `8fbfc655`；下一轮做平台客服代录写接口和消息/历史闭环。 |
-| 小程序端 | 小邓 | 已移除 | `apps/mp` | 线程 `idle`；站内信面板与 `/api/v1/miniapp/messages` contract 已合入；下一轮做投递记录读回平台代录状态来源。 |
-
 2026-07-09 当前巡检：
 
 | 负责人 | 当前结果 | 处理 |
