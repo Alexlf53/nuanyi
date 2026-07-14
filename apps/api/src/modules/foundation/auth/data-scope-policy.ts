@@ -39,3 +39,14 @@ export function assertPlatformLeadReadScope(
 
   throw createDataScopeDeniedException();
 }
+
+export function assertEnterpriseCompanyScope(
+  session: { companyId: string },
+  resource: { companyId: string },
+): void {
+  if (resource.companyId === session.companyId) {
+    return;
+  }
+
+  throw createDataScopeDeniedException();
+}

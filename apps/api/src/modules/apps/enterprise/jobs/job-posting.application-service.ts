@@ -5,6 +5,7 @@ import {
   type AccessibilityTag,
 } from '@nuanyi/shared-kernel';
 import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
+import { assertEnterpriseCompanyScope } from '../../../foundation/auth/data-scope-policy';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
 import { SubmitJobPostingInput } from '../../../domain/jobs/job-posting.contracts';
@@ -94,10 +95,7 @@ export class EnterpriseJobPostingApplicationService {
       const normalizedJobId = this.normalizeJobId(jobId, true);
       const session = this.enterpriseSessionService.resolve(headers);
       const assertScope = (job: EnterpriseJobPostingDto) => {
-        if (job.companyId !== session.companyId) {
-          throw new JobPostingDomainError(JobPostingErrorCode.ScopeMismatch, 'Enterprise job scope mismatch');
-        }
-
+        assertEnterpriseCompanyScope(session, job);
         return job;
       };
 
