@@ -19,8 +19,8 @@
 
 - 分支：`feat/admin-a05-custom-role-lifecycle-readiness-20260714`。
 - 基线：`main@6a68b5ae`。
-- 提交：待本轮提交。
-- 工作树：提交后确认 clean。
+- 提交：`8e9f3a35 docs: define custom role lifecycle stop line`。
+- 工作树：clean（handoff 与 lifecycle readiness guard 已提交）。
 
 ## 阻塞
 
