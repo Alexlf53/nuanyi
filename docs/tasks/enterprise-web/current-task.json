@@ -1,11 +1,11 @@
 {
-  "id": "ENTERPRISE-PERF-INTERVIEW-PAGINATION-READBACK-01",
-  "module": "enterprise-interview-pagination-readback",
-  "goal": "企业面试列表消费 API Prisma 分页响应，移除页面/adapter 全量读取后本地切页。",
+  "id": "ENTERPRISE-A05-ACCOUNT-UI-CONTRACT-READINESS-01",
+  "module": "enterprise-account-ui-contract-readiness",
+  "goal": "为企业员工账号管理页面整理 API/DTO 前置契约，保持账号 API 未定义时的明确 stop line。",
   "scope": ["apps/enterprise-web/src/features/enterprise-pages", "apps/enterprise-web/src/features/enterprise-shell", "apps/enterprise-web/scripts", "docs/tasks/enterprise-web"],
-  "files_hint": ["apps/enterprise-web/src/features/enterprise-pages/interviews-management-board.tsx", "apps/enterprise-web/src/features/enterprise-pages/enterprise-rbac-client.ts", "docs/tasks/enterprise-web/handoffs/2026-07-13-enterprise-perf-interview-pagination-readback-01.md"],
-  "acceptance": ["page/pageSize/method/filter 传给 API 并消费返回 items/pagination", "不在页面本地全量 slice/filter", "筛选、清空、错误态和详情动作保持不变", "source guard、typecheck、build、diff check、handoff 和 clean 通过"],
-  "test": ["enterprise interview pagination readback", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
+  "files_hint": ["apps/enterprise-web/src/features/enterprise-pages/accounts-management-board.tsx", "apps/enterprise-web/src/features/enterprise-pages/enterprise-rbac-client.ts", "docs/tasks/enterprise-web"],
+  "acceptance": ["明确账号列表/新增/角色分配/启停所需 API/DTO 字段", "API 契约缺失时页面不伪造账号成功数据或动作", "补 source guard 和 handoff，不改变登录/改密产品交互", "typecheck、build、diff check、handoff 和 clean 通过"],
+  "test": ["enterprise account UI contract readiness guard", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["企业投递列表分页已收口；本轮只消费现有 API 面试分页契约，不修改 API、DTO 或业务状态机。", "一次只做本任务；完成前更新 handoff、验证、commit 并保持 clean。"]
+  "notes": ["企业面试分页已合入；本轮只整理账号页面契约前置，不修改 API 或首次改密交互。", "一次只做本任务；完成前更新 handoff、验证、commit 并保持 clean。"]
 }
