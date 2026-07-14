@@ -14,11 +14,11 @@
 | --- | --- |
 | 负责人 | 小习 |
 | 线程 ID | `019f593c-70a8-7e60-be34-1cee36d4d37c` |
-| 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
+| 长期 cwd | 以会话当前 worktree 为准 |
 | 主目录 | `apps/api` |
 | 当前主线 | API CR 整改：认证、授权、持久化和性能边界 |
 | 最近完成 | `2026-07-13-api-cr-04-enterprise-rbac-migration.md` |
-| 当前派工 | `API-PERF-JOB-QUERY-PAGINATION-01` 企业职位切片实现完成，待 CR |
+| 当前派工 | `API-A07-STATION-MESSAGE-PRISMA-PERSISTENCE-01` 代码已落地，待本地 PostgreSQL 重启后真实读回验收收口 |
 
 ## 交接写法
 

@@ -1,11 +1,38 @@
 {
-  "id": "API-PERF-JOB-QUERY-PAGINATION-01",
-  "module": "api-job-query-pagination",
-  "goal": "将职位查询 Prisma 过滤与分页下推，先完成企业职位查询切片，保持现有 DTO、权限和状态语义。",
-  "scope": ["apps/api/src/modules/apps/admin/job-posting-audit", "apps/api/src/modules/domain/jobs", "apps/api/test", "docs/tasks/api"],
-  "files_hint": ["apps/api/src/modules/domain/jobs", "apps/api/src/modules/apps/enterprise/jobs", "apps/api/test"],
-  "acceptance": ["企业职位查询按 company/status/filter/page/pageSize 使用 Prisma where/orderBy/skip/take/count", "内存 fallback 与 Prisma 结果一致", "现有 DTO、权限、data scope 和状态语义不变", "补职位分页 contract、typecheck、build、diff check"],
-  "test": ["enterprise job pagination contract", "pnpm exec tsc --noEmit", "pnpm exec tsc -p tsconfig.build.json", "git diff --check"],
+  "id": "API-A07-STATION-MESSAGE-PRISMA-PERSISTENCE-01",
+  "module": "api-station-message-prisma-persistence",
+  "goal": "将站内消息从 dev in-memory repository 收口到 Prisma 持久化，并补齐本地 PostgreSQL 重启后真实读回验收。",
+  "scope": [
+    "apps/api/src/modules/domain/station-message",
+    "apps/api/src/modules/apps/miniapp/station-message",
+    "apps/api/prisma",
+    "apps/api/test",
+    "docs/tasks/api"
+  ],
+  "files_hint": [
+    "apps/api/src/modules/domain/station-message",
+    "apps/api/src/modules/apps/miniapp/station-message",
+    "apps/api/prisma/schema.prisma",
+    "apps/api/test"
+  ],
+  "acceptance": [
+    "配置 DATABASE_URL 后消息列表、未读数、单条已读、全部已读和业务事件写入统一走 Prisma repository",
+    "未配置 DATABASE_URL 时仅保留单一 in-memory fallback，不出现读写来源分裂",
+    "小程序消息 DTO、路由和现有业务语义不变",
+    "补本地 PostgreSQL 重启后真实读回验收，并更新 handoff 收口"
+  ],
+  "test": [
+    "pnpm --filter @nuanyi/api exec tsx test/miniapp-station-messages-contract.test.ts",
+    "pnpm --filter @nuanyi/api exec tsx test/station-message-prisma-persistence-contract.test.ts",
+    "pnpm --filter @nuanyi/api typecheck",
+    "pnpm --filter @nuanyi/api build",
+    "DATABASE_URL=<local-postgres> pnpm --filter @nuanyi/api exec prisma validate --schema prisma/schema.prisma",
+    "git diff --check"
+  ],
   "handoff_required": true,
-  "notes": ["API keyword 契约已合入；本轮先做职位查询分页的企业职位切片，不并行修改小程序/平台职位查询。", "硬门禁：实现前必须运行 git status --short --branch、git branch --show-current、git worktree list、git log -1 --oneline main；若当前不是从最新 main 创建的职位分页专用 worktree，先停工并新建正确 worktree。", "一次只做本任务；完成前必须更新 API handoff、运行目标 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
+  "notes": [
+    "职位分页企业切片已完成并已补齐 contract，不再作为当前派工。",
+    "本轮先收口 A07 的真实 PostgreSQL 验收与 handoff，不并行切入新的 RBAC 或分页任务。",
+    "实现前先确认当前 worktree、分支、git status 与 local PostgreSQL 可用性；完成前必须更新 API handoff、运行目标验证并保持工作树 clean。"
+  ]
 }
