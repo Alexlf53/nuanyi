@@ -14,11 +14,11 @@
 | --- | --- |
 | 负责人 | 小习 |
 | 线程 ID | `019f593c-70a8-7e60-be34-1cee36d4d37c` |
-| 长期 cwd | `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/feat/api-a05-rbac-multi-role-data-scope-20260714` |
+| 长期 cwd | `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/feat/api-a05-platform-role-lifecycle-contract-20260714` |
 | 主目录 | `apps/api` |
 | 当前主线 | A05 RBAC 多角色主线 |
-| 最近完成 | `2026-07-14-api-a05-rbac-multi-role-data-scope-01.md`（enterprise company + platform reviewer + miniapp self 三个最小切片） |
-| 当前派工 | `API-A05-RBAC-MULTI-ROLE-DATA-SCOPE-01`：三类最小 scope 已各有一个闭环，待按具体业务族继续扩写动作/详情落点 |
+| 最近完成 | `2026-07-14-api-a05-platform-role-lifecycle-contract-01.md`（平台角色 lifecycle API 最小正式闭环） |
+| 当前派工 | 平台角色 lifecycle API 已解锁 create/status/delete；下一刀按派工收企业账号绑定/解绑正式 endpoint / DTO |
 
 ## 交接写法
 
@@ -30,14 +30,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-14-api-a05-rbac-multi-role-data-scope-01.md`
-2. `handoffs/2026-07-13-api-cr-04-enterprise-rbac-migration.md`
-3. `handoffs/2026-07-14-api-perf-job-query-pagination-enterprise.md`
-4. `handoffs/2026-07-14-api-cr-07-workbench-summary-aggregation.md`
-5. `handoffs/2026-07-13-api-cr-03-route-guard-coverage.md`
-6. `handoffs/2026-07-13-api-cr-02-enterprise-runtime-role-resolution.md`
-7. `handoffs/2026-07-13-api-cr-01-auth-source-unification.md`
-8. `handoffs/2026-07-13-api-perf-enterprise-interview-method-pagination-01.md`
+1. `handoffs/2026-07-14-api-a05-platform-role-lifecycle-contract-01.md`
+2. `handoffs/2026-07-14-api-a05-rbac-multi-role-data-scope-01.md`
+3. `handoffs/2026-07-13-api-cr-04-enterprise-rbac-migration.md`
+4. `handoffs/2026-07-14-api-perf-job-query-pagination-enterprise.md`
+5. `handoffs/2026-07-14-api-cr-07-workbench-summary-aggregation.md`
+6. `handoffs/2026-07-13-api-cr-03-route-guard-coverage.md`
+7. `handoffs/2026-07-13-api-cr-02-enterprise-runtime-role-resolution.md`
+8. `handoffs/2026-07-13-api-cr-01-auth-source-unification.md`
 
 ## 恢复阅读顺序
 
