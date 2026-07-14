@@ -478,23 +478,23 @@ export class JobPostingDomainService {
     return job;
   }
 
-  listAuditTasks(query: { status?: JobStatus }) {
-    return this.toAuditTaskList(this.repository.listAuditTasks(), query.status);
+  listAuditTasks(query: { status?: JobStatus; keyword?: string }) {
+    return this.toAuditTaskList(this.repository.listAuditTasks(), query.status, query.keyword);
   }
 
-  async listAuditTasksRuntime(query: { status?: JobStatus }) {
+  async listAuditTasksRuntime(query: { status?: JobStatus; keyword?: string }) {
     if (!this.prismaRepository) {
       return this.listAuditTasks(query);
     }
 
-    return this.toAuditTaskList(await this.prismaRepository.listAuditTasks(), query.status);
+    return this.toAuditTaskList(await this.prismaRepository.listAuditTasks(), query.status, query.keyword);
   }
 
-  async listAuditTasksPageRuntime(input: { status?: JobStatus; page: number; pageSize: number }) {
+  async listAuditTasksPageRuntime(input: { status?: JobStatus; keyword?: string; page: number; pageSize: number }) {
     return this.prismaRepository ? this.prismaRepository.listAuditTasksPage(input) : null;
   }
 
-  private toAuditTaskList(rawTasksInput: JobPostingAuditTask[], requestedStatus?: JobStatus) {
+  private toAuditTaskList(rawTasksInput: JobPostingAuditTask[], requestedStatus?: JobStatus, keyword?: string) {
     const rawTasks = rawTasksInput as Array<
       JobPostingAuditTask & {
         status: JobStatus;
@@ -519,10 +519,12 @@ export class JobPostingDomainService {
     const isVisibleAuditTaskStatus = (status: JobStatus): status is JobPostingAuditListStatus =>
       auditStatuses.includes(status as JobPostingAuditListStatus);
 
+    const normalizedKeyword = keyword?.trim().toLowerCase();
     return {
       items: rawTasks
         .filter((task) => !matchedStatuses || matchedStatuses.includes(task.status))
         .filter((task) => isVisibleAuditTaskStatus(task.status))
+        .filter((task) => !normalizedKeyword || task.title.toLowerCase().includes(normalizedKeyword) || task.companyName.toLowerCase().includes(normalizedKeyword))
         .map<JobPostingAuditTask>((task) => ({
           ...task,
           status: normalizeAuditTaskStatus(task.status),

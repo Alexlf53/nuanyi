@@ -95,7 +95,7 @@ export interface JobPostingPrismaRepositoryPort {
   listPublished(): Promise<JobPostingRecord[]>;
   listPublishedPage(input: { page: number; pageSize: number; keyword?: string; city?: string; experienceRequirement?: string; educationRequirement?: string }): Promise<{ items: JobPostingRecord[]; total: number }>;
   listAuditTasks(status?: JobStatus): Promise<JobPostingAuditTask[]>;
-  listAuditTasksPage(input: { status?: JobStatus; page: number; pageSize: number }): Promise<{ items: JobPostingAuditTask[]; total: number }>;
+  listAuditTasksPage(input: { status?: JobStatus; keyword?: string; page: number; pageSize: number }): Promise<{ items: JobPostingAuditTask[]; total: number }>;
   appendAuditHistory(entry: JobPostingAuditHistoryEntry): Promise<void>;
   listAuditHistory(auditTaskId: string): Promise<JobPostingAuditHistoryEntry[]>;
   listAuditHistoryByJobId(jobId: string): Promise<JobPostingAuditHistoryEntry[]>;
@@ -286,8 +286,13 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
     return rows.map(mapPrismaAuditTaskRow);
   }
 
-  async listAuditTasksPage(input: { status?: JobStatus; page: number; pageSize: number }) {
-    const where = { auditType: AuditType.JobPosting, ...(input.status ? { status: input.status } : {}) };
+  async listAuditTasksPage(input: { status?: JobStatus; keyword?: string; page: number; pageSize: number }) {
+    const keyword = input.keyword?.trim();
+    const where = {
+      auditType: AuditType.JobPosting,
+      ...(input.status ? { status: input.status } : {}),
+      ...(keyword ? { OR: [{ title: { contains: keyword, mode: 'insensitive' } }, { companyName: { contains: keyword, mode: 'insensitive' } }] } : {}),
+    };
     const [rows, total] = await Promise.all([
       this.prisma.jobAuditTask.findMany({ where, orderBy: [{ latestUpdatedAt: 'desc' }, { id: 'desc' }], skip: (input.page - 1) * input.pageSize, take: input.pageSize }),
       this.prisma.jobAuditTask.count({ where }),
