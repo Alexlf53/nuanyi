@@ -11,8 +11,10 @@ const table = read('src/features/platform-pages/audit/job-audit-table.tsx');
 [
   'page?: number',
   'pageSize?: number',
+  'keyword?: string',
   "params.set('page', String(page))",
   "params.set('pageSize', String(pageSize))",
+  "params.set('keyword', query.keyword.trim())",
   'pagination: {',
 ].forEach((token) => {
   if (!adapter.includes(token)) {
@@ -30,6 +32,10 @@ const table = read('src/features/platform-pages/audit/job-audit-table.tsx');
     throw new Error(`Job audit page must consume API pagination: ${token}`);
   }
 });
+
+if (page.includes('rows.filter(') || page.includes('const visibleRows =')) {
+  throw new Error('Job audit page must not locally filter a paginated API response.');
+}
 
 [
   'pagination: {',
