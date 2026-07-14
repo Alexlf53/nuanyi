@@ -1,11 +1,11 @@
 {
-  "id": "ADMIN-RBAC-BASE-INTEGRATION-01",
-  "module": "admin-rbac-base-integration",
-  "goal": "平台端菜单、页面和按钮权限统一消费 API 返回的持久化 RBAC session/permission codes，移除静态 adminRouteMatrix 授权判断。",
-  "scope": ["apps/admin-web/src/features/admin-shell.tsx", "apps/admin-web/src/features/platform-pages/shared", "apps/admin-web/src/features/platform-pages/settings", "apps/admin-web/scripts", "docs/tasks/admin-web"],
-  "files_hint": ["apps/admin-web/src/features/admin-shell.tsx", "apps/admin-web/src/features/platform-pages/shared/admin-permission-facade.ts", "apps/admin-web/src/features/platform-pages/settings/admin-rbac-client.ts", "apps/admin-web/src/app/login"],
-  "acceptance": ["菜单、路由和按钮可见性只依据 API session.permissions/permission codes", "移除静态 role/roleName/adminRouteMatrix 作为授权真源，保留路由元数据仅用于导航和标题", "角色权限保存后刷新仍从持久化 RBAC API 读回", "401/403 显示正式错误态，不修改 API、DTO 或业务状态"],
-  "test": ["admin RBAC consumption source guard", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
+  "id": "ADMIN-CR-05-CONFIG-RUNTIME-TRUTH",
+  "module": "admin-config-runtime-truth",
+  "goal": "平台系统配置页面明确区分真实 API 数据与未定义契约，不把静态配置骨架声明为已接入运行时能力。",
+  "scope": ["apps/admin-web/src/features/platform-pages/settings", "apps/admin-web/src/adapters", "apps/admin-web/scripts", "docs/tasks/admin-web"],
+  "files_hint": ["docs/tasks/admin-web/cr/ADMIN-CR-05-config-runtime-truth.md", "apps/admin-web/src/features/platform-pages/settings"],
+  "acceptance": ["没有正式 API 契约时不伪造配置读写成功", "页面不使用 mock/local fallback 冒充真实配置", "真实 401/403 和 API 错误显示正式错误态", "不修改 API、shared-kernel 或业务状态"],
+  "test": ["admin config runtime truth source guard", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["API RBAC CR-01 至 CR-05 已合入；本轮只收口平台端 RBAC 底座消费，不修改 API。", "先确认 worktree 和目标文件，再实现 3-5 个文件；完成前更新 handoff、commit 并保持 clean。"]
+  "notes": ["平台 RBAC base integration 已合入；本轮只做 CR-05，系统配置 API 契约缺失时保持 stop line。", "先确认 worktree 和目标文件，再实现 3-5 个文件；完成前更新 handoff、commit 并保持 clean。"]
 }

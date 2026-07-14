@@ -1,11 +1,11 @@
 {
-  "id": "MP-CR-02-SESSION-TRUST-BOUNDARY",
-  "module": "miniapp-session-trust-boundary",
-  "goal": "小程序请求统一消费 API Bearer/session 真源，不再信任本地 userId 或 header 伪造本人身份。",
+  "id": "MP-CR-03-PROFILE-RUNTIME-TRUTH",
+  "module": "miniapp-profile-runtime-truth",
+  "goal": "小程序个人资料、简历和认证入口只消费 API 返回的本人数据，移除残留 fixture/local fallback 作为真实内容来源。",
   "scope": ["apps/mp/src/adapters", "apps/mp/src/composables", "apps/mp/src/pages", "apps/mp/scripts", "docs/tasks/mp"],
-  "files_hint": ["docs/tasks/mp/cr/MP-CR-02-session-trust-boundary.md", "apps/mp/src/features/miniapp-session/miniapp-session.ts", "apps/mp/src/adapters"],
-  "acceptance": ["投递、面试、消息、简历和认证请求统一携带 Bearer token", "不再从本地 userId 或可编辑 header 推导数据范围", "401/403 保持结构化错误和正式 error/empty 状态，不回退 fixture", "不在小程序本地解析角色或权限，不改 API/shared-kernel/业务状态机"],
-  "test": ["小程序 session trust boundary guard", "pnpm exec tsc --noEmit", "pnpm exec vite build", "git diff --check"],
+  "files_hint": ["docs/tasks/mp/cr/MP-CR-03-profile-runtime-truth.md", "apps/mp/src/adapters", "apps/mp/src/pages/me"],
+  "acceptance": ["个人资料、简历和认证状态由 API session/user scope 决定", "API 失败不展示 fixture 冒充真实数据", "保留结构化 401/403 和正式 error/empty 状态", "不在小程序本地解析角色或权限，不改 API/shared-kernel/业务状态机"],
+  "test": ["小程序 profile runtime truth source guard", "pnpm exec tsc --noEmit", "pnpm exec vite build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["MP-CR-04 已合入；API-CR-01 至 03 已具备，当前只消费 API token/session，不在本地实现 RBAC。", "一次只做本任务；先确认 worktree 和目标文件，再实现 3-5 个文件。完成前必须更新小程序 handoff、验证、commit 并保持工作树 clean。"]
+  "notes": ["MP-CR-01、MP-CR-02、MP-CR-04 已合入；本轮只做 CR-03，不修改 API/shared-kernel。", "一次只做本任务；先确认 worktree 和目标文件，再实现 3-5 个文件。完成前必须更新小程序 handoff、验证、commit 并保持工作树 clean。"]
 }
