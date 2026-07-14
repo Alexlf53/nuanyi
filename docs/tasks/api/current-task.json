@@ -1,11 +1,11 @@
 {
-  "id": "API-CR-09-PERSISTENCE-MODE-CENTRALIZATION",
-  "module": "api-persistence-mode-centralization",
-  "goal": "集中 API persistence mode 判定和 repository 选择，避免各业务模块分别复制 Prisma/in-memory fallback 逻辑。",
-  "scope": ["apps/api/src/modules/foundation", "apps/api/src/modules/domain", "apps/api/src/modules/apps", "apps/api/test", "docs/tasks/api"],
-  "files_hint": ["docs/tasks/api/cr/API-CR-09-persistence-mode-centralization.md", "apps/api/src/modules/foundation"],
-  "acceptance": ["persistence mode 由 foundation seam 统一解析并注入", "业务模块不再各自读取 DATABASE_URL 或复制 fallback 判定", "Prisma 和开发 fallback 行为保持兼容", "补 persistence mode contract、typecheck、build、diff check"],
-  "test": ["persistence mode contract", "pnpm exec tsc --noEmit", "pnpm exec tsc -p tsconfig.build.json", "git diff --check"],
+  "id": "API-CR-10-API-TEST-SUITE-SPLIT",
+  "module": "api-test-suite-split",
+  "goal": "按模块和 contract 类型拆分过大的 API 测试入口，提升失败定位和单任务验证速度，不改变运行时代码。",
+  "scope": ["apps/api/test", "apps/api/scripts", "docs/tasks/api"],
+  "files_hint": ["docs/tasks/api/cr/API-CR-10-api-test-suite-split.md", "apps/api/test"],
+  "acceptance": ["目标大测试文件拆成少量可独立运行的 contract", "保留关键边界断言和命令兼容性", "不修改运行时代码、DTO、权限或 schema", "补 suite split guard、typecheck、build、diff check"],
+  "test": ["API test suite split guard/target contracts", "pnpm exec tsc --noEmit", "pnpm exec tsc -p tsconfig.build.json", "git diff --check"],
   "handoff_required": true,
-  "notes": ["API-CR-08 已合入；本轮只做持久化模式集中化，不进入 CR-10。", "硬门禁：实现前必须运行 git status --short --branch、git branch --show-current、git worktree list、git log -1 --oneline main；若当前不是从最新 main 创建的 CR-09 专用 worktree，先停工并新建正确 worktree，禁止复用旧 CR-08 分支。", "一次只做本任务；先确认目标文件和 worktree，再实现 3-5 个文件切片。完成前必须更新 API handoff、运行目标 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
+  "notes": ["API-CR-09 已合入；本轮只拆测试套件，不修改运行时代码。", "硬门禁：实现前必须运行 git status --short --branch、git branch --show-current、git worktree list、git log -1 --oneline main；若当前不是从最新 main 创建的 CR-10 专用 worktree，先停工并新建正确 worktree，禁止复用旧 CR-09 分支。", "一次只做本任务；先确认目标文件和 worktree，再实现 3-5 个文件切片。完成前必须更新 API handoff、运行目标 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
 }
