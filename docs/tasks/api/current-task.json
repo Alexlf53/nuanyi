@@ -1,11 +1,11 @@
 {
-  "id": "API-PERF-JOB-AUDIT-KEYWORD-CONTRACT-01",
-  "module": "api-job-audit-keyword-contract",
-  "goal": "为平台职位审核列表补齐 keyword 服务端筛选契约，并下推 Prisma 分页过滤。",
+  "id": "API-PERF-JOB-QUERY-PAGINATION-01",
+  "module": "api-job-query-pagination",
+  "goal": "将职位查询 Prisma 过滤与分页下推，先完成企业职位查询切片，保持现有 DTO、权限和状态语义。",
   "scope": ["apps/api/src/modules/apps/admin/job-posting-audit", "apps/api/src/modules/domain/jobs", "apps/api/test", "docs/tasks/api"],
-  "files_hint": ["docs/tasks/api/cr/API-PERF-JOB-AUDIT-KEYWORD-CONTRACT-01.md", "apps/api/src/modules/apps/admin/job-posting-audit"],
-  "acceptance": ["admin 职位审核 DTO/controller 接受可选 keyword", "Prisma where/orderBy/skip/take/count 同步按 keyword 过滤", "内存 fallback 与 Prisma 口径一致", "补 keyword pagination contract、typecheck、build、diff check"],
-  "test": ["admin job audit keyword pagination contract", "pnpm exec tsc --noEmit", "pnpm exec tsc -p tsconfig.build.json", "git diff --check"],
+  "files_hint": ["apps/api/src/modules/domain/jobs", "apps/api/src/modules/apps/enterprise/jobs", "apps/api/test"],
+  "acceptance": ["企业职位查询按 company/status/filter/page/pageSize 使用 Prisma where/orderBy/skip/take/count", "内存 fallback 与 Prisma 结果一致", "现有 DTO、权限、data scope 和状态语义不变", "补职位分页 contract、typecheck、build、diff check"],
+  "test": ["enterprise job pagination contract", "pnpm exec tsc --noEmit", "pnpm exec tsc -p tsconfig.build.json", "git diff --check"],
   "handoff_required": true,
-  "notes": ["API-CR-10 已合入；本轮先解除平台职位审核 keyword 契约阻塞，不进入账号 CRUD 或自定义角色。", "硬门禁：实现前必须运行 git status --short --branch、git branch --show-current、git worktree list、git log -1 --oneline main；若当前不是从最新 main 创建的 keyword 专用 worktree，先停工并新建正确 worktree。", "一次只做本任务；先确认目标文件和 worktree，再实现 3-5 个文件切片。完成前必须更新 API handoff、运行目标 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
+  "notes": ["API keyword 契约已合入；本轮先做职位查询分页的企业职位切片，不并行修改小程序/平台职位查询。", "硬门禁：实现前必须运行 git status --short --branch、git branch --show-current、git worktree list、git log -1 --oneline main；若当前不是从最新 main 创建的职位分页专用 worktree，先停工并新建正确 worktree。", "一次只做本任务；完成前必须更新 API handoff、运行目标 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
 }
