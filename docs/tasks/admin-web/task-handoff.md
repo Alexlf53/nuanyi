@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-13
+更新日期：2026-07-14
 
 维护说明：本文件只保留当前有效摘要、交接规则和最近索引。单包正文统一写入 `docs/tasks/admin-web/handoffs/`。
 
@@ -16,8 +16,8 @@
 | 线程 ID | `019f593c-b1bc-72b3-af4c-5c3b82395c9b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台 RBAC runtime session / 角色权限消费改为真实权限真源 |
-| 最近完成 | `2026-07-14-admin-a05-account-multi-role-readback-01.md` |
+| 当前主线 | 平台账号页已接真实列表 seam，当前收口本地 API 500 的 fail-closed 行为 |
+| 最近完成 | `2026-07-14-admin-a05-account-page-minimal-prep.md` |
 | 当前派工 | `ADMIN-A05-ACCOUNT-MULTI-ROLE-READBACK-01` |
 
 ## 交接写法
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-14-admin-a05-account-multi-role-readback-01.md`
-2. `handoffs/2026-07-14-admin-a05-custom-role-lifecycle-readiness-02.md`
-3. `handoffs/2026-07-14-admin-a05-custom-role-readiness-01.md`
-4. `handoffs/2026-07-14-admin-perf-job-audit-keyword-contract-preflight-01.md`
-5. `handoffs/2026-07-14-admin-a05-account-management-readback-01.md`
-6. `handoffs/2026-07-13-admin-perf-job-audit-pagination-readback-01.md`
-7. `handoffs/2026-07-14-admin-cr-05-config-runtime-truth.md`
-8. `handoffs/2026-07-13-admin-rbac-base-integration-01.md`
+1. `handoffs/2026-07-14-admin-a05-account-page-minimal-prep.md`
+2. `handoffs/2026-07-14-admin-a05-account-multi-role-readback-01.md`
+3. `handoffs/2026-07-14-admin-a05-custom-role-lifecycle-readiness-02.md`
+4. `handoffs/2026-07-14-admin-a05-custom-role-readiness-01.md`
+5. `handoffs/2026-07-14-admin-perf-job-audit-keyword-contract-preflight-01.md`
+6. `handoffs/2026-07-14-admin-a05-account-management-readback-01.md`
+7. `handoffs/2026-07-13-admin-perf-job-audit-pagination-readback-01.md`
+8. `handoffs/2026-07-14-admin-cr-05-config-runtime-truth.md`
 
 ## 恢复阅读顺序
 
