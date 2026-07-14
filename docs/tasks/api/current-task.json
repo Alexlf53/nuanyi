@@ -1,11 +1,11 @@
 {
-  "id": "API-CR-06-ADMIN-ENTITY-AGGREGATION-QUERY",
-  "module": "api-admin-entity-aggregation-query",
-  "goal": "平台实体列表聚合改为受限查询或数据库聚合，不再固定读取 1000 条明细并在内存反复计数。",
-  "scope": ["apps/api/src/modules/apps/admin/entities", "apps/api/src/modules/domain", "apps/api/test", "docs/tasks/api"],
-  "files_hint": ["docs/tasks/api/cr/API-CR-06-admin-entity-aggregation-query.md", "apps/api/src/modules/apps/admin/entities"],
-  "acceptance": ["列表继续按 page/pageSize 查询，聚合统计不出现 pageSize: 1000 或全量明细读取", "现有分页 DTO、筛选、详情行为兼容", "未授权请求保持结构化 401/403，不改三端 DTO 或页面"],
-  "test": ["admin entity aggregation query contract", "pnpm exec tsc --noEmit", "pnpm exec tsc -p tsconfig.build.json", "git diff --check"],
+  "id": "API-CR-07-WORKBENCH-SUMMARY-AGGREGATION",
+  "module": "api-workbench-summary-aggregation",
+  "goal": "平台和企业工作台统计改为受限查询或数据库聚合，不再读取全量投递、面试、职位后在应用层反复计数。",
+  "scope": ["apps/api/src/modules/apps/admin/workbench", "apps/api/src/modules/apps/enterprise/workbench", "apps/api/src/modules/domain", "apps/api/test", "docs/tasks/api"],
+  "files_hint": ["docs/tasks/api/cr/API-CR-07-workbench-summary-aggregation.md", "apps/api/src/modules/apps/admin/workbench", "apps/api/src/modules/apps/enterprise/workbench"],
+  "acceptance": ["平台和企业统计使用 count/groupBy 或等价受限查询", "保持现有 DTO、权限、数据范围和状态口径", "不出现固定 pageSize: 1000 或隐藏全量读取", "补齐平台/企业聚合 contract、空数据和范围验证"],
+  "test": ["workbench summary aggregation contract", "pnpm exec tsc --noEmit", "pnpm exec tsc -p tsconfig.build.json", "git diff --check"],
   "handoff_required": true,
-  "notes": ["API-CR-05 已合入；本轮只做平台实体聚合性能收口，不进入 CR-07 或修改其他端。", "一次只做本任务；先确认目标文件和 worktree，再实现 3-5 个文件切片。完成前必须更新 API handoff、运行目标 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
+  "notes": ["API-CR-06 已合入；本轮只做平台/企业工作台汇总聚合，不修改其他端。", "一次只做本任务；先确认目标文件和 worktree，再实现 3-5 个文件切片。完成前必须更新 API handoff、运行目标 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
 }

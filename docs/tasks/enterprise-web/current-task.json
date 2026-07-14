@@ -1,11 +1,11 @@
 {
-  "id": "ENTERPRISE-RBAC-BASE-INTEGRATION-01",
-  "module": "enterprise-rbac-base-integration",
-  "goal": "企业端所有路由、菜单和角色权限页面统一消费 API 返回的 RBAC session/request context，不再用前端静态角色或本地权限 fallback 做授权判断。",
-  "scope": ["apps/enterprise-web/src/features/enterprise-shell", "apps/enterprise-web/src/features/enterprise-session", "apps/enterprise-web/src/features/enterprise-pages/roles", "docs/tasks/enterprise-web"],
-  "files_hint": ["apps/enterprise-web/src/features/enterprise-shell/enterprise-shell.tsx", "apps/enterprise-web/src/features/enterprise-shell/enterprise-protection.ts", "apps/enterprise-web/src/features/enterprise-session", "apps/enterprise-web/src/features/enterprise-pages/roles"],
-  "acceptance": ["菜单、路由和按钮可见性只依据 API session.permissions/permission codes", "移除 roleCode 等前端角色分支和 mock/local fallback 授权逻辑", "Bearer session 透传保持不变，API 401/403 显示正式错误态", "不修改 API、shared-kernel、业务 DTO 或其他页面业务逻辑"],
-  "test": ["enterprise RBAC source guard", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
+  "id": "ENTERPRISE-CR-05-AUTH-FLAG-PASSTHROUGH",
+  "module": "enterprise-auth-flag-passthrough",
+  "goal": "企业端透传 API session 的 mustChangePassword 等认证标记，保持登录状态读回一致，不自行增加未确认的强制改密交互。",
+  "scope": ["apps/enterprise-web/src/features/enterprise-session", "apps/enterprise-web/src/features/enterprise-auth", "apps/enterprise-web/src/features/enterprise-pages", "docs/tasks/enterprise-web"],
+  "files_hint": ["docs/tasks/enterprise-web/cr/ENTERPRISE-CR-05-auth-flag-passthrough.md", "apps/enterprise-web/src/features/enterprise-session"],
+  "acceptance": ["session adapter 保留 API 返回的认证标记", "刷新或重新读取 session 后标记不丢失", "不以 roleCode 代替认证标记，不新增弹窗或强制改密策略", "401/403 和既有登录错误态不回退 mock"],
+  "test": ["enterprise auth flag source guard", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["API RBAC CR-01 至 CR-05 已合入；本轮只收口企业端 RBAC 底座消费。", "先确认 worktree 和目标文件，再实现 3-5 个文件；完成前更新 handoff、commit 并保持 clean。"]
+  "notes": ["企业 RBAC base integration 已合入；本轮只做 CR-05，不修改 API、shared-kernel 或其他端。", "先确认 worktree 和目标文件，再实现 3-5 个文件；完成前更新 handoff、commit 并保持 clean。"]
 }
