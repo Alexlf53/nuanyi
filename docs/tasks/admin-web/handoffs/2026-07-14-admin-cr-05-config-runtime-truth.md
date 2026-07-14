@@ -19,8 +19,8 @@
 
 - 分支：`fix/admin-cr-05-config-runtime-truth-20260714`。
 - 基线：`main@d258fc06`。
-- 提交：待本轮提交。
-- 工作树：提交后确认 clean。
+- 运行时代码提交：`15478b92 fix: stop fake admin config runtime`。
+- 文档修正：本段修正单独提交；提交后工作树 clean。
 
 ## 阻塞与下一步
 
