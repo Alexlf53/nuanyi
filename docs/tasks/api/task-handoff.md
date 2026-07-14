@@ -17,8 +17,8 @@
 | 长期 cwd | `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/feat/api-a05-rbac-multi-role-postgres-e2e-20260714` |
 | 主目录 | `apps/api` |
 | 当前主线 | A05 RBAC 多角色主线 |
-| 最近完成 | `2026-07-14-api-a05-rbac-multi-role-postgres-e2e-01.md`（企业 PostgreSQL 真链路第一刀：账号绑定写关系 + real session 解绑失效） |
-| 当前派工 | PostgreSQL 真链路第一刀已打通 enterprise runtime；下一刀再扩平台 surface 或停用角色失效合同 |
+| 最近完成 | `2026-07-14-api-a05-enterprise-account-role-binding-runtime-align-01.md`（企业账号绑定/解绑正式 endpoint 已对齐 `rbac_account_roles` 真源） |
+| 当前派工 | 企业账号绑定/解绑已与真源对齐；下一刀再扩平台 surface 或继续多角色 runtime 收口 |
 
 ## 交接写法
 
@@ -30,14 +30,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-14-api-a05-rbac-multi-role-postgres-e2e-01.md`
-2. `handoffs/2026-07-14-api-a05-platform-role-lifecycle-contract-01.md`
-3. `handoffs/2026-07-14-api-a05-rbac-multi-role-data-scope-01.md`
-4. `handoffs/2026-07-13-api-cr-04-enterprise-rbac-migration.md`
-5. `handoffs/2026-07-14-api-perf-job-query-pagination-enterprise.md`
-6. `handoffs/2026-07-14-api-cr-07-workbench-summary-aggregation.md`
-7. `handoffs/2026-07-13-api-cr-03-route-guard-coverage.md`
-8. `handoffs/2026-07-13-api-cr-02-enterprise-runtime-role-resolution.md`
+1. `handoffs/2026-07-14-api-a05-enterprise-account-role-binding-runtime-align-01.md`
+2. `handoffs/2026-07-14-api-a05-rbac-multi-role-postgres-e2e-01.md`
+3. `handoffs/2026-07-14-api-a05-platform-role-lifecycle-contract-01.md`
+4. `handoffs/2026-07-14-api-a05-rbac-multi-role-data-scope-01.md`
+5. `handoffs/2026-07-13-api-cr-04-enterprise-rbac-migration.md`
+6. `handoffs/2026-07-14-api-perf-job-query-pagination-enterprise.md`
+7. `handoffs/2026-07-14-api-cr-07-workbench-summary-aggregation.md`
+8. `handoffs/2026-07-13-api-cr-03-route-guard-coverage.md`
 
 ## 恢复阅读顺序
 

@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Headers, Inject, Param, Post, Put, Req } from '@nestjs/common';
 import { ok } from '../../../../common/dto/api-response.dto';
 import { EnterpriseRbacApplicationService } from './rbac.application-service';
-import type { EnterpriseAccountCreateDto, EnterpriseRoleSaveDto } from './rbac.dto';
+import type { EnterpriseAccountCreateDto, EnterpriseAccountRoleReplaceDto, EnterpriseRoleSaveDto } from './rbac.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { RequestContext } from '../../../foundation/auth/request-context';
 
@@ -22,6 +22,25 @@ export class EnterpriseRbacController {
   @RequireRoutePermission('enterprise.accountSettings.manage')
   async createAccount(@Req() request: { requestContext: RequestContext }, @Body() body: EnterpriseAccountCreateDto) {
     return ok(await this.applicationService.createAccount(body, request.requestContext));
+  }
+
+  @Get('accounts/:accountId/roles')
+  @RequireRoutePermission('enterprise.accountSettings.manage')
+  async listAccountRoles(
+    @Req() request: { requestContext: RequestContext },
+    @Param('accountId') accountId: string,
+  ) {
+    return ok(await this.applicationService.listAccountRoles(accountId, request.requestContext));
+  }
+
+  @Put('accounts/:accountId/roles')
+  @RequireRoutePermission('enterprise.accountSettings.manage')
+  async replaceAccountRoles(
+    @Req() request: { requestContext: RequestContext },
+    @Param('accountId') accountId: string,
+    @Body() body: EnterpriseAccountRoleReplaceDto,
+  ) {
+    return ok(await this.applicationService.replaceAccountRoles(accountId, body.roleIds ?? [], request.requestContext));
   }
 
   @Get('roles')

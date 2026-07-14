@@ -3,10 +3,19 @@ import type { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 
 export interface EnterpriseAccountCreateDto { name: string; phone: string; roleCode: EnterpriseRoleCode; }
 
+export interface EnterpriseAccountRoleDto {
+  roleId: string;
+  roleName: string;
+  roleStatus: 'active' | 'disabled';
+  protected: boolean;
+  scopeLabel: string;
+}
+
 export interface EnterpriseAccountDto {
   accountId: string;
   name: string;
   phone: string;
+  roles: EnterpriseAccountRoleDto[];
   roleName: string;
   scopeLabel: string;
   statusLabel: string;
@@ -34,4 +43,12 @@ export interface EnterpriseRoleListDto {
 
 export interface EnterpriseRoleSaveDto {
   permissionCodes: EnterprisePermissionCode[];
+}
+
+export interface EnterpriseAccountRoleReplaceDto {
+  roleIds: string[];
+}
+
+export interface EnterpriseAccountRoleListDto {
+  items: EnterpriseAccountRoleDto[];
 }
