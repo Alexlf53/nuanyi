@@ -18,7 +18,7 @@
 | 主目录 | `apps/api` |
 | 当前主线 | API CR 整改：认证、授权、持久化和性能边界 |
 | 最近完成 | `2026-07-13-api-cr-04-enterprise-rbac-migration.md` |
-| 当前派工 | `API-CR-09-PERSISTENCE-MODE-CENTRALIZATION` 实现完成，待 CR |
+| 当前派工 | `API-CR-10-API-TEST-SUITE-SPLIT` 实现完成，待 CR |
 
 ## 交接写法
 
@@ -31,7 +31,7 @@
 ## 最近任务索引
 
 1. `handoffs/2026-07-13-api-cr-04-enterprise-rbac-migration.md`
-2. `handoffs/2026-07-14-api-cr-09-persistence-mode-centralization.md`
+2. `handoffs/2026-07-14-api-cr-10-api-test-suite-split.md`
 3. `handoffs/2026-07-14-api-cr-07-workbench-summary-aggregation.md`
 4. `handoffs/2026-07-13-api-cr-03-route-guard-coverage.md`
 5. `handoffs/2026-07-13-api-cr-02-enterprise-runtime-role-resolution.md`
