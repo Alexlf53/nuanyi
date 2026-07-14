@@ -44,17 +44,29 @@ import {
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import {
   createEnterpriseAccount,
+  enterpriseAccountUiContract,
   getEnterpriseAccountLoadErrorMessage,
+  getEnterpriseAccountRoleSaveErrorMessage,
+  getEnterpriseAccountRoles,
   getEnterpriseAccounts,
   getEnterpriseRbacSession,
+  getEnterpriseRoles,
+  replaceEnterpriseAccountRoles,
   type EnterpriseAccountRecord,
+  type EnterpriseRoleRecord,
 } from './enterprise-rbac-client';
 
 interface AccountRow {
   key: string;
   name: string;
   phone: string;
-  roles: Array<{ roleName: string; status: 'enabled' | 'disabled' }>;
+  roles: Array<{
+    roleId: string;
+    roleName: string;
+    status: 'enabled' | 'disabled';
+    protected: boolean;
+    scopeLabel: string;
+  }>;
   scope: string;
   status: string;
   lastActiveAt: string;
@@ -65,67 +77,12 @@ interface CreateAccountValues {
   phone: string;
   roleCode: EnterpriseRoleCode;
 }
+
 const accountStatusColorMap: Record<string, string> = {
   启用: 'success',
   待激活: 'processing',
   停用: 'default',
 };
-
-const accountColumns: TableProps<AccountRow>['columns'] = [
-  {
-    title: '账号',
-    dataIndex: 'name',
-    key: 'name',
-    width: 160,
-    render: (name: string, row: AccountRow) => (
-      <Space orientation="vertical" size={2}>
-        <Typography.Text strong>{name}</Typography.Text>
-        <Typography.Text type="secondary">{row.phone}</Typography.Text>
-      </Space>
-    ),
-  },
-  {
-    title: '角色',
-    dataIndex: 'roles',
-    key: 'roles',
-    width: 220,
-    render: (roles: AccountRow['roles']) => (
-      <Space size={[4, 4]} wrap>
-        {roles.map((role) => (
-          <Tag key={role.roleName} color={role.status === 'disabled' ? 'default' : 'blue'}>
-            {role.roleName}
-          </Tag>
-        ))}
-      </Space>
-    ),
-  },
-  { title: '数据范围', dataIndex: 'scope', key: 'scope', width: 180 },
-  {
-    title: '状态',
-    dataIndex: 'status',
-    key: 'status',
-    width: 112,
-    render: (status: string) => <Tag color={accountStatusColorMap[status]}>{status}</Tag>,
-  },
-  { title: '最近登录', dataIndex: 'lastActiveAt', key: 'lastActiveAt', width: 168 },
-  {
-    title: '操作',
-    key: 'actions',
-    fixed: 'right',
-    width: 148,
-    render: () => (
-      <Space direction="vertical" size={2} className="enterprise-settings-action-stack">
-        <Space size={0} wrap={false} className="enterprise-settings-action-row">
-          <Button type="link" disabled>编辑</Button>
-          <Button type="link" disabled>重置密码</Button>
-        </Space>
-        <Space size={0} wrap={false} className="enterprise-settings-action-row">
-          <Button type="link" danger disabled>停用</Button>
-        </Space>
-      </Space>
-    ),
-  },
-];
 
 export function AccountsManagementBoard() {
   const [accounts, setAccounts] = useState<AccountRow[]>([]);
@@ -135,12 +92,82 @@ export function AccountsManagementBoard() {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string>();
   const [createForm] = Form.useForm<CreateAccountValues>();
+  const [roleModalOpen, setRoleModalOpen] = useState(false);
+  const [roleSaving, setRoleSaving] = useState(false);
+  const [roleLoading, setRoleLoading] = useState(false);
+  const [roleError, setRoleError] = useState<string>();
+  const [editingAccount, setEditingAccount] = useState<AccountRow>();
+  const [roleOptions, setRoleOptions] = useState<EnterpriseRoleRecord[]>([]);
+  const [roleForm] = Form.useForm<{ roleId?: string }>();
   const accountSummaries = useMemo(() => [
     { title: '企业账号', value: accounts.length, suffix: '个', icon: <TeamOutlined /> },
     { title: '管理员', value: accounts.filter((account) => account.roles.some((role) => role.roleName === '企业管理员')).length, suffix: '个', icon: <SafetyCertificateOutlined /> },
     { title: '招聘专员', value: accounts.filter((account) => account.roles.some((role) => role.roleName === '招聘专员')).length, suffix: '个', icon: <UserSwitchOutlined /> },
     { title: '停用账号', value: accounts.filter((account) => account.status === '停用').length, suffix: '个', icon: <LockOutlined /> },
   ], [accounts]);
+  const accountColumns: TableProps<AccountRow>['columns'] = [
+    {
+      title: '账号',
+      dataIndex: 'name',
+      key: 'name',
+      width: 160,
+      render: (name: string, row: AccountRow) => (
+        <Space orientation="vertical" size={2}>
+          <Typography.Text strong>{name}</Typography.Text>
+          <Typography.Text type="secondary">{row.phone}</Typography.Text>
+        </Space>
+      ),
+    },
+    {
+      title: '角色',
+      dataIndex: 'roles',
+      key: 'roles',
+      width: 220,
+      render: (roles: AccountRow['roles']) => (
+        <Space size={[4, 4]} wrap>
+          {roles.length === 0 ? (
+            <Tag>未绑定角色</Tag>
+          ) : roles.map((role) => (
+            <Tag key={role.roleId} color={role.status === 'disabled' ? 'default' : 'blue'}>
+              {role.roleName}
+            </Tag>
+          ))}
+        </Space>
+      ),
+    },
+    { title: '数据范围', dataIndex: 'scope', key: 'scope', width: 180 },
+    {
+      title: '状态',
+      dataIndex: 'status',
+      key: 'status',
+      width: 112,
+      render: (status: string) => <Tag color={accountStatusColorMap[status]}>{status}</Tag>,
+    },
+    { title: '最近登录', dataIndex: 'lastActiveAt', key: 'lastActiveAt', width: 168 },
+    {
+      title: '操作',
+      key: 'actions',
+      fixed: 'right',
+      width: 148,
+      render: (_: unknown, row: AccountRow) => (
+        <Space direction="vertical" size={2} className="enterprise-settings-action-stack">
+          <Space size={0} wrap={false} className="enterprise-settings-action-row">
+            <Button
+              type="link"
+              disabled={!enterpriseAccountUiContract.assignRole.available}
+              onClick={() => void openRoleModal(row)}
+            >
+              编辑
+            </Button>
+            <Button type="link" disabled={!enterpriseAccountUiContract.resetPassword.available}>重置密码</Button>
+          </Space>
+          <Space size={0} wrap={false} className="enterprise-settings-action-row">
+            <Button type="link" danger disabled={!enterpriseAccountUiContract.disable.available}>停用</Button>
+          </Space>
+        </Space>
+      ),
+    },
+  ];
 
   useEffect(() => {
     void loadAccounts();
@@ -172,6 +199,51 @@ export function AccountsManagementBoard() {
       setCreateError(getEnterpriseAccountLoadErrorMessage(caught));
     } finally {
       setCreating(false);
+    }
+  }
+
+  async function openRoleModal(account: AccountRow) {
+    setEditingAccount(account);
+    setRoleModalOpen(true);
+    setRoleLoading(true);
+    setRoleError(undefined);
+    roleForm.resetFields();
+    try {
+      const session = getEnterpriseRbacSession();
+      const [roles, accountRoles] = await Promise.all([
+        getEnterpriseRoles(session),
+        getEnterpriseAccountRoles(account.key, session),
+      ]);
+      setRoleOptions(roles);
+      roleForm.setFieldsValue({ roleId: accountRoles[0]?.roleId });
+    } catch (caught) {
+      setRoleOptions([]);
+      setRoleError(getEnterpriseAccountRoleSaveErrorMessage(caught));
+    } finally {
+      setRoleLoading(false);
+    }
+  }
+
+  async function handleSaveRoles(values: { roleId?: string }) {
+    if (!editingAccount) {
+      return;
+    }
+
+    setRoleSaving(true);
+    setRoleError(undefined);
+    try {
+      await replaceEnterpriseAccountRoles(
+        { accountId: editingAccount.key, roleIds: values.roleId ? [values.roleId] : [] },
+        getEnterpriseRbacSession(),
+      );
+      await loadAccounts();
+      setRoleModalOpen(false);
+      setEditingAccount(undefined);
+      roleForm.resetFields();
+    } catch (caught) {
+      setRoleError(getEnterpriseAccountRoleSaveErrorMessage(caught));
+    } finally {
+      setRoleSaving(false);
     }
   }
 
@@ -342,17 +414,59 @@ export function AccountsManagementBoard() {
           </Form.Item>
         </Form>
       </Modal>
+      <Modal
+        title={editingAccount ? `编辑角色：${editingAccount.name}` : '编辑角色'}
+        open={roleModalOpen}
+        confirmLoading={roleSaving}
+        okText="保存角色"
+        cancelText="取消"
+        onCancel={() => {
+          if (!roleSaving) {
+            setRoleModalOpen(false);
+            setEditingAccount(undefined);
+            setRoleError(undefined);
+            roleForm.resetFields();
+          }
+        }}
+        onOk={() => void roleForm.submit()}
+        destroyOnClose
+      >
+        {roleError ? <Alert type="error" showIcon message="角色保存失败" description={roleError} style={{ marginBottom: 16 }} /> : null}
+        <Form form={roleForm} layout="vertical" onFinish={(values) => void handleSaveRoles(values)}>
+          <Form.Item
+            name="roleId"
+            label="绑定角色"
+            extra="清空后保存表示解绑当前角色。"
+          >
+            <Select
+              loading={roleLoading}
+              allowClear
+              placeholder="请选择角色"
+              options={roleOptions.map((role) => ({
+                value: role.roleId,
+                label: role.status === 'disabled' ? `${role.roleName}（停用）` : role.roleName,
+              }))}
+            />
+          </Form.Item>
+          {editingAccount ? (
+            <Typography.Text type="secondary">
+              当前数据范围：{editingAccount.scope || '未绑定角色'}
+            </Typography.Text>
+          ) : null}
+        </Form>
+      </Modal>
     </Space>
   );
 }
 
 function toAccountRow(account: EnterpriseAccountRecord): AccountRow {
+  const primaryRole = account.roles[0];
   return {
     key: account.accountId,
     name: account.name,
     phone: account.phone,
-    roles: account.roles.map((role) => ({ roleName: role.roleName, status: role.status })),
-    scope: '企业账号',
+    roles: account.roles,
+    scope: primaryRole?.scopeLabel ?? '未绑定角色',
     status: account.status === 'disabled' ? '停用' : account.status === 'pending' ? '待激活' : '启用',
     lastActiveAt: account.lastActiveAt ?? '尚未登录',
   };
