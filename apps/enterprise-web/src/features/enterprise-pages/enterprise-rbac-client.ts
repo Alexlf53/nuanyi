@@ -38,6 +38,7 @@ export interface EnterpriseAccountRecord {
   name: string;
   phone: string;
   roleName: string;
+  scopeLabel: string;
   status: 'enabled' | 'disabled' | 'pending';
   lastActiveAt?: string;
 }
@@ -70,6 +71,7 @@ interface EnterpriseAccountApiDto {
   name: string;
   phone: string;
   roleName: string;
+  scopeLabel: string;
   statusLabel: string;
   lastActiveAtLabel: string;
 }
@@ -144,6 +146,18 @@ export async function getEnterpriseAccounts(session: EnterpriseRbacSession) {
   return (Array.isArray(payload) ? payload : payload.items ?? []).map(toEnterpriseAccountRecord);
 }
 
+export async function createEnterpriseAccount(
+  input: { name: string; phone: string; roleCode: EnterpriseRoleCode },
+  session: EnterpriseRbacSession,
+) {
+  const payload = await requestEnterpriseRbac<{ id: string }>(enterpriseRbacEndpoints.accounts, {
+    method: 'POST',
+    body: JSON.stringify(input),
+    session,
+  });
+  return payload;
+}
+
 function toEnterpriseRoleRecord(role: EnterpriseRoleApiDto): EnterpriseRoleRecord {
   return {
     roleId: role.roleId,
@@ -162,6 +176,7 @@ function toEnterpriseAccountRecord(account: EnterpriseAccountApiDto): Enterprise
     name: account.name,
     phone: account.phone,
     roleName: account.roleName,
+    scopeLabel: account.scopeLabel,
     status: account.statusLabel === '停用' ? 'disabled' : account.statusLabel === '待激活' ? 'pending' : 'enabled',
     lastActiveAt: account.lastActiveAtLabel,
   };
