@@ -16,9 +16,9 @@
 | 线程 ID | `019f593c-70a8-7e60-be34-1cee36d4d37c` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
 | 主目录 | `apps/api` |
-| 当前主线 | API CR 整改：认证、授权、持久化和性能边界 |
-| 最近完成 | `2026-07-13-api-cr-04-enterprise-rbac-migration.md` |
-| 当前派工 | `API-PERF-JOB-QUERY-PAGINATION-01` 企业职位切片实现完成，待 CR |
+| 当前主线 | API A05 RBAC 多角色契约切片 |
+| 最近完成 | `2026-07-14-api-a05-rbac-multi-role-contract-01.md` |
+| 当前派工 | `API-A05-RBAC-MULTI-ROLE-CONTRACT-01` 已补齐 contract 验证与 handoff，待 CR |
 
 ## 交接写法
 
@@ -30,14 +30,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-13-api-cr-04-enterprise-rbac-migration.md`
-2. `handoffs/2026-07-14-api-perf-job-query-pagination-enterprise.md`
-3. `handoffs/2026-07-14-api-cr-07-workbench-summary-aggregation.md`
-4. `handoffs/2026-07-13-api-cr-03-route-guard-coverage.md`
-5. `handoffs/2026-07-13-api-cr-02-enterprise-runtime-role-resolution.md`
-6. `handoffs/2026-07-13-api-cr-01-auth-source-unification.md`
-7. `handoffs/2026-07-13-api-perf-enterprise-interview-method-pagination-01.md`
-8. `handoffs/2026-07-13-api-a06-operation-log-query-pagination-01.md`
+1. `handoffs/2026-07-14-api-a05-rbac-multi-role-contract-01.md`
+2. `handoffs/2026-07-13-api-cr-04-enterprise-rbac-migration.md`
+3. `handoffs/2026-07-14-api-perf-job-query-pagination-enterprise.md`
+4. `handoffs/2026-07-14-api-cr-07-workbench-summary-aggregation.md`
+5. `handoffs/2026-07-13-api-cr-03-route-guard-coverage.md`
+6. `handoffs/2026-07-13-api-cr-02-enterprise-runtime-role-resolution.md`
+7. `handoffs/2026-07-13-api-cr-01-auth-source-unification.md`
+8. `handoffs/2026-07-13-api-perf-enterprise-interview-method-pagination-01.md`
 
 ## 恢复阅读顺序
 
