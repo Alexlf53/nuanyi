@@ -14,7 +14,7 @@
 | --- | --- |
 | 负责人 | 小习 |
 | 线程 ID | `019f593c-70a8-7e60-be34-1cee36d4d37c` |
-| 长期 cwd | `/Users/hada6/.codex/worktrees/8cb4/MVP` |
+| 长期 cwd | `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/feat/api-a05-rbac-multi-role-contract-20260714` |
 | 主目录 | `apps/api` |
 | 当前主线 | API A05 RBAC 多角色契约切片 |
 | 最近完成 | `2026-07-14-api-a05-rbac-multi-role-contract-01.md` |
