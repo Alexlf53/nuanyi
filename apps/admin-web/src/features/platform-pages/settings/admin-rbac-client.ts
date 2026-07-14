@@ -1,17 +1,23 @@
 'use client';
 
 import { PermissionType, PlatformPermissionCode, platformPermissionDefinitions } from '@nuanyi/shared-kernel';
-import { getAdminSession, requestAdminJson, saveAdminSession } from '../shared/admin-api-client';
+import {
+  ADMIN_SESSION_ACCOUNT_HEADER,
+  ADMIN_SESSION_ROLE_HEADER,
+  getAdminSessionAccountId,
+  getAdminSessionRoleCode,
+  requestAdminJson,
+} from '../shared/admin-api-client';
 
 export type AdminRoleViewModel = {
   key: string;
   role: string;
   users: number;
+  protected: boolean;
+  roleStatus: 'active' | 'disabled';
   scope: string;
   permissionCodes: PlatformPermissionCode[];
   updatedAt: string;
-  roleStatus: 'active' | 'disabled';
-  protected: boolean;
 };
 
 export type AdminRoleDetailViewModel = AdminRoleViewModel;
@@ -21,15 +27,22 @@ export type AdminRoleSavePayload = {
   permissionCodes: PlatformPermissionCode[];
 };
 
+export type AdminRoleCreatePayload = {
+  roleId: string;
+  roleName: string;
+  scopeLabel?: string;
+  permissionCodes: PlatformPermissionCode[];
+};
+
 type AdminRoleDto = {
   roleId: string;
   roleName: string;
-  memberCount?: number;
-  scopeLabel?: string;
+  memberCount: number;
+  protected: boolean;
+  roleStatus: 'active' | 'disabled';
+  scopeLabel: string;
   permissionCodes: string[];
-  updatedAtLabel?: string;
-  roleStatus?: 'active' | 'disabled';
-  protected?: boolean;
+  updatedAtLabel: string;
 };
 
 type AdminRoleListResponse = {
@@ -75,14 +88,22 @@ export const adminRbacEndpoints = {
   list: 'GET /api/v1/admin/settings/roles',
   detail: 'GET /api/v1/admin/settings/roles/:roleId',
   save: 'PUT /api/v1/admin/settings/roles/:roleId',
+  create: 'POST /api/v1/admin/settings/roles',
+  updateStatus: 'PATCH /api/v1/admin/settings/roles/:roleId/status',
+  delete: 'DELETE /api/v1/admin/settings/roles/:roleId',
 } as const;
 
 function toRoleViewModel(role: AdminRoleDto): AdminRoleViewModel {
   if (
     typeof role.roleId !== 'string' ||
     typeof role.roleName !== 'string' ||
+    typeof role.memberCount !== 'number' ||
+    typeof role.protected !== 'boolean' ||
+    (role.roleStatus !== 'active' && role.roleStatus !== 'disabled') ||
+    typeof role.scopeLabel !== 'string' ||
     !Array.isArray(role.permissionCodes) ||
-    !role.permissionCodes.every((code) => typeof code === 'string' && code in adminRbacPermissionOptionsByCode)
+    !role.permissionCodes.every((code) => typeof code === 'string' && code in adminRbacPermissionOptionsByCode) ||
+    typeof role.updatedAtLabel !== 'string'
   ) {
     throw new AdminRbacApiError('角色权限接口响应格式错误', 502);
   }
@@ -90,37 +111,25 @@ function toRoleViewModel(role: AdminRoleDto): AdminRoleViewModel {
   return {
     key: role.roleId,
     role: role.roleName,
-    users: role.memberCount ?? 0,
-    scope: role.scopeLabel ?? '未配置',
+    users: role.memberCount,
+    protected: role.protected,
+    roleStatus: role.roleStatus,
+    scope: role.scopeLabel || '未配置',
     permissionCodes: role.permissionCodes as PlatformPermissionCode[],
-    updatedAt: role.updatedAtLabel ?? '-',
-    roleStatus: role.roleStatus ?? 'active',
-    protected: role.protected ?? false,
+    updatedAt: role.updatedAtLabel || '-',
   };
-}
-
-export function syncAdminSessionPermissionsFromRoles(roles: readonly Pick<AdminRoleViewModel, 'key' | 'permissionCodes'>[]) {
-  try {
-    const session = getAdminSession();
-    const nextPermissions = [...new Set(
-      roles
-        .filter((role) => session.roles.includes(role.key))
-        .flatMap((role) => role.permissionCodes),
-    )];
-
-    if (nextPermissions.length === 0) {
-      return;
-    }
-
-    saveAdminSession({ ...session, permissions: nextPermissions });
-  } catch {
-    // ignore missing browser session; visibility layer will fail closed separately
-  }
 }
 
 function requestJson<T>(path: string, init?: RequestInit) {
   return requestAdminJson<T>(path, {
-    init,
+    init: {
+      ...init,
+      headers: {
+        [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
+        [ADMIN_SESSION_ROLE_HEADER]: getAdminSessionRoleCode(),
+        ...init?.headers,
+      },
+    },
     includeAdminSessionHeader: true,
     invalidEnvelopeMessage: '角色权限接口响应格式错误',
     createError: (message, status) => new AdminRbacApiError(message, status),
@@ -147,11 +156,36 @@ export const adminRbacClient = {
     });
     return this.detail(payload.roleId);
   },
+  async create(payload: AdminRoleCreatePayload) {
+    return toRoleViewModel(await requestJson<AdminRoleDto>('/api/v1/admin/settings/roles', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }));
+  },
+  async updateStatus(roleId: string, roleStatus: 'active' | 'disabled') {
+    return toRoleViewModel(await requestJson<AdminRoleDto>(`/api/v1/admin/settings/roles/${encodeURIComponent(roleId)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ roleStatus }),
+    }));
+  },
+  async delete(roleId: string) {
+    await requestJson<{ deleted: true }>(`/api/v1/admin/settings/roles/${encodeURIComponent(roleId)}`, {
+      method: 'DELETE',
+    });
+  },
 };
 
 export function getSafeAdminRbacErrorMessage(error: unknown, fallback = '角色权限加载失败，请稍后重试') {
   if (error instanceof AdminRbacApiError && error.status === 401) {
     return '请重新登录';
+  }
+
+  if (error instanceof AdminRbacApiError && error.status === 403) {
+    return '你没有角色管理权限';
+  }
+
+  if (error instanceof AdminRbacApiError) {
+    return error.message;
   }
 
   return fallback;
