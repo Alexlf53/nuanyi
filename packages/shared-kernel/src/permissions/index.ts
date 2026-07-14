@@ -96,6 +96,7 @@ export interface RoleDefinition<TRole extends string = string, TPermission exten
   roleName: string;
   permissionCodes: readonly TPermission[];
   memberCount: number;
+  protected?: boolean;
   scopeLabel?: string;
   menuScopeLabel?: string;
   dataScopeLabel?: string;
@@ -223,6 +224,8 @@ export const platformRoleDefinitions: Record<
     roleId: PlatformRoleCode.PlatformAdmin,
     roleName: '平台管理员',
     memberCount: 3,
+    protected: true,
+    statusLabel: '启用',
     scopeLabel: '全局管理',
     permissionCodes: PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.PlatformAdmin],
   },
@@ -230,6 +233,8 @@ export const platformRoleDefinitions: Record<
     roleId: PlatformRoleCode.ServiceSupervisor,
     roleName: '客服主管',
     memberCount: 6,
+    protected: true,
+    statusLabel: '启用',
     scopeLabel: '线索管理',
     permissionCodes: PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.ServiceSupervisor],
   },
@@ -237,6 +242,8 @@ export const platformRoleDefinitions: Record<
     roleId: PlatformRoleCode.ServiceStaff,
     roleName: '运营客服',
     memberCount: 18,
+    protected: true,
+    statusLabel: '启用',
     scopeLabel: '本人线索',
     permissionCodes: PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.ServiceStaff],
   },
@@ -244,6 +251,8 @@ export const platformRoleDefinitions: Record<
     roleId: PlatformRoleCode.Auditor,
     roleName: '审核专员',
     memberCount: 5,
+    protected: true,
+    statusLabel: '启用',
     scopeLabel: '审核中心',
     permissionCodes: PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.Auditor],
   },
@@ -263,6 +272,7 @@ export const enterpriseRoleDefinitions: Record<
     roleId: EnterpriseRoleCode.Admin,
     roleName: '企业管理员',
     memberCount: 1,
+    protected: true,
     menuScopeLabel: '全部菜单',
     dataScopeLabel: '企业全部数据',
     statusLabel: '启用',
@@ -272,6 +282,7 @@ export const enterpriseRoleDefinitions: Record<
     roleId: EnterpriseRoleCode.Hr,
     roleName: '招聘专员',
     memberCount: 1,
+    protected: true,
     menuScopeLabel: '职位/简历/面试',
     dataScopeLabel: '本人负责职位',
     statusLabel: '启用',
@@ -281,6 +292,7 @@ export const enterpriseRoleDefinitions: Record<
     roleId: EnterpriseRoleCode.Readonly,
     roleName: '只读观察员',
     memberCount: 0,
+    protected: true,
     menuScopeLabel: '工作台/简历只读',
     dataScopeLabel: '企业全部数据',
     statusLabel: '停用',

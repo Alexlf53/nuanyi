@@ -17,6 +17,8 @@ export interface RbacRoleRecord {
   roleId: RbacRoleCode;
   roleName: string;
   memberCount: number;
+  protected: boolean;
+  roleStatus: 'active' | 'disabled';
   scopeLabel?: string;
   menuScopeLabel?: string;
   dataScopeLabel?: string;
@@ -38,6 +40,21 @@ export interface RbacPermissionSourcePort {
     roleId: string,
     permissionCodes: readonly RbacPermissionCode[],
   ): Promise<RbacRoleRecord | null>;
+  createRole(
+    surface: RbacPermissionSurface,
+    input: {
+      roleId: string;
+      roleName: string;
+      permissionCodes: readonly RbacPermissionCode[];
+      scopeLabel?: string;
+    },
+  ): Promise<RbacRoleRecord>;
+  updateRoleStatus(
+    surface: RbacPermissionSurface,
+    roleId: string,
+    roleStatus: 'active' | 'disabled',
+  ): Promise<RbacRoleRecord | null>;
+  deleteRole(surface: RbacPermissionSurface, roleId: string): Promise<RbacRoleRecord | null>;
 }
 
 interface RbacPrismaClient {
@@ -48,6 +65,9 @@ interface RbacPrismaClient {
     upsert(args: Record<string, unknown>): Promise<unknown>;
   };
   rbacRole: {
+    create(args: Record<string, unknown>): Promise<unknown>;
+    update(args: Record<string, unknown>): Promise<unknown>;
+    delete(args: Record<string, unknown>): Promise<unknown>;
     findMany(args: Record<string, unknown>): Promise<RbacRoleRow[]>;
     findFirst(args: Record<string, unknown>): Promise<RbacRoleRow | null>;
     upsert(args: Record<string, unknown>): Promise<unknown>;
@@ -125,6 +145,59 @@ export class InMemoryRbacPermissionSource implements RbacPermissionSourcePort {
     this.roles.set(roleKey(surface, roleId), updated);
 
     return updated;
+  }
+
+  async createRole(
+    surface: RbacPermissionSurface,
+    input: {
+      roleId: string;
+      roleName: string;
+      permissionCodes: readonly RbacPermissionCode[];
+      scopeLabel?: string;
+    },
+  ): Promise<RbacRoleRecord> {
+    const created: RbacRoleRecord = {
+      roleId: input.roleId as RbacRoleCode,
+      roleName: input.roleName,
+      memberCount: 0,
+      protected: false,
+      roleStatus: 'active',
+      scopeLabel: input.scopeLabel,
+      statusLabel: '启用',
+      permissionCodes: [...input.permissionCodes],
+      updatedAtLabel: '刚刚',
+    };
+    this.roles.set(roleKey(surface, input.roleId), created);
+    return created;
+  }
+
+  async updateRoleStatus(
+    surface: RbacPermissionSurface,
+    roleId: string,
+    roleStatus: 'active' | 'disabled',
+  ): Promise<RbacRoleRecord | null> {
+    const role = this.roles.get(roleKey(surface, roleId));
+    if (!role) {
+      return null;
+    }
+
+    const updated = {
+      ...role,
+      roleStatus,
+      statusLabel: roleStatus === 'disabled' ? '停用' : '启用',
+      updatedAtLabel: '刚刚',
+    };
+    this.roles.set(roleKey(surface, roleId), updated);
+    return updated;
+  }
+
+  async deleteRole(surface: RbacPermissionSurface, roleId: string): Promise<RbacRoleRecord | null> {
+    const role = this.roles.get(roleKey(surface, roleId));
+    if (!role) {
+      return null;
+    }
+    this.roles.delete(roleKey(surface, roleId));
+    return role;
   }
 }
 
@@ -218,6 +291,87 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
     return updated ? mapRoleRow(updated) : null;
   }
 
+  async createRole(
+    surface: RbacPermissionSurface,
+    input: {
+      roleId: string;
+      roleName: string;
+      permissionCodes: readonly RbacPermissionCode[];
+      scopeLabel?: string;
+    },
+  ): Promise<RbacRoleRecord> {
+    await this.prisma.rbacRole.create({
+      data: {
+        id: `${surface}:${input.roleId}`,
+        surface,
+        code: input.roleId,
+        name: input.roleName,
+        memberCount: 0,
+        scopeLabel: input.scopeLabel ?? null,
+        statusLabel: '启用',
+      },
+    });
+
+    if (input.permissionCodes.length > 0) {
+      await this.prisma.rbacRolePermission.createMany({
+        data: input.permissionCodes.map((permissionCode) => ({
+          roleId: `${surface}:${input.roleId}`,
+          permissionCode,
+        })),
+      });
+    }
+
+    const created = await this.prisma.rbacRole.findFirst({
+      where: { surface, code: input.roleId },
+      include: { rolePermissions: true },
+    });
+
+    if (!created) {
+      throw new Error('Created RBAC role not found');
+    }
+
+    return mapRoleRow(created);
+  }
+
+  async updateRoleStatus(
+    surface: RbacPermissionSurface,
+    roleId: string,
+    roleStatus: 'active' | 'disabled',
+  ): Promise<RbacRoleRecord | null> {
+    const role = await this.prisma.rbacRole.findFirst({
+      where: { surface, code: roleId },
+      include: { rolePermissions: true },
+    });
+    if (!role) {
+      return null;
+    }
+
+    await this.prisma.rbacRole.update({
+      where: { id: role.id },
+      data: { statusLabel: roleStatus === 'disabled' ? '停用' : '启用' },
+    });
+
+    const updated = await this.prisma.rbacRole.findFirst({
+      where: { surface, code: roleId },
+      include: { rolePermissions: true },
+    });
+
+    return updated ? mapRoleRow(updated) : null;
+  }
+
+  async deleteRole(surface: RbacPermissionSurface, roleId: string): Promise<RbacRoleRecord | null> {
+    const role = await this.prisma.rbacRole.findFirst({
+      where: { surface, code: roleId },
+      include: { rolePermissions: true },
+    });
+    if (!role) {
+      return null;
+    }
+
+    await this.prisma.rbacRole.delete({ where: { id: role.id } });
+    return mapRoleRow(role);
+  }
+
 }
 
 export function createRbacPermissionSourceProviderForMode(
@@ -266,6 +420,7 @@ function toRoleRecord(role: {
   roleId: RbacRoleCode;
   roleName: string;
   memberCount: number;
+  protected?: boolean;
   scopeLabel?: string;
   menuScopeLabel?: string;
   dataScopeLabel?: string;
@@ -276,6 +431,8 @@ function toRoleRecord(role: {
     roleId: role.roleId,
     roleName: role.roleName,
     memberCount: role.memberCount,
+    protected: role.protected ?? false,
+    roleStatus: role.statusLabel === '停用' ? 'disabled' : 'active',
     scopeLabel: role.scopeLabel,
     menuScopeLabel: role.menuScopeLabel,
     dataScopeLabel: role.dataScopeLabel,
@@ -290,6 +447,8 @@ function mapRoleRow(row: RbacRoleRow): RbacRoleRecord {
     roleId: row.code,
     roleName: row.name,
     memberCount: row.memberCount,
+    protected: isProtectedRole(row.surface, row.code),
+    roleStatus: row.statusLabel === '停用' ? 'disabled' : 'active',
     scopeLabel: row.scopeLabel ?? undefined,
     menuScopeLabel: row.menuScopeLabel ?? undefined,
     dataScopeLabel: row.dataScopeLabel ?? undefined,
@@ -322,6 +481,9 @@ function hasAuthAccountDelegate(value: unknown): value is RbacPrismaClient['auth
 function hasRbacRoleDelegate(value: unknown): value is RbacPrismaClient['rbacRole'] {
   return (
     hasUpsertDelegate(value) &&
+    typeof (value as { create?: unknown }).create === 'function' &&
+    typeof (value as { update?: unknown }).update === 'function' &&
+    typeof (value as { delete?: unknown }).delete === 'function' &&
     typeof (value as { findMany?: unknown }).findMany === 'function' &&
     typeof (value as { findFirst?: unknown }).findFirst === 'function'
   );
@@ -334,4 +496,10 @@ function hasRolePermissionDelegate(value: unknown): value is RbacPrismaClient['r
     typeof (value as { deleteMany?: unknown }).deleteMany === 'function' &&
     typeof (value as { createMany?: unknown }).createMany === 'function'
   );
+}
+
+function isProtectedRole(surface: RbacPermissionSurface, roleId: string): boolean {
+  return surface === 'platform'
+    ? Object.values(PlatformRoleCode).includes(roleId as PlatformRoleCode)
+    : Object.values(EnterpriseRoleCode).includes(roleId as EnterpriseRoleCode);
 }
