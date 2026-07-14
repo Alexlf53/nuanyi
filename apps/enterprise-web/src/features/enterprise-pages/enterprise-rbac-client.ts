@@ -31,16 +31,24 @@ export interface EnterpriseRoleRecord {
   permissions: EnterprisePermissionCode[];
   updatedAt?: string;
   memberCount?: number;
+  menuScopeLabel?: string;
+  dataScopeLabel?: string;
 }
 
 export interface EnterpriseAccountRecord {
   accountId: string;
   name: string;
   phone: string;
-  roleName: string;
-  scopeLabel: string;
+  roles: EnterpriseAccountRoleRecord[];
   status: 'enabled' | 'disabled' | 'pending';
   lastActiveAt?: string;
+}
+
+export interface EnterpriseAccountRoleRecord {
+  roleId: string;
+  roleCode: EnterpriseRoleCode | string;
+  roleName: string;
+  status: 'enabled' | 'disabled';
 }
 
 interface EnterpriseRbacResponse<T> {
@@ -59,9 +67,13 @@ interface EnterpriseRoleListPayload {
 
 interface EnterpriseRoleApiDto {
   roleId: string;
+  roleCode?: EnterpriseRoleCode | string;
   roleName: string;
   memberCount: number;
+  menuScopeLabel?: string;
+  dataScopeLabel?: string;
   statusLabel: string;
+  roleStatus?: 'enabled' | 'disabled';
   permissionCodes: EnterprisePermissionCode[];
   updatedAtLabel: string;
 }
@@ -70,10 +82,17 @@ interface EnterpriseAccountApiDto {
   accountId: string;
   name: string;
   phone: string;
-  roleName: string;
-  scopeLabel: string;
+  roles: EnterpriseAccountRoleApiDto[];
   statusLabel: string;
   lastActiveAtLabel: string;
+}
+
+interface EnterpriseAccountRoleApiDto {
+  roleId: string;
+  roleCode?: EnterpriseRoleCode | string;
+  roleName: string;
+  statusLabel?: string;
+  roleStatus?: 'enabled' | 'disabled';
 }
 
 const enterprisePermissionMeta: Record<EnterprisePermissionCode, { label: string; type: PermissionType }> = {
@@ -161,12 +180,14 @@ export async function createEnterpriseAccount(
 function toEnterpriseRoleRecord(role: EnterpriseRoleApiDto): EnterpriseRoleRecord {
   return {
     roleId: role.roleId,
-    roleCode: role.roleId,
+    roleCode: role.roleCode ?? role.roleId,
     roleName: role.roleName,
-    status: role.statusLabel === '停用' ? 'disabled' : 'enabled',
+    status: role.roleStatus ?? toStatusValue(role.statusLabel),
     permissions: role.permissionCodes,
     updatedAt: role.updatedAtLabel,
     memberCount: role.memberCount,
+    menuScopeLabel: role.menuScopeLabel,
+    dataScopeLabel: role.dataScopeLabel,
   };
 }
 
@@ -175,11 +196,33 @@ function toEnterpriseAccountRecord(account: EnterpriseAccountApiDto): Enterprise
     accountId: account.accountId,
     name: account.name,
     phone: account.phone,
-    roleName: account.roleName,
-    scopeLabel: account.scopeLabel,
-    status: account.statusLabel === '停用' ? 'disabled' : account.statusLabel === '待激活' ? 'pending' : 'enabled',
+    roles: toEnterpriseAccountRoles(account),
+    status: toAccountStatusValue(account.statusLabel),
     lastActiveAt: account.lastActiveAtLabel,
   };
+}
+
+function toEnterpriseAccountRoles(account: EnterpriseAccountApiDto): EnterpriseAccountRoleRecord[] {
+  return account.roles.map((role) => ({
+    roleId: role.roleId,
+    roleCode: role.roleCode ?? role.roleId,
+    roleName: role.roleName,
+    status: role.roleStatus ?? toStatusValue(role.statusLabel ?? '启用'),
+  }));
+}
+
+function toStatusValue(statusLabel: string): 'enabled' | 'disabled' {
+  return statusLabel === '停用' ? 'disabled' : 'enabled';
+}
+
+function toAccountStatusValue(statusLabel: string): EnterpriseAccountRecord['status'] {
+  if (statusLabel === '停用') {
+    return 'disabled';
+  }
+  if (statusLabel === '待激活') {
+    return 'pending';
+  }
+  return 'enabled';
 }
 
 async function requestEnterpriseRbac<T>(
@@ -218,9 +261,9 @@ async function requestEnterpriseRbac<T>(
 interface EnterpriseRbacSession {
   token: string;
   permissions: EnterprisePermissionCode[];
+  roles: EnterpriseRoleCode[];
   companyId: string;
   accountId: string;
-  roleCode: EnterpriseRoleCode;
 }
 
 function normalizeClientApiBaseUrl(value: string | undefined): string {

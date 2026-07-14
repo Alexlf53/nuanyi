@@ -54,7 +54,7 @@ interface AccountRow {
   key: string;
   name: string;
   phone: string;
-  role: string;
+  roles: Array<{ roleName: string; status: 'enabled' | 'disabled' }>;
   scope: string;
   status: string;
   lastActiveAt: string;
@@ -65,7 +65,6 @@ interface CreateAccountValues {
   phone: string;
   roleCode: EnterpriseRoleCode;
 }
-
 const accountStatusColorMap: Record<string, string> = {
   启用: 'success',
   待激活: 'processing',
@@ -85,7 +84,21 @@ const accountColumns: TableProps<AccountRow>['columns'] = [
       </Space>
     ),
   },
-  { title: '角色', dataIndex: 'role', key: 'role', width: 140 },
+  {
+    title: '角色',
+    dataIndex: 'roles',
+    key: 'roles',
+    width: 220,
+    render: (roles: AccountRow['roles']) => (
+      <Space size={[4, 4]} wrap>
+        {roles.map((role) => (
+          <Tag key={role.roleName} color={role.status === 'disabled' ? 'default' : 'blue'}>
+            {role.roleName}
+          </Tag>
+        ))}
+      </Space>
+    ),
+  },
   { title: '数据范围', dataIndex: 'scope', key: 'scope', width: 180 },
   {
     title: '状态',
@@ -124,8 +137,8 @@ export function AccountsManagementBoard() {
   const [createForm] = Form.useForm<CreateAccountValues>();
   const accountSummaries = useMemo(() => [
     { title: '企业账号', value: accounts.length, suffix: '个', icon: <TeamOutlined /> },
-    { title: '管理员', value: accounts.filter((account) => account.role === '企业管理员').length, suffix: '个', icon: <SafetyCertificateOutlined /> },
-    { title: '招聘专员', value: accounts.filter((account) => account.role === '招聘专员').length, suffix: '个', icon: <UserSwitchOutlined /> },
+    { title: '管理员', value: accounts.filter((account) => account.roles.some((role) => role.roleName === '企业管理员')).length, suffix: '个', icon: <SafetyCertificateOutlined /> },
+    { title: '招聘专员', value: accounts.filter((account) => account.roles.some((role) => role.roleName === '招聘专员')).length, suffix: '个', icon: <UserSwitchOutlined /> },
     { title: '停用账号', value: accounts.filter((account) => account.status === '停用').length, suffix: '个', icon: <LockOutlined /> },
   ], [accounts]);
 
@@ -338,8 +351,8 @@ function toAccountRow(account: EnterpriseAccountRecord): AccountRow {
     key: account.accountId,
     name: account.name,
     phone: account.phone,
-    role: account.roleName,
-    scope: account.scopeLabel,
+    roles: account.roles.map((role) => ({ roleName: role.roleName, status: role.status })),
+    scope: '企业账号',
     status: account.status === 'disabled' ? '停用' : account.status === 'pending' ? '待激活' : '启用',
     lastActiveAt: account.lastActiveAt ?? '尚未登录',
   };

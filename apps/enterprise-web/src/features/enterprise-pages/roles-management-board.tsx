@@ -61,14 +61,9 @@ interface RoleRow {
   permissions: EnterprisePermissionCode[];
   status: string;
   updatedAt: string;
+  menuScope: string;
+  dataScope: string;
 }
-
-const roleSummaries = [
-  { title: '角色总数', value: 4, suffix: '个', icon: <SettingOutlined /> },
-  { title: '已分配账号', value: 6, suffix: '个', icon: <TeamOutlined /> },
-  { title: '菜单权限组', value: 7, suffix: '组', icon: <SafetyCertificateOutlined /> },
-  { title: '待复核变更', value: 1, suffix: '项', icon: <AuditOutlined /> },
-];
 
 const roleStatusColorMap: Record<string, string> = {
   启用: 'success',
@@ -83,14 +78,21 @@ export function RolesManagementBoard() {
   const [error, setError] = useState<string>();
   const [editingRoleId, setEditingRoleId] = useState<string>();
   const [permissionValues, setPermissionValues] = useState<EnterprisePermissionCode[]>([]);
-  const permissionOptions = useMemo(() => getEnterprisePermissionOptions(), []);
-  const rbacSession = useMemo(() => getEnterpriseRbacSession(), []);
-  const settingsActionPermission = useMemo(
-    () => resolveEnterpriseSettingsActionPermission({ permissions: rbacSession.permissions }),
-    [rbacSession.permissions],
+  const [settingsActionPermission, setSettingsActionPermission] = useState(
+    () => resolveEnterpriseSettingsActionPermission({ permissions: [] }),
   );
+  const permissionOptions = useMemo(() => getEnterprisePermissionOptions(), []);
+  const roleSummaries = useMemo(() => [
+    { title: '角色总数', value: roles.length, suffix: '个', icon: <SettingOutlined /> },
+    { title: '已分配账号', value: roles.reduce((total, role) => total + role.users, 0), suffix: '个', icon: <TeamOutlined /> },
+    { title: '菜单权限组', value: new Set(roles.flatMap((role) => role.permissions)).size, suffix: '组', icon: <SafetyCertificateOutlined /> },
+    { title: '停用角色', value: roles.filter((role) => role.status === '停用').length, suffix: '项', icon: <AuditOutlined /> },
+  ], [roles]);
 
   useEffect(() => {
+    setSettingsActionPermission(resolveEnterpriseSettingsActionPermission({
+      permissions: getEnterpriseRbacSession().permissions,
+    }));
     void loadRoles();
   }, []);
 
@@ -149,10 +151,16 @@ export function RolesManagementBoard() {
       title: '权限摘要',
       dataIndex: 'permissions',
       key: 'permissions',
-      width: 280,
+      width: 320,
       render: (permissions: EnterprisePermissionCode[]) => permissions.length ? permissions.slice(0, 3).map((code) => (
         <Tag key={code}>{permissionOptions.find((item) => item.value === code)?.label ?? code}</Tag>
       )) : '未配置权限',
+    },
+    {
+      title: '数据范围',
+      dataIndex: 'dataScope',
+      key: 'dataScope',
+      width: 160,
     },
     {
       title: '状态',
@@ -196,7 +204,7 @@ export function RolesManagementBoard() {
         {roleSummaries.map((item) => (
           <Col key={item.title} xs={24} md={12} xl={6}>
             <Card>
-              <Statistic title={item.title} value={item.title === '角色总数' ? roles.length : item.value} suffix={item.suffix} prefix={item.icon} />
+              <Statistic title={item.title} value={item.value} suffix={item.suffix} prefix={item.icon} />
             </Card>
           </Col>
         ))}
@@ -347,5 +355,7 @@ function toRoleRow(role: EnterpriseRoleRecord): RoleRow {
     permissions: role.permissions,
     status: role.status === 'disabled' ? '停用' : '启用',
     updatedAt: role.updatedAt ?? '刚刚更新',
+    menuScope: role.menuScopeLabel ?? '按权限码配置',
+    dataScope: role.dataScopeLabel ?? '按企业账号范围',
   };
 }

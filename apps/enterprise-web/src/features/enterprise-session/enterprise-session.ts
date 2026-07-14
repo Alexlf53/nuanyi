@@ -15,9 +15,10 @@ export interface EnterpriseAuthSession {
   token: string;
   mustChangePassword: boolean;
   permissions: EnterprisePermissionCode[];
+  roles: EnterpriseRoleCode[];
   companyId: string;
   accountId: string;
-  roleCode: EnterpriseRoleCode;
+  roleCode?: EnterpriseRoleCode;
 }
 
 export function saveEnterpriseSession(session: EnterpriseAuthSession): void {
@@ -52,8 +53,7 @@ export function getEnterpriseSession(serializedSession: string | undefined): Ent
       shortName: session.companyId,
       authStatus: CompanyAuthStatus.Approved,
     },
-    // roleCode is retained for display context; authorization consumes permissions below.
-    roles: [resolveEnterpriseRole(session.roleCode)],
+    roles: session.roles,
     permissions: session.permissions,
     dataScope: EnterpriseDataScope.Company,
   };
@@ -88,18 +88,19 @@ function parseEnterpriseAuthSession(value: string): EnterpriseAuthSession {
       || !isEnterprisePermissionCodeList(parsed.permissions)
       || typeof parsed.companyId !== 'string'
       || typeof parsed.accountId !== 'string'
-      || typeof parsed.roleCode !== 'string'
     ) {
       throw new Error('invalid session');
     }
+    const roles = resolveEnterpriseRoles(parsed);
 
     return {
       token: parsed.token,
       mustChangePassword: parsed.mustChangePassword,
       permissions: parsed.permissions,
+      roles,
       companyId: parsed.companyId,
       accountId: parsed.accountId,
-      roleCode: resolveEnterpriseRole(parsed.roleCode),
+      ...(parsed.roleCode ? { roleCode: resolveEnterpriseRole(parsed.roleCode) } : {}),
     };
   } catch {
     throw new Error('企业登录状态无效，请重新登录');
@@ -117,4 +118,21 @@ function resolveEnterpriseRole(roleCode: string): EnterpriseRoleCode {
   }
 
   throw new Error('企业登录角色无效，请重新登录');
+}
+
+function resolveEnterpriseRoles(session: Partial<EnterpriseAuthSession>): EnterpriseRoleCode[] {
+  if (isEnterpriseRoleCodeList(session.roles) && session.roles.length > 0) {
+    return session.roles;
+  }
+
+  if (typeof session.roleCode === 'string') {
+    return [resolveEnterpriseRole(session.roleCode)];
+  }
+
+  throw new Error('企业登录角色无效，请重新登录');
+}
+
+function isEnterpriseRoleCodeList(value: unknown): value is EnterpriseRoleCode[] {
+  return Array.isArray(value)
+    && value.every((role) => Object.values(EnterpriseRoleCode).includes(role as EnterpriseRoleCode));
 }
