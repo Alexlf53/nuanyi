@@ -211,22 +211,11 @@ export function JobAuditPage() {
   const [reviewingJobAuditTaskId, setReviewingJobAuditTaskId] = useState<string | null>(null);
   const [rejectForm] = Form.useForm<RejectFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
-  const visibleRows = rows.filter((row) => {
-    const normalizedKeyword = submittedKeyword.trim().toLowerCase();
-
-    if (!normalizedKeyword) {
-      return true;
-    }
-
-    return [row.jobTitle, row.companyName].some((value) =>
-      value.toLowerCase().includes(normalizedKeyword),
-    );
-  });
-
   const refreshRows = useCallback(async (
     showMessage = true,
-    query: { tab?: JobAuditTabKey; page?: number; pageSize?: number } = {
+    query: { tab?: JobAuditTabKey; keyword?: string; page?: number; pageSize?: number } = {
       tab: activeTabKey,
+      keyword: submittedKeyword,
       page,
       pageSize,
     },
@@ -261,7 +250,7 @@ export function JobAuditPage() {
         setIsLoading(false);
       }
     }
-  }, [activeTabKey, messageApi, page, pageSize]);
+  }, [activeTabKey, messageApi, page, pageSize, submittedKeyword]);
 
   const refreshAuditState = useCallback(
     async (showMessage = true) => {
@@ -468,7 +457,7 @@ export function JobAuditPage() {
           />
         </div>
         <JobAuditTable
-          rows={visibleRows}
+          rows={rows}
           pagination={pagination}
           loading={isLoading}
           onPageChange={handlePageChange}

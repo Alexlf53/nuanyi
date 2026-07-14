@@ -413,7 +413,7 @@ export function canRejectJob(status: JobAuditStatus, session?: AdminPermissionSe
 }
 
 export const jobAuditApi = {
-  async list(query: { tab?: JobAuditTabKey; page?: number; pageSize?: number } = {}): Promise<JobAuditListResult> {
+  async list(query: { tab?: JobAuditTabKey; keyword?: string; page?: number; pageSize?: number } = {}): Promise<JobAuditListResult> {
     const params = new URLSearchParams();
     const statusParam = getApiStatusParam(query.tab);
     const page = query.page ?? 1;
@@ -421,6 +421,9 @@ export const jobAuditApi = {
 
     if (statusParam) {
       params.set('status', statusParam);
+    }
+    if (query.keyword?.trim()) {
+      params.set('keyword', query.keyword.trim());
     }
 
     params.set('page', String(page));
