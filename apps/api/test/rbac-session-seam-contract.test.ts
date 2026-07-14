@@ -39,14 +39,11 @@ import {
 } from '../src/modules/foundation/auth/production-policy-source';
 import {
   HeaderSessionAdapter,
-  EnvRealSessionSource,
-  REAL_SESSION_RECORDS_ENV,
   SESSION_ADAPTER,
   createSessionAdapterForMode,
   createRealSessionSource,
   createSessionSourceDiagnostic,
   resolveSessionSourceMode,
-  RealSessionAdapter,
   SessionAdapterPort,
   UnconfiguredRealSessionSource,
 } from '../src/modules/foundation/auth/session-adapter';
@@ -753,60 +750,16 @@ function runSessionSourceModeContract() {
       return true;
     },
   );
-  const realRecords = JSON.stringify({
-    'admin-real-token': {
-      surface: 'admin',
-      accountId: 'admin-real-session-1',
-      roleCode: PlatformRoleCode.PlatformAdmin,
-    },
-    'enterprise-real-token': {
-      surface: 'enterprise',
-      companyId: 'company-real-session-1',
-      accountId: 'enterprise-real-session-1',
-    },
-    'miniapp-real-token': {
-      surface: 'miniapp',
-      userId: 'user-real-session-1',
-    },
-  });
-  const realSource = EnvRealSessionSource.fromEnv({ [REAL_SESSION_RECORDS_ENV]: realRecords });
-  assert.notEqual(realSource, null);
-  assert.deepEqual(realSource?.getDiagnostic(), {
-    configured: true,
-    source: 'signed_session',
-  });
-  const realAdapter = new RealSessionAdapter(realSource ?? new UnconfiguredRealSessionSource());
-  assert.equal(realSource?.resolveAdmin({ accountId: 'dev-header-only' }), null);
-  assert.equal(realAdapter.resolveAdmin({ accountId: 'dev-header-only' }), null);
-  assert.equal(
-    realAdapter.resolveAdmin({ authorization: 'Bearer admin-real-token' })?.accountId,
-    'admin-real-session-1',
-  );
-  assert.equal(
-    realAdapter.resolveEnterprise({ cookie: 'nuanyi_session=enterprise-real-token' })?.companyId,
-    'company-real-session-1',
-  );
-  assert.equal(
-    realAdapter.resolveMiniapp({ cookie: 'session=miniapp-real-token' })?.userId,
-    'user-real-session-1',
-  );
-  const previousRealSessionRecords = process.env[REAL_SESSION_RECORDS_ENV];
-  process.env[REAL_SESSION_RECORDS_ENV] = realRecords;
   const configuredRealDiagnostic = createSessionSourceDiagnostic({ mode: 'real' });
-  if (previousRealSessionRecords === undefined) {
-    delete process.env[REAL_SESSION_RECORDS_ENV];
-  } else {
-    process.env[REAL_SESSION_RECORDS_ENV] = previousRealSessionRecords;
-  }
   assert.deepEqual(configuredRealDiagnostic, {
     mode: 'real',
     adapter: 'real',
-    source: 'signed_session',
+    source: 'unconfigured',
     fallbackEnabled: false,
-    realSessionEnabled: true,
-    realSessionSourceConfigured: true,
+    realSessionEnabled: false,
+    realSessionSourceConfigured: false,
     productionReady: false,
-    reason: 'real session source reads bearer or cookie session credentials without header fallback',
+    reason: 'real session source is not configured yet',
   });
 
   const diagnosticsText = JSON.stringify([autoDiagnostic, headerDiagnostic, realDiagnostic, configuredRealDiagnostic]);

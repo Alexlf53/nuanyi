@@ -10,8 +10,31 @@ export class EnterpriseAccountPrismaRepository {
 
   async create(input: { companyId: string; name: string; phone: string; roleCode: EnterpriseRoleCode }) {
     const password = createPasswordHash('123456');
+    const role = await this.prisma.rbacRole.findFirst({
+      where: { surface: 'enterprise', code: input.roleCode },
+      select: { id: true },
+    });
+
+    if (!role) {
+      throw new Error(`Enterprise role mapping missing: ${input.roleCode}`);
+    }
+
     return this.prisma.authAccount.create({
-      data: { surface: 'enterprise', accountKey: `enterprise-${input.phone}`, phone: input.phone, passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active', companyId: input.companyId, roleCode: input.roleCode, mustChangePassword: true, displayName: input.name },
+      data: {
+        surface: 'enterprise',
+        accountKey: `enterprise-${input.phone}`,
+        phone: input.phone,
+        passwordHash: password.passwordHash,
+        passwordSalt: password.passwordSalt,
+        status: 'active',
+        companyId: input.companyId,
+        roleCode: input.roleCode,
+        mustChangePassword: true,
+        displayName: input.name,
+        roleBindings: {
+          create: [{ roleId: role.id }],
+        },
+      },
     });
   }
 

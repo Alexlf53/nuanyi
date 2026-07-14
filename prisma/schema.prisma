@@ -58,6 +58,7 @@ model RbacRole {
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
   rolePermissions RbacRolePermission[]
+  accountBindings RbacAccountRole[]
 
   @@unique([surface, code])
   @@index([surface])
@@ -74,6 +75,18 @@ model RbacRolePermission {
   @@id([roleId, permissionCode])
   @@index([permissionCode])
   @@map("rbac_role_permissions")
+}
+
+model RbacAccountRole {
+  accountId  String
+  roleId     String
+  createdAt  DateTime    @default(now())
+  account    AuthAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  role       RbacRole    @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, roleId])
+  @@index([roleId])
+  @@map("rbac_account_roles")
 }
 
 model AuditLog {
@@ -587,20 +600,21 @@ model DisabilityCertificationOperationLog {
 }
 
 model AuthAccount {
-  id           String   @id @default(cuid())
-  surface      String
-  accountKey   String   @unique
-  phone        String
-  passwordHash String
-  passwordSalt String
-  status       String
-  companyId    String?
-  userId       String?
-  roleCode     String?
+  id                 String            @id @default(cuid())
+  surface            String
+  accountKey         String            @unique
+  phone              String
+  passwordHash       String
+  passwordSalt       String
+  status             String
+  companyId          String?
+  userId             String?
+  roleCode           String?
   mustChangePassword Boolean @default(false)
-  displayName  String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  displayName        String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  roleBindings       RbacAccountRole[]
 
   @@index([surface, phone])
   @@map("auth_accounts")

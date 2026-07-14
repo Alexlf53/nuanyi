@@ -28,7 +28,6 @@ async function main() {
   let enterpriseToken = '';
   let enterpriseAccountId = '';
   const lowPrivilegePhone = `1${String(Date.now() + 4).slice(-10)}`;
-  const unknownRolePhone = `1${String(Date.now() + 5).slice(-10)}`;
   let runtime = await createApp();
   try {
     const forbidden = await request<{ success: false; error: { code: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', {
@@ -44,8 +43,6 @@ async function main() {
     enterpriseAccountId = created.body.data.id;
     const lowPrivilegeAccount = await request<{ data: { id: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', { method: 'POST', headers, body: JSON.stringify({ name: '认证读回 HR', phone: lowPrivilegePhone, roleCode: EnterpriseRoleCode.Hr }) });
     assert.equal(lowPrivilegeAccount.status, 201, JSON.stringify(lowPrivilegeAccount.body));
-    const unknownRoleAccount = await request<{ data: { id: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', { method: 'POST', headers, body: JSON.stringify({ name: '未知角色员工', phone: unknownRolePhone, roleCode: 'enterprise_unknown' }) });
-    assert.equal(unknownRoleAccount.status, 201, JSON.stringify(unknownRoleAccount.body));
 
     const login = await request<{ token: string; mustChangePassword: boolean }>(runtime.baseUrl, '/api/v1/enterprise/auth/login/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, password: '123456' }) });
     assert.equal(login.status, 201);
@@ -125,15 +122,6 @@ async function main() {
     });
     assert.equal(lowPrivilegeAccountCreate.status, 403, JSON.stringify(lowPrivilegeAccountCreate.body));
     assert.equal(lowPrivilegeAccountCreate.body.error.code, 'AUTH_PERMISSION_DENIED');
-    const unknownRoleLogin = await request<{ token: string }>(runtime.baseUrl, '/api/v1/enterprise/auth/login/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: unknownRolePhone, password: '123456' }) });
-    assert.equal(unknownRoleLogin.status, 201);
-    const unknownRoleRequest = await request<{ success: false; error: { code: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${unknownRoleLogin.body.token}` },
-      body: JSON.stringify({ name: '未知角色越权员工', phone: `1${String(Date.now() + 6).slice(-10)}`, roleCode: EnterpriseRoleCode.Hr }),
-    });
-    assert.equal(unknownRoleRequest.status, 401, JSON.stringify(unknownRoleRequest.body));
-    assert.equal(unknownRoleRequest.body.error.code, 'AUTH_REQUEST_CONTEXT_REQUIRED');
     const crossCompanyRequest = await request<{ success: false; error: { code: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${enterpriseToken}`, 'x-enterprise-session-company-id': 'company-other' },

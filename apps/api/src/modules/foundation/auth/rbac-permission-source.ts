@@ -28,6 +28,11 @@ export interface RbacRoleRecord {
 export interface RbacPermissionSourcePort {
   listRoles(surface: RbacPermissionSurface): Promise<RbacRoleRecord[]>;
   getRole(surface: RbacPermissionSurface, roleId: string): Promise<RbacRoleRecord | null>;
+  listActiveRolesForAccount(input: {
+    surface: RbacPermissionSurface;
+    accountId: string;
+    companyId?: string;
+  }): Promise<RbacRoleRecord[]>;
   saveRolePermissions(
     surface: RbacPermissionSurface,
     roleId: string,
@@ -36,6 +41,9 @@ export interface RbacPermissionSourcePort {
 }
 
 interface RbacPrismaClient {
+  authAccount: {
+    findFirst(args: Record<string, unknown>): Promise<RbacAuthAccountRow | null>;
+  };
   rbacPermission: {
     upsert(args: Record<string, unknown>): Promise<unknown>;
   };
@@ -56,12 +64,21 @@ interface RbacRoleRow {
   surface: RbacPermissionSurface;
   code: RbacRoleCode;
   name: string;
+  status?: string;
   memberCount: number;
   scopeLabel: string | null;
   menuScopeLabel: string | null;
   dataScopeLabel: string | null;
   statusLabel: string | null;
   rolePermissions: Array<{ permissionCode: RbacPermissionCode }>;
+}
+
+interface RbacAuthAccountRow {
+  id: string;
+  companyId: string | null;
+  roleBindings: Array<{
+    role: RbacRoleRow;
+  }>;
 }
 
 export class InMemoryRbacPermissionSource implements RbacPermissionSourcePort {
@@ -82,6 +99,12 @@ export class InMemoryRbacPermissionSource implements RbacPermissionSourcePort {
 
   async getRole(surface: RbacPermissionSurface, roleId: string): Promise<RbacRoleRecord | null> {
     return this.roles.get(roleKey(surface, roleId)) ?? null;
+  }
+
+  async listActiveRolesForAccount(input: {
+    surface: RbacPermissionSurface;
+  }): Promise<RbacRoleRecord[]> {
+    return [];
   }
 
   async saveRolePermissions(
@@ -125,6 +148,43 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
     });
 
     return row ? mapRoleRow(row) : null;
+  }
+
+  async listActiveRolesForAccount(input: {
+    surface: RbacPermissionSurface;
+    accountId: string;
+    companyId?: string;
+  }): Promise<RbacRoleRecord[]> {
+    const account = await this.prisma.authAccount.findFirst({
+      where: {
+        id: input.accountId,
+        surface: input.surface,
+        ...(input.surface === 'enterprise' ? { companyId: input.companyId ?? null } : {}),
+      },
+      include: {
+        roleBindings: {
+          include: {
+            role: {
+              include: {
+                rolePermissions: true,
+              },
+            },
+          },
+          orderBy: {
+            createdAt: 'asc',
+          },
+        },
+      },
+    });
+
+    if (!account) {
+      return [];
+    }
+    return account.roleBindings
+      .map((binding) => binding.role)
+      .filter((role) => role.surface === input.surface)
+      .sort((left, right) => left.code.localeCompare(right.code))
+      .map(mapRoleRow);
   }
 
   async saveRolePermissions(
@@ -182,6 +242,7 @@ function createRbacPrismaClientFromUnknown(value: unknown): RbacPrismaClient | n
   }
 
   const candidate = value as {
+    authAccount?: unknown;
     rbacPermission?: unknown;
     rbacRole?: unknown;
     rbacRolePermission?: unknown;
@@ -190,6 +251,7 @@ function createRbacPrismaClientFromUnknown(value: unknown): RbacPrismaClient | n
 
   if (
     typeof candidate.$transaction === 'function' &&
+    hasAuthAccountDelegate(candidate.authAccount) &&
     hasUpsertDelegate(candidate.rbacPermission) &&
     hasRbacRoleDelegate(candidate.rbacRole) &&
     hasRolePermissionDelegate(candidate.rbacRolePermission)
@@ -247,6 +309,10 @@ function getSurfaceByRoleId(roleId: RbacRoleCode): RbacPermissionSurface {
 
 function hasUpsertDelegate(value: unknown): value is { upsert(args: Record<string, unknown>): Promise<unknown> } {
   return Boolean(value) && typeof value === 'object' && typeof (value as { upsert?: unknown }).upsert === 'function';
+}
+
+function hasAuthAccountDelegate(value: unknown): value is RbacPrismaClient['authAccount'] {
+  return Boolean(value) && typeof value === 'object' && typeof (value as { findFirst?: unknown }).findFirst === 'function';
 }
 
 function hasRbacRoleDelegate(value: unknown): value is RbacPrismaClient['rbacRole'] {
