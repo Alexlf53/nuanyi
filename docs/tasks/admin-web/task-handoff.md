@@ -1,6 +1,6 @@
 # 平台端开发交接
 
-更新日期：2026-07-13
+更新日期：2026-07-14
 
 维护说明：本文件只保留当前有效摘要、交接规则和最近索引。单包正文统一写入 `docs/tasks/admin-web/handoffs/`。
 
@@ -16,9 +16,9 @@
 | 线程 ID | `019f593c-b1bc-72b3-af4c-5c3b82395c9b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/d9da/MVP` |
 | 主目录 | `apps/admin-web` |
-| 当前主线 | 平台 session/token trust boundary与线索 source guard 收敛 |
-| 最近完成 | `2026-07-13-admin-cr-06-source-guard-rationalization.md` |
-| 当前派工 | `ADMIN-A05-CUSTOM-ROLE-LIFECYCLE-READINESS-02` |
+| 当前主线 | 平台账号页已接账号多角色真实读回与保存 |
+| 最近完成 | `ADMIN-A05-ACCOUNT-LIFECYCLE-RUNTIME-01-SLICE-02` |
+| 当前派工 | 平台账号页角色绑定已完成；本轮不继续派新任务 |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-14-admin-a05-custom-role-lifecycle-readiness-02.md`
-2. `handoffs/2026-07-14-admin-a05-custom-role-readiness-01.md`
-3. `handoffs/2026-07-14-admin-perf-job-audit-keyword-contract-preflight-01.md`
-4. `handoffs/2026-07-14-admin-a05-account-management-readback-01.md`
-5. `handoffs/2026-07-13-admin-perf-job-audit-pagination-readback-01.md`
-6. `handoffs/2026-07-14-admin-cr-05-config-runtime-truth.md`
-7. `handoffs/2026-07-13-admin-rbac-base-integration-01.md`
-8. `handoffs/2026-07-13-admin-cr-04-material-proxy-authorization.md`
+1. `ADMIN-A05-ACCOUNT-LIFECYCLE-RUNTIME-01-SLICE-02`：账号页已接 `GET/PUT /api/v1/admin/settings/accounts/:accountId/roles`，支持多角色绑定与空数组解绑，保存后真实读回。
+2. `ADMIN-A05-ACCOUNT-LIFECYCLE-RUNTIME-01`：账号页新增账号、启停账号、失败态提示已接真实 API；列表读回后刷新。
+3. `handoffs/2026-07-14-admin-a05-custom-role-lifecycle-runtime-01.md`
+4. `handoffs/2026-07-14-admin-a05-account-page-minimal-prep.md`
+5. `handoffs/2026-07-14-admin-a05-account-multi-role-readback-01.md`
+6. `handoffs/2026-07-14-admin-a05-custom-role-lifecycle-readiness-02.md`
+7. `handoffs/2026-07-14-admin-a05-custom-role-readiness-01.md`
+8. `handoffs/2026-07-14-admin-perf-job-audit-keyword-contract-preflight-01.md`
 
 ## 恢复阅读顺序
 

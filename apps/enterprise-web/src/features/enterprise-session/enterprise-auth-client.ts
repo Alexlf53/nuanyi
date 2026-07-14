@@ -91,12 +91,18 @@ function requireEnterpriseSession(value: unknown): EnterpriseAuthSession {
     || !(value as Partial<EnterpriseAuthSession>).permissions?.every((permission) => Object.values(EnterprisePermissionCode).includes(permission))
     || typeof (value as Partial<EnterpriseAuthSession>).companyId !== 'string'
     || typeof (value as Partial<EnterpriseAuthSession>).accountId !== 'string'
-    || !Object.values(EnterpriseRoleCode).includes((value as Partial<EnterpriseAuthSession>).roleCode as EnterpriseRoleCode)
+    || !hasEnterpriseRoles(value as Partial<EnterpriseAuthSession>)
   ) {
     throw new EnterpriseAuthApiError('登录接口响应格式错误', 502);
   }
 
   return value as EnterpriseAuthSession;
+}
+
+function hasEnterpriseRoles(value: Partial<EnterpriseAuthSession>): boolean {
+  return Array.isArray(value.roles)
+    && value.roles.length > 0
+    && value.roles.every((role) => Object.values(EnterpriseRoleCode).includes(role));
 }
 
 function requireSmsCodeResult(value: unknown): EnterpriseSmsCodeResult {

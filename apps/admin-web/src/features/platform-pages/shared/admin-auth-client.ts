@@ -1,6 +1,7 @@
 'use client';
 
-import { buildAdminApiUrl, readAdminApiErrorMessage, saveAdminSession } from './admin-api-client';
+import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
+import { type AdminSession, buildAdminApiUrl, readAdminApiErrorMessage, saveAdminSession } from './admin-api-client';
 
 export type AdminLoginMode = 'password' | 'sms';
 
@@ -25,11 +26,7 @@ export type AdminResetPasswordPayload = {
   nextPassword: string;
 };
 
-export type AdminAuthSession = {
-  token: string;
-  accountId?: string;
-  roleCode?: string;
-};
+export type AdminAuthSession = AdminSession;
 
 export type AdminSmsCodeResult = {
   phone: string;
@@ -77,8 +74,13 @@ function requireSession(value: unknown): AdminAuthSession {
     !value
     || typeof value !== 'object'
     || typeof (value as Partial<AdminAuthSession>).accountId !== 'string'
-    || typeof (value as Partial<AdminAuthSession>).roleCode !== 'string'
     || typeof (value as Partial<AdminAuthSession>).token !== 'string'
+    || !Array.isArray((value as Partial<AdminAuthSession>).roles)
+    || !(value as Partial<AdminAuthSession>).roles?.every((role) => typeof role === 'string')
+    || !Array.isArray((value as Partial<AdminAuthSession>).permissions)
+    || !(value as Partial<AdminAuthSession>).permissions?.every(
+      (permission) => typeof permission === 'string' && Object.values(PlatformPermissionCode).includes(permission as PlatformPermissionCode),
+    )
   ) {
     throw new AdminAuthApiError('登录接口响应格式错误', 502);
   }

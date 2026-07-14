@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { JobPostingDomainService } from '../src/modules/domain/jobs/job-posting.domain-service';
+import { JobPostingRepository } from '../src/modules/domain/jobs/job-posting.repository';
+
+const application = readFileSync(resolve(import.meta.dirname, '../src/modules/apps/miniapp/jobs/job-posting.application-service.ts'), 'utf8');
+const repository = readFileSync(resolve(import.meta.dirname, '../src/modules/domain/jobs/job-posting.prisma-repository.ts'), 'utf8');
+const dto = readFileSync(resolve(import.meta.dirname, '../src/modules/apps/miniapp/jobs/job-posting.dto.ts'), 'utf8');
+
+assert.match(dto, /MiniappJobPostingQueryDto/);
+assert.match(application, /listPublishedPageRuntime/);
+assert.match(application, /query\.keyword/);
+assert.match(application, /query\.city/);
+assert.match(application, /query\.experienceRequirement/);
+assert.match(application, /query\.educationRequirement/);
+assert.match(repository, /status: \{ in: \[JobStatus\.Approved, JobStatus\.Published\] \}/);
+assert.match(repository, /city: input\.city/);
+assert.match(repository, /experienceRequirement: input\.experienceRequirement/);
+assert.match(repository, /educationRequirement: input\.educationRequirement/);
+assert.match(repository, /title: \{ contains: input\.keyword, mode: 'insensitive' \}/);
+assert.match(repository, /companyName: \{ contains: input\.keyword, mode: 'insensitive' \}/);
+assert.match(repository, /orderBy: \[\{ publishedAt: 'desc' \}, \{ latestUpdatedAt: 'desc' \}, \{ id: 'desc' \}\]/);
+assert.match(repository, /skip: \(input\.page - 1\) \* input\.pageSize/);
+assert.match(repository, /take: input\.pageSize/);
+assert.match(repository, /job\.count\(\{ where \}\)/);
+
+const fallback = new JobPostingDomainService(new JobPostingRepository());
+assert.deepEqual(fallback.listPublished().filter((job) => job.companyId === '__missing_company__'), []);
+console.log('miniapp public job pagination contract passed');

@@ -1,38 +1,11 @@
 {
-  "id": "API-A07-STATION-MESSAGE-PRISMA-PERSISTENCE-01",
-  "module": "api-station-message-prisma-persistence",
-  "goal": "将站内消息从 dev in-memory repository 收口到 Prisma 持久化，并补齐本地 PostgreSQL 重启后真实读回验收。",
-  "scope": [
-    "apps/api/src/modules/domain/station-message",
-    "apps/api/src/modules/apps/miniapp/station-message",
-    "apps/api/prisma",
-    "apps/api/test",
-    "docs/tasks/api"
-  ],
-  "files_hint": [
-    "apps/api/src/modules/domain/station-message",
-    "apps/api/src/modules/apps/miniapp/station-message",
-    "apps/api/prisma/schema.prisma",
-    "apps/api/test"
-  ],
-  "acceptance": [
-    "配置 DATABASE_URL 后消息列表、未读数、单条已读、全部已读和业务事件写入统一走 Prisma repository",
-    "未配置 DATABASE_URL 时仅保留单一 in-memory fallback，不出现读写来源分裂",
-    "小程序消息 DTO、路由和现有业务语义不变",
-    "补本地 PostgreSQL 重启后真实读回验收，并更新 handoff 收口"
-  ],
-  "test": [
-    "pnpm --filter @nuanyi/api exec tsx test/miniapp-station-messages-contract.test.ts",
-    "pnpm --filter @nuanyi/api exec tsx test/station-message-prisma-persistence-contract.test.ts",
-    "pnpm --filter @nuanyi/api typecheck",
-    "pnpm --filter @nuanyi/api build",
-    "DATABASE_URL=<local-postgres> pnpm --filter @nuanyi/api exec prisma validate --schema prisma/schema.prisma",
-    "git diff --check"
-  ],
+  "id": "WAITING-FOR-NEXT-DISPATCH",
+  "module": "api-rbac",
+  "goal": "上一任务 API-A05-ADMIN-ACCOUNT-ROLE-BINDING-01 已完成并合入当前工作链，等待下一项派工。",
+  "scope": [],
+  "files_hint": [],
+  "acceptance": ["不继续修改代码，等待组长写入下一项单任务"],
+  "test": [],
   "handoff_required": true,
-  "notes": [
-    "职位分页企业切片已完成并已补齐 contract，不再作为当前派工。",
-    "本轮先收口 A07 的真实 PostgreSQL 验收与 handoff，不并行切入新的 RBAC 或分页任务。",
-    "实现前先确认当前 worktree、分支、git status 与 local PostgreSQL 可用性；完成前必须更新 API handoff、运行目标验证并保持工作树 clean。"
-  ]
+  "notes": ["已验证 admin account role binding contract、admin role lifecycle contract、typecheck、build 和 diff check。"]
 }

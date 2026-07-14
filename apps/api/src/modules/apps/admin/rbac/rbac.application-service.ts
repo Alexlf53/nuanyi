@@ -7,7 +7,13 @@ import {
   RBAC_PERMISSION_SOURCE,
   RbacPermissionSourcePort,
 } from '../../../foundation/auth/rbac-permission-source';
-import type { AdminAccountDto, AdminAccountListDto, AdminRoleDto, AdminRoleListDto } from './rbac.dto';
+import type {
+  AdminAccountDto,
+  AdminAccountListDto,
+  AdminAccountRoleListDto,
+  AdminRoleDto,
+  AdminRoleListDto,
+} from './rbac.dto';
 import { AdminAccountPrismaRepository } from './admin-account.prisma-repository';
 
 @Injectable()
@@ -72,6 +78,61 @@ export class AdminRbacApplicationService {
       }
       throw error;
     }
+  }
+
+  async listAccountRoles(
+    accountId: string,
+    sessionHeaders: { accountId?: string; roleCode?: string },
+  ): Promise<AdminAccountRoleListDto> {
+    const session = this.adminSessionService.resolve(sessionHeaders);
+    this.adminSessionService.assertPermission(session, PlatformPermissionCode.AccountWrite);
+    if (!this.accountRepository) throw new Error('Admin account Prisma repository is not configured');
+    const roles = await this.accountRepository.listRoles(accountId);
+    if (!roles) {
+      throw new NotFoundException('账号不存在');
+    }
+    return { items: roles };
+  }
+
+  async replaceAccountRoles(
+    accountId: string,
+    input: { roleIds: string[] },
+    sessionHeaders: { accountId?: string; roleCode?: string },
+  ): Promise<AdminAccountDto> {
+    const session = this.adminSessionService.resolve(sessionHeaders);
+    this.adminSessionService.assertPermission(session, PlatformPermissionCode.AccountWrite);
+    if (!this.accountRepository) throw new Error('Admin account Prisma repository is not configured');
+    const roleIds = this.normalizeRoleIds(input.roleIds);
+    for (const roleId of roleIds) {
+      const role = await this.rbacPermissionSource.getRole('platform', roleId);
+      if (!role) {
+        throw new NotFoundException('角色不存在');
+      }
+      if (role.roleStatus === 'disabled') {
+        throw new ConflictException('停用角色不允许绑定');
+      }
+    }
+
+    const updated = await this.accountRepository.replaceRoles(accountId, roleIds);
+    if (!updated) {
+      throw new NotFoundException('账号不存在');
+    }
+    await this.auditLogWriter.write({
+      category: 'leadWriteActions',
+      actorKind: 'admin',
+      resourceKind: 'role',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${session.accountId}:${accountId}:roles`,
+      operatorName: session.accountId,
+      module: '平台设置',
+      actionLabel: '更新平台账号角色',
+      targetObject: `账号:${accountId}`,
+      beforeStatus: null,
+      afterStatus: roleIds.length > 0 ? roleIds.join(',') : '已解绑',
+      result: '成功',
+    });
+    return updated;
   }
 
   async updateAccountStatus(
@@ -294,5 +355,12 @@ export class AdminRbacApplicationService {
       throw new BadRequestException('手机号格式不正确');
     }
     return normalized;
+  }
+
+  private normalizeRoleIds(roleIds: string[]): string[] {
+    if (!Array.isArray(roleIds)) {
+      throw new BadRequestException('角色列表无效');
+    }
+    return [...new Set(roleIds.map((roleId) => this.normalizeRoleId(roleId)))];
   }
 }

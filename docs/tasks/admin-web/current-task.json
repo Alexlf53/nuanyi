@@ -1,11 +1,11 @@
 {
-  "id": "ADMIN-A05-CUSTOM-ROLE-LIFECYCLE-READINESS-02",
-  "module": "admin-custom-role-readiness",
-  "goal": "继续收口平台员工账号与自定义角色生命周期契约清单，保持 API 缺失时的 stop line。",
-  "scope": ["apps/admin-web/src/features/platform-pages/audit", "apps/admin-web/src/adapters", "apps/admin-web/scripts", "docs/tasks/admin-web"],
-  "files_hint": ["apps/admin-web/src/features/platform-pages/settings", "apps/admin-web/scripts/source-guards", "docs/tasks/admin-web"],
-  "acceptance": ["明确自定义角色 create/disable/delete、保留角色保护、已有账号绑定和审计所需 API/DTO", "页面没有 mock 或假成功动作", "补最小 source guard 和契约 stop line", "typecheck、build、diff check、handoff 和 clean 通过"],
-  "test": ["admin custom role readiness source guard", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
+  "id": "ADMIN-A05-ACCOUNT-LIFECYCLE-RUNTIME-01-SLICE-02",
+  "module": "admin-account-role-binding-runtime",
+  "goal": "在已完成的账号新增/启停页面上接入平台账号角色查询、绑定、解绑真实 API。",
+  "scope": ["apps/admin-web/src/features/platform-pages/settings", "docs/tasks/admin-web"],
+  "files_hint": ["apps/admin-web/src/features/platform-pages/settings/accounts-page.tsx", "apps/admin-web/src/features/platform-pages/settings/admin-account-client.ts"],
+  "acceptance": ["调用 GET /api/v1/admin/settings/accounts/:accountId/roles 读取当前角色", "调用 PUT /api/v1/admin/settings/accounts/:accountId/roles 提交多个 roleIds 或空数组解绑", "保存成功后重新读取账号列表与角色绑定结果", "未知角色、停用角色、无权限错误有明确提示", "不使用 mock、localStorage 或 roleCode 本地回退", "typecheck、build、diff check、handoff 和 clean 通过"],
+  "test": ["pnpm --filter @nuanyi/shared-kernel build", "pnpm --filter @nuanyi/admin-web typecheck", "pnpm --filter @nuanyi/admin-web build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["平台账号 API 和自定义角色生命周期 API 尚未定义；本轮只复核契约清单和页面 stop line，不修改 API，不伪造成功路径。", "一次只做本任务；完成前更新 handoff、验证、commit 并保持 clean。"]
+  "notes": ["API 前置已在当前工作链由 75ee2944、2258080f、7ce444de、e727233e 收口并通过 PostgreSQL contract。", "本轮只改账号角色绑定 UI 与 adapter，不改角色生命周期页、session 或其他端。", "按两段派工规则执行：当前直接进入实现阶段，不再重复只读确认；完成后更新 admin-web task-handoff.md 并提交。"]
 }

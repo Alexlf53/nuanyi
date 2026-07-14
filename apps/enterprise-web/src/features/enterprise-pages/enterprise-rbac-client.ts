@@ -9,6 +9,7 @@ import {
   getEnterpriseAuthSessionFromBrowser,
 } from '../enterprise-session/enterprise-session';
 import {
+  EnterpriseApiError,
   createEnterpriseApiError,
   resolveEnterpriseApiError,
   toEnterpriseApiErrorMessage,
@@ -17,7 +18,7 @@ import {
 export const enterpriseRbacEndpoints = {
   accounts: '/api/v1/enterprise/accounts',
   roles: '/api/v1/enterprise/roles',
-  assignRole: '/api/v1/enterprise/accounts/:accountId/role',
+  accountRoles: '/api/v1/enterprise/accounts/:accountId/roles',
   enableAccount: '/api/v1/enterprise/accounts/:accountId/enable',
   disableAccount: '/api/v1/enterprise/accounts/:accountId/disable',
   resetPassword: '/api/v1/enterprise/accounts/:accountId/reset-password',
@@ -27,7 +28,7 @@ export const enterpriseAccountUiContract = {
   list: {
     method: 'GET',
     path: enterpriseRbacEndpoints.accounts,
-    responseFields: ['accountId', 'name', 'phone', 'roleName', 'scopeLabel', 'statusLabel', 'lastActiveAtLabel'],
+    responseFields: ['accountId', 'name', 'phone', 'roles', 'statusLabel', 'lastActiveAtLabel'],
   },
   create: {
     method: 'POST',
@@ -35,10 +36,21 @@ export const enterpriseAccountUiContract = {
     requestFields: ['name', 'phone', 'roleCode'],
     initialPasswordOwnedByApi: true,
   },
-  assignRole: { method: 'POST', path: enterpriseRbacEndpoints.assignRole, available: false },
+  assignRole: {
+    method: 'PUT',
+    path: enterpriseRbacEndpoints.accountRoles,
+    requestFields: ['roleIds'],
+    responseFields: ['accountId', 'roles', 'statusLabel', 'lastActiveAtLabel'],
+    available: true,
+  },
   enable: { method: 'POST', path: enterpriseRbacEndpoints.enableAccount, available: false },
   disable: { method: 'POST', path: enterpriseRbacEndpoints.disableAccount, available: false },
   resetPassword: { method: 'POST', path: enterpriseRbacEndpoints.resetPassword, available: false },
+} as const;
+
+export const enterpriseAccountRoleWriteConstraint = {
+  maxRoleIds: 1,
+  supportsMultipleRoleWrite: false,
 } as const;
 
 export interface EnterpriseRoleRecord {
@@ -49,16 +61,25 @@ export interface EnterpriseRoleRecord {
   permissions: EnterprisePermissionCode[];
   updatedAt?: string;
   memberCount?: number;
+  menuScopeLabel?: string;
+  dataScopeLabel?: string;
 }
 
 export interface EnterpriseAccountRecord {
   accountId: string;
   name: string;
   phone: string;
-  roleName: string;
-  scopeLabel: string;
+  roles: EnterpriseAccountRoleRecord[];
   status: 'enabled' | 'disabled' | 'pending';
   lastActiveAt?: string;
+}
+
+export interface EnterpriseAccountRoleRecord {
+  roleId: string;
+  roleName: string;
+  status: 'enabled' | 'disabled';
+  protected: boolean;
+  scopeLabel: string;
 }
 
 interface EnterpriseRbacResponse<T> {
@@ -79,6 +100,8 @@ interface EnterpriseRoleApiDto {
   roleId: string;
   roleName: string;
   memberCount: number;
+  menuScopeLabel: string;
+  dataScopeLabel: string;
   statusLabel: string;
   permissionCodes: EnterprisePermissionCode[];
   updatedAtLabel: string;
@@ -88,10 +111,24 @@ interface EnterpriseAccountApiDto {
   accountId: string;
   name: string;
   phone: string;
-  roleName: string;
-  scopeLabel: string;
+  roles: EnterpriseAccountRoleApiDto[];
   statusLabel: string;
   lastActiveAtLabel: string;
+}
+
+interface EnterpriseAccountRoleApiDto {
+  roleId: string;
+  roleName: string;
+  roleStatus: 'active' | 'disabled';
+  protected: boolean;
+  scopeLabel: string;
+}
+
+interface EnterpriseApiErrorBody {
+  error?: {
+    code?: string;
+    message?: string;
+  };
 }
 
 const enterprisePermissionMeta: Record<EnterprisePermissionCode, { label: string; type: PermissionType }> = {
@@ -135,6 +172,16 @@ export function getEnterpriseAccountLoadErrorMessage(error?: unknown) {
   return toEnterpriseApiErrorMessage(error, '账号列表暂时不可用，请稍后刷新重试');
 }
 
+export function getEnterpriseAccountRoleSaveErrorMessage(error?: unknown) {
+  return toEnterpriseApiErrorMessage(error, '角色绑定暂时不可用，请稍后重试');
+}
+
+export function getEnterpriseAccountRoleWriteLimitHint() {
+  return enterpriseAccountRoleWriteConstraint.supportsMultipleRoleWrite
+    ? '可同时绑定多个角色。'
+    : '当前 API 仅支持保存 0 或 1 个角色。';
+}
+
 export async function getEnterpriseRoles(session: EnterpriseRbacSession) {
   const payload = await requestEnterpriseRbac<EnterpriseRoleListPayload | EnterpriseRoleApiDto[]>(enterpriseRbacEndpoints.roles, {
     session,
@@ -164,6 +211,32 @@ export async function getEnterpriseAccounts(session: EnterpriseRbacSession) {
   return (Array.isArray(payload) ? payload : payload.items ?? []).map(toEnterpriseAccountRecord);
 }
 
+export async function getEnterpriseAccountRoles(accountId: string, session: EnterpriseRbacSession) {
+  const payload = await requestEnterpriseRbac<{ items?: EnterpriseAccountRoleApiDto[] } | EnterpriseAccountRoleApiDto[]>(
+    enterpriseRbacEndpoints.accountRoles.replace(':accountId', encodeURIComponent(accountId)),
+    { session },
+  );
+  return (Array.isArray(payload) ? payload : payload.items ?? []).map(toEnterpriseAccountRoleRecord);
+}
+
+export async function replaceEnterpriseAccountRoles(
+  input: { accountId: string; roleIds: string[] },
+  session: EnterpriseRbacSession,
+) {
+  if (input.roleIds.length > enterpriseAccountRoleWriteConstraint.maxRoleIds) {
+    throw new EnterpriseApiError('unavailable', '当前接口暂不支持一次保存多个角色。');
+  }
+  const payload = await requestEnterpriseRbac<EnterpriseAccountApiDto>(
+    enterpriseRbacEndpoints.accountRoles.replace(':accountId', encodeURIComponent(input.accountId)),
+    {
+      method: 'PUT',
+      body: JSON.stringify({ roleIds: input.roleIds }),
+      session,
+    },
+  );
+  return toEnterpriseAccountRecord(payload);
+}
+
 export async function createEnterpriseAccount(
   input: { name: string; phone: string; roleCode: EnterpriseRoleCode },
   session: EnterpriseRbacSession,
@@ -185,6 +258,8 @@ function toEnterpriseRoleRecord(role: EnterpriseRoleApiDto): EnterpriseRoleRecor
     permissions: role.permissionCodes,
     updatedAt: role.updatedAtLabel,
     memberCount: role.memberCount,
+    menuScopeLabel: role.menuScopeLabel,
+    dataScopeLabel: role.dataScopeLabel,
   };
 }
 
@@ -193,10 +268,19 @@ function toEnterpriseAccountRecord(account: EnterpriseAccountApiDto): Enterprise
     accountId: account.accountId,
     name: account.name,
     phone: account.phone,
-    roleName: account.roleName,
-    scopeLabel: account.scopeLabel,
+    roles: account.roles.map(toEnterpriseAccountRoleRecord),
     status: account.statusLabel === '停用' ? 'disabled' : account.statusLabel === '待激活' ? 'pending' : 'enabled',
     lastActiveAt: account.lastActiveAtLabel,
+  };
+}
+
+function toEnterpriseAccountRoleRecord(role: EnterpriseAccountRoleApiDto): EnterpriseAccountRoleRecord {
+  return {
+    roleId: role.roleId,
+    roleName: role.roleName,
+    status: role.roleStatus === 'disabled' ? 'disabled' : 'enabled',
+    protected: role.protected,
+    scopeLabel: role.scopeLabel,
   };
 }
 
@@ -219,7 +303,7 @@ async function requestEnterpriseRbac<T>(
   });
 
   if (!response.ok) {
-    throw await resolveEnterpriseApiError(response, '角色与账号服务暂时不可用，请稍后重试。');
+    throw await resolveEnterpriseRbacApiError(response, '角色与账号服务暂时不可用，请稍后重试。');
   }
 
   const payload = await response.json() as EnterpriseRbacResponse<T>;
@@ -238,7 +322,31 @@ interface EnterpriseRbacSession {
   permissions: EnterprisePermissionCode[];
   companyId: string;
   accountId: string;
-  roleCode: EnterpriseRoleCode;
+  roles: EnterpriseRoleCode[];
+}
+
+async function resolveEnterpriseRbacApiError(
+  response: Response,
+  fallbackMessage: string,
+): Promise<EnterpriseApiError> {
+  try {
+    const body = await response.json() as EnterpriseApiErrorBody;
+    const code = body.error?.code;
+    const message = body.error?.message?.trim();
+    if (
+      response.status === 401
+      || response.status === 403
+      || code?.startsWith('AUTH_')
+      || code?.includes('PERMISSION')
+      || code?.includes('SCOPE')
+      || code?.includes('FORBIDDEN')
+    ) {
+      return createEnterpriseApiError({ status: response.status, code, fallbackMessage });
+    }
+    return new EnterpriseApiError('unavailable', message || fallbackMessage, response.status, code);
+  } catch {
+    return resolveEnterpriseApiError(response, fallbackMessage);
+  }
 }
 
 function normalizeClientApiBaseUrl(value: string | undefined): string {

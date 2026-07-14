@@ -1,8 +1,28 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
+import type { Prisma } from '@prisma/client';
 import { createPasswordHash } from '../../../domain/auth/auth.repository';
 import { PrismaService } from '../../../foundation/database/prisma.service';
 import type { EnterpriseAccountDto, EnterpriseAccountRoleDto } from './rbac.dto';
+
+type EnterpriseAccountWithRoles = Prisma.AuthAccountGetPayload<{
+  include: {
+    roleBindings: {
+      include: {
+        role: true;
+      };
+    };
+  };
+}>;
+
+type EnterpriseRoleRow = Prisma.RbacRoleGetPayload<{
+  select: {
+    code: true;
+    name: true;
+    statusLabel: true;
+    dataScopeLabel: true;
+  };
+}>;
 
 @Injectable()
 export class EnterpriseAccountPrismaRepository {
@@ -10,17 +30,31 @@ export class EnterpriseAccountPrismaRepository {
 
   async create(input: { companyId: string; name: string; phone: string; roleCode: EnterpriseRoleCode }) {
     const password = createPasswordHash('123456');
-    return this.prisma.$transaction(async (tx) => {
-      const account = await tx.authAccount.create({
-        data: { surface: 'enterprise', accountKey: `enterprise-${input.phone}`, phone: input.phone, passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active', companyId: input.companyId, roleCode: input.roleCode, mustChangePassword: true, displayName: input.name },
-      });
-      await tx.rbacAccountRole.create({
-        data: {
-          accountId: account.id,
-          roleId: `enterprise:${input.roleCode}`,
+    const role = await this.prisma.rbacRole.findFirst({
+      where: { surface: 'enterprise', code: input.roleCode },
+      select: { id: true },
+    });
+
+    if (!role) {
+      throw new Error(`Enterprise role mapping missing: ${input.roleCode}`);
+    }
+
+    return this.prisma.authAccount.create({
+      data: {
+        surface: 'enterprise',
+        accountKey: `enterprise-${input.phone}`,
+        phone: input.phone,
+        passwordHash: password.passwordHash,
+        passwordSalt: password.passwordSalt,
+        status: 'active',
+        companyId: input.companyId,
+        roleCode: input.roleCode,
+        mustChangePassword: true,
+        displayName: input.name,
+        roleBindings: {
+          create: [{ roleId: role.id }],
         },
-      });
-      return account;
+      },
     });
   }
 
@@ -28,7 +62,7 @@ export class EnterpriseAccountPrismaRepository {
     const accounts = await this.prisma.authAccount.findMany({
       where: { surface: 'enterprise', companyId },
       include: {
-        accountRoles: {
+        roleBindings: {
           include: {
             role: true,
           },
@@ -37,99 +71,101 @@ export class EnterpriseAccountPrismaRepository {
       orderBy: { createdAt: 'asc' },
     });
 
-    return accounts.map((account) => {
-      const roles = this.toAccountRoles(account.accountRoles.map((item) => item.role));
-      const primaryRole = roles[0];
-      return {
-        accountId: account.id,
-        name: account.displayName ?? '',
-        phone: account.phone,
-        roles,
-        roleName: primaryRole?.roleName ?? '',
-        scopeLabel: primaryRole?.scopeLabel ?? '',
-        statusLabel: account.status === 'active' ? '启用' : '停用',
-        lastActiveAtLabel: '刚刚',
-      };
-    });
+    return accounts.map(toAccountDto);
   }
 
   async listRoles(accountId: string, companyId: string): Promise<EnterpriseAccountRoleDto[]> {
     const account = await this.prisma.authAccount.findFirst({
       where: { id: accountId, surface: 'enterprise', companyId },
       include: {
-        accountRoles: {
+        roleBindings: {
           include: {
             role: true,
           },
         },
       },
     });
-    if (!account) {
-      return [];
-    }
-    return this.toAccountRoles(account.accountRoles.map((item) => item.role));
+
+    return account ? toAccountRoles(account.roleBindings.map((item) => item.role)) : [];
   }
 
-  async replaceRoles(accountId: string, companyId: string, roleCode: string | null): Promise<EnterpriseAccountDto | null> {
-    const account = await this.prisma.authAccount.findFirst({
+  async replaceRoles(accountId: string, companyId: string, roleId: string | null): Promise<EnterpriseAccountDto | null> {
+    const existing = await this.prisma.authAccount.findFirst({
       where: { id: accountId, surface: 'enterprise', companyId },
       select: { id: true },
     });
-    if (!account) {
+    if (!existing) {
       return null;
+    }
+
+    const role = roleId
+      ? await this.prisma.rbacRole.findFirst({
+        where: { surface: 'enterprise', code: roleId },
+        select: { id: true },
+      })
+      : null;
+
+    if (roleId && !role) {
+      throw new Error(`Enterprise role mapping missing: ${roleId}`);
     }
 
     await this.prisma.$transaction(async (tx) => {
       await tx.rbacAccountRole.deleteMany({ where: { accountId } });
-      if (roleCode) {
+      if (role) {
         await tx.rbacAccountRole.create({
           data: {
             accountId,
-            roleId: `enterprise:${roleCode}`,
+            roleId: role.id,
           },
         });
       }
       await tx.authAccount.update({
         where: { id: accountId },
-        data: { roleCode },
+        data: { roleCode: roleId },
       });
     });
 
-    const updated = await this.prisma.authAccount.findUnique({
+    return this.get(accountId);
+  }
+
+  private async get(accountId: string): Promise<EnterpriseAccountDto> {
+    const account = await this.prisma.authAccount.findUniqueOrThrow({
       where: { id: accountId },
       include: {
-        accountRoles: {
+        roleBindings: {
           include: {
             role: true,
           },
         },
       },
     });
-    if (!updated) {
-      return null;
-    }
-    const roles = this.toAccountRoles(updated.accountRoles.map((item) => item.role));
-    const primaryRole = roles[0];
-
-    return {
-      accountId: updated.id,
-      name: updated.displayName ?? '',
-      phone: updated.phone,
-      roles,
-      roleName: primaryRole?.roleName ?? '',
-      scopeLabel: primaryRole?.scopeLabel ?? '',
-      statusLabel: updated.status === 'active' ? '启用' : '停用',
-      lastActiveAtLabel: '刚刚',
-    };
+    return toAccountDto(account);
   }
+}
 
-  private toAccountRoles(rows: Array<{ code: string; name: string; dataScopeLabel: string | null; statusLabel: string | null }>): EnterpriseAccountRoleDto[] {
-    return rows.map((role) => ({
+function toAccountDto(account: EnterpriseAccountWithRoles): EnterpriseAccountDto {
+  const roles = toAccountRoles(account.roleBindings.map((item) => item.role));
+  const primaryRole = roles[0];
+  return {
+    accountId: account.id,
+    name: account.displayName ?? '',
+    phone: account.phone,
+    roles,
+    roleName: primaryRole?.roleName ?? '未绑定角色',
+    scopeLabel: primaryRole?.scopeLabel ?? '',
+    statusLabel: account.status === 'active' ? '启用' : '停用',
+    lastActiveAtLabel: '刚刚',
+  };
+}
+
+function toAccountRoles(rows: EnterpriseRoleRow[]): EnterpriseAccountRoleDto[] {
+  return rows
+    .map((role) => ({
       roleId: role.code,
       roleName: role.name,
-      roleStatus: role.statusLabel === '停用' ? 'disabled' : 'active',
+      roleStatus: role.statusLabel === '停用' ? 'disabled' as const : 'active' as const,
       protected: Object.values(EnterpriseRoleCode).includes(role.code as EnterpriseRoleCode),
       scopeLabel: role.dataScopeLabel ?? '',
-    }));
-  }
+    }))
+    .sort((left, right) => left.roleId.localeCompare(right.roleId));
 }

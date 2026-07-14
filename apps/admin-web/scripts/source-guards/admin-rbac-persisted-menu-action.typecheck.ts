@@ -10,14 +10,13 @@ const rolesPage = read('src/features/platform-pages/settings/roles-page.tsx');
 const facade = read('src/features/platform-pages/shared/admin-permission-facade.ts');
 
 [
-  'adminRbacClient.list()',
-  'getAdminSessionRoleCode()',
+  'getAdminSession()',
+  'setPermissionCodes([...session.permissions])',
   'permissionCodes.includes(requiredPermission)',
   'return requiredPermission ? canAccess(requiredPermission) : false',
   'refresh: () => Promise<void>',
   "setStatus('no-session')",
-  "setStatus('api-error')",
-  "setStatus('role-not-found')",
+  "setStatus('ready')",
 ].forEach((token) => {
   if (!visibility.includes(token)) {
     throw new Error(`Persisted RBAC visibility seam is missing: ${token}`);

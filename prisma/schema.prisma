@@ -57,8 +57,8 @@ model RbacRole {
   statusLabel     String?
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
-  accountRoles    RbacAccountRole[]
   rolePermissions RbacRolePermission[]
+  accountBindings RbacAccountRole[]
 
   @@unique([surface, code])
   @@index([surface])
@@ -600,21 +600,21 @@ model DisabilityCertificationOperationLog {
 }
 
 model AuthAccount {
-  id           String   @id @default(cuid())
-  surface      String
-  accountKey   String   @unique
-  phone        String
-  passwordHash String
-  passwordSalt String
-  status       String
-  companyId    String?
-  userId       String?
-  roleCode     String?
+  id                 String            @id @default(cuid())
+  surface            String
+  accountKey         String            @unique
+  phone              String
+  passwordHash       String
+  passwordSalt       String
+  status             String
+  companyId          String?
+  userId             String?
+  roleCode           String?
   mustChangePassword Boolean @default(false)
-  displayName  String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  accountRoles RbacAccountRole[]
+  displayName        String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  roleBindings       RbacAccountRole[]
 
   @@index([surface, phone])
   @@map("auth_accounts")

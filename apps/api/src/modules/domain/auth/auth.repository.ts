@@ -97,7 +97,7 @@ export class AuthRepository implements AuthRepositoryPort {
     const account = await this.prisma!.authAccount.findFirst({
       where: { id: accountId, surface: 'enterprise', companyId, status: 'active' },
       select: {
-        accountRoles: {
+        roleBindings: {
           where: {
             role: {
               surface: 'enterprise',
@@ -124,9 +124,9 @@ export class AuthRepository implements AuthRepositoryPort {
       return null;
     }
 
-    const roles = [...new Set(account.accountRoles.map((item) => item.role.code).filter(isEnterpriseRoleCode))];
+    const roles = [...new Set(account.roleBindings.map((item) => item.role.code).filter(isEnterpriseRoleCode))];
     const permissions = [...new Set(
-      account.accountRoles.flatMap((item) => item.role.rolePermissions.map((permission) => permission.permissionCode)).filter(isEnterprisePermissionCode),
+      account.roleBindings.flatMap((item) => item.role.rolePermissions.map((permission) => permission.permissionCode)).filter(isEnterprisePermissionCode),
     )];
 
     return { roles, permissions };

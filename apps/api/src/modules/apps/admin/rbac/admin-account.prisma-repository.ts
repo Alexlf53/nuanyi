@@ -1,7 +1,27 @@
+import { PlatformRoleCode } from '@nuanyi/shared-kernel';
+import type { Prisma } from '@prisma/client';
 import { Inject, Injectable } from '@nestjs/common';
 import { createPasswordHash } from '../../../domain/auth/auth.repository';
 import { PrismaService } from '../../../foundation/database/prisma.service';
 import type { AdminAccountDto, AdminAccountRoleDto } from './rbac.dto';
+
+type AdminAccountWithRoles = Prisma.AuthAccountGetPayload<{
+  include: {
+    roleBindings: {
+      include: {
+        role: true;
+      };
+    };
+  };
+}>;
+
+type AdminRoleRow = Prisma.RbacRoleGetPayload<{
+  select: {
+    code: true;
+    name: true;
+    statusLabel: true;
+  };
+}>;
 
 @Injectable()
 export class AdminAccountPrismaRepository {
@@ -11,7 +31,7 @@ export class AdminAccountPrismaRepository {
     const accounts = await this.prisma.authAccount.findMany({
       where: { surface: 'admin' },
       include: {
-        accountRoles: {
+        roleBindings: {
           include: {
             role: true,
           },
@@ -20,17 +40,7 @@ export class AdminAccountPrismaRepository {
       orderBy: { createdAt: 'asc' },
     });
 
-    return accounts.map((account) => {
-      const roles = toAccountRoles(account.accountRoles.map((item) => item.role));
-      return {
-        accountId: account.id,
-        name: account.displayName ?? '',
-        phone: account.phone,
-        status: account.status === 'disabled' ? 'disabled' : 'active',
-        roles,
-        roleCode: roles[0]?.roleId,
-      };
-    });
+    return accounts.map(toAccountDto);
   }
 
   async create(input: { name: string; phone: string; roleId: string }): Promise<AdminAccountDto> {
@@ -61,6 +71,49 @@ export class AdminAccountPrismaRepository {
     return this.get(account.id);
   }
 
+  async listRoles(accountId: string): Promise<AdminAccountRoleDto[] | null> {
+    const account = await this.prisma.authAccount.findFirst({
+      where: { id: accountId, surface: 'admin' },
+      include: {
+        roleBindings: {
+          include: {
+            role: true,
+          },
+        },
+      },
+    });
+
+    return account ? toAccountRoles(account.roleBindings.map((item) => item.role)) : null;
+  }
+
+  async replaceRoles(accountId: string, roleIds: string[]): Promise<AdminAccountDto | null> {
+    const existing = await this.prisma.authAccount.findFirst({
+      where: { id: accountId, surface: 'admin' },
+      select: { id: true },
+    });
+    if (!existing) {
+      return null;
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.rbacAccountRole.deleteMany({ where: { accountId } });
+      if (roleIds.length > 0) {
+        await tx.rbacAccountRole.createMany({
+          data: roleIds.map((roleId) => ({
+            accountId,
+            roleId: `platform:${roleId}`,
+          })),
+        });
+      }
+      await tx.authAccount.update({
+        where: { id: accountId },
+        data: { roleCode: roleIds[0] ?? null },
+      });
+    });
+
+    return this.get(accountId);
+  }
+
   async updateStatus(accountId: string, status: 'active' | 'disabled'): Promise<AdminAccountDto | null> {
     const existing = await this.prisma.authAccount.findFirst({
       where: { id: accountId, surface: 'admin' },
@@ -82,30 +135,40 @@ export class AdminAccountPrismaRepository {
     const account = await this.prisma.authAccount.findUniqueOrThrow({
       where: { id: accountId },
       include: {
-        accountRoles: {
+        roleBindings: {
           include: {
             role: true,
           },
         },
       },
     });
-    const roles = toAccountRoles(account.accountRoles.map((item) => item.role));
-    return {
-      accountId: account.id,
-      name: account.displayName ?? '',
-      phone: account.phone,
-      status: account.status === 'disabled' ? 'disabled' : 'active',
-      roles,
-      roleCode: roles[0]?.roleId,
-    };
+    return toAccountDto(account);
   }
 }
 
-function toAccountRoles(rows: Array<{ code: string; name: string; statusLabel: string | null }>): AdminAccountRoleDto[] {
-  return rows.map((role) => ({
-    roleId: role.code,
-    roleName: role.name,
-    roleStatus: role.statusLabel === '停用' ? 'disabled' : 'active',
-    protected: true,
-  }));
+function toAccountDto(account: AdminAccountWithRoles): AdminAccountDto {
+  const roles = toAccountRoles(account.roleBindings.map((item) => item.role));
+  return {
+    accountId: account.id,
+    name: account.displayName ?? '',
+    phone: account.phone,
+    status: account.status === 'disabled' ? 'disabled' : 'active',
+    roles,
+    roleCode: roles[0]?.roleId,
+  };
+}
+
+function toAccountRoles(rows: AdminRoleRow[]): AdminAccountRoleDto[] {
+  return rows
+    .map((role) => ({
+      roleId: role.code,
+      roleName: role.name,
+      roleStatus: toRoleStatus(role.statusLabel),
+      protected: Object.values(PlatformRoleCode).includes(role.code as PlatformRoleCode),
+    }))
+    .sort((left, right) => left.roleId.localeCompare(right.roleId));
+}
+
+function toRoleStatus(statusLabel: string | null): 'active' | 'disabled' {
+  return statusLabel === '停用' ? 'disabled' : 'active';
 }

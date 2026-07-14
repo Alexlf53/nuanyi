@@ -252,7 +252,7 @@ export class HeaderSessionAdapter implements SessionAdapterPort {
 }
 
 export function createRealSessionSource(): RealSessionSourcePort {
-  const source = RuntimeAuthSessionSource.instance ?? EnvRealSessionSource.fromEnv();
+  const source = RuntimeAuthSessionSource.instance;
 
   return source ?? new UnconfiguredRealSessionSource();
 }
@@ -268,23 +268,7 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
   }
 
   resolveAdmin(headers: SessionHeaderInput): AdminSessionRecord | null {
-    const session = this.resolveSession(headers);
-    if (!session || session.surface !== 'admin') return null;
-    const role = PlatformRoleCode.PlatformAdmin;
-    const actor: RequestActor = {
-      actorId: session.accountId,
-      actorType: 'platform_admin',
-      accountId: session.accountId,
-    };
-    const roles = [role];
-    const permissions = [...PLATFORM_ROLE_PERMISSION_PRESETS[role]];
-    return {
-      accountId: session.accountId,
-      actor,
-      roles,
-      permissions,
-      requestContext: createRequestContext({ actor, source: 'admin', roles, permissions }),
-    };
+    throw createAuthHttpException(401, 'AUTH_ADMIN_SESSION_ASYNC_REQUIRED', '平台真实 session 必须通过异步持久化解析');
   }
 
   resolveEnterprise(headers: SessionHeaderInput): EnterpriseSessionRecord | null {
@@ -308,39 +292,36 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
 
   async resolveAdminAsync(headers: SessionHeaderInput): Promise<AdminSessionRecord | null> {
     const session = await this.resolveSessionAsync(headers);
-    return session ? this.resolveAdmin({ authorization: `Bearer ${session.token}` }) : null;
+    if (!session || session.surface !== 'admin') {
+      return null;
+    }
+
+    const roles = await this.rbacPermissionSource.listActiveRolesForAccount({
+      surface: 'platform',
+      accountId: session.accountId,
+    });
+
+    if (roles.length === 0) {
+      throw createAuthHttpException(403, 'AUTH_PERMISSION_DENIED', '没有操作权限');
+    }
+
+    return createAdminSessionRecord(session.accountId, roles);
   }
 
   async resolveEnterpriseAsync(headers: SessionHeaderInput): Promise<EnterpriseSessionRecord | null> {
     const session = await this.resolveSessionAsync(headers);
     if (!session || session.surface !== 'enterprise' || !session.companyId || !matchesEnterpriseCompany(headers.companyId, session.companyId)) return null;
-    const runtimeAccess = await this.authRepository.getEnterpriseRuntimeAccess(session.accountId, session.companyId);
-    if (!runtimeAccess) {
-      return null;
-    }
-    return {
-      companyId: session.companyId,
+    const roles = await this.rbacPermissionSource.listActiveRolesForAccount({
+      surface: 'enterprise',
       accountId: session.accountId,
-      actor: {
-        actorId: session.accountId,
-        actorType: 'enterprise_account',
-        accountId: session.accountId,
-        companyId: session.companyId,
-      },
-      roles: runtimeAccess.roles,
-      permissions: runtimeAccess.permissions,
-      requestContext: createRequestContext({
-        actor: {
-          actorId: session.accountId,
-          actorType: 'enterprise_account',
-          accountId: session.accountId,
-          companyId: session.companyId,
-        },
-        source: 'enterprise',
-        roles: runtimeAccess.roles,
-        permissions: runtimeAccess.permissions,
-      }),
-    };
+      companyId: session.companyId,
+    });
+
+    if (roles.length === 0) {
+      throw createAuthHttpException(403, 'AUTH_PERMISSION_DENIED', '没有操作权限');
+    }
+
+    return createEnterpriseSessionRecord(session.companyId, session.accountId, roles);
   }
 
   async resolveMiniappAsync(headers: SessionHeaderInput): Promise<MiniappSessionRecord | null> {
@@ -571,8 +552,10 @@ export class EnvRealSessionSource implements RealSessionSourcePort {
 function createEnterpriseSessionRecord(
   companyId: string,
   accountId: string,
-  role: EnterpriseRoleCode,
-  permissions: readonly EnterprisePermissionCode[],
+  roleRecords: readonly {
+    roleId: string;
+    permissionCodes: readonly string[];
+  }[],
 ): EnterpriseSessionRecord {
   const actor: RequestActor = {
     actorId: accountId,
@@ -580,8 +563,14 @@ function createEnterpriseSessionRecord(
     accountId,
     companyId,
   };
-  const roles = [role];
-  const permissionList = [...permissions];
+  const roles = roleRecords
+    .map((role) => role.roleId)
+    .filter(isEnterpriseRoleCode);
+  const permissionList = [...new Set(
+    roleRecords
+      .flatMap((role) => role.permissionCodes)
+      .filter(isEnterprisePermissionCode),
+  )];
   return {
     companyId,
     accountId,
@@ -589,6 +578,38 @@ function createEnterpriseSessionRecord(
     roles,
     permissions: permissionList,
     requestContext: createRequestContext({ actor, source: 'enterprise', roles, permissions: permissionList }),
+  };
+}
+
+function createAdminSessionRecord(
+  accountId: string,
+  roleRecords: readonly {
+    roleId: string;
+    permissionCodes: readonly string[];
+  }[],
+): AdminSessionRecord {
+  const actor: RequestActor = {
+    actorId: accountId,
+    actorType: 'platform_admin',
+    accountId,
+  };
+  const roles = roleRecords
+    .map((role) => role.roleId)
+    .filter((role): role is PlatformRoleCode => Object.values(PlatformRoleCode).includes(role as PlatformRoleCode));
+  const permissions = [...new Set(
+    roleRecords
+      .flatMap((role) => role.permissionCodes)
+      .filter((permission): permission is PlatformPermissionCode =>
+        Object.values(PlatformPermissionCode).includes(permission as PlatformPermissionCode),
+      ),
+  )];
+
+  return {
+    accountId,
+    actor,
+    roles,
+    permissions,
+    requestContext: createRequestContext({ actor, source: 'admin', roles, permissions }),
   };
 }
 

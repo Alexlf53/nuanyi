@@ -1,5 +1,7 @@
 'use client';
 
+import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
+
 export type AdminApiResponseEnvelope<T> = {
   success: true;
   data: T;
@@ -29,8 +31,10 @@ const ADMIN_SESSION_STORAGE_KEY = 'nuanyi.admin.session';
 
 export type AdminSession = {
   token: string;
-  accountId?: string;
-  roleCode?: string;
+  accountId: string;
+  roles: string[];
+  permissions: PlatformPermissionCode[];
+  dataScope?: string | null;
 };
 
 export function getAdminApiBaseUrl() {
@@ -49,17 +53,13 @@ export function buildAdminApiUrl(path: string, basePath = '') {
 }
 
 export function getAdminSessionAccountId() {
-  const accountId = getAdminSession().accountId;
-  if (!accountId) {
-    throw new Error('平台 session 未返回 accountId');
-  }
-  return accountId;
+  return getAdminSession().accountId;
 }
 
 export function getAdminSessionRoleCode() {
-  const roleCode = getAdminSession().roleCode;
+  const [roleCode] = getAdminSession().roles;
   if (!roleCode) {
-    throw new Error('平台 session 未返回 roleCode');
+    throw new Error('平台 session 未返回 roles');
   }
   return roleCode;
 }
@@ -68,6 +68,10 @@ export function saveAdminSession(session: AdminSession) {
   if (typeof window !== 'undefined') {
     window.localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(session));
   }
+}
+
+function isPermissionCode(value: string): value is PlatformPermissionCode {
+  return Object.values(PlatformPermissionCode).includes(value as PlatformPermissionCode);
 }
 
 function getStoredAdminSession(): AdminSession | null {
@@ -82,13 +86,24 @@ function getStoredAdminSession(): AdminSession | null {
 
   try {
     const session = JSON.parse(value) as Partial<AdminSession>;
-    return typeof session.token === 'string'
-      ? {
-          token: session.token,
-          ...(typeof session.accountId === 'string' ? { accountId: session.accountId } : {}),
-          ...(typeof session.roleCode === 'string' ? { roleCode: session.roleCode } : {}),
-        }
-      : null;
+    if (
+      typeof session.token !== 'string'
+      || typeof session.accountId !== 'string'
+      || !Array.isArray(session.roles)
+      || !session.roles.every((role) => typeof role === 'string')
+      || !Array.isArray(session.permissions)
+      || !session.permissions.every((permission) => typeof permission === 'string' && isPermissionCode(permission))
+    ) {
+      return null;
+    }
+
+    return {
+      token: session.token,
+      accountId: session.accountId,
+      roles: [...session.roles],
+      permissions: [...session.permissions],
+      ...(session.dataScope === null || typeof session.dataScope === 'string' ? { dataScope: session.dataScope } : {}),
+    };
   } catch {
     return null;
   }

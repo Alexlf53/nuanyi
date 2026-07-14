@@ -50,6 +50,10 @@ export interface AdminAccountListDto {
   items: AdminAccountDto[];
 }
 
+export interface AdminAccountRoleListDto {
+  items: AdminAccountRoleDto[];
+}
+
 export interface AdminAccountCreateDto {
   name: string;
   phone: string;
@@ -58,4 +62,8 @@ export interface AdminAccountCreateDto {
 
 export interface AdminAccountStatusUpdateDto {
   status: 'active' | 'disabled';
+}
+
+export interface AdminAccountRoleReplaceDto {
+  roleIds: string[];
 }
