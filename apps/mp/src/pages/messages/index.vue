@@ -4,13 +4,13 @@ import { onShow } from '@dcloudio/uni-app';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
+import { getInitialMessageState, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
 import { navigateMessage, showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 import type { MessageItem } from '@/types/models';
 
-const messageData = ref(getMessages());
+const messageData = ref(getInitialMessageState());
 const messageNotice = ref('');
 const messageLoading = ref(false);
 const tabs = ['全部', '投递进度', '面试通知', '系统通知'] as const;
@@ -28,7 +28,6 @@ const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoad
 });
 
 onShow(async () => {
-  messageData.value = getMessages();
   await refreshMessages();
 });
 
@@ -47,9 +46,11 @@ function handleRuntimeAction() {
 
 async function refreshMessages() {
   messageLoading.value = true;
+  showLoading();
   const result = await loadMessagesWithState();
   messageData.value = result.data;
   messageNotice.value = result.notice ?? '';
+  setRuntimeState(result.notice ? 'error' : 'ready');
   messageLoading.value = false;
 }
 

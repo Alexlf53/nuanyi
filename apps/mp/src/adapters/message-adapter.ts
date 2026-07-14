@@ -2,17 +2,21 @@ import { getNotificationCenter, loadNotificationCenterWithState, markAllNotifica
 import type { ListScene, MessageItem } from '@/types/models';
 
 export type MessageCenterViewModel = ListScene<MessageItem>;
-export type DataSourceState = 'api' | 'fixture' | 'fallback';
+export type DataSourceState = 'api';
 
 export interface LoadableViewModel<T> {
   data: T;
-  source: DataSourceState | 'local';
+  source: DataSourceState;
   notice?: string;
 }
 
+export function getInitialMessageState(): MessageCenterViewModel {
+  const { runtimeCopy } = getNotificationCenter();
+  return { items: [], runtimeCopy };
+}
+
 export function getMessages(): MessageCenterViewModel {
-  const { items, runtimeCopy } = getNotificationCenter();
-  return { items, runtimeCopy };
+  return getInitialMessageState();
 }
 
 export async function loadMessagesWithState(): Promise<LoadableViewModel<MessageCenterViewModel>> {
