@@ -26,4 +26,5 @@
 ## Git
 
 - 分支：`feat/admin-interview-detail-fanout`
-- 本轮仅修改 `apps/admin-web` 与 `docs/tasks/admin-web`。
+- 运行时代码已由 `72e9dda9 perf: defer admin interview details` 合入当前 main；rebase 后本分支无额外运行时代码改动。
+- 文档修正提交：本次 handoff 修正单独提交；提交后工作树 clean。
