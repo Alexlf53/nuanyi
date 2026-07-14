@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PlatformPermissionCode, PlatformRoleCode } from '@nuanyi/shared-kernel';
 import { createAuthHttpException } from './auth-error-response';
+import { assertPlatformReviewerScope } from './data-scope-policy';
 import { RequestActor, RequestContext } from './request-context';
 import { HeaderSessionAdapter, SESSION_ADAPTER, SessionAdapterPort, SessionHeaderInput } from './session-adapter';
 
@@ -36,8 +37,6 @@ export class AdminSessionService {
   }
 
   assertReviewerScope(session: AdminSessionScope, requestedReviewerId?: string): void {
-    if (requestedReviewerId?.trim() && requestedReviewerId.trim() !== session.accountId) {
-      throw createAuthHttpException(403, 'AUTH_REVIEWER_SCOPE_MISMATCH', '审核人只能使用当前平台账号');
-    }
+    assertPlatformReviewerScope(session, requestedReviewerId);
   }
 }

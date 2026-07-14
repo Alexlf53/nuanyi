@@ -50,3 +50,14 @@ export function assertEnterpriseCompanyScope(
 
   throw createDataScopeDeniedException();
 }
+
+export function assertPlatformReviewerScope(
+  session: { accountId: string },
+  requestedReviewerId?: string,
+): void {
+  if (!requestedReviewerId?.trim() || requestedReviewerId.trim() === session.accountId) {
+    return;
+  }
+
+  throw createAuthHttpException(403, 'AUTH_REVIEWER_SCOPE_MISMATCH', '审核人只能使用当前平台账号');
+}

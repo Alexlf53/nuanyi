@@ -6,7 +6,12 @@
 
 ## 本轮范围
 
-先收 enterprise company scope 的第一个最小闭环，不扩到平台审核员、小程序本人范围、schema/migration 或 data scope 全域设计。
+先收两个最小闭环：
+
+1. enterprise company scope
+2. platform reviewer scope
+
+仍不扩到小程序本人范围、schema/migration 或 data scope 全域设计。
 
 ## 本轮改动
 
@@ -20,23 +25,31 @@
      - detail 跨企业返回结构化 `403 AUTH_DATA_SCOPE_DENIED`；
      - write（submit）跨企业继续被安全拦住，当前返回安全 `404 职位不存在`；
      - 合同使用独立 job store，避免本地持久化残留串数据。
+4. `apps/api/src/modules/foundation/auth/admin-session.service.ts`
+   - 平台审核 reviewer 绑定改为复用共享 policy，不再在 session service 内保留局部 reviewerId 比较。
+5. `apps/api/test/platform-audit-scope-contract.test.ts`
+   - 新增聚焦合同，锁住残疾证审核这一族的最小 platform reviewer scope 口径：
+     - list：当前 reviewer 只能看到未分配或分配给自己的任务；
+     - detail：读取他人已分配任务保持安全 `404 DISABILITY_CERTIFICATION_AUDIT_TASK_NOT_FOUND`；
+     - write：`reviewerId` 伪造为他人账号时返回结构化 `403 AUTH_REVIEWER_SCOPE_MISMATCH`。
 
 ## 验证
 
 1. `pnpm --filter @nuanyi/api exec tsx test/enterprise-company-data-scope-contract.test.ts`
-2. `pnpm --filter @nuanyi/api typecheck`
-3. `pnpm --filter @nuanyi/api build`
-4. `git diff --check`
+2. `pnpm --filter @nuanyi/api exec tsx test/platform-audit-scope-contract.test.ts`
+3. `pnpm --filter @nuanyi/api typecheck`
+4. `pnpm --filter @nuanyi/api build`
+5. `git diff --check`
 
 ## 风险
 
-1. 本轮只把 enterprise company scope 落到共享 policy + enterprise jobs detail/list/write 合同；平台审核员、小程序本人范围仍待后续切片。
-2. 企业 jobs 写操作的跨公司拒绝当前仍走安全 `404` 语义，没有统一收成 `AUTH_DATA_SCOPE_DENIED`；这次先不改 domain 全链路，避免扩大影响面。
+1. 本轮只把 enterprise company scope 与 platform reviewer scope 各收一刀；小程序本人范围仍待后续切片。
+2. 语义仍存在边界差异：企业 jobs 写操作跨公司当前是安全 `404`，平台 reviewer 详情越权当前也是安全 `404`，未统一收成 `AUTH_DATA_SCOPE_DENIED`；本轮先锁现状，不扩大到 domain/error 全链路。
 
 ## 下一步
 
-1. 继续 `API-A05-RBAC-MULTI-ROLE-DATA-SCOPE-01` 的下一切片，优先平台审核员或小程序本人范围。
-2. 若后续需要统一企业 jobs 写操作错误语义，再单独评估 domain 层 `ScopeMismatch`/`JobNotFound` 边界，不和本轮最小切片混做。
+1. 继续 `API-A05-RBAC-MULTI-ROLE-DATA-SCOPE-01` 的下一切片，优先小程序本人范围。
+2. 若后续需要统一 enterprise/company 或 reviewer/detail 的 404/403 语义，再单独评估 domain 层 `ScopeMismatch` / `NotFound` 边界，不和本轮最小切片混做。
 
 ## Git
 

@@ -17,8 +17,8 @@
 | 长期 cwd | `/Users/hada6/Desktop/工作/暖益/MVP/.worktrees/feat/api-a05-rbac-multi-role-data-scope-20260714` |
 | 主目录 | `apps/api` |
 | 当前主线 | A05 RBAC 多角色主线 |
-| 最近完成 | `2026-07-14-api-a05-rbac-multi-role-data-scope-01.md`（enterprise company scope 最小切片） |
-| 当前派工 | `API-A05-RBAC-MULTI-ROLE-DATA-SCOPE-01`：已完成 enterprise company scope 第一切片，待继续平台审核员或小程序本人范围 |
+| 最近完成 | `2026-07-14-api-a05-rbac-multi-role-data-scope-01.md`（enterprise company + platform reviewer 两个最小切片） |
+| 当前派工 | `API-A05-RBAC-MULTI-ROLE-DATA-SCOPE-01`：已完成 enterprise company 与 platform reviewer 两个最小切片，待继续小程序本人范围 |
 
 ## 交接写法
 
