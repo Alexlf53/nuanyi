@@ -19,8 +19,8 @@
 
 - 分支：`feat/admin-a05-account-management-readback-20260714`。
 - 基线：`main@77366e7f`。
-- 提交：待本轮提交。
-- 工作树：提交后确认 clean。
+- 提交：`0bde80c6 docs: stop account management without api contract`。
+- 工作树：clean（handoff 与 stop-line guard 已提交）。
 
 ## 阻塞与下一步
 
