@@ -14,7 +14,7 @@ if (/messages\.fixture|uni\.getStorageSync|uni\.setStorageSync|mockTarget/.test(
 for (const path of ['MINIAPP_MESSAGES_PATH', 'unread-count', '/read', 'read-all']) {
   if (!api.includes(path)) throw new Error(`message API contract missing: ${path}`);
 }
-if (!/fetchMiniappMessages\(\)[\s\S]*fetchMiniappMessageUnreadCount\(\)/.test(store)) {
+if (!/fetchMiniappMessagePage[\s\S]*fetchMiniappMessageUnreadCount\(\)/.test(store)) {
   throw new Error('message readback must load list and unread count together');
 }
 if (!/markMiniappMessageRead[\s\S]*loadNotificationCenterWithState/.test(store)) {

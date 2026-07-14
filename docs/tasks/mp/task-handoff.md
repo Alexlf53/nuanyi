@@ -17,8 +17,8 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/44ee/MVP` |
 | 主目录 | `apps/mp` |
 | 当前主线 | 小程序我的页、投递记录、面试记录、站内消息、残疾证认证、小程序职位流 |
-| 最近完成 | `2026-07-14-page-boundary-split.md` |
-| 当前派工 | `MP-CR-06-PAGE-BOUNDARY-SPLIT` 已完成，待 CR |
+| 最近完成 | `2026-07-14-station-message-pagination.md` |
+| 当前派工 | `MP-PERF-STATION-MESSAGE-PAGINATION-01` 已完成，待 API 分页契约 |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-14-page-boundary-split.md`
-2. `handoffs/2026-07-14-message-source-semantics.md`
-3. `handoffs/2026-07-13-profile-runtime-truth.md`
-4. `handoffs/2026-07-13-runtime-debug-production-isolation.md`
-5. `handoffs/2026-07-13-session-trust-boundary.md`
-6. `handoffs/2026-07-13-application-record-api-truth.md`
-7. `handoffs/2026-07-13-application-runtime-e2e.md`
-8. `handoffs/2026-07-13-interview-pagination-readback.md`
+1. `handoffs/2026-07-14-station-message-pagination.md`
+2. `handoffs/2026-07-14-page-boundary-split.md`
+3. `handoffs/2026-07-14-message-source-semantics.md`
+4. `handoffs/2026-07-13-profile-runtime-truth.md`
+5. `handoffs/2026-07-13-runtime-debug-production-isolation.md`
+6. `handoffs/2026-07-13-session-trust-boundary.md`
+7. `handoffs/2026-07-13-application-record-api-truth.md`
+8. `handoffs/2026-07-13-application-runtime-e2e.md`
 
 ## 恢复阅读顺序
 

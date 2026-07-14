@@ -15,6 +15,6 @@ assert.match(adapterSource, /export function getInitialMessageState\(\)/, 'messa
 assert.doesNotMatch(storeSource, /messages\.fixture|uni\.(?:get|set)StorageSync/, 'message readback must not recover message data from fixtures or local storage');
 assert.match(storeSource, /source: 'api' as const,[\s\S]*notice:/, 'message API failure must preserve a notice instead of local success data');
 assert.doesNotMatch(pageSource, /getMessages\(\)/, 'message page must not render local message data before API readback');
-assert.match(pageSource, /showLoading\(\)[\s\S]*loadMessagesWithState\(\)[\s\S]*setRuntimeState\(result\.notice \? 'error' : 'ready'\)/, 'message page must map API failure to the formal error state');
+assert.match(pageSource, /showLoading\(\)[\s\S]*loadMessagesWithState(?:\([^)]*\))?[\s\S]*setRuntimeState\(result\.notice \? 'error' : 'ready'\)/, 'message page must map API failure to the formal error state');
 
 console.info('miniapp message source semantics verification passed');
