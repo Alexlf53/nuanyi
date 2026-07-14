@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { PlatformRoleCode } from '@nuanyi/shared-kernel';
 import { AdminSessionScope } from './admin-session.service';
 import { createAuthHttpException } from './auth-error-response';
@@ -60,4 +61,16 @@ export function assertPlatformReviewerScope(
   }
 
   throw createAuthHttpException(403, 'AUTH_REVIEWER_SCOPE_MISMATCH', '审核人只能使用当前平台账号');
+}
+
+export function assertMiniappSelfScope(
+  session: { userId: string },
+  resource: { userId: string },
+  notFoundMessage = 'Application not found',
+): void {
+  if (resource.userId === session.userId) {
+    return;
+  }
+
+  throw new NotFoundException(notFoundMessage);
 }

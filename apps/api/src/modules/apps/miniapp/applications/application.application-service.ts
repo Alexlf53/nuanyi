@@ -3,6 +3,7 @@ import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { ApplicationStatus, DeliveryLeadStatus } from '@nuanyi/shared-kernel';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { ApplicationInterviewRecord } from '../../../domain/applications/resume-lead.contracts';
+import { assertMiniappSelfScope } from '../../../foundation/auth/data-scope-policy';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import {
   MiniappApplicationCreateRequestDto,
@@ -74,7 +75,10 @@ export class MiniappApplicationApplicationService {
 
       return {
         items: applications.items
-          .map((application) => toMiniappApplicationListItem(this.attachLatestInterview(application, latestInterviews))),
+          .map((application) => {
+            assertMiniappSelfScope({ userId }, application);
+            return toMiniappApplicationListItem(this.attachLatestInterview(application, latestInterviews));
+          }),
         pagination: applications.pagination,
       };
     } catch (error) {
@@ -96,6 +100,7 @@ export class MiniappApplicationApplicationService {
     try {
       const userId = this.requireUserId(scope.userId);
       const application = await this.domainService.getCandidateApplicationRead({ userId }, applicationId);
+      assertMiniappSelfScope({ userId }, application);
       const latestInterviews = await this.getLatestInterviewsByApplicationId(userId);
 
       return toMiniappApplicationDetail(this.attachLatestInterview(application, latestInterviews));
