@@ -1,6 +1,6 @@
 # 小程序端开发交接
 
-更新日期：2026-07-13
+更新日期：2026-07-14
 
 维护说明：本文件只保留当前有效摘要、交接规则和最近索引。单包正文统一写入 `docs/tasks/mp/handoffs/`。
 
@@ -17,8 +17,8 @@
 | 长期 cwd | `/Users/hada6/.codex/worktrees/44ee/MVP` |
 | 主目录 | `apps/mp` |
 | 当前主线 | 小程序我的页、投递记录、面试记录、站内消息、残疾证认证、小程序职位流 |
-| 最近完成 | `2026-07-13-profile-runtime-truth.md` |
-| 当前派工 | `MP-CR-03-PROFILE-RUNTIME-TRUTH` |
+| 最近完成 | `2026-07-14-message-source-semantics.md` |
+| 当前派工 | `MP-CR-05-MESSAGE-SOURCE-SEMANTICS` 已完成，待 CR |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-13-profile-runtime-truth.md`
-2. `handoffs/2026-07-13-runtime-debug-production-isolation.md`
-3. `handoffs/2026-07-13-session-trust-boundary.md`
-4. `handoffs/2026-07-13-application-record-api-truth.md`
-5. `handoffs/2026-07-13-application-runtime-e2e.md`
-6. `handoffs/2026-07-13-interview-pagination-readback.md`
-7. `handoffs/2026-07-13-application-record-pagination-readback.md`
-8. `handoffs/2026-07-13-auth-api-consumption.md`
+1. `handoffs/2026-07-14-message-source-semantics.md`
+2. `handoffs/2026-07-13-profile-runtime-truth.md`
+3. `handoffs/2026-07-13-runtime-debug-production-isolation.md`
+4. `handoffs/2026-07-13-session-trust-boundary.md`
+5. `handoffs/2026-07-13-application-record-api-truth.md`
+6. `handoffs/2026-07-13-application-runtime-e2e.md`
+7. `handoffs/2026-07-13-interview-pagination-readback.md`
+8. `handoffs/2026-07-13-application-record-pagination-readback.md`
 
 ## 恢复阅读顺序
 
