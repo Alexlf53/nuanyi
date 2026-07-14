@@ -18,7 +18,7 @@
 | 主目录 | `apps/api` |
 | 当前主线 | API A05 RBAC 多角色运行时解析 |
 | 最近完成 | `2026-07-14-api-a05-rbac-multi-role-resolution-01.md` |
-| 当前派工 | `API-A05-RBAC-MULTI-ROLE-RESOLUTION-01` 已提交并收口，当前工作树 clean，可进入 CR |
+| 当前派工 | `API-A05-RBAC-MULTI-ROLE-RESOLUTION-01` 已补 platform/admin surface 映射一致性并完成复验，当前工作树 clean，可继续 CR |
 
 ## 交接写法
 

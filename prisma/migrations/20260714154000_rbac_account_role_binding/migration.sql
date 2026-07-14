@@ -39,7 +39,10 @@ SELECT
   role."id"
 FROM "auth_accounts" AS account
 JOIN "rbac_roles" AS role
-  ON role."surface" = account."surface"
+  ON role."surface" = CASE
+    WHEN account."surface" = 'admin' THEN 'platform'
+    ELSE account."surface"
+  END
  AND role."code" = account."roleCode"
 WHERE account."roleCode" IS NOT NULL
 ON CONFLICT ("accountId", "roleId") DO NOTHING;

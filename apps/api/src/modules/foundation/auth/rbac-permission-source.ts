@@ -158,7 +158,7 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
     const account = await this.prisma.authAccount.findFirst({
       where: {
         id: input.accountId,
-        surface: input.surface,
+        surface: mapRoleSurfaceToAccountSurface(input.surface),
         ...(input.surface === 'enterprise' ? { companyId: input.companyId ?? null } : {}),
       },
       include: {
@@ -305,6 +305,10 @@ function roleKey(surface: RbacPermissionSurface, roleId: string): string {
 
 function getSurfaceByRoleId(roleId: RbacRoleCode): RbacPermissionSurface {
   return Object.values(PlatformRoleCode).includes(roleId as PlatformRoleCode) ? 'platform' : 'enterprise';
+}
+
+function mapRoleSurfaceToAccountSurface(surface: RbacPermissionSurface): 'admin' | 'enterprise' {
+  return surface === 'platform' ? 'admin' : 'enterprise';
 }
 
 function hasUpsertDelegate(value: unknown): value is { upsert(args: Record<string, unknown>): Promise<unknown> } {
