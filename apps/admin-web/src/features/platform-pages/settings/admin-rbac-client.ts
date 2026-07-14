@@ -1,7 +1,7 @@
 'use client';
 
 import { PermissionType, PlatformPermissionCode, platformPermissionDefinitions } from '@nuanyi/shared-kernel';
-import { requestAdminJson } from '../shared/admin-api-client';
+import { getAdminSession, requestAdminJson, saveAdminSession } from '../shared/admin-api-client';
 
 export type AdminRoleViewModel = {
   key: string;
@@ -10,6 +10,8 @@ export type AdminRoleViewModel = {
   scope: string;
   permissionCodes: PlatformPermissionCode[];
   updatedAt: string;
+  roleStatus: 'active' | 'disabled';
+  protected: boolean;
 };
 
 export type AdminRoleDetailViewModel = AdminRoleViewModel;
@@ -26,6 +28,8 @@ type AdminRoleDto = {
   scopeLabel?: string;
   permissionCodes: string[];
   updatedAtLabel?: string;
+  roleStatus?: 'active' | 'disabled';
+  protected?: boolean;
 };
 
 type AdminRoleListResponse = {
@@ -90,7 +94,28 @@ function toRoleViewModel(role: AdminRoleDto): AdminRoleViewModel {
     scope: role.scopeLabel ?? '未配置',
     permissionCodes: role.permissionCodes as PlatformPermissionCode[],
     updatedAt: role.updatedAtLabel ?? '-',
+    roleStatus: role.roleStatus ?? 'active',
+    protected: role.protected ?? false,
   };
+}
+
+export function syncAdminSessionPermissionsFromRoles(roles: readonly Pick<AdminRoleViewModel, 'key' | 'permissionCodes'>[]) {
+  try {
+    const session = getAdminSession();
+    const nextPermissions = [...new Set(
+      roles
+        .filter((role) => session.roles.includes(role.key))
+        .flatMap((role) => role.permissionCodes),
+    )];
+
+    if (nextPermissions.length === 0) {
+      return;
+    }
+
+    saveAdminSession({ ...session, permissions: nextPermissions });
+  } catch {
+    // ignore missing browser session; visibility layer will fail closed separately
+  }
 }
 
 function requestJson<T>(path: string, init?: RequestInit) {

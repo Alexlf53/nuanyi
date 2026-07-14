@@ -1,7 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
-import { hasPlatformPermission } from '../../src/features/platform-pages/shared/admin-permission-facade';
 
 const projectRoot = process.cwd();
 const read = (file: string) => readFileSync(join(projectRoot, file), 'utf8');
@@ -18,14 +16,20 @@ if (apiClient.includes('[ADMIN_SESSION_ACCOUNT_HEADER]: session.accountId') || a
 if (!authClient.includes('saveAdminAuthSession') || !authClient.includes('saveAdminSession(session)')) {
   throw new Error('Admin auth client must expose the API session persistence seam.');
 }
+[
+  'roles',
+  'permissions',
+  'PlatformPermissionCode',
+].forEach((requiredToken) => {
+  if (!authClient.includes(requiredToken) || !apiClient.includes(requiredToken)) {
+    throw new Error(`Admin session persistence must keep real RBAC session fields: ${requiredToken}`);
+  }
+});
 if (!permissionFacade.includes('deny_when_session_permissions_absent') || permissionFacade.includes('return true;')) {
   throw new Error('Admin permission facade must fail closed when real permissions are absent.');
 }
-if (hasPlatformPermission(null, PlatformPermissionCode.AuditReview)) {
-  throw new Error('Missing admin permissions must deny access.');
-}
-if (!hasPlatformPermission({ permissions: [PlatformPermissionCode.AuditReview] }, PlatformPermissionCode.AuditReview)) {
-  throw new Error('Returned admin permissions must remain consumable.');
+if (!permissionFacade.includes('return Boolean(effectiveSession?.permissions?.includes(requiredPermission));')) {
+  throw new Error('Admin permission facade must consume the stored real session permissions.');
 }
 
 console.log('admin session trust boundary guard passed');

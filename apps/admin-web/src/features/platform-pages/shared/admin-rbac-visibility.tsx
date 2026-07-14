@@ -2,11 +2,10 @@
 
 import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { adminRbacClient, getSafeAdminRbacErrorMessage } from '../settings/admin-rbac-client';
-import { getAdminSessionRoleCode } from './admin-api-client';
+import { getAdminSession } from './admin-api-client';
 import { setAdminPermissionSession } from './admin-permission-facade';
 
-export type AdminRbacVisibilityStatus = 'loading' | 'ready' | 'no-session' | 'api-error' | 'role-not-found';
+export type AdminRbacVisibilityStatus = 'loading' | 'ready' | 'no-session';
 
 type AdminRbacVisibility = {
   status: AdminRbacVisibilityStatus;
@@ -40,32 +39,15 @@ export function AdminRbacVisibilityProvider({ children }: React.PropsWithChildre
   const [permissionCodes, setPermissionCodes] = useState<PlatformPermissionCode[]>([]);
 
   const refresh = useCallback(async () => {
-    let roleCode: string;
     try {
-      roleCode = getAdminSessionRoleCode();
+      const session = getAdminSession();
+      setPermissionCodes([...session.permissions]);
+      setStatus('ready');
+      setMessage('');
     } catch {
       setPermissionCodes([]);
       setStatus('no-session');
       setMessage('平台登录状态缺失，请先登录');
-      return;
-    }
-
-    try {
-      const roles = await adminRbacClient.list();
-      const currentRole = roles.find((role) => role.key === roleCode);
-      if (!currentRole) {
-        setPermissionCodes([]);
-        setStatus('role-not-found');
-        setMessage('当前登录角色未在权限配置中找到');
-        return;
-      }
-      setPermissionCodes(currentRole.permissionCodes);
-      setStatus('ready');
-      setMessage('');
-    } catch (error) {
-      setPermissionCodes([]);
-      setStatus('api-error');
-      setMessage(getSafeAdminRbacErrorMessage(error, '角色权限读取失败，请稍后重试'));
     }
   }, []);
 

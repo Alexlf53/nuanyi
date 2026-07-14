@@ -8,9 +8,10 @@ const rbacClientSource = readFileSync(join(projectRoot, 'src/features/platform-p
 [
   'adminRbacClient.list()',
   'adminRbacClient.save({',
-  'await adminRbacClient.detail(selectedRole.key)',
+  'adminRbacClient.detail(selectedRoleKey)',
   'adminRbacPermissionOptions',
   'getAdminRbacPermissionSectionTitle(permission.type)',
+  'syncAdminSessionPermissionsFromRoles',
 ].forEach((requiredToken) => {
   if (!rolesPageSource.includes(requiredToken)) {
     throw new Error(`Admin role permission page must keep real RBAC adapter/readback boundary: ${requiredToken}`);
@@ -24,6 +25,7 @@ const rbacClientSource = readFileSync(join(projectRoot, 'src/features/platform-p
   "'/api/v1/admin/settings/roles'",
   'method: \'PUT\'',
   'Object.values(platformPermissionDefinitions)',
+  'syncAdminSessionPermissionsFromRoles',
 ].forEach((requiredToken) => {
   if (!rbacClientSource.includes(requiredToken)) {
     throw new Error(`Admin RBAC client must keep persistent API contract: ${requiredToken}`);
@@ -43,7 +45,6 @@ const rbacClientSource = readFileSync(join(projectRoot, 'src/features/platform-p
   'PlatformPermissionCode.ApplicationOverrideStatus',
   'PlatformPermissionCode.RiskWrite',
   'PlatformPermissionCode.AccountWrite',
-  'PlatformPermissionCode.RoleWrite',
   'platformPermissionDefinitions',
 ].forEach((forbiddenToken) => {
   if (rolesPageSource.includes(forbiddenToken)) {

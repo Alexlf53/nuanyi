@@ -1,11 +1,11 @@
 {
-  "id": "ADMIN-A05-CUSTOM-ROLE-LIFECYCLE-READINESS-02",
-  "module": "admin-custom-role-readiness",
-  "goal": "继续收口平台员工账号与自定义角色生命周期契约清单，保持 API 缺失时的 stop line。",
-  "scope": ["apps/admin-web/src/features/platform-pages/audit", "apps/admin-web/src/adapters", "apps/admin-web/scripts", "docs/tasks/admin-web"],
-  "files_hint": ["apps/admin-web/src/features/platform-pages/settings", "apps/admin-web/scripts/source-guards", "docs/tasks/admin-web"],
-  "acceptance": ["明确自定义角色 create/disable/delete、保留角色保护、已有账号绑定和审计所需 API/DTO", "页面没有 mock 或假成功动作", "补最小 source guard 和契约 stop line", "typecheck、build、diff check、handoff 和 clean 通过"],
-  "test": ["admin custom role readiness source guard", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
+  "id": "ADMIN-A05-ACCOUNT-MULTI-ROLE-READBACK-01",
+  "module": "admin-rbac-runtime-session-consumption",
+  "goal": "把平台端角色权限 / session 权限消费切到 API 已统一的 RBAC 真源，不再使用 roleCode 反查权限。",
+  "scope": ["apps/admin-web/src/features/platform-pages/settings", "apps/admin-web/src/features/platform-pages/shared", "docs/tasks/admin-web"],
+  "files_hint": ["apps/admin-web/src/features/platform-pages/shared/admin-api-client.ts", "apps/admin-web/src/features/platform-pages/shared/admin-auth-client.ts", "apps/admin-web/src/features/platform-pages/shared/admin-rbac-visibility.tsx", "apps/admin-web/src/features/platform-pages/settings/admin-rbac-client.ts", "apps/admin-web/src/features/platform-pages/settings/roles-page.tsx"],
+  "acceptance": ["切掉旧 roleCode 到 permissionCodes 的全局消费链", "菜单、路由入口和按钮显隐改为消费 real session permissions", "角色权限页保持持久化 RBAC API 读写与 detail/save 读回", "typecheck、build、diff check、handoff 和 clean 通过"],
+  "test": ["pnpm --filter @nuanyi/shared-kernel build", "pnpm --filter @nuanyi/admin-web typecheck", "pnpm --filter @nuanyi/admin-web build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["平台账号 API 和自定义角色生命周期 API 尚未定义；本轮只复核契约清单和页面 stop line，不修改 API，不伪造成功路径。", "一次只做本任务；完成前更新 handoff、验证、commit 并保持 clean。"]
+  "notes": ["账号页尚未进入本轮范围，不扩成大页面工程；优先完成已有角色权限页和全局权限消费链的真源切换。", "若本地 API 仍停在 header session 降级环境，真实 HTTP 验证需在 handoff 中明确记录阻塞。"]
 }

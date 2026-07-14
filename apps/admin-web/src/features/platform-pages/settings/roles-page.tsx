@@ -6,7 +6,6 @@ import type { ColumnsType } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import { AdminPageShell } from '../shared/admin-page-shell';
-import { ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS } from '../shared/admin-permission-facade';
 import { FilterCard } from '../shared/filter-card';
 import { InfoPanel } from '../shared/info-panel';
 import { useAdminRbacVisibility } from '../shared/admin-rbac-visibility';
@@ -17,6 +16,7 @@ import {
   AdminRbacApiError,
   getAdminRbacPermissionSectionTitle,
   getSafeAdminRbacErrorMessage,
+  syncAdminSessionPermissionsFromRoles,
   type AdminPermissionOption,
   type AdminRoleViewModel,
 } from './admin-rbac-client';
@@ -67,9 +67,11 @@ export function RolesPage() {
   const canEditRoles = canAccess(PlatformPermissionCode.RoleWrite);
   const [roleRows, setRoleRows] = useState<AdminRoleViewModel[]>([]);
   const [selectedRoleKey, setSelectedRoleKey] = useState<string>('');
+  const [selectedRole, setSelectedRole] = useState<AdminRoleViewModel | null>(null);
   const [keyword, setKeyword] = useState('');
   const [draftPermissions, setDraftPermissions] = useState<Record<string, PlatformPermissionCode[]>>({});
   const [isLoading, setIsLoading] = useState(false);
+  const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [messageApi, contextHolder] = message.useMessage();
 
@@ -77,6 +79,7 @@ export function RolesPage() {
     setIsLoading(true);
     try {
       const rows = await adminRbacClient.list();
+      syncAdminSessionPermissionsFromRoles(rows);
       setRoleRows(rows);
       setDraftPermissions(Object.fromEntries(rows.map((role) => [role.key, role.permissionCodes])));
       setSelectedRoleKey((current) => rows.some((role) => role.key === current) ? current : rows[0]?.key || '');
@@ -93,6 +96,39 @@ export function RolesPage() {
     void loadRoles();
   }, [loadRoles]);
 
+  useEffect(() => {
+    if (!selectedRoleKey) {
+      setSelectedRole(null);
+      return;
+    }
+
+    let active = true;
+    setIsDetailLoading(true);
+    void adminRbacClient.detail(selectedRoleKey)
+      .then((detail) => {
+        if (!active) {
+          return;
+        }
+        setSelectedRole(detail);
+        setDraftPermissions((current) => ({ ...current, [detail.key]: detail.permissionCodes }));
+      })
+      .catch((error) => {
+        if (!active) {
+          return;
+        }
+        messageApi.error(getSafeAdminRbacErrorMessage(error, '角色权限读取失败，请稍后重试'));
+      })
+      .finally(() => {
+        if (active) {
+          setIsDetailLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [messageApi, selectedRoleKey]);
+
   const visibleRows = useMemo(() => {
     const lowered = keyword.trim().toLowerCase();
     if (!lowered) {
@@ -105,8 +141,10 @@ export function RolesPage() {
     });
   }, [keyword, roleRows]);
 
-  const selectedRole = visibleRows.find((row) => row.key === selectedRoleKey) ?? roleRows.find((row) => row.key === selectedRoleKey) ?? roleRows[0];
-  if (!selectedRole) {
+  const selectedRoleSummary = visibleRows.find((row) => row.key === selectedRoleKey) ?? roleRows.find((row) => row.key === selectedRoleKey) ?? roleRows[0];
+  const activeRole = selectedRole?.key === selectedRoleSummary?.key ? selectedRole : selectedRoleSummary;
+
+  if (!activeRole) {
     return (
       <AdminPageShell>
         {contextHolder}
@@ -116,17 +154,22 @@ export function RolesPage() {
       </AdminPageShell>
     );
   }
-  const selectedPermissions = draftPermissions[selectedRole.key] ?? selectedRole.permissionCodes;
+  const selectedPermissions = draftPermissions[activeRole.key] ?? activeRole.permissionCodes;
 
   const handleSave = async () => {
     setIsSaving(true);
     try {
       const refreshedRole = await adminRbacClient.save({
-        roleId: selectedRole.key,
+        roleId: activeRole.key,
         permissionCodes: selectedPermissions,
       });
-      setRoleRows((current) => current.map((role) => role.key === refreshedRole.key ? refreshedRole : role));
-      setDraftPermissions((current) => ({ ...current, [refreshedRole.key]: refreshedRole.permissionCodes }));
+      setSelectedRole(refreshedRole);
+      setRoleRows((current) => {
+        const nextRows = current.map((role) => role.key === refreshedRole.key ? refreshedRole : role);
+        syncAdminSessionPermissionsFromRoles(nextRows);
+        return nextRows;
+      });
+      setDraftPermissions((current) => ({ ...current, [refreshedRole.key]: [...refreshedRole.permissionCodes] }));
       setSelectedRoleKey(refreshedRole.key);
       await refresh();
       messageApi.success('角色权限已保存');
@@ -168,7 +211,7 @@ export function RolesPage() {
       </FilterCard>
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={15}>
-          <Card title="角色列表" className="admin-fill-card">
+            <Card title="角色列表" className="admin-fill-card">
             <Table
               columns={[
                 ...roleColumns,
@@ -193,17 +236,17 @@ export function RolesPage() {
         </Col>
         <Col xs={24} xl={9}>
           <Space direction="vertical" size={16} className="admin-page-stack">
-            <Card title={selectedRole.role} className="admin-fill-card">
+            <Card title={activeRole.role} className="admin-fill-card" loading={isDetailLoading}>
               <Space direction="vertical" size={16} className="admin-page-stack">
                 <div>
                   <Text type="secondary">范围</Text>
                   <br />
-                  <Text strong>{selectedRole.scope}</Text>
+                  <Text strong>{activeRole.scope}</Text>
                 </div>
                 <div>
                   <Text type="secondary">最近调整</Text>
                   <br />
-                  <Text strong>{selectedRole.updatedAt}</Text>
+                  <Text strong>{activeRole.updatedAt}</Text>
                 </div>
                 {permissionSections.map((section) => (
                   <div key={section.title}>
@@ -213,16 +256,16 @@ export function RolesPage() {
                         <Checkbox
                           key={permission.code}
                           checked={selectedPermissions.includes(permission.code)}
-                          disabled={!canEditRoles}
+                          disabled={!canEditRoles || isDetailLoading}
                           onChange={(event) => {
                             setDraftPermissions((current) => {
-                              const next = new Set(current[selectedRole.key] ?? selectedRole.permissionCodes);
+                              const next = new Set(current[activeRole.key] ?? activeRole.permissionCodes);
                               if (event.target.checked) {
                                 next.add(permission.code);
                               } else {
                                 next.delete(permission.code);
                               }
-                              return { ...current, [selectedRole.key]: [...next] };
+                              return { ...current, [activeRole.key]: [...next] };
                             });
                           }}
                         >
