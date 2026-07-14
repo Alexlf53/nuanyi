@@ -1,12 +1,17 @@
 import type { MessageItem } from '@/types/models';
 import {
   fetchMiniappMessageUnreadCount,
-  fetchMiniappMessages,
+  fetchMiniappMessagePage,
   markAllMiniappMessagesRead,
   markMiniappMessageRead,
-  type MiniappMessageDto
+  type MiniappMessageDto,
+  type MiniappMessageQuery
 } from './miniapp-message-api';
 import type { ListRuntimeCopy } from '@/types/models';
+
+export interface MessageLoadOptions extends MiniappMessageQuery {
+  appendItems?: MessageItem[];
+}
 
 const messageRuntimeCopy: ListRuntimeCopy = {
   loading: { state: 'loading', title: '正在加载消息', description: '正在同步面试通知和投递进展，请稍候。' },
@@ -51,22 +56,28 @@ export function getNotificationCenter() {
   return {
     items: [],
     unreadCount: 0,
-    runtimeCopy: messageRuntimeCopy
+    runtimeCopy: messageRuntimeCopy,
+    pagination: { supported: false, hasMore: false, limit: 20 },
   };
 }
 
-export async function loadNotificationCenterWithState() {
+export async function loadNotificationCenterWithState(options: MessageLoadOptions = {}) {
+  const limit = options.limit ?? 20;
   try {
-    const [messageDtos, unreadCount] = await Promise.all([
-      fetchMiniappMessages(),
+    const [messagePage, unreadCount] = await Promise.all([
+      fetchMiniappMessagePage(options),
       fetchMiniappMessageUnreadCount()
     ]);
-    const items = messageDtos.map(toMessageItem);
+    const items = [
+      ...(options.appendItems ?? []),
+      ...messagePage.items.map(toMessageItem),
+    ];
     return {
       data: {
         items,
         unreadCount,
-        runtimeCopy: messageRuntimeCopy
+        runtimeCopy: messageRuntimeCopy,
+        pagination: messagePage.pagination,
       },
       source: 'api' as const
     };
@@ -75,7 +86,8 @@ export async function loadNotificationCenterWithState() {
       data: {
         items: [],
         unreadCount: 0,
-        runtimeCopy: messageRuntimeCopy
+        runtimeCopy: messageRuntimeCopy,
+        pagination: { supported: false, hasMore: false, limit },
       },
       source: 'api' as const,
       notice: error instanceof Error ? error.message : '消息暂时加载失败，请稍后重试。'

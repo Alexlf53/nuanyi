@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { onShow } from '@dcloudio/uni-app';
+import { onReachBottom, onShow } from '@dcloudio/uni-app';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
@@ -13,6 +13,8 @@ import type { MessageItem } from '@/types/models';
 const messageData = ref(getInitialMessageState());
 const messageNotice = ref('');
 const messageLoading = ref(false);
+const messageLoadingMore = ref(false);
+const messageLoadMoreNotice = ref('');
 const tabs = ['全部', '投递进度', '面试通知', '系统通知'] as const;
 const activeTab = ref<(typeof tabs)[number]>('全部');
 const { largeTextEnabled } = useLargeText();
@@ -23,12 +25,21 @@ const visibleMessages = computed<MessageItem[]>(() => {
 
   return messageData.value.items.filter((item) => item.type === activeTab.value);
 });
+const canLoadMoreMessages = computed(() => (
+  messageData.value.pagination.supported
+  && messageData.value.pagination.hasMore
+  && Boolean(messageData.value.pagination.nextCursor || messageData.value.pagination.nextPage)
+));
 const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(messageData.value.runtimeCopy, {
   getEmpty: () => visibleMessages.value.length === 0
 });
 
 onShow(async () => {
   await refreshMessages();
+});
+
+onReachBottom(() => {
+  void loadMoreMessages();
 });
 
 function selectTab(tab: (typeof tabs)[number]) {
@@ -46,12 +57,41 @@ function handleRuntimeAction() {
 
 async function refreshMessages() {
   messageLoading.value = true;
+  messageLoadMoreNotice.value = '';
   showLoading();
-  const result = await loadMessagesWithState();
+  const result = await loadMessagesWithState({ limit: messageData.value.pagination.limit });
   messageData.value = result.data;
   messageNotice.value = result.notice ?? '';
   setRuntimeState(result.notice ? 'error' : 'ready');
   messageLoading.value = false;
+}
+
+async function loadMoreMessages() {
+  if (messageLoadingMore.value || messageLoading.value) {
+    return;
+  }
+
+  if (!messageData.value.pagination.supported) {
+    messageLoadMoreNotice.value = '消息分页接口尚未就绪，当前仅展示 API 返回结果。';
+    return;
+  }
+
+  if (!canLoadMoreMessages.value) {
+    return;
+  }
+
+  messageLoadingMore.value = true;
+  messageLoadMoreNotice.value = '';
+  const result = await loadMessagesWithState({
+    cursor: messageData.value.pagination.nextCursor,
+    page: messageData.value.pagination.nextCursor ? undefined : messageData.value.pagination.nextPage,
+    limit: messageData.value.pagination.limit,
+    pageSize: messageData.value.pagination.pageSize ?? messageData.value.pagination.limit,
+    appendItems: messageData.value.items,
+  });
+  messageData.value = result.data;
+  messageLoadMoreNotice.value = result.notice ?? '';
+  messageLoadingMore.value = false;
 }
 
 async function openMessage(item: MessageItem) {
@@ -106,6 +146,12 @@ async function markAllRead() {
         <text v-if="item.interviewStatusView" class="messages-page__status-copy">{{ item.interviewStatusView.description }}</text>
         <text class="messages-page__related">{{ item.type }} · {{ item.relatedObjectText }}{{ item.interviewStatusView ? ' · 点开查看面试安排' : '' }}</text>
       </view>
+    </view>
+    <button v-if="canLoadMoreMessages" class="messages-page__load-more ny-plain-button" :disabled="messageLoadingMore" @tap="loadMoreMessages">
+      {{ messageLoadingMore ? '正在加载' : '继续加载消息' }}
+    </button>
+    <view v-else-if="messageLoadMoreNotice" class="messages-page__notice ny-card">
+      <text>{{ messageLoadMoreNotice }}</text>
     </view>
     <button class="messages-page__read ny-plain-button" @tap="markAllRead">全部已读</button>
   </view>
@@ -221,6 +267,10 @@ async function markAllRead() {
 }
 
 .messages-page__read {
+  margin-top: 24rpx;
+}
+
+.messages-page__load-more {
   margin-top: 24rpx;
 }
 

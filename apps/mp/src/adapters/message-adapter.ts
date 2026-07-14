@@ -1,7 +1,9 @@
-import { getNotificationCenter, loadNotificationCenterWithState, markAllNotificationsRead, markNotificationRead } from './notification-store';
+import { getNotificationCenter, loadNotificationCenterWithState, markAllNotificationsRead, markNotificationRead, type MessageLoadOptions } from './notification-store';
 import type { ListScene, MessageItem } from '@/types/models';
+import type { MiniappMessagePagination } from './miniapp-message-api';
 
-export type MessageCenterViewModel = ListScene<MessageItem>;
+export type MessagePagination = MiniappMessagePagination;
+export type MessageCenterViewModel = ListScene<MessageItem> & { pagination: MessagePagination };
 export type DataSourceState = 'api';
 
 export interface LoadableViewModel<T> {
@@ -12,15 +14,19 @@ export interface LoadableViewModel<T> {
 
 export function getInitialMessageState(): MessageCenterViewModel {
   const { runtimeCopy } = getNotificationCenter();
-  return { items: [], runtimeCopy };
+  return {
+    items: [],
+    runtimeCopy,
+    pagination: { supported: false, hasMore: false, limit: 20 },
+  };
 }
 
 export function getMessages(): MessageCenterViewModel {
   return getInitialMessageState();
 }
 
-export async function loadMessagesWithState(): Promise<LoadableViewModel<MessageCenterViewModel>> {
-  return loadNotificationCenterWithState();
+export async function loadMessagesWithState(options: MessageLoadOptions = {}): Promise<LoadableViewModel<MessageCenterViewModel>> {
+  return loadNotificationCenterWithState(options);
 }
 
 export async function loadMessages(): Promise<MessageCenterViewModel> {
