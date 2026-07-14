@@ -1,11 +1,11 @@
 {
-  "id": "API-CR-10-API-TEST-SUITE-SPLIT",
-  "module": "api-test-suite-split",
-  "goal": "按模块和 contract 类型拆分过大的 API 测试入口，提升失败定位和单任务验证速度，不改变运行时代码。",
-  "scope": ["apps/api/test", "apps/api/scripts", "docs/tasks/api"],
-  "files_hint": ["docs/tasks/api/cr/API-CR-10-api-test-suite-split.md", "apps/api/test"],
-  "acceptance": ["目标大测试文件拆成少量可独立运行的 contract", "保留关键边界断言和命令兼容性", "不修改运行时代码、DTO、权限或 schema", "补 suite split guard、typecheck、build、diff check"],
-  "test": ["API test suite split guard/target contracts", "pnpm exec tsc --noEmit", "pnpm exec tsc -p tsconfig.build.json", "git diff --check"],
+  "id": "API-PERF-JOB-AUDIT-KEYWORD-CONTRACT-01",
+  "module": "api-job-audit-keyword-contract",
+  "goal": "为平台职位审核列表补齐 keyword 服务端筛选契约，并下推 Prisma 分页过滤。",
+  "scope": ["apps/api/src/modules/apps/admin/job-posting-audit", "apps/api/src/modules/domain/jobs", "apps/api/test", "docs/tasks/api"],
+  "files_hint": ["docs/tasks/api/cr/API-PERF-JOB-AUDIT-KEYWORD-CONTRACT-01.md", "apps/api/src/modules/apps/admin/job-posting-audit"],
+  "acceptance": ["admin 职位审核 DTO/controller 接受可选 keyword", "Prisma where/orderBy/skip/take/count 同步按 keyword 过滤", "内存 fallback 与 Prisma 口径一致", "补 keyword pagination contract、typecheck、build、diff check"],
+  "test": ["admin job audit keyword pagination contract", "pnpm exec tsc --noEmit", "pnpm exec tsc -p tsconfig.build.json", "git diff --check"],
   "handoff_required": true,
-  "notes": ["API-CR-09 已合入；本轮只拆测试套件，不修改运行时代码。", "硬门禁：实现前必须运行 git status --short --branch、git branch --show-current、git worktree list、git log -1 --oneline main；若当前不是从最新 main 创建的 CR-10 专用 worktree，先停工并新建正确 worktree，禁止复用旧 CR-09 分支。", "一次只做本任务；先确认目标文件和 worktree，再实现 3-5 个文件切片。完成前必须更新 API handoff、运行目标 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
+  "notes": ["API-CR-10 已合入；本轮先解除平台职位审核 keyword 契约阻塞，不进入账号 CRUD 或自定义角色。", "硬门禁：实现前必须运行 git status --short --branch、git branch --show-current、git worktree list、git log -1 --oneline main；若当前不是从最新 main 创建的 keyword 专用 worktree，先停工并新建正确 worktree。", "一次只做本任务；先确认目标文件和 worktree，再实现 3-5 个文件切片。完成前必须更新 API handoff、运行目标 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
 }
