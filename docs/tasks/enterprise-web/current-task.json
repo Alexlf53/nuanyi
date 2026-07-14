@@ -1,11 +1,11 @@
 {
-  "id": "ENTERPRISE-CR-08-FILTER-ROLLUP",
-  "module": "enterprise-filter-rollup",
-  "goal": "统一企业端一个列表族的筛选参数和 adapter 入口，避免页面重复拼装同类筛选逻辑。",
+  "id": "ENTERPRISE-PERF-APPLICATION-PAGINATION-READBACK-01",
+  "module": "enterprise-application-pagination-readback",
+  "goal": "企业投递列表消费 API Prisma 分页响应，移除页面/adapter 全量读取后本地切页。",
   "scope": ["apps/enterprise-web/src/features/enterprise-pages", "apps/enterprise-web/src/features/enterprise-shell", "apps/enterprise-web/scripts", "docs/tasks/enterprise-web"],
-  "files_hint": ["docs/tasks/enterprise-web/cr/ENTERPRISE-CR-08-filter-rollup.md", "apps/enterprise-web/src/features/enterprise-pages"],
-  "acceptance": ["只统一一个列表族的筛选 contract/adapter，不改变 API DTO", "筛选、分页、清空、错误态行为保持一致", "页面不直接拼装重复 query 或直接 fetch", "source guard、typecheck、build、diff check、handoff 和 clean 通过"],
-  "test": ["enterprise filter rollup source guard", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
+  "files_hint": ["apps/enterprise-web/src/features/enterprise-pages/applications-management-board.tsx", "apps/enterprise-web/src/features/enterprise-pages/enterprise-rbac-client.ts", "docs/tasks/enterprise-web/handoffs/2026-07-13-enterprise-perf-application-pagination-readback-01.md"],
+  "acceptance": ["page/pageSize/filter 传给 API 并消费返回 items/pagination", "不在页面本地全量 slice/filter", "筛选、清空、错误态和详情动作保持不变", "source guard、typecheck、build、diff check、handoff 和 clean 通过"],
+  "test": ["enterprise application pagination readback", "pnpm exec tsc --noEmit", "pnpm exec next build", "git diff --check"],
   "handoff_required": true,
-  "notes": ["企业 CR-07 已合入；本轮只做筛选入口统一，不修改 API、shared-kernel 或业务状态机。", "一次只做本任务；完成前更新 handoff、验证、commit 并保持 clean。"]
+  "notes": ["企业 CR-08 已合入；本轮只消费现有 API 分页契约，不修改 API、DTO 或业务状态机。", "一次只做本任务；完成前更新 handoff、验证、commit 并保持 clean。"]
 }
