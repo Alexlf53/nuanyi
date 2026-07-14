@@ -20,7 +20,7 @@ export class AdminJobPostingController {
   @Get()
   @RequireRoutePermission('admin.jobPostingAudit.tasks.list')
   async list(
-    @Query() query: { auditType?: string; type?: string; status?: string; page?: string; pageSize?: string },
+    @Query() query: { auditType?: string; type?: string; status?: string; keyword?: string; page?: string; pageSize?: string },
   ): Promise<ApiResponseDto<PageResponseDto<AdminJobPostingAuditTaskDto>>> {
     return ok(await this.applicationService.list(query));
   }

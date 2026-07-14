@@ -20,7 +20,7 @@ export class AdminJobPostingApplicationService {
     private readonly adminSessionService: AdminSessionService,
   ) {}
 
-  list(query: { auditType?: string; type?: string; status?: string; page?: string; pageSize?: string }): PageResponseDto<AdminJobPostingAuditTaskDto> | Promise<PageResponseDto<AdminJobPostingAuditTaskDto>> {
+  list(query: { auditType?: string; type?: string; status?: string; keyword?: string; page?: string; pageSize?: string }): PageResponseDto<AdminJobPostingAuditTaskDto> | Promise<PageResponseDto<AdminJobPostingAuditTaskDto>> {
     const page = this.normalizePositiveInteger(query.page, 1, 'page');
     const pageSize = this.normalizePositiveInteger(query.pageSize, 20, 'pageSize');
     this.normalizeAuditType(query.auditType ?? query.type);
@@ -34,9 +34,10 @@ export class AdminJobPostingApplicationService {
       };
     };
 
+    const keyword = query.keyword?.trim() || undefined;
     return this.domainService.usesPrismaRuntime()
-      ? this.domainService.listAuditTasksPageRuntime({ status, page, pageSize }).then((result) => result ? { items: result.items, pagination: toPageMeta(page, pageSize, result.total) } : toPage(this.domainService.listAuditTasks({ status }).items))
-      : toPage(this.domainService.listAuditTasks({ status }).items);
+      ? this.domainService.listAuditTasksPageRuntime({ status, keyword, page, pageSize }).then((result) => result ? { items: result.items, pagination: toPageMeta(page, pageSize, result.total) } : toPage(this.domainService.listAuditTasks({ status, keyword }).items))
+      : toPage(this.domainService.listAuditTasks({ status, keyword }).items);
   }
 
   private normalizeAuditType(auditType?: string): void {
