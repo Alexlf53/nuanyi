@@ -48,6 +48,7 @@ import {
   getEnterpriseAccountLoadErrorMessage,
   getEnterpriseAccountRoleSaveErrorMessage,
   getEnterpriseAccountRoles,
+  getEnterpriseAccountRoleWriteLimitHint,
   getEnterpriseAccounts,
   getEnterpriseRbacSession,
   getEnterpriseRoles,
@@ -98,7 +99,7 @@ export function AccountsManagementBoard() {
   const [roleError, setRoleError] = useState<string>();
   const [editingAccount, setEditingAccount] = useState<AccountRow>();
   const [roleOptions, setRoleOptions] = useState<EnterpriseRoleRecord[]>([]);
-  const [roleForm] = Form.useForm<{ roleId?: string }>();
+  const [roleForm] = Form.useForm<{ selectedRoleId?: string }>();
   const accountSummaries = useMemo(() => [
     { title: '企业账号', value: accounts.length, suffix: '个', icon: <TeamOutlined /> },
     { title: '管理员', value: accounts.filter((account) => account.roles.some((role) => role.roleName === '企业管理员')).length, suffix: '个', icon: <SafetyCertificateOutlined /> },
@@ -129,7 +130,7 @@ export function AccountsManagementBoard() {
             <Tag>未绑定角色</Tag>
           ) : roles.map((role) => (
             <Tag key={role.roleId} color={role.status === 'disabled' ? 'default' : 'blue'}>
-              {role.roleName}
+              {role.roleName}{role.status === 'disabled' ? '（停用）' : ''}
             </Tag>
           ))}
         </Space>
@@ -215,7 +216,7 @@ export function AccountsManagementBoard() {
         getEnterpriseAccountRoles(account.key, session),
       ]);
       setRoleOptions(roles);
-      roleForm.setFieldsValue({ roleId: accountRoles[0]?.roleId });
+      roleForm.setFieldsValue({ selectedRoleId: accountRoles[0]?.roleId });
     } catch (caught) {
       setRoleOptions([]);
       setRoleError(getEnterpriseAccountRoleSaveErrorMessage(caught));
@@ -224,7 +225,7 @@ export function AccountsManagementBoard() {
     }
   }
 
-  async function handleSaveRoles(values: { roleId?: string }) {
+  async function handleSaveRoles(values: { selectedRoleId?: string }) {
     if (!editingAccount) {
       return;
     }
@@ -233,7 +234,7 @@ export function AccountsManagementBoard() {
     setRoleError(undefined);
     try {
       await replaceEnterpriseAccountRoles(
-        { accountId: editingAccount.key, roleIds: values.roleId ? [values.roleId] : [] },
+        { accountId: editingAccount.key, roleIds: values.selectedRoleId ? [values.selectedRoleId] : [] },
         getEnterpriseRbacSession(),
       );
       await loadAccounts();
@@ -433,10 +434,27 @@ export function AccountsManagementBoard() {
       >
         {roleError ? <Alert type="error" showIcon message="角色保存失败" description={roleError} style={{ marginBottom: 16 }} /> : null}
         <Form form={roleForm} layout="vertical" onFinish={(values) => void handleSaveRoles(values)}>
+          {editingAccount ? (
+            <Space direction="vertical" size={8} style={{ width: '100%', marginBottom: 16 }}>
+              <Typography.Text strong>当前角色读回</Typography.Text>
+              <Space size={[4, 4]} wrap>
+                {editingAccount.roles.length === 0 ? (
+                  <Tag>未绑定角色</Tag>
+                ) : editingAccount.roles.map((role) => (
+                  <Tag key={role.roleId} color={role.status === 'disabled' ? 'default' : 'blue'}>
+                    {role.roleName}{role.status === 'disabled' ? '（停用）' : ''}
+                  </Tag>
+                ))}
+              </Space>
+              <Typography.Text type="secondary">
+                数据范围：{editingAccount.roles.length === 0 ? '未绑定角色' : editingAccount.roles.map((role) => role.scopeLabel || '未配置范围').join(' / ')}
+              </Typography.Text>
+            </Space>
+          ) : null}
           <Form.Item
-            name="roleId"
+            name="selectedRoleId"
             label="绑定角色"
-            extra="清空后保存表示解绑当前角色。"
+            extra={`${getEnterpriseAccountRoleWriteLimitHint()} 清空后保存表示解绑当前角色。`}
           >
             <Select
               loading={roleLoading}
@@ -448,11 +466,6 @@ export function AccountsManagementBoard() {
               }))}
             />
           </Form.Item>
-          {editingAccount ? (
-            <Typography.Text type="secondary">
-              当前数据范围：{editingAccount.scope || '未绑定角色'}
-            </Typography.Text>
-          ) : null}
         </Form>
       </Modal>
     </Space>
@@ -460,13 +473,12 @@ export function AccountsManagementBoard() {
 }
 
 function toAccountRow(account: EnterpriseAccountRecord): AccountRow {
-  const primaryRole = account.roles[0];
   return {
     key: account.accountId,
     name: account.name,
     phone: account.phone,
     roles: account.roles,
-    scope: primaryRole?.scopeLabel ?? '未绑定角色',
+    scope: account.roles.length === 0 ? '未绑定角色' : account.roles.map((role) => role.scopeLabel || '未配置范围').join(' / '),
     status: account.status === 'disabled' ? '停用' : account.status === 'pending' ? '待激活' : '启用',
     lastActiveAt: account.lastActiveAt ?? '尚未登录',
   };

@@ -48,6 +48,11 @@ export const enterpriseAccountUiContract = {
   resetPassword: { method: 'POST', path: enterpriseRbacEndpoints.resetPassword, available: false },
 } as const;
 
+export const enterpriseAccountRoleWriteConstraint = {
+  maxRoleIds: 1,
+  supportsMultipleRoleWrite: false,
+} as const;
+
 export interface EnterpriseRoleRecord {
   roleId: string;
   roleCode: EnterpriseRoleCode | string;
@@ -171,6 +176,12 @@ export function getEnterpriseAccountRoleSaveErrorMessage(error?: unknown) {
   return toEnterpriseApiErrorMessage(error, '角色绑定暂时不可用，请稍后重试');
 }
 
+export function getEnterpriseAccountRoleWriteLimitHint() {
+  return enterpriseAccountRoleWriteConstraint.supportsMultipleRoleWrite
+    ? '可同时绑定多个角色。'
+    : '当前 API 仅支持保存 0 或 1 个角色。';
+}
+
 export async function getEnterpriseRoles(session: EnterpriseRbacSession) {
   const payload = await requestEnterpriseRbac<EnterpriseRoleListPayload | EnterpriseRoleApiDto[]>(enterpriseRbacEndpoints.roles, {
     session,
@@ -212,6 +223,9 @@ export async function replaceEnterpriseAccountRoles(
   input: { accountId: string; roleIds: string[] },
   session: EnterpriseRbacSession,
 ) {
+  if (input.roleIds.length > enterpriseAccountRoleWriteConstraint.maxRoleIds) {
+    throw new EnterpriseApiError('unavailable', '当前接口暂不支持一次保存多个角色。');
+  }
   const payload = await requestEnterpriseRbac<EnterpriseAccountApiDto>(
     enterpriseRbacEndpoints.accountRoles.replace(':accountId', encodeURIComponent(input.accountId)),
     {
@@ -308,7 +322,7 @@ interface EnterpriseRbacSession {
   permissions: EnterprisePermissionCode[];
   companyId: string;
   accountId: string;
-  roleCode: EnterpriseRoleCode;
+  roles: EnterpriseRoleCode[];
 }
 
 async function resolveEnterpriseRbacApiError(

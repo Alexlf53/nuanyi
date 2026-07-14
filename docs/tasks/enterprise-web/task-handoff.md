@@ -16,9 +16,9 @@
 | 线程 ID | `019f5a07-39a4-7a73-8786-3dacd5d6e51b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业员工账号角色读回与绑定/解绑运行时接入 |
-| 最近完成 | `2026-07-14-enterprise-a05-account-role-action-runtime-02.md` |
-| 当前派工 | `ENTERPRISE-A05-ACCOUNT-MULTI-ROLE-READBACK-01` 后半段 |
+| 当前主线 | 企业账号页已收口多角色读回结构，写口仍诚实遵守 0/1 角色约束 |
+| 最近完成 | `2026-07-14-enterprise-a05-account-multi-role-runtime-02-prep.md` |
+| 当前派工 | `ENTERPRISE-A05-ACCOUNT-MULTI-ROLE-RUNTIME-02` 预备第一刀 |
 
 ## 交接写法
 
@@ -29,14 +29,14 @@
 
 ## 最近任务索引
 
-1. `handoffs/2026-07-14-enterprise-a05-account-role-action-runtime-02.md`
-2. `handoffs/2026-07-14-enterprise-a05-account-ui-contract-readiness-01.md`
-3. `handoffs/2026-07-14-enterprise-perf-interview-pagination-readback-01.md`
-4. `handoffs/2026-07-14-enterprise-perf-application-pagination-readback-01.md`
-5. `handoffs/2026-07-14-enterprise-cr-08-filter-rollup.md`
-6. `handoffs/2026-07-14-enterprise-cr-07-page-boundary-split.md`
-7. `handoffs/2026-07-14-enterprise-cr-05-auth-flag-passthrough.md`
-8. `handoffs/2026-07-13-enterprise-cr-06-api-transport-unification.md`
+1. `handoffs/2026-07-14-enterprise-a05-account-multi-role-runtime-02-prep.md`
+2. `handoffs/2026-07-14-enterprise-a05-account-role-action-runtime-02.md`
+3. `handoffs/2026-07-14-enterprise-a05-account-ui-contract-readiness-01.md`
+4. `handoffs/2026-07-14-enterprise-perf-interview-pagination-readback-01.md`
+5. `handoffs/2026-07-14-enterprise-perf-application-pagination-readback-01.md`
+6. `handoffs/2026-07-14-enterprise-cr-08-filter-rollup.md`
+7. `handoffs/2026-07-14-enterprise-cr-07-page-boundary-split.md`
+8. `handoffs/2026-07-14-enterprise-cr-05-auth-flag-passthrough.md`
 
 ## 恢复阅读顺序
 
