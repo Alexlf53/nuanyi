@@ -13,11 +13,13 @@
 - `pnpm --filter @nuanyi/enterprise-web typecheck`：通过。
 - `pnpm --filter @nuanyi/enterprise-web build`：通过。
 - `git diff --check`：通过。
-- 真实 API 合同 smoke 未能执行：当前环境未设置 `DATABASE_URL`，且 worktree 依赖中无 `tsx` 命令。
+- `DATABASE_URL=postgresql://nuanyi:nuanyi_dev_password@127.0.0.1:5432/nuanyi_mvp pnpm --filter @nuanyi/api exec tsx test/enterprise-account-rbac-runtime-contract.test.ts`：通过，覆盖三角色创建、列表/角色读回、初始密码 `123456`、`mustChangePassword=true`、改密、API 重启后新密码登录。
+- API `http://127.0.0.1:4312/api/v1/health`：HTTP 200，diagnostics 显示 `databaseUrlConfigured=true`。
+- 企业端 `http://127.0.0.1:4313/settings/accounts`、`/settings/roles`：HTTP 200；服务由 `NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4312` 启动。
 
 ## 风险与未完成事项
 
-- 需在配置数据库和 API 测试运行器的集成环境执行账号创建、列表读回、角色保存后的持久化刷新及 401/403 smoke。
+- 本地真实 PostgreSQL/API 闭环已通过；仍可在集成环境补充浏览器交互级 401/403 观测。
 - 账号编辑、启停、重置密码仍保持 API 尚未接通的禁用占位，不在本轮新增接口。
 
 ## Git 状态
@@ -29,6 +31,6 @@
 
 STATUS: done
 FILES: enterprise account/role boards, enterprise RBAC client, handoff
-TEST: source acceptance, typecheck, build, diff check passed; real API smoke blocked by environment
-NEXT: integration environment real API readback and 401/403 smoke
-RISK: no local DATABASE_URL/tsx; account mutation actions beyond create remain out of scope
+TEST: source acceptance, PostgreSQL/API runtime smoke, typecheck, build, diff check passed
+NEXT: integration browser-level 401/403 observation
+RISK: account mutation actions beyond create remain out of scope
