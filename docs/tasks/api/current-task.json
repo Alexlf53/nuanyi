@@ -7,5 +7,5 @@
   "acceptance": ["明确 resume、application、interview、delivery lead 的依赖方向和边界接口", "不改变现有 controller、DTO、权限、数据范围和状态语义", "移除本任务范围内不必要的跨模块直接 repository/service 依赖", "补边界 contract、typecheck、build、diff check"],
   "test": ["resume lead boundary contract", "pnpm exec tsc --noEmit", "pnpm exec tsc -p tsconfig.build.json", "git diff --check"],
   "handoff_required": true,
-  "notes": ["API-CR-07 已合入；本轮只做边界拆分，不扩展到持久化模式集中化或测试套件拆分。", "一次只做本任务；先确认目标文件和 worktree，再实现 3-5 个文件切片。完成前必须更新 API handoff、运行目标 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
+  "notes": ["API-CR-07 已合入；本轮只做边界拆分，不扩展到持久化模式集中化或测试套件拆分。", "硬门禁：实现前必须运行 git status --short --branch、git branch --show-current、git worktree list、git log -1 --oneline main；若当前不是从最新 main 创建的 CR-08 专用 worktree，先停工并新建正确 worktree，禁止复用旧 CR-06/CR-07 分支。", "一次只做本任务；先确认目标文件和 worktree，再实现 3-5 个文件切片。完成前必须更新 API handoff、运行目标 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
 }
