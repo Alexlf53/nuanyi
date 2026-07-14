@@ -1,11 +1,11 @@
 {
-  "id": "API-CR-07-WORKBENCH-SUMMARY-AGGREGATION",
-  "module": "api-workbench-summary-aggregation",
-  "goal": "平台和企业工作台统计改为受限查询或数据库聚合，不再读取全量投递、面试、职位后在应用层反复计数。",
-  "scope": ["apps/api/src/modules/apps/admin/workbench", "apps/api/src/modules/apps/enterprise/workbench", "apps/api/src/modules/domain", "apps/api/test", "docs/tasks/api"],
-  "files_hint": ["docs/tasks/api/cr/API-CR-07-workbench-summary-aggregation.md", "apps/api/src/modules/apps/admin/workbench", "apps/api/src/modules/apps/enterprise/workbench"],
-  "acceptance": ["平台和企业统计使用 count/groupBy 或等价受限查询", "保持现有 DTO、权限、数据范围和状态口径", "不出现固定 pageSize: 1000 或隐藏全量读取", "补齐平台/企业聚合 contract、空数据和范围验证"],
-  "test": ["workbench summary aggregation contract", "pnpm exec tsc --noEmit", "pnpm exec tsc -p tsconfig.build.json", "git diff --check"],
+  "id": "API-CR-08-RESUME-LEAD-BOUNDARY-SPLIT",
+  "module": "api-resume-lead-boundary-split",
+  "goal": "拆分简历/投递/面试/线索共享领域边界，减少跨模块直接依赖，保持现有 DTO、路由和业务结果不变。",
+  "scope": ["apps/api/src/modules/domain/applications", "apps/api/src/modules/apps/admin/application-leads", "apps/api/src/modules/apps/enterprise/applications", "apps/api/src/modules/apps/miniapp/applications", "apps/api/test", "docs/tasks/api"],
+  "files_hint": ["docs/tasks/api/cr/API-CR-08-resume-lead-boundary-split.md", "apps/api/src/modules/domain/applications"],
+  "acceptance": ["明确 resume、application、interview、delivery lead 的依赖方向和边界接口", "不改变现有 controller、DTO、权限、数据范围和状态语义", "移除本任务范围内不必要的跨模块直接 repository/service 依赖", "补边界 contract、typecheck、build、diff check"],
+  "test": ["resume lead boundary contract", "pnpm exec tsc --noEmit", "pnpm exec tsc -p tsconfig.build.json", "git diff --check"],
   "handoff_required": true,
-  "notes": ["API-CR-06 已合入；本轮只做平台/企业工作台汇总聚合，不修改其他端。", "一次只做本任务；先确认目标文件和 worktree，再实现 3-5 个文件切片。完成前必须更新 API handoff、运行目标 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
+  "notes": ["API-CR-07 已合入；本轮只做边界拆分，不扩展到持久化模式集中化或测试套件拆分。", "一次只做本任务；先确认目标文件和 worktree，再实现 3-5 个文件切片。完成前必须更新 API handoff、运行目标 contract、typecheck、build、diff check、commit 并保持工作树 clean。"]
 }
