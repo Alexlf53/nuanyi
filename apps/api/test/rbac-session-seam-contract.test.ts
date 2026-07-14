@@ -2044,6 +2044,33 @@ function runPermissionMappingGuard() {
 }
 
 async function main() {
+  const suite = process.env.RBAC_SESSION_SEAM_SUITE;
+  if (suite === 'auth-session') {
+    runAuthErrorShapeContract();
+    runAdminSessionSeamContract();
+    runEnterpriseSessionSeamContract();
+    runMiniappSessionSeamContract();
+    runSessionSourceModeContract();
+    console.log('rbac auth session contract passed');
+    return;
+  }
+  if (suite === 'route-guard') {
+    runRoutePermissionRegistryContract();
+    await runRoutePermissionDecoratorGuardThinSeamContract();
+    runSourceBoundaryGuard();
+    console.log('rbac route guard contract passed');
+    return;
+  }
+  if (suite === 'authorization') {
+    runAuthorizationPolicyContract();
+    await runAdminWriteAuthorizationWiringContract();
+    await runAdminLeadAssignAuthorizationWiringContract();
+    await runAdminLeadFollowAuthorizationWiringContract();
+    await runAdminLeadCompleteAuthorizationWiringContract();
+    runPermissionMappingGuard();
+    console.log('rbac authorization contract passed');
+    return;
+  }
   runAuthErrorShapeContract();
   runAdminSessionSeamContract();
   runEnterpriseSessionSeamContract();
