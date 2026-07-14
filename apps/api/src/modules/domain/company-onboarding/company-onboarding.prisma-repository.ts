@@ -19,6 +19,7 @@ interface CompanyOnboardingPrismaTransaction {
     findFirst(args: Record<string, unknown>): Promise<Record<string, unknown> | null>;
     findUnique(args: Record<string, unknown>): Promise<Record<string, unknown> | null>;
     findMany(args: Record<string, unknown>): Promise<Array<Record<string, unknown>>>;
+    count(args: Record<string, unknown>): Promise<number>;
   };
   file: {
     upsert(args: Record<string, unknown>): Promise<unknown>;
@@ -81,6 +82,10 @@ export interface CompanyOnboardingPrismaClient extends CompanyOnboardingPrismaTr
 export class CompanyOnboardingPrismaRepository extends CompanyOnboardingRepository {
   constructor(private readonly prisma: CompanyOnboardingPrismaClient) {
     super();
+  }
+
+  async countByStatusRuntime(status: CompanyOnboardingAuthStatus): Promise<number> {
+    return this.prisma.companyOnboardingAuditTask.count({ where: { status } });
   }
 
   override async savePending(task: Omit<CompanyOnboardingAuditTask, 'auditTaskId'>): Promise<CompanyOnboardingAuditTask> {

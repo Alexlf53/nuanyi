@@ -54,16 +54,18 @@ export interface ResumeLeadPrismaReadClient {
     findMany(args: Record<string, unknown>): Promise<PrismaApplicationReadRowLike[]>;
     findFirst(args: Record<string, unknown>): Promise<PrismaApplicationReadRowLike | null>;
     count(args: Record<string, unknown>): Promise<number>;
+    groupBy(args: Record<string, unknown>): Promise<Array<{ status?: string; _count: { _all: number } }>>;
   };
   interview: {
     findMany(args: Record<string, unknown>): Promise<PrismaInterviewReadRowLike[]>;
     findFirst(args: Record<string, unknown>): Promise<PrismaInterviewReadRowLike | null>;
     count(args: Record<string, unknown>): Promise<number>;
+    groupBy(args: Record<string, unknown>): Promise<Array<{ status?: string; _count: { _all: number } }>>;
   };
   applicationLead: {
     findMany(args: Record<string, unknown>): Promise<PrismaApplicationLeadReadRowLike[]>;
     findFirst(args: Record<string, unknown>): Promise<PrismaApplicationLeadReadRowLike | null>;
-    groupBy(args: Record<string, unknown>): Promise<Array<{ companyId?: string; jobId?: string; _count: { _all: number } }>>;
+    groupBy(args: Record<string, unknown>): Promise<Array<{ leadStatus?: string; companyId?: string; jobId?: string; _count: { _all: number } }>>;
   };
   resumeAttachment?: {
     findFirst(args: Record<string, unknown>): Promise<{
@@ -105,6 +107,12 @@ export interface ResumeLeadPrismaReadRepositoryPort {
   countAdminLeadsByCompany(): Promise<Record<string, number>>;
   countAdminLeadsByJob(): Promise<Record<string, number>>;
   getAdminLeadReadModel(leadId: string): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord } | null>;
+  countAdminLeadStatuses(): Promise<Record<string, number>>;
+  countAdminInterviewStatuses(): Promise<Record<string, number>>;
+  countEnterpriseApplicationStatuses(companyId: string): Promise<Record<string, number>>;
+  countEnterpriseInterviewStatuses(companyId: string): Promise<Record<string, number>>;
+  countEnterpriseInterviewsToday(companyId: string, start: Date, end: Date): Promise<number>;
+  countEnterprisePlatformOverrides(companyId: string): Promise<number>;
   getEnterpriseResumeAttachment(companyId: string, attachmentId: string): Promise<{
     attachmentId: string;
     userId: string;
@@ -268,6 +276,39 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
     });
 
     return row ? mapPrismaApplicationLeadReadRowToReadModel(row) : null;
+  }
+
+  async countAdminLeadStatuses(): Promise<Record<string, number>> {
+    const rows = await this.prisma.applicationLead.groupBy({ by: ['leadStatus'], _count: { _all: true } });
+    return Object.fromEntries(rows.flatMap((row) => row.leadStatus ? [[row.leadStatus, row._count._all] as const] : []));
+  }
+
+  async countAdminInterviewStatuses(): Promise<Record<string, number>> {
+    const rows = await this.prisma.interview.groupBy({ by: ['status'], _count: { _all: true } });
+    return Object.fromEntries(rows.flatMap((row) => row.status ? [[row.status, row._count._all] as const] : []));
+  }
+
+  async countEnterpriseApplicationStatuses(companyId: string): Promise<Record<string, number>> {
+    const rows = await this.prisma.application.groupBy({ by: ['status'], where: { companyId }, _count: { _all: true } });
+    return Object.fromEntries(rows.flatMap((row) => row.status ? [[row.status, row._count._all] as const] : []));
+  }
+
+  async countEnterpriseInterviewStatuses(companyId: string): Promise<Record<string, number>> {
+    const rows = await this.prisma.interview.groupBy({ by: ['status'], where: { application: { companyId } }, _count: { _all: true } });
+    return Object.fromEntries(rows.flatMap((row) => row.status ? [[row.status, row._count._all] as const] : []));
+  }
+
+  countEnterpriseInterviewsToday(companyId: string, start: Date, end: Date): Promise<number> {
+    return this.prisma.interview.count({ where: { application: { companyId }, interviewTime: { gte: start, lt: end } } });
+  }
+
+  countEnterprisePlatformOverrides(companyId: string): Promise<number> {
+    return this.prisma.application.count({
+      where: {
+        companyId,
+        OR: [{ statusSource: 'platform' }, { statusHistory: { some: { sourceType: 'platform' } } }],
+      },
+    });
   }
 
   async getEnterpriseResumeAttachment(companyId: string, attachmentId: string) {

@@ -18,10 +18,18 @@ export class EnterpriseWorkbenchApplicationService {
   ) {}
 
   async getSummary(scope: { companyId: string | undefined; accountId: string | undefined }): Promise<EnterpriseWorkbenchSummaryDto> {
-    const applications = this.resumeLeadDomain.listEnterpriseApplications(scope, {}).items;
-    const interviews = this.resumeLeadDomain.listEnterpriseInterviews(scope, {}).items;
-    const jobs = this.jobDomain.listByCompany(this.requireCompanyId(scope.companyId));
-    const today = new Date().toISOString().slice(0, 10);
+    const companyId = this.requireCompanyId(scope.companyId);
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const todayEnd = new Date(todayStart);
+    todayEnd.setDate(todayEnd.getDate() + 1);
+    const [applicationCounts, interviewCounts, todayCount, platformOverrideCount, jobs] = await Promise.all([
+      this.resumeLeadDomain.countEnterpriseApplicationStatuses(scope),
+      this.resumeLeadDomain.countEnterpriseInterviewStatuses(scope),
+      this.resumeLeadDomain.countEnterpriseInterviewsToday(scope, todayStart, todayEnd),
+      this.resumeLeadDomain.countEnterprisePlatformOverrides(scope),
+      this.countJobs(companyId),
+    ]);
 
     const pendingApplicationStatuses = [
       ApplicationStatus.Submitted,
@@ -32,24 +40,22 @@ export class EnterpriseWorkbenchApplicationService {
 
     return {
       applications: {
-        pendingCount: applications.filter((item) => pendingApplicationStatuses.includes(item.status)).length,
-        viewedCount: applications.filter((item) => item.status === ApplicationStatus.Viewed).length,
-        suitablePendingInviteCount: applications.filter((item) => item.status === ApplicationStatus.SuitablePendingInvite).length,
+        pendingCount: pendingApplicationStatuses.reduce((sum, status) => sum + (applicationCounts[status] ?? 0), 0),
+        viewedCount: applicationCounts[ApplicationStatus.Viewed] ?? 0,
+        suitablePendingInviteCount: applicationCounts[ApplicationStatus.SuitablePendingInvite] ?? 0,
       },
       interviews: {
-        pendingConfirmationCount: interviews.filter((item) => item.interview.status === InterviewStatus.PendingConfirmation).length,
-        pendingInterviewCount: interviews.filter((item) => item.interview.status === InterviewStatus.PendingInterview).length,
-        todayCount: interviews.filter((item) => item.interview.interviewTime?.startsWith(today)).length,
+        pendingConfirmationCount: interviewCounts[InterviewStatus.PendingConfirmation] ?? 0,
+        pendingInterviewCount: interviewCounts[InterviewStatus.PendingInterview] ?? 0,
+        todayCount,
       },
-      platformOverrideReminderCount: applications.filter((item) =>
-        item.statusSource === 'platform' || item.statusHistory.some((history) => history.sourceType === 'platform'),
-      ).length,
+      platformOverrideReminderCount: platformOverrideCount,
       jobs: {
-        totalCount: jobs.length,
-        draftCount: jobs.filter((item) => item.status === JobStatus.Draft).length,
-        pendingAuditCount: jobs.filter((item) => item.status === JobStatus.PendingAudit).length,
-        publishedCount: jobs.filter((item) => item.status === JobStatus.Published).length,
-        offlineCount: jobs.filter((item) => item.status === JobStatus.Offline).length,
+        totalCount: jobs.total,
+        draftCount: jobs.byStatus[JobStatus.Draft] ?? 0,
+        pendingAuditCount: jobs.byStatus[JobStatus.PendingAudit] ?? 0,
+        publishedCount: jobs.byStatus[JobStatus.Published] ?? 0,
+        offlineCount: jobs.byStatus[JobStatus.Offline] ?? 0,
       },
     };
   }
@@ -60,5 +66,21 @@ export class EnterpriseWorkbenchApplicationService {
       throw new Error('Enterprise scope is required');
     }
     return normalized;
+  }
+
+  private async countJobs(companyId: string): Promise<{ total: number; byStatus: Record<string, number> }> {
+    const statuses = [JobStatus.Draft, JobStatus.PendingAudit, JobStatus.Published, JobStatus.Offline];
+    const results = await Promise.all(statuses.map((status) => this.jobDomain.listByCompanyPageRuntime({ companyId, status, page: 1, pageSize: 1 })));
+    if (results.every(Boolean)) {
+      return {
+        total: results.reduce((sum, result) => sum + (result?.total ?? 0), 0),
+        byStatus: Object.fromEntries(statuses.map((status, index) => [status, results[index]?.total ?? 0])),
+      };
+    }
+    const jobs = this.jobDomain.listByCompany(companyId);
+    return {
+      total: jobs.length,
+      byStatus: Object.fromEntries(statuses.map((status) => [status, jobs.filter((job) => job.status === status).length])),
+    };
   }
 }
