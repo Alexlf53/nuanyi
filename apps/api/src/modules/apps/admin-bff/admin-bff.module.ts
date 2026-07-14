@@ -12,6 +12,8 @@ import { AdminMarketingContactLeadController } from '../admin/marketing-contact-
 import { AdminOperationLogApplicationService } from '../admin/operation-logs/operation-log.application-service';
 import { AdminOperationLogController } from '../admin/operation-logs/operation-log.controller';
 import { AdminRbacApplicationService } from '../admin/rbac/rbac.application-service';
+import { AdminAccountController } from '../admin/rbac/admin-account.controller';
+import { AdminAccountPrismaRepository } from '../admin/rbac/admin-account.prisma-repository';
 import { AdminRbacController } from '../admin/rbac/rbac.controller';
 import { AdminWorkbenchApplicationService } from '../admin/workbench/workbench.application-service';
 import { AdminWorkbenchController } from '../admin/workbench/workbench.controller';
@@ -49,6 +51,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     AdminApplicationLeadController,
     AdminInterviewController,
     AdminAuthController,
+    AdminAccountController,
     AdminRbacController,
     AdminOperationLogController,
     AdminDisabilityCertificationController,
@@ -61,6 +64,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     AdminJobPostingApplicationService,
     AdminApplicationLeadApplicationService,
     AdminInterviewApplicationService,
+    AdminAccountPrismaRepository,
     AdminRbacApplicationService,
     AdminOperationLogApplicationService,
     AdminDisabilityCertificationApplicationService,

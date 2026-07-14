@@ -7,7 +7,8 @@ import {
   RBAC_PERMISSION_SOURCE,
   RbacPermissionSourcePort,
 } from '../../../foundation/auth/rbac-permission-source';
-import type { AdminRoleDto, AdminRoleListDto } from './rbac.dto';
+import type { AdminAccountDto, AdminAccountListDto, AdminRoleDto, AdminRoleListDto } from './rbac.dto';
+import { AdminAccountPrismaRepository } from './admin-account.prisma-repository';
 
 @Injectable()
 export class AdminRbacApplicationService {
@@ -18,7 +19,93 @@ export class AdminRbacApplicationService {
     private readonly adminSessionService: AdminSessionService,
     @Inject(RBAC_PERMISSION_SOURCE)
     private readonly rbacPermissionSource: RbacPermissionSourcePort = new InMemoryRbacPermissionSource(),
+    @Inject(AdminAccountPrismaRepository)
+    private readonly accountRepository: AdminAccountPrismaRepository | null = null,
   ) {}
+
+  async listAccounts(sessionHeaders: { accountId?: string; roleCode?: string }): Promise<AdminAccountListDto> {
+    const session = this.adminSessionService.resolve(sessionHeaders);
+    this.adminSessionService.assertPermission(session, PlatformPermissionCode.AccountWrite);
+    if (!this.accountRepository) throw new Error('Admin account Prisma repository is not configured');
+    return { items: await this.accountRepository.list() };
+  }
+
+  async createAccount(
+    input: { name: string; phone: string; roleId: string },
+    sessionHeaders: { accountId?: string; roleCode?: string },
+  ): Promise<AdminAccountDto> {
+    const session = this.adminSessionService.resolve(sessionHeaders);
+    this.adminSessionService.assertPermission(session, PlatformPermissionCode.AccountWrite);
+    if (!this.accountRepository) throw new Error('Admin account Prisma repository is not configured');
+    const role = await this.rbacPermissionSource.getRole('platform', input.roleId);
+    if (!role) {
+      throw new NotFoundException('角色不存在');
+    }
+    if (role.roleStatus === 'disabled') {
+      throw new ConflictException('停用角色不允许绑定');
+    }
+    try {
+      const created = await this.accountRepository.create({
+        name: this.normalizeAccountName(input.name),
+        phone: this.normalizePhone(input.phone),
+        roleId: input.roleId.trim(),
+      });
+      await this.auditLogWriter.write({
+        category: 'leadWriteActions',
+        actorKind: 'admin',
+        resourceKind: 'role',
+        action: 'update',
+        outcome: 'accepted',
+        correlationId: `${session.accountId}:${created.accountId}:create`,
+        operatorName: session.accountId,
+        module: '平台设置',
+        actionLabel: '创建平台账号',
+        targetObject: `账号:${created.accountId}`,
+        beforeStatus: null,
+        afterStatus: '启用',
+        result: '成功',
+      });
+      return created;
+    } catch (error) {
+      if (error && typeof error === 'object' && (error as { code?: string }).code === 'P2002') {
+        throw new ConflictException('手机号已存在');
+      }
+      throw error;
+    }
+  }
+
+  async updateAccountStatus(
+    accountId: string,
+    status: 'active' | 'disabled',
+    sessionHeaders: { accountId?: string; roleCode?: string },
+  ): Promise<AdminAccountDto> {
+    if (status !== 'active' && status !== 'disabled') {
+      throw new BadRequestException('账号状态无效');
+    }
+    const session = this.adminSessionService.resolve(sessionHeaders);
+    this.adminSessionService.assertPermission(session, PlatformPermissionCode.AccountWrite);
+    if (!this.accountRepository) throw new Error('Admin account Prisma repository is not configured');
+    const updated = await this.accountRepository.updateStatus(accountId, status);
+    if (!updated) {
+      throw new NotFoundException('账号不存在');
+    }
+    await this.auditLogWriter.write({
+      category: 'leadWriteActions',
+      actorKind: 'admin',
+      resourceKind: 'role',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${session.accountId}:${accountId}:status`,
+      operatorName: session.accountId,
+      module: '平台设置',
+      actionLabel: '更新平台账号状态',
+      targetObject: `账号:${accountId}`,
+      beforeStatus: status === 'disabled' ? '启用' : '停用',
+      afterStatus: status === 'disabled' ? '停用' : '启用',
+      result: '成功',
+    });
+    return updated;
+  }
 
   async listRoles(): Promise<AdminRoleListDto> {
     return { items: await this.rbacPermissionSource.listRoles('platform') as AdminRoleDto[] };
@@ -189,6 +276,22 @@ export class AdminRbacApplicationService {
     const normalized = roleName.trim();
     if (!normalized) {
       throw new BadRequestException('角色名称不能为空');
+    }
+    return normalized;
+  }
+
+  private normalizeAccountName(name: string): string {
+    const normalized = name.trim();
+    if (!normalized) {
+      throw new BadRequestException('账号名称不能为空');
+    }
+    return normalized;
+  }
+
+  private normalizePhone(phone: string): string {
+    const normalized = phone.replace(/\s+/g, '').trim();
+    if (!/^1\d{10}$/.test(normalized)) {
+      throw new BadRequestException('手机号格式不正确');
     }
     return normalized;
   }
