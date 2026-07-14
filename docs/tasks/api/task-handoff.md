@@ -18,7 +18,7 @@
 | 主目录 | `apps/api` |
 | 当前主线 | API CR 整改：认证、授权、持久化和性能边界 |
 | 最近完成 | `2026-07-13-api-cr-04-enterprise-rbac-migration.md` |
-| 当前派工 | `API-CR-07-WORKBENCH-SUMMARY-AGGREGATION` 实现完成，待 CR |
+| 当前派工 | `API-CR-08-RESUME-LEAD-BOUNDARY-SPLIT` 实现完成，待 CR |
 
 ## 交接写法
 
@@ -31,13 +31,13 @@
 ## 最近任务索引
 
 1. `handoffs/2026-07-13-api-cr-04-enterprise-rbac-migration.md`
-2. `handoffs/2026-07-14-api-cr-07-workbench-summary-aggregation.md`
-3. `handoffs/2026-07-13-api-cr-03-route-guard-coverage.md`
-4. `handoffs/2026-07-13-api-cr-02-enterprise-runtime-role-resolution.md`
-5. `handoffs/2026-07-13-api-cr-01-auth-source-unification.md`
-6. `handoffs/2026-07-13-api-perf-enterprise-interview-method-pagination-01.md`
-7. `handoffs/2026-07-13-api-a06-operation-log-query-pagination-01.md`
-8. `handoffs/2026-07-13-api-perf-admin-job-audit-pagination-01.md`
+2. `handoffs/2026-07-14-api-cr-08-resume-lead-boundary-split.md`
+3. `handoffs/2026-07-14-api-cr-07-workbench-summary-aggregation.md`
+4. `handoffs/2026-07-13-api-cr-03-route-guard-coverage.md`
+5. `handoffs/2026-07-13-api-cr-02-enterprise-runtime-role-resolution.md`
+6. `handoffs/2026-07-13-api-cr-01-auth-source-unification.md`
+7. `handoffs/2026-07-13-api-perf-enterprise-interview-method-pagination-01.md`
+8. `handoffs/2026-07-13-api-a06-operation-log-query-pagination-01.md`
 
 ## 恢复阅读顺序
 

@@ -10,6 +10,18 @@ import {
   ResumeExperienceSummaryDto,
   ResumeJobExpectationDto,
 } from '@nuanyi/shared-kernel';
+import type { ResumeLeadDomainService } from './resume-lead.domain-service';
+
+export interface ResumeLeadApplicationPort {
+  listEnterpriseApplicationsRead: ResumeLeadDomainService['listEnterpriseApplicationsRead'];
+  getEnterpriseApplicationRead: ResumeLeadDomainService['getEnterpriseApplicationRead'];
+  listEnterpriseInterviews: ResumeLeadDomainService['listEnterpriseInterviews'];
+  markEnterpriseApplicationSuitable: ResumeLeadDomainService['markEnterpriseApplicationSuitable'];
+  markEnterpriseApplicationNotSuitable: ResumeLeadDomainService['markEnterpriseApplicationNotSuitable'];
+  markEnterpriseApplicationViewed: ResumeLeadDomainService['markEnterpriseApplicationViewed'];
+  inviteEnterpriseApplicationInterview: ResumeLeadDomainService['inviteEnterpriseApplicationInterview'];
+  cancelEnterpriseApplication: ResumeLeadDomainService['cancelEnterpriseApplication'];
+}
 
 export interface CandidateScope {
   userId: string | undefined;

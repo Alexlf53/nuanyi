@@ -4,6 +4,7 @@ import {
   EnterpriseApplicationQuery,
   ResumeLeadDomainService,
 } from '../../../domain/applications/resume-lead.domain-service';
+import type { ResumeLeadApplicationPort } from '../../../domain/applications/resume-lead.contracts';
 import { RESUME_LEAD_PRISMA_READ_REPOSITORY, ResumeLeadPrismaReadRepositoryPort } from '../../../domain/applications/resume-lead.prisma-read-repository';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
@@ -27,7 +28,7 @@ import {
 export class EnterpriseApplicationApplicationService {
   constructor(
     @Inject(ResumeLeadDomainService)
-    private readonly domainService: ResumeLeadDomainService,
+    private readonly domainService: ResumeLeadApplicationPort,
     @Inject(RESUME_LEAD_PRISMA_READ_REPOSITORY)
     private readonly readRepository: ResumeLeadPrismaReadRepositoryPort | null = null,
     @Inject(MaterialAccessService)
