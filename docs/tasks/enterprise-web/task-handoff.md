@@ -16,7 +16,7 @@
 | 线程 ID | `019f5a07-39a4-7a73-8786-3dacd5d6e51b` |
 | 长期 cwd | `/Users/hada6/.codex/worktrees/dcf0/MVP` |
 | 主目录 | `apps/enterprise-web` |
-| 当前主线 | 企业员工账号 / 角色 RBAC 真源读回 |
+| 当前主线 | 企业员工账号 / 角色 RBAC 真源读回（旧单角色 fallback 已收口） |
 | 最近完成 | `2026-07-14-enterprise-a05-rbac-truth-readback.md` |
 | 当前派工 | `ENTERPRISE-A05-ACCOUNT-MULTI-ROLE-READBACK-01` 第二段 |
 

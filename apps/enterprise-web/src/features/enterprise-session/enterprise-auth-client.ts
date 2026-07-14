@@ -91,7 +91,7 @@ function requireEnterpriseSession(value: unknown): EnterpriseAuthSession {
     || !(value as Partial<EnterpriseAuthSession>).permissions?.every((permission) => Object.values(EnterprisePermissionCode).includes(permission))
     || typeof (value as Partial<EnterpriseAuthSession>).companyId !== 'string'
     || typeof (value as Partial<EnterpriseAuthSession>).accountId !== 'string'
-    || !hasEnterpriseRoleSource(value as Partial<EnterpriseAuthSession>)
+    || !hasEnterpriseRoles(value as Partial<EnterpriseAuthSession>)
   ) {
     throw new EnterpriseAuthApiError('登录接口响应格式错误', 502);
   }
@@ -99,12 +99,10 @@ function requireEnterpriseSession(value: unknown): EnterpriseAuthSession {
   return value as EnterpriseAuthSession;
 }
 
-function hasEnterpriseRoleSource(value: Partial<EnterpriseAuthSession>): boolean {
-  return (
-    Array.isArray(value.roles)
+function hasEnterpriseRoles(value: Partial<EnterpriseAuthSession>): boolean {
+  return Array.isArray(value.roles)
     && value.roles.length > 0
-    && value.roles.every((role) => Object.values(EnterpriseRoleCode).includes(role))
-  ) || Object.values(EnterpriseRoleCode).includes(value.roleCode as EnterpriseRoleCode);
+    && value.roles.every((role) => Object.values(EnterpriseRoleCode).includes(role));
 }
 
 function requireSmsCodeResult(value: unknown): EnterpriseSmsCodeResult {
