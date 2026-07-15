@@ -64,6 +64,19 @@ interface AdminApplicationLeadDetailDto extends AdminApplicationLeadListItemDto 
   assignedTo?: string;
 }
 
+interface EnterpriseApplicationActionResultDto {
+  interview?: {
+    interviewId: string;
+  };
+}
+
+interface InterviewActionResultDto {
+  interview: {
+    interviewId: string;
+    status: string;
+  };
+}
+
 const DATABASE_URL = process.env.DATABASE_URL?.trim();
 const JOB_ID = process.env.NUNYI_API_APPLICATION_LEAD_RUNTIME_JOB_ID?.trim() || 'job-demo-1';
 
@@ -103,16 +116,22 @@ async function main() {
   const userId = `user-runtime-${unique}`;
   const candidateName = `投递线索${unique}`;
   const adminPhone = `137${randomUUID().replace(/\D/g, '').slice(0, 8)}`;
-  const staffPhone = `138${randomUUID().replace(/\D/g, '').slice(0, 8)}`;
+  const auditorPhone = `138${randomUUID().replace(/\D/g, '').slice(0, 8)}`;
   const adminToken = `application-lead-admin-${randomUUID()}`;
-  const staffToken = `application-lead-staff-${randomUUID()}`;
+  const auditorToken = `application-lead-auditor-${randomUUID()}`;
   let createdLeadId = '';
+  let interviewId = '';
   const miniappHeaders = {
     'content-type': 'application/json',
     'x-miniapp-session-user-id': userId,
   };
   const adminHeaders = {
     'x-admin-session-account-id': 'admin-application-lead-runtime-smoke',
+  };
+  const enterpriseHeaders = {
+    'content-type': 'application/json',
+    'x-enterprise-session-company-id': 'company-demo-1',
+    'x-enterprise-session-account-id': 'enterprise-account-1',
   };
 
   try {
@@ -220,7 +239,50 @@ async function main() {
         },
       ),
     );
-    const persistedStaff = assertSuccess<{ accountId: string }>(
+    assertSuccess<{ applicationId: string; status: string }>(
+      await requestJson<ApiSuccess<{ applicationId: string; status: string }> | ApiFailure>(
+        baseUrl,
+        `/api/v1/enterprise/applications/${created.applicationId}/actions/mark-suitable`,
+        {
+          method: 'POST',
+          headers: enterpriseHeaders,
+          body: JSON.stringify({ remark: '进入面试流程前先标记合适' }),
+        },
+      ),
+    );
+    const invited = assertSuccess<EnterpriseApplicationActionResultDto>(
+      await requestJson<ApiSuccess<EnterpriseApplicationActionResultDto> | ApiFailure>(
+        baseUrl,
+        `/api/v1/enterprise/applications/${created.applicationId}/actions/invite-interview`,
+        {
+          method: 'POST',
+          headers: enterpriseHeaders,
+          body: JSON.stringify({
+            interviewTime: '2026-07-04T10:00:00.000Z',
+            interviewMethod: 'online',
+            interviewAddress: 'https://meeting.example.com/nuanyi/runtime-smoke',
+            remark: '为 persisted session 烟测创建面试',
+          }),
+        },
+      ),
+    );
+    interviewId = invited.interview?.interviewId ?? '';
+    assert.ok(interviewId, 'invite interview should return interviewId');
+
+    const accepted = assertSuccess<InterviewActionResultDto>(
+      await requestJson<ApiSuccess<InterviewActionResultDto> | ApiFailure>(
+        baseUrl,
+        `/api/v1/miniapp/interviews/${interviewId}/actions/accept`,
+        {
+          method: 'POST',
+          headers: miniappHeaders,
+          body: JSON.stringify({ remark: '接受面试邀约' }),
+        },
+      ),
+    );
+    assert.equal(accepted.interview.status, 'pending_interview');
+
+    const persistedAuditor = assertSuccess<{ accountId: string }>(
       await requestJson<ApiSuccess<{ accountId: string }> | ApiFailure>(
         baseUrl,
         '/api/v1/admin/settings/accounts',
@@ -230,7 +292,7 @@ async function main() {
             'content-type': 'application/json',
             'x-admin-session-account-id': 'admin-application-lead-runtime-smoke',
           },
-          body: JSON.stringify({ name: '线索 persisted 低权限', phone: staffPhone, roleId: PlatformRoleCode.ServiceStaff }),
+          body: JSON.stringify({ name: '面试 persisted 低权限', phone: auditorPhone, roleId: PlatformRoleCode.Auditor }),
         },
       ),
     );
@@ -251,17 +313,17 @@ async function main() {
       },
     });
     await prisma.authSession.upsert({
-      where: { token: staffToken },
+      where: { token: auditorToken },
       create: {
-        token: staffToken,
+        token: auditorToken,
         surface: 'admin',
-        accountId: persistedStaff.accountId,
-        roleCode: PlatformRoleCode.ServiceStaff,
+        accountId: persistedAuditor.accountId,
+        roleCode: PlatformRoleCode.Auditor,
         mustChangePassword: true,
       },
       update: {
-        accountId: persistedStaff.accountId,
-        roleCode: PlatformRoleCode.ServiceStaff,
+        accountId: persistedAuditor.accountId,
+        roleCode: PlatformRoleCode.Auditor,
         mustChangePassword: true,
       },
     });
@@ -271,35 +333,33 @@ async function main() {
 
   const realRuntime = await createApp('real');
   try {
-    const assigned = assertSuccess<AdminApplicationLeadDetailDto>(
-      await requestJson<ApiSuccess<AdminApplicationLeadDetailDto> | ApiFailure>(
+    const followed = assertSuccess<{ interviewId: string; status: string }>(
+      await requestJson<ApiSuccess<{ interviewId: string; status: string }> | ApiFailure>(
         realRuntime.baseUrl,
-        `/api/v1/admin/application-leads/${createdLeadId}/assign`,
+        `/api/v1/admin/interviews/${interviewId}/follow-records`,
         {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
             authorization: `Bearer ${adminToken}`,
-            'x-admin-session-account-id': 'ignored-by-real-session',
           },
-          body: JSON.stringify({ assignedTo: 'service-staff-1' }),
+          body: JSON.stringify({ note: 'persisted admin without roleCode header can follow interview' }),
         },
       ),
     );
-    assert.equal(assigned.assignedTo, 'service-staff-1');
+    assert.equal(followed.interviewId, interviewId);
 
-    const forgedDenied = await requestJson<ApiSuccess<AdminApplicationLeadDetailDto> | ApiFailure>(
+    const forgedDenied = await requestJson<ApiSuccess<{ interviewId: string; status: string }> | ApiFailure>(
       realRuntime.baseUrl,
-      `/api/v1/admin/application-leads/${createdLeadId}/assign`,
+      `/api/v1/admin/interviews/${interviewId}/follow-records`,
       {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          authorization: `Bearer ${staffToken}`,
-          'x-admin-session-account-id': 'ignored-by-real-session',
+          authorization: `Bearer ${auditorToken}`,
           'x-admin-session-role-code': PlatformRoleCode.PlatformAdmin,
         },
-        body: JSON.stringify({ assignedTo: 'service-staff-2' }),
+        body: JSON.stringify({ note: 'forged admin roleCode should not elevate interview follow' }),
       },
     );
     assert.equal(forgedDenied.status, 403, JSON.stringify(forgedDenied.body));

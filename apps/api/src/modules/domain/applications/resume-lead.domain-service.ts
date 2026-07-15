@@ -416,12 +416,16 @@ export class ResumeLeadDomainService {
 
   listAdminInterviews(scope: AdminLeadScope, query: AdminInterviewQuery) {
     this.requireAdminScope(scope);
-    return this.interviewService.listAdminInterviews(query);
+    return this.readRepository
+      ? this.interviewService.listAdminInterviewsRead(query)
+      : this.interviewService.listAdminInterviews(query);
   }
 
   getAdminInterview(scope: AdminLeadScope, interviewId: string) {
     this.requireAdminScope(scope);
-    return this.interviewService.getAdminInterviewDetail(interviewId);
+    return this.readRepository
+      ? this.interviewService.getAdminInterviewDetailRead(interviewId)
+      : this.interviewService.getAdminInterviewDetail(interviewId);
   }
 
   followAdminInterview(scope: AdminLeadScope, interviewId: string, input: { note: string | undefined }) {
@@ -752,7 +756,8 @@ export class ResumeLeadDomainService {
 
     const targetInterviewStatus = resolveOverrideInterviewStatus(input.targetStatus, input.interviewStatus);
     if (targetInterviewStatus) {
-      const interviewModel = this.listAdminInterviews(scope, { page: 1, pageSize: 50 }).items.find(
+      const interviewPage = await this.listAdminInterviews(scope, { page: 1, pageSize: 50 });
+      const interviewModel = interviewPage.items.find(
         (item) => item.application.applicationId === application.applicationId,
       );
       if (!interviewModel) {

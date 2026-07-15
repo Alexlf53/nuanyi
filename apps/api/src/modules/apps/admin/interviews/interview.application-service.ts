@@ -1,8 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { InterviewStatus, PageResponseDto } from '@nuanyi/shared-kernel';
+import { InterviewStatus, PageResponseDto, PlatformRoleCode } from '@nuanyi/shared-kernel';
+import { AdminLeadScope } from '../../../domain/applications/resume-lead.contracts';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
 import { AuthorizationPolicyService } from '../../../foundation/auth/authorization-policy';
+import { RequestContext } from '../../../foundation/auth/request-context';
 import { toAdminInterviewDetail, toAdminInterviewListItem, toInterviewActionResult } from '../../resume-lead.mapper';
 import {
   AdminInterviewDetailDto,
@@ -29,7 +31,7 @@ export class AdminInterviewApplicationService {
     query: AdminInterviewQueryDto,
   ): Promise<PageResponseDto<AdminInterviewListItemDto>> {
     try {
-      const page = this.domainService.listAdminInterviews(scope, query);
+      const page = await this.domainService.listAdminInterviews(scope, query);
       return {
         items: page.items.map(toAdminInterviewListItem),
         pagination: page.pagination,
@@ -41,56 +43,58 @@ export class AdminInterviewApplicationService {
 
   async getDetail(scope: { accountId: string | undefined }, interviewId: string): Promise<AdminInterviewDetailDto> {
     try {
-      return toAdminInterviewDetail(this.domainService.getAdminInterview(scope, interviewId));
+      return toAdminInterviewDetail(await this.domainService.getAdminInterview(scope, interviewId));
     } catch (error) {
       mapAdminInterviewError(error);
     }
   }
 
   async follow(
-    scope: { accountId: string | undefined; roleCode?: string | undefined },
+    requestContext: RequestContext,
     interviewId: string,
     body: FollowAdminInterviewRequestDto,
   ): Promise<AdminInterviewDetailDto> {
     try {
-      const session = this.adminSessionService.resolve(scope);
+      const session = this.adminSessionService.fromRequestContext(requestContext);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.follow');
-      return toAdminInterviewDetail(this.domainService.followAdminInterview(scope, interviewId, { note: body.note }));
+      return toAdminInterviewDetail(
+        await this.domainService.followAdminInterview(toAdminLeadScope(requestContext), interviewId, { note: body.note }),
+      );
     } catch (error) {
       mapAdminInterviewError(error);
     }
   }
 
   async markPassed(
-    scope: { accountId: string | undefined; roleCode?: string | undefined },
+    requestContext: RequestContext,
     interviewId: string,
     body: AdminInterviewResultRequestDto,
   ) {
-    return this.transition(scope, interviewId, InterviewStatus.Passed, body);
+    return this.transition(requestContext, interviewId, InterviewStatus.Passed, body);
   }
 
   async markNotPassed(
-    scope: { accountId: string | undefined; roleCode?: string | undefined },
+    requestContext: RequestContext,
     interviewId: string,
     body: AdminInterviewResultRequestDto,
   ) {
-    return this.transition(scope, interviewId, InterviewStatus.NotPassed, body);
+    return this.transition(requestContext, interviewId, InterviewStatus.NotPassed, body);
   }
 
   async setStatus(
-    scope: { accountId: string | undefined; roleCode?: string | undefined },
+    requestContext: RequestContext,
     interviewId: string,
     body: AdminInterviewResultRequestDto & { status?: InterviewStatus },
   ) {
     try {
-      const session = this.adminSessionService.resolve(scope);
+      const session = this.adminSessionService.fromRequestContext(requestContext);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.complete');
       if (!body.status) {
         throw new Error('平台改状态目标不能为空');
       }
       requireOverrideReason(body.remark);
       return toInterviewActionResult(
-        await this.domainService.transitionAdminInterview(scope, interviewId, {
+        await this.domainService.transitionAdminInterview(toAdminLeadScope(requestContext), interviewId, {
           status: body.status,
           remark: body.remark,
         }),
@@ -101,17 +105,17 @@ export class AdminInterviewApplicationService {
   }
 
   private async transition(
-    scope: { accountId: string | undefined; roleCode?: string | undefined },
+    requestContext: RequestContext,
     interviewId: string,
     status: InterviewStatus.Passed | InterviewStatus.NotPassed,
     body: AdminInterviewResultRequestDto,
   ) {
     try {
-      const session = this.adminSessionService.resolve(scope);
+      const session = this.adminSessionService.fromRequestContext(requestContext);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.complete');
       requireOverrideReason(body.remark);
       return toInterviewActionResult(
-        await this.domainService.transitionAdminInterview(scope, interviewId, {
+        await this.domainService.transitionAdminInterview(toAdminLeadScope(requestContext), interviewId, {
           status,
           remark: body.remark,
         }),
@@ -120,6 +124,15 @@ export class AdminInterviewApplicationService {
       mapAdminInterviewError(error);
     }
   }
+}
+
+function toAdminLeadScope(requestContext: RequestContext): AdminLeadScope {
+  return {
+    accountId: requestContext.actor.accountId,
+    roleCode: requestContext.roles.includes(PlatformRoleCode.ServiceStaff)
+      ? PlatformRoleCode.ServiceStaff
+      : undefined,
+  };
 }
 
 function requireOverrideReason(remark: string | undefined) {

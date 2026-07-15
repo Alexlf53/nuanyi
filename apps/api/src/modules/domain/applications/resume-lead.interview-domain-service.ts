@@ -252,6 +252,22 @@ export class ResumeLeadInterviewDomainService {
     };
   }
 
+  async listAdminInterviewsRead(query: AdminInterviewQuery) {
+    const page = normalizePage(query.page);
+    const pageSize = normalizePageSize(query.pageSize);
+
+    if (this.readRepository) {
+      const all = await this.readRepository.listAdminInterviewReadModels(toInterviewReadFilter(query));
+
+      return {
+        items: pageItems(all, page, pageSize),
+        pagination: toPageMeta(page, pageSize, all.length),
+      };
+    }
+
+    return this.listAdminInterviews(query);
+  }
+
   getAdminInterviewDetail(interviewId: string): { interview: ApplicationInterviewRecord; application: ApplicationRecord } {
     const interview = this.repository.getInterviewById(interviewId);
     if (!interview) {
@@ -264,14 +280,28 @@ export class ResumeLeadInterviewDomainService {
     return { interview, application };
   }
 
-  followAdminInterview(
+  async getAdminInterviewDetailRead(interviewId: string): Promise<{ interview: ApplicationInterviewRecord; application: ApplicationRecord }> {
+    if (this.readRepository) {
+      const model = await this.readRepository.getAdminInterviewReadModel(interviewId);
+
+      if (!model) {
+        throw new Error('Interview not found');
+      }
+
+      return model;
+    }
+
+    return this.getAdminInterviewDetail(interviewId);
+  }
+
+  async followAdminInterview(
     scope: { accountId: string | undefined },
     interviewId: string,
     input: { note: string | undefined },
-  ): { interview: ApplicationInterviewRecord; application: ApplicationRecord } {
+  ): Promise<{ interview: ApplicationInterviewRecord; application: ApplicationRecord }> {
     const operatorId = requireAdminScope(scope);
     const note = requireFollowNote(input.note);
-    const { interview, application } = this.getAdminInterviewDetail(interviewId);
+    const { interview, application } = await this.getAdminInterviewDetailRead(interviewId);
     const now = new Date().toISOString();
     const updated = {
       ...interview,
@@ -294,16 +324,13 @@ export class ResumeLeadInterviewDomainService {
     };
   }
 
-  transitionAdminInterview(
+  async transitionAdminInterview(
     scope: { accountId: string | undefined },
     interviewId: string,
     input: TransitionInterviewRequestDto,
   ): Promise<ApplicationInterviewRecord> {
     const operatorId = requireAdminScope(scope);
-    const interview = this.repository.getInterviewById(interviewId);
-    if (!interview) {
-      throw new Error('Interview not found');
-    }
+    const interview = (await this.getAdminInterviewDetailRead(interviewId)).interview;
     const nextStatus = normalizeAdminInterviewStatus(input.status);
     if (!canTransitionInterviewStatus(interview.status, nextStatus)) {
       throw new Error('平台不可变更到目标面试状态');

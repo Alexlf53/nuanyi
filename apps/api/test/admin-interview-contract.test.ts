@@ -12,6 +12,7 @@ import { MiniappInterviewController } from '../src/modules/apps/miniapp/intervie
 import { createDomain } from './support/resume-lead-test-support';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
 import { HeaderSessionAdapter } from '../src/modules/foundation/auth/session-adapter';
+import { RequestContext } from '../src/modules/foundation/auth/request-context';
 import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
 import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
 
@@ -34,6 +35,13 @@ class LimitedAdminSessionAdapter extends HeaderSessionAdapter {
       },
     };
   }
+}
+
+function createAdminRequestContext(permissions: PlatformPermissionCode[]): RequestContext {
+  return new AdminSessionService(new LimitedAdminSessionAdapter(permissions)).resolve({
+    accountId: 'admin-demo-1',
+    roleCode: 'supervisor',
+  }).requestContext;
 }
 
 function assertHttpErrorShape(
@@ -71,6 +79,9 @@ async function runAdminInterviewContract() {
       new AuthorizationPolicyService(),
     ),
   );
+  const adminRequest = {
+    requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
+  };
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
   await enterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备 admin 面试聚合' });
@@ -102,8 +113,7 @@ async function runAdminInterviewContract() {
 
   const followed = await adminController.follow(
     interviewId,
-    'admin-demo-1',
-    'supervisor',
+    adminRequest,
     { note: '平台已电话确认候选人会参加面试' },
   );
   assert.equal(followed.data.followRecords.length, 1);
@@ -114,7 +124,7 @@ async function runAdminInterviewContract() {
   const acceptedDetail = await adminController.get(interviewId, 'admin-demo-1');
   assert.equal(acceptedDetail.data.status, InterviewStatus.PendingInterview);
 
-  const passed = await adminController.markPassed(interviewId, 'admin-demo-1', 'supervisor', { remark: '平台记录通过' });
+  const passed = await adminController.markPassed(interviewId, adminRequest, { remark: '平台记录通过' });
   assert.equal(passed.data.interview.status, InterviewStatus.Passed);
   const passedDetail = await adminController.get(interviewId, 'admin-demo-1');
   assert.equal(passedDetail.data.status, InterviewStatus.Passed);
@@ -132,31 +142,34 @@ async function runAdminInterviewContract() {
       new AuthorizationPolicyService(),
     ),
   );
+  const rejectAdminRequest = {
+    requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
+  };
   await rejectEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备 not passed' });
   const rejectInvited = await rejectEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
   const rejectInterviewId = rejectInvited.interview?.interviewId as string;
   await rejectMiniappController.accept(rejectInterviewId, 'user-demo-1', {});
-  const notPassed = await rejectAdminController.markNotPassed(rejectInterviewId, 'admin-demo-1', 'supervisor', {
+  const notPassed = await rejectAdminController.markNotPassed(rejectInterviewId, rejectAdminRequest, {
     remark: '平台记录未通过',
   });
   assert.equal(notPassed.data.interview.status, InterviewStatus.NotPassed);
 
   await assert.rejects(
-    () => adminController.markPassed('missing-interview', 'admin-demo-1', 'supervisor', { remark: '缺失' }),
+    () => adminController.markPassed('missing-interview', adminRequest, { remark: '缺失' }),
     (error) => {
       assertHttpErrorShape(error, 'ADMIN_INTERVIEW_NOT_FOUND', '面试不存在', 404);
       return true;
     },
   );
   await assert.rejects(
-    () => adminController.follow(interviewId, 'admin-demo-1', 'supervisor', { note: ' ' }),
+    () => adminController.follow(interviewId, adminRequest, { note: ' ' }),
     (error) => {
       assertHttpErrorShape(error, 'ADMIN_INTERVIEW_FOLLOW_NOTE_REQUIRED', '请先填写跟进备注', 400);
       return true;
     },
   );
   await assert.rejects(
-    () => adminController.markNotPassed(interviewId, 'admin-demo-1', 'supervisor', { remark: '重复记录' }),
+    () => adminController.markNotPassed(interviewId, adminRequest, { remark: '重复记录' }),
     (error) => {
       assertHttpErrorShape(error, 'ADMIN_INTERVIEW_SET_STATUS_INVALID', '平台不可变更到目标面试状态', 400);
       return true;
@@ -174,6 +187,9 @@ async function runAdminInterviewContract() {
       new AuthorizationPolicyService(),
     ),
   );
+  const pendingConfirmationAdminRequest = {
+    requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
+  };
   await pendingConfirmationEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', {
     remark: '准备 pending confirmation 错误形态',
   });
@@ -186,8 +202,7 @@ async function runAdminInterviewContract() {
     () =>
       pendingConfirmationAdminController.markPassed(
         pendingConfirmationInvite.interview?.interviewId as string,
-        'admin-demo-1',
-        'supervisor',
+        pendingConfirmationAdminRequest,
         { remark: '越权记录结果' },
       ),
     (error) => {
@@ -250,13 +265,15 @@ async function runAdminInterviewContract() {
       new AuthorizationPolicyService(),
     ),
   );
+  const platformRejectAdminRequest = {
+    requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
+  };
   await platformRejectEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备平台改拒绝态' });
   const platformRejectInvite = await platformRejectEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
   const platformRejectInterviewId = platformRejectInvite.interview?.interviewId as string;
   const rejectedByPlatform = await platformRejectAdminController.setStatus(
     platformRejectInterviewId,
-    'admin-demo-1',
-    'supervisor',
+    platformRejectAdminRequest,
     {
       status: InterviewStatus.Rejected,
       remark: '平台记录候选人拒绝',
@@ -285,7 +302,7 @@ async function runAdminInterviewContract() {
   assert.equal(rejectedList.data.items.some((item) => item.interviewId === platformRejectInterviewId), true);
 
   await assert.rejects(
-    () => platformRejectAdminController.setStatus(platformRejectInterviewId, 'admin-demo-1', 'supervisor', {
+    () => platformRejectAdminController.setStatus(platformRejectInterviewId, platformRejectAdminRequest, {
       status: InterviewStatus.Passed,
       remark: '拒绝后误记通过',
     }),
@@ -296,7 +313,7 @@ async function runAdminInterviewContract() {
   );
 
   await assert.rejects(
-    () => platformRejectAdminController.setStatus(platformRejectInterviewId, 'admin-demo-1', 'supervisor', {
+    () => platformRejectAdminController.setStatus(platformRejectInterviewId, platformRejectAdminRequest, {
       remark: '缺少目标状态',
     }),
     (error) => {
@@ -316,13 +333,15 @@ async function runAdminInterviewContract() {
       new AuthorizationPolicyService(),
     ),
   );
+  const platformPendingAdminRequest = {
+    requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
+  };
   await platformPendingEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备平台改待面试' });
   const platformPendingInvite = await platformPendingEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
   const platformPendingInterviewId = platformPendingInvite.interview?.interviewId as string;
   const pendingByPlatform = await platformPendingAdminController.setStatus(
     platformPendingInterviewId,
-    'admin-demo-1',
-    'supervisor',
+    platformPendingAdminRequest,
     {
       status: InterviewStatus.PendingInterview,
       remark: '平台电话确认候选人会参加面试',
@@ -342,13 +361,15 @@ async function runAdminInterviewContract() {
       new AuthorizationPolicyService(),
     ),
   );
+  const platformExpiredAdminRequest = {
+    requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
+  };
   await platformExpiredEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备平台改超时' });
   const platformExpiredInvite = await platformExpiredEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
   const platformExpiredInterviewId = platformExpiredInvite.interview?.interviewId as string;
   const expiredByPlatform = await platformExpiredAdminController.setStatus(
     platformExpiredInterviewId,
-    'admin-demo-1',
-    'supervisor',
+    platformExpiredAdminRequest,
     {
       status: InterviewStatus.Expired,
       remark: '平台代录候选人超时未确认',
@@ -368,11 +389,14 @@ async function runAdminInterviewContract() {
       new AuthorizationPolicyService(),
     ),
   );
+  const missingReasonAdminRequest = {
+    requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
+  };
   await missingReasonEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备平台原因必填' });
   const missingReasonInvite = await missingReasonEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
   const missingReasonInterviewId = missingReasonInvite.interview?.interviewId as string;
   await assert.rejects(
-    () => missingReasonAdminController.setStatus(missingReasonInterviewId, 'admin-demo-1', 'supervisor', {
+    () => missingReasonAdminController.setStatus(missingReasonInterviewId, missingReasonAdminRequest, {
       status: InterviewStatus.Rejected,
       remark: ' ',
     }),

@@ -13,6 +13,8 @@ import {
   applicationLeadReadPrismaOrderBy,
   buildAdminApplicationLeadReadDetailWhere,
   buildAdminApplicationLeadReadWhere,
+  buildAdminInterviewReadDetailWhere,
+  buildAdminInterviewReadWhere,
   buildEnterpriseApplicationReadDetailWhere,
   buildEnterpriseApplicationReadWhere,
   buildCandidateApplicationReadDetailWhere,
@@ -102,6 +104,8 @@ export interface ResumeLeadPrismaReadRepositoryPort {
   getEnterpriseInterviewReadModel(companyId: string, interviewId: string): Promise<InterviewReadModel | null>;
   listCandidateInterviewReadModels(userId: string, filter: InterviewReadFilter): Promise<InterviewReadModel[]>;
   getCandidateInterviewReadModel(userId: string, interviewId: string): Promise<InterviewReadModel | null>;
+  listAdminInterviewReadModels(filter: InterviewReadFilter): Promise<InterviewReadModel[]>;
+  getAdminInterviewReadModel(interviewId: string): Promise<InterviewReadModel | null>;
   listAdminLeadReadModels(
     filter: AdminApplicationLeadQueryDto,
   ): Promise<Array<{ lead: ApplicationLeadRecord; application: ApplicationRecord }>>;
@@ -242,6 +246,25 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
   async getCandidateInterviewReadModel(userId: string, interviewId: string): Promise<InterviewReadModel | null> {
     const row = await this.prisma.interview.findFirst({
       where: buildCandidateInterviewReadDetailWhere(userId, interviewId),
+      include: interviewReadPrismaInclude,
+    });
+
+    return row ? mapPrismaInterviewReadRowToReadModel(row) : null;
+  }
+
+  async listAdminInterviewReadModels(filter: InterviewReadFilter): Promise<InterviewReadModel[]> {
+    const rows = await this.prisma.interview.findMany({
+      where: buildAdminInterviewReadWhere(filter),
+      include: interviewReadPrismaInclude,
+      orderBy: interviewReadPrismaOrderBy,
+    });
+
+    return rows.map(mapPrismaInterviewReadRowToReadModel);
+  }
+
+  async getAdminInterviewReadModel(interviewId: string): Promise<InterviewReadModel | null> {
+    const row = await this.prisma.interview.findFirst({
+      where: buildAdminInterviewReadDetailWhere(interviewId),
       include: interviewReadPrismaInclude,
     });
 
