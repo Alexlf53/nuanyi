@@ -29,7 +29,7 @@ type ResetPasswordFormValues = {
 };
 
 const platformHighlights = ['企业入驻审核', '平台代录', '风控复核', '线索分配', '操作留痕'];
-const defaultAdminRedirect = '/audit';
+const defaultAdminRedirect = '/dashboard';
 
 function getSafeRedirectTarget(value: string | null) {
   if (!value) {
