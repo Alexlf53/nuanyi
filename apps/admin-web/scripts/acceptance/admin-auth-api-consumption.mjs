@@ -38,7 +38,12 @@ async function loginByPassword(password) {
   const session = await request('/api/v1/admin/auth/login/password', {
     body: { credential: account, password },
   });
-  if (typeof session?.accountId !== 'string' || typeof session?.roleCode !== 'string') {
+  if (
+    typeof session?.accountId !== 'string'
+    || typeof session?.token !== 'string'
+    || !Array.isArray(session?.roles)
+    || !Array.isArray(session?.permissions)
+  ) {
     throw new Error(`Admin login session is invalid: ${JSON.stringify(session)}`);
   }
   return session;
@@ -50,7 +55,11 @@ const smsSession = await request('/api/v1/admin/auth/login/sms', {
   body: { phone: mobile, code: loginCode },
 });
 
-if (smsSession.accountId !== passwordSession.accountId || smsSession.roleCode !== passwordSession.roleCode) {
+if (
+  smsSession.accountId !== passwordSession.accountId
+  || JSON.stringify(smsSession.roles) !== JSON.stringify(passwordSession.roles)
+  || JSON.stringify(smsSession.permissions) !== JSON.stringify(passwordSession.permissions)
+) {
   throw new Error(`SMS login session mismatch: ${JSON.stringify(smsSession)}`);
 }
 
@@ -61,10 +70,16 @@ await request('/api/v1/admin/auth/reset-password', {
 const resetSession = await loginByPassword(resetPassword);
 
 const rbacHeaders = {
+  Authorization: `Bearer ${resetSession.token}`,
   'x-admin-session-account-id': resetSession.accountId,
-  'x-admin-session-role-code': resetSession.roleCode,
 };
 const roles = await request('/api/v1/admin/settings/roles', { method: 'GET', headers: rbacHeaders });
+if (roles?.success !== true || !roles?.data?.items) {
+  throw new Error(`RBAC roles response is invalid: ${JSON.stringify(roles)}`);
+}
+if (resetSession.roles.length === 0 || resetSession.permissions.length === 0) {
+  throw new Error(`Reset session permissions are invalid: ${JSON.stringify(resetSession.permissions)}`);
+}
 const role = roles.data.items.find((item) => item.roleId === roleId);
 if (!role) {
   throw new Error(`RBAC role ${roleId} is missing`);
@@ -81,4 +96,4 @@ await request('/api/v1/admin/auth/reset-password', {
   body: { phone: mobile, code: restoreCode, nextPassword: defaultPassword },
 });
 
-console.log(`admin auth API consumption passed: ${passwordSession.accountId} (${passwordSession.roleCode})`);
+console.log(`admin auth API consumption passed: ${passwordSession.accountId} (${resetSession.roles.join(',')})`);

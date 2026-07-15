@@ -1,16 +1,20 @@
 const apiBaseUrl = (process.env.ADMIN_RBAC_READBACK_API_BASE_URL ?? 'http://127.0.0.1:3010').replace(/\/$/, '');
-const adminAccountId = process.env.NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID ?? 'platform-rbac-e2e';
-const adminRoleCode = process.env.NEXT_PUBLIC_ADMIN_SESSION_ROLE_CODE ?? 'platform_admin';
+const adminAccountId = process.env.ADMIN_RBAC_READBACK_ACCOUNT_ID ?? 'platform-rbac-e2e';
+const adminToken = process.env.ADMIN_RBAC_READBACK_TOKEN ?? '';
 const roleId = process.env.ADMIN_RBAC_READBACK_ROLE_ID ?? 'service_staff';
 const permissionCode = 'platform:dashboard:read';
+
+if (!adminToken) {
+  throw new Error('ADMIN_RBAC_READBACK_TOKEN is required for Bearer-authenticated RBAC acceptance.');
+}
 
 async function requestApi(path, { method = 'GET', body } = {}) {
   const response = await fetch(`${apiBaseUrl}${path}`, {
     method,
     headers: {
       ...(body ? { 'content-type': 'application/json' } : {}),
+      Authorization: `Bearer ${adminToken}`,
       'x-admin-session-account-id': adminAccountId,
-      'x-admin-session-role-code': adminRoleCode,
     },
     body: body ? JSON.stringify(body) : undefined,
   });
