@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FileSearchOutlined,
   LockOutlined,
@@ -34,6 +34,7 @@ import {
 import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 
 import { PageSection } from './page-section';
+import { EnterpriseAccountRoleDialogRequestGuard } from './account-role-dialog-request-guard';
 import { EnterpriseAccessRecoveryActions } from '../enterprise-shell/access-recovery-actions';
 import {
   ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
@@ -105,6 +106,7 @@ export function AccountsManagementBoard() {
   const [editingAccount, setEditingAccount] = useState<AccountRow>();
   const [roleOptions, setRoleOptions] = useState<EnterpriseRoleRecord[]>([]);
   const [roleForm] = Form.useForm<RoleFormValues>();
+  const roleDialogRequestGuardRef = useRef(new EnterpriseAccountRoleDialogRequestGuard());
   const settingsActionPermission = useMemo(
     () => resolveEnterpriseSettingsActionPermission({ permissions: getEnterpriseRbacSession().permissions }),
     [],
@@ -216,6 +218,7 @@ export function AccountsManagementBoard() {
   }
 
   async function openRoleModal(account: AccountRow) {
+    const request = roleDialogRequestGuardRef.current.open(account.key);
     setEditingAccount(account);
     setRoleModalOpen(true);
     setRoleLoading(true);
@@ -227,18 +230,27 @@ export function AccountsManagementBoard() {
         getEnterpriseRoles(session),
         getEnterpriseAccountRoles(account.key, session),
       ]);
+      if (!roleDialogRequestGuardRef.current.isCurrent(request)) {
+        return;
+      }
       setRoleOptions(roles);
       roleForm.setFieldsValue({ roleIds: accountRoles.map((role) => role.roleId) });
     } catch (caught) {
+      if (!roleDialogRequestGuardRef.current.isCurrent(request)) {
+        return;
+      }
       setRoleOptions([]);
       setRoleError(getEnterpriseAccountRoleSaveErrorMessage(caught));
     } finally {
-      setRoleLoading(false);
+      if (roleDialogRequestGuardRef.current.isCurrent(request)) {
+        setRoleLoading(false);
+      }
     }
   }
 
   async function handleSaveRoles(values: RoleFormValues) {
-    if (!editingAccount) {
+    const request = roleDialogRequestGuardRef.current.current();
+    if (!request) {
       return;
     }
 
@@ -246,22 +258,32 @@ export function AccountsManagementBoard() {
     setRoleError(undefined);
     try {
       await replaceEnterpriseAccountRoles(
-        { accountId: editingAccount.key, roleIds: values.roleIds ?? [] },
+        { accountId: request.accountId, roleIds: values.roleIds ?? [] },
         getEnterpriseRbacSession(),
       );
+      if (!roleDialogRequestGuardRef.current.isCurrent(request)) {
+        return;
+      }
       const [nextAccounts, nextAccountRoles] = await Promise.all([
         loadAccounts(),
-        getEnterpriseAccountRoles(editingAccount.key, getEnterpriseRbacSession()),
+        getEnterpriseAccountRoles(request.accountId, getEnterpriseRbacSession()),
       ]);
-      const nextEditingAccount = nextAccounts.find((account) => account.key === editingAccount.key);
+      if (!roleDialogRequestGuardRef.current.isCurrent(request)) {
+        return;
+      }
+      const nextEditingAccount = nextAccounts.find((account) => account.key === request.accountId);
       if (nextEditingAccount) {
         setEditingAccount(nextEditingAccount);
       }
       roleForm.setFieldsValue({ roleIds: nextAccountRoles.map((role) => role.roleId) });
     } catch (caught) {
-      setRoleError(getEnterpriseAccountRoleSaveErrorMessage(caught));
+      if (roleDialogRequestGuardRef.current.isCurrent(request)) {
+        setRoleError(getEnterpriseAccountRoleSaveErrorMessage(caught));
+      }
     } finally {
-      setRoleSaving(false);
+      if (roleDialogRequestGuardRef.current.isCurrent(request)) {
+        setRoleSaving(false);
+      }
     }
   }
 
@@ -440,6 +462,7 @@ export function AccountsManagementBoard() {
         cancelText="取消"
         onCancel={() => {
           if (!roleSaving) {
+            roleDialogRequestGuardRef.current.close();
             setRoleModalOpen(false);
             setEditingAccount(undefined);
             setRoleError(undefined);
