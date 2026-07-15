@@ -223,12 +223,12 @@ function previewCertificateImage(imagePath: string) {
       <view class="disability-cert-page__field-list">
         <label class="disability-cert-page__field">
           <text class="disability-cert-page__label">残疾人姓名</text>
-          <input v-model="holderName" class="disability-cert-page__input" placeholder="请填写残疾人姓名" />
+          <input v-model="holderName" class="disability-cert-page__input" aria-label="残疾人姓名" placeholder="请填写残疾人姓名" />
         </label>
 
         <label class="disability-cert-page__field">
           <text class="disability-cert-page__label">证件号</text>
-          <input v-model="certificateNumber" class="disability-cert-page__input" placeholder="请填写残疾证证件号" />
+          <input v-model="certificateNumber" class="disability-cert-page__input" aria-label="残疾证证件号" placeholder="请填写残疾证证件号" />
         </label>
       </view>
       </view>

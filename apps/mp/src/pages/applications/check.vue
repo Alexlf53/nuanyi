@@ -162,7 +162,7 @@ function handlePrimaryAction() {
             <text class="application-check__item-title">{{ item.title }}</text>
             <text class="application-check__item-status">{{ item.statusText }}</text>
           </view>
-          <button class="ny-plain-button application-check__item-action" @tap="handleCheckItemAction(item)">
+          <button class="ny-plain-button application-check__item-action" :aria-label="`${item.title}${item.actionText}`" @tap="handleCheckItemAction(item)">
             {{ item.actionText }}
           </button>
         </view>

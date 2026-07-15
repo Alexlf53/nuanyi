@@ -62,6 +62,7 @@ function updateCode(event: InputEvent) {
       <input
         class="sms-code-input__input"
         :value="props.captcha"
+        aria-label="图形验证码"
         placeholder="请输入图形验证码"
         @input="updateCaptcha"
       />
@@ -71,12 +72,13 @@ function updateCode(event: InputEvent) {
       <input
         class="sms-code-input__input"
         :value="props.code"
+        aria-label="短信验证码"
         placeholder="请输入短信验证码"
         type="number"
         maxlength="6"
         @input="updateCode"
       />
-      <button class="sms-code-input__button" :class="{ 'is-disabled': seconds > 0 }" @tap="sendCode">
+      <button class="sms-code-input__button" :class="{ 'is-disabled': seconds > 0 }" aria-label="获取短信验证码" @tap="sendCode">
         {{ seconds > 0 ? `${seconds}s` : '获取验证码' }}
       </button>
     </view>

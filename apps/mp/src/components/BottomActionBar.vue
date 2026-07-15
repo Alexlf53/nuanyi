@@ -34,6 +34,7 @@ const emit = defineEmits<{
     <button
       class="ny-primary-button bottom-action-bar__button bottom-action-bar__primary"
       :disabled="primaryDisabled"
+      :aria-label="primaryText"
       @tap="emit('primary')"
     >
       {{ primaryText }}
@@ -42,6 +43,7 @@ const emit = defineEmits<{
       v-if="secondaryText"
       class="ny-plain-button bottom-action-bar__button bottom-action-bar__secondary"
       :disabled="secondaryDisabled"
+      :aria-label="secondaryText"
       @tap="emit('secondary')"
     >
       {{ secondaryText }}

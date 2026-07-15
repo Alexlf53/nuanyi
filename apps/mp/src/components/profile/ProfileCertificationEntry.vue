@@ -16,6 +16,7 @@ defineEmits<{
   <view
     class="profile-cert-entry ny-card"
     role="button"
+    tabindex="0"
     :aria-label="`${entry.title}，${entry.pendingCopy}`"
     @tap="$emit('tap')"
   >

@@ -51,4 +51,15 @@ const emit = defineEmits<{
   line-height: 32rpx;
   padding: 0 8rpx;
 }
+
+:global(.ny-large-text) .message-fab__icon {
+  font-size: var(--ny-font-assist-size);
+}
+
+:global(.ny-large-text) .message-fab__badge {
+  min-width: 40rpx;
+  height: 40rpx;
+  font-size: var(--ny-font-tag-size);
+  line-height: 40rpx;
+}
 </style>

@@ -99,7 +99,7 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
         </view>
       </view>
 
-      <view class="resume-page__section ny-card" @tap="openResumeEditor('expectation')">
+      <view class="resume-page__section ny-card" role="button" tabindex="0" aria-label="编辑求职期望" @tap="openResumeEditor('expectation')">
         <view class="resume-page__section-head">
           <text class="ny-section-title">求职期望</text>
           <button class="resume-page__text-button" aria-label="编辑求职期望" @tap.stop="openResumeEditor('expectation')">编辑</button>
@@ -107,7 +107,7 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
         <text class="resume-page__body">{{ expectationMeta }}</text>
       </view>
 
-      <view class="resume-page__section ny-card" @tap="openResumeEditor('advantage')">
+      <view class="resume-page__section ny-card" role="button" tabindex="0" aria-label="编辑个人优势" @tap="openResumeEditor('advantage')">
         <view class="resume-page__section-head">
           <text class="ny-section-title">个人优势</text>
           <button class="resume-page__text-button" aria-label="编辑个人优势" @tap.stop="openResumeEditor('advantage')">编辑</button>
@@ -122,7 +122,7 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
             <text class="resume-page__add-icon">+</text>
           </button>
         </view>
-        <view v-for="(item, index) in resume.workExperiences" :key="item.id" class="resume-page__experience-row" @tap="openResumeEditor('work', index === 0 ? 'edit' : 'edit')">
+        <view v-for="(item, index) in resume.workExperiences" :key="item.id" class="resume-page__experience-row" role="button" tabindex="0" :aria-label="`编辑工作经历，${item.organization}，${item.title}`" @tap="openResumeEditor('work', index === 0 ? 'edit' : 'edit')">
           <view class="resume-page__experience-copy">
             <text class="resume-page__experience-title">{{ item.organization }}</text>
             <text class="resume-page__meta">{{ item.title }} · {{ item.period }}</text>
@@ -143,7 +143,7 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
           </button>
         </view>
         <template v-if="resume.educationExperiences.length">
-          <view v-for="item in resume.educationExperiences" :key="item.id" class="resume-page__experience-row" @tap="openResumeEditor('education')">
+          <view v-for="item in resume.educationExperiences" :key="item.id" class="resume-page__experience-row" role="button" tabindex="0" :aria-label="`编辑教育经历，${item.organization}，${item.title}`" @tap="openResumeEditor('education')">
             <view class="resume-page__experience-copy">
               <text class="resume-page__experience-title">{{ item.organization }}</text>
               <text class="resume-page__meta">{{ item.period }} · {{ item.title }}</text>
@@ -157,7 +157,7 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
         </view>
       </view>
 
-      <view class="resume-page__section ny-card" @tap="openResumeEditor('skills')">
+      <view class="resume-page__section ny-card" role="button" tabindex="0" aria-label="编辑技能" @tap="openResumeEditor('skills')">
         <view class="resume-page__section-head">
           <text class="ny-section-title">技能</text>
           <button class="resume-page__text-button" aria-label="编辑技能" @tap.stop="openResumeEditor('skills')">编辑</button>
@@ -168,7 +168,7 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
         <text v-else class="resume-page__body">技能待补充，点击编辑完善。</text>
       </view>
 
-      <view class="resume-page__section ny-card" @tap="openResumeEditor('attachment')">
+      <view class="resume-page__section ny-card" role="button" tabindex="0" aria-label="上传附件简历" @tap="openResumeEditor('attachment')">
         <view class="resume-page__section-head">
           <text class="ny-section-title">附件简历</text>
           <button class="resume-page__text-button" aria-label="选择附件简历" @tap.stop="openResumeEditor('attachment')">上传入口</button>

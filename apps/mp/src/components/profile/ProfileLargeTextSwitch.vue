@@ -12,7 +12,9 @@ defineEmits<{
   <view
     class="profile-large-text-switch"
     :class="{ 'is-active': active }"
-    aria-hidden="true"
+    role="switch"
+    :aria-checked="active ? 'true' : 'false'"
+    aria-label="大字模式"
     @tap.stop="$emit('toggle')"
   >
     <view class="profile-large-text-switch__knob" />

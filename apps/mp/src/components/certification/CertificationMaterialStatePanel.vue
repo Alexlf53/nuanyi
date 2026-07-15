@@ -17,6 +17,7 @@ const emit = defineEmits<{
     <text class="certification-material-state__future">{{ material.futureText }}</text>
     <button
       class="ny-plain-button certification-material-state__action"
+      :aria-label="`${material.label}${material.actionText}`"
       :aria-disabled="material.actionDisabled ? 'true' : 'false'"
       :class="{ 'certification-material-state__action--disabled': material.actionDisabled }"
       @tap="emit('action', material)"

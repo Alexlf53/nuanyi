@@ -12,7 +12,7 @@ defineEmits<{
 <template>
   <view class="record-notice ny-card">
     <text v-for="line in lines" :key="line">{{ line }}</text>
-    <button v-if="actionText" class="ny-plain-button record-notice__action" @tap="$emit('action')">{{ actionText }}</button>
+    <button v-if="actionText" class="ny-plain-button record-notice__action" :aria-label="actionText" @tap="$emit('action')">{{ actionText }}</button>
   </view>
 </template>
 

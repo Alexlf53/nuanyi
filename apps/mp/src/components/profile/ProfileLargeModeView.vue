@@ -51,7 +51,7 @@ defineEmits<{
 
     <ProfileTodoSummary :summary="todoSummary" @item-tap="(item) => $emit('todoTap', item)" />
 
-    <view class="profile-large-mode__shortcut ny-card" @tap="$emit('actionTap', { type: 'records', tab: '投递' })">
+    <view class="profile-large-mode__shortcut ny-card" role="button" tabindex="0" aria-label="查看投递记录" @tap="$emit('actionTap', { type: 'records', tab: '投递' })">
       <view class="profile-large-mode__shortcut-copy">
         <text class="profile-large-mode__shortcut-title">投递记录</text>
         <text class="profile-large-mode__shortcut-desc">查看最近进度，并确认哪些岗位还需要先补资料</text>
@@ -59,7 +59,7 @@ defineEmits<{
       <text class="profile-large-mode__link">查看</text>
     </view>
 
-    <view class="profile-large-mode__shortcut ny-card" @tap="$emit('actionTap', { type: 'records', tab: '面试' })">
+    <view class="profile-large-mode__shortcut ny-card" role="button" tabindex="0" aria-label="查看面试通知" @tap="$emit('actionTap', { type: 'records', tab: '面试' })">
       <view class="profile-large-mode__shortcut-copy">
         <text class="profile-large-mode__shortcut-title">面试通知</text>
         <text class="profile-large-mode__shortcut-desc">1 条待确认，建议今天处理</text>
@@ -74,11 +74,11 @@ defineEmits<{
     />
 
     <view class="profile-large-mode__list ny-card">
-      <view v-for="item in commonActions" :key="item.id" class="profile-large-mode__row" @tap="$emit('actionTap', item.target)">
+      <view v-for="item in commonActions" :key="item.id" class="profile-large-mode__row" role="button" tabindex="0" :aria-label="item.label" @tap="$emit('actionTap', item.target)">
         <text class="profile-large-mode__row-title">{{ item.label }}</text>
         <text class="profile-large-mode__row-value">{{ getLargeProfileActionValue(item) }}</text>
       </view>
-      <view class="profile-large-mode__row profile-large-mode__row--text" @tap="$emit('largeTextTap')">
+      <view class="profile-large-mode__row profile-large-mode__row--text" role="button" tabindex="0" aria-label="大字模式设置" @tap="$emit('largeTextTap')">
         <view class="profile-large-mode__row-copy">
           <text class="profile-large-mode__row-title">大字模式</text>
           <text class="profile-large-mode__row-desc">适合需要更大文字和更少信息密度的阅读场景</text>

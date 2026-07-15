@@ -259,13 +259,13 @@ async function markAllRead() {
       aria-live="polite"
     >
       <text v-if="applicationLoadingMore">正在加载更多投递记录</text>
-      <button v-else-if="applicationLoadMoreFailed" class="ny-plain-button" @tap="loadMoreApplicationRecords">重新加载更多投递记录</button>
+      <button v-else-if="applicationLoadMoreFailed" class="ny-plain-button" aria-label="重新加载更多投递记录" @tap="loadMoreApplicationRecords">重新加载更多投递记录</button>
       <text v-else-if="!applicationPagination.hasMore">已加载全部投递记录</text>
     </view>
 
     <view v-if="activeTab === '面试' && !recordLoading" class="records-page__load-more" role="status" aria-live="polite">
       <text v-if="interviewLoadingMore">正在加载更多面试记录</text>
-      <button v-else-if="interviewLoadMoreFailed" class="ny-plain-button" @tap="loadMoreInterviewRecords">重新加载更多面试记录</button>
+      <button v-else-if="interviewLoadMoreFailed" class="ny-plain-button" aria-label="重新加载更多面试记录" @tap="loadMoreInterviewRecords">重新加载更多面试记录</button>
       <text v-else-if="!interviewPagination.hasMore">已加载全部面试记录</text>
     </view>
 

@@ -27,14 +27,14 @@ const visibleMessages = computed(() => {
 
 <template>
   <view v-if="open" class="message-panel">
-    <view class="message-panel__mask" @tap="emit('close')" />
+    <view class="message-panel__mask" aria-hidden="true" @tap="emit('close')" />
     <view class="message-panel__sheet" role="dialog" aria-label="消息面板">
       <view class="message-panel__header">
         <text class="message-panel__title">消息</text>
         <button class="message-panel__close" aria-label="关闭消息面板" @tap="emit('close')">×</button>
       </view>
       <scroll-view class="message-panel__tabs" scroll-x>
-        <text v-for="tab in tabs" :key="tab" class="message-panel__tab" :class="{ 'is-active': tab === activeTab }" @tap="activeTab = tab">{{ tab }}</text>
+      <text v-for="tab in tabs" :key="tab" class="message-panel__tab" :class="{ 'is-active': tab === activeTab }" role="tab" tabindex="0" :aria-label="`${tab}${tab === activeTab ? '，已选中' : ''}`" @tap="activeTab = tab">{{ tab }}</text>
       </scroll-view>
       <view class="message-panel__list">
         <view v-for="item in visibleMessages" :key="item.id" class="message-panel__item" role="button" :aria-label="`${item.title}，${item.interviewStatusView ? '查看面试安排' : '查看相关进度'}`" @tap="emit('openMessage', item)">
@@ -52,7 +52,7 @@ const visibleMessages = computed(() => {
           <text class="message-panel__related">{{ item.type }} · {{ item.relatedObjectText }}{{ item.interviewStatusView ? ' · 点开查看面试安排' : '' }}</text>
         </view>
       </view>
-      <button class="message-panel__read ny-plain-button" @tap="emit('markAllRead')">全部已读</button>
+      <button class="message-panel__read ny-plain-button" aria-label="全部标记为已读" @tap="emit('markAllRead')">全部已读</button>
     </view>
   </view>
 </template>

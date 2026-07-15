@@ -10,7 +10,7 @@ const emit = defineEmits<{
 
 <template>
   <view v-if="open" class="contact-qr" role="dialog" aria-label="微信客服二维码">
-    <view class="contact-qr__mask" @tap="emit('close')" />
+    <view class="contact-qr__mask" aria-hidden="true" @tap="emit('close')" />
     <view class="contact-qr__dialog">
       <view class="contact-qr__head">
         <text class="contact-qr__title">微信客服</text>
@@ -19,7 +19,7 @@ const emit = defineEmits<{
       <view class="contact-qr__image" aria-label="微信二维码占位图">
         <view v-for="index in 49" :key="index" class="contact-qr__cell" :class="{ 'is-dark': [1, 2, 3, 7, 8, 10, 14, 15, 17, 19, 21, 22, 25, 27, 29, 31, 34, 35, 37, 39, 41, 42, 43, 47, 48, 49].includes(index) }" />
       </view>
-      <text class="contact-qr__hint">扫码添加暖益客服，二维码待正式客服资料接入。</text>
+      <text class="contact-qr__hint">扫码添加暖益客服。</text>
     </view>
   </view>
 </template>
@@ -104,5 +104,15 @@ const emit = defineEmits<{
   font-size: 26rpx;
   line-height: 40rpx;
   text-align: center;
+}
+
+:global(.ny-large-text) .contact-qr__title {
+  font-size: var(--ny-font-secondary-size);
+  line-height: var(--ny-font-secondary-line);
+}
+
+:global(.ny-large-text) .contact-qr__hint {
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
 }
 </style>

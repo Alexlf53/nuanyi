@@ -15,7 +15,7 @@ defineEmits<{
     <text class="ny-section-title">简历快照</text>
     <text v-if="completion" class="application-resume-snapshot__body">投递时简历快照完整度 {{ completion.score }}%。</text>
     <text v-else class="application-resume-snapshot__body">投递时在线简历快照已生成，快照暂不可查看。</text>
-    <button class="ny-plain-button" @tap="$emit('open')">查看简历快照</button>
+    <button class="ny-plain-button" aria-label="查看简历快照" @tap="$emit('open')">查看简历快照</button>
   </view>
 </template>
 

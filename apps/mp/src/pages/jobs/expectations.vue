@@ -95,7 +95,7 @@ async function makeCurrent(expectationId: string) {
         <text class="ny-section-title">{{ viewModel.currentSectionTitle }}</text>
         <text class="job-expectations-page__section-note">{{ viewModel.jobSeekingStatus.label }}：{{ viewModel.jobSeekingStatus.selected }}</text>
       </view>
-      <button class="job-expectations-page__add" :class="{ 'is-disabled': viewModel.addAction.disabled }" @tap="startAdd">
+      <button class="job-expectations-page__add" :class="{ 'is-disabled': viewModel.addAction.disabled }" :aria-label="viewModel.addAction.text" @tap="startAdd">
         {{ viewModel.addAction.text }}
       </button>
       <view class="job-expectations-page__expectation-list">
@@ -115,6 +115,7 @@ async function makeCurrent(expectationId: string) {
             <view class="job-expectations-page__expectation-actions">
               <button
                 class="job-expectations-page__small-action"
+                :aria-label="`${item.title}${item.editAction.text}`"
                 :class="{ 'is-disabled': item.editAction.disabled }"
                 @tap="startEdit(item.id)"
               >
@@ -122,6 +123,7 @@ async function makeCurrent(expectationId: string) {
               </button>
               <button
                 class="job-expectations-page__small-action is-danger"
+                :aria-label="`${item.title}${item.deleteAction.text}`"
                 :class="{ 'is-disabled': item.deleteAction.disabled }"
                 @tap="item.deleteAction.disabled ? undefined : removeExpectation(item.id)"
               >
@@ -129,6 +131,7 @@ async function makeCurrent(expectationId: string) {
               </button>
               <button
                 class="job-expectations-page__small-action"
+                :aria-label="`${item.title}${item.setCurrentAction.text}`"
                 :class="{ 'is-disabled': item.setCurrentAction.disabled }"
                 @tap="item.setCurrentAction.disabled ? undefined : makeCurrent(item.id)"
               >
@@ -152,7 +155,7 @@ async function makeCurrent(expectationId: string) {
             <text v-if="field.required" class="job-expectations-page__required">必填</text>
             <text v-else class="job-expectations-page__optional">选填</text>
           </text>
-          <input v-model="field.value" class="job-expectations-page__input" :placeholder="field.placeholder" />
+          <input v-model="field.value" class="job-expectations-page__input" :aria-label="field.label" :placeholder="field.placeholder" />
           <text class="job-expectations-page__helper">{{ field.helperText }}</text>
         </label>
       </view>
@@ -202,7 +205,7 @@ async function makeCurrent(expectationId: string) {
     </view>
 
     <view class="job-expectations-page__bottom">
-      <button class="job-expectations-page__save" :class="{ 'is-disabled': viewModel.saveAction.disabled }" @tap="submit">
+      <button class="job-expectations-page__save" :class="{ 'is-disabled': viewModel.saveAction.disabled }" :aria-label="viewModel.saveAction.text" @tap="submit">
         {{ viewModel.saveAction.text }}
       </button>
       <text class="job-expectations-page__save-note">最多 3 条，始终保留 1 条当前期望。</text>

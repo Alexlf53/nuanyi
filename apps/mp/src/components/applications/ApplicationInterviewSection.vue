@@ -73,6 +73,7 @@ const interviewSummary = computed(() => {
     <view v-if="application.interview.status === 'pending_confirmation'" class="application-interview-section__actions">
       <button
         class="ny-primary-button"
+        aria-label="接受面试邀请"
         :disabled="Boolean(actionSubmitting)"
         @tap="$emit('accept')"
       >
@@ -80,6 +81,7 @@ const interviewSummary = computed(() => {
       </button>
       <button
         class="ny-plain-button application-interview-section__reject-action"
+        aria-label="拒绝面试邀请"
         :disabled="Boolean(actionSubmitting)"
         @tap="$emit('reject')"
       >
@@ -95,7 +97,7 @@ const interviewSummary = computed(() => {
   <view v-else class="application-interview-section ny-card">
     <text class="ny-section-title">面试进展</text>
     <text class="application-interview-section__body">暂未收到面试安排。企业有新反馈后，会在记录和消息中提醒你。</text>
-    <button class="ny-plain-button application-interview-section__retry" @tap="$emit('refresh')">刷新面试进展</button>
+    <button class="ny-plain-button application-interview-section__retry" aria-label="刷新面试进展" @tap="$emit('refresh')">刷新面试进展</button>
   </view>
 </template>
 

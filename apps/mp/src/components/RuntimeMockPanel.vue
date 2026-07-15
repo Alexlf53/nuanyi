@@ -27,6 +27,7 @@ const options: Array<{ label: string; value: ListRuntimeState }> = [
         v-for="item in options"
         :key="item.value"
         class="runtime-mock-panel__option"
+        :aria-label="`${label}${item.label}`"
         :class="{ 'is-active': value === item.value }"
         @tap="emit('change', item.value)"
       >

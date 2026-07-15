@@ -20,6 +20,9 @@ defineEmits<{
           v-for="filter in quickFilters"
           :key="filter"
           class="job-home-filters__quick-item"
+          role="button"
+          tabindex="0"
+          :aria-label="`${filter}筛选${filter === selectedQuickFilter ? '，已选中' : ''}`"
           :class="{ 'is-active': filter === selectedQuickFilter }"
           @tap="filter === selectedQuickFilter ? undefined : $emit('toast', getQuickFilterToast(filter))"
         >
@@ -27,19 +30,19 @@ defineEmits<{
         </text>
       </view>
       <view class="job-home-filters__filter-actions">
-        <button class="job-home-filters__filter-chip" @tap="$emit('toast', '城市切换暂不可用')">{{ currentCity }}</button>
-        <button class="job-home-filters__filter-chip" @tap="$emit('toast', '筛选暂不可用')">筛选{{ getSelectedFilterCountText(selectedFilterCount) }}</button>
+        <button class="job-home-filters__filter-chip" aria-label="切换城市" @tap="$emit('toast', '城市切换暂不可用')">{{ currentCity }}</button>
+        <button class="job-home-filters__filter-chip" aria-label="打开职位筛选" @tap="$emit('toast', '筛选暂不可用')">筛选{{ getSelectedFilterCountText(selectedFilterCount) }}</button>
       </view>
     </view>
 
     <view class="job-home-filters__search-row">
-      <button class="job-home-filters__search-bar" aria-label="搜索职位、公司或关键词" @tap="$emit('toast', '搜索职位功能稍后开放')">
+      <button class="job-home-filters__search-bar" aria-label="搜索职位、公司或关键词" @tap="$emit('toast', '搜索职位功能暂不可用')">
         <view class="job-home-filters__icon job-home-filters__icon--search" aria-hidden="true">
           <view class="job-home-filters__search-ring" />
           <view class="job-home-filters__search-handle" />
         </view>
         <text class="job-home-filters__search-placeholder">搜索职位、公司或关键词</text>
-        <text class="job-home-filters__search-readiness">稍后开放</text>
+        <text class="job-home-filters__search-readiness">暂不可用</text>
       </button>
     </view>
   </view>

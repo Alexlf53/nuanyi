@@ -28,10 +28,10 @@ const emit = defineEmits<{
         </view>
         <text class="certification-progress-panel__state-desc">{{ state.description }}</text>
         <view class="certification-progress-panel__state-actions">
-          <button class="ny-plain-button certification-progress-panel__state-action certification-progress-panel__state-action--primary" @tap="emit('primary', state.id)">
+          <button class="ny-plain-button certification-progress-panel__state-action certification-progress-panel__state-action--primary" :aria-label="`${state.title}${state.primaryActionText}`" @tap="emit('primary', state.id)">
             {{ state.primaryActionText }}
           </button>
-          <button class="ny-plain-button certification-progress-panel__state-action" @tap="emit('secondary', state.id)">
+          <button class="ny-plain-button certification-progress-panel__state-action" :aria-label="`${state.title}${state.secondaryActionText}`" @tap="emit('secondary', state.id)">
             {{ state.secondaryActionText }}
           </button>
         </view>

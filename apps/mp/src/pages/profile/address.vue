@@ -2,12 +2,14 @@
 import { reactive } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import { readPrimaryAddress, savePrimaryAddress } from '@/adapters/address-adapter';
+import { useLargeText } from '@/composables/useLargeText';
 
 const form = reactive({
   addressText: '',
   longitude: '',
   latitude: ''
 });
+const { largeTextEnabled } = useLargeText();
 
 onLoad(() => {
   void hydrate();
@@ -34,27 +36,27 @@ async function submit() {
 </script>
 
 <template>
-  <view class="address-page">
+  <view class="address-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <view class="address-page__card ny-card">
       <text class="address-page__title">住址管理</text>
       <text class="address-page__desc">维护 1 个常用住址，保存后会重新读取最新地址。</text>
 
       <label class="address-page__field">
         <text class="address-page__label">省市区和详细地址</text>
-        <textarea v-model="form.addressText" class="address-page__textarea" placeholder="如：浙江省杭州市上城区某某街道 1 号" auto-height />
+        <textarea v-model="form.addressText" class="address-page__textarea" aria-label="省市区和详细地址" placeholder="如：浙江省杭州市上城区某某街道 1 号" auto-height />
       </label>
 
       <label class="address-page__field">
         <text class="address-page__label">经度</text>
-        <input v-model="form.longitude" class="address-page__input" placeholder="可选，如 120.1551" />
+        <input v-model="form.longitude" class="address-page__input" aria-label="经度" placeholder="可选，如 120.1551" />
       </label>
 
       <label class="address-page__field">
         <text class="address-page__label">纬度</text>
-        <input v-model="form.latitude" class="address-page__input" placeholder="可选，如 30.2741" />
+        <input v-model="form.latitude" class="address-page__input" aria-label="纬度" placeholder="可选，如 30.2741" />
       </label>
 
-      <button class="address-page__submit" @tap="submit">保存住址</button>
+      <button class="address-page__submit" aria-label="保存住址" @tap="submit">保存住址</button>
     </view>
   </view>
 </template>
@@ -83,9 +85,14 @@ async function submit() {
 
 .address-page__title {
   color: var(--ny-color-text);
-  font-size: 40rpx;
+  font-size: var(--ny-font-title-size);
   font-weight: 800;
   line-height: 1.2;
+}
+
+.ny-large-text.address-page .address-page__card {
+  gap: 32rpx;
+  padding: 40rpx 32rpx;
 }
 
 .address-page__desc,

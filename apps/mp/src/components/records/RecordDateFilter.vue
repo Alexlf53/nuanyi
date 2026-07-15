@@ -7,7 +7,7 @@ defineEmits<{
 <template>
   <view class="record-date-filter ny-card">
     <text>日期范围：近 30 天</text>
-    <text class="record-date-filter__action" @tap="$emit('change')">更改</text>
+    <text class="record-date-filter__action" role="button" tabindex="0" aria-label="更改记录日期" @tap="$emit('change')">更改</text>
   </view>
 </template>
 

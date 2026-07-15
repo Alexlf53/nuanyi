@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import SmsCodeInput from '@/components/SmsCodeInput.vue';
 import ResetPasswordForm from '@/components/ResetPasswordForm.vue';
+import { useLargeText } from '@/composables/useLargeText';
 import {
   loginMiniappByPassword,
   loginMiniappBySms,
@@ -15,6 +16,7 @@ const password = ref('');
 const smsCode = ref('');
 const captcha = ref('');
 const forgotPasswordOpen = ref(false);
+const { largeTextEnabled } = useLargeText();
 
 function switchMode(nextMode: MiniappLoginMode) {
   mode.value = nextMode;
@@ -54,7 +56,7 @@ function closeForgotPassword() {
 </script>
 
 <template>
-  <view class="auth-page">
+  <view class="auth-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <view class="auth-page__hero">
       <text class="auth-page__eyebrow">暖益求职者端</text>
       <text class="auth-page__title">手机号登录</text>
@@ -63,18 +65,18 @@ function closeForgotPassword() {
 
     <view class="auth-page__card ny-card">
       <view class="auth-page__tabs">
-        <button class="auth-page__tab" :class="{ 'is-active': mode === 'password' }" @tap="switchMode('password')">密码登录</button>
-        <button class="auth-page__tab" :class="{ 'is-active': mode === 'sms' }" @tap="switchMode('sms')">验证码登录</button>
+        <button class="auth-page__tab" :class="{ 'is-active': mode === 'password' }" role="tab" :aria-selected="mode === 'password'" aria-label="密码登录" @tap="switchMode('password')">密码登录</button>
+        <button class="auth-page__tab" :class="{ 'is-active': mode === 'sms' }" role="tab" :aria-selected="mode === 'sms'" aria-label="验证码登录" @tap="switchMode('sms')">验证码登录</button>
       </view>
 
       <label class="auth-page__field">
         <text class="auth-page__label">手机号</text>
-        <input v-model="mobile" class="auth-page__input" type="number" maxlength="11" placeholder="请输入手机号" />
+        <input v-model="mobile" class="auth-page__input" type="number" maxlength="11" aria-label="手机号" placeholder="请输入手机号" />
       </label>
 
       <label v-if="mode === 'password'" class="auth-page__field">
         <text class="auth-page__label">密码</text>
-        <input v-model="password" class="auth-page__input" password placeholder="请输入密码" />
+        <input v-model="password" class="auth-page__input" password aria-label="密码" placeholder="请输入密码" />
       </label>
 
       <view v-else class="auth-page__field">
@@ -82,12 +84,12 @@ function closeForgotPassword() {
         <SmsCodeInput v-model:code="smsCode" v-model:captcha="captcha" @send="sendCode" />
       </view>
 
-      <button class="auth-page__submit" @tap="submitLogin">登录</button>
-      <button class="auth-page__link ny-plain-button" @tap="openForgotPassword">忘记密码</button>
+      <button class="auth-page__submit" aria-label="登录" @tap="submitLogin">登录</button>
+      <button class="auth-page__link ny-plain-button" aria-label="忘记密码" @tap="openForgotPassword">忘记密码</button>
     </view>
 
     <view v-if="forgotPasswordOpen" class="auth-page__dialog" role="dialog" aria-label="忘记密码">
-      <view class="auth-page__mask" @tap="closeForgotPassword" />
+      <view class="auth-page__mask" aria-hidden="true" @tap="closeForgotPassword" />
       <view class="auth-page__sheet ny-card">
         <ResetPasswordForm
           title="忘记密码"
@@ -128,7 +130,7 @@ function closeForgotPassword() {
 
 .auth-page__title {
   color: var(--ny-color-text);
-  font-size: 48rpx;
+  font-size: var(--ny-font-title-size);
   font-weight: 800;
   line-height: 1.2;
 }
@@ -231,5 +233,10 @@ function closeForgotPassword() {
   max-height: calc(100vh - 96rpx);
   overflow: auto;
   padding: 32rpx;
+}
+
+.ny-large-text.auth-page {
+  gap: 40rpx;
+  padding-top: 56rpx;
 }
 </style>

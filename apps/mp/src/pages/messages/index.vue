@@ -117,7 +117,7 @@ async function markAllRead() {
 <template>
   <view class="ny-page messages-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <scroll-view class="messages-page__tabs" scroll-x>
-      <text v-for="tab in tabs" :key="tab" class="messages-page__tab" :class="{ 'is-active': tab === activeTab }" @tap="selectTab(tab)">{{ tab }}</text>
+      <text v-for="tab in tabs" :key="tab" class="messages-page__tab" :class="{ 'is-active': tab === activeTab }" role="tab" tabindex="0" :aria-label="`${tab}${tab === activeTab ? '，已选中' : ''}`" @tap="selectTab(tab)">{{ tab }}</text>
     </scroll-view>
 
     <RuntimeMockPanel class="messages-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="消息列表" @change="setRuntimeState" />
@@ -127,7 +127,7 @@ async function markAllRead() {
     </view>
     <view v-else-if="messageNotice" class="messages-page__notice ny-card">
       <text>{{ messageNotice }}</text>
-      <button class="ny-plain-button messages-page__notice-action" @tap="refreshMessages">重试刷新</button>
+      <button class="ny-plain-button messages-page__notice-action" aria-label="重试刷新消息" @tap="refreshMessages">重试刷新</button>
     </view>
 
     <RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" @action="handleRuntimeAction" />
@@ -147,13 +147,13 @@ async function markAllRead() {
         <text class="messages-page__related">{{ item.type }} · {{ item.relatedObjectText }}{{ item.interviewStatusView ? ' · 点开查看面试安排' : '' }}</text>
       </view>
     </view>
-    <button v-if="canLoadMoreMessages" class="messages-page__load-more ny-plain-button" :disabled="messageLoadingMore" @tap="loadMoreMessages">
+    <button v-if="canLoadMoreMessages" class="messages-page__load-more ny-plain-button" aria-label="继续加载消息" :disabled="messageLoadingMore" @tap="loadMoreMessages">
       {{ messageLoadingMore ? '正在加载' : '继续加载消息' }}
     </button>
     <view v-else-if="messageLoadMoreNotice" class="messages-page__notice ny-card">
       <text>{{ messageLoadMoreNotice }}</text>
     </view>
-    <button class="messages-page__read ny-plain-button" @tap="markAllRead">全部已读</button>
+    <button class="messages-page__read ny-plain-button" aria-label="全部标记为已读" @tap="markAllRead">全部已读</button>
   </view>
 </template>
 

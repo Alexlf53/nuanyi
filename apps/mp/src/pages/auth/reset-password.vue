@@ -2,8 +2,10 @@
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import ResetPasswordForm from '@/components/ResetPasswordForm.vue';
+import { useLargeText } from '@/composables/useLargeText';
 
 const scene = ref<'forgot' | 'reset'>('forgot');
+const { largeTextEnabled } = useLargeText();
 
 const title = computed(() => (scene.value === 'reset' ? '重置密码' : '忘记密码'));
 const helper = computed(() => (
@@ -22,7 +24,7 @@ function handleSuccess() {
 </script>
 
 <template>
-  <view class="reset-password-page">
+  <view class="reset-password-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <view class="reset-password-page__card ny-card">
       <ResetPasswordForm
         :title="title"

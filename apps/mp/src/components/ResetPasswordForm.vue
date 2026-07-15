@@ -73,17 +73,17 @@ async function submitReset() {
 
     <view class="reset-password-form__field">
       <text class="reset-password-form__label">账号</text>
-      <input v-model="account" class="reset-password-form__input" type="number" maxlength="11" placeholder="请输入账号手机号" />
+      <input v-model="account" class="reset-password-form__input" type="number" maxlength="11" aria-label="账号手机号" placeholder="请输入账号手机号" />
     </view>
 
     <view class="reset-password-form__field">
       <text class="reset-password-form__label">新密码</text>
-      <input v-model="newPassword" class="reset-password-form__input" password placeholder="至少 6 位" />
+      <input v-model="newPassword" class="reset-password-form__input" password aria-label="新密码" placeholder="至少 6 位" />
     </view>
 
     <view class="reset-password-form__field">
       <text class="reset-password-form__label">确认新密码</text>
-      <input v-model="confirmPassword" class="reset-password-form__input" password placeholder="请再次输入新密码" />
+      <input v-model="confirmPassword" class="reset-password-form__input" password aria-label="确认新密码" placeholder="请再次输入新密码" />
     </view>
 
     <view class="reset-password-form__field">
@@ -92,8 +92,8 @@ async function submitReset() {
     </view>
 
     <view class="reset-password-form__actions">
-      <button v-if="canCancel" class="reset-password-form__secondary" @tap="emit('cancel')">稍后再说</button>
-      <button class="reset-password-form__submit" @tap="submitReset">{{ submitting ? '提交中...' : submitText }}</button>
+      <button v-if="canCancel" class="reset-password-form__secondary" aria-label="稍后再说" @tap="emit('cancel')">稍后再说</button>
+      <button class="reset-password-form__submit" :aria-label="submitText" @tap="submitReset">{{ submitting ? '提交中...' : submitText }}</button>
     </view>
   </view>
 </template>
@@ -175,5 +175,10 @@ async function submitReset() {
 .reset-password-form__submit::after,
 .reset-password-form__secondary::after {
   border: 0;
+}
+
+:global(.ny-large-text) .reset-password-form__title {
+  font-size: var(--ny-font-title-size);
+  line-height: var(--ny-font-title-line);
 }
 </style>

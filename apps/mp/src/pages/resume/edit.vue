@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
+import { useLargeText } from '@/composables/useLargeText';
 import { createResumeAttachment, loadCurrentResume, saveCurrentResume } from '@/adapters/resume-adapter';
 import type { ResumeCenterViewModel } from '@/types/models';
 import type {
@@ -39,6 +40,7 @@ type ExperienceDraft = {
 };
 
 const section = ref<ResumeEditSection>('basic');
+const { largeTextEnabled } = useLargeText();
 const action = ref<ResumeEditAction>('edit');
 const returnTo = ref('');
 const returnJobId = ref('');
@@ -550,7 +552,7 @@ function toAttachmentDraft(attachment: ResumeAttachmentViewModel): AttachmentDra
 </script>
 
 <template>
-  <view class="ny-page resume-edit-page">
+  <view class="ny-page resume-edit-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <RuntimeState v-if="loading" :copy="{ state: 'loading', title: '正在加载简历信息', description: '正在读取你的简历内容。' }" />
 
     <template v-else>
@@ -562,23 +564,23 @@ function toAttachmentDraft(attachment: ResumeAttachmentViewModel): AttachmentDra
       <view v-if="section === 'basic'" class="resume-edit-page__card resume-edit-page__form-card">
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">姓名</text>
-          <input v-model="basicForm.name" class="resume-edit-page__input" placeholder="请输入姓名" />
+          <input v-model="basicForm.name" class="resume-edit-page__input" aria-label="姓名" placeholder="请输入姓名" />
         </label>
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">手机号</text>
-          <input v-model="basicForm.mobile" class="resume-edit-page__input" type="number" maxlength="11" placeholder="请输入手机号" />
+          <input v-model="basicForm.mobile" class="resume-edit-page__input" type="number" maxlength="11" aria-label="手机号" placeholder="请输入手机号" />
         </label>
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">性别</text>
-          <input v-model="basicForm.gender" class="resume-edit-page__input" placeholder="如：男 / 女" />
+          <input v-model="basicForm.gender" class="resume-edit-page__input" aria-label="性别" placeholder="如：男 / 女" />
         </label>
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">工作年限</text>
-          <input v-model="basicForm.workYears" class="resume-edit-page__input" placeholder="如：3年" />
+          <input v-model="basicForm.workYears" class="resume-edit-page__input" aria-label="工作年限" placeholder="如：3年" />
         </label>
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">最高学历</text>
-          <input v-model="basicForm.highestEducation" class="resume-edit-page__input" placeholder="如：本科" />
+          <input v-model="basicForm.highestEducation" class="resume-edit-page__input" aria-label="最高学历" placeholder="如：本科" />
         </label>
       </view>
 
@@ -586,28 +588,28 @@ function toAttachmentDraft(attachment: ResumeAttachmentViewModel): AttachmentDra
         <text class="resume-edit-page__hint">{{ expectationSummary }}</text>
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">期望岗位</text>
-          <input v-model="expectationForm.title" class="resume-edit-page__input" placeholder="请输入期望岗位" />
+          <input v-model="expectationForm.title" class="resume-edit-page__input" aria-label="期望岗位" placeholder="请输入期望岗位" />
         </label>
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">期望城市</text>
-          <input v-model="expectationForm.city" class="resume-edit-page__input" placeholder="请输入期望城市" />
+          <input v-model="expectationForm.city" class="resume-edit-page__input" aria-label="期望城市" placeholder="请输入期望城市" />
         </label>
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">薪资期望</text>
-          <input v-model="expectationForm.salaryExpectation" class="resume-edit-page__input" placeholder="如：6k-8k" />
+          <input v-model="expectationForm.salaryExpectation" class="resume-edit-page__input" aria-label="期望薪资" placeholder="如：6k-8k" />
         </label>
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">行业方向</text>
-          <input v-model="expectationForm.industry" class="resume-edit-page__input" placeholder="请输入行业方向" />
+          <input v-model="expectationForm.industry" class="resume-edit-page__input" aria-label="行业方向" placeholder="请输入行业方向" />
         </label>
       </view>
 
       <view v-else-if="section === 'advantage'" class="resume-edit-page__card resume-edit-page__form-card">
-        <textarea v-model="advantageForm.value" class="resume-edit-page__textarea" placeholder="请输入个人优势、技能亮点或项目成绩" auto-height />
+        <textarea v-model="advantageForm.value" class="resume-edit-page__textarea" aria-label="个人优势" placeholder="请输入个人优势、技能亮点或项目成绩" auto-height />
       </view>
 
       <view v-else-if="section === 'skills'" class="resume-edit-page__card resume-edit-page__form-card">
-        <textarea v-model="skillsForm.value" class="resume-edit-page__textarea" placeholder="每行一个技能，也可以用逗号分隔" auto-height />
+        <textarea v-model="skillsForm.value" class="resume-edit-page__textarea" aria-label="技能" placeholder="每行一个技能，也可以用逗号分隔" auto-height />
         <view v-if="skillTags.length" class="resume-edit-page__tags">
           <text v-for="skill in skillTags" :key="skill" class="resume-edit-page__tag">{{ skill }}</text>
         </view>
@@ -616,14 +618,14 @@ function toAttachmentDraft(attachment: ResumeAttachmentViewModel): AttachmentDra
       <template v-else-if="section === 'work'">
         <view v-if="experienceMode === 'list'" class="resume-edit-page__card resume-edit-page__list-card">
           <view v-for="(item, index) in workItems" :key="item.id" class="resume-edit-page__experience-item">
-            <view class="resume-edit-page__experience-copy" @tap="startEditExperience('work', index)">
+            <view class="resume-edit-page__experience-copy" role="button" aria-label="编辑工作经历" @tap="startEditExperience('work', index)">
               <text class="resume-edit-page__experience-title">{{ item.organization }}</text>
               <text class="resume-edit-page__hint">{{ item.title }}</text>
               <text class="resume-edit-page__body">{{ item.summary }}</text>
             </view>
             <view class="resume-edit-page__experience-actions">
-              <button class="resume-edit-page__mini-button" @tap="startEditExperience('work', index)">编辑</button>
-              <button class="resume-edit-page__mini-button is-danger" @tap="handleDeleteExperience('work', index)">删除</button>
+              <button class="resume-edit-page__mini-button" aria-label="编辑工作经历" @tap="startEditExperience('work', index)">编辑</button>
+              <button class="resume-edit-page__mini-button is-danger" aria-label="删除工作经历" @tap="handleDeleteExperience('work', index)">删除</button>
             </view>
           </view>
           <text v-if="!workItems.length" class="resume-edit-page__hint">先新增一段工作经历，保存后会同步回简历首页和投递校验。</text>
@@ -631,15 +633,15 @@ function toAttachmentDraft(attachment: ResumeAttachmentViewModel): AttachmentDra
         <view v-else class="resume-edit-page__card resume-edit-page__form-card">
           <label class="resume-edit-page__field">
             <text class="resume-edit-page__label">公司名称</text>
-            <input v-model="workDraft.company" class="resume-edit-page__input" placeholder="请输入公司名称" />
+            <input v-model="workDraft.company" class="resume-edit-page__input" aria-label="公司名称" placeholder="请输入公司名称" />
           </label>
           <label class="resume-edit-page__field">
             <text class="resume-edit-page__label">职位名称</text>
-            <input v-model="workDraft.title" class="resume-edit-page__input" placeholder="请输入职位名称" />
+            <input v-model="workDraft.title" class="resume-edit-page__input" aria-label="职位名称" placeholder="请输入职位名称" />
           </label>
           <label class="resume-edit-page__field">
             <text class="resume-edit-page__label">工作内容</text>
-            <textarea v-model="workDraft.description" class="resume-edit-page__textarea resume-edit-page__textarea--compact" placeholder="请输入工作内容" auto-height />
+            <textarea v-model="workDraft.description" class="resume-edit-page__textarea resume-edit-page__textarea--compact" aria-label="工作内容" placeholder="请输入工作内容" auto-height />
           </label>
         </view>
       </template>
@@ -647,14 +649,14 @@ function toAttachmentDraft(attachment: ResumeAttachmentViewModel): AttachmentDra
       <template v-else-if="section === 'education'">
         <view v-if="experienceMode === 'list'" class="resume-edit-page__card resume-edit-page__list-card">
           <view v-for="(item, index) in educationItems" :key="item.id" class="resume-edit-page__experience-item">
-            <view class="resume-edit-page__experience-copy" @tap="startEditExperience('education', index)">
+            <view class="resume-edit-page__experience-copy" role="button" aria-label="编辑教育经历" @tap="startEditExperience('education', index)">
               <text class="resume-edit-page__experience-title">{{ item.organization }}</text>
               <text class="resume-edit-page__hint">{{ item.title }}</text>
               <text class="resume-edit-page__body">{{ item.summary }}</text>
             </view>
             <view class="resume-edit-page__experience-actions">
-              <button class="resume-edit-page__mini-button" @tap="startEditExperience('education', index)">编辑</button>
-              <button class="resume-edit-page__mini-button is-danger" @tap="handleDeleteExperience('education', index)">删除</button>
+              <button class="resume-edit-page__mini-button" aria-label="编辑教育经历" @tap="startEditExperience('education', index)">编辑</button>
+              <button class="resume-edit-page__mini-button is-danger" aria-label="删除教育经历" @tap="handleDeleteExperience('education', index)">删除</button>
             </view>
           </view>
           <text v-if="!educationItems.length" class="resume-edit-page__hint">先新增一段教育经历，保存后会同步回简历首页和投递校验。</text>
@@ -662,15 +664,15 @@ function toAttachmentDraft(attachment: ResumeAttachmentViewModel): AttachmentDra
         <view v-else class="resume-edit-page__card resume-edit-page__form-card">
           <label class="resume-edit-page__field">
             <text class="resume-edit-page__label">学校名称</text>
-            <input v-model="educationDraft.school" class="resume-edit-page__input" placeholder="请输入学校名称" />
+            <input v-model="educationDraft.school" class="resume-edit-page__input" aria-label="学校名称" placeholder="请输入学校名称" />
           </label>
           <label class="resume-edit-page__field">
             <text class="resume-edit-page__label">学历</text>
-            <input v-model="educationDraft.degree" class="resume-edit-page__input" placeholder="请输入学历" />
+            <input v-model="educationDraft.degree" class="resume-edit-page__input" aria-label="学历" placeholder="请输入学历" />
           </label>
           <label class="resume-edit-page__field">
             <text class="resume-edit-page__label">专业</text>
-            <input v-model="educationDraft.major" class="resume-edit-page__input" placeholder="请输入专业" />
+            <input v-model="educationDraft.major" class="resume-edit-page__input" aria-label="专业" placeholder="请输入专业" />
           </label>
         </view>
       </template>
