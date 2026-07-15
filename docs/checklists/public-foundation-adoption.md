@@ -63,7 +63,7 @@
 - [ ] 如新增公共状态或权限，已更新 `packages/shared-kernel/README.md` 或后续源码说明。
 - [ ] 如改变公共底座边界，已更新 `docs/architecture/public-foundation.md`。
 - [ ] 如改变详细设计，已更新 `docs/superpowers/specs/2026-06-25-暖益公共底座设计.md`。
-- [ ] 已在当前任务 `task-handoff.md` 说明公共底座相关改动。
+- [ ] 已在最终回报、接口契约、ADR 或运行手册中说明公共底座相关改动。
 - [ ] 已说明验证方式，或说明当前为何无法验证。
 
 ## 6. Review 必问

@@ -133,7 +133,7 @@ shared-kernel -> 无业务运行时依赖
 1. `packages/shared-kernel/README.md`
 2. `docs/architecture/public-foundation.md`
 3. `docs/superpowers/specs/2026-06-25-暖益公共底座设计.md`
-4. 当前任务的 `task-spec.md` 和 `task-handoff.md`
+4. 当前任务最终回报、接口契约、ADR 或运行手册
 
 如果只是实现细节变化，不需要重写架构文档；如果状态、权限、依赖方向或模块边界变化，必须更新。
 

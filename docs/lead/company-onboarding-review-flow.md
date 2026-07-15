@@ -170,12 +170,12 @@ interface CompanyOnboardingAuditLogDetailDto {
 
 ## 7. 会话派工边界
 
-1. 小习可改 `apps/api/**` 和 `docs/tasks/api/task-handoff.md`。
-2. 小蒋可改 `apps/enterprise-web/**` 和企业端 handoff。
-3. 小毛可改 `apps/admin-web/**` 和平台端 handoff。
+1. 小习可改 `apps/api/**` 和相关稳定契约 / 运行手册。
+2. 小蒋可改 `apps/enterprise-web/**` 和相关稳定契约 / 运行手册。
+3. 小毛可改 `apps/admin-web/**` 和相关稳定契约 / 运行手册。
 4. 本轮禁止任何端会话改 `packages/shared-kernel`、根依赖、lockfile、Prisma schema 最终位置或其他端目录。
-5. 如发现必须改公共底座，先写入 handoff 并停止，等老梁统一处理。
+5. 如发现必须改公共底座，先在最终回报中说明并停止，等老梁统一处理。
 
-## 8. Handoff 要求
+## 8. 完成要求
 
-三个开发会话完成前必须按 `docs/lead/handoff-protocol.md` 更新各自 handoff。没有 handoff，不算完成。
+三个开发会话完成前必须在最终回报中写清改动、验证、风险、未完成事项和 git 状态。

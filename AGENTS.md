@@ -90,14 +90,13 @@ Remove-Item "C:\path\to\file.txt"
 
 ## 5. 默认阅读顺序
 
-新会话默认只读短入口，避免把长 PRD 和历史文档一次性塞进上下文：
+新会话默认只读稳定入口，避免把长 PRD、历史文档和过程态任务记录一次性塞进上下文：
 
 1. `README.md`
 2. `agent.md`
-3. 当前任务对应的短快照：`docs/lead/current-snapshot.md` 或 `docs/tasks/<端>/current-snapshot.md`
-4. 当前任务对应的 `docs/tasks/<端>/current-task.json`
-5. 当前任务对应的 `task-handoff.md`
-6. 当前要改的源码、测试和最近一份相关 `handoffs/*.md`
+3. 当前要改的源码、测试、接口契约或运行手册
+4. 如任务涉及公共规则，再读公共底座入口和相关 ADR
+5. 如任务涉及产品口径，再按需读取对应 PRD 章节
 
 以下长文档只在任务确实涉及时按章节读取，不作为默认必读：
 
@@ -111,16 +110,16 @@ Remove-Item "C:\path\to\file.txt"
 
 组长会话和各端会话不要把所有文档一次性塞进上下文，应按当前任务补齐必要材料：
 
-1. 组长总控、巡检、派工、合并策略：默认只读 `docs/lead/current-snapshot.md`、`docs/lead/handoff-protocol.md`、本轮涉及端的 `current-snapshot.md` 与 `task-handoff.md`。只有追溯历史、排查旧决策或恢复长期上下文时，才读取 `docs/lead/engineering-dashboard.md`、公共底座、接入 checklist、lead 质量门禁文档。
-2. 数据库、API、Prisma schema、NestJS 模块：先读当前任务源码、测试、最近相关 handoff；涉及字段/模型/共享契约时，再读字段字典、技术方案相关章节、`packages/shared-kernel/README.md`。
-3. 企业端或平台端页面：先读对应页面代码、adapter、类型、最近相关 handoff；涉及页面字段或视觉验收时，再读对应 PRD 章节、页面字段清单、UI 质量门禁。
-4. 小程序或视觉任务：先读目标页面、接口 adapter、最近相关 handoff；涉及视觉体系或全局交互时，再读 `PRODUCT.md`、`DESIGN.md`，并按需使用 `.agents/skills/impeccable`。
+1. 组长总控、巡检、派工、合并策略：以对话中的最新线程 ID、分支、回报和 git 状态为准；不要依赖 `main` 中的过程态 task 文档。
+2. 数据库、API、Prisma schema、NestJS 模块：先读当前任务源码、测试和相关契约；涉及字段/模型/共享契约时，再读字段字典、技术方案相关章节、`packages/shared-kernel/README.md`。
+3. 企业端或平台端页面：先读对应页面代码、adapter、类型和接口契约；涉及页面字段或视觉验收时，再读对应 PRD 章节、页面字段清单、UI 质量门禁。
+4. 小程序或视觉任务：先读目标页面、接口 adapter 和相关契约；涉及视觉体系或全局交互时，再读 `PRODUCT.md`、`DESIGN.md`，并按需使用 `.agents/skills/impeccable`。
 
 ## 5.2 任务通信和代码读取
 
-组长派活优先写入 `docs/tasks/<端>/current-task.json`，端会话按该 JSON 执行。自然语言只补充必要背景，不重复长需求。
+`main` 不追踪会话运行态任务文件。组长派活优先用 Codex 对话工具直接发送短任务，必要时可在对应 worktree 内临时创建任务文件，但不得合回 `main`。
 
-`current-task.json` 固定包含：
+派工信息固定包含：
 
 1. `id`：任务编号。
 2. `module`：功能模块。
@@ -139,37 +138,27 @@ Remove-Item "C:\path\to\file.txt"
 3. 不要默认全文读取大文件、完整 PRD、完整技术方案、历史 dashboard 或旧归档。
 4. 找不到入口时再扩大搜索范围。
 
-## 5.3 Handoff 完成门禁
+## 5.3 完成门禁
 
-任何端会话在声明“完成”“收口”“可集成”“等组长验收”前，必须先更新自己的 `task-handoff.md`，并按 `docs/lead/handoff-protocol.md` 写清楚本轮改动、验证、风险、未完成事项和 git 状态。
-
-没有更新 handoff，不算完成；验证通过也不算完成。
+任何端会话在声明“完成”“收口”“可集成”“等组长验收”前，必须在最终回报中写清本轮改动、验证、风险、未完成事项和 git 状态。
 
 如果本轮改动已经 commit，且影响正在验收的前端页面、API 行为、路由、环境变量、代理配置、构建配置或样式资源，负责人必须主动判断是否需要重启对应本地服务。除纯文档、纯测试、纯类型声明且无需页面/API 验收的热改外，默认要重启服务，并在回复和 handoff 中写清服务地址、依赖服务状态和 HTTP 200/health 检查结果。不能等用户再次提醒“重启服务”。
-
-职责边界：
-
-1. 企业端小蒋更新企业端 handoff。
-2. 平台端小毛更新平台端 handoff。
-3. 小程序端小邓更新小程序 handoff。
-4. API 侧小习更新 API handoff。
-5. 组长老梁只维护 lead 侧短快照或必要集成记录，不替端会话补写端内 handoff。
 
 ## 6. 收尾要求
 
 涉及公共底座的改动完成前，必须检查：
 
 1. 是否更新了 `packages/shared-kernel` 的相关契约或说明。
-2. 是否更新了公共底座文档或任务交接文档。
+2. 是否更新了公共底座文档、ADR、运行手册或接口契约。
 3. 是否跑过必要验证，或者明确说明为什么无法验证。
 4. 是否没有引入新的端内硬编码状态和权限规则。
 
 所有任务收尾还必须检查：
 
-1. 对应端 `task-handoff.md` 是否已由负责人本人更新。
-2. handoff 是否和实际 git diff 一致。
-3. handoff 是否记录验证命令、风险、未完成事项和下一步。
-4. 最终回复是否使用 `STATUS / FILES / TEST / NEXT / RISK` 短格式。
+1. 最终回报是否和实际 git diff 一致。
+2. 最终回报是否记录验证命令、风险、未完成事项和下一步。
+3. 最终回复是否使用 `STATUS / FILES / TEST / NEXT / RISK` 短格式。
+4. 过程态派工、handoff、current snapshot、临时 task list 不得合回 `main`。
 
 ## 7. Merge Cadence
 
