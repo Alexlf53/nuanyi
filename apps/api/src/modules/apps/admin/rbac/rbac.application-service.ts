@@ -30,8 +30,8 @@ export class AdminRbacApplicationService {
     private readonly accountRepository: AdminAccountPrismaRepository | null = null,
   ) {}
 
-  async listAccounts(sessionHeaders: { accountId?: string; roleCode?: string }): Promise<AdminAccountListDto> {
-    const session = this.adminSessionService.resolve(sessionHeaders);
+  async listAccounts(requestContext: RequestContext): Promise<AdminAccountListDto> {
+    const session = this.adminSessionService.fromRequestContext(requestContext);
     this.adminSessionService.assertPermission(session, PlatformPermissionCode.AccountWrite);
     if (!this.accountRepository) throw new Error('Admin account Prisma repository is not configured');
     return { items: await this.accountRepository.list() };
@@ -39,9 +39,9 @@ export class AdminRbacApplicationService {
 
   async createAccount(
     input: { name: string; phone: string; roleId: string },
-    sessionHeaders: { accountId?: string; roleCode?: string },
+    requestContext: RequestContext,
   ): Promise<AdminAccountDto> {
-    const session = this.adminSessionService.resolve(sessionHeaders);
+    const session = this.adminSessionService.fromRequestContext(requestContext);
     this.adminSessionService.assertPermission(session, PlatformPermissionCode.AccountWrite);
     if (!this.accountRepository) throw new Error('Admin account Prisma repository is not configured');
     const role = await this.rbacPermissionSource.getRole('platform', input.roleId);
@@ -83,9 +83,9 @@ export class AdminRbacApplicationService {
 
   async listAccountRoles(
     accountId: string,
-    sessionHeaders: { accountId?: string; roleCode?: string },
+    requestContext: RequestContext,
   ): Promise<AdminAccountRoleListDto> {
-    const session = this.adminSessionService.resolve(sessionHeaders);
+    const session = this.adminSessionService.fromRequestContext(requestContext);
     this.adminSessionService.assertPermission(session, PlatformPermissionCode.AccountWrite);
     if (!this.accountRepository) throw new Error('Admin account Prisma repository is not configured');
     const roles = await this.accountRepository.listRoles(accountId);
@@ -98,9 +98,9 @@ export class AdminRbacApplicationService {
   async replaceAccountRoles(
     accountId: string,
     input: { roleIds: string[] },
-    sessionHeaders: { accountId?: string; roleCode?: string },
+    requestContext: RequestContext,
   ): Promise<AdminAccountDto> {
-    const session = this.adminSessionService.resolve(sessionHeaders);
+    const session = this.adminSessionService.fromRequestContext(requestContext);
     this.adminSessionService.assertPermission(session, PlatformPermissionCode.AccountWrite);
     if (!this.accountRepository) throw new Error('Admin account Prisma repository is not configured');
     const roleIds = this.normalizeRoleIds(input.roleIds);
@@ -139,12 +139,12 @@ export class AdminRbacApplicationService {
   async updateAccountStatus(
     accountId: string,
     status: 'active' | 'disabled',
-    sessionHeaders: { accountId?: string; roleCode?: string },
+    requestContext: RequestContext,
   ): Promise<AdminAccountDto> {
     if (status !== 'active' && status !== 'disabled') {
       throw new BadRequestException('账号状态无效');
     }
-    const session = this.adminSessionService.resolve(sessionHeaders);
+    const session = this.adminSessionService.fromRequestContext(requestContext);
     this.adminSessionService.assertPermission(session, PlatformPermissionCode.AccountWrite);
     if (!this.accountRepository) throw new Error('Admin account Prisma repository is not configured');
     const updated = await this.accountRepository.updateStatus(accountId, status);

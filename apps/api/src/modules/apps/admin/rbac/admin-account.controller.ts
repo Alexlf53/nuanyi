@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Headers, Inject, Param, Patch, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Patch, Post, Put, Req } from '@nestjs/common';
 import { ok } from '../../../../common/dto/api-response.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { AdminRbacApplicationService } from './rbac.application-service';
 import type { AdminAccountCreateDto, AdminAccountRoleReplaceDto, AdminAccountStatusUpdateDto } from './rbac.dto';
+import { RequestContext } from '../../../foundation/auth/request-context';
 
 @Controller('admin/settings/accounts')
 export class AdminAccountController {
@@ -13,52 +14,45 @@ export class AdminAccountController {
 
   @Get()
   @RequireRoutePermission('admin.settings.accounts.write')
-  async list(
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('x-admin-session-role-code') roleCode: string | undefined,
-  ) {
-    return ok(await this.applicationService.listAccounts({ accountId, roleCode }));
+  async list(@Req() request: { requestContext: RequestContext }) {
+    return ok(await this.applicationService.listAccounts(request.requestContext));
   }
 
   @Get(':accountId/roles')
   @RequireRoutePermission('admin.settings.accounts.write')
   async listRoles(
     @Param('accountId') targetAccountId: string,
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('x-admin-session-role-code') roleCode: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ) {
-    return ok(await this.applicationService.listAccountRoles(targetAccountId, { accountId, roleCode }));
+    return ok(await this.applicationService.listAccountRoles(targetAccountId, request.requestContext));
   }
 
   @Post()
   @RequireRoutePermission('admin.settings.accounts.write')
   async create(
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('x-admin-session-role-code') roleCode: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: AdminAccountCreateDto,
   ) {
-    return ok(await this.applicationService.createAccount(body, { accountId, roleCode }));
+    return ok(await this.applicationService.createAccount(body, request.requestContext));
   }
 
   @Put(':accountId/roles')
   @RequireRoutePermission('admin.settings.accounts.write')
   async replaceRoles(
     @Param('accountId') targetAccountId: string,
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('x-admin-session-role-code') roleCode: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: AdminAccountRoleReplaceDto,
   ) {
-    return ok(await this.applicationService.replaceAccountRoles(targetAccountId, body, { accountId, roleCode }));
+    return ok(await this.applicationService.replaceAccountRoles(targetAccountId, body, request.requestContext));
   }
 
   @Patch(':accountId/status')
   @RequireRoutePermission('admin.settings.accounts.write')
   async updateStatus(
     @Param('accountId') targetAccountId: string,
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('x-admin-session-role-code') roleCode: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: AdminAccountStatusUpdateDto,
   ) {
-    return ok(await this.applicationService.updateAccountStatus(targetAccountId, body.status, { accountId, roleCode }));
+    return ok(await this.applicationService.updateAccountStatus(targetAccountId, body.status, request.requestContext));
   }
 }
