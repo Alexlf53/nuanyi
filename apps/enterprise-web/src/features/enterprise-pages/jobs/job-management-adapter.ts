@@ -187,13 +187,7 @@ export async function listEnterpriseJobs(
 ): Promise<EnterpriseJobListResult> {
   ensureEnterpriseJobSessionContext(sessionContext);
   if (getJobApiSource() === 'api') {
-    try {
-      return await listEnterpriseJobsFromApi(query, sessionContext);
-    } catch (error) {
-      if (!shouldFallbackToMockJobs(error)) {
-        throw error;
-      }
-    }
+    return listEnterpriseJobsFromApi(query, sessionContext);
   }
 
   return listMockEnterpriseJobs(query);
@@ -205,44 +199,10 @@ export async function getEnterpriseJob(
 ): Promise<EnterpriseJobRecord> {
   ensureEnterpriseJobSessionContext(sessionContext);
   if (getJobApiSource() === 'api') {
-    try {
-      return await getEnterpriseJobFromApi(jobId, sessionContext);
-    } catch (error) {
-      if (!shouldFallbackToMockJobs(error)) {
-        throw error;
-      }
-    }
+    return getEnterpriseJobFromApi(jobId, sessionContext);
   }
 
   return getMockEnterpriseJob(jobId);
-}
-
-export function shouldFallbackToMockJobs(error: unknown): boolean {
-  if (!isLocalDevelopmentJobFallbackEnabled()) {
-    return false;
-  }
-
-  const message = getNormalizedFallbackErrorMessage(error);
-  return (
-    message.includes('failed to fetch')
-    || message.includes('fetch failed')
-    || message.includes('econnrefused')
-    || message.includes('enotfound')
-    || message.includes('networkerror')
-    || message.includes('socket')
-    || message.includes('invalid url')
-    || message.includes('failed to parse url')
-  );
-}
-
-function getNormalizedFallbackErrorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message.toLowerCase();
-  }
-  if (typeof error === 'string') {
-    return error.toLowerCase();
-  }
-  return '';
 }
 
 export async function saveEnterpriseJobDraft(
@@ -455,10 +415,4 @@ async function getMockEnterpriseJob(jobId: string): Promise<EnterpriseJobRecord>
   }
 
   return { ...job };
-}
-
-function isLocalDevelopmentJobFallbackEnabled(): boolean {
-  return process.env.NODE_ENV !== 'production'
-    && !process.env.NEXT_PUBLIC_API_BASE_URL
-    && !process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL;
 }

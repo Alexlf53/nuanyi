@@ -11,7 +11,6 @@ import {
   enterpriseJobSalaryMonthsOptions,
   formatEnterpriseJobSalaryText,
   mapEnterpriseJobDraftInputForTypecheck,
-  shouldFallbackToMockJobs,
   type EnterpriseJobAction,
 } from './jobs/job-management-adapter';
 import {
@@ -27,6 +26,8 @@ import {
 import {
   resolveJobActionViewModel,
 } from './jobs-management-board.config';
+import { getDeliveryApiSource } from './applications/delivery-api-client';
+import { getJobApiSource } from './jobs/job-api-client';
 
 if (JOB_DESCRIPTION_MAX_LENGTH !== 5000) {
   throw new Error('Enterprise job description max length must stay aligned to 5000.');
@@ -202,16 +203,12 @@ if (pendingGate.canManageJobs || canManageEnterpriseJobsFromOnboardingState(null
   throw new Error('Unapproved or missing onboarding review must be blocked from job publishing.');
 }
 
-if (!shouldFallbackToMockJobs(new Error('Failed to parse URL from /api/v1/enterprise/jobs?page=1&pageSize=10'))) {
-  throw new Error('Enterprise jobs dev fallback must keep local relative API URL fallback for worktree smoke testing.');
+if (getJobApiSource() !== 'api') {
+  throw new Error('Enterprise jobs runtime must default to api source unless explicitly switched to mock.');
 }
 
-if (shouldFallbackToMockJobs(new Error('系统错误'))) {
-  throw new Error('Enterprise jobs dev fallback must not swallow real API system errors.');
-}
-
-if (shouldFallbackToMockJobs(new Error('职位接口请求失败：500'))) {
-  throw new Error('Enterprise jobs dev fallback must not swallow real API 5xx errors.');
+if (getDeliveryApiSource() !== 'api') {
+  throw new Error('Enterprise deliveries runtime must default to api source unless explicitly switched to mock.');
 }
 
 if (!(

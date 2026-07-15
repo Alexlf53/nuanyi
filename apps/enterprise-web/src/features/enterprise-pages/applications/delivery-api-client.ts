@@ -29,7 +29,7 @@ interface DeliveryApiListData {
 }
 
 export function getDeliveryApiSource(): DeliveryApiSource {
-  return process.env.NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE === 'api' ? 'api' : 'mock';
+  return process.env.NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE === 'mock' ? 'mock' : 'api';
 }
 
 export function ensureEnterpriseDeliverySessionContext(
