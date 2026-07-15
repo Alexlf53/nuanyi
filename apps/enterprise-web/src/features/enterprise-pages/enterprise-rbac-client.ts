@@ -51,8 +51,8 @@ export const enterpriseAccountUiContract = {
 } as const;
 
 export const enterpriseAccountRoleWriteConstraint = {
-  maxRoleIds: 1,
-  supportsMultipleRoleWrite: false,
+  maxRoleIds: Number.POSITIVE_INFINITY,
+  supportsMultipleRoleWrite: true,
 } as const;
 
 export interface EnterpriseRoleRecord {
@@ -274,9 +274,6 @@ export async function replaceEnterpriseAccountRoles(
   input: { accountId: string; roleIds: string[] },
   session: EnterpriseRbacSession,
 ) {
-  if (input.roleIds.length > enterpriseAccountRoleWriteConstraint.maxRoleIds) {
-    throw new EnterpriseApiError('unavailable', '当前接口暂不支持一次保存多个角色。');
-  }
   const payload = await requestEnterpriseRbac<EnterpriseAccountApiDto>(
     enterpriseRbacEndpoints.accountRoles.replace(':accountId', encodeURIComponent(input.accountId)),
     {

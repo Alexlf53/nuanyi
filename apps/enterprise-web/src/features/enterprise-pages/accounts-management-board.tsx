@@ -79,6 +79,10 @@ interface CreateAccountValues {
   roleCode: EnterpriseRoleCode;
 }
 
+interface RoleFormValues {
+  roleIds?: string[];
+}
+
 const accountStatusColorMap: Record<string, string> = {
   启用: 'success',
   待激活: 'processing',
@@ -99,7 +103,7 @@ export function AccountsManagementBoard() {
   const [roleError, setRoleError] = useState<string>();
   const [editingAccount, setEditingAccount] = useState<AccountRow>();
   const [roleOptions, setRoleOptions] = useState<EnterpriseRoleRecord[]>([]);
-  const [roleForm] = Form.useForm<{ selectedRoleId?: string }>();
+  const [roleForm] = Form.useForm<RoleFormValues>();
   const accountSummaries = useMemo(() => [
     { title: '企业账号', value: accounts.length, suffix: '个', icon: <TeamOutlined /> },
     { title: '管理员', value: accounts.filter((account) => account.roles.some((role) => role.roleName === '企业管理员')).length, suffix: '个', icon: <SafetyCertificateOutlined /> },
@@ -179,10 +183,13 @@ export function AccountsManagementBoard() {
     setError(undefined);
     try {
       const items = await getEnterpriseAccounts(getEnterpriseRbacSession());
-      setAccounts(items.map(toAccountRow));
+      const rows = items.map(toAccountRow);
+      setAccounts(rows);
+      return rows;
     } catch (caught) {
       setAccounts([]);
       setError(getEnterpriseAccountLoadErrorMessage(caught));
+      return [];
     } finally {
       setLoading(false);
     }
@@ -216,7 +223,7 @@ export function AccountsManagementBoard() {
         getEnterpriseAccountRoles(account.key, session),
       ]);
       setRoleOptions(roles);
-      roleForm.setFieldsValue({ selectedRoleId: accountRoles[0]?.roleId });
+      roleForm.setFieldsValue({ roleIds: accountRoles.map((role) => role.roleId) });
     } catch (caught) {
       setRoleOptions([]);
       setRoleError(getEnterpriseAccountRoleSaveErrorMessage(caught));
@@ -225,7 +232,7 @@ export function AccountsManagementBoard() {
     }
   }
 
-  async function handleSaveRoles(values: { selectedRoleId?: string }) {
+  async function handleSaveRoles(values: RoleFormValues) {
     if (!editingAccount) {
       return;
     }
@@ -234,13 +241,18 @@ export function AccountsManagementBoard() {
     setRoleError(undefined);
     try {
       await replaceEnterpriseAccountRoles(
-        { accountId: editingAccount.key, roleIds: values.selectedRoleId ? [values.selectedRoleId] : [] },
+        { accountId: editingAccount.key, roleIds: values.roleIds ?? [] },
         getEnterpriseRbacSession(),
       );
-      await loadAccounts();
-      setRoleModalOpen(false);
-      setEditingAccount(undefined);
-      roleForm.resetFields();
+      const [nextAccounts, nextAccountRoles] = await Promise.all([
+        loadAccounts(),
+        getEnterpriseAccountRoles(editingAccount.key, getEnterpriseRbacSession()),
+      ]);
+      const nextEditingAccount = nextAccounts.find((account) => account.key === editingAccount.key);
+      if (nextEditingAccount) {
+        setEditingAccount(nextEditingAccount);
+      }
+      roleForm.setFieldsValue({ roleIds: nextAccountRoles.map((role) => role.roleId) });
     } catch (caught) {
       setRoleError(getEnterpriseAccountRoleSaveErrorMessage(caught));
     } finally {
@@ -452,11 +464,12 @@ export function AccountsManagementBoard() {
             </Space>
           ) : null}
           <Form.Item
-            name="selectedRoleId"
+            name="roleIds"
             label="绑定角色"
             extra={`${getEnterpriseAccountRoleWriteLimitHint()} 清空后保存表示解绑当前角色。`}
           >
             <Select
+              mode="multiple"
               loading={roleLoading}
               allowClear
               placeholder="请选择角色"
