@@ -21,7 +21,6 @@ type AdminAccountDto = {
   phone: string;
   status: 'active' | 'disabled';
   roles: AdminAccountRoleDto[];
-  roleCode?: string;
 };
 
 type AdminAccountListDto = {
@@ -53,7 +52,6 @@ export type AdminAccountListItem = {
   phone: string;
   status: 'active' | 'disabled';
   roles: AdminAccountRoleDto[];
-  roleCode?: string;
 };
 
 export type AdminAccountListViewModel = {
@@ -140,7 +138,6 @@ function toAccountListItem(account: AdminAccountDto): AdminAccountListItem {
     phone: account.phone,
     status: account.status,
     roles: account.roles,
-    roleCode: account.roleCode,
   };
 }
 
