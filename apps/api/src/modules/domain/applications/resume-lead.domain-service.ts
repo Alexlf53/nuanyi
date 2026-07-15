@@ -414,6 +414,10 @@ export class ResumeLeadDomainService {
     return this.interviewService.getCandidateInterviewDetailRead(scope, interviewId);
   }
 
+  async hasInterviewRead(interviewId: string): Promise<boolean> {
+    return this.interviewService.hasInterviewRead(interviewId);
+  }
+
   listAdminInterviews(scope: AdminLeadScope, query: AdminInterviewQuery) {
     this.requireAdminScope(scope);
     return this.readRepository

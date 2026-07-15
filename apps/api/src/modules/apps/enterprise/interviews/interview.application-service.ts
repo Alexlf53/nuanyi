@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import { InterviewStatus } from '@nuanyi/shared-kernel';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
+import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import {
   toEnterpriseInterviewDetail,
@@ -46,7 +47,7 @@ export class EnterpriseInterviewApplicationService {
         pagination: page.pagination,
       };
     } catch (error) {
-      mapInterviewReadError(error);
+      return await mapInterviewReadError(this.domainService, '', error);
     }
   }
 
@@ -64,7 +65,7 @@ export class EnterpriseInterviewApplicationService {
     try {
       return toEnterpriseInterviewDetail(await this.domainService.getEnterpriseInterviewDetailRead(scope, interviewId));
     } catch (error) {
-      mapInterviewReadError(error);
+      return await mapInterviewReadError(this.domainService, interviewId, error);
     }
   }
 
@@ -126,7 +127,7 @@ export class EnterpriseInterviewApplicationService {
 
       return toReinviteInterviewResult(previousInterview, interview);
     } catch (error) {
-      mapInterviewActionError(error);
+      return await mapInterviewActionError(this.domainService, interviewId, error);
     }
   }
 
@@ -168,25 +169,43 @@ export class EnterpriseInterviewApplicationService {
       });
       return toInterviewActionResult(interview);
     } catch (error) {
-      mapInterviewActionError(error);
+      return await mapInterviewActionError(this.domainService, interviewId, error);
     }
   }
 }
 
-function mapInterviewActionError(error: unknown): never {
+async function mapInterviewActionError(
+  domainService: ResumeLeadDomainService,
+  interviewId: string,
+  error: unknown,
+): Promise<never> {
   const message = error instanceof Error ? error.message : 'Interview action failed';
 
   if (message === 'Interview not found') {
+    if (await domainService.hasInterviewRead(interviewId)) {
+      throw createDataScopeDeniedException();
+    }
     throw new NotFoundException(message);
   }
 
   throw new BadRequestException(message);
 }
 
-function mapInterviewReadError(error: unknown): never {
+async function mapInterviewReadError(
+  domainService: ResumeLeadDomainService,
+  interviewId: string,
+  error: unknown,
+): Promise<never> {
   const message = error instanceof Error ? error.message : 'Interview read failed';
 
-  if (message === 'Interview not found' || message === 'Application not found') {
+  if (message === 'Interview not found') {
+    if (await domainService.hasInterviewRead(interviewId)) {
+      throw createDataScopeDeniedException();
+    }
+    throw new NotFoundException(message);
+  }
+
+  if (message === 'Application not found') {
     throw new NotFoundException(message);
   }
 

@@ -375,6 +375,14 @@ export class ResumeLeadInterviewDomainService {
     return this.getCandidateInterviewDetail(scope, interviewId);
   }
 
+  async hasInterviewRead(interviewId: string): Promise<boolean> {
+    if (this.readRepository) {
+      return (await this.readRepository.getAdminInterviewReadModel(interviewId)) !== null;
+    }
+
+    return this.repository.getInterviewById(interviewId) !== null;
+  }
+
   private requireUserScope(scope: CandidateScope): string {
     const userId = scope.userId?.trim();
 
