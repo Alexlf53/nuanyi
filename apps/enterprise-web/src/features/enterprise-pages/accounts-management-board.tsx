@@ -85,20 +85,28 @@ interface RoleFormValues {
   roleIds?: string[];
 }
 
+interface AccountFilterValues {
+  keyword?: string;
+}
+
 const accountStatusColorMap: Record<string, string> = {
   启用: 'success',
   待激活: 'processing',
   停用: 'default',
 };
 
+const DEFAULT_ACCOUNT_FILTER_VALUES: AccountFilterValues = {};
+
 export function AccountsManagementBoard() {
-  const [accounts, setAccounts] = useState<AccountRow[]>([]);
+  const [rawAccounts, setRawAccounts] = useState<AccountRow[]>([]);
+  const [accountFilters, setAccountFilters] = useState<AccountFilterValues>(DEFAULT_ACCOUNT_FILTER_VALUES);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string>();
   const [createForm] = Form.useForm<CreateAccountValues>();
+  const [filterForm] = Form.useForm<AccountFilterValues>();
   const [roleModalOpen, setRoleModalOpen] = useState(false);
   const [roleSaving, setRoleSaving] = useState(false);
   const [roleLoading, setRoleLoading] = useState(false);
@@ -111,11 +119,17 @@ export function AccountsManagementBoard() {
     () => resolveEnterpriseSettingsActionPermission({ permissions: getEnterpriseRbacSession().permissions }),
     [],
   );
+  const accounts = useMemo(() => applyAccountFilters(rawAccounts, accountFilters), [rawAccounts, accountFilters]);
   const accountSummaries = useMemo(() => [
     { title: '企业账号', value: accounts.length, suffix: '个', icon: <TeamOutlined /> },
     { title: '管理员', value: accounts.filter((account) => account.roles.some((role) => role.roleName === '企业管理员')).length, suffix: '个', icon: <SafetyCertificateOutlined /> },
     { title: '招聘专员', value: accounts.filter((account) => account.roles.some((role) => role.roleName === '招聘专员')).length, suffix: '个', icon: <UserSwitchOutlined /> },
     { title: '停用账号', value: accounts.filter((account) => account.status === '停用').length, suffix: '个', icon: <LockOutlined /> },
+  ], [accounts]);
+  const accountReminderItems = useMemo(() => [
+    { label: '待激活账号', count: accounts.filter((account) => account.status === '待激活').length, color: 'blue' },
+    { label: '未绑定角色', count: accounts.filter((account) => account.roles.length === 0).length, color: 'gold' },
+    { label: '停用账号', count: accounts.filter((account) => account.status === '停用').length },
   ], [accounts]);
   const accountColumns: TableProps<AccountRow>['columns'] = [
     {
@@ -191,10 +205,10 @@ export function AccountsManagementBoard() {
     try {
       const items = await getEnterpriseAccounts(getEnterpriseRbacSession());
       const rows = items.map(toAccountRow);
-      setAccounts(rows);
+      setRawAccounts(rows);
       return rows;
     } catch (caught) {
-      setAccounts([]);
+      setRawAccounts([]);
       setError(getEnterpriseAccountLoadErrorMessage(caught));
       return [];
     } finally {
@@ -292,7 +306,6 @@ export function AccountsManagementBoard() {
       <PageSection
         title="账号管理"
         description="企业管理员维护招聘账号、角色分配和账号启停，HR 账号不具备此入口。"
-        secondaryAction={{ label: '刷新列表', icon: <ReloadOutlined /> }}
       />
 
       <Row gutter={[16, 16]}>
@@ -308,45 +321,33 @@ export function AccountsManagementBoard() {
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={18}>
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <EnterpriseSearchCard>
+            <EnterpriseSearchCard<AccountFilterValues>
+              form={filterForm}
+              initialValues={DEFAULT_ACCOUNT_FILTER_VALUES}
+              onFinish={(values) => {
+                setAccountFilters(values);
+              }}
+            >
                   <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
-                    <Form.Item label="账号关键词">
+                    <Form.Item<AccountFilterValues> name="keyword" label="账号关键词">
                       <Input placeholder="搜索姓名或手机号" allowClear />
-                    </Form.Item>
-                  </div>
-                  <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
-                    <Form.Item label="角色">
-                      <Select
-                        placeholder="全部角色"
-                        allowClear
-                        options={[
-                          { value: 'admin', label: '企业管理员' },
-                          { value: 'lead', label: '招聘主管' },
-                          { value: 'hr', label: '招聘专员' },
-                        ]}
-                      />
-                    </Form.Item>
-                  </div>
-                  <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
-                    <Form.Item label="账号状态">
-                      <Select
-                        placeholder="全部状态"
-                        allowClear
-                        options={[
-                          { value: 'enabled', label: '启用' },
-                          { value: 'pending', label: '待激活' },
-                          { value: 'disabled', label: '停用' },
-                        ]}
-                      />
                     </Form.Item>
                   </div>
                   <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
                     <Form.Item label=" ">
                       <Space>
-                        <Button type="primary" icon={<FileSearchOutlined />}>
+                        <Button type="primary" icon={<FileSearchOutlined />} htmlType="submit">
                           查询
                         </Button>
-                        <Button icon={<ReloadOutlined />}>重置</Button>
+                        <Button
+                          icon={<ReloadOutlined />}
+                          onClick={() => {
+                            filterForm.resetFields();
+                            setAccountFilters(DEFAULT_ACCOUNT_FILTER_VALUES);
+                          }}
+                        >
+                          重置
+                        </Button>
                       </Space>
                     </Form.Item>
                   </div>
@@ -394,18 +395,12 @@ export function AccountsManagementBoard() {
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
             <Card title="权限提醒">
               <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-                <Flex justify="space-between">
-                  <Typography.Text>待激活账号</Typography.Text>
-                  <Badge count={1} color="blue" />
-                </Flex>
-                <Flex justify="space-between">
-                  <Typography.Text>本周密码重置</Typography.Text>
-                  <Badge count={2} color="orange" />
-                </Flex>
-                <Flex justify="space-between">
-                  <Typography.Text>停用账号</Typography.Text>
-                  <Badge count={1} />
-                </Flex>
+                {accountReminderItems.map((item) => (
+                  <Flex key={item.label} justify="space-between">
+                    <Typography.Text>{item.label}</Typography.Text>
+                    <Badge count={item.count} color={item.color} />
+                  </Flex>
+                ))}
               </Space>
             </Card>
 
@@ -524,4 +519,13 @@ function toAccountRow(account: EnterpriseAccountRecord): AccountRow {
     status: account.status === 'disabled' ? '停用' : account.status === 'pending' ? '待激活' : '启用',
     lastActiveAt: account.lastActiveAt ?? '尚未登录',
   };
+}
+
+function applyAccountFilters(accounts: AccountRow[], filters: AccountFilterValues) {
+  const keyword = filters.keyword?.trim();
+  if (!keyword) {
+    return accounts;
+  }
+
+  return accounts.filter((account) => [account.name, account.phone].some((value) => value.includes(keyword)));
 }
