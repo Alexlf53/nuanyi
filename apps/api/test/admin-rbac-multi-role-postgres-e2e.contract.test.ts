@@ -103,8 +103,14 @@ function assertPermissionUnion(session: {
 
 async function main() {
   const phone = `139${String(Date.now()).slice(-8)}`;
+  const writerPhone = `137${String(Date.now()).slice(-8)}`;
+  const lowPrivilegePhone = `138${String(Date.now()).slice(-8)}`;
   const sessionToken = `admin-rbac-pg-e2e-${randomUUID()}`;
+  const writerToken = `admin-rbac-pg-writer-${randomUUID()}`;
+  const lowPrivilegeToken = `admin-rbac-pg-low-${randomUUID()}`;
   let accountId = '';
+  let writerAccountId = '';
+  let lowPrivilegeAccountId = '';
 
   const bootstrap = await createApp('header');
   try {
@@ -119,6 +125,30 @@ async function main() {
     );
     assert.equal(created.status, 201, JSON.stringify(created.body));
     accountId = created.body.data.accountId;
+
+    const lowPrivilegeCreated = await requestJson<ApiSuccess<AdminAccountDto>>(
+      bootstrap.baseUrl,
+      '/api/v1/admin/settings/accounts',
+      {
+        method: 'POST',
+        headers: adminHeaders(),
+        body: JSON.stringify({ name: '平台低权限 E2E 账号', phone: lowPrivilegePhone, roleId: PlatformRoleCode.ServiceStaff }),
+      },
+    );
+    assert.equal(lowPrivilegeCreated.status, 201, JSON.stringify(lowPrivilegeCreated.body));
+    lowPrivilegeAccountId = lowPrivilegeCreated.body.data.accountId;
+
+    const writerCreated = await requestJson<ApiSuccess<AdminAccountDto>>(
+      bootstrap.baseUrl,
+      '/api/v1/admin/settings/accounts',
+      {
+        method: 'POST',
+        headers: adminHeaders(),
+        body: JSON.stringify({ name: '平台角色写入 E2E 账号', phone: writerPhone, roleId: PlatformRoleCode.PlatformAdmin }),
+      },
+    );
+    assert.equal(writerCreated.status, 201, JSON.stringify(writerCreated.body));
+    writerAccountId = writerCreated.body.data.accountId;
 
     const rebound = await requestJson<ApiSuccess<AdminAccountDto>>(
       bootstrap.baseUrl,
@@ -171,6 +201,36 @@ async function main() {
         mustChangePassword: true,
       },
     });
+    await bootstrap.prisma.authSession.upsert({
+      where: { token: lowPrivilegeToken },
+      create: {
+        token: lowPrivilegeToken,
+        surface: 'admin',
+        accountId: lowPrivilegeAccountId,
+        roleCode: PlatformRoleCode.ServiceStaff,
+        mustChangePassword: true,
+      },
+      update: {
+        accountId: lowPrivilegeAccountId,
+        roleCode: PlatformRoleCode.ServiceStaff,
+        mustChangePassword: true,
+      },
+    });
+    await bootstrap.prisma.authSession.upsert({
+      where: { token: writerToken },
+      create: {
+        token: writerToken,
+        surface: 'admin',
+        accountId: writerAccountId,
+        roleCode: PlatformRoleCode.PlatformAdmin,
+        mustChangePassword: true,
+      },
+      update: {
+        accountId: writerAccountId,
+        roleCode: PlatformRoleCode.PlatformAdmin,
+        mustChangePassword: true,
+      },
+    });
   } finally {
     await bootstrap.app.close();
   }
@@ -185,6 +245,36 @@ async function main() {
     assert.ok(session);
     assert.equal(session.accountId, accountId);
     assertPermissionUnion(session);
+
+    const writeWithoutRoleHeader = await requestJson<ApiSuccess<{ roleId: string }>>(
+      runtime.baseUrl,
+      `/api/v1/admin/settings/roles/${PlatformRoleCode.ServiceStaff}`,
+      {
+        method: 'PUT',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${writerToken}`,
+        },
+        body: JSON.stringify({ permissionCodes: [PlatformPermissionCode.DashboardRead] }),
+      },
+    );
+    assert.equal(writeWithoutRoleHeader.status, 200, JSON.stringify(writeWithoutRoleHeader.body));
+
+    const writeWithForgedRoleHeader = await requestJson<{ success: false; error: { code: string } }>(
+      runtime.baseUrl,
+      `/api/v1/admin/settings/roles/${PlatformRoleCode.ServiceStaff}`,
+      {
+        method: 'PUT',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${lowPrivilegeToken}`,
+          'x-admin-session-role-code': PlatformRoleCode.PlatformAdmin,
+        },
+        body: JSON.stringify({ permissionCodes: [PlatformPermissionCode.DashboardRead] }),
+      },
+    );
+    assert.equal(writeWithForgedRoleHeader.status, 403, JSON.stringify(writeWithForgedRoleHeader.body));
+    assert.equal(writeWithForgedRoleHeader.body.error.code, 'AUTH_PERMISSION_DENIED');
   } finally {
     await runtime.app.close();
   }

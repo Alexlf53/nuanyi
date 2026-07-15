@@ -104,7 +104,6 @@ export class RoutePermissionGuard implements CanActivate {
   ) {
     if (surface === 'admin' && session.accountId) {
       headers['x-admin-session-account-id'] = session.accountId;
-      headers['x-admin-session-role-code'] = session.roles?.[0];
       return;
     }
 

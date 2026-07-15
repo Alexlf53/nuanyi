@@ -7,6 +7,7 @@ import {
   RBAC_PERMISSION_SOURCE,
   RbacPermissionSourcePort,
 } from '../../../foundation/auth/rbac-permission-source';
+import { RequestContext } from '../../../foundation/auth/request-context';
 import type {
   AdminAccountDto,
   AdminAccountListDto,
@@ -179,9 +180,9 @@ export class AdminRbacApplicationService {
   async saveRole(
     roleId: string,
     permissionCodes: PlatformPermissionCode[],
-    sessionHeaders: { accountId?: string; roleCode?: string },
+    requestContext: RequestContext,
   ): Promise<AdminRoleDto> {
-    const session = this.adminSessionService.resolve(sessionHeaders);
+    const session = this.adminSessionService.fromRequestContext(requestContext);
     this.adminSessionService.assertPermission(session, PlatformPermissionCode.RoleWrite);
     const role = await this.rbacPermissionSource.saveRolePermissions('platform', roleId, permissionCodes) as AdminRoleDto | null;
     if (!role) {
@@ -207,9 +208,9 @@ export class AdminRbacApplicationService {
 
   async createRole(
     input: { roleId: string; roleName: string; scopeLabel?: string; permissionCodes?: PlatformPermissionCode[] },
-    sessionHeaders: { accountId?: string; roleCode?: string },
+    requestContext: RequestContext,
   ): Promise<AdminRoleDto> {
-    const session = this.adminSessionService.resolve(sessionHeaders);
+    const session = this.adminSessionService.fromRequestContext(requestContext);
     this.adminSessionService.assertPermission(session, PlatformPermissionCode.RoleWrite);
     const roleId = this.normalizeRoleId(input.roleId);
     const roleName = this.normalizeRoleName(input.roleName);
@@ -247,12 +248,12 @@ export class AdminRbacApplicationService {
   async updateRoleStatus(
     roleId: string,
     roleStatus: 'active' | 'disabled',
-    sessionHeaders: { accountId?: string; roleCode?: string },
+    requestContext: RequestContext,
   ): Promise<AdminRoleDto> {
     if (roleStatus !== 'active' && roleStatus !== 'disabled') {
       throw new BadRequestException('角色状态无效');
     }
-    const session = this.adminSessionService.resolve(sessionHeaders);
+    const session = this.adminSessionService.fromRequestContext(requestContext);
     this.adminSessionService.assertPermission(session, PlatformPermissionCode.RoleWrite);
     const role = await this.findRole(roleId);
     if (role.protected) {
@@ -285,9 +286,9 @@ export class AdminRbacApplicationService {
 
   async deleteRole(
     roleId: string,
-    sessionHeaders: { accountId?: string; roleCode?: string },
+    requestContext: RequestContext,
   ): Promise<{ deleted: true }> {
-    const session = this.adminSessionService.resolve(sessionHeaders);
+    const session = this.adminSessionService.fromRequestContext(requestContext);
     this.adminSessionService.assertPermission(session, PlatformPermissionCode.RoleWrite);
     const role = await this.findRole(roleId);
     if (role.protected) {

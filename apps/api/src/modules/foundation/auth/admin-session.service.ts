@@ -30,6 +30,20 @@ export class AdminSessionService {
     return session;
   }
 
+  fromRequestContext(requestContext: RequestContext): AdminSessionScope {
+    if (requestContext.source !== 'admin' || !requestContext.actor.accountId) {
+      throw createAuthHttpException(401, 'AUTH_ADMIN_SESSION_REQUIRED', '平台登录状态必填');
+    }
+
+    return {
+      accountId: requestContext.actor.accountId,
+      actor: requestContext.actor,
+      requestContext,
+      roles: requestContext.roles as PlatformRoleCode[],
+      permissions: requestContext.permissions as PlatformPermissionCode[],
+    };
+  }
+
   assertPermission(session: AdminSessionScope, permission: PlatformPermissionCode): void {
     if (!session.permissions.includes(permission)) {
       throw createAuthHttpException(403, 'AUTH_PERMISSION_DENIED', '没有操作权限');
