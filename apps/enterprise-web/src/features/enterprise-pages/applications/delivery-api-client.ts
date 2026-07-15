@@ -1,6 +1,10 @@
 import type { EnterpriseDeliverySessionContext, DeliveryListQuery, DeliveryListResult, DeliveryRecord } from './delivery-contract';
 import type { DeliveryApiDetailDto, DeliveryApiListItemDto } from './delivery-mapper';
 import { fromEnterpriseApplicationDetailDto, fromEnterpriseApplicationListItemDto } from './delivery-mapper';
+import {
+  buildEnterpriseApiHeaders,
+  resolveEnterpriseApiUrl,
+} from '../../enterprise-session/enterprise-api-transport';
 
 export type DeliveryApiSource = 'mock' | 'api';
 
@@ -23,15 +27,6 @@ interface DeliveryApiListData {
   };
   total?: number;
 }
-
-const deliveryApiBaseUrl = normalizeClientApiBaseUrl(
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
-);
-
-const enterpriseSessionHeaders = {
-  companyId: 'x-enterprise-session-company-id',
-  accountId: 'x-enterprise-session-account-id',
-} as const;
 
 export function getDeliveryApiSource(): DeliveryApiSource {
   return process.env.NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE === 'api' ? 'api' : 'mock';
@@ -109,14 +104,9 @@ export async function requestEnterpriseDeliveryApi<T>(
   init: RequestInit & { sessionContext: EnterpriseDeliverySessionContext },
 ): Promise<T> {
   const { sessionContext, ...requestInit } = init;
-  const response = await fetch(resolveEnterpriseDeliveryApiUrl(path), {
+  const response = await fetch(resolveEnterpriseApiUrl(path), {
     ...requestInit,
-    headers: {
-      'content-type': 'application/json',
-      [enterpriseSessionHeaders.companyId]: sessionContext.companyId,
-      [enterpriseSessionHeaders.accountId]: sessionContext.accountId,
-      ...requestInit.headers,
-    },
+    headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext),
   });
 
   if (!response.ok) {
@@ -180,24 +170,6 @@ function appendSelectQueryParam(
 
   queryParams.set(key, value);
   return true;
-}
-
-function normalizeClientApiBaseUrl(value: string | undefined): string {
-  if (!value) {
-    return '';
-  }
-
-  const baseUrl = value.replace(/\/$/, '');
-  if (baseUrl.endsWith('/api/v1')) {
-    return baseUrl;
-  }
-
-  return baseUrl.endsWith('/api') ? `${baseUrl}/v1` : `${baseUrl}/api/v1`;
-}
-
-function resolveEnterpriseDeliveryApiUrl(path: string): string {
-  const apiPath = path.startsWith('/') ? path : `/${path}`;
-  return deliveryApiBaseUrl ? `${deliveryApiBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
 }
 
 async function resolveEnterpriseDeliveryApiErrorMessage(response: Response): Promise<string> {

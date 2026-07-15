@@ -1,5 +1,9 @@
 import type { CompanyOnboardingSessionContext } from './company-onboarding-api-adapter';
 import type { CompanyOnboardingUploadRef } from './company-onboarding-model';
+import {
+  buildEnterpriseApiHeaders,
+  resolveEnterpriseApiUrl,
+} from '../../enterprise-session/enterprise-api-transport';
 
 export const companyFileEndpoints = {
   prepareLogoUpload: '/api/v1/enterprise/company/files/logo/prepare',
@@ -22,15 +26,6 @@ interface CompanyFileResponse<T> {
   };
 }
 
-const apiBaseUrl = normalizeClientApiBaseUrl(
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
-);
-
-const enterpriseSessionHeaders = {
-  companyId: 'x-enterprise-session-company-id',
-  accountId: 'x-enterprise-session-account-id',
-} as const;
-
 export async function prepareCompanyLogoUpload(
   input: CompanyFilePrepareRequest,
   sessionContext: CompanyOnboardingSessionContext,
@@ -50,13 +45,9 @@ async function requestCompanyFilePrepare(
   input: CompanyFilePrepareRequest,
   sessionContext: CompanyOnboardingSessionContext,
 ): Promise<CompanyFilePrepareResponse> {
-  const response = await fetch(resolveApiUrl(path), {
+  const response = await fetch(resolveEnterpriseApiUrl(path), {
     method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      [enterpriseSessionHeaders.companyId]: sessionContext.companyId,
-      [enterpriseSessionHeaders.accountId]: sessionContext.accountId,
-    },
+    headers: buildEnterpriseApiHeaders(undefined, sessionContext),
     body: JSON.stringify(input),
   });
 
@@ -105,22 +96,4 @@ function toReadableCompanyFileError(message?: string): string {
   }
 
   return message?.trim() || '文件上传准备失败，请稍后重试';
-}
-
-function normalizeClientApiBaseUrl(value: string | undefined): string {
-  if (!value) {
-    return '';
-  }
-
-  const baseUrl = value.replace(/\/$/, '');
-  if (baseUrl.endsWith('/api/v1')) {
-    return baseUrl;
-  }
-
-  return baseUrl.endsWith('/api') ? `${baseUrl}/v1` : `${baseUrl}/api/v1`;
-}
-
-function resolveApiUrl(path: string): string {
-  const apiPath = path.startsWith('/') ? path : `/${path}`;
-  return apiBaseUrl ? `${apiBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
 }

@@ -14,6 +14,10 @@ import type {
 } from './job-mapper';
 import { fromEnterpriseJobApiRecord } from './job-mapper';
 import { resolveEnterpriseApiError } from '../../enterprise-session/enterprise-api-error';
+import {
+  buildEnterpriseApiHeaders,
+  resolveEnterpriseApiUrl,
+} from '../../enterprise-session/enterprise-api-transport';
 
 export type JobApiSource = 'mock' | 'api';
 
@@ -26,17 +30,6 @@ interface JobApiResponse<T> {
     details?: unknown;
   };
 }
-
-const jobApiBaseUrl = normalizeClientApiBaseUrl(
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
-);
-
-const enterpriseSessionHeaders = {
-  companyId: 'x-enterprise-session-company-id',
-  companyName: 'x-enterprise-session-company-name',
-  companyAuthStatus: 'x-enterprise-session-company-auth-status',
-  accountId: 'x-enterprise-session-account-id',
-} as const;
 
 export function getJobApiSource(): JobApiSource {
   return process.env.NEXT_PUBLIC_ENTERPRISE_JOB_API_SOURCE === 'mock' ? 'mock' : 'api';
@@ -137,16 +130,9 @@ export async function requestEnterpriseJobApi<T>(
   init: RequestInit & { sessionContext: EnterpriseJobSessionContext },
 ): Promise<T> {
   const { sessionContext, ...requestInit } = init;
-  const response = await fetch(resolveEnterpriseJobApiUrl(path), {
+  const response = await fetch(resolveEnterpriseApiUrl(path), {
     ...requestInit,
-    headers: {
-      'content-type': 'application/json',
-      [enterpriseSessionHeaders.companyId]: sessionContext.companyId,
-      [enterpriseSessionHeaders.companyName]: encodeURIComponent(sessionContext.companyName),
-      [enterpriseSessionHeaders.companyAuthStatus]: sessionContext.companyAuthStatus,
-      [enterpriseSessionHeaders.accountId]: sessionContext.accountId,
-      ...requestInit.headers,
-    },
+    headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext),
   });
 
   if (!response.ok) {
@@ -224,22 +210,4 @@ function toEnterpriseJobApiStatusFilter(query: EnterpriseJobListQuery): Enterpri
   }
 
   return undefined;
-}
-
-function normalizeClientApiBaseUrl(value: string | undefined): string {
-  if (!value) {
-    return '';
-  }
-
-  const baseUrl = value.replace(/\/$/, '');
-  if (baseUrl.endsWith('/api/v1')) {
-    return baseUrl;
-  }
-
-  return baseUrl.endsWith('/api') ? `${baseUrl}/v1` : `${baseUrl}/api/v1`;
-}
-
-function resolveEnterpriseJobApiUrl(path: string): string {
-  const apiPath = path.startsWith('/') ? path : `/${path}`;
-  return jobApiBaseUrl ? `${jobApiBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
 }

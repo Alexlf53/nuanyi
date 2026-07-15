@@ -5,6 +5,10 @@ import type {
 } from '@nuanyi/shared-kernel';
 
 import { resolveEnterpriseApiError } from '../../enterprise-session/enterprise-api-error';
+import {
+  buildEnterpriseApiHeaders,
+  resolveEnterpriseApiUrl,
+} from '../../enterprise-session/enterprise-api-transport';
 
 import {
   resolveCompanyOnboardingAuditFlags,
@@ -89,15 +93,6 @@ export type CompanyOnboardingApiSubmitInput = Omit<
 
 const companyOnboardingEndpoint = '/enterprise/company/onboarding';
 const companyProfileEndpoint = '/enterprise/company/profile';
-
-const apiBaseUrl = normalizeClientApiBaseUrl(
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
-);
-
-const enterpriseSessionHeaders = {
-  companyId: 'x-enterprise-session-company-id',
-  accountId: 'x-enterprise-session-account-id',
-} as const;
 
 export interface CompanyOnboardingSessionContext {
   companyId: string;
@@ -350,14 +345,9 @@ async function requestCompanyOnboarding<T>(
 ): Promise<T> {
   // Pages must use this adapter boundary instead of issuing onboarding requests directly.
   const { allowNotFound, sessionContext, ...requestInit } = init;
-  const response = await fetch(resolveApiUrl(path), {
+  const response = await fetch(resolveEnterpriseApiUrl(path), {
     ...requestInit,
-    headers: {
-      'content-type': 'application/json',
-      [enterpriseSessionHeaders.companyId]: sessionContext.companyId,
-      [enterpriseSessionHeaders.accountId]: sessionContext.accountId,
-      ...requestInit.headers,
-    },
+    headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext),
   });
 
   if (allowNotFound && response.status === 404) {
@@ -379,24 +369,6 @@ async function requestCompanyOnboarding<T>(
   }
 
   return payload.data;
-}
-
-function normalizeClientApiBaseUrl(value: string | undefined): string {
-  if (!value) {
-    return '';
-  }
-
-  const baseUrl = value.replace(/\/$/, '');
-  if (baseUrl.endsWith('/api/v1')) {
-    return baseUrl;
-  }
-
-  return baseUrl.endsWith('/api') ? `${baseUrl}/v1` : `${baseUrl}/api/v1`;
-}
-
-function resolveApiUrl(path: string): string {
-  const apiPath = path.startsWith('/') ? path : `/${path}`;
-  return apiBaseUrl ? `${apiBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
 }
 
 function toReadableCompanyOnboardingApiError(message: string): string {

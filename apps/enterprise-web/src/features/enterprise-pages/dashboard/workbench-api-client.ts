@@ -3,11 +3,6 @@ import type { EnterpriseWorkbenchSummaryDto } from '@nuanyi/shared-kernel';
 import type { EnterpriseWorkbenchSessionContext } from './workbench-contract';
 import { requestEnterpriseApi } from '../../enterprise-session/enterprise-api-transport';
 
-const enterpriseSessionHeaders = {
-  companyId: 'x-enterprise-session-company-id',
-  accountId: 'x-enterprise-session-account-id',
-} as const;
-
 export async function getEnterpriseWorkbenchSummaryFromApi(
   sessionContext: EnterpriseWorkbenchSessionContext,
 ): Promise<EnterpriseWorkbenchSummaryDto> {
@@ -25,11 +20,7 @@ async function requestEnterpriseWorkbenchApi<T>(
   const { sessionContext, ...requestInit } = init;
   const payload = await requestEnterpriseApi<T>(path, {
     ...requestInit,
-    headers: {
-      [enterpriseSessionHeaders.companyId]: sessionContext.companyId,
-      [enterpriseSessionHeaders.accountId]: sessionContext.accountId,
-      ...requestInit.headers,
-    },
+    sessionContext,
     fallbackMessage: '工作台数据暂不可用，请稍后重试',
   });
 
