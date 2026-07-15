@@ -6,9 +6,6 @@ import {
   type EnterpriseSession,
 } from '@nuanyi/shared-kernel';
 
-export const ENTERPRISE_SESSION_COMPANY_HEADER = 'x-enterprise-session-company-id';
-export const ENTERPRISE_SESSION_ACCOUNT_HEADER = 'x-enterprise-session-account-id';
-export const ENTERPRISE_SESSION_ROLE_HEADER = 'x-enterprise-session-role-code';
 const ENTERPRISE_SESSION_COOKIE = 'nuanyi_enterprise_session';
 
 export interface EnterpriseAuthSession {
@@ -38,11 +35,38 @@ export function getEnterpriseBearerHeaders(session: Pick<EnterpriseAuthSession, 
 }
 
 export function getEnterpriseSession(serializedSession: string | undefined): EnterpriseSession {
+  return toEnterpriseSession(getEnterpriseAuthSession(serializedSession));
+}
+
+export function getEnterpriseAuthSessionFromBrowser(): EnterpriseAuthSession {
+  if (typeof document === 'undefined') {
+    throw new Error('企业登录状态缺失，请先登录');
+  }
+
+  const cookie = document.cookie
+    .split('; ')
+    .find((item) => item.startsWith(`${ENTERPRISE_SESSION_COOKIE}=`));
+
+  if (!cookie) {
+    throw new Error('企业登录状态缺失，请先登录');
+  }
+
+  return getEnterpriseAuthSession(decodeURIComponent(cookie.slice(ENTERPRISE_SESSION_COOKIE.length + 1)));
+}
+
+export function canManageEnterpriseRbac(session: EnterpriseSession): boolean {
+  return session.permissions.includes(EnterprisePermissionCode.RbacManage);
+}
+
+export function getEnterpriseAuthSession(serializedSession: string | undefined): EnterpriseAuthSession {
   if (!serializedSession) {
     throw new Error('企业登录状态缺失，请先登录');
   }
 
-  const session = parseEnterpriseAuthSession(serializedSession);
+  return parseEnterpriseAuthSession(serializedSession);
+}
+
+export function toEnterpriseSession(session: EnterpriseAuthSession): EnterpriseSession {
   return {
     account: {
       id: session.accountId,
@@ -59,26 +83,6 @@ export function getEnterpriseSession(serializedSession: string | undefined): Ent
     permissions: session.permissions,
     dataScope: EnterpriseDataScope.Company,
   };
-}
-
-export function getEnterpriseAuthSessionFromBrowser(): EnterpriseAuthSession {
-  if (typeof document === 'undefined') {
-    throw new Error('企业登录状态缺失，请先登录');
-  }
-
-  const cookie = document.cookie
-    .split('; ')
-    .find((item) => item.startsWith(`${ENTERPRISE_SESSION_COOKIE}=`));
-
-  if (!cookie) {
-    throw new Error('企业登录状态缺失，请先登录');
-  }
-
-  return parseEnterpriseAuthSession(decodeURIComponent(cookie.slice(ENTERPRISE_SESSION_COOKIE.length + 1)));
-}
-
-export function canManageEnterpriseRbac(session: EnterpriseSession): boolean {
-  return session.permissions.includes(EnterprisePermissionCode.RbacManage);
 }
 
 function parseEnterpriseAuthSession(value: string): EnterpriseAuthSession {

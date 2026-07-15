@@ -1,7 +1,5 @@
 import { resolveEnterpriseApiError } from './enterprise-api-error';
 import {
-  ENTERPRISE_SESSION_ACCOUNT_HEADER,
-  ENTERPRISE_SESSION_COMPANY_HEADER,
   getEnterpriseAuthSessionFromBrowser,
   getEnterpriseBearerHeaders,
 } from './enterprise-session';
@@ -25,9 +23,6 @@ export interface EnterpriseApiSessionContext {
 const enterpriseApiBaseUrl = resolveEnterpriseApiBaseUrl(
   process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
 );
-
-const ENTERPRISE_SESSION_COMPANY_NAME_HEADER = 'x-enterprise-session-company-name';
-const ENTERPRISE_SESSION_COMPANY_AUTH_STATUS_HEADER = 'x-enterprise-session-company-auth-status';
 
 export async function requestEnterpriseApi<T>(
   path: string,
@@ -63,17 +58,7 @@ export function buildEnterpriseApiHeaders(
     };
   }
 
-  return {
-    ...headers,
-    ...(sessionContext?.companyId ? { [ENTERPRISE_SESSION_COMPANY_HEADER]: sessionContext.companyId } : {}),
-    ...(sessionContext?.accountId ? { [ENTERPRISE_SESSION_ACCOUNT_HEADER]: sessionContext.accountId } : {}),
-    ...(sessionContext?.companyName
-      ? { [ENTERPRISE_SESSION_COMPANY_NAME_HEADER]: encodeURIComponent(sessionContext.companyName) }
-      : {}),
-    ...(sessionContext?.companyAuthStatus
-      ? { [ENTERPRISE_SESSION_COMPANY_AUTH_STATUS_HEADER]: sessionContext.companyAuthStatus }
-      : {}),
-  };
+  return headers;
 }
 
 export function resolveEnterpriseApiBaseUrl(value: string | undefined): string {

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
+import { EnterprisePermissionCode, EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 
 import {
   canAccessEnterpriseRoute,
@@ -15,11 +15,31 @@ describe('enterprise protected route decisions', () => {
   it('blocks HR users from direct account and role management access', async () => {
     const hrSession = getEnterpriseSession(JSON.stringify({
       token: 'token-hr',
+      mustChangePassword: false,
       companyId: 'company-1',
       accountId: 'account-hr',
-      roleCode: 'enterprise_hr',
+      roles: [EnterpriseRoleCode.Hr],
+      permissions: [EnterprisePermissionCode.JobView],
     }));
 
     assert.equal(canAccessEnterpriseRoute(hrSession, EnterprisePermissionCode.RbacManage), false);
+  });
+
+  it('rejects sessions missing roles or permissions instead of defaulting admin access', () => {
+    assert.throws(() => getEnterpriseSession(JSON.stringify({
+      token: 'token-missing-roles',
+      mustChangePassword: false,
+      companyId: 'company-1',
+      accountId: 'account-hr',
+      permissions: [EnterprisePermissionCode.JobView],
+    })), /企业登录状态无效/);
+
+    assert.throws(() => getEnterpriseSession(JSON.stringify({
+      token: 'token-missing-permissions',
+      mustChangePassword: false,
+      companyId: 'company-1',
+      accountId: 'account-hr',
+      roles: [EnterpriseRoleCode.Hr],
+    })), /企业登录状态无效/);
   });
 });
