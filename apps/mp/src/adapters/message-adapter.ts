@@ -33,10 +33,10 @@ export async function loadMessages(): Promise<MessageCenterViewModel> {
   return (await loadMessagesWithState()).data;
 }
 
-export async function readMessage(messageId: string) {
-  return markNotificationRead(messageId);
+export async function readMessage(messageId: string, current?: MessageCenterViewModel) {
+  return markNotificationRead(messageId, current);
 }
 
-export async function readAllMessages() {
-  return markAllNotificationsRead();
+export async function readAllMessages(current?: MessageCenterViewModel) {
+  return markAllNotificationsRead(current);
 }

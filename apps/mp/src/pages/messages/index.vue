@@ -96,7 +96,7 @@ async function loadMoreMessages() {
 
 async function openMessage(item: MessageItem) {
   try {
-    messageData.value = await readMessage(item.id);
+    messageData.value = await readMessage(item.id, messageData.value);
   } catch (error) {
     showMockToast(error instanceof Error ? error.message : '消息状态更新失败');
   }
@@ -106,7 +106,7 @@ async function openMessage(item: MessageItem) {
 
 async function markAllRead() {
   try {
-    messageData.value = await readAllMessages();
+    messageData.value = await readAllMessages(messageData.value);
     uni.showToast({ title: '已全部标记为已读', icon: 'none' });
   } catch (error) {
     uni.showToast({ title: error instanceof Error ? error.message : '消息状态更新失败', icon: 'none' });

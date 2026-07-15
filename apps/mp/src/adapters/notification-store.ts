@@ -5,12 +5,18 @@ import {
   markAllMiniappMessagesRead,
   markMiniappMessageRead,
   type MiniappMessageDto,
+  type MiniappMessagePagination,
   type MiniappMessageQuery
 } from './miniapp-message-api';
 import type { ListRuntimeCopy } from '@/types/models';
 
 export interface MessageLoadOptions extends MiniappMessageQuery {
   appendItems?: MessageItem[];
+}
+
+export interface NotificationReadWindow {
+  items: MessageItem[];
+  pagination: MiniappMessagePagination;
 }
 
 function mergeMessageItems(existing: MessageItem[], next: MessageItem[]) {
@@ -69,6 +75,25 @@ export function getNotificationCenter() {
   };
 }
 
+function applyReadState(
+  current: NotificationReadWindow,
+  shouldMarkRead: (item: MessageItem) => boolean,
+) {
+  const items = current.items.map((item) => {
+    if (!item.unread || !shouldMarkRead(item)) {
+      return item;
+    }
+
+    return { ...item, unread: false };
+  });
+
+  return {
+    items,
+    runtimeCopy: messageRuntimeCopy,
+    pagination: current.pagination,
+  };
+}
+
 export async function loadNotificationCenterWithState(options: MessageLoadOptions = {}) {
   const limit = options.limit ?? 20;
   try {
@@ -100,12 +125,22 @@ export async function loadNotificationCenterWithState(options: MessageLoadOption
   }
 }
 
-export async function markNotificationRead(messageId: string) {
+export async function markNotificationRead(messageId: string, current?: NotificationReadWindow) {
   await markMiniappMessageRead(messageId);
+
+  if (current) {
+    return applyReadState(current, (item) => item.id === messageId);
+  }
+
   return (await loadNotificationCenterWithState()).data;
 }
 
-export async function markAllNotificationsRead() {
+export async function markAllNotificationsRead(current?: NotificationReadWindow) {
   await markAllMiniappMessagesRead();
+
+  if (current) {
+    return applyReadState(current, () => true);
+  }
+
   return (await loadNotificationCenterWithState()).data;
 }
