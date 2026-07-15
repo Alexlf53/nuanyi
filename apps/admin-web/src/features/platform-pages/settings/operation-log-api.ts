@@ -9,6 +9,8 @@ export type OperationLogQuery = {
   keyword?: string;
   module?: string;
   result?: string;
+  page?: number;
+  pageSize?: number;
 };
 
 type OperationLogListItemDto = {
@@ -25,6 +27,7 @@ type OperationLogListItemDto = {
 
 type OperationLogListResponseDto = {
   items: OperationLogListItemDto[];
+  pagination: OperationLogPagination;
 };
 
 export type OperationLogRow = {
@@ -39,6 +42,21 @@ export type OperationLogRow = {
   createdAt: string;
 };
 
+export type OperationLogPagination = {
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+};
+
+export type OperationLogList = {
+  items: OperationLogRow[];
+  pagination: OperationLogPagination;
+};
+
+const DEFAULT_OPERATION_LOG_PAGE = 1;
+const DEFAULT_OPERATION_LOG_PAGE_SIZE = 20;
+
 export class OperationLogApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -48,6 +66,9 @@ export class OperationLogApiError extends Error {
 
 function buildOperationLogListPath(query: OperationLogQuery) {
   const params = new URLSearchParams();
+
+  params.set('page', String(query.page));
+  params.set('pageSize', String(query.pageSize));
 
   if (query.keyword) {
     params.set('keyword', query.keyword);
@@ -87,13 +108,21 @@ export function getOperationLogErrorMessage(error: unknown) {
   return '操作日志加载失败，请稍后重试';
 }
 
-export async function fetchOperationLogs(query: OperationLogQuery = {}) {
-  const data = await requestAdminJson<OperationLogListResponseDto>(buildOperationLogListPath(query), {
+export async function fetchOperationLogs(query: OperationLogQuery = {}): Promise<OperationLogList> {
+  const normalizedQuery = {
+    ...query,
+    page: query.page ?? DEFAULT_OPERATION_LOG_PAGE,
+    pageSize: query.pageSize ?? DEFAULT_OPERATION_LOG_PAGE_SIZE,
+  };
+  const data = await requestAdminJson<OperationLogListResponseDto>(buildOperationLogListPath(normalizedQuery), {
     basePath: OPERATION_LOG_API_BASE_PATH,
     includeAdminSessionHeader: true,
     invalidEnvelopeMessage: '操作日志数据格式异常',
     createError: (message, status) => new OperationLogApiError(message, status),
   });
 
-  return data.items.map(mapOperationLogRow);
+  return {
+    items: data.items.map(mapOperationLogRow),
+    pagination: data.pagination,
+  };
 }
