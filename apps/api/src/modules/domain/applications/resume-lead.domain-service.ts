@@ -441,11 +441,12 @@ export class ResumeLeadDomainService {
   }
 
   listEnterpriseCandidates(scope: EnterpriseApplicationScope, query: EnterpriseCandidateQuery) {
-    this.requireEnterpriseScope(scope);
+    const companyId = this.requireEnterpriseScope(scope);
     const keyword = normalizeKeyword(query.keyword);
     const seen = new Set<string>();
     const items = this.repository
       .listApplications()
+      .filter((application) => application.companyId === companyId)
       .map((application) => application.resumeSnapshot)
       .filter((resume) => {
         if (seen.has(resume.userId)) {

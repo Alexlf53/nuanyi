@@ -18,6 +18,10 @@ async function runEnterpriseCandidateContract() {
   assert.equal(candidate?.expectedCity, '杭州市');
   assert.equal(JSON.stringify(candidate).includes('13812345678'), false);
 
+  const otherCompanyList = await controller.list('company-other', 'enterprise-account-2', { keyword: '林小暖' });
+  assert.equal(otherCompanyList.success, true);
+  assert.deepEqual(otherCompanyList.data.items, []);
+
   const detail = await controller.get('user-demo-1', 'company-demo-1', 'enterprise-account-1');
   assert.equal(detail.data.candidateId, 'user-demo-1');
   assert.equal(detail.data.mobile, '13812345678');
