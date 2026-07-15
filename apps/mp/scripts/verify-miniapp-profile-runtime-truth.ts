@@ -11,6 +11,12 @@ const overviewAdapter = readSource('src/adapters/me-overview-adapter.ts');
 const profilePage = readSource('src/pages/profile/index.vue');
 
 assert.doesNotMatch(profileAdapter, /mp-fixture|profileOverview|profileCommonActions|profileSettings/, 'profile adapter must not source candidate profile data from fixtures');
+assert.match(profileAdapter, /fetchMiniappCurrentResume/, 'profile adapter must read the current resume through the miniapp API client');
+assert.match(profileAdapter, /loadDisabilityCertificationView/, 'profile adapter must consume certification state through its facade');
+assert.match(profileAdapter, /function mergeCertificationStatus/, 'profile adapter must own certification-to-profile mapping');
+assert.match(profileAdapter, /const resume = await fetchMiniappCurrentResume\(\)/, 'profile API failure must reject instead of returning a local profile');
+assert.match(profileAdapter, /pendingCopy:\s*['"]认证状态暂未同步，可进入认证页查看['"]/, 'profile model must include readable certification degradation copy');
+assert.match(profileAdapter, /catch\s*\{\s*return profile;/, 'certification read failure must preserve the API-backed profile');
 assert.doesNotMatch(overviewAdapter, /getProfileOverview\(\)/, 'profile overview must not recover from profile fixtures');
 assert.match(profilePage, /RuntimeState[\s\S]*profileRuntimeCopy/, 'profile page must expose formal loading or error state when profile API data is unavailable');
 assert.match(profilePage, /loadProfileOverviewWithCertificationStatus[\s\S]*loadProfileTodoSummary/, 'profile page must only build the overview after profile API data is available');
