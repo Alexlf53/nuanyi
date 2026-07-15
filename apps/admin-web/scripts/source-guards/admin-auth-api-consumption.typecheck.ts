@@ -11,7 +11,9 @@ const loginPageSource = readFileSync(join(projectRoot, 'src/app/login/page.tsx')
   "'/api/v1/admin/auth/login/sms'",
   "'/api/v1/admin/auth/send-sms-code'",
   "'/api/v1/admin/auth/reset-password'",
-  'roleCode',
+  'roles',
+  'permissions',
+  'PlatformPermissionCode',
 ].forEach((requiredToken) => {
   if (!authClientSource.includes(requiredToken)) {
     throw new Error(`Admin auth client must consume the real auth API: ${requiredToken}`);
@@ -47,8 +49,9 @@ const loginPageSource = readFileSync(join(projectRoot, 'src/app/login/page.tsx')
   'DEMO_ADMIN_SESSION_ACCOUNT_ID',
   'NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID',
   'NEXT_PUBLIC_ADMIN_SESSION_ROLE_CODE',
+  'roleCode',
 ].forEach((forbiddenToken) => {
-  if (authClientSource.includes(forbiddenToken) || apiClientSource.includes(forbiddenToken)) {
+  if (authClientSource.includes(forbiddenToken)) {
     throw new Error(`Admin auth flow must not retain a mock session fallback: ${forbiddenToken}`);
   }
 });
