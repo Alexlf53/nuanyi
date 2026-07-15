@@ -81,6 +81,8 @@ export class AdminApplicationLeadApplicationService {
     try {
       const session = this.adminSessionService.fromRequestContext(requestContext);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.assign');
+      const current = await this.domainService.getAdminLeadRead(toAdminLeadScope(requestContext), leadId);
+      assertPlatformLeadWriteScope(session, current.lead);
       const { lead, application } = await this.domainService.assignAdminLead(toAdminLeadScope(requestContext), leadId, body);
 
       return toAdminLeadDetail(lead, application);
