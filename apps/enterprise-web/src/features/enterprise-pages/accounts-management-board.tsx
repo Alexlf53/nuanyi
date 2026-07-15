@@ -56,6 +56,7 @@ import {
   type EnterpriseAccountRecord,
   type EnterpriseRoleRecord,
 } from './enterprise-rbac-client';
+import { resolveEnterpriseSettingsActionPermission } from './enterprise-action-permission-facade';
 
 interface AccountRow {
   key: string;
@@ -104,6 +105,10 @@ export function AccountsManagementBoard() {
   const [editingAccount, setEditingAccount] = useState<AccountRow>();
   const [roleOptions, setRoleOptions] = useState<EnterpriseRoleRecord[]>([]);
   const [roleForm] = Form.useForm<RoleFormValues>();
+  const settingsActionPermission = useMemo(
+    () => resolveEnterpriseSettingsActionPermission({ permissions: getEnterpriseRbacSession().permissions }),
+    [],
+  );
   const accountSummaries = useMemo(() => [
     { title: '企业账号', value: accounts.length, suffix: '个', icon: <TeamOutlined /> },
     { title: '管理员', value: accounts.filter((account) => account.roles.some((role) => role.roleName === '企业管理员')).length, suffix: '个', icon: <SafetyCertificateOutlined /> },
@@ -159,15 +164,15 @@ export function AccountsManagementBoard() {
           <Space size={0} wrap={false} className="enterprise-settings-action-row">
             <Button
               type="link"
-              disabled={!enterpriseAccountUiContract.assignRole.available}
+              disabled={!settingsActionPermission.enabled || !enterpriseAccountUiContract.assignRole.available}
               onClick={() => void openRoleModal(row)}
             >
               编辑
             </Button>
-            <Button type="link" disabled={!enterpriseAccountUiContract.resetPassword.available}>重置密码</Button>
+            <Button type="link" disabled={!settingsActionPermission.enabled || !enterpriseAccountUiContract.resetPassword.available}>重置密码</Button>
           </Space>
           <Space size={0} wrap={false} className="enterprise-settings-action-row">
-            <Button type="link" danger disabled={!enterpriseAccountUiContract.disable.available}>停用</Button>
+            <Button type="link" danger disabled={!settingsActionPermission.enabled || !enterpriseAccountUiContract.disable.available}>停用</Button>
           </Space>
         </Space>
       ),
@@ -344,7 +349,7 @@ export function AccountsManagementBoard() {
                 <Button type="primary" icon={<UserAddOutlined />} onClick={() => {
                   setCreateError(undefined);
                   setCreateOpen(true);
-                }}>
+                }} disabled={!settingsActionPermission.enabled}>
                   新增账号
                 </Button>
                 <Button icon={<ReloadOutlined />} onClick={() => void loadAccounts()}>
@@ -442,6 +447,7 @@ export function AccountsManagementBoard() {
           }
         }}
         onOk={() => void roleForm.submit()}
+        okButtonProps={{ disabled: !settingsActionPermission.enabled }}
         destroyOnClose
       >
         {roleError ? <Alert type="error" showIcon message="角色保存失败" description={roleError} style={{ marginBottom: 16 }} /> : null}
