@@ -3,6 +3,7 @@ import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { MiniappApplicationApplicationService } from './application.application-service';
 import {
+  MiniappApplicationCancelRequestDto,
   MiniappApplicationCreateRequestDto,
   MiniappApplicationCreateResultDto,
   MiniappApplicationRecordDetailDto,
@@ -53,5 +54,15 @@ export class MiniappApplicationController {
     @Body() body: MiniappApplicationCreateRequestDto,
   ): Promise<ApiResponseDto<MiniappApplicationCreateResultDto>> {
     return ok(await this.applicationService.create({ userId }, body));
+  }
+
+  @Post(':applicationId/cancel')
+  @RequireRoutePermission('miniapp.applications.create')
+  async cancel(
+    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Param('applicationId') applicationId: string,
+    @Body() body: MiniappApplicationCancelRequestDto,
+  ): Promise<ApiResponseDto<MiniappApplicationRecordDetailDto>> {
+    return ok(await this.applicationService.cancel({ userId }, applicationId, body));
   }
 }

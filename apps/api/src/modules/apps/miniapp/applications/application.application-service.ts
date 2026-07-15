@@ -3,11 +3,13 @@ import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { ApplicationStatus, DeliveryLeadStatus } from '@nuanyi/shared-kernel';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { ApplicationInterviewRecord } from '../../../domain/applications/resume-lead.contracts';
+import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
 import { assertMiniappSelfScope } from '../../../foundation/auth/data-scope-policy';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import {
   MiniappApplicationCreateRequestDto,
   MiniappApplicationCreateResultDto,
+  MiniappApplicationCancelRequestDto,
   MiniappApplicationRecordDetailDto,
   MiniappApplicationRecordListItemDto,
   MiniappApplicationPrecheckRequestDto,
@@ -86,6 +88,22 @@ export class MiniappApplicationApplicationService {
     }
   }
 
+  async cancel(
+    scope: { userId: string | undefined },
+    applicationId: string,
+    body: MiniappApplicationCancelRequestDto,
+  ): Promise<MiniappApplicationRecordDetailDto> {
+    try {
+      const userId = this.requireUserId(scope.userId);
+      const application = await this.domainService.cancelCandidateApplication({ userId }, applicationId, body);
+      const latestInterviews = await this.getLatestInterviewsByApplicationId(userId);
+
+      return toMiniappApplicationDetail(this.attachLatestInterview(application, latestInterviews));
+    } catch (error) {
+      mapMiniappApplicationError(error);
+    }
+  }
+
   getDetail(
     scope: { userId: string | undefined },
     applicationId: string,
@@ -105,7 +123,7 @@ export class MiniappApplicationApplicationService {
 
       return toMiniappApplicationDetail(this.attachLatestInterview(application, latestInterviews));
     } catch (error) {
-      mapMiniappApplicationReadError(error);
+      return await mapMiniappApplicationDetailReadError(error, applicationId, this.domainService);
     }
   }
 
@@ -220,6 +238,23 @@ function mapMiniappApplicationReadError(error: unknown): never {
   const message = error instanceof Error ? error.message : 'Miniapp application read failed';
 
   if (message === 'Application not found') {
+    throw new NotFoundException(message);
+  }
+
+  throw new BadRequestException(message);
+}
+
+async function mapMiniappApplicationDetailReadError(
+  error: unknown,
+  applicationId: string | undefined,
+  domainService: ResumeLeadDomainService,
+): Promise<never> {
+  const message = error instanceof Error ? error.message : 'Miniapp application read failed';
+
+  if (message === 'Application not found') {
+    if (applicationId && await domainService.hasApplicationRead(applicationId)) {
+      throw createDataScopeDeniedException();
+    }
     throw new NotFoundException(message);
   }
 

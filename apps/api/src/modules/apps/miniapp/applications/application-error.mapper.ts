@@ -1,5 +1,6 @@
 import { HttpException } from '@nestjs/common';
 import { MiniappApplicationDomainError, MiniappApplicationErrorCode } from '../../../domain/applications/resume-lead.errors';
+import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
 import { createMiniappApplicationHttpException } from './application-error-response';
 
 export function mapMiniappApplicationError(error: unknown): never {
@@ -11,6 +12,10 @@ export function mapMiniappApplicationError(error: unknown): never {
     switch (error.code) {
       case MiniappApplicationErrorCode.ScopeRequired:
         throw createMiniappApplicationHttpException(400, error.code, '请先登录后再投递');
+      case MiniappApplicationErrorCode.ScopeDenied:
+        throw createDataScopeDeniedException();
+      case MiniappApplicationErrorCode.ApplicationNotFound:
+        throw createMiniappApplicationHttpException(404, error.code, '投递不存在');
       case MiniappApplicationErrorCode.JobNotFound:
         throw createMiniappApplicationHttpException(404, error.code, '职位不存在');
       case MiniappApplicationErrorCode.JobNotPublished:

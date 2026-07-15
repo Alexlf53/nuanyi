@@ -1,4 +1,5 @@
 export type {
+  CancelEnterpriseApplicationRequestDto as MiniappApplicationCancelRequestDto,
   MiniappApplicationCreateRequestDto,
   MiniappApplicationCreateResultDto,
   MiniappApplicationPrecheckRequestDto,

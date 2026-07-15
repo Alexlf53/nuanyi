@@ -304,6 +304,10 @@ export class ResumeLeadDomainService {
   async hasApplicationRead(applicationId: string): Promise<boolean> {
     return this.applicationService.hasApplicationRead(applicationId);
   }
+
+  async cancelCandidateApplication(scope: CandidateScope, applicationId: string, input: { reason?: string }) {
+    return this.applicationService.cancelCandidateApplication(scope, applicationId, input);
+  }
   async markEnterpriseApplicationSuitable(
     scope: EnterpriseApplicationScope,
     applicationId: string,

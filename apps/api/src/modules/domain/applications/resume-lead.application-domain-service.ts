@@ -220,6 +220,61 @@ export class ResumeLeadApplicationDomainService {
     return this.getCandidateApplication(scope, applicationId);
   }
 
+  async cancelCandidateApplication(
+    scope: CandidateScope,
+    applicationId: string,
+    input: { reason?: string },
+  ): Promise<ApplicationRecord> {
+    const userId = this.requireUserScope(scope);
+    const application = this.readRepository
+      ? await this.readRepository.getCandidateApplicationReadModel(userId, applicationId)
+      : this.repository.getApplicationById(applicationId);
+
+    if (!application) {
+      if (await this.hasApplicationRead(applicationId)) {
+        throw new MiniappApplicationDomainError(MiniappApplicationErrorCode.ScopeDenied, '无权操作当前数据');
+      }
+      throw new MiniappApplicationDomainError(MiniappApplicationErrorCode.ApplicationNotFound, '投递不存在');
+    }
+
+    if (application.userId !== userId) {
+      throw new MiniappApplicationDomainError(MiniappApplicationErrorCode.ScopeDenied, '无权操作当前数据');
+    }
+
+    if (!isEnterpriseApplicationActionAvailable(application.status, 'cancel')) {
+      throw new Error('Application action is not available');
+    }
+
+    const now = new Date().toISOString();
+    const updated: ApplicationRecord = {
+      ...application,
+      status: ApplicationStatus.Cancelled,
+      statusSource: 'system',
+      sourceOperator: userId,
+      updatedAt: now,
+      statusHistory: [
+        ...application.statusHistory,
+        {
+          historyId: `application-history-${safeIdPart(application.applicationId)}-${Date.parse(now)}`,
+          fromStatus: application.status,
+          toStatus: ApplicationStatus.Cancelled,
+          sourceType: 'system',
+          operatorId: userId,
+          remark: input.reason?.trim() || '求职者取消投递',
+          createdAt: now,
+        },
+      ],
+    };
+
+    if (this.writeRepository) {
+      return this.writeRepository.updateApplicationStatus({ application: updated });
+    }
+
+    const saved = this.repository.saveApplication(updated);
+    this.syncLeadApplicationStatus(saved);
+    return saved;
+  }
+
   async hasApplicationRead(applicationId: string): Promise<boolean> {
     if (this.readRepository) {
       return this.readRepository.hasApplicationReadModel(applicationId);
