@@ -164,8 +164,27 @@ async function runRepositoryContract() {
   assert.equal(countWhere.status, AuditStatus.PlatformPending);
   assert.equal(countWhere.disabilityType, '肢体残疾');
   assert.equal(countWhere.disabilityLevel, '三级');
-  assert.deepEqual(countWhere.reviewerId, { in: ['admin-reviewer-1', null] });
-  assert.equal(Array.isArray(countWhere.OR), true);
+  assert.equal(countWhere.reviewerId, undefined);
+  assert.deepEqual(countWhere.OR, [
+    { auditTaskId: { contains: '3301' } },
+    { id: { contains: '3301' } },
+    { applicantName: { contains: '3301' } },
+    { applicantMobile: { contains: '3301' } },
+    { applicantMobileMasked: { contains: '3301' } },
+    { applicantRealName: { contains: '3301' } },
+    { disabilityType: { contains: '3301' } },
+    { disabilityLevel: { contains: '3301' } },
+    { certificateNumber: { contains: '3301' } },
+    { certificateNumberMasked: { contains: '3301' } },
+  ]);
+  assert.deepEqual(countWhere.AND, [
+    {
+      OR: [
+        { reviewerId: 'admin-reviewer-1' },
+        { reviewerId: null },
+      ],
+    },
+  ]);
   assert.deepEqual(findManyArgs.skip, 10);
   assert.deepEqual(findManyArgs.take, 10);
   assert.deepEqual(findManyArgs.orderBy, disabilityCertificationPrismaOrderBy);

@@ -91,17 +91,26 @@ export async function runPlatformAuditScopeContract() {
       false,
     );
 
+    const unassignedDetail = await requestJson<ApiSuccess<{ auditTaskId: string; reviewerId: string | null }>>(
+      baseUrl,
+      '/api/v1/admin/disability-certification-audit-tasks/disability-certification-audit-1',
+      { headers: adminHeaders('admin-other-reviewer') },
+    );
+    assert.equal(unassignedDetail.status, 200);
+    assert.equal(unassignedDetail.body.data.auditTaskId, 'disability-certification-audit-1');
+    assert.equal(unassignedDetail.body.data.reviewerId, null);
+
     const otherReviewerDetail = await requestJson<ApiErrorBody>(
       baseUrl,
       '/api/v1/admin/disability-certification-audit-tasks/disability-certification-audit-2',
       { headers: adminHeaders('admin-other-reviewer') },
     );
-    assert.equal(otherReviewerDetail.status, 404);
+    assert.equal(otherReviewerDetail.status, 403);
     assert.deepEqual(otherReviewerDetail.body, {
       success: false,
       error: {
-        code: 'DISABILITY_CERTIFICATION_AUDIT_TASK_NOT_FOUND',
-        message: '残疾证审核任务不存在',
+        code: 'AUTH_DATA_SCOPE_DENIED',
+        message: '无权操作当前数据',
       },
     });
 

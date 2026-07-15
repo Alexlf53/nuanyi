@@ -65,6 +65,13 @@ export const disabilityCertificationPrismaOrderBy = [
   { id: 'desc' },
 ] as const;
 
+type DisabilityCertificationPrismaWhereCondition = Record<string, unknown>;
+
+interface DisabilityCertificationPrismaWhere extends Record<string, unknown> {
+  OR?: DisabilityCertificationPrismaWhereCondition[];
+  AND?: DisabilityCertificationPrismaWhereCondition[];
+}
+
 export class DisabilityCertificationPrismaRepository implements DisabilityCertificationRepositoryPort {
   constructor(private readonly prisma: DisabilityCertificationPrismaClient) {}
 
@@ -274,8 +281,8 @@ export class DisabilityCertificationPrismaRepository implements DisabilityCertif
 
 function createDisabilityCertificationPrismaWhere(
   query: DisabilityCertificationRepositoryListQuery,
-): Record<string, unknown> {
-  const where: Record<string, unknown> = {
+): DisabilityCertificationPrismaWhere {
+  const where: DisabilityCertificationPrismaWhere = {
     auditType: DisabilityCertificationAuditType,
   };
 
@@ -306,9 +313,15 @@ function createDisabilityCertificationPrismaWhere(
     };
   }
   if (query.reviewerAccountId) {
-    where.reviewerId = {
-      in: [query.reviewerAccountId, null],
-    };
+    where.AND = [
+      ...(where.AND ?? []),
+      {
+        OR: [
+          { reviewerId: query.reviewerAccountId },
+          { reviewerId: null },
+        ],
+      },
+    ];
   }
 
   return where;

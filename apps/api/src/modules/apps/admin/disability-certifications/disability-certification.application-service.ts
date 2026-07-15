@@ -12,6 +12,7 @@ import { AdminSessionService } from '../../../foundation/auth/admin-session.serv
 import { AuthorizationPolicyService } from '../../../foundation/auth/authorization-policy';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import { SessionHeaderInput } from '../../../foundation/auth/session-adapter';
+import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
 import {
   AdminDisabilityCertificationAuditActionResultDto,
   AdminDisabilityCertificationAuditDetailDto,
@@ -71,7 +72,7 @@ export class AdminDisabilityCertificationApplicationService {
       const session = this.adminSessionService.resolve(headers);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.tasks.detail');
 
-      return this.toDetail(await this.domainService.getByIdForReviewer(auditTaskId, session.accountId));
+      return this.toDetail(await this.getScopedTask(auditTaskId, session.accountId));
     } catch (error) {
       mapDisabilityCertificationDomainError(error);
     }
@@ -116,7 +117,7 @@ export class AdminDisabilityCertificationApplicationService {
     try {
       const session = this.adminSessionService.resolve(headers);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.logs');
-      await this.domainService.getByIdForReviewer(auditTaskId, session.accountId);
+      await this.getScopedTask(auditTaskId, session.accountId);
       const result = await this.domainService.getLogs(auditTaskId);
       const page = Number(query.page ?? 1);
       const pageSize = Number(query.pageSize ?? 10);
@@ -139,12 +140,25 @@ export class AdminDisabilityCertificationApplicationService {
     try {
       const session = this.adminSessionService.resolve(headers);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.statusHistory');
-      await this.domainService.getByIdForReviewer(auditTaskId, session.accountId);
+      await this.getScopedTask(auditTaskId, session.accountId);
 
       return this.domainService.getStatusHistory(auditTaskId);
     } catch (error) {
       mapDisabilityCertificationDomainError(error);
     }
+  }
+
+  private async getScopedTask(
+    auditTaskId: string,
+    reviewerAccountId: string,
+  ): Promise<DisabilityCertificationAuditTask> {
+    const task = await this.domainService.getById(auditTaskId);
+
+    if (task.reviewerId !== null && task.reviewerId !== reviewerAccountId) {
+      throw createDataScopeDeniedException();
+    }
+
+    return task;
   }
 
   private toListItem(task: DisabilityCertificationAuditTask): AdminDisabilityCertificationAuditListItemDto {
