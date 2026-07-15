@@ -595,7 +595,7 @@ export class JobPostingDomainService {
     const job = this.getById(jobId);
 
     if (job.companyId !== scope.companyId) {
-      throw new JobPostingDomainError(JobPostingErrorCode.JobNotFound, '职位不存在');
+      throw new JobPostingDomainError(JobPostingErrorCode.ScopeMismatch, '无权操作当前企业职位');
     }
 
     return job;
@@ -605,7 +605,7 @@ export class JobPostingDomainService {
     const job = await this.getByIdRuntime(jobId);
 
     if (job.companyId !== scope.companyId) {
-      throw new JobPostingDomainError(JobPostingErrorCode.JobNotFound, '职位不存在');
+      throw new JobPostingDomainError(JobPostingErrorCode.ScopeMismatch, '无权操作当前企业职位');
     }
 
     return job;
