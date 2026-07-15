@@ -16,6 +16,9 @@ const sources = {
   ['roles page rolecode truth', sources.rolesPage, /roleCode|session\.roles|currentUserRole|adminRole/u],
   ['rbac client rolecode truth', sources.rbacClient, /permissionCodes.*roleCode|roleCode.*permissionCodes/u],
   ['account client rolecode dto passthrough', sources.accountClient, /roleCode/u],
+  ['rbac client legacy role header write', sources.rbacClient, /ADMIN_SESSION_ROLE_HEADER|getAdminSessionRoleCode|x-admin-session-role-code/u],
+  ['account client legacy role header write', sources.accountClient, /ADMIN_SESSION_ROLE_HEADER|getAdminSessionRoleCode|x-admin-session-role-code/u],
+  ['api client legacy role seam', sources.apiClient, /ADMIN_SESSION_ROLE_HEADER|getAdminSessionRoleCode|x-admin-session-role-code/u],
 ].forEach(([label, source, pattern]) => {
   if ((pattern as RegExp).test(source as string)) {
     throw new Error(`${label} must not exist: ${pattern}`);
@@ -30,17 +33,6 @@ const sources = {
 ].forEach(([label, source, token]) => {
   if (!(source as string).includes(token as string)) {
     throw new Error(`${label} missing token: ${token}`);
-  }
-});
-
-[
-  ['api client legacy role header constant', sources.apiClient, "export const ADMIN_SESSION_ROLE_HEADER = 'x-admin-session-role-code';"],
-  ['api client legacy role getter', sources.apiClient, 'export function getAdminSessionRoleCode()'],
-  ['rbac client legacy role header write', sources.rbacClient, '[ADMIN_SESSION_ROLE_HEADER]: getAdminSessionRoleCode()'],
-  ['account client legacy role header write', sources.accountClient, '[ADMIN_SESSION_ROLE_HEADER]: getAdminSessionRoleCode()'],
-].forEach(([label, source, token]) => {
-  if (!(source as string).includes(token as string)) {
-    throw new Error(`${label} must stay explicit until API-A05-RBAC-LEGACY-ROLECODE-CLEANUP-01 lands: ${token}`);
   }
 });
 

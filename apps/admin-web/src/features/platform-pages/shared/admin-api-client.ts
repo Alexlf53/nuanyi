@@ -25,7 +25,6 @@ export type AdminRequestJsonOptions = {
 };
 
 export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
-export const ADMIN_SESSION_ROLE_HEADER = 'x-admin-session-role-code';
 const ADMIN_API_DEFAULT_ORIGIN = 'http://127.0.0.1:3001';
 const ADMIN_SESSION_STORAGE_KEY = 'nuanyi.admin.session';
 
@@ -54,14 +53,6 @@ export function buildAdminApiUrl(path: string, basePath = '') {
 
 export function getAdminSessionAccountId() {
   return getAdminSession().accountId;
-}
-
-export function getAdminSessionRoleCode() {
-  const [roleCode] = getAdminSession().roles;
-  if (!roleCode) {
-    throw new Error('平台 session 未返回 roles');
-  }
-  return roleCode;
 }
 
 export function saveAdminSession(session: AdminSession) {

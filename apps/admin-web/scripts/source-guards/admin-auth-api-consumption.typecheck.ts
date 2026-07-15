@@ -23,8 +23,6 @@ const loginPageSource = readFileSync(join(projectRoot, 'src/app/login/page.tsx')
 [
   'saveAdminSession',
   'getAdminSession',
-  'getAdminSessionRoleCode',
-  "'x-admin-session-role-code'",
   "throw new Error('平台登录状态缺失，请先登录')",
 ].forEach((requiredToken) => {
   if (!apiClientSource.includes(requiredToken)) {
@@ -50,8 +48,11 @@ const loginPageSource = readFileSync(join(projectRoot, 'src/app/login/page.tsx')
   'NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID',
   'NEXT_PUBLIC_ADMIN_SESSION_ROLE_CODE',
   'roleCode',
+  'getAdminSessionRoleCode',
+  'x-admin-session-role-code',
+  'ADMIN_SESSION_ROLE_HEADER',
 ].forEach((forbiddenToken) => {
-  if (authClientSource.includes(forbiddenToken)) {
+  if (authClientSource.includes(forbiddenToken) || apiClientSource.includes(forbiddenToken)) {
     throw new Error(`Admin auth flow must not retain a mock session fallback: ${forbiddenToken}`);
   }
 });

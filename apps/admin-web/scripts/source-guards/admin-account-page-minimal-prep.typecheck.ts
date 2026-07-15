@@ -24,7 +24,6 @@ const adminShellSource = readFileSync(adminShellPath, 'utf8');
   ['account client session seam', accountClientSource, 'includeAdminSessionHeader: true'],
   ['account client request seam', accountClientSource, 'requestAdminJson'],
   ['account client account header', accountClientSource, 'ADMIN_SESSION_ACCOUNT_HEADER'],
-  ['account client role header', accountClientSource, 'ADMIN_SESSION_ROLE_HEADER'],
   ['account client api dto', accountClientSource, 'roles: AdminAccountRoleDto[]'],
   ['accounts page client call', accountsPageSource, 'fetchAdminAccountList'],
   ['accounts page fail-closed copy', accountsPageSource, '真实 API'],
@@ -39,6 +38,7 @@ const adminShellSource = readFileSync(adminShellPath, 'utf8');
 [
   ['account client fallback', accountClientSource, /mock|demo|localStorage|sessionStorage|adminRouteMatrix/u],
   ['accounts page fallback', accountsPageSource, /mock|demo|localStorage|sessionStorage|accountsFixture/u],
+  ['account client legacy role header', accountClientSource, /ADMIN_SESSION_ROLE_HEADER|getAdminSessionRoleCode|x-admin-session-role-code/u],
 ].forEach(([label, source, pattern]) => {
   if ((pattern as RegExp).test(source as string)) {
     throw new Error(`${label} must not exist: ${pattern}`);

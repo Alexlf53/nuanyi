@@ -3,9 +3,7 @@
 import { PermissionType, PlatformPermissionCode, platformPermissionDefinitions } from '@nuanyi/shared-kernel';
 import {
   ADMIN_SESSION_ACCOUNT_HEADER,
-  ADMIN_SESSION_ROLE_HEADER,
   getAdminSessionAccountId,
-  getAdminSessionRoleCode,
   requestAdminJson,
 } from '../shared/admin-api-client';
 
@@ -126,7 +124,6 @@ function requestJson<T>(path: string, init?: RequestInit) {
       ...init,
       headers: {
         [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
-        [ADMIN_SESSION_ROLE_HEADER]: getAdminSessionRoleCode(),
         ...init?.headers,
       },
     },

@@ -2,9 +2,7 @@
 
 import {
   ADMIN_SESSION_ACCOUNT_HEADER,
-  ADMIN_SESSION_ROLE_HEADER,
   getAdminSessionAccountId,
-  getAdminSessionRoleCode,
   requestAdminJson,
 } from '../shared/admin-api-client';
 
@@ -92,7 +90,6 @@ export const adminAccountEndpoints = {
 function createHeaders() {
   return {
     [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
-    [ADMIN_SESSION_ROLE_HEADER]: getAdminSessionRoleCode(),
   };
 }
 
