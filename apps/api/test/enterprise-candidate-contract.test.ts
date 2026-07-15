@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { EnterpriseCandidateApplicationService } from '../src/modules/apps/enterprise/candidates/candidate.application-service';
 import { EnterpriseCandidateController } from '../src/modules/apps/enterprise/candidates/candidate.controller';
 import { createDomain } from './support/resume-lead-test-support';
@@ -28,6 +28,10 @@ async function runEnterpriseCandidateContract() {
   assert.equal(Array.isArray(detail.data.workSummary), true);
   assert.equal(detail.data.attachmentResumeUrl, '/materials/dev/user-demo-1/demo.pdf');
 
+  assert.throws(
+    () => controller.get('user-demo-1', 'company-other', 'enterprise-account-2'),
+    ForbiddenException,
+  );
   assert.throws(
     () => controller.get('missing-candidate', 'company-demo-1', 'enterprise-account-1'),
     NotFoundException,

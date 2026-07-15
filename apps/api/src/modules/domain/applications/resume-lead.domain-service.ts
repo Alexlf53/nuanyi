@@ -459,10 +459,16 @@ export class ResumeLeadDomainService {
   }
 
   getEnterpriseCandidate(scope: EnterpriseApplicationScope, candidateId: string) {
-    this.requireEnterpriseScope(scope);
+    const companyId = this.requireEnterpriseScope(scope);
     const resume = this.repository.getResumeByUserId(candidateId);
     if (!resume) {
       throw new Error('Candidate not found');
+    }
+    const isVisibleToCompany = this.repository
+      .listApplications()
+      .some((application) => application.userId === candidateId && application.companyId === companyId);
+    if (!isVisibleToCompany) {
+      throw new Error('Candidate access denied');
     }
     return resume;
   }
