@@ -88,7 +88,7 @@ async function submitReset() {
 
     <view class="reset-password-form__field">
       <text class="reset-password-form__label">短信验证码</text>
-      <SmsCodeInput v-model:code="smsCode" v-model:captcha="captcha" @send="sendCode" />
+      <SmsCodeInput v-model:code="smsCode" v-model:captcha="captcha" :send-action="sendCode" />
     </view>
 
     <view class="reset-password-form__actions">

@@ -81,7 +81,7 @@ function closeForgotPassword() {
 
       <view v-else class="auth-page__field">
         <text class="auth-page__label">验证码</text>
-        <SmsCodeInput v-model:code="smsCode" v-model:captcha="captcha" @send="sendCode" />
+        <SmsCodeInput v-model:code="smsCode" v-model:captcha="captcha" :send-action="sendCode" />
       </view>
 
       <button class="auth-page__submit" aria-label="登录" @tap="submitLogin">登录</button>

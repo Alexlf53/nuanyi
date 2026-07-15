@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onUnmounted, ref } from 'vue';
 
 const props = withDefaults(defineProps<{
   code: string;
   captcha?: string;
   requireCaptcha?: boolean;
+  sendAction: () => Promise<void>;
 }>(), {
   captcha: '',
   requireCaptcha: false
@@ -13,24 +14,49 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   'update:code': [value: string];
   'update:captcha': [value: string];
-  send: [];
 }>();
 
 const seconds = ref(0);
+const sending = ref(false);
+let timer: ReturnType<typeof setInterval> | null = null;
 
-function sendCode() {
-  if (seconds.value > 0) {
+function clearCountdownTimer() {
+  if (timer === null) {
     return;
   }
 
-  emit('send');
+  clearInterval(timer);
+  timer = null;
+}
+
+function startCountdown() {
   seconds.value = 60;
-  const timer = setInterval(() => {
+  clearCountdownTimer();
+  timer = setInterval(() => {
     seconds.value -= 1;
     if (seconds.value <= 0) {
-      clearInterval(timer);
+      seconds.value = 0;
+      clearCountdownTimer();
     }
   }, 1000);
+}
+
+onUnmounted(() => {
+  clearCountdownTimer();
+});
+
+async function sendCode() {
+  if (seconds.value > 0 || sending.value) {
+    return;
+  }
+
+  sending.value = true;
+  try {
+    await props.sendAction();
+    startCountdown();
+  } finally {
+    sending.value = false;
+  }
 }
 
 function getInputValue(event: InputEvent) {
@@ -78,8 +104,8 @@ function updateCode(event: InputEvent) {
         maxlength="6"
         @input="updateCode"
       />
-      <button class="sms-code-input__button" :class="{ 'is-disabled': seconds > 0 }" aria-label="获取短信验证码" @tap="sendCode">
-        {{ seconds > 0 ? `${seconds}s` : '获取验证码' }}
+      <button class="sms-code-input__button" :class="{ 'is-disabled': seconds > 0 || sending }" :disabled="seconds > 0 || sending" aria-label="获取短信验证码" @tap="sendCode">
+        {{ seconds > 0 ? `${seconds}s` : sending ? '发送中...' : '获取验证码' }}
       </button>
     </view>
   </view>
