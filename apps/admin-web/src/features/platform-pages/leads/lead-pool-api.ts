@@ -9,12 +9,12 @@ import { applicationLeadActionsApi } from './lead-pool-action-api';
 import type {
   ApplicationLeadDto,
   LeadPoolApiAdapter,
+  LeadPoolListResult,
 } from './lead-pool-contract';
 import {
   mapApplicationLeadForDisplay,
   toRow,
 } from './lead-pool-mapper';
-import { mockLeadPoolApi } from './lead-pool-mock';
 import {
   LEAD_POOL_API_SOURCE,
   LeadPoolApiError,
@@ -84,16 +84,28 @@ export {
 
 const applicationLeadApi: LeadPoolApiAdapter = {
   async list(query = {}) {
-    const data = await requestJson<PageResponseDto<ApplicationLeadDto> | ApplicationLeadDto[]>(
+    const data = await requestJson<PageResponseDto<ApplicationLeadDto>>(
       buildApplicationLeadListPath('/admin/application-leads', query),
     );
-    const items = Array.isArray(data) ? data : data.items;
 
-    if (!Array.isArray(items)) {
+    if (!Array.isArray(data.items)) {
       throw new LeadPoolApiError('接口响应格式错误', 502);
     }
 
-    return items.map((item) => toRow(mapApplicationLeadForDisplay(item)));
+    const totalItems = data.pagination.totalItems ?? data.pagination.total ?? data.items.length;
+    const totalPages = data.pagination.totalPages ?? Math.ceil(totalItems / data.pagination.pageSize);
+
+    return {
+      rows: data.items.map((item) => toRow(mapApplicationLeadForDisplay(item))),
+      pagination: {
+        page: data.pagination.page,
+        pageSize: data.pagination.pageSize,
+        total: totalItems,
+        totalItems,
+        totalPages,
+        hasMore: data.pagination.page < totalPages,
+      },
+    } satisfies LeadPoolListResult;
   },
 
   async detail(leadId) {

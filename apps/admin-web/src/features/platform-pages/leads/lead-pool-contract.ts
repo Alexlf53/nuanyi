@@ -88,6 +88,20 @@ export type LeadPoolListQuery = {
   pageSize?: number;
 };
 
+export type LeadPoolPagination = {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalItems: number;
+  totalPages: number;
+  hasMore: boolean;
+};
+
+export type LeadPoolListResult = {
+  rows: LeadPoolRow[];
+  pagination: LeadPoolPagination;
+};
+
 export type LeadPoolFollowupPayload = {
   leadId: string;
   note: string;
@@ -118,7 +132,7 @@ export type LeadPoolOverrideStatusPayload = {
 };
 
 export type LeadPoolApiAdapter = {
-  list(query?: LeadPoolListQuery): Promise<LeadPoolRow[]>;
+  list(query?: LeadPoolListQuery): Promise<LeadPoolListResult>;
   detail(leadId: string): Promise<LeadPoolDetail>;
   followup(payload: LeadPoolFollowupPayload): Promise<LeadPoolDetail>;
   complete(payload: LeadPoolCompletePayload): Promise<LeadPoolDetail>;

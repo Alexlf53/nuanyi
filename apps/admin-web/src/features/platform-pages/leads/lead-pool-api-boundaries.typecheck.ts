@@ -60,6 +60,16 @@ const leadsPageSource = readFileSync(new URL('./leads-page.tsx', import.meta.url
   }
 });
 
+[
+  'pagination: {',
+  'page: number;',
+  'pageSize: number;',
+].forEach((token) => {
+  if (!leadPoolApiClientSource.includes(token)) {
+    throw new Error(`Lead pool pagination contract drifted: ${token}`);
+  }
+});
+
 if (leadPoolApiClientSource.includes('fetch(')) {
   throw new Error('Lead pool API client must keep the shared request boundary.');
 }
@@ -69,12 +79,30 @@ if (!leadPoolActionApiSource.includes('requestJson<ApplicationLeadDto>')) {
 }
 
 [
+  'const totalItems = data.pagination.totalItems ?? data.pagination.total ?? data.items.length;',
+  'rows: data.items.map((item) => toRow(mapApplicationLeadForDisplay(item)))',
+  'page: data.pagination.page,',
+  'pageSize: data.pagination.pageSize,',
+  'hasMore: data.pagination.page < totalPages,',
+].forEach((token) => {
+  if (!leadPoolApiSource.includes(token)) {
+    throw new Error(`Lead pool adapter must preserve pagination truth: ${token}`);
+  }
+});
+
+[
   'leadPoolApi.assign',
   'leadPoolApi.followup',
   'leadPoolApi.complete',
   'leadPoolApi.overrideStatus',
   'messageApi.error(getSafeLeadPoolActionErrorMessage(error))',
   'getSafeLeadPoolReadErrorMessage(error)',
+  'const [pagination, setPagination] = useState(',
+  'setPagination(result.pagination);',
+  'Tab 角标为当前页统计；列表总数与翻页以服务端分页返回为准。',
+  'current: pagination.page,',
+  'total: pagination.total,',
+  'onChange: handleTablePageChange,',
 ].forEach((token) => {
   if (!leadsPageSource.includes(token)) {
     throw new Error(`Lead pool page source-truth token drifted: ${token}`);
@@ -85,6 +113,7 @@ if (!leadPoolActionApiSource.includes('requestJson<ApplicationLeadDto>')) {
   'messageApi.error(error.message)',
   'messageApi.error(String(',
   'fetch(',
+  'pagination={{ pageSize: 10, showSizeChanger: false }}',
 ].forEach((forbiddenToken) => {
   if (leadsPageSource.includes(forbiddenToken)) {
     throw new Error(`Lead pool page must not expose raw runtime fallback: ${forbiddenToken}`);

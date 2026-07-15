@@ -260,7 +260,9 @@ function rejectUnavailableAction(): Promise<never> {
 
 export const mockLeadPoolApi: LeadPoolApiAdapter = {
   async list(query = {}) {
-    return mockLeadDetails
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 10;
+    const rows = mockLeadDetails
       .filter((lead) =>
         includesKeyword([lead.candidateName, lead.maskedMobile], query.keyword) &&
         includesKeyword([lead.companyName], query.companyName) &&
@@ -270,6 +272,21 @@ export const mockLeadPoolApi: LeadPoolApiAdapter = {
         inDateRange(lead.appliedAt, query.dateRange),
       )
       .map(toRow);
+    const total = rows.length;
+    const totalPages = Math.ceil(total / pageSize);
+    const start = (page - 1) * pageSize;
+
+    return {
+      rows: rows.slice(start, start + pageSize),
+      pagination: {
+        page,
+        pageSize,
+        total,
+        totalItems: total,
+        totalPages,
+        hasMore: page < totalPages,
+      },
+    };
   },
 
   async detail(leadId) {

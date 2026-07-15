@@ -7,9 +7,9 @@ import { requestAdminJson } from '../shared/admin-api-client';
 
 export type PageResponseDto<TItem> = {
   items: TItem[];
-  pagination?: {
-    page?: number;
-    pageSize?: number;
+  pagination: {
+    page: number;
+    pageSize: number;
     total?: number;
     totalItems?: number;
     totalPages?: number;

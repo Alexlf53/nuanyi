@@ -1,7 +1,7 @@
 'use client';
 
 import { SearchOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Empty, Form, Input, Select, Space, Table, Tabs, message } from 'antd';
+import { Alert, Button, Card, Empty, Form, Input, Select, Space, Table, Tabs, Typography, message } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import { AdminPageShell } from '../shared/admin-page-shell';
@@ -36,6 +36,10 @@ import {
   toListQuery,
   type LeadPoolFilterValues,
 } from './lead-pool-page-config';
+
+const DEFAULT_PAGE = 1;
+const DEFAULT_PAGE_SIZE = 10;
+const { Text } = Typography;
 
 function applyLeadPoolClientFilters(rows: LeadPoolRow[], query: LeadPoolListQuery) {
   if (query.slaStatus === 'overdue') {
@@ -80,15 +84,33 @@ export function LeadsPage() {
 
     return counts;
   }, [rows]);
+  const listPagination = useMemo(() => ({
+    page: submittedQuery.page ?? DEFAULT_PAGE,
+    pageSize: submittedQuery.pageSize ?? DEFAULT_PAGE_SIZE,
+    total: 0,
+    totalItems: 0,
+    totalPages: 0,
+    hasMore: false,
+  }), [submittedQuery.page, submittedQuery.pageSize]);
+  const [pagination, setPagination] = useState(listPagination);
 
   const loadRows = useCallback(async (query: LeadPoolListQuery) => {
     setIsLoading(true);
     setListReadError(null);
     try {
-      const nextRows = await leadPoolApi.list(query);
-      setRows(applyLeadPoolClientFilters(nextRows, query));
+      const result = await leadPoolApi.list(query);
+      setRows(applyLeadPoolClientFilters(result.rows, query));
+      setPagination(result.pagination);
     } catch (error) {
       setRows([]);
+      setPagination({
+        page: query.page ?? DEFAULT_PAGE,
+        pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
+        total: 0,
+        totalItems: 0,
+        totalPages: 0,
+        hasMore: false,
+      });
       const errorMessage = getSafeLeadPoolReadErrorMessage(error);
       setListReadError(errorMessage);
       messageApi.error(errorMessage);
@@ -106,8 +128,9 @@ export function LeadsPage() {
   }, [loadRows]);
 
   const buildCurrentListQuery = useCallback(
-    (leadStatus: LeadPoolStatus | 'all') => toListQuery(form.getFieldsValue(), leadStatus),
-    [form],
+    (leadStatus: LeadPoolStatus | 'all', page = DEFAULT_PAGE, pageSize = submittedQuery.pageSize ?? DEFAULT_PAGE_SIZE) =>
+      ({ ...toListQuery(form.getFieldsValue(), leadStatus), page, pageSize }),
+    [form, submittedQuery.pageSize],
   );
 
   const loadDetail = async (leadId: string) => {
@@ -148,7 +171,11 @@ export function LeadsPage() {
   };
 
   const handleReset = () => {
-    const nextQuery: LeadPoolListQuery = initialLeadPoolQuery;
+    const nextQuery: LeadPoolListQuery = {
+      ...initialLeadPoolQuery,
+      page: DEFAULT_PAGE,
+      pageSize: submittedQuery.pageSize ?? DEFAULT_PAGE_SIZE,
+    };
 
     form.resetFields();
     form.setFieldsValue({ city: 'all', slaStatus: 'all', dateRange: null });
@@ -162,6 +189,13 @@ export function LeadsPage() {
     const nextQuery = buildCurrentListQuery(nextStatus);
 
     setActiveStatusTab(nextStatus);
+    setSubmittedQuery(nextQuery);
+    void loadRows(nextQuery);
+  };
+
+  const handleTablePageChange = (page: number, pageSize: number) => {
+    const nextQuery = buildCurrentListQuery(activeStatusTab, page, pageSize);
+
     setSubmittedQuery(nextQuery);
     void loadRows(nextQuery);
   };
@@ -371,7 +405,19 @@ export function LeadsPage() {
           action={<Button size="small" onClick={retryListRead}>重试</Button>}
         />
       ) : null}
+      {submittedQuery.slaStatus === 'overdue' ? (
+        <Alert
+          className="admin-page-alert"
+          message="SLA 提醒当前仅过滤本页结果；服务端总数与翻页仍以接口分页返回为准。"
+          type="info"
+          showIcon
+        />
+      ) : null}
       <Card className="admin-page-fill">
+        <Space direction="vertical" size={4} style={{ width: '100%' }}>
+          <Text type="secondary">Tab 角标为当前页统计；列表总数与翻页以服务端分页返回为准。</Text>
+          <Text type="secondary">服务端共 {pagination.total} 条</Text>
+        </Space>
         <Tabs
           activeKey={activeStatusTab}
           items={buildCountedAdminTabItems(leadStatusTabItems, tabCounts)}
@@ -384,7 +430,13 @@ export function LeadsPage() {
           locale={{
             emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无简历匹配线索" />,
           }}
-          pagination={{ pageSize: 10, showSizeChanger: false }}
+          pagination={{
+            current: pagination.page,
+            pageSize: pagination.pageSize,
+            total: pagination.total,
+            showSizeChanger: true,
+            onChange: handleTablePageChange,
+          }}
           rowKey="leadId"
           scroll={{ x: LEAD_POOL_TABLE_SCROLL_X }}
           size="middle"
