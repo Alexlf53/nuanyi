@@ -20,6 +20,10 @@ const sources = Object.fromEntries(
   Object.entries(sourceFiles).map(([key, file]) => [key, readFileSync(join(projectRoot, file), 'utf8')]),
 ) as Record<keyof typeof sourceFiles, string>;
 
+if (sources.facade.includes('allow_when_session_permissions_absent')) {
+  throw new Error('Admin permission facade must not retain the retired allow-without-permissions policy.');
+}
+
 [
   ['facade', sources.facade, "export const ADMIN_PERMISSION_FACADE_DEFAULT = 'deny_when_session_permissions_absent'"],
   ['facade', sources.facade, 'return Boolean(effectiveSession?.permissions?.includes(requiredPermission));'],

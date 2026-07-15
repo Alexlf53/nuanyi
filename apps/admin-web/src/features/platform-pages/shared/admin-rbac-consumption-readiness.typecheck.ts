@@ -74,9 +74,12 @@ if (!pageSources.settingsAccountsPage.includes('fetchAdminAccountList')) {
   }
 });
 
+if (supportSources.permissionFacade.includes('allow_when_session_permissions_absent')) {
+  throw new Error('Admin RBAC readiness must not retain allow-without-permissions policy.');
+}
+
 Object.entries(pageSources).forEach(([label, source]) => {
   [
-    'allow_when_session_permissions_absent',
     'session.permissions',
     'session.roles',
     'permissions.includes',
