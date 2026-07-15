@@ -68,7 +68,7 @@ export function getDisabilityCertificationStateActionFeedback(
 
   return {
     type: 'toast',
-    title: stateId === 'rejected' ? view.resubmit?.message ?? '请按提示补充材料后再提交' : '材料上传准备中'
+    title: stateId === 'rejected' ? view.resubmit?.message ?? '请按提示补充材料后再提交' : '材料暂不可用'
   };
 }
 

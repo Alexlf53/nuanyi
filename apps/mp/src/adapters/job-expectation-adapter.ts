@@ -108,7 +108,7 @@ export function createJobExpectationEditorViewModel(): JobExpectationEditorViewM
       label: '薪资方式',
       selected: '填写区间',
       options: salaryModeOptions,
-      helperText: '选择面议时仍会保留薪资说明，后续等待统一字段来源。'
+      helperText: '选择面议时请补充薪资说明。'
     },
     expectations: expectations.map((item, index) => {
       const isLastExpectation = expectations.length <= 1;
@@ -120,12 +120,12 @@ export function createJobExpectationEditorViewModel(): JobExpectationEditorViewM
         editAction: {
           text: '编辑',
           disabled: true,
-          unavailableText: '编辑保存能力正在接入，当前先展示字段整理入口'
+          unavailableText: '编辑保存暂不可用'
         },
         deleteAction: {
           text: '删除',
           disabled: true,
-          unavailableText: isLastExpectation ? '至少保留 1 条求职期望，当前不执行删除' : '删除能力正在接入，当前不会移除求职期望'
+      unavailableText: isLastExpectation ? '至少保留 1 条求职期望' : '删除暂不可用'
         }
       };
     }),
@@ -152,7 +152,7 @@ export function createJobExpectationEditorViewModel(): JobExpectationEditorViewM
         value: '上海、苏州',
         required: false,
         placeholder: '可填写多个城市',
-        helperText: '选填，多个城市用顿号分隔，后续等待城市选择器。'
+        helperText: '选填，多个城市用顿号分隔。'
       },
       {
         id: 'salary-range',
@@ -160,7 +160,7 @@ export function createJobExpectationEditorViewModel(): JobExpectationEditorViewM
         value: selectedExpectation.salaryRange,
         required: true,
         placeholder: '请输入期望薪资或面议',
-        helperText: '必填，当前只做文案整理，不用特殊数值表达面议。'
+        helperText: '必填，请填写薪资或面议。'
       },
       {
         id: 'industry',
@@ -168,19 +168,19 @@ export function createJobExpectationEditorViewModel(): JobExpectationEditorViewM
         value: selectedExpectation.industry,
         required: false,
         placeholder: '可填写不限',
-        helperText: '选填，默认可填写“不限”，后续等待行业字典。'
+        helperText: '选填，默认可填写“不限”。'
       }
     ],
     boundaryRules: [
       {
         id: 'minimum',
         title: '至少 1 条',
-        description: '删除最后 1 条期望时应引导编辑；当前页面只展示提示，不执行删除。'
+        description: '删除最后 1 条期望时请先编辑其他期望。'
       },
       {
         id: 'maximum',
         title: hasReachedLimit ? '已达 3 条上限' : '最多 3 条',
-        description: hasReachedLimit ? '新增入口保持不可用，避免超过数量上限。' : '新增能力接入前，只展示现有期望。'
+        description: hasReachedLimit ? '新增入口暂不可用。' : '最多保留 3 条求职期望。'
       },
       {
         id: 'required',
@@ -190,23 +190,23 @@ export function createJobExpectationEditorViewModel(): JobExpectationEditorViewM
       {
         id: 'negotiable',
         title: '面议边界',
-        description: '薪资面议需要稳定字段契约；当前只做前端提示，不写入账号资料。'
+        description: '薪资面议需要补充说明。'
       }
     ],
     guidance: [
-      '当前页面先保留资料整理入口，保存能力接入后再写入账号资料。',
-      '就业支持与无障碍偏好需等待统一字段来源，本页暂不新增本地字典。',
+      '请完善求职期望后再保存。',
+      '就业支持与无障碍偏好暂不可设置。',
       '到岗时间沿用求职状态展示，不单独新增跨端字段。'
     ],
     saveAction: {
       text: '保存期望',
       disabled: true,
-      unavailableText: '保存能力正在接入，当前不会改动账号资料'
+      unavailableText: '保存暂不可用'
     },
     publicFoundationGaps: [
       '求职状态选项需要公共底座统一字典来源。',
       '薪资面议、行业和城市选择需要稳定跨端字段契约。',
-      '就业支持与无障碍偏好字段需要后续产品/API 契约确认。'
+      '就业支持与无障碍偏好暂不可设置。'
     ]
   };
 }

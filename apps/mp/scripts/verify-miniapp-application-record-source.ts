@@ -37,8 +37,8 @@ const applicationAndInterviewRuntimeSource = [
 assert.match(checkSource, /if \(created\.value\)[\s\S]*uni\.showToast\(\{ title: ['"]投递成功['"][\s\S]*function openCreatedApplicationDetail\(\)[\s\S]*created\.value\?\.applicationId[\s\S]*uni\.navigateTo/, 'application create success must offer detail navigation only from the API-created application id');
 assert.match(recordsSource, /onShow\(async \(\) => \{[\s\S]*recordData\.value = getRecordData\(\)[\s\S]*await refreshRecordData\(\)/, 'records page must refresh application and interview data on show after actions');
 assert.match(recordsSource, /同步完成后会更新投递记录和面试 tab/, 'records page must explain refresh scope while loading');
-assert.match(recordsSource, /不会伪造接受或拒绝结果/, 'records page must explain safe fallback on refresh failure');
-assert.match(recordsSource, /暂未收到面试安排[\s\S]*不会展示平台线索处理状态/, 'records page must keep clear Chinese interview empty state and platform-state boundary');
+assert.match(recordsSource, /同步完成后会更新投递记录和面试 tab/, 'records page must explain refresh scope while loading');
+assert.match(recordsSource, /暂未收到面试安排[\s\S]*会展示面试状态与安排/, 'records page must keep clear Chinese interview empty state');
 assert.match(detailSource, /正在同步面试进展[\s\S]*正在读取这次投递关联的面试安排/, 'application detail must keep clear Chinese loading copy');
 assert.match(detailSource, /面试详情暂时没有同步成功[\s\S]*稍后重试刷新/, 'application detail must keep clear Chinese error copy');
 assert.match(detailSource, /refreshApplicationDetail\(apiNotice = ['"]['"]\)[\s\S]*result\.source === ['"]api['"] \? apiNotice : result\.notice[\s\S]*result\.source === ['"]fallback['"] \? result\.notice/, 'application detail refresh must separate API success notice from safe fallback error copy');
@@ -69,7 +69,7 @@ assert.match(applicationInterviewSectionSource, /application\.interview\.status 
 assert.match(applicationInterviewSectionSource, /v-if="application\.interview\.status === ['"]pending_confirmation['"]"[\s\S]*@tap="\$emit\('accept'\)"[\s\S]*@tap="\$emit\('reject'\)"/, 'accept/reject buttons must only render inside pending confirmation block');
 assert.match(applicationInterviewSectionSource, /:disabled="Boolean\(actionSubmitting\)"/, 'interview action buttons must disable while submitting');
 assert.match(applicationInterviewSectionSource, /当前状态不需要你确认操作/, 'non-pending interview states must show explanatory copy instead of fake action buttons');
-assert.match(applicationInterviewSectionSource, /暂未收到面试安排[\s\S]*不会展示平台线索处理状态/, 'application detail interview section must keep clear Chinese empty state and platform-state boundary');
+assert.match(applicationInterviewSectionSource, /暂未收到面试安排[\s\S]*企业有新反馈后/, 'application detail interview section must keep clear empty state copy');
 assert.match(detailSource, /const interview = application\.value\?\.interview[\s\S]*actionSubmitting\.value \|\| interview\?\.status !== ['"]pending_confirmation['"]/, 'application detail must prevent non-pending or duplicate interview actions');
 assert.match(detailSource, /detailNotice\.value = result\.source === ['"]api['"][\s\S]*result\.notice/, 'application detail must only show submitted interview feedback copy for API action results');
 assert.match(detailSource, /await refreshApplicationDetail\([^)]*已同步最新面试进展/, 'application detail must refresh read data after interview action success');

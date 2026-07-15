@@ -54,7 +54,7 @@ const attachmentMeta = computed(() => {
     return '支持 pdf / doc / docx，大小不超过 10MB；上传后会在投递校验里同步附件状态。 ';
   }
 
-  return `最近更新于 ${attachment.uploadedAt || '刚刚'} · 当前仅展示附件信息，真实下载链路待后续接入。`;
+  return `最近更新于 ${attachment.uploadedAt || '刚刚'} · 附件下载暂不可用。`;
 });
 
 async function loadResume() {

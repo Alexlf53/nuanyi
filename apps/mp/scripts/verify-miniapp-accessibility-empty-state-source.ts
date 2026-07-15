@@ -179,7 +179,7 @@ assert.match(profileCertificationEntrySource, /aria-label/, 'profile certificati
 assert.match(profileCertificationEntrySource, /entry\.description[\s\S]*entry\.pendingCopy/, 'profile certification entry must render explanation and pending copy');
 assert.match(profileCertificationEntrySource, /entry\.statusTone \?\? ['"]warning['"]/, 'profile certification entry must keep a readable status tone fallback');
 assert.match(profileFixtureSource, /realNameAuthStatusTone:\s*['"]warning['"][\s\S]*disabilityAuthStatusTone:\s*['"]warning['"]/, 'profile fixture must keep certification badge tones inside the adapter-backed view model');
-assert.match(profileFixtureSource, /附件简历功能准备中[\s\S]*type: ['"]jobExpectations['"][\s\S]*住址管理功能准备中[\s\S]*退出登录功能准备中/, 'profile fixture must route job expectations through the navigation facade and keep remaining preparation copy user-facing');
+assert.match(profileFixtureSource, /附件简历暂不可用[\s\S]*type: ['"]jobExpectations['"][\s\S]*住址管理/, 'profile fixture must route job expectations through the navigation facade and keep unavailable copy user-facing');
 assert.match(profileFixtureSource, /id:\s*['"]expectations['"][\s\S]*label:\s*['"]求职期望['"][\s\S]*target:\s*\{\s*type:\s*['"]jobExpectations['"]\s*\}/, 'profile/my common actions must keep the only visible job expectation entry');
 assert.match(profilePageSource, /ProfileActionGrid[\s\S]*commonActions[\s\S]*runMockNavigation\(item\.target\)/, 'profile/my page must route common actions, including job expectations, through the navigation facade');
 assert.match(profileActionGridSource, /item\.id === ['"]expectations['"][\s\S]*profile-action-grid__target-ring[\s\S]*item\.label/, 'profile/my action grid must keep a visible job expectation affordance');
@@ -191,7 +191,7 @@ assert.match(profileAdapterSource, /catch[\s\S]*disabilityAuthStatusTone:\s*['"]
 assert.match(profileAdapterSource, /actionText: certification\.status\.key === ['"]not_submitted['"] \? ['"]去认证['"] : ['"]查看认证['"]/, 'profile certification entry must keep the same current-status action rule as the certification page');
 
 assert.match(recordsPageSource, /暂未收到面试安排/, 'records page must keep interview empty state title');
-assert.match(recordsPageSource, /不会展示平台线索处理状态/, 'records page must explain seeker-side status boundary');
+assert.match(recordsPageSource, /会展示面试状态与安排/, 'records page must explain seeker-facing interview status');
 assert.match(recordNoticeSource, /lines/, 'record notice component must render caller-provided explanatory lines');
 assert.match(recordCardSource, /statusView\.description/, 'record cards must render status text beyond badge color');
 
@@ -212,9 +212,9 @@ assert.match(resumePageSource, /RuntimeState[\s\S]*loadingStateCopy[\s\S]*unavai
 assert.match(resumePageSource, /简历暂不可用[\s\S]*当前网络或账号状态无法读取简历/, 'resume page must keep Chinese unavailable state explanation without session engineering wording');
 assert.doesNotMatch(resumePageSource, /resume-page__empty(?!-line)/, 'resume center must not reintroduce page-local top-level empty state layout');
 assert.match(messagesPageSource, /正在同步面试通知/, 'messages page must keep Chinese loading copy');
-assert.match(messageAdapterSource, /新的面试通知同步功能准备中[\s\S]*面试通知暂时没有同步成功/, 'message adapter must keep user-facing message sync fallback copy');
+assert.match(messageAdapterSource, /消息暂时加载失败/, 'message adapter must keep user-facing message sync fallback copy');
 assert.match(applicationDetailSource, /面试详情暂时没有同步成功/, 'application detail must keep error fallback copy');
-assert.match(applicationInterviewSectionSource, /暂未收到面试安排[\s\S]*不会展示平台线索处理状态/, 'application interview section must keep empty state and lead-pool boundary copy');
+assert.match(applicationInterviewSectionSource, /暂未收到面试安排[\s\S]*企业有新反馈后/, 'application interview section must keep clear empty state copy');
 assert.match(applicationDetailSource, /正在同步面试进展[\s\S]*正在读取这次投递关联的面试安排/, 'application detail must keep readable interview loading copy');
 assert.match(applicationInterviewSectionSource, /当前状态不需要你确认操作/, 'non-pending interview states must keep readable explanatory copy');
 assert.match(disabilityCertificationPageSource, /ny-large-text[\s\S]*残疾证上传[\s\S]*残疾证正面[\s\S]*残疾证反面[\s\S]*残疾人姓名[\s\S]*证件号[\s\S]*提交审核/, 'certification page must keep a readable large-text-friendly certification form');

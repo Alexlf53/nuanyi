@@ -76,7 +76,7 @@ export async function fetchMiniappDisabilityCertification(
       pendingNotice: {
         state: 'error',
         title: '认证信息暂时没有同步成功',
-        description: '请检查网络或稍后再试；页面不会展示平台内部审核状态，也不会提交未上传材料。',
+        description: '请检查网络或稍后再试。',
         actionText: '重试'
       },
       actionDisabled: true,

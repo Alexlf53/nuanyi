@@ -72,7 +72,7 @@ async function loadMoreMessages() {
   }
 
   if (!messageData.value.pagination.supported) {
-    messageLoadMoreNotice.value = '消息分页接口尚未就绪，当前仅展示 API 返回结果。';
+    messageLoadMoreNotice.value = '更多消息暂不可加载。';
     return;
   }
 

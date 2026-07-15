@@ -173,7 +173,7 @@ function previewCertificateImage(imagePath: string) {
       <SafeMaterialPreview
         title="已同步材料"
         :description="view.materialHint"
-        hint="材料摘要来自平台同步，仅展示求职者可见信息。"
+        hint="已同步材料。"
         :materials="view.requiredMaterials"
       />
       <view v-if="view.resubmit?.available" class="disability-cert-page__resubmit ny-card" role="status">

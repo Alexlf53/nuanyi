@@ -27,8 +27,8 @@ defineEmits<{
         </text>
       </view>
       <view class="job-home-filters__filter-actions">
-        <button class="job-home-filters__filter-chip" @tap="$emit('toast', '城市切换稍后开放，当前职位列表不会改变')">{{ currentCity }}</button>
-        <button class="job-home-filters__filter-chip" @tap="$emit('toast', '筛选稍后开放，当前职位列表不会改变')">筛选{{ getSelectedFilterCountText(selectedFilterCount) }}</button>
+        <button class="job-home-filters__filter-chip" @tap="$emit('toast', '城市切换暂不可用')">{{ currentCity }}</button>
+        <button class="job-home-filters__filter-chip" @tap="$emit('toast', '筛选暂不可用')">筛选{{ getSelectedFilterCountText(selectedFilterCount) }}</button>
       </view>
     </view>
 

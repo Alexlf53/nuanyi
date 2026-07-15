@@ -75,7 +75,7 @@ function goJobs() {
 }
 
 function showMapReadiness() {
-  uni.showToast({ title: '地图查看能力准备中', icon: 'none' });
+  uni.showToast({ title: '地图查看暂不可用', icon: 'none' });
 }
 
 function handleRuntimeAction() {
@@ -164,7 +164,7 @@ function handleRuntimeAction() {
       </view>
 
       <view class="job-detail__action-note ny-card">
-        <text>先看岗位信息和工作安排，再进入投递条件校验；当前页面不会直接提交投递。</text>
+        <text>先看岗位信息和工作安排，再进入投递条件校验。</text>
       </view>
 
       <BottomActionBar

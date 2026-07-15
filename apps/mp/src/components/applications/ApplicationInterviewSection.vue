@@ -94,7 +94,7 @@ const interviewSummary = computed(() => {
 
   <view v-else class="application-interview-section ny-card">
     <text class="ny-section-title">面试进展</text>
-    <text class="application-interview-section__body">暂未收到面试安排。企业有新反馈后，会在记录和消息中提醒你；当前页面不会展示平台线索处理状态。</text>
+    <text class="application-interview-section__body">暂未收到面试安排。企业有新反馈后，会在记录和消息中提醒你。</text>
     <button class="ny-plain-button application-interview-section__retry" @tap="$emit('refresh')">刷新面试进展</button>
   </view>
 </template>

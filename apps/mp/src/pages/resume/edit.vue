@@ -427,7 +427,7 @@ async function handleSave() {
     if (!validateAdvantage()) {
       return;
     }
-    showError('个人优势保存等待 API 字段接入');
+    showError('个人优势暂不可保存');
     return;
   }
 
@@ -676,7 +676,7 @@ function toAttachmentDraft(attachment: ResumeAttachmentViewModel): AttachmentDra
       </template>
 
       <view v-else-if="section === 'attachment'" class="resume-edit-page__card resume-edit-page__form-card">
-        <text class="resume-edit-page__body">先选择附件简历文件；上传成功后会同步回简历首页和投递校验，当前只展示附件信息，不提供下载。</text>
+        <text class="resume-edit-page__body">先选择附件简历文件；上传成功后会同步回简历首页和投递校验。</text>
         <view class="resume-edit-page__attachment-box">
           <text class="resume-edit-page__experience-title">{{ attachmentDraft?.name || '未选择附件简历' }}</text>
           <text class="resume-edit-page__hint">{{ attachmentDraft?.sizeText || '支持 pdf / doc / docx，大小不超过 10MB' }}</text>

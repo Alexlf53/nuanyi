@@ -206,18 +206,18 @@ async function markAllRead() {
     <RecordNotice
       v-if="messageNotice"
       action-text="重试消息"
-      :lines="[messageNotice, '消息暂未同步成功，当前不会伪造已读或未读状态。']"
+      :lines="[messageNotice, '消息暂未同步成功，请稍后重试。']"
       @action="refreshMessages"
     />
 
     <RecordNotice
       v-if="recordLoading"
-      :lines="['正在同步投递和面试进展，请稍候。', '同步完成后会更新投递记录和面试 tab，不会伪造接受或拒绝结果。']"
+      :lines="['正在同步投递和面试进展，请稍候。', '同步完成后会更新投递记录和面试 tab。']"
     />
     <RecordNotice
       v-else-if="recordNotice"
       action-text="重试刷新"
-      :lines="[recordNotice, '当前先保留可查看记录，最新进度和关键时间不会被伪造。']"
+      :lines="[recordNotice, '请稍后重试刷新。']"
       @action="refreshRecordData"
     />
 
@@ -244,7 +244,7 @@ async function markAllRead() {
       <text class="records-page__date-title">面试进展</text>
       <view v-if="recordData.interviewScene.items.length === 0" class="records-page__empty ny-card" role="status" aria-label="暂无面试安排">
         <text class="records-page__empty-title">暂未收到面试安排</text>
-        <text class="records-page__empty-meta">企业发起邀约后，这里会先展示状态与时间，再补方式和地点；不会展示平台线索处理状态。</text>
+        <text class="records-page__empty-meta">企业发起邀约后，这里会展示面试状态与安排。</text>
       </view>
       <view v-for="group in interviewGroups" :key="group.key" class="records-page__interview-group">
         <text class="records-page__date-title">{{ group.title }}</text>

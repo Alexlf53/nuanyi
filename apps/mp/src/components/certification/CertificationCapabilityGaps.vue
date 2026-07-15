@@ -7,7 +7,7 @@ defineProps<{
 
 <template>
   <view class="certification-capability-gaps ny-card">
-    <text class="ny-section-title">后续能力</text>
+    <text class="ny-section-title">服务说明</text>
     <view class="certification-capability-gaps__chips">
       <text v-for="gap in gaps" :key="gap" class="certification-capability-gaps__chip">{{ gap }}</text>
     </view>
