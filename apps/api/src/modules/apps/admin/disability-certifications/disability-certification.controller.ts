@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { AdminDisabilityCertificationApplicationService } from './disability-certification.application-service';
 import {
@@ -11,6 +11,7 @@ import {
   ReviewAdminDisabilityCertificationAuditRequestDto,
 } from './disability-certification.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
+import { RequestContext } from '../../../foundation/auth/request-context';
 
 @Controller('admin/disability-certification-audit-tasks')
 export class AdminDisabilityCertificationController {
@@ -23,36 +24,28 @@ export class AdminDisabilityCertificationController {
   @RequireRoutePermission('admin.disabilityCertification.tasks.list')
   async list(
     @Query() query: AdminDisabilityCertificationAuditQueryDto,
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('x-admin-session-role-code') roleCode: string | undefined,
-    @Headers('authorization') authorization: string | undefined,
-    @Headers('cookie') cookie: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditListResponseDto>> {
-    return ok(await this.applicationService.list(query, { accountId, roleCode, authorization, cookie }));
+    return ok(await this.applicationService.list(query, request.requestContext));
   }
 
   @Get(':auditTaskId')
   @RequireRoutePermission('admin.disabilityCertification.tasks.detail')
   async get(
     @Param('auditTaskId') auditTaskId: string,
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('x-admin-session-role-code') roleCode: string | undefined,
-    @Headers('authorization') authorization: string | undefined,
-    @Headers('cookie') cookie: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditDetailDto>> {
-    return ok(await this.applicationService.get(auditTaskId, { accountId, roleCode, authorization, cookie }));
+    return ok(await this.applicationService.get(auditTaskId, request.requestContext));
   }
 
   @Post(':auditTaskId/reviews')
   @RequireRoutePermission('admin.disabilityCertification.review')
   async review(
     @Param('auditTaskId') auditTaskId: string,
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('authorization') authorization: string | undefined,
-    @Headers('cookie') cookie: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: ReviewAdminDisabilityCertificationAuditRequestDto,
   ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditActionResultDto>> {
-    return ok(await this.applicationService.review(auditTaskId, { accountId, authorization, cookie }, body));
+    return ok(await this.applicationService.review(auditTaskId, request.requestContext, body));
   }
 
   @Get(':auditTaskId/logs')
@@ -60,23 +53,17 @@ export class AdminDisabilityCertificationController {
   async getLogs(
     @Param('auditTaskId') auditTaskId: string,
     @Query() query: { page?: string; pageSize?: string },
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('x-admin-session-role-code') roleCode: string | undefined,
-    @Headers('authorization') authorization: string | undefined,
-    @Headers('cookie') cookie: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditLogsDto>> {
-    return ok(await this.applicationService.getLogs(auditTaskId, query, { accountId, roleCode, authorization, cookie }));
+    return ok(await this.applicationService.getLogs(auditTaskId, query, request.requestContext));
   }
 
   @Get(':auditTaskId/status-history')
   @RequireRoutePermission('admin.disabilityCertification.statusHistory')
   async getStatusHistory(
     @Param('auditTaskId') auditTaskId: string,
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('x-admin-session-role-code') roleCode: string | undefined,
-    @Headers('authorization') authorization: string | undefined,
-    @Headers('cookie') cookie: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditStatusHistoryDto[]>> {
-    return ok(await this.applicationService.getStatusHistory(auditTaskId, { accountId, roleCode, authorization, cookie }));
+    return ok(await this.applicationService.getStatusHistory(auditTaskId, request.requestContext));
   }
 }

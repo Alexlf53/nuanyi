@@ -19,11 +19,15 @@ import {
   EnvRealSessionSource,
   RealSessionAdapter,
 } from '../src/modules/foundation/auth/session-adapter';
+import { RequestContext } from '../src/modules/foundation/auth/request-context';
+import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
+import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
 
 function createService() {
   return new AdminDisabilityCertificationApplicationService(
     new DisabilityCertificationDomainService(new DisabilityCertificationRepository()),
     new AdminSessionService(),
+    new StationMessageService(new StationMessageRepository()),
   );
 }
 
@@ -42,10 +46,15 @@ function createRealSessionService() {
   return new AdminDisabilityCertificationApplicationService(
     new DisabilityCertificationDomainService(new DisabilityCertificationRepository()),
     new AdminSessionService(new RealSessionAdapter(source ?? failMissingRealSessionSource())),
+    new StationMessageService(new StationMessageRepository()),
   );
 }
 
 const DEFAULT_ADMIN_SCOPE = { accountId: 'admin-demo-1' };
+
+function createAdminRequestContext(accountId = 'admin-demo-1', roleCode: PlatformRoleCode = PlatformRoleCode.PlatformAdmin): RequestContext {
+  return new AdminSessionService().resolve({ accountId, roleCode }).requestContext;
+}
 
 function assertNoMaterialUrlLeak(value: unknown) {
   const text = JSON.stringify(value);
@@ -301,7 +310,17 @@ async function runErrorMappingContract() {
   );
   await assert.rejects(
     () => service.get('disability-certification-audit-2', { accountId: 'admin-other-reviewer' }),
-    NotFoundException,
+    (error) => {
+      assert.equal(error instanceof ForbiddenException, true);
+      assert.deepEqual((error as ForbiddenException).getResponse(), {
+        success: false,
+        error: {
+          code: 'AUTH_DATA_SCOPE_DENIED',
+          message: '无权操作当前数据',
+        },
+      });
+      return true;
+    },
   );
 }
 
@@ -335,13 +354,12 @@ async function runRealSessionReadContract() {
 
 async function runControllerContract() {
   const controller = new AdminDisabilityCertificationController(createService());
+  const request = { requestContext: createAdminRequestContext('admin-auditor-1', PlatformRoleCode.Auditor) };
+  const reviewRequest = { requestContext: createAdminRequestContext('admin-controller-1', PlatformRoleCode.Auditor) };
 
   const listResponse = await controller.list(
     { keyword: '林小暖', page: 1, pageSize: 10 },
-    'admin-auditor-1',
-    undefined,
-    undefined,
-    undefined,
+    request,
   );
   assert.equal(listResponse.success, true);
   assert.equal(listResponse.data.items.length, 1);
@@ -349,27 +367,19 @@ async function runControllerContract() {
 
   const detailResponse = await controller.get(
     'disability-certification-audit-1',
-    'admin-auditor-1',
-    undefined,
-    undefined,
-    undefined,
+    request,
   );
   assert.equal(detailResponse.data.auditTaskId, 'disability-certification-audit-1');
 
   const historyResponse = await controller.getStatusHistory(
     'disability-certification-audit-1',
-    'admin-auditor-1',
-    undefined,
-    undefined,
-    undefined,
+    request,
   );
   assert.equal(historyResponse.data.length, 1);
 
   const reviewResponse = await controller.review(
     'disability-certification-audit-1',
-    'admin-controller-1',
-    undefined,
-    undefined,
+    reviewRequest,
     { result: 'approved' },
   );
   assert.equal(reviewResponse.data.auditTask.status, AuditStatus.Approved);
@@ -377,10 +387,7 @@ async function runControllerContract() {
   const logsResponse = await controller.getLogs(
     'disability-certification-audit-1',
     { page: '1', pageSize: '10' },
-    'admin-controller-1',
-    undefined,
-    undefined,
-    undefined,
+    reviewRequest,
   );
   assert.equal(logsResponse.data.logs.some((entry) => entry.operation === '平台审核通过'), true);
 }

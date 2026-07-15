@@ -13,6 +13,7 @@ import { AuthorizationPolicyService } from '../../../foundation/auth/authorizati
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import { SessionHeaderInput } from '../../../foundation/auth/session-adapter';
 import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
+import { RequestContext } from '../../../foundation/auth/request-context';
 import {
   AdminDisabilityCertificationAuditActionResultDto,
   AdminDisabilityCertificationAuditDetailDto,
@@ -25,6 +26,7 @@ import {
 } from './disability-certification.dto';
 
 const MAX_ADMIN_DISABILITY_CERTIFICATION_PAGE_SIZE = 100;
+type AdminSessionInput = RequestContext | SessionHeaderInput;
 
 @Injectable()
 export class AdminDisabilityCertificationApplicationService {
@@ -41,10 +43,10 @@ export class AdminDisabilityCertificationApplicationService {
 
   async list(
     query: AdminDisabilityCertificationAuditQueryDto,
-    headers: SessionHeaderInput = {},
+    headers: AdminSessionInput = {},
   ): Promise<AdminDisabilityCertificationAuditListResponseDto> {
     try {
-      const session = this.adminSessionService.resolve(headers);
+      const session = this.resolveSession(headers);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.tasks.list');
       const { page, pageSize } = this.normalizePageQuery(query);
       const result = await this.domainService.list({
@@ -66,10 +68,10 @@ export class AdminDisabilityCertificationApplicationService {
 
   async get(
     auditTaskId: string,
-    headers: SessionHeaderInput = {},
+    headers: AdminSessionInput = {},
   ): Promise<AdminDisabilityCertificationAuditDetailDto> {
     try {
-      const session = this.adminSessionService.resolve(headers);
+      const session = this.resolveSession(headers);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.tasks.detail');
 
       return this.toDetail(await this.getScopedTask(auditTaskId, session.accountId));
@@ -80,11 +82,11 @@ export class AdminDisabilityCertificationApplicationService {
 
   async review(
     auditTaskId: string,
-    headers: SessionHeaderInput,
+    headers: AdminSessionInput,
     body: ReviewAdminDisabilityCertificationAuditRequestDto,
   ): Promise<AdminDisabilityCertificationAuditActionResultDto> {
     try {
-      const session = this.adminSessionService.resolve(headers);
+      const session = this.resolveSession(headers);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.review');
       this.adminSessionService.assertReviewerScope(session, body.reviewerId);
 
@@ -112,10 +114,10 @@ export class AdminDisabilityCertificationApplicationService {
   async getLogs(
     auditTaskId: string,
     query: { page?: string | number; pageSize?: string | number },
-    headers: SessionHeaderInput = {},
+    headers: AdminSessionInput = {},
   ): Promise<AdminDisabilityCertificationAuditLogsDto> {
     try {
-      const session = this.adminSessionService.resolve(headers);
+      const session = this.resolveSession(headers);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.logs');
       await this.getScopedTask(auditTaskId, session.accountId);
       const result = await this.domainService.getLogs(auditTaskId);
@@ -135,10 +137,10 @@ export class AdminDisabilityCertificationApplicationService {
 
   async getStatusHistory(
     auditTaskId: string,
-    headers: SessionHeaderInput = {},
+    headers: AdminSessionInput = {},
   ): Promise<AdminDisabilityCertificationAuditStatusHistoryDto[]> {
     try {
-      const session = this.adminSessionService.resolve(headers);
+      const session = this.resolveSession(headers);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.statusHistory');
       await this.getScopedTask(auditTaskId, session.accountId);
 
@@ -159,6 +161,12 @@ export class AdminDisabilityCertificationApplicationService {
     }
 
     return task;
+  }
+
+  private resolveSession(input: AdminSessionInput) {
+    return isRequestContext(input)
+      ? this.adminSessionService.fromRequestContext(input)
+      : this.adminSessionService.resolve(input);
   }
 
   private toListItem(task: DisabilityCertificationAuditTask): AdminDisabilityCertificationAuditListItemDto {
@@ -230,6 +238,10 @@ export class AdminDisabilityCertificationApplicationService {
 
     return numberValue;
   }
+}
+
+function isRequestContext(input: AdminSessionInput): input is RequestContext {
+  return 'actor' in input && 'source' in input && 'roles' in input && 'permissions' in input;
 }
 
 function toPublicMaterial(

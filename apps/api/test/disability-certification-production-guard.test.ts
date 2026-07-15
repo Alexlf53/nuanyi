@@ -244,12 +244,12 @@ function runSourceBoundaryGuard() {
     'Real session source should use bearer/cookie credentials and must not fall back to dev session headers',
   );
   assert.equal(
-    adminControllerSource.includes("@Headers('authorization')") &&
-      adminControllerSource.includes("@Headers('cookie')") &&
+    adminControllerSource.includes('@Req() request: { requestContext: RequestContext }') &&
+      adminControllerSource.includes('request.requestContext') &&
       materialAccessControllerSource.includes("@Headers('authorization')") &&
       materialAccessControllerSource.includes("@Headers('cookie')"),
     true,
-    'Admin disability read/material routes should pass bearer/cookie credentials into the session seam',
+    'Admin disability read routes should consume guard-injected requestContext while material access route still passes bearer/cookie into its own seam',
   );
   assert.equal(
     adminApplicationServiceSource.includes('AuthorizationPolicyService') &&
