@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
+import { RequestContext } from '../../../foundation/auth/request-context';
 import type { AdminOperationLogDto, AdminOperationLogListDto } from './operation-log.dto';
 
 @Injectable()
@@ -13,8 +14,8 @@ export class AdminOperationLogApplicationService {
     private readonly adminSessionService: AdminSessionService,
   ) {}
 
-  async list(sessionHeaders: { accountId?: string; roleCode?: string }, query: { keyword?: string; module?: string; result?: string; page?: string; pageSize?: string } = {}): Promise<AdminOperationLogListDto> {
-    const session = this.adminSessionService.resolve(sessionHeaders);
+  async list(requestContext: RequestContext, query: { keyword?: string; module?: string; result?: string; page?: string; pageSize?: string } = {}): Promise<AdminOperationLogListDto> {
+    const session = this.adminSessionService.fromRequestContext(requestContext);
     this.adminSessionService.assertPermission(session, PlatformPermissionCode.OperationLogRead);
     const page = normalizePositiveInteger(query.page, 1);
     const pageSize = normalizePositiveInteger(query.pageSize, 20, 100);

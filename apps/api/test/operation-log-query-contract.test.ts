@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { PlatformPermissionCode, PlatformRoleCode } from '@nuanyi/shared-kernel';
@@ -10,6 +11,9 @@ import {
   InProcessAuditLogWriter,
   ProductionAuditLogWriterAdapter,
 } from '../src/modules/foundation/audit-log/audit-log-writer';
+import { PrismaService } from '../src/modules/foundation/database/prisma.service';
+
+const DATABASE_URL = process.env.DATABASE_URL?.trim();
 
 interface ApiSuccess<T> {
   success: true;
@@ -31,12 +35,16 @@ interface OperationLogList {
   pagination: { page: number; pageSize: number; totalItems: number; totalPages: number };
 }
 
-async function createApp(): Promise<{ app: INestApplication; baseUrl: string }> {
+async function createApp(mode: 'header' | 'real' = 'header'): Promise<{ app: INestApplication; baseUrl: string; prisma: PrismaService }> {
+  if (mode === 'real') {
+    assert.ok(DATABASE_URL, 'DATABASE_URL is required');
+  }
+  process.env.NUNYI_API_SESSION_SOURCE_MODE = mode;
   const app = await NestFactory.create(AppModule, { logger: false, abortOnError: false });
   app.setGlobalPrefix('api/v1');
   await app.listen(0, '127.0.0.1');
 
-  return { app, baseUrl: await app.getUrl() };
+  return { app, baseUrl: await app.getUrl(), prisma: app.get(PrismaService) };
 }
 
 async function requestJson<T>(baseUrl: string, path: string, init?: RequestInit): Promise<{ status: number; body: T }> {
@@ -47,7 +55,11 @@ async function requestJson<T>(baseUrl: string, path: string, init?: RequestInit)
 }
 
 async function runOperationLogQueryContract() {
-  const { app, baseUrl } = await createApp();
+  const { app, baseUrl, prisma } = await createApp('header');
+  const adminPhone = `137${randomUUID().replace(/\D/g, '').slice(0, 8)}`;
+  const staffPhone = `138${randomUUID().replace(/\D/g, '').slice(0, 8)}`;
+  const adminToken = `operation-log-admin-${randomUUID()}`;
+  const staffToken = `operation-log-staff-${randomUUID()}`;
 
   try {
     const headers = {
@@ -95,11 +107,100 @@ async function runOperationLogQueryContract() {
     assert.equal(invalidPagination.status, 200);
     assert.equal(invalidPagination.body.data.pagination.page, 1);
     assert.equal(invalidPagination.body.data.pagination.pageSize, 20);
-    const empty = await requestJson<ApiSuccess<OperationLogList>>(baseUrl, '/api/v1/admin/settings/operation-logs?page=2&pageSize=1', { headers });
+    const empty = await requestJson<ApiSuccess<OperationLogList>>(baseUrl, '/api/v1/admin/settings/operation-logs?page=999&pageSize=1', { headers });
     assert.equal(empty.body.data.items.length, 0);
-    assert.equal(empty.body.data.pagination.totalItems, 1);
+    assert.equal(empty.body.data.pagination.totalItems > 0, true);
+
+    const persistedAdmin = await requestJson<ApiSuccess<{ accountId: string }>>(
+      baseUrl,
+      '/api/v1/admin/settings/accounts',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name: '日志 persisted 管理员', phone: adminPhone, roleId: PlatformRoleCode.PlatformAdmin }),
+      },
+    );
+    assert.equal(persistedAdmin.status, 201, JSON.stringify(persistedAdmin.body));
+
+    const persistedStaff = await requestJson<ApiSuccess<{ accountId: string }>>(
+      baseUrl,
+      '/api/v1/admin/settings/accounts',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name: '日志 persisted 低权限', phone: staffPhone, roleId: PlatformRoleCode.ServiceStaff }),
+      },
+    );
+    assert.equal(persistedStaff.status, 201, JSON.stringify(persistedStaff.body));
+
+    const adminAccountId = persistedAdmin.body.data.accountId;
+    const staffAccountId = persistedStaff.body.data.accountId;
+
+    await prisma.authSession.upsert({
+      where: { token: adminToken },
+      create: {
+        token: adminToken,
+        surface: 'admin',
+        accountId: adminAccountId,
+        roleCode: PlatformRoleCode.PlatformAdmin,
+        mustChangePassword: true,
+      },
+      update: {
+        accountId: adminAccountId,
+        roleCode: PlatformRoleCode.PlatformAdmin,
+        mustChangePassword: true,
+      },
+    });
+    await prisma.authSession.upsert({
+      where: { token: staffToken },
+      create: {
+        token: staffToken,
+        surface: 'admin',
+        accountId: staffAccountId,
+        roleCode: PlatformRoleCode.ServiceStaff,
+        mustChangePassword: true,
+      },
+      update: {
+        accountId: staffAccountId,
+        roleCode: PlatformRoleCode.ServiceStaff,
+        mustChangePassword: true,
+      },
+    });
   } finally {
     await app.close();
+  }
+
+  const realRuntime = await createApp('real');
+  try {
+    const highPrivilegeRead = await requestJson<ApiSuccess<OperationLogList>>(
+      realRuntime.baseUrl,
+      '/api/v1/admin/settings/operation-logs?page=1&pageSize=1',
+      {
+        headers: {
+          authorization: `Bearer ${adminToken}`,
+          'x-admin-session-account-id': 'ignored-by-real-session',
+        },
+      },
+    );
+    assert.equal(highPrivilegeRead.status, 200, JSON.stringify(highPrivilegeRead.body));
+    assert.equal(highPrivilegeRead.body.data.pagination.page, 1);
+
+    const forgedRoleDenied = await requestJson<{ success: false; error: { code: string } }>(
+      realRuntime.baseUrl,
+      '/api/v1/admin/settings/operation-logs?page=1&pageSize=1',
+      {
+        headers: {
+          authorization: `Bearer ${staffToken}`,
+          'x-admin-session-account-id': 'ignored-by-real-session',
+          'x-admin-session-role-code': PlatformRoleCode.PlatformAdmin,
+        },
+      },
+    );
+    assert.equal(forgedRoleDenied.status, 403, JSON.stringify(forgedRoleDenied.body));
+    assert.equal(forgedRoleDenied.body.error.code, 'AUTH_PERMISSION_DENIED');
+  } finally {
+    await realRuntime.app.close();
+    delete process.env.NUNYI_API_SESSION_SOURCE_MODE;
   }
 }
 
