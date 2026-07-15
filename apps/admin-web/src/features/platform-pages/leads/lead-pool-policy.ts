@@ -1,5 +1,5 @@
-export const LEAD_POOL_API_SOURCE =
-  process.env.NEXT_PUBLIC_LEAD_POOL_API_SOURCE === 'mock' ? 'mock' : 'api';
+export const LEAD_POOL_DEFAULT_API_SOURCE = 'api' as const;
+export const LEAD_POOL_API_SOURCE = LEAD_POOL_DEFAULT_API_SOURCE;
 export const LEAD_POOL_SEARCH_TRIGGER = 'submit' as const;
 export const LEAD_POOL_TABLE_SCROLL_X = 1760;
 export const leadPoolApiEndpoints = {
@@ -37,7 +37,6 @@ export const leadPoolForbiddenApiQueryKeys = [
   'appliedStartDate',
   'appliedEndDate',
 ] as const;
-export const LEAD_POOL_DEFAULT_API_SOURCE = 'api' as const;
 export const LEAD_POOL_API_BASE_PATH = '/api/v1';
 export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
 

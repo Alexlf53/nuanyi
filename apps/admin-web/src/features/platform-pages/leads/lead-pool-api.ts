@@ -105,5 +105,4 @@ const applicationLeadApi: LeadPoolApiAdapter = {
   ...applicationLeadActionsApi,
 };
 
-export const leadPoolApi: LeadPoolApiAdapter =
-  LEAD_POOL_API_SOURCE === 'api' ? applicationLeadApi : mockLeadPoolApi;
+export const leadPoolApi: LeadPoolApiAdapter = applicationLeadApi;
