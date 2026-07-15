@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   AuditOutlined,
   CheckCircleOutlined,
-  FileSearchOutlined,
   LockOutlined,
   PlusOutlined,
   ReloadOutlined,
@@ -36,13 +35,6 @@ import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 
 import { PageSection } from './page-section';
 import { EnterpriseAccessRecoveryActions } from '../enterprise-shell/access-recovery-actions';
-import {
-  ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
-  ENTERPRISE_FILTER_ITEM_CLASS_NAME,
-  ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME,
-  joinEnterpriseFilterClassNames,
-} from './filters/enterprise-filter-layout';
-import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import {
   createEnterpriseRole,
   deleteEnterpriseRole,
@@ -101,6 +93,11 @@ export function RolesManagementBoard() {
     { title: '已分配账号', value: roles.reduce((total, role) => total + role.users, 0), suffix: '个', icon: <TeamOutlined /> },
     { title: '菜单权限组', value: new Set(roles.flatMap((role) => role.permissions)).size, suffix: '组', icon: <SafetyCertificateOutlined /> },
     { title: '停用角色', value: roles.filter((role) => role.status === '停用').length, suffix: '项', icon: <AuditOutlined /> },
+  ], [roles]);
+  const roleReviewItems = useMemo(() => [
+    { label: '未分配账号角色', count: roles.filter((role) => role.users === 0).length, color: 'blue' },
+    { label: '未配置权限角色', count: roles.filter((role) => role.permissions.length === 0).length, color: 'orange' },
+    { label: '停用角色', count: roles.filter((role) => role.status === '停用').length },
   ], [roles]);
 
   useEffect(() => {
@@ -299,8 +296,6 @@ export function RolesManagementBoard() {
       <PageSection
         title="角色管理"
         description="维护企业端角色与权限配置，保存后会回到最新角色结果。"
-        primaryAction={{ label: '刷新角色', icon: <ReloadOutlined /> }}
-        secondaryAction={{ label: '权限预览', icon: <FileSearchOutlined /> }}
       />
 
       <Row gutter={[16, 16]}>
@@ -358,52 +353,6 @@ export function RolesManagementBoard() {
                 </Row>
               </Form>
             </Card>
-
-            <EnterpriseSearchCard>
-                  <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
-                    <Form.Item label="角色关键词">
-                      <Input placeholder="搜索角色名称或权限范围" allowClear />
-                    </Form.Item>
-                  </div>
-                  <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
-                    <Form.Item label="角色状态">
-                      <Select
-                        placeholder="全部状态"
-                        allowClear
-                        options={[
-                          { value: 'enabled', label: '启用' },
-                          { value: 'disabled', label: '停用' },
-                          { value: 'draft', label: '草稿' },
-                        ]}
-                      />
-                    </Form.Item>
-                  </div>
-                  <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
-                    <Form.Item label="数据范围">
-                      <Select
-                        placeholder="全部范围"
-                        allowClear
-                        options={[
-                          { value: 'company', label: '企业全部数据' },
-                          { value: 'department', label: '部门职位' },
-                          { value: 'self', label: '本人负责职位' },
-                          { value: 'assigned', label: '指定职位' },
-                        ]}
-                      />
-                    </Form.Item>
-                  </div>
-                  <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
-                    <Form.Item label=" ">
-                      <Space>
-                        <Button type="primary" icon={<FileSearchOutlined />}>
-                          查询
-                        </Button>
-                        <Button icon={<ReloadOutlined />}>重置</Button>
-                      </Space>
-                    </Form.Item>
-                  </div>
-            </EnterpriseSearchCard>
-
             <Card title="角色列表">
               {error ? (
                 <Space orientation="vertical" size={8} style={{ marginBottom: 16 }}>
@@ -432,18 +381,12 @@ export function RolesManagementBoard() {
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
             <Card title="权限复核">
               <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-                <Flex justify="space-between">
-                  <Typography.Text>草稿角色</Typography.Text>
-                  <Badge count={1} color="blue" />
-                </Flex>
-                <Flex justify="space-between">
-                  <Typography.Text>待复核变更</Typography.Text>
-                  <Badge count={1} color="orange" />
-                </Flex>
-                <Flex justify="space-between">
-                  <Typography.Text>停用角色</Typography.Text>
-                  <Badge count={1} />
-                </Flex>
+                {roleReviewItems.map((item) => (
+                  <Flex key={item.label} justify="space-between">
+                    <Typography.Text>{item.label}</Typography.Text>
+                    <Badge count={item.count} color={item.color} />
+                  </Flex>
+                ))}
               </Space>
             </Card>
 
