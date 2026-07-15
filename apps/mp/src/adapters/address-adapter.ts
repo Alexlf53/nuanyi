@@ -1,5 +1,7 @@
-const ADDRESS_STORAGE_KEY = 'ny-miniapp-primary-address';
 import { fetchMiniappAddress, saveMiniappAddress } from './miniapp-preference-api';
+import { readMiniappSessionSubject } from './miniapp-session';
+
+const ADDRESS_STORAGE_KEY_PREFIX = 'ny-miniapp-primary-address';
 
 export interface AddressFormValue {
   addressText: string;
@@ -7,8 +9,22 @@ export interface AddressFormValue {
   latitude: string;
 }
 
+function getAddressStorageKey() {
+  const subject = readMiniappSessionSubject();
+  return subject ? `${ADDRESS_STORAGE_KEY_PREFIX}:${subject}` : undefined;
+}
+
 export function loadPrimaryAddress() {
-  const raw = uni.getStorageSync(ADDRESS_STORAGE_KEY);
+  const storageKey = getAddressStorageKey();
+  if (!storageKey) {
+    return {
+      addressText: '',
+      longitude: '',
+      latitude: ''
+    };
+  }
+
+  const raw = uni.getStorageSync(storageKey);
   const stored = raw && typeof raw === 'object' ? raw as Partial<AddressFormValue> : {};
   return {
     addressText: stored?.addressText ?? '',
@@ -18,7 +34,12 @@ export function loadPrimaryAddress() {
 }
 
 function writeLocalAddress(value: AddressFormValue) {
-  uni.setStorageSync(ADDRESS_STORAGE_KEY, value);
+  const storageKey = getAddressStorageKey();
+  if (!storageKey) {
+    return;
+  }
+
+  uni.setStorageSync(storageKey, value);
 }
 
 async function syncPrimaryAddressFromApi() {

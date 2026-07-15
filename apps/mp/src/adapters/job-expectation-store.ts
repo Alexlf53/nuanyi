@@ -8,9 +8,10 @@ import {
   saveMiniappProfileJobExpectation,
   updateMiniappJobExpectation
 } from './miniapp-preference-api';
+import { readMiniappSessionSubject } from './miniapp-session';
 
-const JOB_EXPECTATION_STORAGE_KEY = 'ny-miniapp-job-expectations';
-const CURRENT_JOB_EXPECTATION_STORAGE_KEY = 'ny-miniapp-current-job-expectation-id';
+const JOB_EXPECTATION_STORAGE_KEY_PREFIX = 'ny-miniapp-job-expectations';
+const CURRENT_JOB_EXPECTATION_STORAGE_KEY_PREFIX = 'ny-miniapp-current-job-expectation-id';
 const MAX_EXPECTATIONS = 3;
 
 export interface JobExpectationFormValues {
@@ -106,26 +107,52 @@ function normalizeStoredExpectations(value: unknown): StoredJobExpectation[] {
   return normalized.map((item, index) => ({ ...item, isCurrent: currentIndex >= 0 ? currentIndex === index : index === 0 }));
 }
 
+function getJobExpectationStorageKey() {
+  const subject = readMiniappSessionSubject();
+  return subject ? `${JOB_EXPECTATION_STORAGE_KEY_PREFIX}:${subject}` : undefined;
+}
+
+function getCurrentExpectationStorageKey() {
+  const subject = readMiniappSessionSubject();
+  return subject ? `${CURRENT_JOB_EXPECTATION_STORAGE_KEY_PREFIX}:${subject}` : undefined;
+}
+
 function readStoredExpectations() {
-  return normalizeStoredExpectations(uni.getStorageSync(JOB_EXPECTATION_STORAGE_KEY));
+  const storageKey = getJobExpectationStorageKey();
+  return storageKey ? normalizeStoredExpectations(uni.getStorageSync(storageKey)) : [];
 }
 
 function writeStoredExpectations(value: StoredJobExpectation[]) {
-  uni.setStorageSync(JOB_EXPECTATION_STORAGE_KEY, value);
+  const storageKey = getJobExpectationStorageKey();
+  if (!storageKey) {
+    return;
+  }
+
+  uni.setStorageSync(storageKey, value);
 }
 
 function readCurrentExpectationId() {
-  const value = uni.getStorageSync(CURRENT_JOB_EXPECTATION_STORAGE_KEY);
+  const storageKey = getCurrentExpectationStorageKey();
+  if (!storageKey) {
+    return undefined;
+  }
+
+  const value = uni.getStorageSync(storageKey);
   return typeof value === 'string' ? value : undefined;
 }
 
 function writeCurrentExpectationId(expectationId: string | undefined) {
-  if (expectationId) {
-    uni.setStorageSync(CURRENT_JOB_EXPECTATION_STORAGE_KEY, expectationId);
+  const storageKey = getCurrentExpectationStorageKey();
+  if (!storageKey) {
     return;
   }
 
-  uni.removeStorageSync(CURRENT_JOB_EXPECTATION_STORAGE_KEY);
+  if (expectationId) {
+    uni.setStorageSync(storageKey, expectationId);
+    return;
+  }
+
+  uni.removeStorageSync(storageKey);
 }
 
 function shouldUseLocalFallback(error: unknown) {

@@ -51,6 +51,12 @@ export function createMiniappSessionHeader() {
   return getMiniappSessionContext().header;
 }
 
+export function readMiniappSessionSubject() {
+  const stored = uni.getStorageSync(MINIAPP_SESSION_STORAGE_KEY) as Partial<MiniappSessionContext> | undefined;
+  const userId = typeof stored?.userId === 'string' ? stored.userId.trim() : '';
+  return userId || undefined;
+}
+
 export async function sendMiniappSmsCode(mobile: string, scene: 'login' | 'reset' = 'login'): Promise<void> {
   if (!isMobile(mobile)) {
     throw new Error('请输入正确手机号');
