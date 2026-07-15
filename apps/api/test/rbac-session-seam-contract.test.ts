@@ -841,6 +841,10 @@ function runRoutePermissionRegistryContract() {
     [PlatformPermissionCode.AccountWrite],
   );
   assert.deepEqual(
+    ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.settings.roles.read'],
+    [PlatformPermissionCode.RoleWrite],
+  );
+  assert.deepEqual(
     ADMIN_RBAC_P0_ROUTE_PERMISSIONS['admin.settings.roles.write'],
     [PlatformPermissionCode.RoleWrite],
   );
@@ -902,6 +906,10 @@ function runRoutePermissionRegistryContract() {
       EnterprisePermissionCode.InterviewUpdate,
       EnterprisePermissionCode.InterviewCreate,
     ],
+  );
+  assert.deepEqual(
+    ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.roles.read'],
+    [EnterprisePermissionCode.RbacManage],
   );
   assert.deepEqual(
     ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.accountSettings.manage'],
@@ -1023,9 +1031,9 @@ function runRoutePermissionRegistryContract() {
     ).length,
   };
   assert.deepEqual(diagnosticsSummary, {
-    routeCount: 64,
-    surfaceCounts: { admin: 24, enterprise: 28, miniapp: 12 },
-    runtimeEnforcedCounts: 64,
+    routeCount: 66,
+    surfaceCounts: { admin: 25, enterprise: 29, miniapp: 12 },
+    runtimeEnforcedCounts: 66,
   });
 
   const runtimeEnforcedRoutes = Object.entries(RBAC_P0_ROUTE_PERMISSION_METADATA)
@@ -1197,7 +1205,7 @@ function runRoutePermissionRegistryContract() {
     new UnconfiguredAuditLogWriter().getDiagnostic(),
   );
   assertRbacProductionBlockerSummary(promotionPreflight, {
-    runtimeEnforced: 64,
+    runtimeEnforced: 66,
     realPermissionBackend: 1,
     completeDataScopeEnforcement: 0,
     foundationAuditLog: 1,
@@ -1236,7 +1244,7 @@ function runRoutePermissionRegistryContract() {
   );
   assert.equal(
     Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).filter((metadata) => metadata.runtimeEnforced).length,
-    64,
+    66,
     'All registered P0 routes must be covered by the runtime guard',
   );
 
@@ -1260,11 +1268,11 @@ function runRoutePermissionRegistryContract() {
   });
   assert.deepEqual(registryOnlyBySurfaceAction, {
     admin: {
-      read: { runtimeEnforced: 15, registryOnly: 0 },
+      read: { runtimeEnforced: 16, registryOnly: 0 },
       write: { runtimeEnforced: 9, registryOnly: 0 },
     },
     enterprise: {
-      read: { runtimeEnforced: 11, registryOnly: 0 },
+      read: { runtimeEnforced: 12, registryOnly: 0 },
       write: { runtimeEnforced: 17, registryOnly: 0 },
     },
     miniapp: {

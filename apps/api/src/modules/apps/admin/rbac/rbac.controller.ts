@@ -13,11 +13,13 @@ export class AdminRbacController {
   ) {}
 
   @Get()
+  @RequireRoutePermission('admin.settings.roles.read')
   async list() {
     return ok(await this.applicationService.listRoles());
   }
 
   @Get(':roleId')
+  @RequireRoutePermission('admin.settings.roles.read')
   async get(@Param('roleId') roleId: string) {
     return ok(await this.applicationService.getRole(roleId));
   }

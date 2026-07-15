@@ -575,25 +575,25 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
 
   assert.equal(diagnostic.routeCount >= 60, true);
   assert.deepEqual(diagnostic.surfaceCounts, {
-    admin: 24,
-    enterprise: 28,
+    admin: 25,
+    enterprise: 29,
     miniapp: 12,
   });
   assert.deepEqual(diagnostic.dataScopeCounts, {
-    platform_global: 6,
+    platform_global: 7,
     platform_audit_scope: 13,
     platform_lead_scope: 5,
-    enterprise_company: 28,
+    enterprise_company: 29,
     miniapp_self: 10,
     public: 2,
   });
   assert.deepEqual(diagnostic.runtimeEnforcedGapMatrix, {
     admin: {
-      read: { runtimeEnforced: 15, registryOnly: 0 },
+      read: { runtimeEnforced: 16, registryOnly: 0 },
       write: { runtimeEnforced: 9, registryOnly: 0 },
     },
     enterprise: {
-      read: { runtimeEnforced: 11, registryOnly: 0 },
+      read: { runtimeEnforced: 12, registryOnly: 0 },
       write: { runtimeEnforced: 17, registryOnly: 0 },
     },
     miniapp: {
@@ -602,11 +602,11 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     },
   });
   assert.deepEqual(diagnostic.gapCategoryCounts, {
-    runtimeEnforced: 64,
+    runtimeEnforced: 66,
     registryOnly: 0,
   });
   assert.deepEqual(diagnostic.runtimeEnforcementStageCounts, {
-    runtime_enforced: 64,
+    runtime_enforced: 66,
     candidate: 0,
     registry_only: 0,
     blocked: 1,
@@ -815,10 +815,10 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
         productionReady: false,
         beforeCounts: {
           registryOnly: 0,
-          runtimeEnforced: 64,
+          runtimeEnforced: 66,
         },
         afterCounts: {
-          runtimeEnforced: 64,
+          runtimeEnforced: 66,
           promotionCandidateFamilies: 4,
           blockedFamilies: 0,
         },
@@ -965,7 +965,7 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
   assert.equal(localTestDiagnostic.adminReadPromotionPreflight.productionReady, false);
   assert.equal(localTestDiagnostic.dataScopeEnforcementPreflight.productionReady, false);
   assert.equal(localTestDiagnostic.auditLogPreflight.productionReady, false);
-  assert.equal(localTestDiagnostic.runtimeEnforcedCounts.total, 64);
+  assert.equal(localTestDiagnostic.runtimeEnforcedCounts.total, 66);
   const scopedEvidenceDiagnostic = createRbacRoutePermissionMetadataDiagnostic(
     createProductionPolicySourceDiagnostic(),
     createDataScopeRuntimeEvidenceDiagnostic(),
@@ -978,7 +978,7 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     new ManagedLocalProductionPolicySource().getDiagnostic(),
   );
   assertRbacProductionBlockerSummary(managedLocalDiagnostic, {
-    runtimeEnforced: 64,
+    runtimeEnforced: 66,
     realPermissionBackend: 1,
     completeDataScopeEnforcement: 0,
     foundationAuditLog: 1,
@@ -1005,10 +1005,10 @@ async function runRbacRoutePermissionMetadataDiagnosticContract() {
     realPermissionBackend: 1,
   });
   assert.deepEqual(diagnostic.runtimeEnforcedCounts, {
-    total: 64,
+    total: 66,
     bySurface: {
-      admin: 24,
-      enterprise: 28,
+      admin: 25,
+      enterprise: 29,
       miniapp: 12,
     },
   });
@@ -1729,15 +1729,15 @@ function runDataScopeRuntimeEvidenceContract() {
   assert.equal(evaluateDataScopeRoutePromotionGuard(evidence.getDiagnostic(), 1).satisfiedEvidenceCounts.routeLevelRuntimeEnforcement, 1);
   assert.deepEqual(evaluateRouteFamilyDataScopeNarrowing(evidence.getDiagnostic(), {
     registryOnly: 0,
-    runtimeEnforced: 64,
+    runtimeEnforced: 66,
   }), {
     productionReady: false,
     beforeCounts: {
       registryOnly: 0,
-      runtimeEnforced: 64,
+      runtimeEnforced: 66,
     },
     afterCounts: {
-      runtimeEnforced: 64,
+      runtimeEnforced: 66,
       promotionCandidateFamilies: 4,
       blockedFamilies: 0,
     },

@@ -24,6 +24,7 @@ export type AdminRbacP0RouteKey =
   | 'admin.applicationLeads.follow'
   | 'admin.applicationLeads.complete'
   | 'admin.settings.accounts.write'
+  | 'admin.settings.roles.read'
   | 'admin.settings.roles.write'
   | 'admin.settings.operationLogs.read'
   | 'admin.settings.risk.read'
@@ -57,6 +58,7 @@ export type EnterpriseRbacP0RouteKey =
   | 'enterprise.interviews.markPassed'
   | 'enterprise.interviews.markNotPassed'
   | 'enterprise.interviews.reinvite'
+  | 'enterprise.roles.read'
   | 'enterprise.accountSettings.manage';
 
 export type MiniappRbacP0RouteKey =
@@ -116,6 +118,7 @@ export const ADMIN_RBAC_P0_ROUTE_PERMISSIONS = {
   'admin.applicationLeads.follow': [PlatformPermissionCode.LeadFollow],
   'admin.applicationLeads.complete': [PlatformPermissionCode.LeadFollow],
   'admin.settings.accounts.write': [PlatformPermissionCode.AccountWrite],
+  'admin.settings.roles.read': [PlatformPermissionCode.RoleWrite],
   'admin.settings.roles.write': [PlatformPermissionCode.RoleWrite],
   'admin.settings.operationLogs.read': [PlatformPermissionCode.OperationLogRead],
   'admin.settings.risk.read': [PlatformPermissionCode.RiskRead],
@@ -156,6 +159,7 @@ export const ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS = {
     EnterprisePermissionCode.InterviewUpdate,
     EnterprisePermissionCode.InterviewCreate,
   ],
+  'enterprise.roles.read': [EnterprisePermissionCode.RbacManage],
   'enterprise.accountSettings.manage': [EnterprisePermissionCode.RbacManage],
 } as const satisfies Record<EnterpriseRbacP0RouteKey, readonly EnterprisePermissionCode[]>;
 
