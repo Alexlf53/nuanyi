@@ -138,6 +138,8 @@ export class AdminApplicationLeadApplicationService {
       const session = this.adminSessionService.fromRequestContext(requestContext);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.complete');
       const leadScope = toAdminLeadScope(requestContext);
+      const current = await this.domainService.getAdminLeadRead(leadScope, leadId);
+      assertPlatformLeadWriteScope(session, current.lead);
       const reason = requireText(body.reason ?? body.note, '代录原因必填');
       const operatorName = body.operatorName?.trim() || session.accountId;
       const targetStatus = (body.targetStatus ?? body.applicationStatus)?.trim();
