@@ -225,9 +225,17 @@ export function AuditPage() {
 
   const handleBatchApprove = async () => {
     try {
-      const approvedCount = await batchApproveCompanies();
+      const results = await batchApproveCompanies();
+      const approvedCount = results.filter((result) => result.status === 'approved').length;
+      const failedCompanies = results
+        .filter((result) => result.status === 'failed')
+        .map((result) => result.company.companyShortName);
 
-      messageApi.success(`已批量通过 ${approvedCount} 家企业`);
+      if (failedCompanies.length === 0) {
+        messageApi.success(`已批量通过 ${approvedCount} 家企业`);
+      } else {
+        messageApi.warning(`已批量通过 ${approvedCount} 家企业，${failedCompanies.length} 家失败：${failedCompanies.join('、')}`);
+      }
     } catch (error) {
       messageApi.error(getReviewErrorMessage(error));
       void loadRows();

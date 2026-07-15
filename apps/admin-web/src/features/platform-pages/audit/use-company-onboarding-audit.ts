@@ -12,6 +12,12 @@ import {
 } from './company-onboarding-api';
 import type { CompanyOnboardingAuditLogDetail } from './company-onboarding-api';
 
+const BATCH_APPROVE_CONCURRENCY = 3;
+
+type BatchApproveCompanyResult =
+  | { company: CompanyOnboardingReviewRow; status: 'approved' }
+  | { company: CompanyOnboardingReviewRow; status: 'failed'; errorMessage: string };
+
 // 真实接口 hook 只通过 company-onboarding-api.ts 访问后端；
 // 页面不得再绕过 adapter 读取旧 mock rows 或 dev fixture。
 export function useCompanyOnboardingAudit() {
@@ -104,14 +110,38 @@ export function useCompanyOnboardingAudit() {
     const approvableCompanies = rows.filter(
       (row) => selectedRowKeys.includes(row.key) && canApproveCompany(row.status),
     );
-    const results = await Promise.all(
-      approvableCompanies.map((company) => companyOnboardingApi.approve({ reviewId: company.key })),
+    const results: BatchApproveCompanyResult[] = [];
+    let nextCompanyIndex = 0;
+
+    const runWorker = async () => {
+      while (nextCompanyIndex < approvableCompanies.length) {
+        const company = approvableCompanies[nextCompanyIndex];
+        nextCompanyIndex += 1;
+
+        try {
+          await companyOnboardingApi.approve({ reviewId: company.key });
+          results.push({ company, status: 'approved' });
+        } catch (error) {
+          results.push({
+            company,
+            status: 'failed',
+            errorMessage: getSafeCompanyOnboardingAuditErrorMessage(error, '审核失败，请稍后重试'),
+          });
+        }
+      }
+    };
+
+    await Promise.all(
+      Array.from(
+        { length: Math.min(BATCH_APPROVE_CONCURRENCY, approvableCompanies.length) },
+        () => runWorker(),
+      ),
     );
 
     setSelectedRowKeys([]);
     await loadRows();
 
-    return results.length;
+    return results;
   };
 
   const rejectCompany = async (reason: string) => {
