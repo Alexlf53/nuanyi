@@ -212,6 +212,7 @@ async function markAllRead() {
     <view v-else-if="activeTab === '全部'" class="records-page__group" role="list" aria-label="全部记录">
       <text class="records-page__date-title">全部记录</text>
       <RecordCard v-for="item in recordData.applicationScene.items" :key="`all-app-${item.id}`" :item="item" mode="application" @tap="openDetail(item.id)" />
+      <RecordCard v-for="item in recordData.interviewScene.items" :key="`all-interview-${item.id}`" :item="item" mode="interview" @tap="openDetail(item.id, 'interview')" />
       <RecordCard v-for="item in recordData.browseScene.items" :key="`all-browse-${item.id}`" :item="item" mode="browse" @tap="openJob(item.job.id)" />
     </view>
 

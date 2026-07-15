@@ -1,4 +1,4 @@
-import { browseRecords, recordRuntimeCopy } from './mp-fixture';
+import { recordRuntimeCopy } from './mp-fixture';
 import {
   createApplicationRecordFromInterview,
   mergeApplicationRecordWithInterview,
@@ -17,7 +17,7 @@ export function getApplicationRecordData() {
 
   return {
     browseScene: {
-      items: browseRecords,
+      items: [],
       runtimeCopy: recordRuntimeCopy
     },
     applicationScene: {

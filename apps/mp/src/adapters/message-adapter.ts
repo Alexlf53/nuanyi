@@ -4,7 +4,7 @@ import type { MiniappMessagePagination } from './miniapp-message-api';
 
 export type MessagePagination = MiniappMessagePagination;
 export type MessageCenterViewModel = ListScene<MessageItem> & { pagination: MessagePagination };
-export type DataSourceState = 'api';
+export type DataSourceState = 'api' | 'fallback';
 
 export interface LoadableViewModel<T> {
   data: T;

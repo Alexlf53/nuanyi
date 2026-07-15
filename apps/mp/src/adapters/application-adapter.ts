@@ -150,6 +150,16 @@ export async function loadRecordDataWithState(options: ApplicationRecordLoadOpti
     mergeApplicationRecordsFromApi(applicationPage.items, { append: options.append ?? page > 1 });
     const interviewResult = await loadInterviewRecordsWithState({ page: 1, pageSize: INTERVIEW_RECORD_PAGE_SIZE, append: false });
 
+    if (interviewResult.source === 'fallback') {
+      return {
+        data: interviewResult.data,
+        source: 'fallback',
+        notice: interviewResult.notice,
+        pagination: applicationPage.pagination,
+        interviewPagination: interviewResult.pagination,
+      };
+    }
+
     return {
       data: getRecordData(),
       source: 'api',
@@ -199,8 +209,6 @@ export function getApplicationDetail(applicationId?: string) {
 
 export async function loadApplicationDetailWithState(applicationId?: string): Promise<LoadableViewModel<ApplicationRecord | undefined>> {
   try {
-    const cachedInterview = getApplicationDetail(applicationId)?.interview;
-
     if (applicationId) {
       try {
         upsertApplicationRecordFromApi(await fetchMiniappApplicationRecordDetail(applicationId));
@@ -216,7 +224,7 @@ export async function loadApplicationDetailWithState(applicationId?: string): Pr
       mergeApplicationRecordsFromApi(applicationPage.items, { append: false });
     }
 
-    const matchedInterview = cachedInterview ?? getApplicationDetail(applicationId)?.interview;
+    const matchedInterview = getApplicationDetail(applicationId)?.interview;
 
     if (matchedInterview?.interviewId) {
       mergeInterviewRecordsFromApi([await fetchMiniappInterviewDetail(matchedInterview.interviewId)]);

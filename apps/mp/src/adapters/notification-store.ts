@@ -13,6 +13,14 @@ export interface MessageLoadOptions extends MiniappMessageQuery {
   appendItems?: MessageItem[];
 }
 
+function mergeMessageItems(existing: MessageItem[], next: MessageItem[]) {
+  const items = new Map(existing.map((item) => [item.id, item]));
+  for (const item of next) {
+    items.set(item.id, item);
+  }
+  return [...items.values()];
+}
+
 const messageRuntimeCopy: ListRuntimeCopy = {
   loading: { state: 'loading', title: '正在加载消息', description: '正在同步面试通知和投递进展，请稍候。' },
   empty: { state: 'empty', title: '暂无消息', description: '当前分类没有消息。' },
@@ -68,10 +76,7 @@ export async function loadNotificationCenterWithState(options: MessageLoadOption
       fetchMiniappMessagePage(options),
       fetchMiniappMessageUnreadCount()
     ]);
-    const items = [
-      ...(options.appendItems ?? []),
-      ...messagePage.items.map(toMessageItem),
-    ];
+    const items = mergeMessageItems(options.appendItems ?? [], messagePage.items.map(toMessageItem));
     return {
       data: {
         items,
@@ -84,12 +89,12 @@ export async function loadNotificationCenterWithState(options: MessageLoadOption
   } catch (error) {
     return {
       data: {
-        items: [],
+        items: options.appendItems ?? [],
         unreadCount: 0,
         runtimeCopy: messageRuntimeCopy,
         pagination: { supported: false, hasMore: false, limit },
       },
-      source: 'api' as const,
+      source: 'fallback' as const,
       notice: error instanceof Error ? error.message : '消息暂时加载失败，请稍后重试。'
     };
   }
