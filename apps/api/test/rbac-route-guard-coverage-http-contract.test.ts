@@ -6,6 +6,8 @@ import { NestFactory } from '@nestjs/core';
 import { EnterpriseRoleCode, PlatformPermissionCode, PlatformRoleCode } from '@nuanyi/shared-kernel';
 import { AppModule } from '../src/app.module';
 
+const DATABASE_URL = process.env.DATABASE_URL?.trim();
+
 interface ApiErrorBody {
   success: false;
   error: { code: string; message: string };
@@ -31,6 +33,8 @@ async function requestJson<T>(baseUrl: string, path: string, init?: RequestInit)
 }
 
 async function main() {
+  assert.ok(DATABASE_URL, 'DATABASE_URL is required for route guard coverage HTTP contract');
+
   const previousMode = process.env.NUNYI_API_SESSION_SOURCE_MODE;
   let runtime = await createApp('header');
   const adminHeaders = { 'x-admin-session-account-id': 'cr03-admin', 'x-admin-session-role-code': PlatformRoleCode.PlatformAdmin };
@@ -116,7 +120,11 @@ async function main() {
 
     const enterpriseWriteNoToken = await requestJson<ApiErrorBody>(runtime.baseUrl, '/api/v1/enterprise/roles/enterprise_admin', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ permissionCodes: [] }) });
     assert.equal(enterpriseWriteNoToken.status, 401);
-    const roles = await requestJson<ApiSuccessBody<{ items: Array<{ roleId: string; permissionCodes: string[] }> }>>(runtime.baseUrl, '/api/v1/enterprise/roles');
+    const roles = await requestJson<ApiSuccessBody<{ items: Array<{ roleId: string; permissionCodes: string[] }> }>>(
+      runtime.baseUrl,
+      '/api/v1/enterprise/roles',
+      { headers: { ...realHeaders, authorization: `Bearer ${adminToken}` } },
+    );
     const adminRole = roles.body.data.items.find((role) => role.roleId === EnterpriseRoleCode.Admin);
     assert.ok(adminRole);
     const enterpriseWriteDenied = await requestJson<ApiErrorBody>(runtime.baseUrl, '/api/v1/enterprise/roles/enterprise_admin', { method: 'PUT', headers: { ...realHeaders, authorization: `Bearer ${hrToken}` }, body: JSON.stringify({ permissionCodes: adminRole.permissionCodes }) });
