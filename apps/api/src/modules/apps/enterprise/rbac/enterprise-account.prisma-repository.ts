@@ -42,7 +42,7 @@ export class EnterpriseAccountPrismaRepository {
     return this.prisma.authAccount.create({
       data: {
         surface: 'enterprise',
-        accountKey: `enterprise-${input.phone}`,
+        accountKey: `enterprise-${input.companyId}-${input.phone}`,
         phone: input.phone,
         passwordHash: password.passwordHash,
         passwordSalt: password.passwordSalt,

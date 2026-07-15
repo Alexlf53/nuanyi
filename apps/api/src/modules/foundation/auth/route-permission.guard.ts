@@ -49,6 +49,7 @@ export class RoutePermissionGuard implements CanActivate {
       }
 
       request.requestContext = session.requestContext;
+      this.syncResolvedSessionHeaders(metadata.surface, request.headers ?? {}, session);
     }
 
     this.authorizationPolicy.assertRoutePermission(request.requestContext, routeKey);
@@ -89,5 +90,28 @@ export class RoutePermissionGuard implements CanActivate {
     return this.sessionAdapter.resolveMiniappAsync
       ? await this.sessionAdapter.resolveMiniappAsync(input)
       : this.sessionAdapter.resolveMiniapp(input);
+  }
+
+  private syncResolvedSessionHeaders(
+    surface: 'admin' | 'enterprise' | 'miniapp',
+    headers: Record<string, string | string[] | undefined>,
+    session: { accountId?: string; companyId?: string; userId?: string; roles?: string[] },
+  ) {
+    if (surface === 'admin' && session.accountId) {
+      headers['x-admin-session-account-id'] = session.accountId;
+      headers['x-admin-session-role-code'] = session.roles?.[0];
+      return;
+    }
+
+    if (surface === 'enterprise' && session.accountId && session.companyId) {
+      headers['x-enterprise-session-account-id'] = session.accountId;
+      headers['x-enterprise-session-company-id'] = session.companyId;
+      headers['x-enterprise-session-role-code'] = session.roles?.[0];
+      return;
+    }
+
+    if (surface === 'miniapp' && session.userId) {
+      headers['x-miniapp-session-user-id'] = session.userId;
+    }
   }
 }

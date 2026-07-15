@@ -17,14 +17,27 @@ export class AuthRepository implements AuthRepositoryPort {
   }
 
   async findAccountByPhone(surface: AuthSurface, phone: string) {
-    if (surface === 'enterprise' && this.hasDatabase()) {
-      const account = await this.prisma!.authAccount.findFirst({ where: { surface, phone } });
+    if (this.hasDatabase()) {
+      const account = await this.prisma!.authAccount.findFirst({
+        where: { surface, phone },
+        orderBy: { createdAt: 'asc' },
+      });
       return account ? toAccount(account) : null;
     }
     return [...this.accounts.values()].find((item) => item.surface === surface && item.phone === phone) ?? null;
   }
 
   async findAdminAccountByCredential(credential: string) {
+    if (this.hasDatabase()) {
+      const account = await this.prisma!.authAccount.findFirst({
+        where: {
+          surface: 'admin',
+          OR: [{ phone: credential }, { accountKey: credential }],
+        },
+        orderBy: { createdAt: 'asc' },
+      });
+      return account ? toAccount(account) : null;
+    }
     return [...this.accounts.values()].find(
       (item) => item.surface === 'admin' && (item.phone === credential || item.accountKey === credential),
     ) ?? null;
@@ -49,7 +62,7 @@ export class AuthRepository implements AuthRepositoryPort {
   }
 
   async updatePassword(surface: AuthSurface, accountId: string, passwordHash: string, passwordSalt: string) {
-    if (surface === 'enterprise' && this.hasDatabase()) {
+    if (this.hasDatabase()) {
       await this.prisma!.authAccount.update({ where: { id: accountId }, data: { passwordHash, passwordSalt, mustChangePassword: false } });
     }
     const current = this.accounts.get(accountId);
@@ -60,7 +73,7 @@ export class AuthRepository implements AuthRepositoryPort {
 
   async saveSession(session: AuthSessionRecord) {
     this.sessions.set(session.token, session);
-    if (session.surface === 'enterprise' && this.hasDatabase()) {
+    if (this.hasDatabase()) {
       await this.prisma!.authSession.upsert({ where: { token: session.token }, create: session, update: session });
     }
   }
