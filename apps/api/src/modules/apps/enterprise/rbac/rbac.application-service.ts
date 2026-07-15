@@ -7,11 +7,13 @@ import { RequestContext } from '../../../foundation/auth/request-context';
 import {
   InMemoryRbacPermissionSource,
   RBAC_PERMISSION_SOURCE,
+  type RbacRoleRecord,
   RbacPermissionSourcePort,
 } from '../../../foundation/auth/rbac-permission-source';
 import type {
   EnterpriseAccountListDto,
   EnterpriseAccountRoleListDto,
+  EnterpriseRoleCreateDto,
   EnterpriseRoleDto,
   EnterpriseRoleListDto,
 } from './rbac.dto';
@@ -68,12 +70,8 @@ export class EnterpriseRbacApplicationService {
   async replaceAccountRoles(accountId: string, roleIds: string[], requestContext: RequestContext) {
     const companyId = this.requireEnterpriseCompanyId(requestContext);
     if (!this.accountRepository) throw new Error('Enterprise account Prisma repository is not configured');
-    if (roleIds.length > 1) {
-      throw new BadRequestException('当前账号仅支持绑定 0 或 1 个角色');
-    }
-
-    const roleId = roleIds[0] ?? null;
-    if (roleId) {
+    const normalizedRoleIds = this.normalizeRoleIds(roleIds);
+    for (const roleId of normalizedRoleIds) {
       const role = await this.rbacPermissionSource.getRole('enterprise', roleId) as EnterpriseRoleDto | null;
       if (!role) {
         throw new NotFoundException('角色不存在');
@@ -83,7 +81,7 @@ export class EnterpriseRbacApplicationService {
       }
     }
 
-    const updated = await this.accountRepository.replaceRoles(accountId, companyId, roleId);
+    const updated = await this.accountRepository.replaceRoles(accountId, companyId, normalizedRoleIds);
     if (!updated) {
       throw new NotFoundException('账号不存在');
     }
@@ -96,10 +94,10 @@ export class EnterpriseRbacApplicationService {
       outcome: 'accepted',
       correlationId: `${companyId}:${accountId}:roles`,
       module: '企业设置',
-      actionLabel: roleId ? '绑定账号角色' : '解绑账号角色',
+      actionLabel: normalizedRoleIds.length > 0 ? '绑定账号角色' : '解绑账号角色',
       targetObject: `账号:${accountId}`,
       beforeStatus: null,
-      afterStatus: roleId ?? '空角色',
+      afterStatus: normalizedRoleIds.length > 0 ? normalizedRoleIds.join(',') : '空角色',
       result: '成功',
     });
 
@@ -107,7 +105,42 @@ export class EnterpriseRbacApplicationService {
   }
 
   async listRoles(): Promise<EnterpriseRoleListDto> {
-    return { items: await this.rbacPermissionSource.listRoles('enterprise') as EnterpriseRoleDto[] };
+    return { items: (await this.rbacPermissionSource.listRoles('enterprise')).map(mapEnterpriseRole) };
+  }
+
+  async createRole(
+    input: EnterpriseRoleCreateDto,
+    requestContext: RequestContext,
+  ): Promise<EnterpriseRoleDto> {
+    const companyId = this.requireEnterpriseCompanyId(requestContext);
+    const roleId = this.normalizeRoleId(input.roleId);
+    const roleName = this.normalizeRoleName(input.roleName);
+    const permissionCodes = this.normalizePermissionCodes(input.permissionCodes ?? []);
+    const existing = await this.rbacPermissionSource.getRole('enterprise', roleId);
+    if (existing) {
+      throw new ConflictException('角色编码已存在');
+    }
+
+    const created = await this.rbacPermissionSource.createRole('enterprise', {
+      roleId,
+      roleName,
+      permissionCodes,
+    });
+    await this.auditLogWriter.write({
+      category: 'leadWriteActions',
+      actorKind: 'enterprise',
+      resourceKind: 'role',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${companyId}:${roleId}:create`,
+      module: '企业设置',
+      actionLabel: '创建角色',
+      targetObject: `角色:${roleId}`,
+      beforeStatus: null,
+      afterStatus: '启用',
+      result: '成功',
+    });
+    return mapEnterpriseRole(created);
   }
 
   async saveRole(
@@ -130,7 +163,77 @@ export class EnterpriseRbacApplicationService {
       outcome: 'accepted',
       correlationId: `${requestContext.actor.companyId}:${roleId}`,
     });
-    return role;
+    return mapEnterpriseRole(role as unknown as RbacRoleRecord);
+  }
+
+  async updateRoleStatus(
+    roleId: string,
+    roleStatus: 'active' | 'disabled',
+    requestContext: RequestContext,
+  ): Promise<EnterpriseRoleDto> {
+    const companyId = this.requireEnterpriseCompanyId(requestContext);
+    if (roleStatus !== 'active' && roleStatus !== 'disabled') {
+      throw new BadRequestException('角色状态无效');
+    }
+    const role = await this.requireRole(roleId);
+    if (role.protected) {
+      throw new ConflictException('受保护角色不允许停用');
+    }
+
+    const updated = await this.rbacPermissionSource.updateRoleStatus('enterprise', roleId, roleStatus);
+    if (!updated) {
+      throw new NotFoundException('角色不存在');
+    }
+    await this.auditLogWriter.write({
+      category: 'leadWriteActions',
+      actorKind: 'enterprise',
+      resourceKind: 'role',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${companyId}:${roleId}:status`,
+      module: '企业设置',
+      actionLabel: '更新角色状态',
+      targetObject: `角色:${roleId}`,
+      beforeStatus: role.statusLabel ?? '启用',
+      afterStatus: updated.statusLabel ?? (updated.roleStatus === 'disabled' ? '停用' : '启用'),
+      result: '成功',
+    });
+    return mapEnterpriseRole(updated);
+  }
+
+  async deleteRole(
+    roleId: string,
+    requestContext: RequestContext,
+  ): Promise<{ deleted: true }> {
+    const companyId = this.requireEnterpriseCompanyId(requestContext);
+    const role = await this.requireRole(roleId);
+    if (role.protected) {
+      throw new ConflictException('受保护角色不允许删除');
+    }
+    const accounts = this.accountRepository ? await this.accountRepository.list(companyId) : [];
+    if (accounts.some((account) => account.roles.some((item) => item.roleId === roleId))) {
+      throw new ConflictException('已绑定账号的角色不允许删除');
+    }
+
+    const deleted = await this.rbacPermissionSource.deleteRole('enterprise', roleId);
+    if (!deleted) {
+      throw new NotFoundException('角色不存在');
+    }
+    await this.auditLogWriter.write({
+      category: 'leadWriteActions',
+      actorKind: 'enterprise',
+      resourceKind: 'role',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${companyId}:${roleId}:delete`,
+      module: '企业设置',
+      actionLabel: '删除角色',
+      targetObject: `角色:${roleId}`,
+      beforeStatus: role.statusLabel ?? '启用',
+      afterStatus: null,
+      result: '成功',
+    });
+    return { deleted: true };
   }
 
   private requireEnterpriseCompanyId(requestContext: RequestContext): string {
@@ -139,4 +242,58 @@ export class EnterpriseRbacApplicationService {
     }
     return requestContext.actor.companyId;
   }
+
+  private normalizeRoleIds(roleIds: string[]): string[] {
+    return [...new Set(roleIds.map((roleId) => roleId.trim()).filter(Boolean))];
+  }
+
+  private async requireRole(roleId: string): Promise<RbacRoleRecord> {
+    const role = await this.rbacPermissionSource.getRole('enterprise', roleId);
+    if (!role) {
+      throw new NotFoundException('角色不存在');
+    }
+    return role;
+  }
+
+  private normalizeRoleId(roleId: string): string {
+    const normalized = roleId.trim();
+    if (!normalized) {
+      throw new BadRequestException('角色编码不能为空');
+    }
+    return normalized;
+  }
+
+  private normalizeRoleName(roleName: string): string {
+    const normalized = roleName.trim();
+    if (!normalized) {
+      throw new BadRequestException('角色名称不能为空');
+    }
+    return normalized;
+  }
+
+  private normalizePermissionCodes(permissionCodes: EnterprisePermissionCode[]): EnterprisePermissionCode[] {
+    const normalized = [...new Set(permissionCodes)];
+    if (normalized.length !== permissionCodes.length) {
+      throw new BadRequestException('权限码无效');
+    }
+    for (const permissionCode of normalized) {
+      if (!Object.values(EnterprisePermissionCode).includes(permissionCode)) {
+        throw new BadRequestException('权限码无效');
+      }
+    }
+    return normalized;
+  }
+}
+
+function mapEnterpriseRole(role: RbacRoleRecord): EnterpriseRoleDto {
+  return {
+    roleId: role.roleId,
+    roleName: role.roleName,
+    memberCount: role.memberCount,
+    menuScopeLabel: role.menuScopeLabel ?? '',
+    dataScopeLabel: role.dataScopeLabel ?? role.scopeLabel ?? '',
+    statusLabel: role.statusLabel ?? (role.roleStatus === 'disabled' ? '停用' : '启用'),
+    permissionCodes: role.permissionCodes as EnterprisePermissionCode[],
+    updatedAtLabel: role.updatedAtLabel,
+  };
 }

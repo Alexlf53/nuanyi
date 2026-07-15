@@ -6,6 +6,7 @@ import { NestFactory } from '@nestjs/core';
 import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 
 import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 
 const DATABASE_URL = process.env.DATABASE_URL?.trim();
 
@@ -39,13 +40,13 @@ interface EnterpriseAccountDto {
   roleName: string;
 }
 
-async function createApp(mode: 'header' | 'real'): Promise<{ app: INestApplication; baseUrl: string }> {
+async function createApp(mode: 'header' | 'real'): Promise<{ app: INestApplication; baseUrl: string; prisma: PrismaService }> {
   assert.ok(DATABASE_URL, 'DATABASE_URL is required');
   process.env.NUNYI_API_SESSION_SOURCE_MODE = mode;
   const app = await NestFactory.create(AppModule, { logger: false });
   app.setGlobalPrefix('api/v1');
   await app.listen(0, '127.0.0.1');
-  return { app, baseUrl: await app.getUrl() };
+  return { app, baseUrl: await app.getUrl(), prisma: app.get(PrismaService) };
 }
 
 async function requestJson<T>(baseUrl: string, path: string, init?: RequestInit): Promise<{ status: number; body: T }> {
@@ -108,12 +109,24 @@ async function main() {
       {
         method: 'PUT',
         headers: adminHeaders(companyId),
-        body: JSON.stringify({ roleIds: [EnterpriseRoleCode.Admin] }),
+        body: JSON.stringify({ roleIds: [EnterpriseRoleCode.Hr, EnterpriseRoleCode.Admin] }),
       },
     );
     assert.equal(replaced.status, 200, JSON.stringify(replaced.body));
-    assert.deepEqual(replaced.body.data.roles.map((item) => item.roleId), [EnterpriseRoleCode.Admin]);
+    assert.deepEqual(
+      replaced.body.data.roles.map((item) => item.roleId).sort(),
+      [EnterpriseRoleCode.Admin, EnterpriseRoleCode.Hr],
+    );
     assert.equal(replaced.body.data.roleName, '企业管理员');
+
+    const relationAfterReplace = await bootstrap.prisma.$queryRawUnsafe<Array<{ roleId: string }>>(
+      'select "roleId" from rbac_account_roles where "accountId" = $1 order by "roleId" asc',
+      accountId,
+    );
+    assert.deepEqual(
+      relationAfterReplace.map((item) => item.roleId),
+      [`enterprise:${EnterpriseRoleCode.Admin}`, `enterprise:${EnterpriseRoleCode.Hr}`],
+    );
   } finally {
     await bootstrap.app.close();
   }
@@ -136,7 +149,7 @@ async function main() {
     );
     assert.equal(elevated.status, 201, JSON.stringify(elevated.body));
 
-    const unbound = await requestJson<ApiSuccess<EnterpriseAccountDto>>(
+    const removeAdmin = await requestJson<ApiSuccess<EnterpriseAccountDto>>(
       runtime.baseUrl,
       `/api/v1/enterprise/accounts/${accountId}/roles`,
       {
@@ -147,12 +160,18 @@ async function main() {
           'x-enterprise-session-company-id': companyId,
           'x-enterprise-session-account-id': accountId,
         },
-        body: JSON.stringify({ roleIds: [] }),
+        body: JSON.stringify({ roleIds: [EnterpriseRoleCode.Hr] }),
       },
     );
-    assert.equal(unbound.status, 200, JSON.stringify(unbound.body));
-    assert.deepEqual(unbound.body.data.roles, []);
-    assert.equal(unbound.body.data.roleName, '');
+    assert.equal(removeAdmin.status, 200, JSON.stringify(removeAdmin.body));
+    assert.deepEqual(removeAdmin.body.data.roles.map((item) => item.roleId), [EnterpriseRoleCode.Hr]);
+    assert.equal(removeAdmin.body.data.roleName, '招聘专员');
+
+    const relationAfterRemoveAdmin = await runtime.prisma.$queryRawUnsafe<Array<{ roleId: string }>>(
+      'select "roleId" from rbac_account_roles where "accountId" = $1 order by "roleId" asc',
+      accountId,
+    );
+    assert.deepEqual(relationAfterRemoveAdmin.map((item) => item.roleId), [`enterprise:${EnterpriseRoleCode.Hr}`]);
 
     const forbidden = await requestJson<ApiErrorBody>(
       runtime.baseUrl,
@@ -171,21 +190,54 @@ async function main() {
     assert.equal(forbidden.status, 403, JSON.stringify(forbidden.body));
     assert.equal(forbidden.body.error && typeof forbidden.body.error === 'object' ? forbidden.body.error.code : undefined, 'AUTH_PERMISSION_DENIED');
 
-    const listed = await requestJson<ApiSuccess<{ items: EnterpriseAccountDto[] }>>(
-      runtime.baseUrl,
+  } finally {
+    await runtime.app.close();
+  }
+
+  const adminRuntime = await createApp('header');
+  try {
+    const unbound = await requestJson<ApiSuccess<EnterpriseAccountDto>>(
+      adminRuntime.baseUrl,
+      `/api/v1/enterprise/accounts/${accountId}/roles`,
+      {
+        method: 'PUT',
+        headers: adminHeaders(companyId),
+        body: JSON.stringify({ roleIds: [] }),
+      },
+    );
+    assert.equal(unbound.status, 200, JSON.stringify(unbound.body));
+    assert.deepEqual(unbound.body.data.roles, []);
+    assert.equal(unbound.body.data.roleName, '');
+
+    const relationAfterUnbind = await adminRuntime.prisma.$queryRawUnsafe<Array<{ count: bigint | number }>>(
+      'select count(*)::bigint as count from rbac_account_roles where "accountId" = $1',
+      accountId,
+    );
+    assert.equal(Number(relationAfterUnbind[0]?.count ?? 0), 0);
+  } finally {
+    await adminRuntime.app.close();
+  }
+
+  const runtimeAfterUnbind = await createApp('real');
+  try {
+    const stillForbidden = await requestJson<ApiErrorBody>(
+      runtimeAfterUnbind.baseUrl,
       '/api/v1/enterprise/accounts',
       {
+        method: 'POST',
         headers: {
           authorization: `Bearer ${token}`,
+          'content-type': 'application/json',
           'x-enterprise-session-company-id': companyId,
           'x-enterprise-session-account-id': accountId,
         },
+        body: JSON.stringify({ name: '全部解绑后新增员工', phone: `1${String(Date.now() + 3).slice(-10)}`, roleCode: EnterpriseRoleCode.Hr }),
       },
     );
-    assert.equal(listed.status, 403, JSON.stringify(listed.body));
-
+    assert.equal(stillForbidden.status, 403, JSON.stringify(stillForbidden.body));
+    assert.equal(stillForbidden.body.error && typeof stillForbidden.body.error === 'object' ? stillForbidden.body.error.code : undefined, 'AUTH_PERMISSION_DENIED');
   } finally {
-    await runtime.app.close();
+    await runtimeAfterUnbind.app.close();
     delete process.env.NUNYI_API_SESSION_SOURCE_MODE;
   }
 }

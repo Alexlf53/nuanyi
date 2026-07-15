@@ -45,6 +45,16 @@ export interface EnterpriseRoleSaveDto {
   permissionCodes: EnterprisePermissionCode[];
 }
 
+export interface EnterpriseRoleCreateDto {
+  roleId: string;
+  roleName: string;
+  permissionCodes?: EnterprisePermissionCode[];
+}
+
+export interface EnterpriseRoleStatusUpdateDto {
+  roleStatus: 'active' | 'disabled';
+}
+
 export interface EnterpriseAccountRoleReplaceDto {
   roleIds: string[];
 }

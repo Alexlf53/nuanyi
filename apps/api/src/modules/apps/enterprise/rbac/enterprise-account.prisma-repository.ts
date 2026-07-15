@@ -89,7 +89,7 @@ export class EnterpriseAccountPrismaRepository {
     return account ? toAccountRoles(account.roleBindings.map((item) => item.role)) : [];
   }
 
-  async replaceRoles(accountId: string, companyId: string, roleId: string | null): Promise<EnterpriseAccountDto | null> {
+  async replaceRoles(accountId: string, companyId: string, roleIds: string[]): Promise<EnterpriseAccountDto | null> {
     const existing = await this.prisma.authAccount.findFirst({
       where: { id: accountId, surface: 'enterprise', companyId },
       select: { id: true },
@@ -98,30 +98,35 @@ export class EnterpriseAccountPrismaRepository {
       return null;
     }
 
-    const role = roleId
-      ? await this.prisma.rbacRole.findFirst({
-        where: { surface: 'enterprise', code: roleId },
-        select: { id: true },
+    const roles = roleIds.length > 0
+      ? await this.prisma.rbacRole.findMany({
+        where: {
+          surface: 'enterprise',
+          code: { in: roleIds },
+        },
+        select: { id: true, code: true },
       })
-      : null;
+      : [];
 
-    if (roleId && !role) {
-      throw new Error(`Enterprise role mapping missing: ${roleId}`);
+    if (roles.length !== roleIds.length) {
+      const existingRoleCodes = new Set(roles.map((role) => role.code));
+      const missingRoleId = roleIds.find((roleId) => !existingRoleCodes.has(roleId));
+      throw new Error(`Enterprise role mapping missing: ${missingRoleId}`);
     }
 
     await this.prisma.$transaction(async (tx) => {
       await tx.rbacAccountRole.deleteMany({ where: { accountId } });
-      if (role) {
-        await tx.rbacAccountRole.create({
-          data: {
+      if (roles.length > 0) {
+        await tx.rbacAccountRole.createMany({
+          data: roles.map((role) => ({
             accountId,
             roleId: role.id,
-          },
+          })),
         });
       }
       await tx.authAccount.update({
         where: { id: accountId },
-        data: { roleCode: roleId },
+        data: { roleCode: roleIds[0] ?? null },
       });
     });
 
@@ -151,7 +156,7 @@ function toAccountDto(account: EnterpriseAccountWithRoles): EnterpriseAccountDto
     name: account.displayName ?? '',
     phone: account.phone,
     roles,
-    roleName: primaryRole?.roleName ?? '未绑定角色',
+    roleName: primaryRole?.roleName ?? '',
     scopeLabel: primaryRole?.scopeLabel ?? '',
     statusLabel: account.status === 'active' ? '启用' : '停用',
     lastActiveAtLabel: '刚刚',
