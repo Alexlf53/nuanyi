@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { ForbiddenException } from '@nestjs/common';
 import { AdminApplicationLeadApplicationService } from '../src/modules/apps/admin/application-leads/application-lead.application-service';
 import { EnterpriseApplicationApplicationService } from '../src/modules/apps/enterprise/applications/application.application-service';
 import { EnterpriseInterviewApplicationService } from '../src/modules/apps/enterprise/interviews/interview.application-service';
@@ -59,6 +60,7 @@ import { MaterialAccessPolicyService } from '../src/modules/foundation/files/mat
 import { createSafeMaterialUrlProvider } from '../src/modules/foundation/files/material-safe-url.provider';
 import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
 import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
+import { createRequestContext } from '../src/modules/foundation/auth/request-context';
 
 import {
   assertModelContains,
@@ -148,7 +150,11 @@ async function runEnterpriseApplicationsContract() {
 
   await assert.rejects(
     () => service.getDetail({ companyId: 'company-other', accountId: 'enterprise-account-2' }, 'application-demo-1'),
-    /Application not found/,
+    (error) => {
+      assert.equal(error instanceof ForbiddenException, true);
+      assert.equal((error as ForbiddenException).getResponse().error.code, 'AUTH_DATA_SCOPE_DENIED');
+      return true;
+    },
   );
 }
 
@@ -203,7 +209,7 @@ async function runEnterpriseApplicationActionsContract() {
   assert.equal(viewed.viewedAt?.length > 0, true);
   assert.equal(viewed.statusHistory.at(-1)?.fromStatus, ApplicationStatus.Submitted);
   assert.equal(viewed.statusHistory.at(-1)?.toStatus, ApplicationStatus.Viewed);
-  assert.equal(messageService.list('user-demo-1').some((item) => item.title === '企业已查看您的简历'), true);
+  assert.equal((await messageService.list('user-demo-1')).some((item) => item.title === '企业已查看您的简历'), true);
 
   const suitable = await service.markSuitable(scope, 'application-demo-1', { remark: '候选人与岗位匹配' });
   assert.equal(suitable.status, ApplicationStatus.SuitablePendingInvite);
@@ -219,7 +225,13 @@ async function runEnterpriseApplicationActionsContract() {
   const miniappDetailAfterSuitable = await miniappService.getDetail({ userId: 'user-demo-1' }, 'application-demo-1');
   assert.equal(miniappDetailAfterSuitable.status, ApplicationStatus.SuitablePendingInvite);
   assert.equal(miniappDetailAfterSuitable.statusHistory.at(-1)?.sourceType, 'enterprise');
-  const adminDetailAfterSuitable = await adminService.getDetail({ accountId: 'admin-demo-1' }, 'lead-demo-1');
+  const adminDetailAfterSuitable = await adminService.getDetail(
+    createRequestContext({
+      actor: { actorId: 'admin-demo-1', actorType: 'platform_admin', accountId: 'admin-demo-1' },
+      source: 'admin',
+    }),
+    'lead-demo-1',
+  );
   assert.equal(adminDetailAfterSuitable.applicationStatus, ApplicationStatus.SuitablePendingInvite);
   assert.equal(adminDetailAfterSuitable.latestRemark, '候选人与岗位匹配');
 
@@ -228,7 +240,7 @@ async function runEnterpriseApplicationActionsContract() {
   assert.equal(cancelled.statusHistory.at(-1)?.fromStatus, ApplicationStatus.SuitablePendingInvite);
   assert.equal(cancelled.statusHistory.at(-1)?.toStatus, ApplicationStatus.Cancelled);
   assert.equal(cancelled.availableActions.every((action) => action.enabled === false), true);
-  assert.equal(messageService.list('user-demo-1').some((item) => item.summary === '企业已取消本次投递处理。'), true);
+  assert.equal((await messageService.list('user-demo-1')).some((item) => item.summary === '企业已取消本次投递处理。'), true);
 
   const notSuitable = await service.markNotSuitable(scope, 'application-demo-3', { reason: '岗位经验不匹配' });
   assert.equal(notSuitable.status, ApplicationStatus.NotSuitable);
@@ -238,7 +250,7 @@ async function runEnterpriseApplicationActionsContract() {
     notSuitable.availableActions.every((action) => action.enabled === false && typeof action.disabledReason === 'string'),
     true,
   );
-  assert.equal(messageService.list('user-demo-3').some((item) => item.summary === '企业已反馈本次投递暂不匹配。'), true);
+  assert.equal((await messageService.list('user-demo-3')).some((item) => item.summary === '企业已反馈本次投递暂不匹配。'), true);
 
   const legacySuitable = await service.markSuitable(scope, 'application-demo-2', { remark: '旧状态迁移到合适待邀约' });
   assert.equal(legacySuitable.status, ApplicationStatus.SuitablePendingInvite);
