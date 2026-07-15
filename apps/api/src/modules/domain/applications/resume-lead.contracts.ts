@@ -15,6 +15,7 @@ import type { ResumeLeadDomainService } from './resume-lead.domain-service';
 export interface ResumeLeadApplicationPort {
   listEnterpriseApplicationsRead: ResumeLeadDomainService['listEnterpriseApplicationsRead'];
   getEnterpriseApplicationRead: ResumeLeadDomainService['getEnterpriseApplicationRead'];
+  hasApplicationRead: ResumeLeadDomainService['hasApplicationRead'];
   listEnterpriseInterviews: ResumeLeadDomainService['listEnterpriseInterviews'];
   markEnterpriseApplicationSuitable: ResumeLeadDomainService['markEnterpriseApplicationSuitable'];
   markEnterpriseApplicationNotSuitable: ResumeLeadDomainService['markEnterpriseApplicationNotSuitable'];

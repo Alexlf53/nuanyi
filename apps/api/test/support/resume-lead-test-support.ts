@@ -98,6 +98,12 @@ export class RecordingReadRepository implements ResumeLeadPrismaReadRepositoryPo
     return applicationId === 'missing-application' ? null : this.fixtures.application;
   }
 
+  async hasApplicationReadModel(applicationId: string): Promise<boolean> {
+    this.calls.push(`hasApplicationReadModel:${applicationId}`);
+
+    return applicationId !== 'missing-application';
+  }
+
   async listCandidateApplicationReadModels(userId: string): Promise<ApplicationRecord[]> {
     this.calls.push(`listCandidateApplicationReadModels:${userId}`);
 

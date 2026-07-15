@@ -301,6 +301,9 @@ export class ResumeLeadDomainService {
     return this.applicationService.getCandidateApplicationRead(scope, applicationId);
   }
 
+  async hasApplicationRead(applicationId: string): Promise<boolean> {
+    return this.applicationService.hasApplicationRead(applicationId);
+  }
   async markEnterpriseApplicationSuitable(
     scope: EnterpriseApplicationScope,
     applicationId: string,

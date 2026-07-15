@@ -6,6 +6,7 @@ import {
 } from '../../../domain/applications/resume-lead.domain-service';
 import type { ResumeLeadApplicationPort } from '../../../domain/applications/resume-lead.contracts';
 import { RESUME_LEAD_PRISMA_READ_REPOSITORY, ResumeLeadPrismaReadRepositoryPort } from '../../../domain/applications/resume-lead.prisma-read-repository';
+import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import {
@@ -72,7 +73,7 @@ export class EnterpriseApplicationApplicationService {
         this.attachLatestInterview(scope, await this.domainService.getEnterpriseApplicationRead(scope, applicationId)),
       );
     } catch (error) {
-      mapEnterpriseApplicationActionError(error);
+      return await mapEnterpriseApplicationActionError(this.domainService, applicationId, error);
     }
   }
 
@@ -96,7 +97,7 @@ export class EnterpriseApplicationApplicationService {
         }),
       );
     } catch (error) {
-      mapEnterpriseApplicationActionError(error);
+      return await mapEnterpriseApplicationActionError(this.domainService, applicationId, error);
     }
   }
 
@@ -120,7 +121,7 @@ export class EnterpriseApplicationApplicationService {
         }),
       );
     } catch (error) {
-      mapEnterpriseApplicationActionError(error);
+      return await mapEnterpriseApplicationActionError(this.domainService, applicationId, error);
     }
   }
 
@@ -149,7 +150,7 @@ export class EnterpriseApplicationApplicationService {
 
       return toEnterpriseApplicationActionResult(application, interview);
     } catch (error) {
-      mapEnterpriseApplicationActionError(error);
+      return await mapEnterpriseApplicationActionError(this.domainService, applicationId, error);
     }
   }
 
@@ -173,7 +174,7 @@ export class EnterpriseApplicationApplicationService {
         }),
       );
     } catch (error) {
-      mapEnterpriseApplicationActionError(error);
+      return await mapEnterpriseApplicationActionError(this.domainService, applicationId, error);
     }
   }
 
@@ -197,7 +198,7 @@ export class EnterpriseApplicationApplicationService {
         }),
       );
     } catch (error) {
-      mapEnterpriseApplicationActionError(error);
+      return await mapEnterpriseApplicationActionError(this.domainService, applicationId, error);
     }
   }
 
@@ -257,10 +258,17 @@ export class EnterpriseApplicationApplicationService {
   }
 }
 
-function mapEnterpriseApplicationActionError(error: unknown): never {
+async function mapEnterpriseApplicationActionError(
+  domainService: ResumeLeadApplicationPort,
+  applicationId: string,
+  error: unknown,
+): Promise<never> {
   const message = error instanceof Error ? error.message : 'Enterprise application action failed';
 
   if (message === 'Application not found') {
+    if (applicationId && await domainService.hasApplicationRead(applicationId)) {
+      throw createDataScopeDeniedException();
+    }
     throw new NotFoundException(message);
   }
 

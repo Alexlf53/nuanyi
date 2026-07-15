@@ -89,6 +89,7 @@ export interface ResumeLeadPrismaReadClient {
 export interface ResumeLeadPrismaReadRepositoryPort {
   listEnterpriseApplicationReadModels(companyId: string, filter: EnterpriseApplicationQueryDto): Promise<ApplicationRecord[]>;
   getEnterpriseApplicationReadModel(companyId: string, applicationId: string): Promise<ApplicationRecord | null>;
+  hasApplicationReadModel(applicationId: string): Promise<boolean>;
   listCandidateApplicationReadModels(userId: string): Promise<ApplicationRecord[]>;
   listCandidateApplicationReadPage(
     userId: string,
@@ -152,6 +153,10 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
     });
 
     return row ? mapPrismaApplicationReadRowToRecord(row) : null;
+  }
+
+  async hasApplicationReadModel(applicationId: string): Promise<boolean> {
+    return (await this.prisma.application.count({ where: { applicationId } })) > 0;
   }
 
   async listCandidateApplicationReadModels(userId: string): Promise<ApplicationRecord[]> {
