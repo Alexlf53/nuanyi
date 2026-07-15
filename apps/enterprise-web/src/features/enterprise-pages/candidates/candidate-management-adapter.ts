@@ -1,5 +1,12 @@
-import type { CandidateListQuery, CandidateRecord } from './candidate-contract';
+import { type EnterpriseSession } from '@nuanyi/shared-kernel';
+
+import type {
+  CandidateListQuery,
+  CandidateRecord,
+  EnterpriseCandidateSessionContext,
+} from './candidate-contract';
 import {
+  ensureEnterpriseCandidateSessionContext,
   getCandidateApiSource,
   getEnterpriseCandidateFromApi,
   listEnterpriseCandidatesFromApi,
@@ -50,7 +57,19 @@ const mockCandidates: CandidateRecord[] = [
   },
 ];
 
-export async function listEnterpriseCandidates(query: CandidateListQuery = {}): Promise<CandidateRecord[]> {
+export function createEnterpriseCandidateSessionContext(session: EnterpriseSession): EnterpriseCandidateSessionContext {
+  return {
+    companyId: session.company.id,
+    accountId: session.account.id,
+    companyName: session.company.name,
+    companyAuthStatus: session.company.authStatus,
+  };
+}
+
+export async function listEnterpriseCandidates(
+  query: CandidateListQuery = {},
+  sessionContext?: EnterpriseCandidateSessionContext,
+): Promise<CandidateRecord[]> {
   if (getCandidateApiSource() === 'mock') {
     await waitForMockLatency();
     const keyword = query.keyword?.trim();
@@ -65,10 +84,14 @@ export async function listEnterpriseCandidates(query: CandidateListQuery = {}): 
     ));
   }
 
-  return listEnterpriseCandidatesFromApi(query);
+  ensureEnterpriseCandidateSessionContext(sessionContext);
+  return listEnterpriseCandidatesFromApi(query, sessionContext);
 }
 
-export async function getEnterpriseCandidate(candidateId: string): Promise<CandidateRecord> {
+export async function getEnterpriseCandidate(
+  candidateId: string,
+  sessionContext?: EnterpriseCandidateSessionContext,
+): Promise<CandidateRecord> {
   if (getCandidateApiSource() === 'mock') {
     await waitForMockLatency();
     const candidate = mockCandidates.find((item) => item.candidateId === candidateId);
@@ -79,7 +102,8 @@ export async function getEnterpriseCandidate(candidateId: string): Promise<Candi
     return candidate;
   }
 
-  return getEnterpriseCandidateFromApi(candidateId);
+  ensureEnterpriseCandidateSessionContext(sessionContext);
+  return getEnterpriseCandidateFromApi(candidateId, sessionContext);
 }
 
 function waitForMockLatency(): Promise<void> {

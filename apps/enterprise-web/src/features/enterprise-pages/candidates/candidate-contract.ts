@@ -2,6 +2,13 @@ export interface CandidateListQuery {
   keyword?: string;
 }
 
+export interface EnterpriseCandidateSessionContext {
+  companyId: string;
+  accountId: string;
+  companyName: string;
+  companyAuthStatus: string;
+}
+
 export interface CandidateRecord {
   candidateId: string;
   candidateName: string;

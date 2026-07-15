@@ -2,10 +2,14 @@
 
 import type { EnterpriseSession } from '@nuanyi/shared-kernel';
 import { Card, Drawer, Form, Space, Table, Typography, message } from 'antd';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import type { CandidateListQuery, CandidateRecord } from './candidates/candidate-contract';
-import { getEnterpriseCandidate, listEnterpriseCandidates } from './candidates/candidate-management-adapter';
+import {
+  createEnterpriseCandidateSessionContext,
+  getEnterpriseCandidate,
+  listEnterpriseCandidates,
+} from './candidates/candidate-management-adapter';
 import {
   createCandidateColumns,
   getReadableCandidateBoardError,
@@ -16,9 +20,10 @@ import {
   type CandidateQueryFormValues,
 } from './candidates-management-board.config';
 
-export function CandidatesManagementBoard({ session: _session }: { session: EnterpriseSession }) {
+export function CandidatesManagementBoard({ session }: { session: EnterpriseSession }) {
   const [messageApi, messageContextHolder] = message.useMessage();
   const [queryForm] = Form.useForm<CandidateQueryFormValues>();
+  const sessionContext = useMemo(() => createEnterpriseCandidateSessionContext(session), [session]);
   const [candidates, setCandidates] = useState<CandidateRecord[]>([]);
   const [submittedFilters, setSubmittedFilters] = useState<CandidateQueryFormValues>(initialCandidateQuery);
   const [loading, setLoading] = useState(true);
@@ -34,7 +39,7 @@ export function CandidatesManagementBoard({ session: _session }: { session: Ente
     setLoading(true);
     setListErrorMessage(undefined);
     try {
-      setCandidates(await listEnterpriseCandidates(query));
+      setCandidates(await listEnterpriseCandidates(query, sessionContext));
     } catch (error) {
       const readableError = getReadableCandidateBoardError(error, '人才列表暂不可用，请稍后重试');
       setCandidates([]);
@@ -47,7 +52,7 @@ export function CandidatesManagementBoard({ session: _session }: { session: Ente
 
   useEffect(() => {
     void loadCandidates(initialCandidateQuery);
-  }, []);
+  }, [sessionContext]);
 
   async function openDetailDrawer(candidate: CandidateRecord) {
     setActiveCandidateId(candidate.candidateId);
@@ -56,7 +61,7 @@ export function CandidatesManagementBoard({ session: _session }: { session: Ente
     setDetailCandidate(undefined);
     setDetailErrorMessage(undefined);
     try {
-      setDetailCandidate(await getEnterpriseCandidate(candidate.candidateId));
+      setDetailCandidate(await getEnterpriseCandidate(candidate.candidateId, sessionContext));
     } catch (error) {
       const readableError = getReadableCandidateBoardError(error, '简历详情暂不可用，请稍后重试');
       setDetailErrorMessage(readableError);
@@ -118,7 +123,7 @@ export function CandidatesManagementBoard({ session: _session }: { session: Ente
           onReloadDetail: async (candidateId) => {
             setDetailLoading(true);
             try {
-              setDetailCandidate(await getEnterpriseCandidate(candidateId));
+              setDetailCandidate(await getEnterpriseCandidate(candidateId, sessionContext));
               setDetailErrorMessage(undefined);
             } catch (error) {
               setDetailErrorMessage(getReadableCandidateBoardError(error, '简历详情暂不可用，请稍后重试'));
