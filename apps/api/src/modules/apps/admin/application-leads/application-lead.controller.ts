@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { AdminLeadQuery } from '../../../domain/applications/resume-lead.domain-service';
@@ -12,6 +12,7 @@ import {
   OverrideApplicationLeadStatusRequestDto,
 } from './application-lead.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
+import { RequestContext } from '../../../foundation/auth/request-context';
 
 @Controller('admin/application-leads')
 export class AdminApplicationLeadController {
@@ -23,64 +24,58 @@ export class AdminApplicationLeadController {
   @Get()
   @RequireRoutePermission('admin.applicationLeads.list')
   async list(
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('x-admin-session-role-code') roleCode: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Query() query: AdminLeadQuery,
   ): Promise<ApiResponseDto<PageResponseDto<AdminApplicationLeadListItemDto>>> {
-    return ok(await this.applicationService.list({ accountId, roleCode }, query));
+    return ok(await this.applicationService.list(request.requestContext, query));
   }
 
   @Get(':leadId')
   @RequireRoutePermission('admin.applicationLeads.detail')
   async get(
     @Param('leadId') leadId: string,
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('x-admin-session-role-code') roleCode: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<AdminApplicationLeadDetailDto>> {
-    return ok(await this.applicationService.getDetail({ accountId, roleCode }, leadId));
+    return ok(await this.applicationService.getDetail(request.requestContext, leadId));
   }
 
   @Post(':leadId/assign')
   @RequireRoutePermission('admin.applicationLeads.assign')
   async assign(
     @Param('leadId') leadId: string,
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('x-admin-session-role-code') roleCode: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: AssignApplicationLeadRequestDto,
   ): Promise<ApiResponseDto<AdminApplicationLeadDetailDto>> {
-    return ok(await this.applicationService.assign({ accountId, roleCode }, leadId, body));
+    return ok(await this.applicationService.assign(request.requestContext, leadId, body));
   }
 
   @Post(':leadId/follow-records')
   @RequireRoutePermission('admin.applicationLeads.follow')
   async follow(
     @Param('leadId') leadId: string,
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('x-admin-session-role-code') roleCode: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: FollowApplicationLeadRequestDto,
   ): Promise<ApiResponseDto<AdminApplicationLeadDetailDto>> {
-    return ok(await this.applicationService.follow({ accountId, roleCode }, leadId, body));
+    return ok(await this.applicationService.follow(request.requestContext, leadId, body));
   }
 
   @Post(':leadId/complete')
   @RequireRoutePermission('admin.applicationLeads.complete')
   async complete(
     @Param('leadId') leadId: string,
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('x-admin-session-role-code') roleCode: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: CompleteApplicationLeadRequestDto,
   ): Promise<ApiResponseDto<AdminApplicationLeadDetailDto>> {
-    return ok(await this.applicationService.complete({ accountId, roleCode }, leadId, body));
+    return ok(await this.applicationService.complete(request.requestContext, leadId, body));
   }
 
   @Post(':leadId/override-status')
   @RequireRoutePermission('admin.applicationLeads.complete')
   async overrideStatus(
     @Param('leadId') leadId: string,
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('x-admin-session-role-code') roleCode: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: OverrideApplicationLeadStatusRequestDto,
   ): Promise<ApiResponseDto<AdminApplicationLeadDetailDto>> {
-    return ok(await this.applicationService.overrideStatus({ accountId, roleCode }, leadId, body));
+    return ok(await this.applicationService.overrideStatus(request.requestContext, leadId, body));
   }
 }

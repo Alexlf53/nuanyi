@@ -1,10 +1,13 @@
 import 'reflect-metadata';
 
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { PlatformRoleCode } from '@nuanyi/shared-kernel';
 
 import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 
 interface ApiSuccess<T> {
   success: true;
@@ -58,14 +61,16 @@ interface AdminApplicationLeadListItemDto {
 
 interface AdminApplicationLeadDetailDto extends AdminApplicationLeadListItemDto {
   applicationStatus: string;
+  assignedTo?: string;
 }
 
 const DATABASE_URL = process.env.DATABASE_URL?.trim();
 const JOB_ID = process.env.NUNYI_API_APPLICATION_LEAD_RUNTIME_JOB_ID?.trim() || 'job-demo-1';
 
-async function createApp(): Promise<{ app: INestApplication; baseUrl: string }> {
+async function createApp(mode: 'header' | 'real' = 'header'): Promise<{ app: INestApplication; baseUrl: string; prisma: PrismaService }> {
   assert.ok(DATABASE_URL, 'DATABASE_URL is required for application lead runtime smoke');
 
+  process.env.NUNYI_API_SESSION_SOURCE_MODE = mode;
   process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
   process.env.NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION = '0';
   process.env.NUNYI_API_PERSISTENCE_MODE = 'prisma';
@@ -75,7 +80,7 @@ async function createApp(): Promise<{ app: INestApplication; baseUrl: string }> 
   app.setGlobalPrefix('api/v1');
   await app.listen(0, '127.0.0.1');
 
-  return { app, baseUrl: await app.getUrl() };
+  return { app, baseUrl: await app.getUrl(), prisma: app.get(PrismaService) };
 }
 
 async function requestJson<T>(baseUrl: string, path: string, init?: RequestInit): Promise<{ status: number; body: T }> {
@@ -93,10 +98,15 @@ function assertSuccess<T>({ status, body }: { status: number; body: ApiSuccess<T
 }
 
 async function main() {
-  const { app, baseUrl } = await createApp();
+  const { app, baseUrl, prisma } = await createApp('header');
   const unique = Date.now();
   const userId = `user-runtime-${unique}`;
   const candidateName = `投递线索${unique}`;
+  const adminPhone = `137${randomUUID().replace(/\D/g, '').slice(0, 8)}`;
+  const staffPhone = `138${randomUUID().replace(/\D/g, '').slice(0, 8)}`;
+  const adminToken = `application-lead-admin-${randomUUID()}`;
+  const staffToken = `application-lead-staff-${randomUUID()}`;
+  let createdLeadId = '';
   const miniappHeaders = {
     'content-type': 'application/json',
     'x-miniapp-session-user-id': userId,
@@ -167,6 +177,7 @@ async function main() {
     assert.equal(created.status, 'submitted');
     assert.equal(created.leadStatus, 'pending_assignment');
     assert.equal(created.job.jobId, JOB_ID);
+    createdLeadId = created.leadId;
 
     const leadList = assertSuccess<PageResponse<AdminApplicationLeadListItemDto>>(
       await requestJson<ApiSuccess<PageResponse<AdminApplicationLeadListItemDto>> | ApiFailure>(
@@ -185,7 +196,7 @@ async function main() {
     const leadDetail = assertSuccess<AdminApplicationLeadDetailDto>(
       await requestJson<ApiSuccess<AdminApplicationLeadDetailDto> | ApiFailure>(
         baseUrl,
-        `/api/v1/admin/application-leads/${created.leadId}`,
+        `/api/v1/admin/application-leads/${createdLeadId}`,
         {
           headers: adminHeaders,
         },
@@ -194,8 +205,108 @@ async function main() {
     assert.equal(leadDetail.leadId, created.leadId);
     assert.equal(leadDetail.applicationId, created.applicationId);
     assert.equal(leadDetail.applicationStatus, 'submitted');
+
+    const persistedAdmin = assertSuccess<{ accountId: string }>(
+      await requestJson<ApiSuccess<{ accountId: string }> | ApiFailure>(
+        baseUrl,
+        '/api/v1/admin/settings/accounts',
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-admin-session-account-id': 'admin-application-lead-runtime-smoke',
+          },
+          body: JSON.stringify({ name: '线索 persisted 管理员', phone: adminPhone, roleId: PlatformRoleCode.PlatformAdmin }),
+        },
+      ),
+    );
+    const persistedStaff = assertSuccess<{ accountId: string }>(
+      await requestJson<ApiSuccess<{ accountId: string }> | ApiFailure>(
+        baseUrl,
+        '/api/v1/admin/settings/accounts',
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-admin-session-account-id': 'admin-application-lead-runtime-smoke',
+          },
+          body: JSON.stringify({ name: '线索 persisted 低权限', phone: staffPhone, roleId: PlatformRoleCode.ServiceStaff }),
+        },
+      ),
+    );
+
+    await prisma.authSession.upsert({
+      where: { token: adminToken },
+      create: {
+        token: adminToken,
+        surface: 'admin',
+        accountId: persistedAdmin.accountId,
+        roleCode: PlatformRoleCode.PlatformAdmin,
+        mustChangePassword: true,
+      },
+      update: {
+        accountId: persistedAdmin.accountId,
+        roleCode: PlatformRoleCode.PlatformAdmin,
+        mustChangePassword: true,
+      },
+    });
+    await prisma.authSession.upsert({
+      where: { token: staffToken },
+      create: {
+        token: staffToken,
+        surface: 'admin',
+        accountId: persistedStaff.accountId,
+        roleCode: PlatformRoleCode.ServiceStaff,
+        mustChangePassword: true,
+      },
+      update: {
+        accountId: persistedStaff.accountId,
+        roleCode: PlatformRoleCode.ServiceStaff,
+        mustChangePassword: true,
+      },
+    });
   } finally {
     await app.close();
+  }
+
+  const realRuntime = await createApp('real');
+  try {
+    const assigned = assertSuccess<AdminApplicationLeadDetailDto>(
+      await requestJson<ApiSuccess<AdminApplicationLeadDetailDto> | ApiFailure>(
+        realRuntime.baseUrl,
+        `/api/v1/admin/application-leads/${createdLeadId}/assign`,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            authorization: `Bearer ${adminToken}`,
+            'x-admin-session-account-id': 'ignored-by-real-session',
+          },
+          body: JSON.stringify({ assignedTo: 'service-staff-1' }),
+        },
+      ),
+    );
+    assert.equal(assigned.assignedTo, 'service-staff-1');
+
+    const forgedDenied = await requestJson<ApiSuccess<AdminApplicationLeadDetailDto> | ApiFailure>(
+      realRuntime.baseUrl,
+      `/api/v1/admin/application-leads/${createdLeadId}/assign`,
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${staffToken}`,
+          'x-admin-session-account-id': 'ignored-by-real-session',
+          'x-admin-session-role-code': PlatformRoleCode.PlatformAdmin,
+        },
+        body: JSON.stringify({ assignedTo: 'service-staff-2' }),
+      },
+    );
+    assert.equal(forgedDenied.status, 403, JSON.stringify(forgedDenied.body));
+    assert.equal((forgedDenied.body as ApiFailure).error?.code, 'AUTH_PERMISSION_DENIED');
+  } finally {
+    await realRuntime.app.close();
+    delete process.env.NUNYI_API_SESSION_SOURCE_MODE;
   }
 }
 

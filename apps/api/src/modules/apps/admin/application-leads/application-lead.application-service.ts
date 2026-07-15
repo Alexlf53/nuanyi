@@ -1,10 +1,13 @@
 import { BadRequestException, HttpException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { PlatformRoleCode } from '@nuanyi/shared-kernel';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
+import { AdminLeadScope } from '../../../domain/applications/resume-lead.contracts';
 import { AdminLeadQuery, ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
 import { AuthorizationPolicyService } from '../../../foundation/auth/authorization-policy';
 import { assertPlatformLeadReadScope, assertPlatformLeadWriteScope } from '../../../foundation/auth/data-scope-policy';
+import { RequestContext } from '../../../foundation/auth/request-context';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import { toAdminLeadDetail, toAdminLeadListItem } from '../../resume-lead.mapper';
 import {
@@ -32,18 +35,18 @@ export class AdminApplicationLeadApplicationService {
   ) {}
 
   list(
-    scope: { accountId: string | undefined; roleCode?: string },
+    requestContext: RequestContext,
     query: AdminLeadQuery,
   ): Promise<PageResponseDto<AdminApplicationLeadListItemDto>> {
-    return this.listRead(scope, query);
+    return this.listRead(requestContext, query);
   }
 
   async listRead(
-    scope: { accountId: string | undefined; roleCode?: string },
+    requestContext: RequestContext,
     query: AdminLeadQuery,
   ): Promise<PageResponseDto<AdminApplicationLeadListItemDto>> {
     try {
-      const page = await this.domainService.listAdminLeadsRead(scope, query);
+      const page = await this.domainService.listAdminLeadsRead(toAdminLeadScope(requestContext), query);
 
       return {
         items: page.items.map(toAdminLeadListItem),
@@ -54,14 +57,14 @@ export class AdminApplicationLeadApplicationService {
     }
   }
 
-  getDetail(scope: { accountId: string | undefined; roleCode?: string }, leadId: string): Promise<AdminApplicationLeadDetailDto> {
-    return this.getDetailRead(scope, leadId);
+  getDetail(requestContext: RequestContext, leadId: string): Promise<AdminApplicationLeadDetailDto> {
+    return this.getDetailRead(requestContext, leadId);
   }
 
-  async getDetailRead(scope: { accountId: string | undefined; roleCode?: string }, leadId: string): Promise<AdminApplicationLeadDetailDto> {
+  async getDetailRead(requestContext: RequestContext, leadId: string): Promise<AdminApplicationLeadDetailDto> {
     try {
-      const session = this.adminSessionService.resolve(scope);
-      const { lead, application } = await this.domainService.getAdminLeadRead(scope, leadId);
+      const session = this.adminSessionService.fromRequestContext(requestContext);
+      const { lead, application } = await this.domainService.getAdminLeadRead(toAdminLeadScope(requestContext), leadId);
       assertPlatformLeadReadScope(session, lead);
 
       return toAdminLeadDetail(lead, application);
@@ -71,14 +74,14 @@ export class AdminApplicationLeadApplicationService {
   }
 
   async assign(
-    scope: { accountId: string | undefined; roleCode?: string | undefined },
+    requestContext: RequestContext,
     leadId: string,
     body: AssignApplicationLeadRequestDto,
   ): Promise<AdminApplicationLeadDetailDto> {
     try {
-      const session = this.adminSessionService.resolve(scope);
+      const session = this.adminSessionService.fromRequestContext(requestContext);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.assign');
-      const { lead, application } = await this.domainService.assignAdminLead(scope, leadId, body);
+      const { lead, application } = await this.domainService.assignAdminLead(toAdminLeadScope(requestContext), leadId, body);
 
       return toAdminLeadDetail(lead, application);
     } catch (error) {
@@ -87,16 +90,17 @@ export class AdminApplicationLeadApplicationService {
   }
 
   async follow(
-    scope: { accountId: string | undefined; roleCode?: string | undefined },
+    requestContext: RequestContext,
     leadId: string,
     body: FollowApplicationLeadRequestDto,
   ): Promise<AdminApplicationLeadDetailDto> {
     try {
-      const session = this.adminSessionService.resolve(scope);
+      const session = this.adminSessionService.fromRequestContext(requestContext);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.follow');
-      const current = await this.domainService.getAdminLeadRead(scope, leadId);
+      const leadScope = toAdminLeadScope(requestContext);
+      const current = await this.domainService.getAdminLeadRead(leadScope, leadId);
       assertPlatformLeadWriteScope(session, current.lead);
-      const { lead, application } = await this.domainService.followAdminLead(scope, leadId, body);
+      const { lead, application } = await this.domainService.followAdminLead(leadScope, leadId, body);
 
       return toAdminLeadDetail(lead, application);
     } catch (error) {
@@ -105,16 +109,17 @@ export class AdminApplicationLeadApplicationService {
   }
 
   async complete(
-    scope: { accountId: string | undefined; roleCode?: string | undefined },
+    requestContext: RequestContext,
     leadId: string,
     body: CompleteApplicationLeadRequestDto,
   ): Promise<AdminApplicationLeadDetailDto> {
     try {
-      const session = this.adminSessionService.resolve(scope);
+      const session = this.adminSessionService.fromRequestContext(requestContext);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.complete');
-      const current = await this.domainService.getAdminLeadRead(scope, leadId);
+      const leadScope = toAdminLeadScope(requestContext);
+      const current = await this.domainService.getAdminLeadRead(leadScope, leadId);
       assertPlatformLeadWriteScope(session, current.lead);
-      const { lead, application } = await this.domainService.completeAdminLead(scope, leadId, body);
+      const { lead, application } = await this.domainService.completeAdminLead(leadScope, leadId, body);
 
       return toAdminLeadDetail(lead, application);
     } catch (error) {
@@ -123,13 +128,14 @@ export class AdminApplicationLeadApplicationService {
   }
 
   async overrideStatus(
-    scope: { accountId: string | undefined; roleCode?: string | undefined },
+    requestContext: RequestContext,
     leadId: string,
     body: OverrideApplicationLeadStatusRequestDto,
   ): Promise<AdminApplicationLeadDetailDto> {
     try {
-      const session = this.adminSessionService.resolve(scope);
+      const session = this.adminSessionService.fromRequestContext(requestContext);
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.complete');
+      const leadScope = toAdminLeadScope(requestContext);
       const reason = requireText(body.reason ?? body.note, '代录原因必填');
       const operatorName = body.operatorName?.trim() || session.accountId;
       const targetStatus = (body.targetStatus ?? body.applicationStatus)?.trim();
@@ -137,7 +143,7 @@ export class AdminApplicationLeadApplicationService {
         throw new BadRequestException('代录目标状态必填');
       }
 
-      await this.domainService.overrideAdminApplicationStatus(scope, leadId, {
+      await this.domainService.overrideAdminApplicationStatus(leadScope, leadId, {
         targetStatus,
         reason,
         operatorName,
@@ -153,7 +159,7 @@ export class AdminApplicationLeadApplicationService {
         },
       });
 
-      const detail = await this.domainService.getAdminLeadRead(scope, leadId);
+      const detail = await this.domainService.getAdminLeadRead(leadScope, leadId);
       await this.stationMessageService.push({
         userId: detail.application.userId,
         type: targetStatus.includes('interview') ? 'interview' : 'delivery_progress',
@@ -168,13 +174,22 @@ export class AdminApplicationLeadApplicationService {
         resourceKind: 'lead',
         action: 'update',
         outcome: 'accepted',
-        correlationId: `${scope.accountId}:${leadId}:${targetStatus}`,
+        correlationId: `${session.accountId}:${leadId}:${targetStatus}`,
       });
       return toAdminLeadDetail(detail.lead, detail.application);
     } catch (error) {
       mapAdminLeadWriteError(error);
     }
   }
+}
+
+function toAdminLeadScope(requestContext: RequestContext): AdminLeadScope {
+  return {
+    accountId: requestContext.actor.accountId,
+    roleCode: requestContext.roles.includes(PlatformRoleCode.ServiceStaff)
+      ? PlatformRoleCode.ServiceStaff
+      : undefined,
+  };
 }
 
 function requireText(value: string | undefined, message: string) {
