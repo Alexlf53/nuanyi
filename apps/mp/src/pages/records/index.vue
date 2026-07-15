@@ -31,6 +31,7 @@ const recordData = ref(getRecordData());
 const contactOpen = ref(false);
 const messageOpen = ref(false);
 const messageData = ref(getMessages());
+const messageNotice = ref('');
 const recordNotice = ref('');
 const recordLoading = ref(false);
 const applicationLoadingMore = ref(false);
@@ -86,8 +87,7 @@ const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoad
 
 onShow(async () => {
   recordData.value = getRecordData();
-  const messageResult = await loadMessagesWithState();
-  messageData.value = messageResult.data;
+  await refreshMessages();
   await refreshRecordData();
 });
 
@@ -112,6 +112,13 @@ function handleRuntimeAction() {
   showLoading();
   showMockToast('正在重新加载面试进展');
   void refreshRecordData();
+}
+
+async function refreshMessages() {
+  messageNotice.value = '';
+  const messageResult = await loadMessagesWithState();
+  messageData.value = messageResult.data;
+  messageNotice.value = messageResult.notice ?? '';
 }
 
 async function refreshRecordData() {
@@ -197,8 +204,15 @@ async function markAllRead() {
     <RuntimeMockPanel class="records-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="记录列表" @change="setRuntimeState" />
 
     <RecordNotice
+      v-if="messageNotice"
+      action-text="重试消息"
+      :lines="[messageNotice, '消息暂未同步成功，当前不会伪造已读或未读状态。']"
+      @action="refreshMessages"
+    />
+
+    <RecordNotice
       v-if="recordLoading"
-      :lines="['正在同步投递和面试进展，请稍候。', '同步完成后会先更新最新进度和时间，不展示平台线索处理状态。']"
+      :lines="['正在同步投递和面试进展，请稍候。', '同步完成后会更新投递记录和面试 tab，不会伪造接受或拒绝结果。']"
     />
     <RecordNotice
       v-else-if="recordNotice"

@@ -31,7 +31,8 @@ onLoad(async (query) => {
 });
 
 async function submitApplication() {
-  if (await submit()) {
+  await submit();
+  if (created.value) {
     uni.showToast({ title: '投递成功', icon: 'none' });
   }
 }
@@ -59,7 +60,12 @@ function openCertification() {
 }
 
 function openExistingApplication() {
-  const applicationId = precheck.value?.existingApplicationId ?? data.value.fallbackApplicationId;
+  const applicationId = precheck.value?.existingApplicationId;
+  if (!applicationId) {
+    openRecords();
+    return;
+  }
+
   uni.navigateTo({ url: `/pages/applications/detail?id=${applicationId}` });
 }
 

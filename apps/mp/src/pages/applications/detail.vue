@@ -27,14 +27,14 @@ const actionSubmitting = ref<InterviewAction | ''>('');
 
 const loadingCopy: RuntimeStateCopy = {
   state: 'loading',
-  title: '正在同步投递进展',
-  description: '正在读取这次投递关联的最新进度，请稍候。'
+  title: '正在同步面试进展',
+  description: '正在读取这次投递关联的面试安排，请稍候。'
 };
 
 const fallbackCopy: RuntimeStateCopy = {
   state: 'error',
   title: '投递详情暂时没有同步成功',
-  description: '已先展示可查看详情，稍后重试会重新同步最新进度和时间。',
+  description: '面试详情暂时没有同步成功，已先展示可查看详情，稍后重试刷新会重新同步最新进度和时间。',
   actionText: '重试'
 };
 
@@ -80,7 +80,7 @@ async function submitInterviewAction(action: InterviewAction) {
     showMockToast(result.message);
     detailNotice.value = action === 'accept' ? '已确认参加面试，最新状态已同步为待面试。' : '已拒绝面试邀约，最新状态已同步为已拒绝。';
     actionSubmitting.value = '';
-    await refreshApplicationDetail(detailNotice.value);
+    await refreshApplicationDetail('已同步最新面试进展。');
     return;
   }
 

@@ -238,7 +238,7 @@ export async function loadApplicationDetailWithState(applicationId?: string): Pr
     return {
       data: getApplicationDetail(applicationId),
       source: 'fallback',
-      notice: '投递详情暂时没有同步成功，已先展示可查看详情。稍后可重试刷新。'
+      notice: '面试详情暂时没有同步成功，已先展示可查看详情。稍后可重试刷新。'
     };
   }
 }
