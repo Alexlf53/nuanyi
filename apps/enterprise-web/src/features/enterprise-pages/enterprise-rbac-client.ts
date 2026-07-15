@@ -18,6 +18,8 @@ import {
 export const enterpriseRbacEndpoints = {
   accounts: '/api/v1/enterprise/accounts',
   roles: '/api/v1/enterprise/roles',
+  roleStatus: '/api/v1/enterprise/roles/:roleId/status',
+  roleDetail: '/api/v1/enterprise/roles/:roleId',
   accountRoles: '/api/v1/enterprise/accounts/:accountId/roles',
   enableAccount: '/api/v1/enterprise/accounts/:accountId/enable',
   disableAccount: '/api/v1/enterprise/accounts/:accountId/disable',
@@ -168,6 +170,14 @@ export function getEnterpriseRoleSaveErrorMessage(error?: unknown) {
   return toEnterpriseApiErrorMessage(error, '角色保存失败，请稍后重试');
 }
 
+export function getEnterpriseRoleCreateErrorMessage(error?: unknown) {
+  return toEnterpriseApiErrorMessage(error, '角色新增失败，请稍后重试');
+}
+
+export function getEnterpriseRoleActionErrorMessage(error?: unknown) {
+  return toEnterpriseApiErrorMessage(error, '角色操作失败，请稍后重试');
+}
+
 export function getEnterpriseAccountLoadErrorMessage(error?: unknown) {
   return toEnterpriseApiErrorMessage(error, '账号列表暂时不可用，请稍后刷新重试');
 }
@@ -202,6 +212,47 @@ export async function saveEnterpriseRole(
     session,
   });
   return toEnterpriseRoleRecord(payload);
+}
+
+export async function createEnterpriseRole(
+  input: { roleId: string; roleName: string; permissionCodes?: EnterprisePermissionCode[] },
+  session: EnterpriseRbacSession,
+) {
+  const payload = await requestEnterpriseRbac<EnterpriseRoleApiDto>(enterpriseRbacEndpoints.roles, {
+    method: 'POST',
+    body: JSON.stringify({
+      roleId: input.roleId,
+      roleName: input.roleName,
+      permissionCodes: input.permissionCodes ?? [],
+    }),
+    session,
+  });
+  return toEnterpriseRoleRecord(payload);
+}
+
+export async function disableEnterpriseRole(roleId: string, session: EnterpriseRbacSession) {
+  const payload = await requestEnterpriseRbac<EnterpriseRoleApiDto>(
+    enterpriseRbacEndpoints.roleStatus.replace(':roleId', encodeURIComponent(roleId)),
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ roleStatus: 'disabled' }),
+      session,
+    },
+  );
+  return toEnterpriseRoleRecord(payload);
+}
+
+export async function deleteEnterpriseRole(roleId: string, session: EnterpriseRbacSession) {
+  const payload = await requestEnterpriseRbac<{ deleted?: boolean } | undefined>(
+    enterpriseRbacEndpoints.roleDetail.replace(':roleId', encodeURIComponent(roleId)),
+    {
+      method: 'DELETE',
+      session,
+    },
+  );
+  if (payload && payload.deleted === false) {
+    throw new EnterpriseApiError('unavailable', '角色删除失败，请稍后重试');
+  }
 }
 
 export async function getEnterpriseAccounts(session: EnterpriseRbacSession) {

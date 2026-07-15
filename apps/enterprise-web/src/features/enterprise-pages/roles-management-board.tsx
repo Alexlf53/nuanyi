@@ -20,6 +20,7 @@ import {
   Flex,
   Form,
   Input,
+  Popconfirm,
   Row,
   Select,
   Space,
@@ -43,10 +44,15 @@ import {
 } from './filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import {
+  createEnterpriseRole,
+  deleteEnterpriseRole,
+  disableEnterpriseRole,
   getEnterpriseAccountLoadErrorMessage,
   getEnterprisePermissionOptions,
   getEnterpriseRbacSession,
+  getEnterpriseRoleActionErrorMessage,
   getEnterpriseRoles,
+  getEnterpriseRoleCreateErrorMessage,
   getEnterpriseRoleSaveErrorMessage,
   saveEnterpriseRole,
   type EnterpriseRoleRecord,
@@ -65,6 +71,11 @@ interface RoleRow {
   dataScope: string;
 }
 
+interface CreateRoleFormValues {
+  roleId: string;
+  roleName: string;
+}
+
 const roleStatusColorMap: Record<string, string> = {
   启用: 'success',
   停用: 'default',
@@ -72,9 +83,12 @@ const roleStatusColorMap: Record<string, string> = {
 
 export function RolesManagementBoard() {
   const [messageApi, messageContextHolder] = message.useMessage();
+  const [createForm] = Form.useForm<CreateRoleFormValues>();
   const [roles, setRoles] = useState<RoleRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [actingRoleKey, setActingRoleKey] = useState<string>();
   const [error, setError] = useState<string>();
   const [editingRoleId, setEditingRoleId] = useState<string>();
   const [permissionValues, setPermissionValues] = useState<EnterprisePermissionCode[]>([]);
@@ -134,6 +148,59 @@ export function RolesManagementBoard() {
     }
   }
 
+  async function handleCreateRole(values: CreateRoleFormValues) {
+    setCreating(true);
+    try {
+      const role = await createEnterpriseRole({
+        roleId: values.roleId.trim(),
+        roleName: values.roleName.trim(),
+      }, getEnterpriseRbacSession());
+      await loadRoles();
+      createForm.resetFields();
+      setEditingRoleId(role.roleId);
+      setPermissionValues(role.permissions);
+      messageApi.success('角色已新增并刷新列表。');
+    } catch (caught) {
+      messageApi.error(getEnterpriseRoleCreateErrorMessage(caught));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleDisableRole(role: RoleRow) {
+    setActingRoleKey(`disable:${role.key}`);
+    try {
+      await disableEnterpriseRole(role.key, getEnterpriseRbacSession());
+      await loadRoles();
+      if (editingRoleId === role.key) {
+        setEditingRoleId(undefined);
+        setPermissionValues([]);
+      }
+      messageApi.success('角色已停用并刷新列表。');
+    } catch (caught) {
+      messageApi.error(getEnterpriseRoleActionErrorMessage(caught));
+    } finally {
+      setActingRoleKey(undefined);
+    }
+  }
+
+  async function handleDeleteRole(role: RoleRow) {
+    setActingRoleKey(`delete:${role.key}`);
+    try {
+      await deleteEnterpriseRole(role.key, getEnterpriseRbacSession());
+      await loadRoles();
+      if (editingRoleId === role.key) {
+        setEditingRoleId(undefined);
+        setPermissionValues([]);
+      }
+      messageApi.success('角色已删除并刷新列表。');
+    } catch (caught) {
+      messageApi.error(getEnterpriseRoleActionErrorMessage(caught));
+    } finally {
+      setActingRoleKey(undefined);
+    }
+  }
+
   const roleColumns: TableProps<RoleRow>['columns'] = [
     {
       title: '角色',
@@ -174,18 +241,54 @@ export function RolesManagementBoard() {
       title: '操作',
       key: 'actions',
       fixed: 'right',
-      width: 148,
+      width: 232,
       render: (_, row) => (
-        <Button
-          type="link"
-          disabled={!settingsActionPermission.enabled}
-          onClick={() => {
-            setEditingRoleId(row.key);
-            setPermissionValues(row.permissions);
-          }}
-        >
-          编辑权限
-        </Button>
+        <Space size={0} wrap>
+          <Button
+            type="link"
+            disabled={!settingsActionPermission.enabled}
+            onClick={() => {
+              setEditingRoleId(row.key);
+              setPermissionValues(row.permissions);
+            }}
+          >
+            编辑权限
+          </Button>
+          <Popconfirm
+            title="确认停用该角色？"
+            description="停用失败会直接展示真实 API 返回结果。"
+            okText="停用"
+            cancelText="取消"
+            onConfirm={() => void handleDisableRole(row)}
+            disabled={!settingsActionPermission.enabled || row.status === '停用'}
+          >
+            <Button
+              type="link"
+              danger
+              disabled={!settingsActionPermission.enabled || row.status === '停用'}
+              loading={actingRoleKey === `disable:${row.key}`}
+            >
+              停用
+            </Button>
+          </Popconfirm>
+          <Popconfirm
+            title="确认删除该角色？"
+            description="若命中保留角色或已绑定账号保护，会直接展示真实失败提示。"
+            okText="删除"
+            cancelText="取消"
+            onConfirm={() => void handleDeleteRole(row)}
+            disabled={!settingsActionPermission.enabled}
+          >
+            <Button
+              type="link"
+              danger
+              disabled={!settingsActionPermission.enabled}
+              loading={actingRoleKey === `delete:${row.key}`}
+            >
+              删除
+            </Button>
+          </Popconfirm>
+        </Space>
       ),
     },
   ];
@@ -213,6 +316,49 @@ export function RolesManagementBoard() {
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={18}>
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+            <Card title="新增角色">
+              <Form<CreateRoleFormValues>
+                form={createForm}
+                layout="vertical"
+                onFinish={(values) => void handleCreateRole(values)}
+              >
+                <Row gutter={[16, 0]}>
+                  <Col xs={24} md={10}>
+                    <Form.Item
+                      label="角色编码"
+                      name="roleId"
+                      rules={[{ required: true, message: '请输入角色编码' }]}
+                    >
+                      <Input placeholder="例如：enterprise_custom_recruiter" />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} md={10}>
+                    <Form.Item
+                      label="角色名称"
+                      name="roleName"
+                      rules={[{ required: true, message: '请输入角色名称' }]}
+                    >
+                      <Input placeholder="例如：校园招聘专员" />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} md={4}>
+                    <Form.Item label=" ">
+                      <Button
+                        block
+                        type="primary"
+                        icon={<PlusOutlined />}
+                        htmlType="submit"
+                        loading={creating}
+                        disabled={!settingsActionPermission.enabled}
+                      >
+                        新增角色
+                      </Button>
+                    </Form.Item>
+                  </Col>
+                </Row>
+              </Form>
+            </Card>
+
             <EnterpriseSearchCard>
                   <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
                     <Form.Item label="角色关键词">
