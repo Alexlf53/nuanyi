@@ -15,19 +15,19 @@ import type {
 
 export type SafeDisabilityCertificationMaterialView = MiniappSafeMaterialView;
 
-const uploadUnavailableText = '请稍后再试';
-const uploadPendingAvailabilityText = '可准备材料';
-const uploadPendingFutureText = '准备后仍需确认提交';
+const uploadUnavailableText = '认证资料暂不可提交，请稍后再试。';
+const uploadPendingAvailabilityText = '暂不可上传';
+const uploadPendingFutureText = '当前无法提交新的认证材料';
 
 export function isDisabilityCertificationMaterialUploadEnabled() {
-  return true;
+  return false;
 }
 
 function createUploadActionState() {
   return {
     availabilityText: uploadPendingAvailabilityText,
     futureText: uploadPendingFutureText,
-    actionText: '选择材料',
+    actionText: '暂不可上传',
     actionDisabled: !isDisabilityCertificationMaterialUploadEnabled(),
     actionUnavailableText: uploadUnavailableText,
     actionKind: 'prepare_upload' as const

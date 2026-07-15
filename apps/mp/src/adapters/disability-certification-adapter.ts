@@ -1,15 +1,11 @@
 import { disabilityCertificationPendingView } from './mp-fixture';
 import {
   createMaterialAccessRequest,
-  hasSubmittableDisabilityCertificationMaterials,
   type SafeDisabilityCertificationMaterialView
 } from './disability-certification-upload-adapter';
-import { prepareDisabilityCertificationMaterialUpload } from './disability-certification-upload-flow';
 import {
   createDisabilityCertificationSubmitUnavailableResult,
   fetchMiniappDisabilityCertification,
-  submitMiniappDisabilityCertification,
-  type SubmitMiniappDisabilityCertificationRequestDto
 } from './miniapp-disability-certification-api';
 import type { DisabilityCertificationPendingViewModel } from '@/types/models';
 
@@ -19,7 +15,6 @@ export type DisabilityCertificationStateActionFeedback =
 
 export type DisabilityCertificationMaterialActionFeedback =
   | { type: 'toast'; title: string }
-  | { type: 'material-prepared'; title: string; material: SubmitMiniappDisabilityCertificationRequestDto['materials'][number]; view: SafeDisabilityCertificationMaterialView }
   | { type: 'view-material'; request: { url: string; header: Record<string, string> } };
 
 const secondaryStateActionToastById: Record<string, string> = {
@@ -85,29 +80,9 @@ export async function handleDisabilityCertificationMaterialAction(
     return { type: 'toast', title: material.actionUnavailableText };
   }
 
-  try {
-    const prepared = await prepareDisabilityCertificationMaterialUpload(material);
-
-    return {
-      type: 'material-prepared',
-      title: '材料已准备，请确认后提交',
-      material: prepared.material,
-      view: prepared.view
-    };
-  } catch (error) {
-    return {
-      type: 'toast',
-      title: error instanceof Error ? error.message : material.actionUnavailableText
-    };
-  }
+  return { type: 'toast', title: '认证资料暂不可提交，请稍后再试。' };
 }
 
-export function submitDisabilityCertification(): Promise<ReturnType<typeof createDisabilityCertificationSubmitUnavailableResult>>;
-export function submitDisabilityCertification(data: SubmitMiniappDisabilityCertificationRequestDto): Promise<Awaited<ReturnType<typeof submitMiniappDisabilityCertification>>>;
-export async function submitDisabilityCertification(data?: SubmitMiniappDisabilityCertificationRequestDto) {
-  if (!hasSubmittableDisabilityCertificationMaterials(data)) {
-    return createDisabilityCertificationSubmitUnavailableResult();
-  }
-
-  return submitMiniappDisabilityCertification(data, disabilityCertificationPendingView);
+export async function submitDisabilityCertification() {
+  return createDisabilityCertificationSubmitUnavailableResult();
 }
