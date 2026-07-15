@@ -96,6 +96,15 @@ function requireEnterpriseSession(value: unknown): EnterpriseAuthSession {
     throw new EnterpriseAuthApiError('登录接口响应格式错误', 502);
   }
 
+  const session = value as EnterpriseAuthSession;
+  if (
+    (session.companyName !== undefined && typeof session.companyName !== 'string')
+    || (session.companyShortName !== undefined && typeof session.companyShortName !== 'string')
+    || (session.accountName !== undefined && typeof session.accountName !== 'string')
+  ) {
+    throw new EnterpriseAuthApiError('登录接口响应格式错误', 502);
+  }
+
   return value as EnterpriseAuthSession;
 }
 

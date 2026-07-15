@@ -18,6 +18,9 @@ export interface EnterpriseAuthSession {
   roles: EnterpriseRoleCode[];
   companyId: string;
   accountId: string;
+  companyName?: string;
+  companyShortName?: string;
+  accountName?: string;
 }
 
 export function saveEnterpriseSession(session: EnterpriseAuthSession): void {
@@ -43,13 +46,13 @@ export function getEnterpriseSession(serializedSession: string | undefined): Ent
   return {
     account: {
       id: session.accountId,
-      name: session.accountId,
+      name: resolveEnterpriseAccountName(session),
       phone: '',
     },
     company: {
       id: session.companyId,
-      name: session.companyId,
-      shortName: session.companyId,
+      name: resolveEnterpriseCompanyName(session),
+      shortName: resolveEnterpriseCompanyShortName(session),
       authStatus: CompanyAuthStatus.Approved,
     },
     roles: session.roles,
@@ -97,10 +100,34 @@ function parseEnterpriseAuthSession(value: string): EnterpriseAuthSession {
       roles: resolveEnterpriseRoles(parsed.roles),
       companyId: parsed.companyId,
       accountId: parsed.accountId,
+      companyName: normalizeOptionalSessionName(parsed.companyName),
+      companyShortName: normalizeOptionalSessionName(parsed.companyShortName),
+      accountName: normalizeOptionalSessionName(parsed.accountName),
     };
   } catch {
     throw new Error('企业登录状态无效，请重新登录');
   }
+}
+
+function normalizeOptionalSessionName(value: unknown): string | undefined {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+
+  const normalized = value.trim();
+  return normalized ? normalized : undefined;
+}
+
+function resolveEnterpriseAccountName(session: EnterpriseAuthSession): string {
+  return session.accountName ?? '未同步账号名称';
+}
+
+function resolveEnterpriseCompanyName(session: EnterpriseAuthSession): string {
+  return session.companyName ?? '待同步企业名称';
+}
+
+function resolveEnterpriseCompanyShortName(session: EnterpriseAuthSession): string {
+  return session.companyShortName ?? session.companyName ?? '待同步企业名称';
 }
 
 function isEnterprisePermissionCodeList(value: unknown): value is EnterprisePermissionCode[] {
