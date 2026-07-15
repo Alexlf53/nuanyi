@@ -54,7 +54,7 @@ interface EnterpriseShellProps {
 export function EnterpriseShell({ session, activeHref, pageTitle, companyLogoUrl, children }: EnterpriseShellProps) {
   const visibleItems = getVisibleNavigationItems(session);
   const canManageRbac = hasEnterprisePermission(session, EnterprisePermissionCode.RbacManage);
-  const displayRole = resolveEnterpriseDisplayRole(session.roles[0]);
+  const displayRole = resolveEnterpriseDisplayRoles(session.roles);
   const activeItem = getActiveNavigationLeafItem(session, activeHref);
   const selectedKeys = activeItem?.href ? [activeItem.href] : [];
   const openKeys = activeItem?.parentKey ? [activeItem.parentKey] : [];
@@ -196,14 +196,18 @@ export function EnterpriseShell({ session, activeHref, pageTitle, companyLogoUrl
   );
 }
 
-function resolveEnterpriseDisplayRole(roleCode: EnterpriseRoleCode | undefined): string {
-  if (roleCode === EnterpriseRoleCode.Admin) {
-    return '企业管理员';
-  }
-  if (roleCode === EnterpriseRoleCode.Readonly) {
-    return '只读成员';
-  }
-  return '企业 HR';
+function resolveEnterpriseDisplayRoles(roleCodes: readonly EnterpriseRoleCode[]): string {
+  const displayRoles = roleCodes.map((roleCode) => {
+    if (roleCode === EnterpriseRoleCode.Admin) {
+      return '企业管理员';
+    }
+    if (roleCode === EnterpriseRoleCode.Readonly) {
+      return '只读成员';
+    }
+    return '企业 HR';
+  });
+
+  return [...new Set(displayRoles)].join(' / ');
 }
 
 export function formatCompanyAuthStatusText(status: CompanyAuthStatus): string {
