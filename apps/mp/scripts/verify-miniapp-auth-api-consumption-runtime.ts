@@ -3,7 +3,7 @@ import '../../api/node_modules/reflect-metadata/Reflect.js';
 import assert from 'node:assert/strict';
 import { NestFactory } from '../../api/node_modules/@nestjs/core/index.js';
 
-import { AppModule } from '../../api/src/app.module';
+import { AppModule } from '../../api/src/app.module.ts';
 
 interface INestApplication {
   setGlobalPrefix(prefix: string): void;
@@ -62,13 +62,10 @@ async function main(): Promise<void> {
 
   try {
     const session = await import('../src/adapters/miniapp-session');
-    const { fetchMiniappMessages } = await import('../src/adapters/miniapp-message-api');
     const passwordSession = await session.loginMiniappByPassword({ mobile: '13712345678', password: '123456' });
     assert.equal(passwordSession.userId, 'user-demo-1');
     assert.equal(session.getMiniappSessionContext().userId, 'user-demo-1');
-    assert.equal(session.createMiniappSessionHeader()['x-miniapp-session-user-id'], 'user-demo-1');
-
-    await fetchMiniappMessages();
+    assert.equal(session.createMiniappSessionHeader().Authorization, `Bearer ${passwordSession.token}`);
 
     await session.sendMiniappSmsCode('13712345678', 'login');
     assert.equal(latestSmsCode.length, 6);

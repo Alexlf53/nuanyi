@@ -21,6 +21,11 @@ assert.match(guardIndex, /verify-miniapp-interview-message-source\.ts/, 'guard c
 assert.match(guardIndex, /verify-miniapp-bottom-action-bar-source\.ts/, 'guard coverage must include shared bottom action bar safe-area boundaries');
 assert.match(guardIndex, /verify-miniapp-accessibility-empty-state-source\.ts/, 'guard coverage must include readable Chinese runtime state boundaries');
 assert.match(guardIndex, /verify-miniapp-request-boundary\.ts/, 'guard coverage must include page request boundary checks');
+assert.match(guardIndex, /verify-miniapp-profile-runtime-truth\.ts/, 'guard coverage must include profile runtime truth checks');
+assert.match(guardIndex, /verify-miniapp-disability-submit-truth\.ts/, 'guard coverage must include disability submit truth checks');
+assert.match(guardIndex, /verify-miniapp-notification-pagination-truth\.ts/, 'guard coverage must include notification pagination truth checks');
+assert.match(guardIndex, /verify-miniapp-sms-cooldown-lifecycle\.ts/, 'guard coverage must include sms cooldown lifecycle checks');
+assert.match(guardIndex, /verify-miniapp-local-fallback-user-isolation\.ts/, 'guard coverage must include local fallback user isolation checks');
 
 assert.match(guardSource, /uni\\\.request/, 'guards must keep page direct request checks');
 assert.match(guardSource, /\\\/api\\\/v1/, 'guards must keep direct API path checks');
@@ -43,17 +48,14 @@ assert.match(guardSource, /upload token readiness must stay inside the upload fl
 assert.match(guardSource, /miniapp material UI must not expose upload provider secrets or claim production material provider completion/, 'guards must prevent material UI from exposing upload provider secrets or production completion claims');
 assert.match(guardSource, /miniapp session provider seam must not become a request client or RBAC policy consumer/, 'guards must keep the miniapp session provider seam from growing request or RBAC policy logic');
 assert.match(guardSource, /real WeChat login provider seam pack must expose a replaceable login and candidate-session contract inside the provider seam/, 'guards must require the replaceable real WeChat login provider seam contract');
-assert.match(guardSource, /real WeChat login provider seam pack must keep the default provider on dev header without claiming real login/, 'guards must keep the default session provider on dev header mode');
 assert.match(guardSource, /real WeChat login provider seam pack must not call real login APIs or claim production login in the current dev provider/, 'guards must prevent real login calls and production claims in the current dev provider');
 assert.match(guardSource, /real WeChat login production readiness delta must not add login identifiers or production-complete copy to mp config/, 'guards must keep login identifiers and production-complete copy out of mp config');
-assert.match(guardSource, /business mappers must not hold real WeChat login provider details or dev session request metadata/, 'guards must keep real WeChat login provider details out of business mappers');
+assert.match(guardSource, /business mappers must not hold real login provider identifiers, local session headers, or bearer transport details/, 'guards must keep real login provider identifiers and transport details out of business mappers');
 assert.match(guardSource, /business mappers must not treat material provider secrets or storage coordinates as candidate business state/, 'guards must keep material provider secrets and storage coordinates out of business mappers');
 assert.match(guardSource, /candidate session UX API seams must not expose login tokens, raw backend details, or permission codes/, 'guards must keep candidate session UX API seams safe');
 assert.match(guardSource, /candidate session provider adapter smoke must keep job, resume, application, interview, and certification request failures mapped to safe Chinese copy/, 'guards must keep candidate session provider adapter smoke copy coverage across MVP request seams');
 assert.match(guardSource, /candidate session provider adapter smoke must keep job, resume, application, interview, certification, and material access behind adapter\/request seams/, 'guards must keep MVP candidate session provider adapter smoke seams covered');
 assert.match(guardSource, /candidate session provider adapter smoke must not turn adapter request seams into login or RBAC policy consumers/, 'guards must prevent candidate session provider adapter seams from becoming login or RBAC policy consumers');
-assert.match(guardSource, /real login provider consumption smoke must keep the default provider in dev-header mode and resolve only the dev header context/, 'guards must keep real login provider consumption smoke on the default dev-header provider');
-assert.match(guardSource, /real login provider consumption smoke must not return real login identifiers from the default provider/, 'guards must prove the default provider does not return real login identifiers');
 assert.match(guardSource, /real WeChat login production readiness delta must not present dev header or fallback seams as production login completion/, 'guards must prevent dev header or fallback seams from being presented as production login completion');
 assert.match(guardSource, /candidate session failed UX smoke must map all miniapp 401 and expired-session branches to the same safe Chinese copy/, 'guards must keep candidate session failed UX 401 and expired-session smoke coverage');
 assert.match(guardSource, /candidate session failed UX smoke must map all miniapp 403 branches to the same safe Chinese copy/, 'guards must keep candidate session failed UX 403 smoke coverage');
@@ -74,7 +76,7 @@ assert.match(guardSource, /real material provider seam pack must not connect rea
 assert.match(guardSource, /material provider runtime failure smoke must map provider failure input to safe unavailable copy inside the provider seam/, 'guards must keep material provider failure mapping inside the provider seam');
 assert.match(guardSource, /material provider runtime failure\/access smoke must not echo storage coordinates or audit diagnostics/, 'guards must prove material provider failure feedback does not echo storage or audit diagnostics');
 assert.match(guardSource, /material view provider seam must expose only safe summary fields and controlled request metadata/, 'guards must keep material view provider seam limited to safe summaries and controlled requests');
-assert.match(guardSource, /material provider adapter smoke must build controlled material access route with session header inside the seam/, 'guards must keep material provider adapter smoke route and header inside the seam');
+assert.match(guardSource, /controlled material access route must consume the centralized bearer transport seam/, 'guards must keep material access on the centralized bearer transport seam');
 assert.match(guardSource, /real material provider production readiness delta must keep public material summary limited to id, file name, size, and uploaded-at fields/, 'guards must keep real material provider public summary limited to safe fields');
 assert.match(guardSource, /real material provider production readiness delta must not claim provider, OSS, or audit-log production completion in material view seam/, 'guards must prevent material view seam from claiming provider, OSS, or audit-log production completion');
 assert.match(guardSource, /certification page must not own material provider secrets, storage fields, or production provider completion copy/, 'guards must keep certification pages out of material provider secrets and production completion copy');
@@ -151,5 +153,11 @@ assert.match(guardSource, /job expectation adapter seam must not consume platfor
 assert.match(guardSource, /job expectation edit guard must keep validation hints and disabled actions as adapter-driven readiness seams/, 'guards must keep job expectation edit interactions disabled and adapter-driven');
 assert.match(guardSource, /job expectation edit guard must keep min-one, max-three, required-field, and negotiable boundaries as copy-only view model rules/, 'guards must keep job expectation validation boundaries out of cross-end status machines');
 assert.match(guardSource, /profile\/my common actions must keep the only visible job expectation entry/, 'guards must keep the job expectation entry under profile/my');
+assert.match(guardSource, /profile adapter must read the current resume through the miniapp API client/, 'guards must prove profile runtime reads from the formal API seam');
+assert.match(guardSource, /API client must not expose a fake upload-success path/, 'guards must keep disability submit truth on an honest unavailable path');
+assert.match(guardSource, /message store must update read state within the loaded items/, 'guards must prove notification readback preserves loaded pagination');
+assert.match(guardSource, /countdown must start only after the send action succeeds/, 'guards must prove sms cooldown only starts after a successful send');
+assert.match(guardSource, /address fallback key must include the current session subject/, 'guards must prove address fallback keys are user-scoped');
+assert.match(guardSource, /job expectation (?:list )?fallback key must include the current session subject/, 'guards must prove job expectation fallback keys are user-scoped');
 
 console.info('miniapp guard coverage source verification passed');
