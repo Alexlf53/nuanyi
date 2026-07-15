@@ -136,7 +136,7 @@ async function runWorkbenchTodoSummaryContract() {
   assert.equal(adminSummary.interviews.pendingConfirmationCount >= 1, true);
   assert.equal(adminSummary.abnormalStatusCount, 0);
 
-  const miniappSummary = miniappOverview.getOverview({ userId: 'user-demo-1' });
+  const miniappSummary = await miniappOverview.getOverview({ userId: 'user-demo-1' });
   assert.equal(miniappSummary.applications.totalCount, 1);
   assert.equal(miniappSummary.messages.unreadCount >= 2, true);
   assert.equal(miniappSummary.certification.realnameStatus, 'verified');
