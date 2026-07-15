@@ -121,8 +121,24 @@ async function main() {
     assert.ok(adminRole);
     const enterpriseWriteDenied = await requestJson<ApiErrorBody>(runtime.baseUrl, '/api/v1/enterprise/roles/enterprise_admin', { method: 'PUT', headers: { ...realHeaders, authorization: `Bearer ${hrToken}` }, body: JSON.stringify({ permissionCodes: adminRole.permissionCodes }) });
     assert.equal(enterpriseWriteDenied.status, 403);
+    const enterpriseWriteDeniedWithForgedRoleHeader = await requestJson<ApiErrorBody>(runtime.baseUrl, '/api/v1/enterprise/roles/enterprise_admin', {
+      method: 'PUT',
+      headers: {
+        ...realHeaders,
+        authorization: `Bearer ${hrToken}`,
+        'x-enterprise-session-role-code': EnterpriseRoleCode.Admin,
+      },
+      body: JSON.stringify({ permissionCodes: adminRole.permissionCodes }),
+    });
+    assert.equal(enterpriseWriteDeniedWithForgedRoleHeader.status, 403);
     const enterpriseWriteAllowed = await requestJson<ApiSuccessBody>(runtime.baseUrl, '/api/v1/enterprise/roles/enterprise_admin', { method: 'PUT', headers: { ...realHeaders, authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ permissionCodes: adminRole.permissionCodes }) });
     assert.equal(enterpriseWriteAllowed.status, 200);
+    const enterpriseWriteAllowedWithoutRoleHeader = await requestJson<ApiSuccessBody>(runtime.baseUrl, '/api/v1/enterprise/accounts', {
+      method: 'POST',
+      headers: { ...realHeaders, authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ name: 'CR03 无 roleCode 真源通过', phone: `1${String(Date.now() + 3).slice(-10)}`, roleCode: EnterpriseRoleCode.Hr }),
+    });
+    assert.equal(enterpriseWriteAllowedWithoutRoleHeader.status, 201);
   } finally {
     await runtime.app.close();
     if (previousMode === undefined) delete process.env.NUNYI_API_SESSION_SOURCE_MODE;

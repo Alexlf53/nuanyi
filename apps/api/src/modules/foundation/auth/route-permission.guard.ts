@@ -65,15 +65,20 @@ export class RoutePermissionGuard implements CanActivate {
       const value = headers[name];
       return Array.isArray(value) ? value[0] : value;
     };
+    const authorization = readHeader('authorization');
+    const cookie = readHeader('cookie');
+    const usePersistedSession = Boolean(authorization || cookie);
     const input = {
       accountId: readHeader(surface === 'admin' ? 'x-admin-session-account-id' : 'x-enterprise-session-account-id'),
-      roleCode: readHeader(
+      roleCode: usePersistedSession
+        ? undefined
+        : readHeader(
         surface === 'admin' ? 'x-admin-session-role-code' : 'x-enterprise-session-role-code',
       ),
       companyId: readHeader('x-enterprise-session-company-id'),
       userId: readHeader('x-miniapp-session-user-id'),
-      authorization: readHeader('authorization'),
-      cookie: readHeader('cookie'),
+      authorization,
+      cookie,
     };
 
     if (surface === 'admin') {
@@ -106,7 +111,6 @@ export class RoutePermissionGuard implements CanActivate {
     if (surface === 'enterprise' && session.accountId && session.companyId) {
       headers['x-enterprise-session-account-id'] = session.accountId;
       headers['x-enterprise-session-company-id'] = session.companyId;
-      headers['x-enterprise-session-role-code'] = session.roles?.[0];
       return;
     }
 
