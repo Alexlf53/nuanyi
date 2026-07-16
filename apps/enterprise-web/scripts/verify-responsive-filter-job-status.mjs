@@ -93,7 +93,6 @@ for (const [name, content] of [
   ['applications-management-board.config.tsx', source.applicationsConfig],
   ['interviews-management-board.config.tsx', source.interviewsConfig],
   ['accounts-management-board.tsx', source.accountsBoard],
-  ['roles-management-board.tsx', source.rolesBoard],
 ]) {
   if (!content.includes('EnterpriseSearchCard')) {
     violations.push(`${name} must use EnterpriseSearchCard for the responsive filter shell.`);
@@ -113,6 +112,10 @@ for (const [name, content] of [
   if (!content.includes('<div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>')) {
     violations.push(`${name} must keep query/reset buttons inside the shared filter action grid item.`);
   }
+}
+
+if (source.rolesBoard.includes('EnterpriseSearchCard')) {
+  violations.push('roles-management-board.tsx must not restore filters without server-side query support.');
 }
 
 for (const [name, content] of [

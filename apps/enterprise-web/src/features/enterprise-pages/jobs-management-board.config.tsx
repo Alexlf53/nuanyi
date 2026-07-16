@@ -1,4 +1,4 @@
-import { ReloadOutlined } from '@ant-design/icons';
+import { FileSearchOutlined, ReloadOutlined } from '@ant-design/icons';
 import {
   Button,
   Empty,
@@ -26,11 +26,12 @@ import {
   type EnterpriseJobSalaryMode,
 } from './jobs/job-management-adapter';
 import {
+  ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME,
   joinEnterpriseFilterClassNames,
 } from './filters/enterprise-filter-layout';
-import { EnterpriseFilterBar } from './filters/enterprise-filter-bar';
+import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import {
   buildEnterpriseActionStateKey,
   isEnterpriseActionStateRunning,
@@ -405,13 +406,10 @@ export function renderJobFilterForm(input: {
   onReset: () => void;
 }) {
   return (
-    <EnterpriseFilterBar<JobQueryFormValues>
+    <EnterpriseSearchCard<JobQueryFormValues>
       form={input.queryForm}
       initialValues={initialQuery}
       onFinish={input.onSearch}
-      onReset={input.onReset}
-      resetIcon={<ReloadOutlined />}
-      actionsWrap
     >
           <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
             <Form.Item label="职位关键词" name="keyword">
@@ -442,7 +440,15 @@ export function renderJobFilterForm(input: {
               />
             </Form.Item>
           </div>
-    </EnterpriseFilterBar>
+          <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
+            <Form.Item label=" ">
+              <Space wrap>
+                <Button type="primary" htmlType="submit" icon={<FileSearchOutlined />}>查询</Button>
+                <Button icon={<ReloadOutlined />} onClick={input.onReset}>重置</Button>
+              </Space>
+            </Form.Item>
+          </div>
+    </EnterpriseSearchCard>
   );
 }
 
