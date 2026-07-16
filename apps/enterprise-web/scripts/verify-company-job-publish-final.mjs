@@ -7,6 +7,7 @@ const workspaceRoot = path.resolve(scriptDir, '..');
 
 const files = {
   enterpriseSession: 'src/features/enterprise-session/enterprise-session.ts',
+  enterpriseApiTransport: 'src/features/enterprise-session/enterprise-api-transport.ts',
   accountsBoard: 'src/features/enterprise-pages/accounts-management-board.tsx',
   rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
   jobsPageRoute: 'src/app/jobs/page.tsx',
@@ -117,7 +118,7 @@ for (const requiredToken of [
   'options: { showErrorMessage?: boolean } = {}',
   'return true;',
   'return false;',
-  'const refreshed = await loadJobs(queryForm.getFieldsValue(true), { showErrorMessage: false });',
+  'const refreshed = await loadJobs(submittedFilters, { showErrorMessage: false });',
   'messageApi.warning(getJobActionRefreshWarning(action))',
   'messageApi.success(getJobActionSuccessMessage(action))',
 ]) {
@@ -127,7 +128,7 @@ for (const requiredToken of [
 }
 
 if (
-  source.jobsBoard.indexOf('const refreshed = await loadJobs(queryForm.getFieldsValue(true), { showErrorMessage: false });')
+  source.jobsBoard.indexOf('const refreshed = await loadJobs(submittedFilters, { showErrorMessage: false });')
   > source.jobsBoard.indexOf('messageApi.success(getJobActionSuccessMessage(action))')
 ) {
   violations.push('jobs-management-board.tsx must refresh jobs before showing action success feedback.');
@@ -218,12 +219,15 @@ for (const forbiddenToken of [
 }
 
 for (const requiredToken of [
-  "id: 'company-1'",
-  "id: 'account-hr'",
-  'authStatus: CompanyAuthStatus.Approved',
+  'token: string;',
+  'mustChangePassword: boolean;',
+  'permissions: EnterprisePermissionCode[];',
+  'roles: EnterpriseRoleCode[];',
+  '未同步账号名称',
+  '待同步企业名称',
 ]) {
   if (!source.enterpriseSession.includes(requiredToken)) {
-    violations.push(`enterprise-session.ts must keep default enterprise dev session token "${requiredToken}".`);
+    violations.push(`enterprise-session.ts must keep API-backed session truth token "${requiredToken}".`);
   }
 }
 
@@ -309,17 +313,12 @@ for (const requiredToken of [
   "publishStatus: 'not_published',",
   "if (mockJobs[jobIndex].auditStatus !== 'approved') {",
   "publishStatus: 'published',",
-  'const message = getNormalizedFallbackErrorMessage(error);',
-  "message.includes('fetch failed')",
-  "message.includes('failed to fetch')",
-  "message.includes('econnrefused')",
-  "message.includes('invalid url')",
   'companyId: session.company.id',
   'accountId: session.account.id',
   'companyAuthStatus: session.company.authStatus',
 ]) {
   if (!source.jobsAdapter.includes(requiredToken)) {
-    violations.push(`job-management-adapter.ts must keep mock publish visibility boundary "${requiredToken}".`);
+    violations.push(`job-management-adapter.ts must keep explicit mock source behavior "${requiredToken}".`);
   }
 }
 
@@ -348,7 +347,8 @@ for (const forbiddenToken of [
 
 for (const requiredToken of [
   "if (getJobApiSource() === 'api') {",
-  'return await getEnterpriseJobFromApi(jobId, sessionContext);',
+  'return listEnterpriseJobsFromApi(query, sessionContext);',
+  'return getEnterpriseJobFromApi(jobId, sessionContext);',
   'return saveEnterpriseJobDraftFromApi(input, sessionContext);',
   'return submitEnterpriseJobForReviewFromApi(jobId, sessionContext);',
   'return publishEnterpriseJobFromApi(jobId, sessionContext);',
@@ -375,16 +375,20 @@ for (const requiredToken of [
 }
 
 for (const requiredToken of [
-  "companyId: 'x-enterprise-session-company-id'",
-  "accountId: 'x-enterprise-session-account-id'",
-  "companyAuthStatus: 'x-enterprise-session-company-auth-status'",
-  '!sessionContext.companyId',
-  '!sessionContext.accountId',
-  '[enterpriseSessionHeaders.companyId]: sessionContext.companyId',
-  '[enterpriseSessionHeaders.accountId]: sessionContext.accountId',
+  'buildEnterpriseApiHeaders',
+  'headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext)',
 ]) {
   if (!source.jobsApiClient.includes(requiredToken)) {
-    violations.push(`job-api-client.ts must keep enterprise session header token "${requiredToken}".`);
+    violations.push(`job-api-client.ts must keep unified API transport token "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  'getEnterpriseBearerHeaders',
+  'Authorization: `Bearer ${session.token}`',
+]) {
+  if (!source.enterpriseApiTransport.includes(requiredToken) && !source.enterpriseSession.includes(requiredToken)) {
+    violations.push(`enterprise transport must keep Bearer authentication token "${requiredToken}".`);
   }
 }
 
@@ -653,7 +657,6 @@ for (const [name, content] of [
 ]) {
   for (const requiredToken of [
     "fixed: 'right'",
-    'enterprise-settings-action-row',
     'resolveEnterpriseSettingsActionPermission',
     'type="link"',
     'danger',
@@ -674,12 +677,13 @@ for (const [name, content] of [
 }
 
 for (const requiredToken of [
-  '.enterprise-settings-action-row',
-  'grid-template-columns: repeat(2, minmax(56px, max-content));',
-  '.enterprise-settings-action-row .ant-btn-dangerous:not(:disabled)',
+  '<Space size={0} wrap>',
+  'disabled={!settingsActionPermission.enabled}',
+  'loading={actingRoleKey === `disable:${row.key}`}',
+  'loading={actingRoleKey === `delete:${row.key}`}',
 ]) {
-  if (!source.globalsCss.includes(requiredToken)) {
-    violations.push(`globals.css must keep settings table action style "${requiredToken}".`);
+  if (!source.rolesBoard.includes(requiredToken)) {
+    violations.push(`roles-management-board.tsx must keep runtime role action guard "${requiredToken}".`);
   }
 }
 
