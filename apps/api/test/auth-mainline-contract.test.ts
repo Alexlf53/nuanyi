@@ -3,7 +3,7 @@ import { AdminAuthController } from '../src/modules/apps/admin/auth/auth.control
 import { EnterpriseAuthController } from '../src/modules/apps/enterprise/auth/auth.controller';
 import { MiniappAuthController } from '../src/modules/apps/miniapp/auth/auth.controller';
 import { AuthDomainService } from '../src/modules/domain/auth/auth.domain-service';
-import { AuthRepository } from '../src/modules/domain/auth/auth.repository';
+import { AuthRepository } from '../src/modules/foundation/auth/auth.repository';
 import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 
 async function runAuthMainlineContract() {

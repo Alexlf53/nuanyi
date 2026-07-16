@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthDomainService } from './auth.domain-service';
-import { AuthRepository } from './auth.repository';
+import { AuthRepository } from '../../foundation/auth/auth.repository';
 import { DatabaseModule } from '../../foundation/database/database.module';
 import { PrismaService } from '../../foundation/database/prisma.service';
 

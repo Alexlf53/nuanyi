@@ -1,8 +1,8 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
 import { EnterpriseRoleCode, PlatformRoleCode } from '@nuanyi/shared-kernel';
-import { AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface } from './auth.contracts';
-import { createPasswordHash, createVerificationCodeRecord, verifyPassword } from './auth.repository';
+import { AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface } from '../../foundation/auth/auth.contracts';
+import { createPasswordHash, createVerificationCodeRecord, verifyPassword } from '../../foundation/auth/auth.repository';
 
 export class AuthDomainService {
   constructor(private readonly repository: AuthRepositoryPort) {}

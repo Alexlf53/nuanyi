@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { AdminSessionService } from './admin-session.service';
 import { PrismaService } from '../database/prisma.service';
 import { DatabaseModule } from '../database/database.module';
-import { AuthRepository } from '../../domain/auth/auth.repository';
+import { AuthRepository } from './auth.repository';
 import { AuthorizationPolicyService } from './authorization-policy';
 import { EnterpriseSessionService } from './enterprise-session.service';
 import { MiniappSessionService } from './miniapp-session.service';

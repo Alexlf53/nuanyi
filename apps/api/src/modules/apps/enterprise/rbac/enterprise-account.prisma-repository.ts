@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 import type { Prisma } from '@prisma/client';
-import { createPasswordHash } from '../../../domain/auth/auth.repository';
+import { createPasswordHash } from '../../../foundation/auth/auth.repository';
 import { PrismaService } from '../../../foundation/database/prisma.service';
 import type { EnterpriseAccountDto, EnterpriseAccountRoleDto } from './rbac.dto';
 

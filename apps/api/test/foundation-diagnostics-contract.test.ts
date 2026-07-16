@@ -63,7 +63,7 @@ import {
   createSessionSourceDiagnostic,
   RuntimeAuthSessionSource,
 } from '../src/modules/foundation/auth/session-adapter';
-import { AuthRepository } from '../src/modules/domain/auth/auth.repository';
+import { AuthRepository } from '../src/modules/foundation/auth/auth.repository';
 import { InMemoryRbacPermissionSource } from '../src/modules/foundation/auth/rbac-permission-source';
 import {
   listTypeScriptFiles,

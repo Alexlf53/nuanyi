@@ -12,7 +12,7 @@ import {
 } from '@nuanyi/shared-kernel';
 
 import { AppModule } from '../src/app.module';
-import { createPasswordHash } from '../src/modules/domain/auth/auth.repository';
+import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
 import { SESSION_ADAPTER } from '../src/modules/foundation/auth/session-adapter';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 

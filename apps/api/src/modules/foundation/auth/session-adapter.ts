@@ -8,7 +8,7 @@ import {
   enterpriseReadonlyPermissions,
   PLATFORM_ROLE_PERMISSION_PRESETS,
 } from '@nuanyi/shared-kernel';
-import { AuthRepository } from '../../domain/auth/auth.repository';
+import { AuthRepository } from './auth.repository';
 import { RbacPermissionSourcePort } from './rbac-permission-source';
 import { createAuthHttpException } from './auth-error-response';
 import { RequestActor, RequestContext, createRequestContext } from './request-context';

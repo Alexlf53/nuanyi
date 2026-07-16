@@ -1,6 +1,6 @@
 import { randomUUID, scryptSync } from 'node:crypto';
 import { EnterprisePermissionCode, EnterpriseRoleCode } from '@nuanyi/shared-kernel';
-import { PrismaService } from '../../foundation/database/prisma.service';
+import { PrismaService } from '../database/prisma.service';
 import { AuthAccountRecord, AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface, AuthVerificationCodeRecord } from './auth.contracts';
 
 function hashPassword(password: string, salt: string) {
