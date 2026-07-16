@@ -22,6 +22,16 @@ import {
 export { companyIndustryOptions, companyNatureOptions } from '../enums';
 export { standardJobCatalogItems } from '../enums';
 export type { StandardJobCatalogItemDto, StandardJobCatalogListDto } from '../enums';
+export {
+  companyMemberTierOptions,
+  disabledMemberTierOptions,
+} from './member-tier';
+export type {
+  CompanyMemberTierCode,
+  DisabledMemberTierCode,
+  MemberTierOptionDto,
+  MemberTierOptionsResponseDto,
+} from './member-tier';
 
 export interface ApiResponse<T> {
   success: boolean;

@@ -9,6 +9,8 @@ import { AdminInterviewController } from '../admin/interviews/interview.controll
 import { AdminAuthController } from '../admin/auth/auth.controller';
 import { AdminMarketingContactLeadApplicationService } from '../admin/marketing-contact-leads/marketing-contact-lead.application-service';
 import { AdminMarketingContactLeadController } from '../admin/marketing-contact-leads/marketing-contact-lead.controller';
+import { AdminMemberTierApplicationService } from '../admin/member-tiers/member-tier.application-service';
+import { AdminMemberTierController } from '../admin/member-tiers/member-tier.controller';
 import { AdminOperationLogApplicationService } from '../admin/operation-logs/operation-log.application-service';
 import { AdminOperationLogController } from '../admin/operation-logs/operation-log.controller';
 import { AdminRbacApplicationService } from '../admin/rbac/rbac.application-service';
@@ -56,6 +58,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     AdminOperationLogController,
     AdminDisabilityCertificationController,
     AdminMarketingContactLeadController,
+    AdminMemberTierController,
     AdminWorkbenchController,
     AdminEntityAggregationController,
   ],
@@ -69,6 +72,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     AdminOperationLogApplicationService,
     AdminDisabilityCertificationApplicationService,
     AdminMarketingContactLeadApplicationService,
+    AdminMemberTierApplicationService,
     AdminWorkbenchApplicationService,
     AdminEntityAggregationApplicationService,
   ],
