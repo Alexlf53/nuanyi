@@ -37,7 +37,7 @@ export function JobAuditLogDrawer({
           ? {
               profileFields: [
                 { key: 'jobTitle', label: '职位名称', value: detail.profile.jobTitle, wide: true },
-                { key: 'companyName', label: '企业', value: detail.profile.companyName, wide: true },
+                { key: 'companyName', label: '公司', value: detail.profile.companyName, wide: true },
               ],
               logs: detail.logs.map((log) => ({
                 key: `${log.operation}-${log.time}-${log.remark}`,
