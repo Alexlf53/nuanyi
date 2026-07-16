@@ -50,10 +50,10 @@ export const adminRouteMatrix = [
   {
     path: '/audit/company-onboarding',
     key: 'company-onboarding-audit',
-    title: '企业入驻审核',
-    breadcrumb: [{ title: '审核中心', path: '/audit' }, { title: '企业入驻审核' }],
+    title: '公司入驻审核',
+    breadcrumb: [{ title: '审核中心', path: '/audit' }, { title: '公司入驻审核' }],
     breadcrumbRule: 'section-page',
-    menu: { section: 'audit', label: '企业入驻审核' },
+    menu: { section: 'audit', label: '公司入驻审核' },
   },
   {
     path: '/audit/job-postings',
@@ -74,10 +74,10 @@ export const adminRouteMatrix = [
   {
     path: '/leads/company-onboarding',
     key: 'company-onboarding-leads',
-    title: '企业入驻线索',
-    breadcrumb: [{ title: '线索管理', path: '/leads' }, { title: '企业入驻线索' }],
+    title: '公司入驻线索',
+    breadcrumb: [{ title: '线索管理', path: '/leads' }, { title: '公司入驻线索' }],
     breadcrumbRule: 'section-page',
-    menu: { section: 'leads', label: '企业入驻线索' },
+    menu: { section: 'leads', label: '公司入驻线索' },
   },
   {
     path: '/leads/disability-registration',
@@ -139,10 +139,10 @@ export const adminRouteMatrix = [
   {
     path: '/members/company',
     key: 'member-company',
-    title: '企业会员',
-    breadcrumb: [{ title: '会员管理', path: '/members' }, { title: '企业会员' }],
+    title: '公司会员',
+    breadcrumb: [{ title: '会员管理', path: '/members' }, { title: '公司会员' }],
     breadcrumbRule: 'section-page',
-    menu: { section: 'members', label: '企业会员' },
+    menu: { section: 'members', label: '公司会员' },
   },
   {
     path: '/members/disability',
@@ -244,10 +244,10 @@ export function getActiveRoute(pathname: string) {
   if (pathname.startsWith('/audit/company-onboarding/')) {
     return {
       ...adminRouteMeta['/audit/company-onboarding'],
-      title: '企业入驻审核详情',
+      title: '公司入驻审核详情',
       breadcrumb: [
         { title: '审核中心', path: '/audit' },
-        { title: '企业入驻审核', path: '/audit/company-onboarding' },
+        { title: '公司入驻审核', path: '/audit/company-onboarding' },
         { title: '审核详情' },
       ],
     } satisfies AdminRouteMeta;

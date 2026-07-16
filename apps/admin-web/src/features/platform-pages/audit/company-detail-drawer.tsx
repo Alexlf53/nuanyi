@@ -82,7 +82,7 @@ export function CompanyDetailDrawer({
 }: CompanyDetailDrawerProps) {
   return (
     <Drawer
-      title="企业入驻资料"
+      title="公司入驻资料"
       open={Boolean(company)}
       rootClassName="admin-company-detail-drawer"
       footer={

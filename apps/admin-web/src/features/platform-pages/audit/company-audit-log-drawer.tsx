@@ -27,17 +27,17 @@ export function CompanyAuditLogDrawer({
       onClose={onClose}
       loading={loading}
       errorMessage={errorMessage}
-      profileTitle="企业资料"
-      emptyDetailDescription="请选择企业查看审核日志"
+      profileTitle="公司资料"
+      emptyDetailDescription="请选择公司查看审核日志"
       emptyLogsDescription="暂无审核日志"
       onPageChange={onPageChange}
       detail={
         detail
           ? {
               profileFields: [
-                { key: 'adminMobile', label: '企业管理员手机号', value: detail.profile.adminMobile },
+                { key: 'adminMobile', label: '公司管理员手机号', value: detail.profile.adminMobile },
                 { key: 'unifiedSocialCreditCode', label: '统一社会信用代码', value: detail.profile.unifiedSocialCreditCode },
-                { key: 'companyName', label: '企业全称', value: detail.profile.companyName, wide: true },
+                { key: 'companyName', label: '公司全称', value: detail.profile.companyName, wide: true },
               ],
               logs: detail.logs.map((log) => ({
                 key: `${log.operation}-${log.time}-${log.remark || '-'}`,

@@ -92,11 +92,11 @@ clickableParentBreadcrumbRoutes.forEach((route) => {
 });
 
 const expectedBreadcrumbChains = {
-  '/audit/company-onboarding': ['审核中心', '企业入驻审核'],
+  '/audit/company-onboarding': ['审核中心', '公司入驻审核'],
   '/audit/job-postings': ['审核中心', '职位发布审核'],
   '/audit/disability-certifications': ['审核中心', '残疾证审核'],
   '/leads': ['线索管理', '简历匹配线索'],
-  '/leads/company-onboarding': ['线索管理', '企业入驻线索'],
+  '/leads/company-onboarding': ['线索管理', '公司入驻线索'],
   '/leads/disability-registration': ['线索管理', '残障注册线索'],
   '/leads/interviews': ['线索管理', '面试记录池'],
   '/settings/roles': ['系统设置', '角色权限'],
@@ -173,6 +173,6 @@ const leadMenuLabels = adminMenuRouteItems
   .filter((item) => item.section === 'leads')
   .map((item) => item.label);
 
-if (leadMenuLabels.join('/') !== '企业入驻线索/残障注册线索/面试记录池/简历匹配线索') {
+if (leadMenuLabels.join('/') !== '公司入驻线索/残障注册线索/面试记录池/简历匹配线索') {
   throw new Error(`Lead management menu labels drifted: ${leadMenuLabels.join(' / ')}`);
 }

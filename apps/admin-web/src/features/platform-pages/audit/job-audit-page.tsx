@@ -67,7 +67,7 @@ const jobDetailSections: JobDetailSection[] = [
   {
     title: '职位基础信息',
     fields: [
-      { key: 'companyName', label: '企业名称' },
+      { key: 'companyName', label: '公司名称' },
       { key: 'jobTitle', label: '职位名称' },
       { key: 'jobId', label: '职位编号' },
       { key: 'experienceRequirement', label: '经验要求' },
@@ -428,11 +428,11 @@ export function JobAuditPage() {
       {contextHolder}
       {modalContextHolder}
       <SearchCard>
-        <Form.Item label="职位名称/企业">
+        <Form.Item label="职位名称/公司">
           <Input
             allowClear
             className="admin-list-search"
-            placeholder="输入职位名称或企业名称"
+            placeholder="输入职位名称或公司名称"
             value={draftKeyword}
             onChange={(event) => setDraftKeyword(event.target.value)}
             onPressEnter={handleSearch}

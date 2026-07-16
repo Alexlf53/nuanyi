@@ -195,8 +195,8 @@ export function CompanyDetailPage() {
     }
 
     modalApi.confirm({
-      title: '确认通过企业入驻审核？',
-      content: `通过后，企业「${company.companyShortName}」将进入后续入驻流程。`,
+      title: '确认通过公司入驻审核？',
+      content: `通过后，公司「${company.companyShortName}」将进入后续入驻流程。`,
       okText: '通过',
       cancelText: '取消',
       centered: true,
@@ -299,7 +299,7 @@ export function CompanyDetailPage() {
       ) : null}
 
       <Modal
-        title="驳回企业入驻审核"
+        title="驳回公司入驻审核"
         open={isRejectOpen}
         okText="提交驳回"
         cancelText="取消"
@@ -320,7 +320,7 @@ export function CompanyDetailPage() {
               rows={4}
               maxLength={100}
               showCount
-              placeholder="请说明企业资料需要补充或修正的原因，100 字以内"
+              placeholder="请说明公司资料需要补充或修正的原因，100 字以内"
             />
           </Form.Item>
         </Form>
