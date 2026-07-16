@@ -38,10 +38,11 @@ for (const requiredToken of [
 }
 
 for (const requiredToken of [
-  'disabilityInfo?: {',
-  'disabilityType?: string;',
-  'disabilityLevel?: string;',
-  'disabilityAuthStatus?: string;',
+  'type DeliveryApiDetailDto = EnterpriseApplicationDetailDto & {',
+  'const disabilityInfo = snapshot?.disabilityInfo;',
+  'disabilityInfo?.disabilityType',
+  'disabilityInfo?.disabilityLevel',
+  'disabilityInfo?.disabilityAuthStatus',
   "disabilityInfo: [disabilityInfo?.disabilityType, disabilityInfo?.disabilityLevel].filter(Boolean).join(' / ') || '未填写'",
   "certificationStatus: disabilityInfo?.disabilityAuthStatus ?? '未填写'",
   '敏感证件信息不进入企业端展示模型',
@@ -162,7 +163,6 @@ for (const [name, content] of [
   ['applications-management-board.config.tsx', source.applicationsConfig],
   ['interviews-management-board.config.tsx', source.interviewsConfig],
   ['accounts-management-board.tsx', source.accountsBoard],
-  ['roles-management-board.tsx', source.rolesBoard],
 ]) {
   if (!content.includes('EnterpriseSearchCard')) {
     violations.push(`${name} must keep EnterpriseSearchCard adoption for responsive filters.`);
@@ -180,6 +180,10 @@ for (const [name, content] of [
   if (content.includes('gridTemplateColumns') || content.includes('style={{ width: 320') || content.includes('style={{ width: 360')) {
     violations.push(`${name} must not reintroduce page-local fixed filter widths.`);
   }
+}
+
+if (source.rolesBoard.includes('EnterpriseSearchCard')) {
+  violations.push('roles-management-board.tsx must not restore filters without server-side query support.');
 }
 
 for (const requiredToken of [
