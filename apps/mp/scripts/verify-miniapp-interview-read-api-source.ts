@@ -13,7 +13,8 @@ const interviewApiSource = readSource('src/adapters/miniapp-interview-api.ts');
 const interviewMapperSource = readSource('src/adapters/miniapp-interview-mapper.ts');
 const adapterSource = [
   readSource('src/adapters/mp-adapter.ts'),
-  readSource('src/adapters/application-adapter.ts')
+  readSource('src/adapters/application-adapter.ts'),
+  readSource('src/adapters/application-read-facade.ts')
 ].join('\n');
 const recordStoreSource = readSource('src/adapters/miniapp-application-record-store.ts');
 const messagesSource = readSource('src/adapters/fixtures/messages.fixture.ts');

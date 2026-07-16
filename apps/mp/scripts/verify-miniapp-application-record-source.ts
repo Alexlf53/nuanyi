@@ -18,6 +18,8 @@ const applicationInterviewSectionSource = readSource('src/components/application
 const storeSource = readSource('src/adapters/miniapp-application-record-store.ts');
 const mapperSource = readSource('src/adapters/miniapp-application-record-mapper.ts');
 const applicationAdapterSource = readSource('src/adapters/application-adapter.ts');
+const applicationReadFacadeSource = readSource('src/adapters/application-read-facade.ts');
+const applicationCommandFacadeSource = readSource('src/adapters/application-command-facade.ts');
 const interviewAdapterSource = readSource('src/adapters/interview-adapter.ts');
 const fixtureSource = readSource('src/adapters/fixtures/records.fixture.ts');
 const interviewStatusSource = readSource('src/adapters/miniapp-interview-status.ts');
@@ -50,10 +52,12 @@ assert.match(modelSource, /status:\s*InterviewStatus/, 'application interview mo
 assert.match(interviewStatusSource, /pending_confirmation[\s\S]*accepted[\s\S]*rejected[\s\S]*cancelled[\s\S]*expired[\s\S]*pending_interview[\s\S]*completed[\s\S]*passed[\s\S]*not_passed/, 'interview status helper must cover the shared-kernel nine-state display set');
 assert.match(mapperSource, /投递成功，已生成求职者侧投递记录/, 'record mapper must keep candidate-facing submitted timeline copy');
 assert.match(mapperSource, /statusText:\s*['"]简历快照已生成['"]/, 'record mapper must keep candidate-facing resume snapshot progress');
-assert.match(applicationAdapterSource, /export async function createApplication\(jobId: string\)[\s\S]*createMiniappApplication\(\{ jobId \}\)/, 'application create success must only come from the API create result');
-assert.match(applicationAdapterSource, /loadApplicationCheckData[\s\S]*loadJobDetail[\s\S]*precheckApplication[\s\S]*precheckMiniappApplication[\s\S]*createApplication[\s\S]*createMiniappApplication/, 'application UOW smoke checklist must keep precheck and create behind the adapter/API seam');
-assert.match(applicationAdapterSource, /loadApplicationDetailWithState[\s\S]*fetchMiniappInterviewDetail/, 'application adapter must own application detail read facade');
-assert.match(applicationAdapterSource, /loadApplicationDetailWithState[\s\S]*source:\s*['"]api['"][\s\S]*catch[\s\S]*source:\s*['"]fallback['"][\s\S]*面试详情暂时没有同步成功/, 'application detail smoke checklist must keep API refresh and safe fallback branches explicit');
+assert.match(applicationAdapterSource, /from ['"]\.\/application-command-facade['"]/, 'application adapter must expose command facade through a thin entry seam');
+assert.match(applicationAdapterSource, /from ['"]\.\/application-read-facade['"]/, 'application adapter must expose read facade through a thin entry seam');
+assert.match(applicationCommandFacadeSource, /export async function createApplication\(jobId: string\)[\s\S]*createMiniappApplication\(\{ jobId \}\)/, 'application create success must only come from the API create result');
+assert.match(applicationCommandFacadeSource, /loadApplicationCheckData[\s\S]*loadJobDetail[\s\S]*precheckApplication[\s\S]*precheckMiniappApplication[\s\S]*createApplication[\s\S]*createMiniappApplication/, 'application UOW smoke checklist must keep precheck and create behind the command facade/API seam');
+assert.match(applicationReadFacadeSource, /loadApplicationDetailWithState[\s\S]*fetchMiniappInterviewDetail/, 'application read facade must own application detail read chain');
+assert.match(applicationReadFacadeSource, /interviewDetailReadFallbackNotice[\s\S]*面试详情暂时没有同步成功[\s\S]*loadApplicationDetailWithState[\s\S]*source:\s*['"]api['"][\s\S]*catch[\s\S]*source:\s*['"]fallback['"]/, 'application detail smoke checklist must keep API refresh and safe fallback branches explicit');
 assert.match(interviewAdapterSource, /acceptInterviewInvitation[\s\S]*rejectInterviewInvitation/, 'interview adapter must own accept/reject action facade');
 assert.match(recordCardSource, /item\.interview\.statusView\.description/, 'records application list must show adapter-mapped interview progress summary');
 assert.match(recordCardSource, /interview\.statusView\.label/, 'records interview tab must render adapter-mapped interview status label');
@@ -78,7 +82,7 @@ assert.match(detailSource, /submitInterviewAction[\s\S]*result\.source === ['"]a
 assert.match(fixtureSource, /pending_confirmation/, 'fixtures must cover pending confirmation interview status');
 assert.match(fixtureSource, /pending_interview/, 'fixtures must cover pending interview status');
 assert.match(fixtureSource, /passed|not_passed/, 'fixtures must cover terminal interview result status');
-assert.match(applicationAdapterSource, /source:\s*['"]api['"][\s\S]*source:\s*['"]fallback['"]/, 'application adapter must keep explicit api and fallback data source boundaries');
+assert.match(applicationReadFacadeSource, /source:\s*['"]api['"][\s\S]*source:\s*['"]fallback['"]/, 'application read facade must keep explicit api and fallback data source boundaries');
 assert.match(interviewAdapterSource, /source:\s*['"]api['"][\s\S]*source:\s*['"]fallback['"]/, 'interview adapter must keep explicit api and fallback data source boundaries');
 assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}`, /uni\.request/, 'application pages must not call uni.request directly');
 assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}`, /\/api\/v1|actions\/accept|actions\/reject|API|DTO/, 'application pages and presentation components must not compose API paths or expose engineering wording directly');
