@@ -2,7 +2,7 @@
 
 import type { EnterpriseSession } from '@nuanyi/shared-kernel';
 import { Card, Drawer, Form, Space, Table, Typography, message } from 'antd';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { CandidateListQuery, CandidateRecord } from './candidates/candidate-contract';
 import {
@@ -26,6 +26,7 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
   const sessionContext = useMemo(() => createEnterpriseCandidateSessionContext(session), [session]);
   const [candidates, setCandidates] = useState<CandidateRecord[]>([]);
   const [submittedFilters, setSubmittedFilters] = useState<CandidateQueryFormValues>(initialCandidateQuery);
+  const submittedFiltersRef = useRef<CandidateQueryFormValues>(initialCandidateQuery);
   const [pageInfo, setPageInfo] = useState({
     page: initialCandidateQuery.page ?? 1,
     pageSize: initialCandidateQuery.pageSize ?? 10,
@@ -40,8 +41,13 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
   const [detailErrorMessage, setDetailErrorMessage] = useState<string>();
   const [activeCandidateId, setActiveCandidateId] = useState<string>();
 
+  function updateSubmittedFilters(filters: CandidateQueryFormValues) {
+    submittedFiltersRef.current = filters;
+    setSubmittedFilters(filters);
+  }
+
   async function loadCandidates(query: CandidateListQuery = initialCandidateQuery) {
-    setSubmittedFilters(query);
+    updateSubmittedFilters(query);
     setLoading(true);
     setListErrorMessage(undefined);
     try {
@@ -118,7 +124,7 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
               emptyText: renderCandidateTableEmpty({
                 listErrorMessage,
                 submittedFilters,
-                onReload: () => void loadCandidates(submittedFilters),
+                onReload: () => void loadCandidates(submittedFiltersRef.current),
               }),
             }}
             pagination={{
@@ -126,7 +132,7 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
               pageSize: pageInfo.pageSize,
               total: pageInfo.total,
               showSizeChanger: false,
-              onChange: (page) => void loadCandidates({ ...submittedFilters, page }),
+              onChange: (page) => void loadCandidates({ ...submittedFiltersRef.current, page }),
             }}
             scroll={{ x: 1120 }}
           />

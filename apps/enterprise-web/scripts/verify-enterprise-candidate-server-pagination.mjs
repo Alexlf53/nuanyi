@@ -20,7 +20,10 @@ assert.match(adapter, /Promise<CandidateListResult>/);
 assert.match(board, /current: pageInfo\.page/);
 assert.match(board, /total: pageInfo\.total/);
 assert.match(board, /totalPages: result\.totalPages/);
-assert.match(board, /onChange: \(page\) => void loadCandidates\(\{ \.\.\.submittedFilters, page \}\)/);
+assert.match(board, /const submittedFiltersRef = useRef<CandidateQueryFormValues>\(initialCandidateQuery\);/);
+assert.match(board, /submittedFiltersRef\.current = filters;/);
+assert.match(board, /setSubmittedFilters\(filters\);/);
+assert.match(board, /onChange: \(page\) => void loadCandidates\(\{ \.\.\.submittedFiltersRef\.current, page \}\)/);
 assert.match(board, /page: 1/);
 assert.doesNotMatch(board, /candidates\.slice\(/);
 
