@@ -52,11 +52,18 @@ import {
   ResumeLeadPrismaWriteRepositoryPort,
   ResumeLeadPrismaWriteRepository,
 } from '../src/modules/domain/applications/resume-lead.prisma-write-repository';
-import { ApplicationStatus, DeliveryLeadStatus, InterviewStatus } from '@nuanyi/shared-kernel';
+import {
+  ApplicationStatus,
+  DeliveryLeadStatus,
+  InterviewStatus,
+  PlatformPermissionCode,
+  PlatformRoleCode,
+} from '@nuanyi/shared-kernel';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
 import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
 import { InProcessAuditLogWriter } from '../src/modules/foundation/audit-log/audit-log-writer';
+import { createRequestContext } from '../src/modules/foundation/auth/request-context';
 
 import {
   assertModelContains,
@@ -67,13 +74,23 @@ import {
   RecordingReadRepository,
   RecordingWriteRepository,
 } from './support/resume-lead-test-support';
+
+function adminContext(accountId = 'admin-demo-1') {
+  return createRequestContext({
+    source: 'admin',
+    actor: { actorId: accountId, actorType: 'platform_admin', accountId },
+    roles: [PlatformRoleCode.PlatformAdmin],
+    permissions: Object.values(PlatformPermissionCode),
+  });
+}
+
 async function runAdminApplicationLeadsContract() {
   const domain = createDomain();
   const service = new AdminApplicationLeadApplicationService(domain);
 
-  await assert.rejects(() => service.list({ accountId: '' }, {}), /Admin scope is required/);
+  await assert.rejects(() => service.list(adminContext(''), {}), /Admin scope is required/);
 
-  const list = await service.list({ accountId: 'admin-demo-1' }, { page: 1, pageSize: 10 });
+  const list = await service.list(adminContext(), { page: 1, pageSize: 10 });
   assert.equal(list.items.length, 3);
   assert.equal(list.items[0]?.leadId, 'lead-demo-3');
   assert.equal(list.items[0]?.applicationStatus, 'viewed');
@@ -85,13 +102,13 @@ async function runAdminApplicationLeadsContract() {
   assert.equal(typeof list.items[0]?.statusStartedAt, 'string');
   assert.equal(typeof list.items[0]?.statusDurationDays, 'number');
 
-  const pageTwo = await service.list({ accountId: 'admin-demo-1' }, { page: 2, pageSize: 1 });
+  const pageTwo = await service.list(adminContext(), { page: 2, pageSize: 1 });
   assert.equal(pageTwo.pagination.totalItems, 3);
   assert.equal(pageTwo.pagination.totalPages, 3);
   assert.equal(pageTwo.items[0]?.leadId, 'lead-demo-2');
 
   const filtered = await service.list(
-    { accountId: 'admin-demo-1' },
+    adminContext(),
     {
       candidateNameOrMobile: '13812345678',
       companyName: '暖益科技',
@@ -109,7 +126,7 @@ async function runAdminApplicationLeadsContract() {
     ['lead-demo-1'],
   );
 
-  const detail = await service.getDetail({ accountId: 'admin-demo-1' }, 'lead-demo-1');
+  const detail = await service.getDetail(adminContext(), 'lead-demo-1');
   assert.equal(detail.leadId, 'lead-demo-1');
   assert.equal(detail.resumeSummary.name, '林小暖');
   assert.equal(detail.followRecords.length, 0);
@@ -122,7 +139,7 @@ async function runAdminApplicationLeadsContract() {
 async function runAdminLeadStateMachineContract() {
   const domain = createDomain();
   const service = new AdminApplicationLeadApplicationService(domain);
-  const scope = { accountId: 'admin-demo-1' };
+  const scope = adminContext();
 
   const assigned = await service.assign(scope, 'lead-demo-1', { assignedTo: 'service-staff-1' });
   assert.equal(assigned.leadStatus, 'pending_follow');
@@ -172,7 +189,7 @@ async function runAdminLeadOverrideContract() {
   const messageService = new StationMessageService(new StationMessageRepository());
   const miniappApplicationService = new MiniappApplicationApplicationService(domain, messageService);
   const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain, null, undefined, messageService);
-  const scope = { accountId: 'admin-demo-1' };
+  const scope = adminContext();
   await enterpriseApplicationService.markSuitable(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
     'application-demo-1',

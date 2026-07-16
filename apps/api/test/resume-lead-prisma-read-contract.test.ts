@@ -40,8 +40,15 @@ import {
 } from '../src/modules/domain/applications/resume-lead.prisma-read-repository';
 import { ResumeLeadPrismaWriteRepository } from '../src/modules/domain/applications/resume-lead.prisma-write-repository';
 import { ResumeLeadRepository } from '../src/modules/domain/applications/resume-lead.repository';
-import { ApplicationStatus, DeliveryLeadStatus, InterviewStatus } from '@nuanyi/shared-kernel';
+import {
+  ApplicationStatus,
+  DeliveryLeadStatus,
+  InterviewStatus,
+  PlatformPermissionCode,
+  PlatformRoleCode,
+} from '@nuanyi/shared-kernel';
 import { NotFoundException } from '@nestjs/common';
+import { createRequestContext } from '../src/modules/foundation/auth/request-context';
 import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
 import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
 
@@ -49,6 +56,15 @@ import {
   createDomain,
   RecordingReadRepository,
 } from './support/resume-lead-test-support';
+
+function adminContext(accountId = 'admin-demo-1') {
+  return createRequestContext({
+    source: 'admin',
+    actor: { actorId: accountId, actorType: 'platform_admin', accountId },
+    roles: [PlatformRoleCode.PlatformAdmin],
+    permissions: Object.values(PlatformPermissionCode),
+  });
+}
 
 async function runPrismaReadWiringContract() {
   const fallbackDomain = createDomain();
@@ -69,10 +85,10 @@ async function runPrismaReadWiringContract() {
   );
   assert.equal(fallbackApplicationDetail.applicationId, 'application-demo-1');
 
-  const fallbackLeads = await fallbackAdminService.list({ accountId: 'admin-demo-1' }, { page: 1, pageSize: 10 });
+  const fallbackLeads = await fallbackAdminService.list(adminContext(), { page: 1, pageSize: 10 });
   assert.equal(fallbackLeads.items[0]?.leadId, 'lead-demo-3');
 
-  const fallbackLeadDetail = await fallbackAdminService.getDetail({ accountId: 'admin-demo-1' }, 'lead-demo-1');
+  const fallbackLeadDetail = await fallbackAdminService.getDetail(adminContext(), 'lead-demo-1');
   assert.equal(fallbackLeadDetail.leadId, 'lead-demo-1');
 
   const fallbackEnterpriseInterviews = await fallbackEnterpriseInterviewService.list(
@@ -209,11 +225,11 @@ async function runPrismaReadWiringContract() {
   assert.equal(miniappInterviewDetail.data.interviewId, interview.interviewId);
   assert.deepEqual(readRepository.calls.at(-1), `getCandidateInterviewReadModel:user-demo-1:${interview.interviewId}`);
 
-  const leadList = await adminService.list({ accountId: 'admin-demo-1' }, { page: 1, pageSize: 10 });
+  const leadList = await adminService.list(adminContext(), { page: 1, pageSize: 10 });
   assert.equal(leadList.items[0]?.leadId, lead.leadId);
   assert.deepEqual(readRepository.calls.at(-1), 'listAdminLeadReadModels');
 
-  const leadDetail = await adminService.getDetail({ accountId: 'admin-demo-1' }, lead.leadId);
+  const leadDetail = await adminService.getDetail(adminContext(), lead.leadId);
   assert.equal(leadDetail.leadId, lead.leadId);
   assert.deepEqual(readRepository.calls.at(-1), `getAdminLeadReadModel:${lead.leadId}`);
 
@@ -230,7 +246,7 @@ async function runPrismaReadWiringContract() {
     NotFoundException,
   );
   await assert.rejects(
-    () => adminService.getDetail({ accountId: 'admin-demo-1' }, 'missing-lead'),
+    () => adminService.getDetail(adminContext(), 'missing-lead'),
     NotFoundException,
   );
 }

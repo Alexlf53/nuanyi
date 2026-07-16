@@ -31,6 +31,9 @@ function runResumeLeadDomainStructureGuard() {
   const profileSource = readWorkspaceFile(
     'apps/api/src/modules/domain/applications/resume-lead.profile-domain-service.ts',
   );
+  const adminLeadSource = readWorkspaceFile(
+    'apps/api/src/modules/domain/applications/resume-lead.admin-lead-domain-service.ts',
+  );
   const prismaWriteRepositorySource = readWorkspaceFile(
     'apps/api/src/modules/domain/applications/resume-lead.prisma-write-repository.ts',
   );
@@ -51,10 +54,16 @@ function runResumeLeadDomainStructureGuard() {
     true,
     'profile domain service split file should exist',
   );
+  assert.equal(
+    adminLeadSource.includes('export class ResumeLeadAdminLeadDomainService'),
+    true,
+    'admin lead domain service split file should exist',
+  );
 
   assert.equal(facadeSource.includes('new ResumeLeadApplicationDomainService'), true);
   assert.equal(facadeSource.includes('new ResumeLeadInterviewDomainService'), true);
   assert.equal(facadeSource.includes('new ResumeLeadProfileDomainService'), true);
+  assert.equal(facadeSource.includes('new ResumeLeadAdminLeadDomainService'), true);
   assertFacadeDelegates(facadeSource, 'listJobExpectations', 'profileService');
   assertFacadeDelegates(facadeSource, 'getCurrentResume', 'profileService');
   assertFacadeDelegates(facadeSource, 'createMiniappApplication', 'applicationService');
@@ -63,6 +72,12 @@ function runResumeLeadDomainStructureGuard() {
   assertFacadeDelegates(facadeSource, 'inviteEnterpriseApplicationInterview', 'applicationService');
   assertFacadeDelegates(facadeSource, 'listEnterpriseInterviews', 'interviewService');
   assertFacadeDelegates(facadeSource, 'reinviteEnterpriseApplicationInterview', 'interviewService');
+  assertFacadeDelegates(facadeSource, 'listAdminLeads', 'adminLeadService');
+  assertFacadeDelegates(facadeSource, 'getAdminLeadRead', 'adminLeadService');
+  assertFacadeDelegates(facadeSource, 'assignAdminLead', 'adminLeadService');
+  assertFacadeDelegates(facadeSource, 'followAdminLead', 'adminLeadService');
+  assertFacadeDelegates(facadeSource, 'completeAdminLead', 'adminLeadService');
+  assertFacadeDelegates(facadeSource, 'overrideAdminApplicationStatus', 'adminLeadService');
 
   assert.equal(
     facadeSource.includes('calculateApplicationAvailableActions'),
@@ -85,10 +100,10 @@ function runResumeLeadDomainStructureGuard() {
     'Resume lead write repository should keep application/interview/lead write side effects inside Prisma UOW methods',
   );
   assert.equal(
-    facadeSource.includes('await this.writeRepository.updateAdminLead') &&
+    adminLeadSource.includes('await this.writeRepository.updateAdminLead') &&
       interviewSource.includes('this.writeRepository.updateInterviewStatus') &&
       interviewSource.includes('await this.writeRepository.inviteEnterpriseApplicationInterview') &&
-      !facadeSource.includes('void this.writeRepository.updateAdminLead') &&
+      !adminLeadSource.includes('void this.writeRepository.updateAdminLead') &&
       !interviewSource.includes('void this.writeRepository.updateInterviewStatus') &&
       !interviewSource.includes('void this.writeRepository.inviteEnterpriseApplicationInterview'),
     true,

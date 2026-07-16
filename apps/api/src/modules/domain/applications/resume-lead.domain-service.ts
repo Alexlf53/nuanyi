@@ -1,11 +1,7 @@
 import {
-  ApplicationStatus,
   AdminInterviewQueryDto,
-  AdminApplicationLeadQueryDto,
   CancelEnterpriseApplicationRequestDto,
   EnterpriseCandidateQueryDto,
-  DeliveryLeadStatus,
-  InterviewStatus,
   InviteEnterpriseApplicationInterviewRequestDto,
   EnterpriseApplicationQueryDto,
   MarkEnterpriseApplicationViewedRequestDto,
@@ -33,12 +29,14 @@ import {
 import { ResumeLeadApplicationDomainService } from './resume-lead.application-domain-service';
 import { ResumeLeadInterviewDomainService } from './resume-lead.interview-domain-service';
 import { ResumeLeadProfileDomainService } from './resume-lead.profile-domain-service';
+import { ResumeLeadAdminLeadDomainService } from './resume-lead.admin-lead-domain-service';
 import { ResumeLeadRepository } from './resume-lead.repository';
 import { ResumeLeadPrismaReadRepositoryPort } from './resume-lead.prisma-read-repository';
 import { ResumeLeadPrismaWriteRepositoryPort } from './resume-lead.prisma-write-repository';
 
 export type EnterpriseApplicationQuery = EnterpriseApplicationQueryDto;
-export type AdminLeadQuery = AdminApplicationLeadQueryDto;
+export type { AdminLeadQuery } from './resume-lead.admin-lead-domain-service';
+import type { AdminLeadQuery } from './resume-lead.admin-lead-domain-service';
 export type EnterpriseInterviewQuery = EnterpriseInterviewQueryDto;
 export type MiniappInterviewQuery = MiniappInterviewQueryDto;
 export type AdminInterviewQuery = AdminInterviewQueryDto;
@@ -49,6 +47,7 @@ export class ResumeLeadDomainService {
   private readonly applicationService: ResumeLeadApplicationDomainService;
   private readonly interviewService: ResumeLeadInterviewDomainService;
   private readonly profileService: ResumeLeadProfileDomainService;
+  private readonly adminLeadService: ResumeLeadAdminLeadDomainService;
 
   constructor(
     private readonly repository: ResumeLeadRepositoryPort = new ResumeLeadRepository(),
@@ -69,6 +68,13 @@ export class ResumeLeadDomainService {
       readRepository,
       writeRepository,
       this.applicationService,
+    );
+    this.adminLeadService = new ResumeLeadAdminLeadDomainService(
+      repository,
+      readRepository,
+      writeRepository,
+      this.applicationService,
+      this.interviewService,
     );
   }
 
@@ -384,39 +390,11 @@ export class ResumeLeadDomainService {
   }
 
   listAdminLeads(scope: AdminLeadScope, query: AdminLeadQuery) {
-    this.requireAdminScope(scope);
-    const page = normalizePage(query.page);
-    const pageSize = normalizePageSize(query.pageSize);
-    const applications = new Map(
-      this.repository.listApplications().map((application) => [application.applicationId, application]),
-    );
-    const all = this.repository
-      .listLeads()
-      .filter((lead) => isLeadInAdminScope(lead, scope))
-      .filter((lead) => matchesAdminLeadQuery(lead, applications.get(lead.applicationId), query));
-
-    return {
-      items: pageItems(all, page, pageSize),
-      pagination: toPageMeta(page, pageSize, all.length),
-    };
+    return this.adminLeadService.listAdminLeads(scope, query);
   }
 
   async listAdminLeadsRead(scope: AdminLeadScope, query: AdminLeadQuery) {
-    this.requireAdminScope(scope);
-
-    if (this.readRepository) {
-      const page = normalizePage(query.page);
-      const pageSize = normalizePageSize(query.pageSize);
-      const all = (await this.readRepository.listAdminLeadReadModels(query))
-        .filter(({ lead }) => isLeadInAdminScope(lead, scope));
-
-      return {
-        items: pageItems(all.map(({ lead }) => lead), page, pageSize),
-        pagination: toPageMeta(page, pageSize, all.length),
-      };
-    }
-
-    return this.listAdminLeads(scope, query);
+    return this.adminLeadService.listAdminLeadsRead(scope, query);
   }
 
   async countAdminLeadStatuses(scope: AdminLeadScope): Promise<Record<string, number>> {
@@ -486,38 +464,14 @@ export class ResumeLeadDomainService {
   }
 
   getAdminLead(scope: AdminLeadScope, leadId: string): { lead: ApplicationLeadRecord; application: ApplicationRecord } {
-    this.requireAdminScope(scope);
-    const lead = this.repository.getLeadById(leadId);
-
-    if (!lead) {
-      throw new Error('Lead not found');
-    }
-
-    const application = this.repository.getApplicationById(lead.applicationId);
-    if (!application) {
-      throw new Error('Application not found');
-    }
-
-    return { lead, application };
+    return this.adminLeadService.getAdminLead(scope, leadId);
   }
 
   async getAdminLeadRead(
     scope: AdminLeadScope,
     leadId: string,
   ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord }> {
-    this.requireAdminScope(scope);
-
-    if (this.readRepository) {
-      const model = await this.readRepository.getAdminLeadReadModel(leadId);
-
-      if (!model) {
-        throw new Error('Lead not found');
-      }
-
-      return model;
-    }
-
-    return this.getAdminLead(scope, leadId);
+    return this.adminLeadService.getAdminLeadRead(scope, leadId);
   }
 
   async assignAdminLead(
@@ -525,26 +479,7 @@ export class ResumeLeadDomainService {
     leadId: string,
     input: { assignedTo: string | undefined },
   ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord }> {
-    this.requireAdminScope(scope);
-    const assignedTo = this.requireAssignedTo(input.assignedTo);
-    const { lead, application } = await this.getAdminLeadForWrite(scope, leadId);
-
-    if (lead.leadStatus === DeliveryLeadStatus.Completed) {
-      throw new Error('Completed lead cannot be assigned');
-    }
-
-    const now = new Date().toISOString();
-    const updated = {
-      ...lead,
-      leadStatus: DeliveryLeadStatus.PendingFollow,
-      statusStartedAt: now,
-      assignedTo,
-      assignedStaffId: assignedTo,
-      latestRemark: '线索已分配，待客服跟进',
-      updatedAt: now,
-    };
-
-    return this.persistAdminLeadUpdate({ lead: updated, application });
+    return this.adminLeadService.assignAdminLead(scope, leadId, input);
   }
 
   async followAdminLead(
@@ -557,44 +492,7 @@ export class ResumeLeadDomainService {
       nextFollowAt?: string;
     },
   ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord }> {
-    const operatorId = this.requireAdminScope(scope);
-    const note = this.requireFollowNote(input.note);
-    const { lead, application } = await this.getAdminLeadForWrite(scope, leadId);
-
-    if (lead.leadStatus === DeliveryLeadStatus.PendingAssignment) {
-      throw new Error('Lead must be assigned before follow-up');
-    }
-
-    if (lead.leadStatus === DeliveryLeadStatus.Completed) {
-      throw new Error('Completed lead cannot be followed');
-    }
-
-    const now = new Date().toISOString();
-    const enteringFollowing = lead.leadStatus !== DeliveryLeadStatus.Following;
-    const followRecord = {
-      followId: `follow-${safeIdPart(lead.leadId)}-${Date.parse(now)}`,
-      contactTarget: input.contactTarget,
-      contactResult: 'follow_recorded',
-      note,
-      demandTags: input.demandTags ?? [],
-      nextFollowAt: input.nextFollowAt,
-      operatorId,
-      createdAt: now,
-    };
-    const updated = {
-      ...lead,
-      leadStatus: DeliveryLeadStatus.Following,
-      statusStartedAt: enteringFollowing ? now : lead.statusStartedAt,
-      latestRemark: note,
-      nextFollowAt: input.nextFollowAt,
-      updatedAt: now,
-      followRecords: [
-        ...lead.followRecords,
-        followRecord,
-      ],
-    };
-
-    return this.persistAdminLeadUpdate({ lead: updated, application, followRecord });
+    return this.adminLeadService.followAdminLead(scope, leadId, input);
   }
 
   async completeAdminLead(
@@ -602,25 +500,7 @@ export class ResumeLeadDomainService {
     leadId: string,
     input: { completionReason: string | undefined },
   ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord }> {
-    this.requireAdminScope(scope);
-    const completionReason = this.requireCompletionReason(input.completionReason);
-    const { lead, application } = await this.getAdminLeadForWrite(scope, leadId);
-
-    if (lead.leadStatus !== DeliveryLeadStatus.Following) {
-      throw new Error('Lead must be following before completion');
-    }
-
-    const now = new Date().toISOString();
-    const updated = {
-      ...lead,
-      leadStatus: DeliveryLeadStatus.Completed,
-      statusStartedAt: now,
-      completionReason,
-      latestRemark: `完单原因：${completionReason}`,
-      updatedAt: now,
-    };
-
-    return this.persistAdminLeadUpdate({ lead: updated, application });
+    return this.adminLeadService.completeAdminLead(scope, leadId, input);
   }
 
   async overrideAdminApplicationStatus(
@@ -642,138 +522,7 @@ export class ResumeLeadDomainService {
       };
     },
   ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord; interview?: ApplicationInterviewRecord }> {
-    const operatorId = this.requireAdminScope(scope);
-    const { lead, application } = await this.getAdminLeadForWrite(scope, leadId);
-    const remark = `${input.operatorName}：${input.reason}`;
-
-    if (input.targetStatus === ApplicationStatus.InterviewInvited) {
-      const invited = await this.applicationService.inviteEnterpriseApplicationInterview(
-        { companyId: application.companyId, accountId: operatorId },
-        application.applicationId,
-        {
-          interviewTime: input.interviewInfo?.interviewTime,
-          interviewMethod: input.interviewInfo?.interviewMethod,
-          interviewAddress: input.interviewInfo?.interviewAddress,
-          contactName: input.interviewInfo?.contactName,
-          contactMobile: input.interviewInfo?.contactMobile,
-          remark: input.interviewInfo?.remark ?? remark,
-        },
-      );
-      const updatedLead = await this.appendOverrideFollowRecord({
-        leadId,
-        lead,
-        application: invited.application,
-        operatorId,
-        remark,
-        contactTarget: input.contactTarget,
-      });
-      return {
-        lead: updatedLead,
-        application: invited.application,
-        interview: invited.interview,
-      };
-    }
-
-    const targetInterviewStatus = resolveOverrideInterviewStatus(input.targetStatus, input.interviewStatus);
-    if (targetInterviewStatus) {
-      const interviewPage = await this.listAdminInterviews(scope, { page: 1, pageSize: 50 });
-      const interviewModel = interviewPage.items.find(
-        (item) => item.application.applicationId === application.applicationId,
-      );
-      if (!interviewModel) {
-        throw new Error('当前投递暂无可代录的面试记录');
-      }
-      const interview = await this.interviewService.transitionAdminInterview(scope, interviewModel.interview.interviewId, {
-        status: targetInterviewStatus,
-        remark,
-      });
-      const currentApplication = this.repository.getApplicationById(application.applicationId) ?? application;
-      const updatedLead = await this.appendOverrideFollowRecord({
-        leadId,
-        lead,
-        application: currentApplication,
-        operatorId,
-        remark,
-        contactTarget: input.contactTarget,
-      });
-      return {
-        lead: updatedLead,
-        application: currentApplication,
-        interview,
-      };
-    }
-
-    const now = new Date().toISOString();
-    const updatedApplication: ApplicationRecord = {
-      ...application,
-      status: input.targetStatus as ApplicationStatus,
-      statusSource: 'platform',
-      sourceOperator: operatorId,
-      updatedAt: now,
-      statusHistory: [
-        ...application.statusHistory,
-        {
-          historyId: `application-history-${safeIdPart(application.applicationId)}-${Date.parse(now)}`,
-          fromStatus: application.status,
-          toStatus: input.targetStatus as ApplicationStatus,
-          sourceType: 'platform',
-          operatorId,
-          remark,
-          createdAt: now,
-        },
-      ],
-    };
-
-    const persistedApplication = await this.applicationService.updateApplicationStatus(updatedApplication);
-    const updatedLead = await this.appendOverrideFollowRecord({
-      leadId,
-      lead,
-      application: persistedApplication,
-      operatorId,
-      remark,
-      contactTarget: input.contactTarget,
-    });
-    return {
-      lead: updatedLead,
-      application: persistedApplication,
-    };
-  }
-
-  private async appendOverrideFollowRecord(input: {
-    leadId: string;
-    lead: ApplicationLeadRecord;
-    application: ApplicationRecord;
-    operatorId: string;
-    remark: string;
-    contactTarget?: 'candidate' | 'enterprise';
-  }): Promise<ApplicationLeadRecord> {
-    const now = new Date().toISOString();
-    const currentLead = this.repository.getLeadById(input.leadId) ?? input.lead;
-    const enteringFollowing = currentLead.leadStatus !== DeliveryLeadStatus.Following;
-    const followRecord = {
-      followId: `lead-follow-${safeIdPart(currentLead.leadId)}-${Date.parse(now)}`,
-      contactTarget: input.contactTarget ?? 'candidate',
-      contactResult: 'platform_override',
-      note: input.remark,
-      demandTags: [],
-      operatorId: input.operatorId,
-      createdAt: now,
-    };
-    const updatedLead = {
-      ...currentLead,
-      applicationStatus: input.application.status,
-      leadStatus: DeliveryLeadStatus.Following,
-      statusStartedAt: enteringFollowing ? now : currentLead.statusStartedAt,
-      latestRemark: input.remark,
-      updatedAt: now,
-      followRecords: [...currentLead.followRecords, followRecord],
-    };
-
-    return (await this.persistAdminLeadUpdate({
-      lead: updatedLead,
-      application: input.application,
-      followRecord,
-    })).lead;
+    return this.adminLeadService.overrideAdminApplicationStatus(scope, leadId, input);
   }
 
   private requireEnterpriseScope(scope: EnterpriseApplicationScope): string {
@@ -803,100 +552,6 @@ export class ResumeLeadDomainService {
     return accountId;
   }
 
-  private requireAssignedTo(assignedTo: string | undefined): string {
-    const normalized = assignedTo?.trim();
-
-    if (!normalized) {
-      throw new Error('Assigned staff is required');
-    }
-
-    return normalized;
-  }
-
-  private requireFollowNote(note: string | undefined): string {
-    const normalized = note?.trim();
-
-    if (!normalized) {
-      throw new Error('Follow-up note is required');
-    }
-
-    return normalized;
-  }
-
-  private requireCompletionReason(completionReason: string | undefined): string {
-    const normalized = completionReason?.trim();
-
-    if (!normalized) {
-      throw new Error('Completion reason is required');
-    }
-
-    return normalized;
-  }
-
-  private async getAdminLeadForWrite(
-    scope: AdminLeadScope,
-    leadId: string,
-  ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord }> {
-    this.requireAdminScope(scope);
-
-    if (this.readRepository) {
-      const model = await this.readRepository.getAdminLeadReadModel(leadId);
-
-      if (!model) {
-        throw new Error('Lead not found');
-      }
-
-      return model;
-    }
-
-    return this.getAdminLead(scope, leadId);
-  }
-
-  private async persistAdminLeadUpdate(input: {
-    lead: ApplicationLeadRecord;
-    application: ApplicationRecord;
-    followRecord?: ApplicationLeadRecord['followRecords'][number];
-  }): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord }> {
-    if (this.writeRepository) {
-      await this.writeRepository.updateAdminLead({
-        lead: input.lead,
-        followRecord: input.followRecord,
-      });
-
-      return {
-        lead: input.lead,
-        application: input.application,
-      };
-    }
-
-    return {
-      lead: this.repository.saveLead(input.lead),
-      application: input.application,
-    };
-  }
-
-}
-
-function safeIdPart(value: string): string {
-  return value.trim().replace(/[^a-zA-Z0-9_-]/g, '-');
-}
-
-function resolveOverrideInterviewStatus(targetStatus: string, interviewStatus: string | undefined): InterviewStatus | null {
-  const status = (interviewStatus ?? targetStatus).trim();
-
-  if (status === InterviewStatus.Passed || status === 'interview_passed') {
-    return InterviewStatus.Passed;
-  }
-
-  if (status === InterviewStatus.NotPassed || status === 'interview_not_passed' || status === 'interview_failed') {
-    return InterviewStatus.NotPassed;
-  }
-
-  if (Object.values(InterviewStatus).includes(status as InterviewStatus)) {
-    return status as InterviewStatus;
-  }
-
-  return null;
 }
 
 function normalizePage(value: number | string | undefined): number {
@@ -926,54 +581,12 @@ function isLeadInAdminScope(lead: ApplicationLeadRecord, scope: AdminLeadScope):
   return scope.roleCode !== PlatformRoleCode.ServiceStaff || lead.assignedStaffId === scope.accountId;
 }
 
-function matchesAdminLeadQuery(
-  lead: ApplicationLeadRecord,
-  application: ApplicationRecord | undefined,
-  query: AdminLeadQuery,
-): boolean {
-  const resume = application?.resumeSnapshot;
-  const keyword = normalizeKeyword(query.keyword);
-  const candidateNameOrMobile = normalizeKeyword(query.candidateNameOrMobile);
-  const companyName = normalizeKeyword(query.companyName);
-  const jobTitle = normalizeKeyword(query.jobTitle);
-  const status = normalizeKeyword(query.status);
-  const city = normalizeKeyword(query.city);
-
-  return (
-    matchesAny(keyword, [
-      lead.candidateName,
-      resume?.basicInfo.mobile,
-      lead.companyName,
-      lead.jobTitle,
-      ...(resume?.jobExpectations.flatMap((expectation) => [expectation.title, ...expectation.cities]) ?? []),
-    ]) &&
-    matchesAny(candidateNameOrMobile, [lead.candidateName, resume?.basicInfo.mobile, lead.candidateMobileMasked]) &&
-    matchesAny(companyName, [lead.companyName]) &&
-    matchesAny(jobTitle, [lead.jobTitle]) &&
-    (matchesExact(status, lead.leadStatus) || matchesExact(status, lead.applicationStatus)) &&
-    matchesAny(city, resume?.jobExpectations.flatMap((expectation) => expectation.cities) ?? []) &&
-    matchesDateRange(application?.submittedAt, query.submittedFrom, query.submittedTo)
-  );
-}
-
 function normalizeKeyword(value: string | undefined): string {
   return value?.trim().toLowerCase() ?? '';
 }
 
 function matchesAny(keyword: string, values: Array<string | undefined>): boolean {
   return !keyword || values.some((value) => value?.toLowerCase().includes(keyword));
-}
-
-function matchesExact(keyword: string, value: string | undefined): boolean {
-  return !keyword || value === keyword;
-}
-
-function matchesDateRange(value: string | undefined, from: string | undefined, to: string | undefined): boolean {
-  if (!value) {
-    return false;
-  }
-
-  return (!from || value >= from) && (!to || value <= to);
 }
 
 function matchesEnterpriseCandidateQuery(resume: ResumeRecord, keyword: string): boolean {
