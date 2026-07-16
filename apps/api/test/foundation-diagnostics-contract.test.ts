@@ -64,7 +64,7 @@ import {
   RuntimeAuthSessionSource,
 } from '../src/modules/foundation/auth/session-adapter';
 import { AuthRepository } from '../src/modules/domain/auth/auth.repository';
-import type { RbacPermissionSourcePort } from '../src/modules/foundation/auth/rbac-permission-source';
+import { InMemoryRbacPermissionSource } from '../src/modules/foundation/auth/rbac-permission-source';
 import {
   listTypeScriptFiles,
   readWorkspaceDirectory,
@@ -467,7 +467,7 @@ async function runSessionSourceDiagnosticContract() {
   const previousRuntimeSource = RuntimeAuthSessionSource.instance;
   let configuredRealItem: DiagnosticItem;
   try {
-    new RuntimeAuthSessionSource(new AuthRepository(), {} as RbacPermissionSourcePort);
+    new RuntimeAuthSessionSource(new AuthRepository(), new InMemoryRbacPermissionSource());
     configuredRealItem = await createSessionSourceDiagnosticProvider(
       createSessionSourceDiagnostic({ mode: 'real' }),
     ).collect();
