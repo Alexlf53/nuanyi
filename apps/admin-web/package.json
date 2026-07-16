@@ -11,6 +11,7 @@
     "acceptance:rbac-role-permission-readback": "node scripts/acceptance/rbac-role-permission-readback.mjs",
     "verify:rbac-persisted-menu-action": "node --experimental-strip-types scripts/source-guards/admin-rbac-persisted-menu-action.typecheck.ts",
     "verify:job-audit-pagination-readback": "node --experimental-strip-types scripts/source-guards/admin-job-audit-pagination-readback.typecheck.ts",
+    "verify:admin-member-integration-smoke": "node --experimental-strip-types scripts/source-guards/admin-member-integration-smoke.typecheck.ts",
     "acceptance:admin-auth-api-consumption": "node scripts/acceptance/admin-auth-api-consumption.mjs",
     "acceptance:admin-interview-detail-fanout": "node scripts/acceptance/admin-interview-detail-fanout.mjs",
     "acceptance:job-audit-pagination-readback": "node scripts/acceptance/admin-job-audit-pagination-readback.mjs",
