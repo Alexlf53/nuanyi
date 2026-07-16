@@ -12,14 +12,14 @@ import {
 import { requestEnterpriseApiData } from '../enterprise-session/enterprise-api-transport';
 
 export const enterpriseRbacEndpoints = {
-  accounts: '/api/v1/enterprise/accounts',
-  roles: '/api/v1/enterprise/roles',
-  roleStatus: '/api/v1/enterprise/roles/:roleId/status',
-  roleDetail: '/api/v1/enterprise/roles/:roleId',
-  accountRoles: '/api/v1/enterprise/accounts/:accountId/roles',
-  enableAccount: '/api/v1/enterprise/accounts/:accountId/enable',
-  disableAccount: '/api/v1/enterprise/accounts/:accountId/disable',
-  resetPassword: '/api/v1/enterprise/accounts/:accountId/reset-password',
+  accounts: '/enterprise/accounts',
+  roles: '/enterprise/roles',
+  roleStatus: '/enterprise/roles/:roleId/status',
+  roleDetail: '/enterprise/roles/:roleId',
+  accountRoles: '/enterprise/accounts/:accountId/roles',
+  enableAccount: '/enterprise/accounts/:accountId/enable',
+  disableAccount: '/enterprise/accounts/:accountId/disable',
+  resetPassword: '/enterprise/accounts/:accountId/reset-password',
 } as const;
 
 export const enterpriseAccountUiContract = {
