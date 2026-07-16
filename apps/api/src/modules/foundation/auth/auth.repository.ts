@@ -1,11 +1,33 @@
 import { randomUUID, scryptSync } from 'node:crypto';
-import { EnterprisePermissionCode, EnterpriseRoleCode } from '@nuanyi/shared-kernel';
+import {
+  EnterprisePermissionCode,
+  EnterpriseRoleCode,
+  enterpriseAdminPermissions,
+} from '@nuanyi/shared-kernel';
 import { PrismaService } from '../database/prisma.service';
 import { AuthAccountRecord, AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface, AuthVerificationCodeRecord } from './auth.contracts';
 
 function hashPassword(password: string, salt: string) {
   return scryptSync(password, salt, 64).toString('hex');
 }
+
+type DevEnterpriseRoleBindingFixture = {
+  companyId: string;
+  roleBindings: Array<{
+    roleId: EnterpriseRoleCode;
+    permissionCodes: EnterprisePermissionCode[];
+  }>;
+};
+
+const DEV_ENTERPRISE_ROLE_BINDING_FIXTURES = new Map<string, DevEnterpriseRoleBindingFixture>([
+  ['enterprise-account-enterprise-demo-1', {
+    companyId: 'company-demo-1',
+    roleBindings: [{
+      roleId: EnterpriseRoleCode.Admin,
+      permissionCodes: [...enterpriseAdminPermissions],
+    }],
+  }],
+]);
 
 export class AuthRepository implements AuthRepositoryPort {
   private readonly accounts = new Map<string, AuthAccountRecord>();
@@ -96,14 +118,20 @@ export class AuthRepository implements AuthRepositoryPort {
   async getEnterpriseRuntimeAccess(accountId: string, companyId: string): Promise<{ roles: EnterpriseRoleCode[]; permissions: EnterprisePermissionCode[] } | null> {
     if (!this.hasDatabase()) {
       const account = this.accounts.get(accountId);
-      if (!account || account.surface !== 'enterprise' || account.companyId !== companyId || !account.roleCode) {
+      if (!account || account.surface !== 'enterprise' || account.companyId !== companyId) {
         return account && account.surface === 'enterprise' && account.companyId === companyId
           ? { roles: [], permissions: [] }
           : null;
       }
+      const fixture = DEV_ENTERPRISE_ROLE_BINDING_FIXTURES.get(accountId);
+
+      if (!fixture || fixture.companyId !== companyId) {
+        return { roles: [], permissions: [] };
+      }
+
       return {
-        roles: [account.roleCode as EnterpriseRoleCode],
-        permissions: [],
+        roles: fixture.roleBindings.map((binding) => binding.roleId),
+        permissions: [...new Set(fixture.roleBindings.flatMap((binding) => binding.permissionCodes))],
       };
     }
 
