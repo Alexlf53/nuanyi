@@ -4,6 +4,9 @@ import {
 } from '@nuanyi/shared-kernel';
 
 export type AdminRbacP0RouteKey =
+  | 'admin.disabledMembers.list'
+  | 'admin.disabledMembers.updateTier'
+  | 'admin.disabledMembers.changeLogs'
   | 'admin.dashboard.read'
   | 'admin.companyMembers.list'
   | 'admin.companyMembers.updateTier'
@@ -102,6 +105,9 @@ export interface RbacP0RoutePermissionMetadata {
 }
 
 export const ADMIN_RBAC_P0_ROUTE_PERMISSIONS = {
+  'admin.disabledMembers.list': [PlatformPermissionCode.AccountWrite],
+  'admin.disabledMembers.updateTier': [PlatformPermissionCode.AccountWrite],
+  'admin.disabledMembers.changeLogs': [PlatformPermissionCode.AccountWrite],
   'admin.dashboard.read': [PlatformPermissionCode.DashboardRead],
   'admin.companyMembers.list': [PlatformPermissionCode.AccountWrite],
   'admin.companyMembers.updateTier': [PlatformPermissionCode.AccountWrite],

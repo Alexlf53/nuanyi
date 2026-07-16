@@ -10,6 +10,9 @@ import { AdminAuthController } from '../admin/auth/auth.controller';
 import { AdminCompanyMemberApplicationService } from '../admin/company-members/company-member.application-service';
 import { AdminCompanyMemberController } from '../admin/company-members/company-member.controller';
 import { AdminCompanyMemberPrismaRepository } from '../admin/company-members/company-member.prisma-repository';
+import { AdminDisabledMemberApplicationService } from '../admin/disabled-members/disabled-member.application-service';
+import { AdminDisabledMemberController } from '../admin/disabled-members/disabled-member.controller';
+import { AdminDisabledMemberPrismaRepository } from '../admin/disabled-members/disabled-member.prisma-repository';
 import { AdminMarketingContactLeadApplicationService } from '../admin/marketing-contact-leads/marketing-contact-lead.application-service';
 import { AdminMarketingContactLeadController } from '../admin/marketing-contact-leads/marketing-contact-lead.controller';
 import { AdminMemberTierApplicationService } from '../admin/member-tiers/member-tier.application-service';
@@ -53,6 +56,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
   controllers: [
     AdminCompanyOnboardingController,
     AdminCompanyMemberController,
+    AdminDisabledMemberController,
     AdminJobPostingController,
     AdminApplicationLeadController,
     AdminInterviewController,
@@ -70,6 +74,8 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     AdminCompanyOnboardingApplicationService,
     AdminCompanyMemberApplicationService,
     AdminCompanyMemberPrismaRepository,
+    AdminDisabledMemberApplicationService,
+    AdminDisabledMemberPrismaRepository,
     AdminJobPostingApplicationService,
     AdminApplicationLeadApplicationService,
     AdminInterviewApplicationService,
