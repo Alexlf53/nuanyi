@@ -208,7 +208,7 @@ async function runAdminLeadOverrideContract() {
   assert.equal(platformViewed.followRecords.at(-1)?.note, '客服小王：平台电话确认企业已查看简历');
   assert.equal(platformViewed.followRecords.at(-1)?.contactTarget, 'enterprise');
 
-  const miniappOverrideDetail = miniappApplicationService.getDetail({ userId: 'user-demo-3' }, 'application-demo-3');
+  const miniappOverrideDetail = await miniappApplicationService.getDetail({ userId: 'user-demo-3' }, 'application-demo-3');
   assert.equal(miniappOverrideDetail.status, ApplicationStatus.Viewed);
   assert.equal(miniappOverrideDetail.statusHistory.at(-1)?.sourceType, 'platform');
   assert.equal(miniappOverrideDetail.statusHistory.at(-1)?.remark, '客服小王：平台电话确认企业已查看简历');
