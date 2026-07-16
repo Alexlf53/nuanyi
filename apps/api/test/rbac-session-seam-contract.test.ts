@@ -908,6 +908,10 @@ function runRoutePermissionRegistryContract() {
     [EnterprisePermissionCode.ApplicationView],
   );
   assert.deepEqual(
+    ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.applications.downloadAttachment'],
+    [EnterprisePermissionCode.ApplicationView],
+  );
+  assert.deepEqual(
     ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.applications.markSuitable'],
     [EnterprisePermissionCode.ApplicationUpdateStatus],
   );
@@ -985,6 +989,14 @@ function runRoutePermissionRegistryContract() {
     runtimeEnforced: true,
     runtimeEnforcementStage: 'runtime_enforced',
   });
+  assert.deepEqual(getRoutePermissionMetadata('enterprise.applications.downloadAttachment'), {
+    surface: 'enterprise',
+    action: 'read',
+    permissions: [EnterprisePermissionCode.ApplicationView],
+    dataScope: 'enterprise_company',
+    runtimeEnforced: true,
+    runtimeEnforcementStage: 'runtime_enforced',
+  });
   assert.deepEqual(getRoutePermissionMetadata('miniapp.jobs.list'), {
     surface: 'miniapp',
     action: 'read',
@@ -1053,9 +1065,9 @@ function runRoutePermissionRegistryContract() {
     ).length,
   };
   assert.deepEqual(diagnosticsSummary, {
-    routeCount: 66,
-    surfaceCounts: { admin: 25, enterprise: 29, miniapp: 12 },
-    runtimeEnforcedCounts: 66,
+    routeCount: 67,
+    surfaceCounts: { admin: 25, enterprise: 30, miniapp: 12 },
+    runtimeEnforcedCounts: 67,
   });
 
   const runtimeEnforcedRoutes = Object.entries(RBAC_P0_ROUTE_PERMISSION_METADATA)
@@ -1227,7 +1239,7 @@ function runRoutePermissionRegistryContract() {
     new UnconfiguredAuditLogWriter().getDiagnostic(),
   );
   assertRbacProductionBlockerSummary(promotionPreflight, {
-    runtimeEnforced: 66,
+    runtimeEnforced: 67,
     realPermissionBackend: 1,
     completeDataScopeEnforcement: 0,
     foundationAuditLog: 1,
@@ -1266,7 +1278,7 @@ function runRoutePermissionRegistryContract() {
   );
   assert.equal(
     Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).filter((metadata) => metadata.runtimeEnforced).length,
-    66,
+    67,
     'All registered P0 routes must be covered by the runtime guard',
   );
 
@@ -1294,7 +1306,7 @@ function runRoutePermissionRegistryContract() {
       write: { runtimeEnforced: 9, registryOnly: 0 },
     },
     enterprise: {
-      read: { runtimeEnforced: 12, registryOnly: 0 },
+      read: { runtimeEnforced: 13, registryOnly: 0 },
       write: { runtimeEnforced: 17, registryOnly: 0 },
     },
     miniapp: {
@@ -1308,6 +1320,7 @@ function runRoutePermissionRegistryContract() {
     'admin.jobPostingAudit.review',
     'admin.settings.accounts.write',
     'enterprise.jobs.submit',
+    'enterprise.applications.downloadAttachment',
     'enterprise.applications.inviteInterview',
     'miniapp.disabilityCertification.submit',
   ] as const) {
@@ -1337,7 +1350,20 @@ function runAuthorizationPolicyContract() {
   policy.assertRoutePermission(adminSession.requestContext, 'admin.companyOnboarding.auditTasks.list');
   policy.assertRoutePermission(adminSession.requestContext, 'admin.companyOnboarding.review');
   policy.assertRoutePermission(enterpriseSession.requestContext, 'enterprise.jobs.saveDraft');
+  policy.assertRoutePermission(enterpriseSession.requestContext, 'enterprise.applications.downloadAttachment');
   policy.assertRoutePermission(enterpriseSession.requestContext, 'enterprise.applications.inviteInterview');
+
+  assert.throws(
+    () => policy.assertRoutePermission({ ...enterpriseSession.requestContext, permissions: [] }, 'enterprise.applications.downloadAttachment'),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: ForbiddenException,
+        code: 'AUTH_PERMISSION_DENIED',
+        message: '没有操作权限',
+      });
+      return true;
+    },
+  );
 
   const staffSession = new AdminSessionService(new HeaderSessionAdapter()).resolve({
     accountId: 'admin-rbac-staff',
@@ -1367,6 +1393,11 @@ async function runRoutePermissionDecoratorGuardThinSeamContract() {
   class TestController {
     @RequireRoutePermission('admin.companyOnboarding.review')
     review() {}
+  }
+
+  class EnterpriseAttachmentController {
+    @RequireRoutePermission('enterprise.applications.downloadAttachment')
+    download() {}
   }
   const reflector = new Reflector();
   const policy = new SpyAuthorizationPolicyService();
@@ -1444,6 +1475,55 @@ async function runRoutePermissionDecoratorGuardThinSeamContract() {
         'routeKey',
       ], 'route permission guard error');
 
+      return true;
+    },
+  );
+
+  const enterpriseGuard = new RoutePermissionGuard(reflector, new AuthorizationPolicyService());
+  const enterpriseHandler = EnterpriseAttachmentController.prototype.download;
+  const enterpriseSession = new EnterpriseSessionService(new HeaderSessionAdapter()).resolve({
+    companyId: 'company-rbac-attachment',
+    accountId: 'enterprise-rbac-attachment',
+  });
+  assert.equal(
+    reflector.get(REQUIRE_ROUTE_PERMISSION_METADATA_KEY, enterpriseHandler),
+    'enterprise.applications.downloadAttachment',
+  );
+  assert.equal(
+    await enterpriseGuard.canActivate(createHttpExecutionContext({
+      handler: enterpriseHandler,
+      target: EnterpriseAttachmentController,
+      request: { requestContext: enterpriseSession.requestContext },
+    })),
+    true,
+  );
+  await assert.rejects(
+    enterpriseGuard.canActivate(createHttpExecutionContext({
+      handler: enterpriseHandler,
+      target: EnterpriseAttachmentController,
+      request: {},
+    })),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: UnauthorizedException,
+        code: 'AUTH_REQUEST_CONTEXT_REQUIRED',
+        message: '登录状态已失效',
+      });
+      return true;
+    },
+  );
+  await assert.rejects(
+    enterpriseGuard.canActivate(createHttpExecutionContext({
+      handler: enterpriseHandler,
+      target: EnterpriseAttachmentController,
+      request: { requestContext: { ...enterpriseSession.requestContext, permissions: [] } },
+    })),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: ForbiddenException,
+        code: 'AUTH_PERMISSION_DENIED',
+        message: '没有操作权限',
+      });
       return true;
     },
   );

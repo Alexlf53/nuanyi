@@ -44,6 +44,7 @@ export class EnterpriseApplicationController {
   }
 
   @Get('attachments/:attachmentId/download')
+  @RequireRoutePermission('enterprise.applications.downloadAttachment')
   async downloadAttachment(
     @Param('attachmentId') attachmentId: string,
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
