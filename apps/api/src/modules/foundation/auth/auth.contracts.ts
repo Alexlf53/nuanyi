@@ -34,6 +34,8 @@ export interface AuthSessionRecord {
   companyId?: string;
   userId?: string;
   roleCode?: string;
+  roles?: string[];
+  permissions?: string[];
   mustChangePassword: boolean;
 }
 

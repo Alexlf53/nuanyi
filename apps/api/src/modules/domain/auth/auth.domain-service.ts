@@ -1,6 +1,13 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
-import { EnterpriseRoleCode, PlatformRoleCode } from '@nuanyi/shared-kernel';
+import {
+  EnterpriseRoleCode,
+  PlatformRoleCode,
+  enterpriseAdminPermissions,
+  enterpriseHrPermissions,
+  enterpriseReadonlyPermissions,
+  PLATFORM_ROLE_PERMISSION_PRESETS,
+} from '@nuanyi/shared-kernel';
 import { AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface } from '../../foundation/auth/auth.contracts';
 import { createPasswordHash, createVerificationCodeRecord, verifyPassword } from '../../foundation/auth/auth.repository';
 
@@ -72,17 +79,18 @@ export class AuthDomainService {
     roleCode?: string;
     mustChangePassword?: boolean;
   }) {
+    const roleCode = resolveSessionRoleCode(account);
     const session: AuthSessionRecord = {
       token: `dev-token-${randomUUID()}`,
       surface: account.surface,
       accountId: account.id,
       companyId: account.companyId,
       userId: account.userId,
-      roleCode: resolveSessionRoleCode(account),
+      roleCode,
       mustChangePassword: account.mustChangePassword ?? false,
     };
     await this.repository.saveSession(session);
-    return session;
+    return { ...session, ...resolveSessionAccess(account.surface, roleCode) };
   }
 }
 
@@ -100,6 +108,36 @@ function resolveSessionRoleCode(account: { surface: AuthSurface; roleCode?: stri
   }
 
   return undefined;
+}
+
+function resolveSessionAccess(surface: AuthSurface, roleCode: string | undefined): Pick<AuthSessionRecord, 'roles' | 'permissions'> {
+  if (surface === 'admin') {
+    const role = Object.values(PlatformRoleCode).includes(roleCode as PlatformRoleCode)
+      ? roleCode as PlatformRoleCode
+      : PlatformRoleCode.PlatformAdmin;
+    return { roles: [role], permissions: [...PLATFORM_ROLE_PERMISSION_PRESETS[role]] };
+  }
+
+  if (surface === 'enterprise') {
+    const role = Object.values(EnterpriseRoleCode).includes(roleCode as EnterpriseRoleCode)
+      ? roleCode as EnterpriseRoleCode
+      : EnterpriseRoleCode.Admin;
+    return { roles: [role], permissions: [...resolveEnterprisePermissions(role)] };
+  }
+
+  return {};
+}
+
+function resolveEnterprisePermissions(role: EnterpriseRoleCode) {
+  if (role === EnterpriseRoleCode.Hr) {
+    return enterpriseHrPermissions;
+  }
+
+  if (role === EnterpriseRoleCode.Readonly) {
+    return enterpriseReadonlyPermissions;
+  }
+
+  return enterpriseAdminPermissions;
 }
 
 function normalizePhone(phone: string) {
