@@ -12,10 +12,12 @@ import {
   loadDisabilityCertificationView,
 } from '@/adapters/disability-certification-adapter';
 import { useLargeText } from '@/composables/useLargeText';
+import { useDisabilityCertificationPreflight } from './useDisabilityCertificationPreflight';
 
 const view = ref(getDisabilityCertificationPendingView());
 const loading = ref(true);
 const { largeTextEnabled } = useLargeText();
+const { materialPreview, unavailableNotice, resubmitNotice } = useDisabilityCertificationPreflight(view);
 
 async function refreshCertificationView() {
   loading.value = true;
@@ -62,20 +64,20 @@ async function handleStateAction(stateId: string, action: 'primary' | 'secondary
         @secondary="handleStateAction($event, 'secondary')"
       />
       <SafeMaterialPreview
-        title="已同步材料"
-        :description="view.materialHint"
-        hint="已同步材料。"
-        :materials="view.requiredMaterials"
+        :title="materialPreview.title"
+        :description="materialPreview.description"
+        :hint="materialPreview.hint"
+        :materials="materialPreview.materials"
       />
-      <view v-if="view.resubmit?.available" class="disability-cert-page__resubmit ny-card" role="status">
-        <text class="disability-cert-page__resubmit-title">可重新提交</text>
-        <text class="disability-cert-page__resubmit-copy">{{ view.resubmit.message }}</text>
+      <view v-if="resubmitNotice" class="disability-cert-page__resubmit ny-card" role="status">
+        <text class="disability-cert-page__resubmit-title">{{ resubmitNotice.title }}</text>
+        <text class="disability-cert-page__resubmit-copy">{{ resubmitNotice.description }}</text>
       </view>
     </template>
 
     <view v-if="!loading && view.pendingNotice.state !== 'error'" class="disability-cert-page__unavailable ny-card" role="status" aria-label="认证资料暂不可提交">
-      <text class="disability-cert-page__unavailable-title">当前认证资料暂不可提交</text>
-      <text class="disability-cert-page__unavailable-copy">请稍后再试。</text>
+      <text class="disability-cert-page__unavailable-title">{{ unavailableNotice.title }}</text>
+      <text class="disability-cert-page__unavailable-copy">{{ unavailableNotice.description }}</text>
     </view>
   </view>
 </template>
