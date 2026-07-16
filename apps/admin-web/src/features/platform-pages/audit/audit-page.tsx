@@ -214,8 +214,8 @@ export function AuditPage() {
 
   const openApproveConfirm = (company: CompanyOnboardingReviewRow) => {
     modalApi.confirm({
-      title: '确认通过企业入驻审核？',
-      content: `通过后，企业「${company.companyShortName}」将回到列表继续处理已通过任务。`,
+      title: '确认通过公司入驻审核？',
+      content: `通过后，公司「${company.companyShortName}」将回到列表继续处理已通过任务。`,
       okText: '通过',
       cancelText: '取消',
       centered: true,
@@ -232,9 +232,9 @@ export function AuditPage() {
         .map((result) => result.company.companyShortName);
 
       if (failedCompanies.length === 0) {
-        messageApi.success(`已批量通过 ${approvedCount} 家企业`);
+        messageApi.success(`已批量通过 ${approvedCount} 家公司`);
       } else {
-        messageApi.warning(`已批量通过 ${approvedCount} 家企业，${failedCompanies.length} 家失败：${failedCompanies.join('、')}`);
+        messageApi.warning(`已批量通过 ${approvedCount} 家公司，${failedCompanies.length} 家失败：${failedCompanies.join('、')}`);
       }
     } catch (error) {
       messageApi.error(getReviewErrorMessage(error));
@@ -248,8 +248,8 @@ export function AuditPage() {
     }
 
     modalApi.confirm({
-      title: '确认批量通过企业入驻审核？',
-      content: `通过后，所选 ${selectedApprovableCount} 家企业将回到列表继续处理已通过任务。`,
+      title: '确认批量通过公司入驻审核？',
+      content: `通过后，所选 ${selectedApprovableCount} 家公司将回到列表继续处理已通过任务。`,
       okText: '批量通过',
       cancelText: '取消',
       centered: true,
@@ -301,11 +301,11 @@ export function AuditPage() {
       {contextHolder}
       {modalContextHolder}
       <SearchCard rowClassName="admin-list-filter-row admin-company-onboarding-filter-row">
-        <Form.Item label="企业名称/简称" className="admin-company-onboarding-filter-item">
+        <Form.Item label="公司名称/简称" className="admin-company-onboarding-filter-item">
           <Input
             allowClear
             className="admin-list-search admin-company-onboarding-filter-input"
-            placeholder="输入企业名称或简称"
+            placeholder="输入公司名称或简称"
             value={draftFilters.company}
             onPressEnter={handleSearch}
             onChange={(event) => {
@@ -372,7 +372,7 @@ export function AuditPage() {
       </SearchCard>
       <Card size="small" className="admin-page-fill">
         <Text type="secondary">
-          当前展示 {visibleRows.length} 条企业入驻审核记录，待审核 {pendingCount} 条。
+          当前展示 {visibleRows.length} 条公司入驻审核记录，待审核 {pendingCount} 条。
         </Text>
       </Card>
       <Card className="admin-page-fill">
@@ -380,7 +380,7 @@ export function AuditPage() {
           <div className="admin-list-toolbar-top">
             <AdminStatusTabs
               activeKey={activeTabKey}
-              ariaLabel="企业入驻审核状态"
+              ariaLabel="公司入驻审核状态"
               items={companyOnboardingTabItems}
               onChange={handleTabChange}
               action={(
@@ -414,13 +414,13 @@ export function AuditPage() {
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
                 description={
                   <Space direction="vertical" size={8}>
-                    <Text type="secondary">审核任务加载失败，可重新拉取后再看企业审核主链路。</Text>
+                    <Text type="secondary">审核任务加载失败，可重新拉取后再看公司审核主链路。</Text>
                     <Button onClick={() => void refreshRows()}>重新拉取</Button>
                   </Space>
                 }
               />
             ) : (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="当前筛选下暂无企业入驻审核任务，可调整关键词或日期后重试。" />
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="当前筛选下暂无公司入驻审核任务，可调整关键词或日期后重试。" />
             )
           }
         />
@@ -434,7 +434,7 @@ export function AuditPage() {
         onPageChange={changeLogPage}
       />
       <Modal
-        title="驳回企业入驻审核"
+        title="驳回公司入驻审核"
         open={Boolean(rejectingCompany)}
         okText="提交驳回"
         cancelText="取消"
@@ -454,7 +454,7 @@ export function AuditPage() {
               rows={4}
               maxLength={100}
               showCount
-              placeholder="请说明企业资料需要补充或修正的原因，100 字以内"
+              placeholder="请说明公司资料需要补充或修正的原因，100 字以内"
             />
           </Form.Item>
         </Form>

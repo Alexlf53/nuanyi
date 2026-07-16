@@ -48,7 +48,7 @@ export function CompanyAuditTable({
 
   const columns: ColumnsType<CompanyOnboardingReviewRow> = [
     {
-      title: '企业全称',
+      title: '公司全称',
       dataIndex: 'companyName',
       width: 300,
       render: (companyName, record) => (
@@ -73,7 +73,7 @@ export function CompanyAuditTable({
       ),
     },
     {
-      title: '企业简称',
+      title: '公司简称',
       dataIndex: 'companyShortName',
       width: 130,
       ellipsis: true,
@@ -85,7 +85,7 @@ export function CompanyAuditTable({
       ellipsis: true,
     },
     {
-      title: '企业性质/形式',
+      title: '公司性质/形式',
       dataIndex: 'companyNature',
       width: 130,
       ellipsis: true,
@@ -149,7 +149,7 @@ export function CompanyAuditTable({
       loading={loading}
       locale={{
         emptyText: emptyText ?? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无企业入驻审核任务" />
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无公司入驻审核任务" />
         ),
       }}
       pagination={{

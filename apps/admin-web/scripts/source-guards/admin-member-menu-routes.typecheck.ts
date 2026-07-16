@@ -20,7 +20,7 @@ const sources = Object.fromEntries(
   "path: '/members'",
   "path: '/members/company'",
   "path: '/members/disability'",
-  "menu: { section: 'members', label: '企业会员' }",
+  "menu: { section: 'members', label: '公司会员' }",
   "menu: { section: 'members', label: '残疾人会员' }",
 ].forEach((requiredToken) => {
   if (!sources.shell.includes(requiredToken)) {

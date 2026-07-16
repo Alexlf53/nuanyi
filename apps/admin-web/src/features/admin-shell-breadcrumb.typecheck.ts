@@ -23,7 +23,7 @@ const forbiddenPageTitleTokens = [
   '<Title level={2}',
   'title="平台工作台"',
   'title="投递线索池"',
-  'title="企业入驻审核"',
+  'title="公司入驻审核"',
   'title="职位发布审核"',
   'title="残疾证审核"',
   'title="风控中心"',
@@ -74,8 +74,8 @@ adminMenuRouteItems.forEach((menuItem) => {
 const requiredFullBreadcrumbChains = {
   '/audit/job-postings': ['审核中心', '职位发布审核'],
   '/audit/disability-certifications': ['审核中心', '残疾证审核'],
-  '/audit/company-onboarding': ['审核中心', '企业入驻审核'],
-  '/leads/company-onboarding': ['线索管理', '企业入驻线索'],
+  '/audit/company-onboarding': ['审核中心', '公司入驻审核'],
+  '/leads/company-onboarding': ['线索管理', '公司入驻线索'],
   '/leads/disability-registration': ['线索管理', '残障注册线索'],
   '/leads/interviews': ['线索管理', '面试记录池'],
   '/leads': ['线索管理', '简历匹配线索'],
@@ -143,7 +143,7 @@ routesWithClickableParent.forEach((route) => {
 const companyOnboardingDetailRoute = getActiveRoute('/audit/company-onboarding/audit-company-1');
 const companyOnboardingDetailChain = companyOnboardingDetailRoute.breadcrumb.map((item) => item.title);
 
-if (companyOnboardingDetailChain.join('/') !== '审核中心/企业入驻审核/审核详情') {
+if (companyOnboardingDetailChain.join('/') !== '审核中心/公司入驻审核/审核详情') {
   throw new Error(`Company onboarding detail breadcrumb must keep section/list/detail path: ${companyOnboardingDetailChain.join(' / ')}`);
 }
 

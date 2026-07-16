@@ -59,7 +59,7 @@ export function JobAuditTable({
       ),
     },
     {
-      title: '企业 / 职位编号',
+      title: '公司 / 职位编号',
       dataIndex: 'companyName',
       width: 240,
       render: (companyName: string, record) => (

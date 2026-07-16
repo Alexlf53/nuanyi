@@ -21,11 +21,11 @@ const sharedAdminClientSource = readFileSync(
 const nextConfigSource = readFileSync(join(process.cwd(), 'next.config.ts'), 'utf8');
 
 [
-  ['company audit error state copy', companyAuditPageSource, '<Text type="secondary">审核任务加载失败</Text>'],
-  ['company audit empty state copy', companyAuditPageSource, '暂无符合条件的企业入驻审核任务'],
+  ['company audit error state copy', companyAuditPageSource, '<Text type="secondary">审核任务加载失败，可重新拉取后再看公司审核主链路。</Text>'],
+  ['company audit empty state copy', companyAuditPageSource, '当前筛选下暂无公司入驻审核任务，可调整关键词或日期后重试。'],
   ['company audit retry action', companyAuditPageSource, '重新拉取'],
-  ['company audit single approve confirm', companyAuditPageSource, "title: '确认通过企业入驻审核？'"],
-  ['company audit batch approve confirm', companyAuditPageSource, "title: '确认批量通过企业入驻审核？'"],
+  ['company audit single approve confirm', companyAuditPageSource, "title: '确认通过公司入驻审核？'"],
+  ['company audit batch approve confirm', companyAuditPageSource, "title: '确认批量通过公司入驻审核？'"],
   ['job audit error state copy', jobAuditPageSource, '<Text type="secondary">{listErrorMessage}</Text>'],
   ['job audit empty state copy', jobAuditPageSource, '暂无职位发布审核任务'],
   ['job audit retry action', jobAuditPageSource, '重新拉取'],
