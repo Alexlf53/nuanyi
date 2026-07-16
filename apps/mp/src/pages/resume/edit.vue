@@ -4,15 +4,22 @@ import { onLoad } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { useLargeText } from '@/composables/useLargeText';
-import { createResumeAttachment, loadCurrentResume, saveCurrentResume } from '@/adapters/resume-adapter';
+import { loadCurrentResume, saveCurrentResume } from '@/adapters/resume-adapter';
 import type { ResumeCenterViewModel } from '@/types/models';
 import type {
-  ResumeAttachmentViewModel,
   ResumeBasicInfoDto,
   ResumeJobExpectationDto,
   ResumeExperienceSummaryDto,
   SaveMiniappResumeRequestDto
 } from '@/adapters/miniapp-resume-mapper';
+import { createResumeExperienceEditor } from './edit-experience';
+import {
+  createFailedAttachmentDraft,
+  selectResumeAttachment,
+  toAttachmentDraft,
+  type AttachmentDraft,
+  uploadResumeAttachment,
+} from './edit-attachment';
 import {
   getResumeEditPageTitle,
   normalizeResumeEditAction,
@@ -20,24 +27,6 @@ import {
   type ResumeEditAction,
   type ResumeEditSection
 } from './edit-view';
-
-type ExperienceMode = 'list' | 'edit';
-type AttachmentDraft = {
-  attachmentId?: string;
-  name: string;
-  sizeText: string;
-  statusText: string;
-  downloadUrl?: string;
-};
-
-type ExperienceDraft = {
-  company: string;
-  title: string;
-  description: string;
-  school: string;
-  degree: string;
-  major: string;
-};
 
 const section = ref<ResumeEditSection>('basic');
 const { largeTextEnabled } = useLargeText();
@@ -48,9 +37,21 @@ const resume = ref<ResumeCenterViewModel | undefined>();
 const loading = ref(false);
 const saving = ref(false);
 const saveSucceeded = ref(false);
-const experienceMode = ref<ExperienceMode>('list');
-const editingIndex = ref<number>(-1);
 const attachmentDraft = ref<AttachmentDraft | undefined>();
+const {
+  experienceMode,
+  editingIndex,
+  workDraft,
+  educationDraft,
+  resetExperienceEditor,
+  startAddExperience,
+  startEditExperience,
+  cancelExperienceEdit,
+  applyWorkDraft: applyWorkDraftToList,
+  applyEducationDraft: applyEducationDraftToList,
+  validateWorkDraft: validateWorkDraftInput,
+  validateEducationDraft: validateEducationDraftInput,
+} = createResumeExperienceEditor();
 
 const basicForm = reactive({
   name: '',
@@ -73,24 +74,6 @@ const advantageForm = reactive({
 
 const skillsForm = reactive({
   value: ''
-});
-
-const workDraft = reactive<ExperienceDraft>({
-  company: '',
-  title: '',
-  description: '',
-  school: '',
-  degree: '',
-  major: ''
-});
-
-const educationDraft = reactive<ExperienceDraft>({
-  company: '',
-  title: '',
-  description: '',
-  school: '',
-  degree: '',
-  major: ''
 });
 
 const pageTitle = computed(() => getResumeEditPageTitle(section.value, action.value));
@@ -234,66 +217,12 @@ function buildEducationPayload(): ResumeExperienceSummaryDto['educationExperienc
   }));
 }
 
-function startAddExperience(target: 'work' | 'education') {
-  experienceMode.value = 'edit';
-  editingIndex.value = -1;
-  resetExperienceEditor(target);
-}
-
-function startEditExperience(target: 'work' | 'education', index: number) {
-  experienceMode.value = 'edit';
-  editingIndex.value = index;
-  if (target === 'work') {
-    const current = workItems.value[index];
-    workDraft.company = current?.organization ?? '';
-    workDraft.title = current?.title === '工作经历' ? '' : current?.title ?? '';
-    workDraft.description = current?.summary === '工作内容待补充' ? '' : current?.summary ?? '';
-    return;
-  }
-
-  const current = educationItems.value[index];
-  educationDraft.school = current?.organization ?? '';
-  educationDraft.degree = current?.title === '教育经历' ? '' : current?.title ?? '';
-  educationDraft.major = current?.summary === '专业待补充' ? '' : current?.summary ?? '';
-}
-
-function resetExperienceEditor(target: 'work' | 'education') {
-  if (target === 'work') {
-    workDraft.company = '';
-    workDraft.title = '';
-    workDraft.description = '';
-    return;
-  }
-
-  educationDraft.school = '';
-  educationDraft.degree = '';
-  educationDraft.major = '';
-}
-
 function applyWorkDraft(list: ResumeExperienceSummaryDto['workExperiences']) {
-  const nextItem = {
-    company: workDraft.company.trim(),
-    title: workDraft.title.trim() || undefined,
-    description: workDraft.description.trim() || undefined
-  };
-  if (editingIndex.value >= 0) {
-    list.splice(editingIndex.value, 1, nextItem);
-    return;
-  }
-  list.unshift(nextItem);
+  return applyWorkDraftToList(list);
 }
 
 function applyEducationDraft(list: ResumeExperienceSummaryDto['educationExperiences']) {
-  const nextItem = {
-    school: educationDraft.school.trim(),
-    degree: educationDraft.degree.trim() || undefined,
-    major: educationDraft.major.trim() || undefined
-  };
-  if (editingIndex.value >= 0) {
-    list.splice(editingIndex.value, 1, nextItem);
-    return;
-  }
-  list.unshift(nextItem);
+  return applyEducationDraftToList(list);
 }
 
 function validateBasic() {
@@ -336,25 +265,19 @@ function validateSkills() {
   return true;
 }
 
-function validateWorkDraft() {
-  if (!workDraft.company.trim()) {
-    showError('请先填写公司名称');
-    return false;
-  }
-  if (!workDraft.title.trim()) {
-    showError('请先填写职位名称');
+function verifyWorkDraft() {
+  const message = validateWorkDraftInput();
+  if (message) {
+    showError(message);
     return false;
   }
   return true;
 }
 
-function validateEducationDraft() {
-  if (!educationDraft.school.trim()) {
-    showError('请先填写学校名称');
-    return false;
-  }
-  if (!educationDraft.degree.trim()) {
-    showError('请先填写学历');
+function verifyEducationDraft() {
+  const message = validateEducationDraftInput();
+  if (message) {
+    showError(message);
     return false;
   }
   return true;
@@ -391,7 +314,7 @@ async function handleSave() {
     }
 
     if (section.value === 'work') {
-      if (!validateWorkDraft()) {
+      if (!verifyWorkDraft()) {
         return;
       }
       const workExperiences = buildWorkPayload();
@@ -400,7 +323,7 @@ async function handleSave() {
       return;
     }
 
-    if (!validateEducationDraft()) {
+    if (!verifyEducationDraft()) {
       return;
     }
     const educationExperiences = buildEducationPayload();
@@ -458,9 +381,7 @@ function handleCancelExperienceEdit() {
   if (section.value !== 'work' && section.value !== 'education') {
     return;
   }
-  experienceMode.value = 'list';
-  editingIndex.value = -1;
-  resetExperienceEditor(section.value);
+  cancelExperienceEdit(section.value);
 }
 
 async function handleDeleteExperience(target: 'work' | 'education', index: number) {
@@ -477,77 +398,31 @@ async function handleDeleteExperience(target: 'work' | 'education', index: numbe
 }
 
 async function handleSelectAttachment() {
-  const chooseFile = uni.chooseMessageFile as undefined | ((options: {
-    count: number;
-    type: 'file';
-    extension: string[];
-    success: (result: { tempFiles: Array<{ name: string; size: number }> }) => void;
-    fail?: () => void;
-  }) => void);
-
-  if (!chooseFile) {
-    showError('当前环境暂不支持选择附件');
+  let selected;
+  try {
+    selected = await selectResumeAttachment();
+  } catch (error) {
+    showError(error instanceof Error ? error.message : '附件选择失败，请稍后重试');
     return;
   }
-
-  const file = await new Promise<{ name: string; size: number } | undefined>((resolve) => {
-    chooseFile({
-      count: 1,
-      type: 'file',
-      extension: ['pdf', 'doc', 'docx'],
-      success: ({ tempFiles }) => resolve(tempFiles[0]),
-      fail: () => resolve(undefined)
-    });
-  });
-
-  if (!file) {
-    return;
-  }
-
-  const extension = file.name.split('.').pop()?.toLowerCase();
-  if (!extension || !['pdf', 'doc', 'docx'].includes(extension)) {
-    showError('附件仅支持 pdf、doc、docx');
-    return;
-  }
-  if (file.size > 10 * 1024 * 1024) {
-    showError('附件大小不能超过 10MB');
+  if (!selected) {
     return;
   }
 
   saving.value = true;
   try {
-    const attachment = await createResumeAttachment({
-      fileName: file.name,
-      fileType: extension,
-      fileSize: file.size
-    });
+    const attachment = await uploadResumeAttachment(selected.file, selected.fileType);
     saveSucceeded.value = true;
     attachmentDraft.value = toAttachmentDraft(attachment);
     uni.showToast({ title: '附件信息已上传', icon: 'none' });
     await loadResume();
   } catch (error) {
     console.error(error);
-    attachmentDraft.value = {
-      name: file.name,
-      sizeText: `${(file.size / 1024 / 1024).toFixed(1)}MB`,
-      statusText: '上传失败，请稍后重试。'
-    };
+    attachmentDraft.value = createFailedAttachmentDraft(selected.file);
     showError('附件上传失败，请重试');
   } finally {
     saving.value = false;
   }
-}
-
-function toAttachmentDraft(attachment: ResumeAttachmentViewModel): AttachmentDraft {
-  return {
-    attachmentId: attachment.attachmentId,
-    name: attachment.fileName,
-    sizeText: attachment.fileSizeText,
-    statusText: attachment.downloadUrl
-      ? `附件信息已同步，更新于 ${attachment.uploadedAt || '刚刚'}。`
-      : `附件信息已同步，更新于 ${attachment.uploadedAt || '刚刚'}；当前还不能直接下载。`,
-    downloadUrl: attachment.downloadUrl
-  };
 }
 </script>
 
@@ -618,13 +493,13 @@ function toAttachmentDraft(attachment: ResumeAttachmentViewModel): AttachmentDra
       <template v-else-if="section === 'work'">
         <view v-if="experienceMode === 'list'" class="resume-edit-page__card resume-edit-page__list-card">
           <view v-for="(item, index) in workItems" :key="item.id" class="resume-edit-page__experience-item">
-            <view class="resume-edit-page__experience-copy" role="button" aria-label="编辑工作经历" @tap="startEditExperience('work', index)">
+            <view class="resume-edit-page__experience-copy" role="button" aria-label="编辑工作经历" @tap="startEditExperience('work', index, resume)">
               <text class="resume-edit-page__experience-title">{{ item.organization }}</text>
               <text class="resume-edit-page__hint">{{ item.title }}</text>
               <text class="resume-edit-page__body">{{ item.summary }}</text>
             </view>
             <view class="resume-edit-page__experience-actions">
-              <button class="resume-edit-page__mini-button" aria-label="编辑工作经历" @tap="startEditExperience('work', index)">编辑</button>
+              <button class="resume-edit-page__mini-button" aria-label="编辑工作经历" @tap="startEditExperience('work', index, resume)">编辑</button>
               <button class="resume-edit-page__mini-button is-danger" aria-label="删除工作经历" @tap="handleDeleteExperience('work', index)">删除</button>
             </view>
           </view>
@@ -649,13 +524,13 @@ function toAttachmentDraft(attachment: ResumeAttachmentViewModel): AttachmentDra
       <template v-else-if="section === 'education'">
         <view v-if="experienceMode === 'list'" class="resume-edit-page__card resume-edit-page__list-card">
           <view v-for="(item, index) in educationItems" :key="item.id" class="resume-edit-page__experience-item">
-            <view class="resume-edit-page__experience-copy" role="button" aria-label="编辑教育经历" @tap="startEditExperience('education', index)">
+            <view class="resume-edit-page__experience-copy" role="button" aria-label="编辑教育经历" @tap="startEditExperience('education', index, resume)">
               <text class="resume-edit-page__experience-title">{{ item.organization }}</text>
               <text class="resume-edit-page__hint">{{ item.title }}</text>
               <text class="resume-edit-page__body">{{ item.summary }}</text>
             </view>
             <view class="resume-edit-page__experience-actions">
-              <button class="resume-edit-page__mini-button" aria-label="编辑教育经历" @tap="startEditExperience('education', index)">编辑</button>
+              <button class="resume-edit-page__mini-button" aria-label="编辑教育经历" @tap="startEditExperience('education', index, resume)">编辑</button>
               <button class="resume-edit-page__mini-button is-danger" aria-label="删除教育经历" @tap="handleDeleteExperience('education', index)">删除</button>
             </view>
           </view>
