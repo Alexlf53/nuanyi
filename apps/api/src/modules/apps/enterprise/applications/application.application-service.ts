@@ -4,7 +4,7 @@ import {
   EnterpriseApplicationQuery,
   ResumeLeadDomainService,
 } from '../../../domain/applications/resume-lead.domain-service';
-import type { ResumeLeadApplicationPort } from '../../../domain/applications/resume-lead.contracts';
+import type { ApplicationInterviewRecord, ResumeLeadApplicationPort } from '../../../domain/applications/resume-lead.contracts';
 import { RESUME_LEAD_PRISMA_READ_REPOSITORY, ResumeLeadPrismaReadRepositoryPort } from '../../../domain/applications/resume-lead.prisma-read-repository';
 import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
@@ -50,9 +50,10 @@ export class EnterpriseApplicationApplicationService {
     query: EnterpriseApplicationQuery,
   ): Promise<PageResponseDto<EnterpriseApplicationListItemDto>> {
     const page = await this.domainService.listEnterpriseApplicationsRead(scope, query);
+    const latestInterviews = await this.getLatestInterviewsByApplicationId(scope);
 
     return {
-      items: page.items.map((application) => toEnterpriseApplicationListItem(this.attachLatestInterview(scope, application))),
+      items: page.items.map((application) => toEnterpriseApplicationListItem(this.attachLatestInterview(application, latestInterviews))),
       pagination: page.pagination,
     };
   }
@@ -70,7 +71,7 @@ export class EnterpriseApplicationApplicationService {
   ): Promise<EnterpriseApplicationDetailDto> {
     try {
       return toEnterpriseApplicationDetail(
-        this.attachLatestInterview(scope, await this.domainService.getEnterpriseApplicationRead(scope, applicationId)),
+        this.attachLatestInterviewForDetail(scope, await this.domainService.getEnterpriseApplicationRead(scope, applicationId)),
       );
     } catch (error) {
       return await mapEnterpriseApplicationActionError(this.domainService, applicationId, error);
@@ -232,7 +233,34 @@ export class EnterpriseApplicationApplicationService {
     };
   }
 
-  private attachLatestInterview(scope: { companyId: string | undefined; accountId: string | undefined }, application: any) {
+  private async getLatestInterviewsByApplicationId(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+  ): Promise<Map<string, ApplicationInterviewRecord>> {
+    const interviews = await this.domainService.listEnterpriseInterviewsRead(scope, {});
+    const latestInterviews = new Map<string, ApplicationInterviewRecord>();
+
+    for (const item of interviews.items) {
+      if (!latestInterviews.has(item.application.applicationId)) {
+        latestInterviews.set(item.application.applicationId, item.interview);
+      }
+    }
+
+    return latestInterviews;
+  }
+
+  private attachLatestInterview(
+    application: any,
+    latestInterviews: ReadonlyMap<string, ApplicationInterviewRecord>,
+  ) {
+    const latestInterview = latestInterviews.get(application.applicationId);
+
+    return latestInterview ? { ...application, latestInterview } : application;
+  }
+
+  private attachLatestInterviewForDetail(
+    scope: { companyId: string | undefined; accountId: string | undefined },
+    application: any,
+  ) {
     const latestInterview = this.domainService
       .listEnterpriseInterviews(scope, {})
       .items
