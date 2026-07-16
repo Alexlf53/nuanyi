@@ -7,6 +7,9 @@ import { AdminEntityAggregationController } from '../admin/entities/entity-aggre
 import { AdminInterviewApplicationService } from '../admin/interviews/interview.application-service';
 import { AdminInterviewController } from '../admin/interviews/interview.controller';
 import { AdminAuthController } from '../admin/auth/auth.controller';
+import { AdminCompanyMemberApplicationService } from '../admin/company-members/company-member.application-service';
+import { AdminCompanyMemberController } from '../admin/company-members/company-member.controller';
+import { AdminCompanyMemberPrismaRepository } from '../admin/company-members/company-member.prisma-repository';
 import { AdminMarketingContactLeadApplicationService } from '../admin/marketing-contact-leads/marketing-contact-lead.application-service';
 import { AdminMarketingContactLeadController } from '../admin/marketing-contact-leads/marketing-contact-lead.controller';
 import { AdminMemberTierApplicationService } from '../admin/member-tiers/member-tier.application-service';
@@ -49,6 +52,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
   ],
   controllers: [
     AdminCompanyOnboardingController,
+    AdminCompanyMemberController,
     AdminJobPostingController,
     AdminApplicationLeadController,
     AdminInterviewController,
@@ -64,6 +68,8 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
   ],
   providers: [
     AdminCompanyOnboardingApplicationService,
+    AdminCompanyMemberApplicationService,
+    AdminCompanyMemberPrismaRepository,
     AdminJobPostingApplicationService,
     AdminApplicationLeadApplicationService,
     AdminInterviewApplicationService,
