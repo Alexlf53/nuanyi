@@ -103,9 +103,9 @@ export interface RbacP0RoutePermissionMetadata {
 
 export const ADMIN_RBAC_P0_ROUTE_PERMISSIONS = {
   'admin.dashboard.read': [PlatformPermissionCode.DashboardRead],
-  'admin.companyMembers.list': [PlatformPermissionCode.RoleWrite],
-  'admin.companyMembers.updateTier': [PlatformPermissionCode.RoleWrite],
-  'admin.companyMembers.changeLogs': [PlatformPermissionCode.RoleWrite],
+  'admin.companyMembers.list': [PlatformPermissionCode.AccountWrite],
+  'admin.companyMembers.updateTier': [PlatformPermissionCode.AccountWrite],
+  'admin.companyMembers.changeLogs': [PlatformPermissionCode.AccountWrite],
   'admin.companyOnboarding.auditTasks.list': [PlatformPermissionCode.AuditRead],
   'admin.companyOnboarding.auditTasks.detail': [PlatformPermissionCode.AuditRead],
   'admin.companyOnboarding.auditTasks.logs': [PlatformPermissionCode.AuditRead],

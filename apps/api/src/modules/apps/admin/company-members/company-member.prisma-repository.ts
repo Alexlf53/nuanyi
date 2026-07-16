@@ -1,4 +1,4 @@
-import { type Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { companyMemberTierOptions, type CompanyMemberTierCode } from '@nuanyi/shared-kernel';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../foundation/database/prisma.service';
@@ -29,16 +29,14 @@ type CompanyMemberProfileRow = Prisma.CompanyMemberProfileGetPayload<{
   };
 }>;
 
-type CompanyOnboardingTaskRow = Prisma.CompanyOnboardingAuditTaskGetPayload<{
-  select: {
-    id: true;
-    companyId: true;
-    companyName: true;
-    companyShortName: true;
-    unifiedSocialCreditCode: true;
-    status: true;
-  };
-}>;
+interface CompanyMemberListRow {
+  companyId: string;
+  companyName: string;
+  companyShortName: string;
+  unifiedSocialCreditCode: string;
+  tierCode: string;
+  tierUpdatedAt: Date;
+}
 
 const COMPANY_MEMBER_TIER_CODE_SET = new Set(companyMemberTierOptions.map((item) => item.code));
 
@@ -51,40 +49,45 @@ export class AdminCompanyMemberPrismaRepository {
     page: number;
     pageSize: number;
   }): Promise<{ items: CompanyMemberRecord[]; total: number }> {
-    const profiles = await this.prisma.companyMemberProfile.findMany({
-      select: {
-        companyId: true,
-        tierCode: true,
-        tierUpdatedAt: true,
-      },
-      orderBy: [{ tierUpdatedAt: 'desc' }, { companyId: 'asc' }],
-    });
-    const latestTasks = await this.loadLatestTaskMap(profiles.map((item) => item.companyId));
     const keyword = input.keyword?.trim();
-    const records = profiles.flatMap((profile) => {
-      const task = latestTasks.get(profile.companyId);
-
-      if (!task || task.status !== 'approved') {
-        return [];
-      }
-      if (
-        keyword &&
-        ![
-          task.companyName,
-          task.companyShortName,
-          task.unifiedSocialCreditCode,
-        ].some((value) => value.includes(keyword))
-      ) {
-        return [];
-      }
-
-      return [toMemberRecord(profile, task)];
-    });
-    const start = (input.page - 1) * input.pageSize;
+    const keywordFilter = keyword
+      ? Prisma.sql`AND (task."companyName" ILIKE ${`%${keyword}%`} OR task."companyShortName" ILIKE ${`%${keyword}%`} OR task."unifiedSocialCreditCode" ILIKE ${`%${keyword}%`})`
+      : Prisma.empty;
+    const latestApprovedCompanies = Prisma.sql`
+      WITH latest_tasks AS (
+        SELECT DISTINCT ON ("companyId")
+          "companyId", "companyName", "companyShortName", "unifiedSocialCreditCode", "status"
+        FROM "company_onboarding_audit_tasks"
+        ORDER BY "companyId", "latestUpdatedAt" DESC, "id" DESC
+      )
+      SELECT profile."companyId", profile."tierCode", profile."tierUpdatedAt",
+        task."companyName", task."companyShortName", task."unifiedSocialCreditCode"
+      FROM "company_member_profiles" profile
+      INNER JOIN latest_tasks task ON task."companyId" = profile."companyId"
+      WHERE task."status" = 'approved' ${keywordFilter}
+    `;
+    const offset = (input.page - 1) * input.pageSize;
+    const [rows, countRows] = await Promise.all([
+      this.prisma.$queryRaw<CompanyMemberListRow[]>(Prisma.sql`
+        ${latestApprovedCompanies}
+        ORDER BY "tierUpdatedAt" DESC, "companyId" ASC
+        LIMIT ${input.pageSize} OFFSET ${offset}
+      `),
+      this.prisma.$queryRaw<Array<{ total: bigint }>>(Prisma.sql`
+        SELECT COUNT(*)::bigint AS total FROM (${latestApprovedCompanies}) members
+      `),
+    ]);
 
     return {
-      items: records.slice(start, start + input.pageSize),
-      total: records.length,
+      items: rows.map((row) => ({
+        companyId: row.companyId,
+        companyName: row.companyName,
+        companyShortName: row.companyShortName,
+        unifiedSocialCreditCode: row.unifiedSocialCreditCode,
+        tierCode: this.assertTierCode(row.tierCode),
+        tierUpdatedAt: row.tierUpdatedAt.toISOString(),
+      })),
+      total: Number(countRows[0]?.total ?? 0),
     };
   }
 
@@ -196,34 +199,6 @@ export class AdminCompanyMemberPrismaRepository {
     };
   }
 
-  private async loadLatestTaskMap(companyIds: string[]): Promise<Map<string, CompanyOnboardingTaskRow>> {
-    if (companyIds.length === 0) {
-      return new Map();
-    }
-
-    const rows = await this.prisma.companyOnboardingAuditTask.findMany({
-      where: { companyId: { in: companyIds } },
-      select: {
-        id: true,
-        companyId: true,
-        companyName: true,
-        companyShortName: true,
-        unifiedSocialCreditCode: true,
-        status: true,
-      },
-      orderBy: [{ companyId: 'asc' }, { latestUpdatedAt: 'desc' }, { id: 'desc' }],
-    });
-    const latestTaskMap = new Map<string, CompanyOnboardingTaskRow>();
-
-    for (const row of rows) {
-      if (!latestTaskMap.has(row.companyId)) {
-        latestTaskMap.set(row.companyId, row);
-      }
-    }
-
-    return latestTaskMap;
-  }
-
   private assertTierCode(value: string): CompanyMemberTierCode {
     if (!COMPANY_MEMBER_TIER_CODE_SET.has(value as CompanyMemberTierCode)) {
       throw new BadRequestException('企业会员等级不存在');
@@ -235,7 +210,7 @@ export class AdminCompanyMemberPrismaRepository {
 
 function toMemberRecord(
   profile: CompanyMemberProfileRow,
-  task: CompanyOnboardingTaskRow,
+  task: { companyId: string; companyName: string; companyShortName: string; unifiedSocialCreditCode: string },
 ): CompanyMemberRecord {
   return {
     companyId: profile.companyId,
