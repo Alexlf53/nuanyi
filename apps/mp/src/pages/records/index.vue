@@ -10,77 +10,38 @@ import RecordNotice from '@/components/records/RecordNotice.vue';
 import RecordTabs from '@/components/records/RecordTabs.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
-import {
-  APPLICATION_RECORD_PAGE_SIZE,
-  INTERVIEW_RECORD_PAGE_SIZE,
-  getRecordData,
-  loadInterviewRecordsWithState,
-  loadRecordDataWithState,
-  type ApplicationRecordPagination,
-  type InterviewRecordPagination,
-} from '@/adapters/application-adapter';
+import { getRecordData } from '@/adapters/application-adapter';
 import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
 import { navigateMessage, showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 import { getApplicationDetailUrl, recordTabs, type RecordTab } from './record-view';
+import { useRecordCenterController } from './useRecordCenterController';
 
 const activeTab = ref<RecordTab>('投递');
 const tabs = recordTabs;
-const recordData = ref(getRecordData());
 const contactOpen = ref(false);
 const messageOpen = ref(false);
 const messageData = ref(getMessages());
 const messageNotice = ref('');
-const recordNotice = ref('');
-const recordLoading = ref(false);
-const applicationLoadingMore = ref(false);
-const applicationLoadMoreFailed = ref(false);
-const applicationPagination = ref<ApplicationRecordPagination>({
-  page: 1,
-  pageSize: APPLICATION_RECORD_PAGE_SIZE,
-  totalItems: 0,
-  hasMore: false,
-});
-const interviewLoadingMore = ref(false);
-const interviewLoadMoreFailed = ref(false);
-const interviewPagination = ref<InterviewRecordPagination>({
-  page: 1,
-  pageSize: INTERVIEW_RECORD_PAGE_SIZE,
-  totalItems: 0,
-  hasMore: false,
-});
 const { largeTextEnabled } = useLargeText();
+const {
+  recordData,
+  recordNotice,
+  recordLoading,
+  applicationLoadingMore,
+  applicationLoadMoreFailed,
+  applicationPagination,
+  interviewLoadingMore,
+  interviewLoadMoreFailed,
+  interviewPagination,
+  interviewGroups,
+  activeScene,
+  refreshRecordData,
+  loadMoreApplicationRecords,
+  loadMoreInterviewRecords,
+} = useRecordCenterController(activeTab);
 const unreadCount = computed(() => messageData.value.items.filter((item) => item.unread).length);
-const interviewGroups = computed(() => {
-  const items = recordData.value.interviewScene.items;
-
-  return [
-    { key: 'pending-confirmation', title: '待确认', items: items.filter((item) => item.interview?.status === 'pending_confirmation') },
-    { key: 'pending-interview', title: '待面试', items: items.filter((item) => ['accepted', 'pending_interview', 'completed'].includes(item.interview?.status ?? '')) },
-    { key: 'passed', title: '通过', items: items.filter((item) => item.interview?.status === 'passed') },
-    { key: 'not-passed', title: '未通过', items: items.filter((item) => item.interview?.status === 'not_passed') },
-    { key: 'exception', title: '异常', items: items.filter((item) => ['rejected', 'cancelled', 'expired'].includes(item.interview?.status ?? '')) }
-  ].filter((group) => group.items.length > 0);
-});
-const activeScene = computed(() => {
-  if (activeTab.value === '全部') {
-    return {
-      items: [...recordData.value.applicationScene.items, ...recordData.value.interviewScene.items, ...recordData.value.browseScene.items],
-      runtimeCopy: recordData.value.applicationScene.runtimeCopy
-    };
-  }
-
-  if (activeTab.value === '我看过') {
-    return recordData.value.browseScene;
-  }
-
-  if (activeTab.value === '面试') {
-    return recordData.value.interviewScene;
-  }
-
-  return recordData.value.applicationScene;
-});
 const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(recordData.value.applicationScene.runtimeCopy, {
   getEmpty: () => activeScene.value.items.length === 0
 });
@@ -119,69 +80,6 @@ async function refreshMessages() {
   const messageResult = await loadMessagesWithState();
   messageData.value = messageResult.data;
   messageNotice.value = messageResult.notice ?? '';
-}
-
-async function refreshRecordData() {
-  recordLoading.value = true;
-  applicationLoadMoreFailed.value = false;
-  interviewLoadMoreFailed.value = false;
-  const result = await loadRecordDataWithState({ page: 1, pageSize: APPLICATION_RECORD_PAGE_SIZE, append: false });
-  recordData.value = result.data;
-  recordNotice.value = result.notice ?? '';
-  applicationPagination.value = result.pagination;
-  interviewPagination.value = result.interviewPagination;
-  recordLoading.value = false;
-}
-
-async function loadMoreApplicationRecords() {
-  if (
-    recordLoading.value
-    || applicationLoadingMore.value
-    || !applicationPagination.value.hasMore
-    || !['全部', '投递'].includes(activeTab.value)
-  ) {
-    return;
-  }
-
-  applicationLoadingMore.value = true;
-  applicationLoadMoreFailed.value = false;
-  const result = await loadRecordDataWithState({
-    page: applicationPagination.value.page + 1,
-    pageSize: APPLICATION_RECORD_PAGE_SIZE,
-    append: true,
-  });
-  recordData.value = result.data;
-
-  if (result.source === 'api') {
-    applicationPagination.value = result.pagination;
-  } else {
-    applicationLoadMoreFailed.value = true;
-  }
-
-  applicationLoadingMore.value = false;
-}
-
-async function loadMoreInterviewRecords() {
-  if (recordLoading.value || interviewLoadingMore.value || !interviewPagination.value.hasMore) {
-    return;
-  }
-
-  interviewLoadingMore.value = true;
-  interviewLoadMoreFailed.value = false;
-  const result = await loadInterviewRecordsWithState({
-    page: interviewPagination.value.page + 1,
-    pageSize: INTERVIEW_RECORD_PAGE_SIZE,
-    append: true,
-  });
-  recordData.value = result.data;
-
-  if (result.source === 'api') {
-    interviewPagination.value = result.pagination;
-  } else {
-    interviewLoadMoreFailed.value = true;
-  }
-
-  interviewLoadingMore.value = false;
 }
 
 async function openStationMessage(item: (typeof messageData.value.items)[number]) {
