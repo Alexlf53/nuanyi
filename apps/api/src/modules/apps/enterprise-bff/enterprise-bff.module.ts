@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 
 import { EnterpriseCompanyOnboardingApplicationService } from '../enterprise/company-onboarding/company-onboarding.application-service';
 import { EnterpriseCompanyOnboardingController } from '../enterprise/company-onboarding/company-onboarding.controller';
+import { EnterpriseMemberGradeApplicationService } from '../enterprise/member-grade/member-grade.application-service';
+import { EnterpriseMemberGradeController } from '../enterprise/member-grade/member-grade.controller';
 import { EnterpriseApplicationApplicationService } from '../enterprise/applications/application.application-service';
 import { EnterpriseApplicationController } from '../enterprise/applications/application.controller';
 import { EnterpriseAuthController } from '../enterprise/auth/auth.controller';
@@ -40,6 +42,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
   ],
   controllers: [
     EnterpriseCompanyOnboardingController,
+    EnterpriseMemberGradeController,
     EnterpriseJobPostingController,
     EnterpriseApplicationController,
     EnterpriseAuthController,
@@ -51,6 +54,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
   ],
   providers: [
     EnterpriseCompanyOnboardingApplicationService,
+    EnterpriseMemberGradeApplicationService,
     EnterpriseJobPostingApplicationService,
     EnterpriseApplicationApplicationService,
     EnterpriseCandidateApplicationService,
