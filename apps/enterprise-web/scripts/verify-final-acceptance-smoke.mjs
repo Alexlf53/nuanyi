@@ -150,32 +150,43 @@ if (!source.jobsConfig.includes('danger') || !source.jobsConfig.includes('删除
 }
 
 for (const requiredToken of [
-  'export function shouldFallbackToMockJobs',
-  'isLocalDevelopmentJobFallbackEnabled()',
-  "process.env.NODE_ENV !== 'production'",
-  '!process.env.NEXT_PUBLIC_API_BASE_URL',
-  '!process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL',
+  "if (getJobApiSource() === 'api')",
+  'return listEnterpriseJobsFromApi(query, sessionContext);',
+  'return getEnterpriseJobFromApi(jobId, sessionContext);',
+  'return listMockEnterpriseJobs(query);',
 ]) {
   if (!source.jobsAdapter.includes(requiredToken)) {
-    violations.push(`job-management-adapter.ts must keep dev fallback boundary "${requiredToken}".`);
+    violations.push(`job-management-adapter.ts must keep the explicit API/mock source boundary "${requiredToken}".`);
   }
 }
 
 for (const forbiddenToken of [
-  "message.includes('系统错误')",
-  '职位接口请求失败：5\\\\d\\\\d',
+  'shouldFallbackToMockJobs',
+  'isLocalDevelopmentJobFallbackEnabled',
+  "process.env.NODE_ENV !== 'production'",
+  '!process.env.NEXT_PUBLIC_API_BASE_URL',
+  '!process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL',
 ]) {
   if (source.jobsAdapter.includes(forbiddenToken)) {
-    violations.push(`job-management-adapter.ts must not swallow real API error token "${forbiddenToken}".`);
+    violations.push(`job-management-adapter.ts must not restore legacy API failure fallback "${forbiddenToken}".`);
   }
 }
 
 for (const requiredToken of [
-  'Enterprise jobs dev fallback must not swallow real API system errors',
-  'Enterprise jobs dev fallback must not swallow real API 5xx errors',
+  'if (!response.ok) {',
+  "throw await resolveEnterpriseApiError(response, '职位操作暂不可用，请稍后重试。');",
+]) {
+  if (!source.jobsApiClient.includes(requiredToken)) {
+    violations.push(`job-api-client.ts must surface failed API responses "${requiredToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  'Enterprise jobs must not swallow real API system errors',
+  'Enterprise jobs must not swallow real API 5xx errors',
 ]) {
   if (!source.jobsTypecheck.includes(requiredToken)) {
-    violations.push(`jobs-management-board.typecheck.ts must keep fallback assertion "${requiredToken}".`);
+    violations.push(`jobs-management-board.typecheck.ts must keep API error assertion "${requiredToken}".`);
   }
 }
 
