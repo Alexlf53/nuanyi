@@ -4,16 +4,12 @@ import {
   PermissionType,
 } from '@nuanyi/shared-kernel';
 
-import {
-  getEnterpriseBearerHeaders,
-  getEnterpriseAuthSessionFromBrowser,
-} from '../enterprise-session/enterprise-session';
+import { getEnterpriseAuthSessionFromBrowser } from '../enterprise-session/enterprise-session';
 import {
   EnterpriseApiError,
-  createEnterpriseApiError,
-  resolveEnterpriseApiError,
   toEnterpriseApiErrorMessage,
 } from '../enterprise-session/enterprise-api-error';
+import { requestEnterpriseApiData } from '../enterprise-session/enterprise-api-transport';
 
 export const enterpriseRbacEndpoints = {
   accounts: '/api/v1/enterprise/accounts',
@@ -84,15 +80,6 @@ export interface EnterpriseAccountRoleRecord {
   scopeLabel: string;
 }
 
-interface EnterpriseRbacResponse<T> {
-  success: boolean;
-  data?: T;
-  error?: {
-    code?: string;
-    message?: string;
-  };
-}
-
 interface EnterpriseRoleListPayload {
   items?: EnterpriseRoleApiDto[];
   roles?: EnterpriseRoleApiDto[];
@@ -126,13 +113,6 @@ interface EnterpriseAccountRoleApiDto {
   scopeLabel: string;
 }
 
-interface EnterpriseApiErrorBody {
-  error?: {
-    code?: string;
-    message?: string;
-  };
-}
-
 const enterprisePermissionMeta: Record<EnterprisePermissionCode, { label: string; type: PermissionType }> = {
   [EnterprisePermissionCode.DashboardView]: { label: '工作台查看', type: PermissionType.Menu },
   [EnterprisePermissionCode.CompanyView]: { label: '企业资料查看', type: PermissionType.Menu },
@@ -149,10 +129,6 @@ const enterprisePermissionMeta: Record<EnterprisePermissionCode, { label: string
   [EnterprisePermissionCode.InterviewUpdate]: { label: '面试结果处理', type: PermissionType.Button },
   [EnterprisePermissionCode.RbacManage]: { label: '账号与角色管理', type: PermissionType.Button },
 };
-
-const apiBaseUrl = normalizeClientApiBaseUrl(
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
-);
 
 export function getEnterprisePermissionOptions() {
   return Object.entries(enterprisePermissionMeta).map(([value, meta]) => ({
@@ -340,29 +316,13 @@ async function requestEnterpriseRbac<T>(
     session: EnterpriseRbacSession;
   },
 ): Promise<T> {
-  const response = await fetch(resolveApiUrl(path), {
+  return requestEnterpriseApiData<T>(path, {
     method: input.method ?? 'GET',
-    headers: {
-      'content-type': 'application/json',
-      ...getEnterpriseBearerHeaders(input.session),
-    },
     body: input.body,
     cache: 'no-store',
+    fallbackMessage: '角色与账号服务暂时不可用，请稍后重试。',
+    sessionContext: input.session,
   });
-
-  if (!response.ok) {
-    throw await resolveEnterpriseRbacApiError(response, '角色与账号服务暂时不可用，请稍后重试。');
-  }
-
-  const payload = await response.json() as EnterpriseRbacResponse<T>;
-  if (!payload.success || payload.data === undefined) {
-    throw createEnterpriseApiError({
-      code: payload.error?.code,
-      fallbackMessage: '角色与账号服务暂时不可用，请稍后重试。',
-    });
-  }
-
-  return payload.data;
 }
 
 interface EnterpriseRbacSession {
@@ -371,46 +331,4 @@ interface EnterpriseRbacSession {
   companyId: string;
   accountId: string;
   roles: EnterpriseRoleCode[];
-}
-
-async function resolveEnterpriseRbacApiError(
-  response: Response,
-  fallbackMessage: string,
-): Promise<EnterpriseApiError> {
-  try {
-    const body = await response.json() as EnterpriseApiErrorBody;
-    const code = body.error?.code;
-    const message = body.error?.message?.trim();
-    if (
-      response.status === 401
-      || response.status === 403
-      || code?.startsWith('AUTH_')
-      || code?.includes('PERMISSION')
-      || code?.includes('SCOPE')
-      || code?.includes('FORBIDDEN')
-    ) {
-      return createEnterpriseApiError({ status: response.status, code, fallbackMessage });
-    }
-    return new EnterpriseApiError('unavailable', message || fallbackMessage, response.status, code);
-  } catch {
-    return resolveEnterpriseApiError(response, fallbackMessage);
-  }
-}
-
-function normalizeClientApiBaseUrl(value: string | undefined): string {
-  if (!value) {
-    return '';
-  }
-
-  const baseUrl = value.replace(/\/$/, '');
-  if (baseUrl.endsWith('/api/v1')) {
-    return baseUrl;
-  }
-
-  return baseUrl.endsWith('/api') ? `${baseUrl}/v1` : `${baseUrl}/api/v1`;
-}
-
-function resolveApiUrl(path: string): string {
-  const apiPath = path.startsWith('/') ? path : `/${path}`;
-  return apiBaseUrl ? `${apiBaseUrl}${apiPath}` : apiPath;
 }
