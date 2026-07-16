@@ -48,11 +48,12 @@ import {
 } from './applications/delivery-management-adapter';
 import { ApplicationActionRow, buildApplicationActionRowItems } from './applications/application-action-row';
 import {
+  ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME,
   joinEnterpriseFilterClassNames,
 } from './filters/enterprise-filter-layout';
-import { EnterpriseFilterBar } from './filters/enterprise-filter-bar';
+import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import {
   buildEnterpriseActionStateKey,
   isEnterpriseActionStateRunning,
@@ -227,14 +228,10 @@ export function renderApplicationsFilterForm(input: {
   onReset: () => void;
 }) {
   return (
-    <EnterpriseFilterBar<DeliveryQueryFormValues>
+    <EnterpriseSearchCard<DeliveryQueryFormValues>
       form={input.queryForm}
       initialValues={{ status: 'all' }}
       onFinish={input.onSearch}
-      onReset={input.onReset}
-      resetIcon={<ReloadOutlined />}
-      actionsSize={8}
-      actionsWrap
     >
           <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
             <Form.Item label="职位名称" name="jobTitle">
@@ -261,7 +258,15 @@ export function renderApplicationsFilterForm(input: {
               <Select allowClear placeholder={`全部${input.resumeFieldLabels.resumeEducation}`} options={deliveryEducationOptions} />
             </Form.Item>
           </div>
-    </EnterpriseFilterBar>
+          <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
+            <Form.Item label=" ">
+              <Space size={8} wrap>
+                <Button type="primary" htmlType="submit" icon={<FileSearchOutlined />}>查询</Button>
+                <Button icon={<ReloadOutlined />} onClick={input.onReset}>重置</Button>
+              </Space>
+            </Form.Item>
+          </div>
+    </EnterpriseSearchCard>
   );
 }
 
