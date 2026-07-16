@@ -10,7 +10,6 @@ import {
 import {
   Button,
   Card,
-  DatePicker,
   Drawer,
   Col,
   Descriptions,
@@ -29,6 +28,8 @@ import {
 import type { ColumnsType } from 'antd/es/table';
 import type { ReactNode } from 'react';
 import { ApplicationStatus } from '@nuanyi/shared-kernel';
+
+import { EnterpriseDateFilter } from './filters/enterprise-time-filter';
 
 import {
   deliveryActionReadinessCopy,
@@ -582,7 +583,7 @@ export function renderInviteInterviewModal(input: {
           name="interviewTime"
           rules={[{ required: true, message: '请选择面试时间' }]}
         >
-          <DatePicker showTime style={{ width: '100%' }} placeholder="请选择面试时间" />
+          <EnterpriseDateFilter showTime />
         </Form.Item>
         <Form.Item
           label="面试方式"

@@ -14,6 +14,7 @@ const files = {
   interviewsBoard: 'src/features/enterprise-pages/interviews-management-board.tsx',
   rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
   applicationsBoard: 'src/features/enterprise-pages/applications-management-board.tsx',
+  applicationsBoardConfig: 'src/features/enterprise-pages/applications-management-board.config.tsx',
   companyPage: 'src/app/company/page.tsx',
   applicationsPage: 'src/app/applications/page.tsx',
   interviewsPage: 'src/app/interviews/page.tsx',
@@ -129,7 +130,7 @@ for (const [name, content, activeHref] of [
 }
 
 for (const [name, content, title] of [
-  ['applications-management-board.tsx', source.applicationsBoard, '简历详情'],
+  ['applications-management-board.tsx', `${source.applicationsBoard}\n${source.applicationsBoardConfig}`, '简历详情'],
   ['interviews-management-board.tsx', source.interviewsBoard, '面试详情'],
 ]) {
   if (!content.includes('<Drawer') || !content.includes(title)) {

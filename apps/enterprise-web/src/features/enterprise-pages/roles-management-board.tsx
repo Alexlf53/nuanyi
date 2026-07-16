@@ -84,9 +84,9 @@ export function RolesManagementBoard() {
   const [error, setError] = useState<string>();
   const [editingRoleId, setEditingRoleId] = useState<string>();
   const [permissionValues, setPermissionValues] = useState<EnterprisePermissionCode[]>([]);
-  const [settingsActionPermission, setSettingsActionPermission] = useState(
-    () => resolveEnterpriseSettingsActionPermission({ permissions: [] }),
-  );
+  const settingsActionPermission = resolveEnterpriseSettingsActionPermission({
+    permissions: getEnterpriseRbacSession().permissions,
+  });
   const permissionOptions = useMemo(() => getEnterprisePermissionOptions(), []);
   const roleSummaries = useMemo(() => [
     { title: '角色总数', value: roles.length, suffix: '个', icon: <SettingOutlined /> },
@@ -101,10 +101,9 @@ export function RolesManagementBoard() {
   ], [roles]);
 
   useEffect(() => {
-    setSettingsActionPermission(resolveEnterpriseSettingsActionPermission({
-      permissions: getEnterpriseRbacSession().permissions,
-    }));
-    void loadRoles();
+    queueMicrotask(() => {
+      void loadRoles();
+    });
   }, []);
 
   async function loadRoles() {

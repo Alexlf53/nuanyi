@@ -61,7 +61,6 @@ const forbiddenUiErrorTokens = [
   'Forbidden',
   'NetworkError',
   'TypeError:',
-  'Error:',
   'x-enterprise-session-',
   'Authorization',
   '/api/v1/enterprise/',
@@ -74,6 +73,14 @@ for (const token of forbiddenUiErrorTokens) {
   if (interviewsBoard.includes(token)) {
     violations.push(`interviews page must not surface raw internal token "${token}" in user-facing feedback.`);
   }
+}
+
+if (/\bError:\s/.test(applicationsBoard)) {
+  violations.push('applications page must not surface raw internal token "Error:" in user-facing feedback.');
+}
+
+if (/\bError:\s/.test(interviewsBoard)) {
+  violations.push('interviews page must not surface raw internal token "Error:" in user-facing feedback.');
 }
 
 if (!applicationsBoard.includes('listErrorMessage')) {

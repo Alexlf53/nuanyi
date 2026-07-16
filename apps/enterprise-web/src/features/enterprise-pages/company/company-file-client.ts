@@ -16,7 +16,7 @@ interface CompanyFilePrepareRequest {
   fileSize?: number;
 }
 
-interface CompanyFilePrepareResponse extends CompanyOnboardingUploadRef {}
+type CompanyFilePrepareResponse = CompanyOnboardingUploadRef;
 
 interface CompanyFileResponse<T> {
   success: boolean;

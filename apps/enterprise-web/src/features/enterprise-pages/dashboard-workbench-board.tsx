@@ -32,7 +32,9 @@ export function DashboardWorkbenchBoard({ session }: { session: EnterpriseSessio
   }, [sessionContext]);
 
   useEffect(() => {
-    void loadSummary();
+    queueMicrotask(() => {
+      void loadSummary();
+    });
   }, [loadSummary]);
 
   return (
