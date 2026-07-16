@@ -63,7 +63,10 @@ function runSourceBoundaryGuard() {
     'apps/api/src/modules/domain/disability-certification/disability-certification.material-access-lookup.ts',
   );
   const appModuleSource = readWorkspaceFile('apps/api/src/app.module.ts');
-  const appDiagnosticsSource = readWorkspaceFile('apps/api/src/app.diagnostics.ts');
+  const appDiagnosticsSource = [
+    readWorkspaceFile('apps/api/src/app.diagnostics.ts'),
+    readWorkspaceFile('apps/api/src/app.diagnostics.rbac-metadata.ts'),
+  ].join('\n');
   const authModuleSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/auth.module.ts');
   const authorizationPolicySource = readWorkspaceFile(
     'apps/api/src/modules/foundation/auth/authorization-policy.ts',
