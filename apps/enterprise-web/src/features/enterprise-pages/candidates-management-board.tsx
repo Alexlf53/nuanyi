@@ -51,7 +51,9 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
   }
 
   useEffect(() => {
-    void loadCandidates(initialCandidateQuery);
+    queueMicrotask(() => {
+      void loadCandidates(initialCandidateQuery);
+    });
   }, [sessionContext]);
 
   async function openDetailDrawer(candidate: CandidateRecord) {

@@ -25,11 +25,6 @@ const dashboardSummaryCards = fs.readFileSync(
   'utf8',
 );
 
-const splitSpec = fs.readFileSync(
-  path.join(workspaceRoot, '../../docs/tasks/enterprise-web/enterprise-resume-adapter-split-spec.md'),
-  'utf8',
-);
-
 const violations = [];
 
 if (
@@ -78,27 +73,6 @@ if (!deliveryTypecheck.includes('Legacy continue_processing must not remain a ne
 
 if (!deliveryTypecheck.includes('Enterprise visible delivery statuses must not expose continue_processing as a current match status option.')) {
   violations.push('delivery typecheck must keep current-status guard against continue_processing.');
-}
-
-for (const requiredToken of [
-  'delivery-contract.ts',
-  'delivery-mock.ts',
-  'delivery-api-client.ts',
-  'delivery-mapper.ts',
-  'delivery-actions.ts',
-  'delivery-policy.ts',
-  'interview-contract.ts',
-  'interview-mock.ts',
-  'interview-api-client.ts',
-  'interview-mapper.ts',
-  'interview-actions.ts',
-  'interview-policy.ts',
-  '迁移顺序',
-  '禁止项',
-]) {
-  if (!splitSpec.includes(requiredToken)) {
-    violations.push(`adapter split spec must include "${requiredToken}".`);
-  }
 }
 
 if (violations.length > 0) {

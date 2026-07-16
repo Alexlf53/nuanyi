@@ -42,7 +42,8 @@ if (
 
 if (
   !adapterSource.includes("from './delivery-mapper'")
-  || !mapperSource.includes('availableActions?: EnterpriseApplicationAvailableActionDto[]')
+  || !mapperSource.includes('type DeliveryApiAvailableAction = EnterpriseApplicationAvailableActionDto;')
+  || !mapperSource.includes('availableActions: resolveDeliveryAvailableActions(rawStatus, dto.availableActions)')
 ) {
   throw new Error('Delivery adapter must keep compatible API availableActions DTO mapping through delivery-mapper boundary.');
 }
