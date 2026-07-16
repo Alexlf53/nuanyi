@@ -1,0 +1,198 @@
+import { ref } from 'vue';
+import { onHide, onLoad, onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app';
+import { JOB_LIST_PAGE_SIZE, getJobHomeData, loadJobHomePageData } from '@/adapters/job-adapter';
+import { showMockToast } from '@/adapters/mp-navigation';
+import { useRuntimeMock } from '@/composables/useRuntimeMock';
+
+export function useJobsHomeController() {
+  const homeData = ref(getJobHomeData());
+  const hasLoadedOnce = ref(false);
+  const hasShownOnce = ref(false);
+  const isRefreshing = ref(false);
+  const isLoadingMore = ref(false);
+  const loadMoreFailed = ref(false);
+  const refreshFeedbackState = ref<'idle' | 'loading' | 'updated'>('idle');
+  const jobListRequestVersion = ref(0);
+  let refreshFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(homeData.value.jobListScene.runtimeCopy, {
+    getEmpty: () => homeData.value.jobListScene.items.length === 0
+  });
+
+  onLoad(() => {
+    void refreshJobs({ source: 'initial' });
+  });
+
+  onShow(() => {
+    if (!hasShownOnce.value) {
+      hasShownOnce.value = true;
+      return;
+    }
+
+    if (!hasLoadedOnce.value) {
+      return;
+    }
+
+    void refreshJobs({ source: 'show' });
+  });
+
+  onPullDownRefresh(() => {
+    void refreshJobs({ source: 'pull-down' });
+  });
+
+  onReachBottom(() => {
+    void loadMoreJobs();
+  });
+
+  onHide(() => {
+    clearRefreshFeedbackTimer();
+    refreshFeedbackState.value = 'idle';
+  });
+
+  function clearRefreshFeedbackTimer() {
+    if (refreshFeedbackTimer) {
+      clearTimeout(refreshFeedbackTimer);
+      refreshFeedbackTimer = undefined;
+    }
+  }
+
+  function dispose() {
+    clearRefreshFeedbackTimer();
+  }
+
+  function showUpdatedRefreshFeedback() {
+    clearRefreshFeedbackTimer();
+    refreshFeedbackState.value = 'updated';
+    refreshFeedbackTimer = setTimeout(() => {
+      refreshFeedbackState.value = 'idle';
+      refreshFeedbackTimer = undefined;
+    }, 1000);
+  }
+
+  async function refreshJobs(options: { source: 'initial' | 'show' | 'pull-down' | 'retry' }) {
+    if (isRefreshing.value) {
+      if (options.source === 'pull-down') {
+        uni.stopPullDownRefresh();
+      }
+      return;
+    }
+
+    isRefreshing.value = true;
+    isLoadingMore.value = false;
+    loadMoreFailed.value = false;
+    const requestVersion = jobListRequestVersion.value + 1;
+    jobListRequestVersion.value = requestVersion;
+
+    if (options.source === 'pull-down') {
+      clearRefreshFeedbackTimer();
+      refreshFeedbackState.value = 'loading';
+    } else {
+      refreshFeedbackState.value = 'idle';
+    }
+
+    if (options.source === 'initial' || options.source === 'retry') {
+      showLoading();
+    }
+
+    try {
+      const nextHomeData = await loadJobHomePageData({ page: 1, pageSize: JOB_LIST_PAGE_SIZE });
+      if (requestVersion !== jobListRequestVersion.value) {
+        return;
+      }
+
+      homeData.value = nextHomeData;
+      hasLoadedOnce.value = true;
+      setRuntimeState('ready');
+      if (options.source === 'pull-down') {
+        showUpdatedRefreshFeedback();
+      }
+    } catch {
+      if (requestVersion !== jobListRequestVersion.value) {
+        return;
+      }
+
+      refreshFeedbackState.value = 'idle';
+      setRuntimeState('error');
+    } finally {
+      if (options.source === 'pull-down') {
+        uni.stopPullDownRefresh();
+      }
+
+      if (requestVersion === jobListRequestVersion.value) {
+        isRefreshing.value = false;
+      }
+    }
+  }
+
+  async function loadMoreJobs() {
+    if (isRefreshing.value || isLoadingMore.value || runtimeState.value !== 'ready' || !homeData.value.hasMore) {
+      return;
+    }
+
+    isLoadingMore.value = true;
+    loadMoreFailed.value = false;
+    const requestVersion = jobListRequestVersion.value;
+
+    try {
+      const nextPageData = await loadJobHomePageData({
+        page: homeData.value.page + 1,
+        pageSize: JOB_LIST_PAGE_SIZE
+      });
+      if (requestVersion !== jobListRequestVersion.value) {
+        return;
+      }
+
+      homeData.value = {
+        ...nextPageData,
+        jobListScene: {
+          ...nextPageData.jobListScene,
+          items: [...homeData.value.jobListScene.items, ...nextPageData.jobListScene.items]
+        }
+      };
+    } catch {
+      if (requestVersion !== jobListRequestVersion.value) {
+        return;
+      }
+
+      loadMoreFailed.value = true;
+      showMockToast('更多职位加载失败，请稍后重试');
+    } finally {
+      if (requestVersion === jobListRequestVersion.value) {
+        isLoadingMore.value = false;
+      }
+    }
+  }
+
+  function handleRuntimeAction() {
+    if (runtimeState.value === 'empty') {
+      showMockToast('当前没有符合条件的职位，稍后下拉刷新再试');
+      return;
+    }
+
+    if (runtimeState.value === 'error') {
+      void refreshJobs({ source: 'retry' });
+    }
+  }
+
+  function retryLoadMoreJobs() {
+    if (!loadMoreFailed.value) {
+      return;
+    }
+
+    void loadMoreJobs();
+  }
+
+  return {
+    homeData,
+    isLoadingMore,
+    loadMoreFailed,
+    refreshFeedbackState,
+    runtimeState,
+    runtimeMockVisible,
+    runtimeCopy,
+    setRuntimeState,
+    handleRuntimeAction,
+    retryLoadMoreJobs,
+    dispose
+  };
+}
