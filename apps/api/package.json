@@ -12,6 +12,7 @@
     "smoke:job-demo-closeout": "tsx scripts/job-demo-closeout-smoke.ts",
     "smoke:demo-empty-reset": "tsx scripts/demo-empty-reset-smoke.ts",
     "smoke:demo-flow-after-empty-reset": "tsx scripts/demo-flow-after-empty-reset-smoke.ts",
+    "smoke:member-integration": "tsx test/admin-company-member-contract.test.ts && tsx test/admin-disabled-member-contract.test.ts",
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate --schema ../../prisma/schema.prisma"
