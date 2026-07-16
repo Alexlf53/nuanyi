@@ -23,10 +23,16 @@ async function request(path, { method = 'POST', body, headers } = {}) {
 }
 
 function assertEnterpriseSession(session) {
-  for (const key of ['token', 'companyId', 'accountId', 'roleCode']) {
+  for (const key of ['token', 'companyId', 'accountId']) {
     if (typeof session?.[key] !== 'string' || !session[key]) {
       throw new Error(`Enterprise auth session is invalid: ${JSON.stringify(session)}`);
     }
+  }
+  if (!Array.isArray(session.roles) || session.roles.length === 0 || !Array.isArray(session.permissions)) {
+    throw new Error(`Enterprise auth access is invalid: ${JSON.stringify(session)}`);
+  }
+  if ('roleCode' in session) {
+    throw new Error(`Enterprise auth response must not expose roleCode: ${JSON.stringify(session)}`);
   }
   return session;
 }
@@ -56,7 +62,8 @@ const smsSession = assertEnterpriseSession(await request('/api/v1/enterprise/aut
 if (
   smsSession.companyId !== passwordSession.companyId
   || smsSession.accountId !== passwordSession.accountId
-  || smsSession.roleCode !== passwordSession.roleCode
+  || JSON.stringify(smsSession.roles) !== JSON.stringify(passwordSession.roles)
+  || JSON.stringify(smsSession.permissions) !== JSON.stringify(passwordSession.permissions)
 ) {
   throw new Error(`SMS login session mismatch: ${JSON.stringify(smsSession)}`);
 }
@@ -68,9 +75,8 @@ await request('/api/v1/enterprise/auth/reset-password', {
 const resetSession = await loginByPassword(resetPassword);
 
 const rbacHeaders = {
+  authorization: `Bearer ${resetSession.token}`,
   'x-enterprise-session-company-id': resetSession.companyId,
-  'x-enterprise-session-account-id': resetSession.accountId,
-  'x-enterprise-session-role-code': resetSession.roleCode,
 };
 const roles = await request('/api/v1/enterprise/roles', { method: 'GET', headers: rbacHeaders });
 if (!Array.isArray(roles?.data?.items)) {
@@ -82,4 +88,4 @@ await request('/api/v1/enterprise/auth/reset-password', {
   body: { phone, code: restoreCode, nextPassword: defaultPassword },
 });
 
-console.log(`enterprise auth API consumption passed: ${resetSession.accountId} (${resetSession.roleCode})`);
+console.log(`enterprise auth API consumption passed: ${resetSession.accountId}`);

@@ -4,26 +4,61 @@ import { EnterpriseAuthController } from '../src/modules/apps/enterprise/auth/au
 import { MiniappAuthController } from '../src/modules/apps/miniapp/auth/auth.controller';
 import { AuthDomainService } from '../src/modules/domain/auth/auth.domain-service';
 import { AuthRepository } from '../src/modules/foundation/auth/auth.repository';
-import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
+import {
+  EnterprisePermissionCode,
+  EnterpriseRoleCode,
+  PlatformPermissionCode,
+  PlatformRoleCode,
+} from '@nuanyi/shared-kernel';
+import type { RbacPermissionSourcePort } from '../src/modules/foundation/auth/rbac-permission-source';
+
+const loginPermissionSource: Pick<RbacPermissionSourcePort, 'listActiveRolesForAccount'> = {
+  async listActiveRolesForAccount(input) {
+    if (input.surface === 'enterprise') {
+      return [{
+        roleId: EnterpriseRoleCode.Hr,
+        roleName: '招聘专员',
+        memberCount: 1,
+        protected: true,
+        roleStatus: 'active',
+        permissionCodes: [EnterprisePermissionCode.JobView],
+        updatedAtLabel: '刚刚',
+      }];
+    }
+
+    return [{
+      roleId: PlatformRoleCode.Auditor,
+      roleName: '审核员',
+      memberCount: 1,
+      protected: true,
+      roleStatus: 'active',
+      permissionCodes: [PlatformPermissionCode.AuditRead],
+      updatedAtLabel: '刚刚',
+    }];
+  },
+};
 
 async function runAuthMainlineContract() {
   const repository = new AuthRepository();
-  const domain = new AuthDomainService(repository);
+  const domain = new AuthDomainService(repository, loginPermissionSource);
   const admin = new AdminAuthController(domain);
   const enterprise = new EnterpriseAuthController(domain);
   const miniapp = new MiniappAuthController(domain);
-
-  const enterpriseAccount = await repository.findAccountByPhone('enterprise', '13812345678');
-  assert.equal(enterpriseAccount?.roleCode, EnterpriseRoleCode.Admin);
 
   const enterpriseLoginCode = await enterprise.sendCode({ phone: '13812345678', scene: 'login' });
   assert.equal(enterpriseLoginCode.code.length, 6);
   const enterpriseSession = await enterprise.loginWithSms({ phone: '13812345678', code: enterpriseLoginCode.code });
   assert.equal(enterpriseSession.surface, 'enterprise');
   assert.equal(enterpriseSession.companyId, 'company-demo-1');
+  assert.deepEqual(enterpriseSession.roles, [EnterpriseRoleCode.Hr]);
+  assert.deepEqual(enterpriseSession.permissions, [EnterprisePermissionCode.JobView]);
+  assert.equal('roleCode' in enterpriseSession, false);
 
   const adminPasswordSession = await admin.loginWithPassword({ credential: 'admin-demo-1', password: '123456' });
   assert.equal(adminPasswordSession.surface, 'admin');
+  assert.deepEqual(adminPasswordSession.roles, [PlatformRoleCode.Auditor]);
+  assert.deepEqual(adminPasswordSession.permissions, [PlatformPermissionCode.AuditRead]);
+  assert.equal('roleCode' in adminPasswordSession, false);
   const adminLegacyLoginSession = await admin.login({ credential: 'admin-demo-1', password: '123456' });
   assert.equal(adminLegacyLoginSession.surface, 'admin');
 

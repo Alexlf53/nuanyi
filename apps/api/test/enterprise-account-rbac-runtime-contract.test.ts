@@ -55,13 +55,15 @@ async function main() {
     assert.deepEqual(listed.body.data.items.map((item) => item.roleName), ['企业管理员', '招聘专员', '只读观察员']);
 
     for (const account of accounts) {
-      const login = await requestJson<{ token: string; roleCode: string; mustChangePassword: boolean }>(runtime.baseUrl, '/api/v1/enterprise/auth/login/password', {
+      const login = await requestJson<{ token: string; roles: EnterpriseRoleCode[]; permissions: string[]; mustChangePassword: boolean }>(runtime.baseUrl, '/api/v1/enterprise/auth/login/password', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ phone: account.phone, password: '123456' }),
       });
       assert.equal(login.status, 201);
-      assert.equal(login.body.roleCode, account.roleCode);
+      assert.deepEqual(login.body.roles, [account.roleCode]);
+      assert.equal(login.body.permissions.length > 0, true);
+      assert.equal('roleCode' in login.body, false);
       assert.equal(login.body.mustChangePassword, true);
       if (account.roleCode === EnterpriseRoleCode.Admin) {
         adminToken = login.body.token;
@@ -97,13 +99,15 @@ async function main() {
       body: JSON.stringify({ phone: accounts[0].phone, password: '123456' }),
     });
     assert.equal(oldPassword.status, 400);
-    const newPassword = await requestJson<{ token: string; accountId: string; roleCode: string; mustChangePassword: boolean }>(runtime.baseUrl, '/api/v1/enterprise/auth/login/password', {
+    const newPassword = await requestJson<{ token: string; accountId: string; roles: EnterpriseRoleCode[]; permissions: string[]; mustChangePassword: boolean }>(runtime.baseUrl, '/api/v1/enterprise/auth/login/password', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ phone: accounts[0].phone, password: 'CR05Pass2026' }),
     });
     assert.equal(newPassword.status, 201, JSON.stringify(newPassword.body));
-    assert.equal(newPassword.body.roleCode, EnterpriseRoleCode.Admin);
+    assert.deepEqual(newPassword.body.roles, [EnterpriseRoleCode.Admin]);
+    assert.equal(newPassword.body.permissions.length > 0, true);
+    assert.equal('roleCode' in newPassword.body, false);
     assert.equal(newPassword.body.mustChangePassword, false);
     const persistedSession = await requestJson<unknown>(runtime.baseUrl, '/api/v1/enterprise/workbench/summary', {
       headers: { authorization: `Bearer ${newPassword.body.token}`, 'x-enterprise-session-company-id': companyId, 'x-enterprise-session-account-id': newPassword.body.accountId },

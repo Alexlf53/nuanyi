@@ -15,7 +15,8 @@ const smsCodeFieldSource = readFileSync(join(projectRoot, 'src/features/enterpri
   "'/api/v1/enterprise/auth/reset-password'",
   'companyId',
   'accountId',
-  'roleCode',
+  'roles',
+  'permissions',
   'token',
 ].forEach((requiredToken) => {
   if (!authClientSource.includes(requiredToken)) {
@@ -24,9 +25,7 @@ const smsCodeFieldSource = readFileSync(join(projectRoot, 'src/features/enterpri
 });
 
 [
-  "'x-enterprise-session-company-id'",
-  "'x-enterprise-session-account-id'",
-  "'x-enterprise-session-role-code'",
+  'getEnterpriseBearerHeaders',
   "throw new Error('企业登录状态缺失，请先登录')",
 ].forEach((requiredToken) => {
   if (!sessionSource.includes(requiredToken)) {

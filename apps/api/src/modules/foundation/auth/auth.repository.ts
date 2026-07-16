@@ -201,7 +201,7 @@ function toAccount(row: any): AuthAccountRecord {
 }
 
 function toSession(row: any): AuthSessionRecord {
-  return { token: row.token, surface: row.surface, accountId: row.accountId, companyId: row.companyId ?? undefined, userId: row.userId ?? undefined, roleCode: row.roleCode ?? undefined, mustChangePassword: row.mustChangePassword };
+  return { token: row.token, surface: row.surface, accountId: row.accountId, companyId: row.companyId ?? undefined, userId: row.userId ?? undefined, mustChangePassword: row.mustChangePassword };
 }
 
 function isEnterpriseRoleCode(value: string): value is EnterpriseRoleCode {

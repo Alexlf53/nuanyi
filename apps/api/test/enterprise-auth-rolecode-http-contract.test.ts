@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
+import { EnterprisePermissionCode, EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 import { AppModule } from '../src/app.module';
-import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
 
 interface EnterpriseAuthSession {
   token: string;
   accountId: string;
   companyId: string;
-  roleCode: EnterpriseRoleCode;
+  roles: EnterpriseRoleCode[];
+  permissions: EnterprisePermissionCode[];
 }
 
 async function requestJson<T>(baseUrl: string, path: string, init?: RequestInit): Promise<{ status: number; body: T }> {
@@ -22,16 +22,9 @@ function assertEnterpriseSession(session: EnterpriseAuthSession) {
   assert.ok(session.token);
   assert.ok(session.accountId);
   assert.ok(session.companyId);
-  assert.equal(session.roleCode, EnterpriseRoleCode.Admin);
-
-  const headerSession = new EnterpriseSessionService().resolve({
-    accountId: session.accountId,
-    companyId: session.companyId,
-    roleCode: session.roleCode,
-  });
-  assert.equal(headerSession.accountId, session.accountId);
-  assert.equal(headerSession.companyId, session.companyId);
-  assert.deepEqual(headerSession.roles, [EnterpriseRoleCode.Admin]);
+  assert.deepEqual(session.roles, [EnterpriseRoleCode.Admin]);
+  assert.equal(session.permissions.includes(EnterprisePermissionCode.JobView), true);
+  assert.equal('roleCode' in session, false);
 }
 
 async function runEnterpriseAuthRoleCodeHttpContract() {

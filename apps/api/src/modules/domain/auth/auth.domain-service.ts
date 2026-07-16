@@ -4,15 +4,25 @@ import {
   EnterpriseRoleCode,
   PlatformRoleCode,
   enterpriseAdminPermissions,
-  enterpriseHrPermissions,
-  enterpriseReadonlyPermissions,
   PLATFORM_ROLE_PERMISSION_PRESETS,
 } from '@nuanyi/shared-kernel';
-import { AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface } from '../../foundation/auth/auth.contracts';
+import { AuthAccountRecord, AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface } from '../../foundation/auth/auth.contracts';
 import { createPasswordHash, createVerificationCodeRecord, verifyPassword } from '../../foundation/auth/auth.repository';
+import {
+  InMemoryRbacPermissionSource,
+  RbacPermissionSourcePort,
+} from '../../foundation/auth/rbac-permission-source';
+
+type AuthLoginSession = AuthSessionRecord & {
+  roles: string[];
+  permissions: string[];
+};
 
 export class AuthDomainService {
-  constructor(private readonly repository: AuthRepositoryPort) {}
+  constructor(
+    private readonly repository: AuthRepositoryPort,
+    private readonly rbacPermissionSource: Pick<RbacPermissionSourcePort, 'listActiveRolesForAccount'> = new InMemoryRbacPermissionSource(),
+  ) {}
 
   async sendCode(surface: AuthSurface, scene: AuthScene, phone: string) {
     const normalizedPhone = normalizePhone(phone);
@@ -22,7 +32,7 @@ export class AuthDomainService {
     return { phone: normalizedPhone, code, expiresAt: record.expiresAt };
   }
 
-  async loginWithPassword(surface: AuthSurface, credential: string, password: string): Promise<AuthSessionRecord> {
+  async loginWithPassword(surface: AuthSurface, credential: string, password: string): Promise<AuthLoginSession> {
     const account = surface === 'admin'
       ? await this.repository.findAdminAccountByCredential(credential.trim())
       : await this.repository.findAccountByPhone(surface, normalizePhone(credential));
@@ -32,7 +42,7 @@ export class AuthDomainService {
     return this.createSession(account);
   }
 
-  async loginWithCode(surface: AuthSurface, phone: string, code: string): Promise<AuthSessionRecord> {
+  async loginWithCode(surface: AuthSurface, phone: string, code: string): Promise<AuthLoginSession> {
     const normalizedPhone = normalizePhone(phone);
     const account = await this.repository.findAccountByPhone(surface, normalizedPhone);
     await this.verifyCode(surface, 'login', normalizedPhone, code);
@@ -71,73 +81,58 @@ export class AuthDomainService {
     await this.repository.consumeVerificationCode(latest.id, new Date().toISOString());
   }
 
-  private async createSession(account: {
-    id: string;
-    surface: AuthSurface;
-    companyId?: string;
-    userId?: string;
-    roleCode?: string;
-    mustChangePassword?: boolean;
-  }) {
-    const roleCode = resolveSessionRoleCode(account);
+  private async createSession(account: AuthAccountRecord): Promise<AuthLoginSession> {
     const session: AuthSessionRecord = {
       token: `dev-token-${randomUUID()}`,
       surface: account.surface,
       accountId: account.id,
       companyId: account.companyId,
       userId: account.userId,
-      roleCode,
       mustChangePassword: account.mustChangePassword ?? false,
     };
     await this.repository.saveSession(session);
-    return { ...session, ...resolveSessionAccess(account.surface, roleCode) };
+    return { ...session, ...await this.resolveSessionAccess(account) };
+  }
+
+  private async resolveSessionAccess(account: AuthAccountRecord): Promise<Pick<AuthLoginSession, 'roles' | 'permissions'>> {
+    if (account.surface === 'miniapp') {
+      return { roles: [], permissions: [] };
+    }
+
+    const surface = account.surface === 'admin' ? 'platform' : 'enterprise';
+    const roleRecords = await this.rbacPermissionSource.listActiveRolesForAccount({
+      surface,
+      accountId: account.id,
+      ...(account.surface === 'enterprise' ? { companyId: account.companyId } : {}),
+    });
+
+    if (roleRecords.length > 0) {
+      return {
+        roles: roleRecords.map((role) => role.roleId),
+        permissions: [...new Set(roleRecords.flatMap((role) => role.permissionCodes))],
+      };
+    }
+
+    return resolveDevLoginAccess(account);
   }
 }
 
-function resolveSessionRoleCode(account: { surface: AuthSurface; roleCode?: string }): string | undefined {
-  if (account.roleCode) {
-    return account.roleCode;
+function resolveDevLoginAccess(account: AuthAccountRecord): Pick<AuthLoginSession, 'roles' | 'permissions'> {
+  if (account.surface === 'admin' && account.accountKey === 'admin-demo-1') {
+    return {
+      roles: [PlatformRoleCode.PlatformAdmin],
+      permissions: [...PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.PlatformAdmin]],
+    };
   }
 
-  if (account.surface === 'admin') {
-    return PlatformRoleCode.PlatformAdmin;
+  if (account.surface === 'enterprise' && account.accountKey === 'enterprise-demo-1') {
+    return {
+      roles: [EnterpriseRoleCode.Admin],
+      permissions: [...enterpriseAdminPermissions],
+    };
   }
 
-  if (account.surface === 'enterprise') {
-    return EnterpriseRoleCode.Admin;
-  }
-
-  return undefined;
-}
-
-function resolveSessionAccess(surface: AuthSurface, roleCode: string | undefined): Pick<AuthSessionRecord, 'roles' | 'permissions'> {
-  if (surface === 'admin') {
-    const role = Object.values(PlatformRoleCode).includes(roleCode as PlatformRoleCode)
-      ? roleCode as PlatformRoleCode
-      : PlatformRoleCode.PlatformAdmin;
-    return { roles: [role], permissions: [...PLATFORM_ROLE_PERMISSION_PRESETS[role]] };
-  }
-
-  if (surface === 'enterprise') {
-    const role = Object.values(EnterpriseRoleCode).includes(roleCode as EnterpriseRoleCode)
-      ? roleCode as EnterpriseRoleCode
-      : EnterpriseRoleCode.Admin;
-    return { roles: [role], permissions: [...resolveEnterprisePermissions(role)] };
-  }
-
-  return {};
-}
-
-function resolveEnterprisePermissions(role: EnterpriseRoleCode) {
-  if (role === EnterpriseRoleCode.Hr) {
-    return enterpriseHrPermissions;
-  }
-
-  if (role === EnterpriseRoleCode.Readonly) {
-    return enterpriseReadonlyPermissions;
-  }
-
-  return enterpriseAdminPermissions;
+  return { roles: [], permissions: [] };
 }
 
 function normalizePhone(phone: string) {

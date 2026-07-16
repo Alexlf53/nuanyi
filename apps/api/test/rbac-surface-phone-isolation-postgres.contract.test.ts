@@ -167,7 +167,8 @@ async function main() {
     const adminLogin = await requestJson<{
       token: string;
       accountId: string;
-      roleCode: PlatformRoleCode;
+      roles: PlatformRoleCode[];
+      permissions: string[];
       userId?: string;
       companyId?: string;
     }>(bootstrap.baseUrl, '/api/v1/admin/auth/login/password', {
@@ -178,7 +179,9 @@ async function main() {
     assert.equal(adminLogin.status, 201, JSON.stringify(adminLogin.body));
     adminToken = adminLogin.body.token;
     assert.equal(adminLogin.body.accountId, adminAccountId);
-    assert.equal(adminLogin.body.roleCode, PlatformRoleCode.PlatformAdmin);
+    assert.deepEqual(adminLogin.body.roles, [PlatformRoleCode.PlatformAdmin]);
+    assert.equal(adminLogin.body.permissions.length > 0, true);
+    assert.equal('roleCode' in adminLogin.body, false);
     assert.equal(adminLogin.body.userId, undefined);
     assert.equal(adminLogin.body.companyId, undefined);
 
@@ -187,7 +190,6 @@ async function main() {
       accountId: string;
       userId: string;
       companyId?: string;
-      roleCode?: string;
     }>(bootstrap.baseUrl, '/api/v1/miniapp/auth/login/password', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -198,7 +200,7 @@ async function main() {
     assert.equal(miniappLogin.body.accountId, createdMiniapp.id);
     assert.equal(miniappLogin.body.userId, miniappUserId);
     assert.equal(miniappLogin.body.companyId, undefined);
-    assert.equal(miniappLogin.body.roleCode, undefined);
+    assert.equal('roleCode' in miniappLogin.body, false);
 
     await bootstrap.prisma.authSession.upsert({
       where: { token: enterpriseTokenA },
