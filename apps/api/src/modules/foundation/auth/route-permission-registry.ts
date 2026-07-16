@@ -47,6 +47,7 @@ export type EnterpriseRbacP0RouteKey =
   | 'enterprise.resumes.detail'
   | 'enterprise.applications.list'
   | 'enterprise.applications.detail'
+  | 'enterprise.applications.downloadAttachment'
   | 'enterprise.applications.markSuitable'
   | 'enterprise.applications.markNotSuitable'
   | 'enterprise.applications.inviteInterview'
@@ -142,6 +143,7 @@ export const ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS = {
   'enterprise.resumes.detail': [EnterprisePermissionCode.ApplicationView],
   'enterprise.applications.list': [EnterprisePermissionCode.ApplicationView],
   'enterprise.applications.detail': [EnterprisePermissionCode.ApplicationView],
+  'enterprise.applications.downloadAttachment': [EnterprisePermissionCode.ApplicationView],
   'enterprise.applications.markSuitable': [EnterprisePermissionCode.ApplicationUpdateStatus],
   'enterprise.applications.markNotSuitable': [EnterprisePermissionCode.ApplicationUpdateStatus],
   'enterprise.applications.inviteInterview': [

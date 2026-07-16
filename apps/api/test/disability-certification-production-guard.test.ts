@@ -96,6 +96,9 @@ function runSourceBoundaryGuard() {
   const adminLeadControllerSource = readWorkspaceFile(
     'apps/api/src/modules/apps/admin/application-leads/application-lead.controller.ts',
   );
+  const enterpriseApplicationControllerSource = readWorkspaceFile(
+    'apps/api/src/modules/apps/enterprise/applications/application.controller.ts',
+  );
   const miniappServiceSource = readWorkspaceFile(
     'apps/api/src/modules/apps/miniapp/disability-certification/disability-certification.application-service.ts',
   );
@@ -333,6 +336,7 @@ function runSourceBoundaryGuard() {
     'admin.applicationLeads.complete',
     'admin.settings.accounts.write',
     'enterprise.jobs.saveDraft',
+    'enterprise.applications.downloadAttachment',
     'enterprise.applications.inviteInterview',
     'enterprise.interviews.reinvite',
     'enterprise.accountSettings.manage',
@@ -343,6 +347,11 @@ function runSourceBoundaryGuard() {
       `RBAC-P0 route registry should include ${expected}`,
     );
   }
+  assert.equal(
+    enterpriseApplicationControllerSource.includes("@RequireRoutePermission('enterprise.applications.downloadAttachment')"),
+    true,
+    'Enterprise application attachment downloads must declare a route permission',
+  );
   assert.equal(
     routeRegistrySource.includes('RBAC_P0_ROUTE_PERMISSION_METADATA') &&
       routeRegistrySource.includes('dataScope') &&
