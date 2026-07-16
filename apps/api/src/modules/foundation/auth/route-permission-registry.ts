@@ -5,6 +5,9 @@ import {
 
 export type AdminRbacP0RouteKey =
   | 'admin.dashboard.read'
+  | 'admin.companyMembers.list'
+  | 'admin.companyMembers.updateTier'
+  | 'admin.companyMembers.changeLogs'
   | 'admin.companyOnboarding.auditTasks.list'
   | 'admin.companyOnboarding.auditTasks.detail'
   | 'admin.companyOnboarding.auditTasks.logs'
@@ -100,6 +103,9 @@ export interface RbacP0RoutePermissionMetadata {
 
 export const ADMIN_RBAC_P0_ROUTE_PERMISSIONS = {
   'admin.dashboard.read': [PlatformPermissionCode.DashboardRead],
+  'admin.companyMembers.list': [PlatformPermissionCode.RoleWrite],
+  'admin.companyMembers.updateTier': [PlatformPermissionCode.RoleWrite],
+  'admin.companyMembers.changeLogs': [PlatformPermissionCode.RoleWrite],
   'admin.companyOnboarding.auditTasks.list': [PlatformPermissionCode.AuditRead],
   'admin.companyOnboarding.auditTasks.detail': [PlatformPermissionCode.AuditRead],
   'admin.companyOnboarding.auditTasks.logs': [PlatformPermissionCode.AuditRead],
@@ -217,6 +223,7 @@ const MINIAPP_RUNTIME_ENFORCED_ROUTE_KEYS = [
 ] as const satisfies readonly MiniappRbacP0RouteKey[];
 
 const WRITE_ACTION_ROUTE_KEYS = [
+  'admin.companyMembers.updateTier',
   'admin.companyOnboarding.review',
   'admin.jobPostingAudit.review',
   'admin.disabilityCertification.review',
