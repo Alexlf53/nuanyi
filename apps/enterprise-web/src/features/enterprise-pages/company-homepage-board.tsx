@@ -12,16 +12,16 @@ interface CompanyHomepageSection {
 const companySections: readonly CompanyHomepageSection[] = [
   {
     title: '公司基本信息',
-    description: '维护企业认证、联系信息、Logo 与证照材料。',
+    description: '维护公司认证、联系信息、Logo 与证照材料。',
     href: '/company/profile',
   },
   {
     title: '公司福利',
-    description: '展示企业为员工提供的福利与保障。',
+    description: '展示公司为员工提供的福利与保障。',
   },
   {
     title: '公司介绍',
-    description: '完善企业文化、团队与发展故事。',
+    description: '完善公司文化、团队与发展故事。',
   },
   {
     title: '主营业务',
@@ -29,7 +29,7 @@ const companySections: readonly CompanyHomepageSection[] = [
   },
   {
     title: '公司相册',
-    description: '管理企业环境、活动与团队图片。',
+    description: '管理公司环境、活动与团队图片。',
   },
   {
     title: '人才发展',
