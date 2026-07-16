@@ -461,7 +461,7 @@ export function createSessionSourceDiagnosticProvider(
   return {
     collect: (): DiagnosticItem => ({
       key: SESSION_SOURCE_DIAGNOSTIC_KEY,
-      status: diagnostic.realSessionEnabled ? 'ok' : diagnostic.mode === 'real' ? 'failed' : 'degraded',
+      status: diagnostic.realSessionEnabled ? 'ok' : diagnostic.adapter === 'real' ? 'failed' : 'degraded',
       details: {
         mode: diagnostic.mode,
         adapter: diagnostic.adapter,

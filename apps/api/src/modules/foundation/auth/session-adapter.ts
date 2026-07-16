@@ -108,24 +108,30 @@ type RealSessionRecord =
 
 export const PLATFORM_HEADER_ROLE_PERMISSION_PRESETS = PLATFORM_ROLE_PERMISSION_PRESETS;
 
-export function resolveSessionSourceMode(rawValue: string | undefined = process.env[SESSION_SOURCE_MODE_ENV]): SessionSourceMode {
+export function resolveSessionSourceMode(
+  rawValue: string | undefined = process.env[SESSION_SOURCE_MODE_ENV],
+  env: NodeJS.ProcessEnv = process.env,
+): SessionSourceMode {
   const value = rawValue?.trim();
 
   if (!value) {
-    return 'auto';
+    return assertSessionModeAllowed('auto', env);
   }
 
   if (value === 'auto' || value === 'header' || value === 'real') {
-    return value;
+    return assertSessionModeAllowed(value, env);
   }
 
   throw new Error(`Unsupported ${SESSION_SOURCE_MODE_ENV}: ${value}`);
 }
 
-export function createSessionSourceDiagnostic(input: { mode?: SessionSourceMode } = {}): SessionSourceDiagnostic {
-  const mode = input.mode ?? resolveSessionSourceMode();
+export function createSessionSourceDiagnostic(input: { mode?: SessionSourceMode; env?: NodeJS.ProcessEnv } = {}): SessionSourceDiagnostic {
+  const env = input.env ?? process.env;
+  const mode = input.mode
+    ? assertSessionModeAllowed(input.mode, env)
+    : resolveSessionSourceMode(undefined, env);
 
-  if (mode === 'real') {
+  if (mode !== 'header') {
     const diagnostic = createRealSessionSource().getDiagnostic();
 
     return {
@@ -136,9 +142,11 @@ export function createSessionSourceDiagnostic(input: { mode?: SessionSourceMode 
       realSessionEnabled: diagnostic.configured,
       realSessionSourceConfigured: diagnostic.configured,
       productionReady: false,
-      reason: diagnostic.configured
-        ? 'real session source reads bearer or cookie session credentials without header fallback'
-        : 'real session source is not configured yet',
+      reason: mode === 'auto'
+        ? 'auto mode resolves to real session handling; header mode must be explicit'
+        : diagnostic.configured
+          ? 'real session source reads bearer or cookie session credentials without header fallback'
+          : 'real session source is not configured yet',
     };
   }
 
@@ -149,14 +157,25 @@ export function createSessionSourceDiagnostic(input: { mode?: SessionSourceMode 
     fallbackEnabled: true,
     realSessionEnabled: false,
     productionReady: false,
-    reason: mode === 'header'
-      ? 'header mode explicitly enables dev/test session fallback'
-      : 'auto mode uses header fallback until real session source is configured',
+    reason: 'header mode explicitly enables dev/test session fallback',
   };
 }
 
-export function createSessionAdapterForMode(mode: SessionSourceMode = resolveSessionSourceMode()): SessionAdapterPort {
-  return mode === 'real' ? new RealSessionAdapter(createRealSessionSource()) : new HeaderSessionAdapter();
+export function createSessionAdapterForMode(
+  mode: SessionSourceMode = resolveSessionSourceMode(),
+  env: NodeJS.ProcessEnv = process.env,
+): SessionAdapterPort {
+  return assertSessionModeAllowed(mode, env) === 'header'
+    ? new HeaderSessionAdapter()
+    : new RealSessionAdapter(createRealSessionSource());
+}
+
+function assertSessionModeAllowed(mode: SessionSourceMode, env: NodeJS.ProcessEnv): SessionSourceMode {
+  if (env.NODE_ENV === 'production' && mode !== 'real') {
+    throw new Error(`${SESSION_SOURCE_MODE_ENV} must be explicitly set to real in production`);
+  }
+
+  return mode;
 }
 
 export class HeaderSessionAdapter implements SessionAdapterPort {
@@ -248,6 +267,32 @@ export class HeaderSessionAdapter implements SessionAdapterPort {
         source: 'miniapp',
       }),
     };
+  }
+}
+
+export class FailClosedSessionAdapter implements SessionAdapterPort {
+  resolveAdmin(): AdminSessionRecord | null {
+    return null;
+  }
+
+  resolveEnterprise(): EnterpriseSessionRecord | null {
+    return null;
+  }
+
+  resolveMiniapp(): MiniappSessionRecord | null {
+    return null;
+  }
+
+  async resolveAdminAsync(): Promise<AdminSessionRecord | null> {
+    return null;
+  }
+
+  async resolveEnterpriseAsync(): Promise<EnterpriseSessionRecord | null> {
+    return null;
+  }
+
+  async resolveMiniappAsync(): Promise<MiniappSessionRecord | null> {
+    return null;
   }
 }
 

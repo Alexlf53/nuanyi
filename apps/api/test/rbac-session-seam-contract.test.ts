@@ -154,7 +154,7 @@ class SpyAuthorizationPolicyService extends AuthorizationPolicyService {
 
 function createAdminLeadService(
   domain: ResumeLeadDomainService,
-  sessionService: AdminSessionService = new AdminSessionService(),
+  sessionService: AdminSessionService = new AdminSessionService(new HeaderSessionAdapter()),
   policy: AuthorizationPolicyService = new AuthorizationPolicyService(),
 ) {
   return new AdminApplicationLeadApplicationService(
@@ -351,13 +351,13 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   ]);
   const controller = new MaterialAccessController(
     new MaterialAccessService(new MaterialAccessPolicyService(lookup), createSafeMaterialUrlProvider()),
-    new AdminSessionService(),
-    new MiniappSessionService(),
+    new AdminSessionService(new HeaderSessionAdapter()),
+    new MiniappSessionService(new HeaderSessionAdapter()),
   );
   const defaultController = new MaterialAccessController(
     new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
-    new AdminSessionService(),
-    new MiniappSessionService(),
+    new AdminSessionService(new HeaderSessionAdapter()),
+    new MiniappSessionService(new HeaderSessionAdapter()),
   );
 
   await assert.rejects(
@@ -443,8 +443,8 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
       ),
       createSafeMaterialUrlProvider(),
     ),
-    new AdminSessionService(),
-    new MiniappSessionService(),
+    new AdminSessionService(new HeaderSessionAdapter()),
+    new MiniappSessionService(new HeaderSessionAdapter()),
   );
   await assert.rejects(
     () => explicitScopeController.getForAdmin(
@@ -675,6 +675,13 @@ function runSessionSourceModeContract() {
   assert.equal(resolveSessionSourceMode(''), 'auto');
   assert.equal(resolveSessionSourceMode('  header  '), 'header');
   assert.equal(resolveSessionSourceMode('real'), 'real');
+  for (const mode of [undefined, 'auto', 'header'] as const) {
+    assert.throws(
+      () => resolveSessionSourceMode(mode, { NODE_ENV: 'production' }),
+      /NUNYI_API_SESSION_SOURCE_MODE must be explicitly set to real in production/,
+    );
+  }
+  assert.equal(resolveSessionSourceMode('real', { NODE_ENV: 'production' }), 'real');
   assert.throws(
     () => resolveSessionSourceMode('jwt'),
     /Unsupported NUNYI_API_SESSION_SOURCE_MODE: jwt/,
@@ -683,12 +690,13 @@ function runSessionSourceModeContract() {
   const autoDiagnostic = createSessionSourceDiagnostic({ mode: 'auto' });
   assert.deepEqual(autoDiagnostic, {
     mode: 'auto',
-    adapter: 'header',
-    source: 'header',
-    fallbackEnabled: true,
+    adapter: 'real',
+    source: 'unconfigured',
+    fallbackEnabled: false,
     realSessionEnabled: false,
+    realSessionSourceConfigured: false,
     productionReady: false,
-    reason: 'auto mode uses header fallback until real session source is configured',
+    reason: 'auto mode resolves to real session handling; header mode must be explicit',
   });
 
   const headerDiagnostic = createSessionSourceDiagnostic({ mode: 'header' });
@@ -714,8 +722,22 @@ function runSessionSourceModeContract() {
     reason: 'real session source is not configured yet',
   });
 
-  assert.notEqual(createSessionAdapterForMode('auto').resolveAdmin({ accountId: 'admin-rbac-1' }), null);
+  assert.throws(
+    () => createSessionAdapterForMode('auto').resolveAdmin({ accountId: 'admin-rbac-1' }),
+    (error) => {
+      assertAuthErrorShape(error, {
+        exception: UnauthorizedException,
+        code: 'AUTH_REAL_SESSION_SOURCE_UNCONFIGURED',
+        message: '真实登录来源尚未配置',
+      });
+      return true;
+    },
+  );
   assert.notEqual(createSessionAdapterForMode('header').resolveMiniapp({ userId: 'user-rbac-1' }), null);
+  assert.throws(
+    () => createSessionAdapterForMode('header', { NODE_ENV: 'production' }),
+    /NUNYI_API_SESSION_SOURCE_MODE must be explicitly set to real in production/,
+  );
   assert.equal(createRealSessionSource().getDiagnostic().configured, false);
   for (const resolve of [
     () => createSessionAdapterForMode('real').resolveAdmin({ accountId: 'admin-rbac-1' }),
@@ -1527,7 +1549,7 @@ async function runAdminLeadAssignAuthorizationWiringContract() {
 
   const allowedAssignService = createAdminLeadService(
     new ResumeLeadDomainService(),
-    new AdminSessionService(),
+    new AdminSessionService(new HeaderSessionAdapter()),
     policy,
   );
   const assigned = await allowedAssignService.assign(
@@ -1550,7 +1572,7 @@ async function runAdminLeadFollowAuthorizationWiringContract() {
   const deniedDomain = new ResumeLeadDomainService();
   const allowedSetupService = createAdminLeadService(
     deniedDomain,
-    new AdminSessionService(),
+    new AdminSessionService(new HeaderSessionAdapter()),
     policy,
   );
   const deniedFollowService = createAdminLeadService(
@@ -1595,7 +1617,7 @@ async function runAdminLeadFollowAuthorizationWiringContract() {
   const defaultDomain = new ResumeLeadDomainService();
   const defaultFollowService = createAdminLeadService(
     defaultDomain,
-    new AdminSessionService(),
+    new AdminSessionService(new HeaderSessionAdapter()),
     policy,
   );
   await defaultFollowService.assign(
@@ -1614,7 +1636,7 @@ async function runAdminLeadFollowAuthorizationWiringContract() {
   const staffDomain = new ResumeLeadDomainService();
   const staffFollowService = createAdminLeadService(
     staffDomain,
-    new AdminSessionService(),
+    new AdminSessionService(new HeaderSessionAdapter()),
     policy,
   );
   await staffFollowService.assign(
@@ -1636,7 +1658,7 @@ async function runAdminLeadCompleteAuthorizationWiringContract() {
   const deniedDomain = new ResumeLeadDomainService();
   const allowedSetupService = createAdminLeadService(
     deniedDomain,
-    new AdminSessionService(),
+    new AdminSessionService(new HeaderSessionAdapter()),
     policy,
   );
   const deniedCompleteService = createAdminLeadService(
@@ -1686,7 +1708,7 @@ async function runAdminLeadCompleteAuthorizationWiringContract() {
   const defaultDomain = new ResumeLeadDomainService();
   const defaultCompleteService = createAdminLeadService(
     defaultDomain,
-    new AdminSessionService(),
+    new AdminSessionService(new HeaderSessionAdapter()),
     policy,
   );
   await defaultCompleteService.assign(
@@ -1710,7 +1732,7 @@ async function runAdminLeadCompleteAuthorizationWiringContract() {
   const staffDomain = new ResumeLeadDomainService();
   const staffCompleteService = createAdminLeadService(
     staffDomain,
-    new AdminSessionService(),
+    new AdminSessionService(new HeaderSessionAdapter()),
     policy,
   );
   await staffCompleteService.assign(

@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { EnterprisePermissionCode, EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 import { createAuthHttpException } from './auth-error-response';
 import { RequestActor, RequestContext } from './request-context';
-import { HeaderSessionAdapter, SESSION_ADAPTER, SessionAdapterPort, SessionHeaderInput } from './session-adapter';
+import { FailClosedSessionAdapter, SESSION_ADAPTER, SessionAdapterPort, SessionHeaderInput } from './session-adapter';
 
 export interface EnterpriseSessionScope {
   companyId: string;
@@ -17,7 +17,7 @@ export interface EnterpriseSessionScope {
 export class EnterpriseSessionService {
   constructor(
     @Inject(SESSION_ADAPTER)
-    private readonly sessionAdapter: SessionAdapterPort = new HeaderSessionAdapter(),
+    private readonly sessionAdapter: SessionAdapterPort = new FailClosedSessionAdapter(),
   ) {}
 
   resolve(headers: SessionHeaderInput): EnterpriseSessionScope {
