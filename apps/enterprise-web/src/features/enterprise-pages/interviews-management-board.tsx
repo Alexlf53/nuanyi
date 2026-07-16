@@ -2,10 +2,6 @@
 
 import type { EnterpriseSession } from '@nuanyi/shared-kernel';
 import {
-  CalendarOutlined,
-  PlusOutlined,
-} from '@ant-design/icons';
-import {
   Button,
   Card,
   Col,
@@ -379,8 +375,6 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
         <PageSection
           title="面试邀请"
           description="按统一面试状态口径管理邀约、确认、待面试、完成和结果展示。"
-          primaryAction={{ label: '新建邀约', icon: <PlusOutlined /> }}
-          secondaryAction={{ label: '查看日程', icon: <CalendarOutlined /> }}
         />
 
         {listErrorMessage ? null : renderInterviewSummaryCards(interviewSummaries)}

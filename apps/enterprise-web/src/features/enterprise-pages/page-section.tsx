@@ -11,11 +11,13 @@ interface PageSectionProps {
     label: string;
     icon?: ReactNode;
     href?: string;
+    onClick?: () => void;
   };
   secondaryAction?: {
     label: string;
     icon?: ReactNode;
     href?: string;
+    onClick?: () => void;
   };
 }
 
@@ -47,8 +49,12 @@ function PageSectionAction(input: {
   action: NonNullable<PageSectionProps['primaryAction']>;
   type?: 'primary';
 }) {
+  if (!input.action.href && !input.action.onClick) {
+    return null;
+  }
+
   const button = (
-    <Button type={input.type} icon={input.action.icon}>
+    <Button type={input.type} icon={input.action.icon} onClick={input.action.onClick}>
       {input.action.label}
     </Button>
   );
