@@ -3,6 +3,7 @@ import type {
   AdminApplicationLeadQueryDto,
   ApplicationLeadSource,
   DeliveryLeadStatus,
+  EnterpriseCandidateQueryDto,
   EnterpriseApplicationQueryDto,
 } from '@nuanyi/shared-kernel';
 import type {
@@ -264,6 +265,27 @@ export function buildEnterpriseApplicationReadWhere(
   }
 
   return where;
+}
+
+export function buildEnterpriseCandidateReadWhere(
+  companyId: string,
+  filter: EnterpriseCandidateQueryDto,
+): PrismaApplicationReadWhereInput {
+  const keyword = filter.keyword?.trim();
+  if (!keyword) {
+    return { companyId };
+  }
+
+  return {
+    companyId,
+    OR: [
+      { resumeSnapshot: { path: ['basicInfo', 'name'], string_contains: keyword } },
+      { resumeSnapshot: { path: ['basicInfo', 'mobile'], string_contains: keyword } },
+      { resumeSnapshot: { path: ['basicInfo', 'highestEducation'], string_contains: keyword } },
+      { resumeSnapshot: { path: ['basicInfo', 'workYears'], string_contains: keyword } },
+      { resumeSnapshot: { path: ['jobExpectations'], string_contains: keyword } },
+    ],
+  };
 }
 
 export function buildEnterpriseApplicationReadDetailWhere(

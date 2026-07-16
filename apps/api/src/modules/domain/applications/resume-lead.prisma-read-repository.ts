@@ -1,5 +1,6 @@
 import {
   AdminApplicationLeadQueryDto,
+  EnterpriseCandidateQueryDto,
   EnterpriseApplicationQueryDto,
 } from '@nuanyi/shared-kernel';
 import {
@@ -17,6 +18,7 @@ import {
   buildAdminInterviewReadWhere,
   buildEnterpriseApplicationReadDetailWhere,
   buildEnterpriseApplicationReadWhere,
+  buildEnterpriseCandidateReadWhere,
   buildCandidateApplicationReadDetailWhere,
   buildCandidateApplicationReadWhere,
   buildCandidateInterviewReadDetailWhere,
@@ -57,7 +59,7 @@ export interface ResumeLeadPrismaReadClient {
     findMany(args: Record<string, unknown>): Promise<PrismaApplicationReadRowLike[]>;
     findFirst(args: Record<string, unknown>): Promise<PrismaApplicationReadRowLike | null>;
     count(args: Record<string, unknown>): Promise<number>;
-    groupBy(args: Record<string, unknown>): Promise<Array<{ status?: string; _count: { _all: number } }>>;
+    groupBy(args: Record<string, unknown>): Promise<Array<{ status?: string; userId?: string; _count: { _all: number } }>>;
   };
   interview: {
     findMany(args: Record<string, unknown>): Promise<PrismaInterviewReadRowLike[]>;
@@ -88,6 +90,11 @@ export interface ResumeLeadPrismaReadClient {
 
 export interface ResumeLeadPrismaReadRepositoryPort {
   listEnterpriseApplicationReadModels(companyId: string, filter: EnterpriseApplicationQueryDto): Promise<ApplicationRecord[]>;
+  listEnterpriseCandidateReadPage(
+    companyId: string,
+    filter: EnterpriseCandidateQueryDto,
+    pagination: ResumeLeadReadPaginationInput,
+  ): Promise<{ items: ApplicationRecord[]; total: number }>;
   getEnterpriseApplicationReadModel(companyId: string, applicationId: string): Promise<ApplicationRecord | null>;
   hasApplicationReadModel(applicationId: string): Promise<boolean>;
   listCandidateApplicationReadModels(userId: string): Promise<ApplicationRecord[]>;
@@ -144,6 +151,28 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
     });
 
     return rows.map(mapPrismaApplicationReadRowToRecord);
+  }
+
+  async listEnterpriseCandidateReadPage(
+    companyId: string,
+    filter: EnterpriseCandidateQueryDto,
+    pagination: ResumeLeadReadPaginationInput,
+  ): Promise<{ items: ApplicationRecord[]; total: number }> {
+    const where = buildEnterpriseCandidateReadWhere(companyId, filter);
+    const { skip, take } = createResumeLeadReadPaginationPlan(pagination);
+    const [rows, candidates] = await Promise.all([
+      this.prisma.application.findMany({
+        where,
+        include: applicationReadPrismaInclude,
+        orderBy: applicationReadPrismaOrderBy,
+        distinct: ['userId'],
+        skip,
+        take,
+      }),
+      this.prisma.application.groupBy({ by: ['userId'], where, _count: { _all: true } }),
+    ]);
+
+    return { items: rows.map(mapPrismaApplicationReadRowToRecord), total: candidates.length };
   }
 
   async getEnterpriseApplicationReadModel(companyId: string, applicationId: string): Promise<ApplicationRecord | null> {

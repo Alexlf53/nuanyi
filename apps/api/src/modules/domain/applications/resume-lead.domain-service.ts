@@ -329,9 +329,33 @@ export class ResumeLeadDomainService {
 
   listEnterpriseCandidates(scope: EnterpriseApplicationScope, query: EnterpriseCandidateQuery) {
     const companyId = this.requireEnterpriseScope(scope);
-    const keyword = normalizeKeyword(query.keyword);
+    return this.listEnterpriseCandidateResumes(companyId, query.keyword);
+  }
+
+  async listEnterpriseCandidatesRead(scope: EnterpriseApplicationScope, query: EnterpriseCandidateQuery) {
+    const companyId = this.requireEnterpriseScope(scope);
+    const page = normalizePage(query.page);
+    const pageSize = normalizePageSize(query.pageSize);
+
+    if (this.readRepository) {
+      const result = await this.readRepository.listEnterpriseCandidateReadPage(companyId, query, { page, pageSize });
+      return {
+        items: result.items.map((application) => application.resumeSnapshot),
+        pagination: toPageMeta(page, pageSize, result.total),
+      };
+    }
+
+    const items = this.listEnterpriseCandidateResumes(companyId, query.keyword);
+    return {
+      items: pageItems(items, page, pageSize),
+      pagination: toPageMeta(page, pageSize, items.length),
+    };
+  }
+
+  private listEnterpriseCandidateResumes(companyId: string, keywordValue: string | undefined) {
+    const keyword = normalizeKeyword(keywordValue);
     const seen = new Set<string>();
-    const items = this.repository
+    return this.repository
       .listApplications()
       .filter((application) => application.companyId === companyId)
       .map((application) => application.resumeSnapshot)
@@ -342,8 +366,6 @@ export class ResumeLeadDomainService {
         seen.add(resume.userId);
         return matchesEnterpriseCandidateQuery(resume, keyword);
       });
-
-    return items;
   }
 
   getEnterpriseCandidate(scope: EnterpriseApplicationScope, candidateId: string) {
