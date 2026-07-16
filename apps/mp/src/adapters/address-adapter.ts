@@ -125,3 +125,9 @@ export async function savePrimaryAddress(input: AddressFormValue) {
 
   return syncPrimaryAddressFromApi();
 }
+
+export const __addressStorageTestSeams = {
+  getAddressStorageKey,
+  loadPrimaryAddress,
+  writeLocalAddress
+};
