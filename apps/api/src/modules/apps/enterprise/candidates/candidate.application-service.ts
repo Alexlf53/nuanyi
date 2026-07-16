@@ -15,20 +15,15 @@ export class EnterpriseCandidateApplicationService {
     private readonly domainService: ResumeLeadDomainService,
   ) {}
 
-  list(
+  async list(
     scope: { companyId: string | undefined; accountId: string | undefined },
     query: EnterpriseCandidateQuery,
-  ): PageResponseDto<EnterpriseCandidateListItemDto> {
+  ): Promise<PageResponseDto<EnterpriseCandidateListItemDto>> {
     try {
-      const items = this.domainService.listEnterpriseCandidates(scope, query).map(toEnterpriseCandidateListItem);
+      const result = await this.domainService.listEnterpriseCandidatesRead(scope, query);
       return {
-        items,
-        pagination: {
-          page: 1,
-          pageSize: items.length,
-          totalItems: items.length,
-          totalPages: items.length > 0 ? 1 : 0,
-        },
+        items: result.items.map(toEnterpriseCandidateListItem),
+        pagination: result.pagination,
       };
     } catch (error) {
       mapEnterpriseCandidateError(error);

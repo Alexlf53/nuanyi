@@ -1099,6 +1099,8 @@ export interface EnterpriseApplicationAttachmentDownloadDto {
 
 export interface EnterpriseCandidateQueryDto {
   keyword?: string;
+  page?: number | string;
+  pageSize?: number | string;
 }
 
 export interface EnterpriseCandidateListItemDto {

@@ -18,12 +18,12 @@ export class EnterpriseCandidateController {
 
   @Get()
   @RequireRoutePermission('enterprise.resumes.list')
-  list(
+  async list(
     @Headers('x-enterprise-session-company-id') companyId: string | undefined,
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
     @Query() query: EnterpriseCandidateQueryDto,
-  ): ApiResponseDto<PageResponseDto<EnterpriseCandidateListItemDto>> {
-    return ok(this.candidateService.list({ companyId, accountId }, query));
+  ): Promise<ApiResponseDto<PageResponseDto<EnterpriseCandidateListItemDto>>> {
+    return ok(await this.candidateService.list({ companyId, accountId }, query));
   }
 
   @Get(':candidateId')
