@@ -73,7 +73,7 @@ function InterviewCandidateSection(input: {
     { label: '求职者', value: input.detail.candidateName },
     { label: '面试轮次', value: input.detail.round },
     { label: '面试职位', value: input.detail.jobTitle },
-    { label: '所属企业', value: input.detail.companyName },
+    { label: '所属公司', value: input.detail.companyName },
     { label: '负责人', value: input.detail.owner },
     { label: '面试官', value: input.detail.interviewerName },
     {

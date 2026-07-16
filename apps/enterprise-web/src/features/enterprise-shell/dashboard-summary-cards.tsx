@@ -89,7 +89,7 @@ export function DashboardSummaryCards(input: {
         description={
           summary
             ? `当前有 ${summary.raw.platformOverrideReminderCount} 条平台客服协助处理记录，请在收到的简历中查看状态来源和处理历史。`
-            : '正在读取企业工作台数据。'
+            : '正在读取公司工作台数据。'
         }
       />
 

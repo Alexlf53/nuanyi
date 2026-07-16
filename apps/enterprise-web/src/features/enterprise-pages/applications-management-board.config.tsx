@@ -64,7 +64,7 @@ export type DeliveryQueryFormValues = Omit<DeliveryListQuery, 'status'> & {
 };
 
 export const initialDeliveryQuery: DeliveryQueryFormValues = {};
-export const deliveryDetailFallbackMessage = '当前仅展示企业可见的简历匹配进度。';
+export const deliveryDetailFallbackMessage = '当前仅展示公司可见的简历匹配进度。';
 
 export const deliveryStatusOptions = [
   { label: '全部', value: 'all' },

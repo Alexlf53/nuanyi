@@ -115,8 +115,8 @@ interface EnterpriseAccountRoleApiDto {
 
 const enterprisePermissionMeta: Record<EnterprisePermissionCode, { label: string; type: PermissionType }> = {
   [EnterprisePermissionCode.DashboardView]: { label: '工作台查看', type: PermissionType.Menu },
-  [EnterprisePermissionCode.CompanyView]: { label: '企业资料查看', type: PermissionType.Menu },
-  [EnterprisePermissionCode.CompanyEdit]: { label: '企业资料编辑', type: PermissionType.Button },
+  [EnterprisePermissionCode.CompanyView]: { label: '公司资料查看', type: PermissionType.Menu },
+  [EnterprisePermissionCode.CompanyEdit]: { label: '公司资料编辑', type: PermissionType.Button },
   [EnterprisePermissionCode.JobView]: { label: '职位查看', type: PermissionType.Menu },
   [EnterprisePermissionCode.JobCreate]: { label: '职位创建', type: PermissionType.Button },
   [EnterprisePermissionCode.JobEdit]: { label: '职位编辑', type: PermissionType.Button },

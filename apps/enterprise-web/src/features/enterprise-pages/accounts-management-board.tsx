@@ -121,7 +121,7 @@ export function AccountsManagementBoard() {
   );
   const accounts = useMemo(() => applyAccountFilters(rawAccounts, accountFilters), [rawAccounts, accountFilters]);
   const accountSummaries = useMemo(() => [
-    { title: '企业账号', value: accounts.length, suffix: '个', icon: <TeamOutlined /> },
+    { title: '公司账号', value: accounts.length, suffix: '个', icon: <TeamOutlined /> },
     { title: '管理员', value: accounts.filter((account) => account.roles.some((role) => role.roleName === '企业管理员')).length, suffix: '个', icon: <SafetyCertificateOutlined /> },
     { title: '招聘专员', value: accounts.filter((account) => account.roles.some((role) => role.roleName === '招聘专员')).length, suffix: '个', icon: <UserSwitchOutlined /> },
     { title: '停用账号', value: accounts.filter((account) => account.status === '停用').length, suffix: '个', icon: <LockOutlined /> },
@@ -305,7 +305,7 @@ export function AccountsManagementBoard() {
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
       <PageSection
         title="账号管理"
-        description="企业管理员维护招聘账号、角色分配和账号启停，HR 账号不具备此入口。"
+        description="具备账号管理权限的账号可维护招聘账号、角色分配和账号启停。"
       />
 
       <Row gutter={[16, 16]}>

@@ -79,7 +79,7 @@ function toEnterpriseWorkbenchSummaryViewModel(
         title: '平台提醒',
         value: summary.platformOverrideReminderCount,
         suffix: '条',
-        note: '平台客服协助处理后需要企业侧确认的记录',
+        note: '平台客服协助处理后需要公司侧确认的记录',
         href: '/applications',
       },
     ],

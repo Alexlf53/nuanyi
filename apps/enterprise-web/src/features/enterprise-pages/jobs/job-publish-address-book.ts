@@ -24,7 +24,7 @@ export interface EnterpriseJobAddressCreateValues {
 export function createDefaultEnterpriseJobAddress(): EnterpriseJobAddressOption {
   return {
     id: 'address-registered',
-    label: '企业注册地址',
+    label: '公司注册地址',
     province: defaultRegisteredRegion[0] ?? '浙江省',
     city: defaultRegisteredRegion[1] ?? '杭州市',
     district: defaultRegisteredRegion[2] ?? '西湖区',
