@@ -699,9 +699,19 @@ function runSourceBoundaryGuard() {
     'Miniapp current contract should expose a resubmit message boundary for rejected flow copy',
   );
   assert.equal(
-    /interface MiniappDisabilityCertificationUploadPreparationDto\s*{[^}]*uploadToken/.test(sharedKernelContractsSource),
+    /type MiniappDisabilityCertificationUploadPreparationDto\s*=\s*DevMaterialUploadPreparationDto/.test(sharedKernelContractsSource),
     true,
-    'Shared kernel should expose a stable upload preparation seam for disability certification',
+    'Disability certification upload preparation should reuse the shared material preparation contract',
+  );
+  assert.equal(
+    /interface DevMaterialUploadPreparationDto\s*{[^}]*uploadToken/.test(sharedKernelContractsSource),
+    true,
+    'Shared material upload preparation contract should expose uploadToken',
+  );
+  assert.equal(
+    /interface DevMaterialUploadPreparation\s+extends\s+DevMaterialUploadResult\s*{[^}]*uploadToken/.test(materialAccessSource),
+    true,
+    'Foundation material upload preparation seam should expose uploadToken',
   );
   assert.equal(
     materialAccessModuleSource.includes('SAFE_MATERIAL_URL_PROVIDER'),
