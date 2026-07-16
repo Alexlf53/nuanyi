@@ -4,11 +4,16 @@ import type { RuntimeStateCopy } from '@/types/models';
 
 const ADDRESS_STORAGE_KEY_PREFIX = 'ny-miniapp-primary-address';
 const MAX_ADDRESS_TEXT_LENGTH = 200;
+const MAX_ADDRESS_FIELD_LENGTH = 32;
 const LONGITUDE_PATTERN = /^-?(?:180(?:\.0+)?|(?:1[0-7]\d|[1-9]?\d)(?:\.\d+)?)$/;
 const LATITUDE_PATTERN = /^-?(?:90(?:\.0+)?|(?:[1-8]?\d)(?:\.\d+)?)$/;
 
 export interface AddressFormValue {
-  addressText: string;
+  province: string;
+  city: string;
+  district: string;
+  detailAddress: string;
+  summaryAddress: string;
   longitude: string;
   latitude: string;
 }
@@ -32,7 +37,11 @@ export function loadPrimaryAddress() {
   const storageKey = getAddressStorageKey();
   if (!storageKey) {
     return {
-      addressText: '',
+      province: '',
+      city: '',
+      district: '',
+      detailAddress: '',
+      summaryAddress: '',
       longitude: '',
       latitude: ''
     };
@@ -40,8 +49,15 @@ export function loadPrimaryAddress() {
 
   const raw = uni.getStorageSync(storageKey);
   const stored = raw && typeof raw === 'object' ? raw as Partial<AddressFormValue> : {};
+  const legacySummary = typeof (stored as { addressText?: unknown }).addressText === 'string'
+    ? (stored as { addressText: string }).addressText
+    : '';
   return {
-    addressText: stored?.addressText ?? '',
+    province: stored?.province ?? '',
+    city: stored?.city ?? '',
+    district: stored?.district ?? '',
+    detailAddress: stored?.detailAddress ?? '',
+    summaryAddress: stored?.summaryAddress ?? legacySummary,
     longitude: stored?.longitude ?? '',
     latitude: stored?.latitude ?? ''
   };
@@ -59,7 +75,11 @@ function writeLocalAddress(value: AddressFormValue) {
 async function syncPrimaryAddressFromApi() {
   const response = await fetchMiniappAddress();
   const value = {
-    addressText: response.address,
+    province: '',
+    city: '',
+    district: '',
+    detailAddress: '',
+    summaryAddress: response.address,
     longitude: response.longitude,
     latitude: response.latitude
   };
@@ -91,6 +111,39 @@ function normalizeCoordinate(value: string, label: '经度' | '纬度', pattern:
   }
 
   return normalized;
+}
+
+function normalizeAddressField(value: string, label: '省' | '市' | '区县', required = true) {
+  const normalized = value.trim();
+  if (!normalized) {
+    if (required) {
+      throw new Error(`请输入${label}`);
+    }
+    return '';
+  }
+
+  if (normalized.length > MAX_ADDRESS_FIELD_LENGTH) {
+    throw new Error(`${label}最多填写 ${MAX_ADDRESS_FIELD_LENGTH} 个字`);
+  }
+
+  return normalized;
+}
+
+function normalizeDetailAddress(value: string) {
+  const normalized = value.trim();
+  if (!normalized) {
+    throw new Error('请输入详细地址');
+  }
+
+  if (normalized.length > MAX_ADDRESS_TEXT_LENGTH) {
+    throw new Error(`详细地址最多填写 ${MAX_ADDRESS_TEXT_LENGTH} 个字`);
+  }
+
+  return normalized;
+}
+
+export function composeStructuredAddress(input: Pick<AddressFormValue, 'province' | 'city' | 'district' | 'detailAddress'>) {
+  return [input.province.trim(), input.city.trim(), input.district.trim(), input.detailAddress.trim()].filter(Boolean).join('');
 }
 
 function hasValidNearbyCoordinates(value: AddressFormValue) {
@@ -137,26 +190,27 @@ export async function readPrimaryAddressWithState(): Promise<LoadablePrimaryAddr
 }
 
 export async function savePrimaryAddress(input: AddressFormValue) {
-  const addressText = input.addressText.trim();
-  if (!addressText) {
-    throw new Error('请输入住址');
-  }
-
-  if (addressText.length > MAX_ADDRESS_TEXT_LENGTH) {
-    throw new Error(`住址最多填写 ${MAX_ADDRESS_TEXT_LENGTH} 个字`);
-  }
+  const province = normalizeAddressField(input.province, '省');
+  const city = normalizeAddressField(input.city, '市');
+  const district = normalizeAddressField(input.district, '区县');
+  const detailAddress = normalizeDetailAddress(input.detailAddress);
+  const summaryAddress = composeStructuredAddress({ province, city, district, detailAddress });
 
   const longitude = normalizeCoordinate(input.longitude, '经度', LONGITUDE_PATTERN);
   const latitude = normalizeCoordinate(input.latitude, '纬度', LATITUDE_PATTERN);
 
   const value: AddressFormValue = {
-    addressText,
+    province,
+    city,
+    district,
+    detailAddress,
+    summaryAddress,
     longitude,
     latitude
   };
 
   const payload: MiniappAddressContract = {
-    address: value.addressText,
+    address: value.summaryAddress,
     longitude: value.longitude,
     latitude: value.latitude
   };
@@ -168,7 +222,7 @@ export async function savePrimaryAddress(input: AddressFormValue) {
 
 export function getNearbyJobDependencyState(): NearbyJobDependencyState {
   const address = loadPrimaryAddress();
-  if (!address.addressText.trim()) {
+  if (!address.summaryAddress.trim()) {
     return { state: 'missing-address' };
   }
 
@@ -184,5 +238,8 @@ export const __addressStorageTestSeams = {
   loadPrimaryAddress,
   writeLocalAddress,
   normalizeCoordinate,
-  hasValidNearbyCoordinates
+  hasValidNearbyCoordinates,
+  normalizeAddressField,
+  normalizeDetailAddress,
+  composeStructuredAddress
 };

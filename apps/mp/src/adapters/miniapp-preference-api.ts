@@ -58,6 +58,11 @@ export function createMiniappAddressPayload(input: MiniappAddressContract): Mini
   };
 }
 
+export const __miniappAddressContractTestSeams = {
+  normalizeMiniappAddressContract,
+  createMiniappAddressPayload
+};
+
 export async function fetchMiniappJobExpectations() {
   const response = await mpRequest<MiniappApiEnvelope<ResumeJobExpectationDto[]> | ResumeJobExpectationDto[]>({
     path: MINIAPP_JOB_EXPECTATIONS_PATH,

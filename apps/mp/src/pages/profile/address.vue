@@ -7,7 +7,11 @@ import { useLargeText } from '@/composables/useLargeText';
 import type { RuntimeStateCopy } from '@/types/models';
 
 const form = reactive({
-  addressText: '',
+  province: '',
+  city: '',
+  district: '',
+  detailAddress: '',
+  summaryAddress: '',
   longitude: '',
   latitude: ''
 });
@@ -35,7 +39,11 @@ async function refreshAddressRuntime() {
     return;
   }
 
-  form.addressText = result.data.addressText;
+  form.province = result.data.province;
+  form.city = result.data.city;
+  form.district = result.data.district;
+  form.detailAddress = result.data.detailAddress;
+  form.summaryAddress = result.data.summaryAddress;
   form.longitude = result.data.longitude;
   form.latitude = result.data.latitude;
   addressRuntimeCopy.value = undefined;
@@ -44,7 +52,11 @@ async function refreshAddressRuntime() {
 async function submit() {
   try {
     const saved = await savePrimaryAddress(form);
-    form.addressText = saved.addressText;
+    form.province = saved.province;
+    form.city = saved.city;
+    form.district = saved.district;
+    form.detailAddress = saved.detailAddress;
+    form.summaryAddress = saved.summaryAddress;
     form.longitude = saved.longitude;
     form.latitude = saved.latitude;
     uni.showToast({ title: '住址已保存', icon: 'none' });
@@ -64,11 +76,31 @@ function retryAddressRuntime() {
 
     <view v-else class="address-page__card ny-card" role="form" aria-label="住址管理表单">
       <text class="address-page__title" aria-label="住址管理">住址管理</text>
-      <text class="address-page__desc" aria-label="维护一个常用住址，保存后会重新读取最新地址">维护 1 个常用住址，保存后会重新读取最新地址。</text>
+      <text class="address-page__desc" aria-label="维护结构化住址字段，保存后会重新读取最新地址">维护结构化住址字段，保存后会重新读取最新地址。</text>
 
       <label class="address-page__field">
-        <text class="address-page__label">省市区和详细地址</text>
-        <textarea v-model="form.addressText" class="address-page__textarea" aria-label="省市区和详细地址，最多200个字" placeholder="如：浙江省杭州市上城区某某街道 1 号" auto-height maxlength="200" />
+        <text class="address-page__label">省</text>
+        <input v-model="form.province" class="address-page__input" aria-label="省，必填，最多32个字" placeholder="如：浙江省" maxlength="32" />
+      </label>
+
+      <label class="address-page__field">
+        <text class="address-page__label">市</text>
+        <input v-model="form.city" class="address-page__input" aria-label="市，必填，最多32个字" placeholder="如：杭州市" maxlength="32" />
+      </label>
+
+      <label class="address-page__field">
+        <text class="address-page__label">区县</text>
+        <input v-model="form.district" class="address-page__input" aria-label="区县，必填，最多32个字" placeholder="如：西湖区" maxlength="32" />
+      </label>
+
+      <label class="address-page__field">
+        <text class="address-page__label">详细地址</text>
+        <textarea v-model="form.detailAddress" class="address-page__textarea" aria-label="详细地址，必填，最多200个字" placeholder="如：文三路 1 号某单元 502 室" auto-height maxlength="200" />
+      </label>
+
+      <label class="address-page__field">
+        <text class="address-page__label">汇总地址</text>
+        <textarea :value="form.summaryAddress || '保存后会生成汇总地址'" class="address-page__textarea address-page__textarea--summary" aria-label="汇总地址，保存后会按省市区县和详细地址生成" auto-height disabled />
       </label>
 
       <label class="address-page__field">
@@ -81,7 +113,7 @@ function retryAddressRuntime() {
         <input v-model="form.latitude" class="address-page__input" aria-label="纬度，可选，如30.2741" placeholder="可选，如 30.2741" maxlength="16" />
       </label>
 
-      <button class="address-page__submit" aria-label="保存住址并重新读取最新地址" @tap="submit">保存住址</button>
+      <button class="address-page__submit" aria-label="保存结构化住址并重新读取最新地址" @tap="submit">保存住址</button>
     </view>
   </view>
 </template>
@@ -146,6 +178,11 @@ function retryAddressRuntime() {
 
 .address-page__textarea {
   min-height: 160rpx;
+}
+
+.address-page__textarea--summary {
+  color: var(--ny-color-text-secondary);
+  opacity: 1;
 }
 
 .address-page__submit {
