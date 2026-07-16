@@ -1,4 +1,4 @@
-import { fetchMiniappAddress, saveMiniappAddress } from './miniapp-preference-api';
+import { fetchMiniappAddress, saveMiniappAddress, type MiniappAddressContract } from './miniapp-preference-api';
 import { readMiniappSessionSubject } from './miniapp-session';
 import type { RuntimeStateCopy } from '@/types/models';
 
@@ -59,9 +59,9 @@ function writeLocalAddress(value: AddressFormValue) {
 async function syncPrimaryAddressFromApi() {
   const response = await fetchMiniappAddress();
   const value = {
-    addressText: response.address ?? '',
-    longitude: response.longitude === undefined ? '' : String(response.longitude),
-    latitude: response.latitude === undefined ? '' : String(response.latitude)
+    addressText: response.address,
+    longitude: response.longitude,
+    latitude: response.latitude
   };
   writeLocalAddress(value);
   return value;
@@ -149,17 +149,19 @@ export async function savePrimaryAddress(input: AddressFormValue) {
   const longitude = normalizeCoordinate(input.longitude, '经度', LONGITUDE_PATTERN);
   const latitude = normalizeCoordinate(input.latitude, '纬度', LATITUDE_PATTERN);
 
-  const value = {
+  const value: AddressFormValue = {
     addressText,
     longitude,
     latitude
   };
 
-  await saveMiniappAddress({
+  const payload: MiniappAddressContract = {
     address: value.addressText,
     longitude: value.longitude,
     latitude: value.latitude
-  });
+  };
+
+  await saveMiniappAddress(payload);
 
   return syncPrimaryAddressFromApi();
 }

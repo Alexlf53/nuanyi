@@ -20,6 +20,12 @@ export interface MiniappAddressDto {
   latitude?: number | string;
 }
 
+export interface MiniappAddressContract {
+  address: string;
+  longitude: string;
+  latitude: string;
+}
+
 function unwrap<T>(input: MiniappApiEnvelope<T> | T, fallbackTitle: string): T {
   if (typeof input === 'object' && input !== null && 'success' in input) {
     if (input.success === false) {
@@ -30,6 +36,26 @@ function unwrap<T>(input: MiniappApiEnvelope<T> | T, fallbackTitle: string): T {
   }
 
   return input as T;
+}
+
+function normalizeMiniappAddressCoordinate(value: number | string | undefined) {
+  return value === undefined || value === null ? '' : String(value);
+}
+
+export function normalizeMiniappAddressContract(input: MiniappAddressDto): MiniappAddressContract {
+  return {
+    address: input.address ?? '',
+    longitude: normalizeMiniappAddressCoordinate(input.longitude),
+    latitude: normalizeMiniappAddressCoordinate(input.latitude)
+  };
+}
+
+export function createMiniappAddressPayload(input: MiniappAddressContract): MiniappAddressDto {
+  return {
+    address: input.address,
+    longitude: input.longitude || undefined,
+    latitude: input.latitude || undefined
+  };
 }
 
 export async function fetchMiniappJobExpectations() {
@@ -115,17 +141,17 @@ export async function fetchMiniappAddress() {
     errorTitle: '住址加载失败'
   });
 
-  return unwrap(response, '住址加载失败');
+  return normalizeMiniappAddressContract(unwrap(response, '住址加载失败'));
 }
 
-export async function saveMiniappAddress(data: MiniappAddressDto) {
+export async function saveMiniappAddress(data: MiniappAddressContract) {
   const response = await mpRequest<MiniappApiEnvelope<MiniappAddressDto> | MiniappAddressDto>({
     path: MINIAPP_PROFILE_ADDRESS_PATH,
     method: 'PUT',
-    data,
+    data: createMiniappAddressPayload(data),
     header: createMiniappSessionHeader(),
     errorTitle: '住址保存失败'
   });
 
-  return unwrap(response, '住址保存失败');
+  return normalizeMiniappAddressContract(unwrap(response, '住址保存失败'));
 }
