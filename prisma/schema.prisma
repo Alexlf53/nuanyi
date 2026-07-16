@@ -253,6 +253,7 @@ model Application {
 
   @@unique([userId, jobGroupId])
   @@index([companyId, status, updatedAt(sort: Desc)])
+  @@index([companyId, userId, updatedAt(sort: Desc)])
   @@index([companyId, updatedAt(sort: Desc)])
   @@index([userId, submittedAt(sort: Desc)])
   @@index([jobId])
