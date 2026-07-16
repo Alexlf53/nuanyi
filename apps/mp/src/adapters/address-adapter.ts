@@ -28,6 +28,11 @@ export interface NearbyJobDependencyState {
   state: 'missing-address' | 'missing-coordinates' | 'ready';
 }
 
+const addressApiSeam = {
+  fetch: fetchMiniappAddress,
+  save: saveMiniappAddress
+};
+
 function getAddressStorageKey() {
   const subject = readMiniappSessionSubject();
   return subject ? `${ADDRESS_STORAGE_KEY_PREFIX}:${subject}` : undefined;
@@ -72,14 +77,34 @@ function writeLocalAddress(value: AddressFormValue) {
   uni.setStorageSync(storageKey, value);
 }
 
-async function syncPrimaryAddressFromApi() {
-  const response = await fetchMiniappAddress();
+function mergeStructuredAddressFields(
+  input: Pick<AddressFormValue, 'province' | 'city' | 'district' | 'detailAddress' | 'summaryAddress'> | undefined,
+  response: MiniappAddressContract
+) {
+  if (!input || input.summaryAddress.trim() !== response.address.trim()) {
+    return {
+      province: '',
+      city: '',
+      district: '',
+      detailAddress: '',
+      summaryAddress: response.address
+    };
+  }
+
+  return {
+    province: input.province,
+    city: input.city,
+    district: input.district,
+    detailAddress: input.detailAddress,
+    summaryAddress: input.summaryAddress
+  };
+}
+
+async function syncPrimaryAddressFromApi(structuredAddress?: Pick<AddressFormValue, 'province' | 'city' | 'district' | 'detailAddress' | 'summaryAddress'>) {
+  const response = await addressApiSeam.fetch();
+  const structuredFields = mergeStructuredAddressFields(structuredAddress, response);
   const value = {
-    province: '',
-    city: '',
-    district: '',
-    detailAddress: '',
-    summaryAddress: response.address,
+    ...structuredFields,
     longitude: response.longitude,
     latitude: response.latitude
   };
@@ -215,9 +240,9 @@ export async function savePrimaryAddress(input: AddressFormValue) {
     latitude: value.latitude
   };
 
-  await saveMiniappAddress(payload);
+  await addressApiSeam.save(payload);
 
-  return syncPrimaryAddressFromApi();
+  return syncPrimaryAddressFromApi(value);
 }
 
 export function getNearbyJobDependencyState(): NearbyJobDependencyState {
@@ -241,5 +266,7 @@ export const __addressStorageTestSeams = {
   hasValidNearbyCoordinates,
   normalizeAddressField,
   normalizeDetailAddress,
-  composeStructuredAddress
+  composeStructuredAddress,
+  mergeStructuredAddressFields,
+  addressApiSeam
 };
