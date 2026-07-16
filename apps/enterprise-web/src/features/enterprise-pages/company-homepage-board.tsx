@@ -1,12 +1,15 @@
 'use client';
 
-import { EditOutlined } from '@ant-design/icons';
+import { EditOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import type { ReactNode } from 'react';
 import { Button, Card, Col, Row, Space, Tag, Typography } from 'antd';
 
 interface CompanyHomepageSection {
   title: string;
   description: string;
   href?: string;
+  actionLabel?: string;
+  actionIcon?: ReactNode;
 }
 
 const companySections: readonly CompanyHomepageSection[] = [
@@ -18,6 +21,9 @@ const companySections: readonly CompanyHomepageSection[] = [
   {
     title: '公司福利',
     description: '展示公司为员工提供的福利与保障。',
+    href: '/company/benefits',
+    actionLabel: '查看准备状态',
+    actionIcon: <InfoCircleOutlined />,
   },
   {
     title: '公司介绍',
@@ -60,8 +66,8 @@ export function CompanyHomepageBoard() {
                   {section.description}
                 </Typography.Paragraph>
                 {section.href ? (
-                  <Button href={section.href} type="primary" icon={<EditOutlined />}>
-                    进入维护
+                  <Button href={section.href} type="primary" icon={section.actionIcon ?? <EditOutlined />}>
+                    {section.actionLabel ?? '进入维护'}
                   </Button>
                 ) : (
                   <Tag color="default">待配置</Tag>
