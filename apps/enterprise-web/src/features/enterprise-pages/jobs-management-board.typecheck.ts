@@ -27,7 +27,7 @@ import {
   resolveJobActionViewModel,
 } from './jobs-management-board.config';
 import { getDeliveryApiSource } from './applications/delivery-api-client';
-import { getJobApiSource } from './jobs/job-api-client';
+import { getJobApiSource, toReadableEnterpriseJobApiError } from './jobs/job-api-client';
 
 if (JOB_DESCRIPTION_MAX_LENGTH !== 5000) {
   throw new Error('Enterprise job description max length must stay aligned to 5000.');
@@ -209,6 +209,14 @@ if (getJobApiSource() !== 'api') {
 
 if (getDeliveryApiSource() !== 'api') {
   throw new Error('Enterprise deliveries runtime must default to api source unless explicitly switched to mock.');
+}
+
+if (toReadableEnterpriseJobApiError('Internal Server Error') !== '系统错误') {
+  throw new Error('Enterprise jobs must not swallow real API system errors.');
+}
+
+if (toReadableEnterpriseJobApiError('HTTP 500') !== '系统错误') {
+  throw new Error('Enterprise jobs must not swallow real API 5xx errors.');
 }
 
 if (!(

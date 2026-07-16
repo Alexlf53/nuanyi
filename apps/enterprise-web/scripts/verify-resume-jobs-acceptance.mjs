@@ -14,6 +14,7 @@ const files = {
   jobsBoard: 'src/features/enterprise-pages/jobs-management-board.tsx',
   jobsConfig: 'src/features/enterprise-pages/jobs-management-board.config.tsx',
   jobsAdapter: 'src/features/enterprise-pages/jobs/job-management-adapter.ts',
+  jobsApiClient: 'src/features/enterprise-pages/jobs/job-api-client.ts',
   jobsTypecheck: 'src/features/enterprise-pages/jobs-management-board.typecheck.ts',
   filterLayout: 'src/features/enterprise-pages/filters/enterprise-filter-layout.ts',
   searchCard: 'src/features/enterprise-pages/filters/enterprise-search-card.tsx',
@@ -130,23 +131,33 @@ for (const requiredToken of [
 }
 
 for (const requiredToken of [
-  'export function shouldFallbackToMockJobs',
-  'isLocalDevelopmentJobFallbackEnabled()',
-  "process.env.NODE_ENV !== 'production'",
-  '!process.env.NEXT_PUBLIC_API_BASE_URL',
-  '!process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL',
+  "if (getJobApiSource() === 'api')",
+  'return listEnterpriseJobsFromApi(query, sessionContext);',
+  'return listMockEnterpriseJobs(query);',
 ]) {
   if (!source.jobsAdapter.includes(requiredToken)) {
-    violations.push(`job-management-adapter.ts must include fallback boundary "${requiredToken}".`);
+    violations.push(`job-management-adapter.ts must keep the explicit API/mock source boundary "${requiredToken}".`);
   }
 }
 
 for (const forbiddenToken of [
-  "message.includes('系统错误')",
-  '职位接口请求失败：5\\\\d\\\\d',
+  'shouldFallbackToMockJobs',
+  'isLocalDevelopmentJobFallbackEnabled',
+  "process.env.NODE_ENV !== 'production'",
+  '!process.env.NEXT_PUBLIC_API_BASE_URL',
+  '!process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL',
 ]) {
   if (source.jobsAdapter.includes(forbiddenToken)) {
-    violations.push(`job-management-adapter.ts must not keep broad fallback token "${forbiddenToken}".`);
+    violations.push(`job-management-adapter.ts must not restore legacy API failure fallback "${forbiddenToken}".`);
+  }
+}
+
+for (const requiredToken of [
+  'if (!response.ok) {',
+  "throw await resolveEnterpriseApiError(response, '职位操作暂不可用，请稍后重试。');",
+]) {
+  if (!source.jobsApiClient.includes(requiredToken)) {
+    violations.push(`job-api-client.ts must surface failed API responses "${requiredToken}".`);
   }
 }
 
