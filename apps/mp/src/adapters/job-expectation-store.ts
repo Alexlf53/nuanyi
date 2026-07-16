@@ -1,4 +1,3 @@
-import type { JobExpectation } from '@/types/models';
 import type { ResumeJobExpectationDto } from '@nuanyi/shared-kernel';
 import {
   createMiniappJobExpectation,
@@ -8,11 +7,21 @@ import {
   saveMiniappProfileJobExpectation,
   updateMiniappJobExpectation
 } from './miniapp-preference-api';
-import { readMiniappSessionSubject } from './miniapp-session';
-
-const JOB_EXPECTATION_STORAGE_KEY_PREFIX = 'ny-miniapp-job-expectations';
-const CURRENT_JOB_EXPECTATION_STORAGE_KEY_PREFIX = 'ny-miniapp-current-job-expectation-id';
-const MAX_EXPECTATIONS = 3;
+import {
+  MAX_EXPECTATIONS,
+  type StoredJobExpectation,
+  normalizeStoredExpectations,
+  storedToDto,
+  toDto,
+  toStoredExpectation
+} from './job-expectation-mapper';
+import { findReplacementExpectation, shouldUseLocalFallback } from './job-expectation-policy';
+import {
+  readCurrentExpectationId,
+  readStoredExpectations,
+  writeCurrentExpectationId,
+  writeStoredExpectations
+} from './job-expectation-storage';
 
 export interface JobExpectationFormValues {
   workCity: string;
@@ -20,10 +29,6 @@ export interface JobExpectationFormValues {
   interestedCities: string;
   salaryRange: string;
   industry: string;
-}
-
-export interface StoredJobExpectation extends JobExpectation {
-  otherCities: string[];
 }
 
 export interface JobExpectationPageViewModel {
@@ -72,132 +77,6 @@ export interface JobExpectationPageViewModel {
   }>;
   boundaryRules: Array<{ id: string; title: string; description: string }>;
   guidance: string[];
-}
-
-function normalizeStoredExpectations(value: unknown): StoredJobExpectation[] {
-  if (!Array.isArray(value) || value.length === 0) {
-    return [];
-  }
-
-  const normalized = value
-    .map((item, index) => {
-      if (!item || typeof item !== 'object') {
-        return undefined;
-      }
-
-      const candidate = item as Partial<StoredJobExpectation>;
-      if (!candidate.title || !candidate.workCity || !candidate.salaryRange) {
-        return undefined;
-      }
-
-      return {
-        id: candidate.id || `exp-${index + 1}`,
-        title: candidate.title,
-        workCity: candidate.workCity,
-        salaryRange: candidate.salaryRange,
-        industry: candidate.industry || '不限',
-        isCurrent: Boolean(candidate.isCurrent),
-        otherCities: Array.isArray(candidate.otherCities) ? candidate.otherCities.filter(Boolean) : []
-      } satisfies StoredJobExpectation;
-    })
-    .filter((item): item is StoredJobExpectation => Boolean(item))
-    .slice(0, MAX_EXPECTATIONS);
-
-  const currentIndex = normalized.findIndex((item) => item.isCurrent);
-  return normalized.map((item, index) => ({ ...item, isCurrent: currentIndex >= 0 ? currentIndex === index : index === 0 }));
-}
-
-function getJobExpectationStorageKey() {
-  const subject = readMiniappSessionSubject();
-  return subject ? `${JOB_EXPECTATION_STORAGE_KEY_PREFIX}:${subject}` : undefined;
-}
-
-function getCurrentExpectationStorageKey() {
-  const subject = readMiniappSessionSubject();
-  return subject ? `${CURRENT_JOB_EXPECTATION_STORAGE_KEY_PREFIX}:${subject}` : undefined;
-}
-
-function readStoredExpectations() {
-  const storageKey = getJobExpectationStorageKey();
-  return storageKey ? normalizeStoredExpectations(uni.getStorageSync(storageKey)) : [];
-}
-
-function writeStoredExpectations(value: StoredJobExpectation[]) {
-  const storageKey = getJobExpectationStorageKey();
-  if (!storageKey) {
-    return;
-  }
-
-  uni.setStorageSync(storageKey, value);
-}
-
-function readCurrentExpectationId() {
-  const storageKey = getCurrentExpectationStorageKey();
-  if (!storageKey) {
-    return undefined;
-  }
-
-  const value = uni.getStorageSync(storageKey);
-  return typeof value === 'string' ? value : undefined;
-}
-
-function writeCurrentExpectationId(expectationId: string | undefined) {
-  const storageKey = getCurrentExpectationStorageKey();
-  if (!storageKey) {
-    return;
-  }
-
-  if (expectationId) {
-    uni.setStorageSync(storageKey, expectationId);
-    return;
-  }
-
-  uni.removeStorageSync(storageKey);
-}
-
-function shouldUseLocalFallback(error: unknown) {
-  return error instanceof Error && /加载失败|保存失败|删除失败|设置失败|request/i.test(error.message);
-}
-
-function toStoredExpectation(dto: ResumeJobExpectationDto, index: number, currentId?: string): StoredJobExpectation {
-  return {
-    id: dto.expectationId || `exp-${index + 1}`,
-    title: dto.title,
-    workCity: dto.cities[0] ?? '',
-    salaryRange: dto.salaryExpectation ?? '面议',
-    industry: dto.industries?.[0] ?? '不限',
-    isCurrent: currentId ? dto.expectationId === currentId : index === 0,
-    otherCities: dto.cities.slice(1)
-  };
-}
-
-function toDto(input: JobExpectationFormValues, expectationId: string): ResumeJobExpectationDto {
-  return {
-    expectationId,
-    title: input.jobTitle.trim(),
-    cities: [input.workCity.trim(), ...input.interestedCities.split(/[、，,]/).map((item) => item.trim()).filter(Boolean)],
-    salaryExpectation: input.salaryRange.trim(),
-    industries: input.industry.trim() ? [input.industry.trim()] : []
-  };
-}
-
-function storedToDto(input: StoredJobExpectation): ResumeJobExpectationDto {
-  return {
-    expectationId: input.id,
-    title: input.title,
-    cities: [input.workCity, ...input.otherCities],
-    salaryExpectation: input.salaryRange,
-    industries: input.industry ? [input.industry] : []
-  };
-}
-
-function findReplacementExpectation(items: StoredJobExpectation[], expectationId: string) {
-  const replacement = items.find((item) => item.id !== expectationId);
-  if (!replacement) {
-    throw new Error('至少保留 1 条求职期望');
-  }
-
-  return replacement;
 }
 
 async function syncJobExpectationsFromApi(currentId = readCurrentExpectationId()) {
