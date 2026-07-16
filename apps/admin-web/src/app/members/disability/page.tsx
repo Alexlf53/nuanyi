@@ -1,10 +1,10 @@
 import { AdminShell } from '../../../features/admin-shell';
-import { MemberShellPage } from '../../../features/platform-pages/members/member-shell-page';
+import { DisabledMembersPage } from '../../../features/platform-pages/members/disabled-members-page';
 
 export default function DisabilityMembersRoute() {
   return (
     <AdminShell>
-      <MemberShellPage kind="disability" />
+      <DisabledMembersPage />
     </AdminShell>
   );
 }
