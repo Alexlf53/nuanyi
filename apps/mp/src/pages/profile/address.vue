@@ -1,25 +1,44 @@
 <script setup lang="ts">
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
-import { readPrimaryAddress, savePrimaryAddress } from '@/adapters/address-adapter';
+import RuntimeState from '@/components/RuntimeState.vue';
+import { readPrimaryAddressWithState, savePrimaryAddress } from '@/adapters/address-adapter';
 import { useLargeText } from '@/composables/useLargeText';
+import type { RuntimeStateCopy } from '@/types/models';
 
 const form = reactive({
   addressText: '',
   longitude: '',
   latitude: ''
 });
+const addressRuntimeCopy = ref<RuntimeStateCopy | undefined>({
+  state: 'loading',
+  title: '正在加载住址',
+  description: '正在同步你保存的常用住址，请稍候。'
+});
 const { largeTextEnabled } = useLargeText();
 
 onLoad(() => {
-  void hydrate();
+  void refreshAddressRuntime();
 });
 
-async function hydrate() {
-  const current = await readPrimaryAddress();
-  form.addressText = current.addressText;
-  form.longitude = current.longitude;
-  form.latitude = current.latitude;
+async function refreshAddressRuntime() {
+  addressRuntimeCopy.value = {
+    state: 'loading',
+    title: '正在加载住址',
+    description: '正在同步你保存的常用住址，请稍候。'
+  };
+
+  const result = await readPrimaryAddressWithState();
+  if (!result.data) {
+    addressRuntimeCopy.value = result.runtimeCopy;
+    return;
+  }
+
+  form.addressText = result.data.addressText;
+  form.longitude = result.data.longitude;
+  form.latitude = result.data.latitude;
+  addressRuntimeCopy.value = undefined;
 }
 
 async function submit() {
@@ -33,11 +52,17 @@ async function submit() {
     uni.showToast({ title: error instanceof Error ? error.message : '住址保存失败', icon: 'none' });
   }
 }
+
+function retryAddressRuntime() {
+  void refreshAddressRuntime();
+}
 </script>
 
 <template>
   <view class="address-page" :class="{ 'ny-large-text': largeTextEnabled }">
-    <view class="address-page__card ny-card">
+    <RuntimeState v-if="addressRuntimeCopy" :copy="addressRuntimeCopy" @action="retryAddressRuntime" />
+
+    <view v-else class="address-page__card ny-card">
       <text class="address-page__title">住址管理</text>
       <text class="address-page__desc">维护 1 个常用住址，保存后会重新读取最新地址。</text>
 
