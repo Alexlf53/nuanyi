@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AuditOutlined,
   CalendarOutlined,
@@ -22,6 +23,7 @@ import {
   Layout,
   Menu,
   Space,
+  Tag,
   Typography,
 } from 'antd';
 import {
@@ -39,6 +41,7 @@ import {
   getVisibleNavigationItems,
 } from '../navigation/enterprise-navigation';
 import { CompanyLogoAvatar } from './company-logo-avatar';
+import { getCompanyMemberGrade, type CompanyMemberGrade } from './company-member-grade-client';
 
 const { Header, Sider, Content } = Layout;
 const { Text } = Typography;
@@ -52,6 +55,7 @@ interface EnterpriseShellProps {
 }
 
 export function EnterpriseShell({ session, activeHref, pageTitle, companyLogoUrl, children }: EnterpriseShellProps) {
+  const { memberGrade, loading: memberGradeLoading, errorMessage: memberGradeError } = useCompanyMemberGrade();
   const visibleItems = getVisibleNavigationItems(session);
   const canManageRbac = hasEnterprisePermission(session, EnterprisePermissionCode.RbacManage);
   const displayRole = resolveEnterpriseDisplayRoles(session.roles);
@@ -153,6 +157,9 @@ export function EnterpriseShell({ session, activeHref, pageTitle, companyLogoUrl
             </Space>
 
             <Space size={12}>
+              {memberGradeLoading ? <Tag>会员等级加载中</Tag> : null}
+              {memberGrade ? <Tag color="blue">{memberGrade.name}</Tag> : null}
+              {memberGradeError ? <Tag color="default" title={memberGradeError}>会员等级未加载</Tag> : null}
               <Dropdown
                 menu={{
                   items: [
@@ -194,6 +201,43 @@ export function EnterpriseShell({ session, activeHref, pageTitle, companyLogoUrl
       ) : null}
     </Layout>
   );
+}
+
+function useCompanyMemberGrade(): {
+  memberGrade?: CompanyMemberGrade;
+  loading: boolean;
+  errorMessage?: string;
+} {
+  const [memberGrade, setMemberGrade] = useState<CompanyMemberGrade>();
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string>();
+
+  useEffect(() => {
+    let active = true;
+
+    void getCompanyMemberGrade()
+      .then((grade) => {
+        if (active) {
+          setMemberGrade(grade);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setErrorMessage(error instanceof Error ? error.message : '会员等级未加载，请稍后重试。');
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return { memberGrade, loading, errorMessage };
 }
 
 function resolveEnterpriseDisplayRoles(roleCodes: readonly EnterpriseRoleCode[]): string {
