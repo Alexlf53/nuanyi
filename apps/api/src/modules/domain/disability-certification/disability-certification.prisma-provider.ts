@@ -31,6 +31,9 @@ export interface DisabilityCertificationPrismaTransaction {
   disabilityCertificationOperationLog: {
     create(args: Record<string, unknown>): Promise<unknown>;
   };
+  disabledMemberProfile: {
+    upsert(args: Record<string, unknown>): Promise<unknown>;
+  };
 }
 
 export interface DisabilityCertificationPrismaClient extends DisabilityCertificationPrismaTransaction {
@@ -152,6 +155,8 @@ function isDisabilityCertificationPrismaClient(
       candidate.disabilityCertificationStatusHistory &&
       typeof candidate.disabilityCertificationStatusHistory.create === 'function' &&
       candidate.disabilityCertificationOperationLog &&
-      typeof candidate.disabilityCertificationOperationLog.create === 'function',
+      typeof candidate.disabilityCertificationOperationLog.create === 'function' &&
+      candidate.disabledMemberProfile &&
+      typeof candidate.disabledMemberProfile.upsert === 'function',
   );
 }

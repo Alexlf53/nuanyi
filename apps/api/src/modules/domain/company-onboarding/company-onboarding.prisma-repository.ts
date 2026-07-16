@@ -31,6 +31,9 @@ interface CompanyOnboardingPrismaTransaction {
   companyOnboardingOperationLog: {
     create(args: Record<string, unknown>): Promise<unknown>;
   };
+  companyMemberProfile: {
+    upsert(args: Record<string, unknown>): Promise<unknown>;
+  };
 }
 
 interface PrismaCompanyOnboardingAuditTaskRow {
@@ -212,6 +215,9 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
           createdAt: new Date(operationLog.createdAt),
         },
       });
+      if (saved.status === 'approved') {
+        await this.upsertDefaultMemberProfile(tx, saved.company.companyId, saved.latestUpdatedAt);
+      }
     });
 
     this.appendAuditHistory(auditHistory);
@@ -219,6 +225,39 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
     await super.saveReview(saved);
 
     return saved;
+  }
+
+  override async saveReview(task: CompanyOnboardingAuditTask): Promise<CompanyOnboardingAuditTask> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.companyOnboardingAuditTask.update({
+        where: { id: task.auditTaskId },
+        data: {
+          authStatus: task.authStatus,
+          status: task.status,
+          rejectReason: task.rejectReason,
+          reviewedAt: task.reviewedAt ? new Date(task.reviewedAt) : null,
+          latestUpdatedAt: new Date(task.latestUpdatedAt),
+          reviewerId: task.reviewerId,
+        },
+      });
+      if (task.status === 'approved') {
+        await this.upsertDefaultMemberProfile(tx, task.company.companyId, task.latestUpdatedAt);
+      }
+    });
+
+    return super.saveReview(task);
+  }
+
+  private async upsertDefaultMemberProfile(
+    tx: CompanyOnboardingPrismaTransaction,
+    companyId: string,
+    tierUpdatedAt: string,
+  ): Promise<void> {
+    await tx.companyMemberProfile.upsert({
+      where: { companyId },
+      create: { companyId, tierCode: 'normal', tierUpdatedAt: new Date(tierUpdatedAt) },
+      update: {},
+    });
   }
 
   async findLatestByCompanyIdWithFiles(companyId: string): Promise<CompanyOnboardingAuditTask | null> {
@@ -308,7 +347,9 @@ export function createCompanyOnboardingPrismaRepositoryFromUnknown(
     !candidate.companyOnboardingAuditHistory ||
     typeof candidate.companyOnboardingAuditHistory.create !== 'function' ||
     !candidate.companyOnboardingOperationLog ||
-    typeof candidate.companyOnboardingOperationLog.create !== 'function'
+    typeof candidate.companyOnboardingOperationLog.create !== 'function' ||
+    !candidate.companyMemberProfile ||
+    typeof candidate.companyMemberProfile.upsert !== 'function'
   ) {
     return null;
   }

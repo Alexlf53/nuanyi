@@ -253,6 +253,9 @@ export class DisabilityCertificationPrismaRepository implements DisabilityCertif
       await tx.disabilityCertificationOperationLog.create({
         data: toLatestOperationLogCreateData(taskWithLatestRecords),
       });
+      if (taskWithLatestRecords.status === AuditStatus.Approved) {
+        await tx.disabledMemberProfile.upsert({ where: { userId: taskWithLatestRecords.applicant.userId }, create: { userId: taskWithLatestRecords.applicant.userId, tierCode: 'normal', tierUpdatedAt: new Date(taskWithLatestRecords.latestUpdatedAt) }, update: {} });
+      }
     });
 
     return task;

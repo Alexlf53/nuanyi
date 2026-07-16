@@ -370,6 +370,32 @@ model CompanyOnboardingOperationLog {
   @@map("company_onboarding_operation_logs")
 }
 
+model CompanyMemberProfile {
+  companyId     String                       @id
+  tierCode      String
+  tierUpdatedAt DateTime
+  createdAt     DateTime                     @default(now())
+  updatedAt     DateTime                     @updatedAt
+  changeLogs    CompanyMemberTierChangeLog[]
+
+  @@index([tierCode, tierUpdatedAt(sort: Desc)])
+  @@map("company_member_profiles")
+}
+
+model CompanyMemberTierChangeLog {
+  id                String               @id @default(cuid())
+  companyId         String
+  operatorAccountId String
+  operatorName      String
+  fromTierCode      String
+  toTierCode        String
+  createdAt         DateTime             @default(now())
+  member            CompanyMemberProfile @relation(fields: [companyId], references: [companyId])
+
+  @@index([companyId, createdAt(sort: Desc)])
+  @@map("company_member_tier_change_logs")
+}
+
 model ApplicationStatusHistory {
   id            String      @id @default(cuid())
   applicationId String
@@ -598,6 +624,32 @@ model DisabilityCertificationOperationLog {
   @@index([applicationId, createdAt(sort: Desc)])
   @@index([operatorId, createdAt(sort: Desc)])
   @@map("disability_certification_operation_logs")
+}
+
+model DisabledMemberProfile {
+  userId        String                        @id
+  tierCode      String
+  tierUpdatedAt DateTime
+  createdAt     DateTime                      @default(now())
+  updatedAt     DateTime                      @updatedAt
+  changeLogs    DisabledMemberTierChangeLog[]
+
+  @@index([tierCode, tierUpdatedAt(sort: Desc)])
+  @@map("disabled_member_profiles")
+}
+
+model DisabledMemberTierChangeLog {
+  id                String                @id @default(cuid())
+  userId            String
+  operatorAccountId String
+  operatorName      String
+  fromTierCode      String
+  toTierCode        String
+  createdAt         DateTime              @default(now())
+  member            DisabledMemberProfile @relation(fields: [userId], references: [userId])
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("disabled_member_tier_change_logs")
 }
 
 model AuthAccount {
