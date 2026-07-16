@@ -1,4 +1,4 @@
-import { resolveEnterpriseApiError } from './enterprise-api-error';
+import { createEnterpriseApiError, resolveEnterpriseApiError } from './enterprise-api-error';
 import {
   getEnterpriseAuthSessionFromBrowser,
   getEnterpriseBearerHeaders,
@@ -8,6 +8,7 @@ export interface EnterpriseApiResponse<T> {
   success: boolean;
   data?: T;
   error?: {
+    code?: string;
     message?: string;
   };
 }
@@ -39,6 +40,21 @@ export async function requestEnterpriseApi<T>(
   }
 
   return response.json() as Promise<EnterpriseApiResponse<T>>;
+}
+
+export async function requestEnterpriseApiData<T>(
+  path: string,
+  init: RequestInit & { fallbackMessage: string; sessionContext?: EnterpriseApiSessionContext },
+): Promise<T> {
+  const payload = await requestEnterpriseApi<T>(path, init);
+  if (!payload.success || payload.data === undefined) {
+    throw createEnterpriseApiError({
+      code: payload.error?.code,
+      fallbackMessage: init.fallbackMessage,
+    });
+  }
+
+  return payload.data;
 }
 
 export function buildEnterpriseApiHeaders(
