@@ -29,11 +29,10 @@ import {
   EnterpriseApplicationScope,
   ResumeLeadRepositoryPort,
   ResumeRecord,
-  SaveResumeAttachmentInput,
-  SaveResumeInput,
 } from './resume-lead.contracts';
 import { ResumeLeadApplicationDomainService } from './resume-lead.application-domain-service';
 import { ResumeLeadInterviewDomainService } from './resume-lead.interview-domain-service';
+import { ResumeLeadProfileDomainService } from './resume-lead.profile-domain-service';
 import { ResumeLeadRepository } from './resume-lead.repository';
 import { ResumeLeadPrismaReadRepositoryPort } from './resume-lead.prisma-read-repository';
 import { ResumeLeadPrismaWriteRepositoryPort } from './resume-lead.prisma-write-repository';
@@ -49,19 +48,21 @@ export type EnterpriseCandidateQuery = EnterpriseCandidateQueryDto;
 export class ResumeLeadDomainService {
   private readonly applicationService: ResumeLeadApplicationDomainService;
   private readonly interviewService: ResumeLeadInterviewDomainService;
+  private readonly profileService: ResumeLeadProfileDomainService;
 
   constructor(
     private readonly repository: ResumeLeadRepositoryPort = new ResumeLeadRepository(),
     private readonly readRepository: ResumeLeadPrismaReadRepositoryPort | null = null,
     private readonly writeRepository: ResumeLeadPrismaWriteRepositoryPort | null = null,
     @Inject(AUDIT_LOG_WRITER)
-    private readonly auditLogWriter?: AuditLogWriterPort,
+    auditLogWriter?: AuditLogWriterPort,
   ) {
+    this.profileService = new ResumeLeadProfileDomainService(repository, writeRepository, auditLogWriter);
     this.applicationService = new ResumeLeadApplicationDomainService(
       repository,
       readRepository,
       writeRepository,
-      (scope) => this.getCurrentResume(scope),
+      (scope) => this.profileService.getCurrentResume(scope),
     );
     this.interviewService = new ResumeLeadInterviewDomainService(
       repository,
@@ -72,37 +73,14 @@ export class ResumeLeadDomainService {
   }
 
   listJobExpectations(scope: CandidateScope) {
-    const resume = this.getCurrentResume(scope);
-    return resume.jobExpectations.map((item, index) => ({ ...item, isCurrent: index === 0 }));
+    return this.profileService.listJobExpectations(scope);
   }
 
   async createJobExpectation(
     scope: CandidateScope,
     input: { title: string; cities: string[]; salaryExpectation?: string; industries?: string[] },
   ) {
-    const resume = this.getCurrentResume(scope);
-    if (resume.jobExpectations.length >= 3) {
-      throw new Error('求职期望最多 3 条');
-    }
-    const next = {
-      expectationId: `expectation-${Date.now()}`,
-      title: input.title,
-      cities: input.cities,
-      salaryExpectation: input.salaryExpectation,
-      industries: input.industries,
-    };
-    const saved = this.saveCurrentResume(scope, {
-      jobExpectations: [...resume.jobExpectations, next],
-    });
-    await this.auditLogWriter?.write({
-      category: 'leadWriteActions',
-      actorKind: 'miniapp',
-      resourceKind: 'application',
-      action: 'update',
-      outcome: 'accepted',
-      correlationId: `${saved.userId}:job-expectation:create`,
-    });
-    return saved.jobExpectations.map((item, index) => ({ ...item, isCurrent: index === 0 }));
+    return this.profileService.createJobExpectation(scope, input);
   }
 
   async updateJobExpectation(
@@ -110,62 +88,19 @@ export class ResumeLeadDomainService {
     expectationId: string,
     input: { title: string; cities: string[]; salaryExpectation?: string; industries?: string[] },
   ) {
-    const resume = this.getCurrentResume(scope);
-    const jobExpectations = resume.jobExpectations.map((item) =>
-      item.expectationId === expectationId ? { ...item, ...input } : item,
-    );
-    const saved = this.saveCurrentResume(scope, { jobExpectations });
-    await this.auditLogWriter?.write({
-      category: 'leadWriteActions',
-      actorKind: 'miniapp',
-      resourceKind: 'application',
-      action: 'update',
-      outcome: 'accepted',
-      correlationId: `${saved.userId}:job-expectation:update`,
-    });
-    return saved.jobExpectations.map((item, index) => ({ ...item, isCurrent: index === 0 }));
+    return this.profileService.updateJobExpectation(scope, expectationId, input);
   }
 
   async deleteJobExpectation(scope: CandidateScope, expectationId: string) {
-    const resume = this.getCurrentResume(scope);
-    if (resume.jobExpectations.length <= 1) {
-      throw new Error('至少保留 1 条求职期望');
-    }
-    const next = resume.jobExpectations.filter((item) => item.expectationId !== expectationId);
-    const saved = this.saveCurrentResume(scope, { jobExpectations: next });
-    await this.auditLogWriter?.write({
-      category: 'leadWriteActions',
-      actorKind: 'miniapp',
-      resourceKind: 'application',
-      action: 'update',
-      outcome: 'accepted',
-      correlationId: `${saved.userId}:job-expectation:delete`,
-    });
-    return saved.jobExpectations.map((item, index) => ({ ...item, isCurrent: index === 0 }));
+    return this.profileService.deleteJobExpectation(scope, expectationId);
   }
 
   async setCurrentJobExpectation(scope: CandidateScope, expectationId: string) {
-    const resume = this.getCurrentResume(scope);
-    const current = resume.jobExpectations.find((item) => item.expectationId === expectationId);
-    if (!current) {
-      throw new Error('求职期望不存在');
-    }
-    const next = [current, ...resume.jobExpectations.filter((item) => item.expectationId !== expectationId)];
-    const saved = this.saveCurrentResume(scope, { jobExpectations: next });
-    await this.auditLogWriter?.write({
-      category: 'leadWriteActions',
-      actorKind: 'miniapp',
-      resourceKind: 'application',
-      action: 'update',
-      outcome: 'accepted',
-      correlationId: `${saved.userId}:job-expectation:current`,
-    });
-    return saved.jobExpectations.map((item, index) => ({ ...item, isCurrent: index === 0 }));
+    return this.profileService.setCurrentJobExpectation(scope, expectationId);
   }
 
   getCurrentAddress(scope: CandidateScope) {
-    const resume = this.getCurrentResume(scope);
-    return resume.currentAddress ?? { address: '', longitude: 0, latitude: 0 };
+    return this.profileService.getCurrentAddress(scope);
   }
 
   async saveCurrentAddress(
@@ -180,77 +115,22 @@ export class ResumeLeadDomainService {
       latitude: number;
     },
   ) {
-    const resume = this.getCurrentResume(scope);
-    const saved = this.repository.saveResume({
-      ...resume,
-      currentAddress: input,
-      updatedAt: new Date().toISOString(),
-    });
-    await this.auditLogWriter?.write({
-      category: 'leadWriteActions',
-      actorKind: 'miniapp',
-      resourceKind: 'application',
-      action: 'update',
-      outcome: 'accepted',
-      correlationId: `${saved.userId}:address:update`,
-    });
-    return saved.currentAddress!;
+    return this.profileService.saveCurrentAddress(scope, input);
   }
 
-  getCurrentResume(scope: CandidateScope): ResumeRecord {
-    const userId = this.requireUserScope(scope);
-    const existing = this.repository.getResumeByUserId(userId);
-
-    return existing ?? this.repository.saveResume(createEmptyResume(userId));
+  getCurrentResume(scope: CandidateScope) {
+    return this.profileService.getCurrentResume(scope);
   }
 
-  saveCurrentResume(scope: CandidateScope, input: SaveResumeInput): ResumeRecord {
-    const current = this.getCurrentResume(scope);
-    const updated: ResumeRecord = {
-      ...current,
-      basicInfo: {
-        ...current.basicInfo,
-        ...input.basicInfo,
-      },
-      disabilityInfo: {
-        ...current.disabilityInfo,
-        ...input.disabilityInfo,
-      },
-      jobExpectations: input.jobExpectations ?? current.jobExpectations,
-      experienceSummary: {
-        educationExperiences: input.educationExperiences ?? current.experienceSummary.educationExperiences,
-        workExperiences: input.workExperiences ?? current.experienceSummary.workExperiences,
-        skills: input.skills ?? current.experienceSummary.skills,
-      },
-      accessibilityTags: input.accessibilityTags ?? current.accessibilityTags,
-      updatedAt: new Date().toISOString(),
-    };
-    const completeness = calculateCompleteness(updated);
-
-    return this.repository.saveResume({
-      ...updated,
-      completenessScore: completeness.score,
-      missingRequiredFields: completeness.missingRequiredFields,
-    });
+  saveCurrentResume(scope: CandidateScope, input: Parameters<ResumeLeadProfileDomainService['saveCurrentResume']>[1]) {
+    return this.profileService.saveCurrentResume(scope, input);
   }
 
-  async saveCurrentResumeAttachment(scope: CandidateScope, input: SaveResumeAttachmentInput): Promise<ResumeRecord> {
-    const userId = this.requireUserScope(scope);
-    const resume = this.repository.saveResumeAttachment(userId, input);
-    const attachment = resume.attachments[0];
-    if (attachment && this.writeRepository?.saveResumeAttachment) {
-      await this.writeRepository.saveResumeAttachment({
-        attachmentId: attachment.attachmentId,
-        resumeId: resume.resumeId,
-        userId,
-        fileName: attachment.fileName,
-        fileType: attachment.fileType,
-        fileSize: attachment.fileSize,
-        fileUrl: attachment.downloadUrl ?? attachment.storageUrl ?? input.fileUrl,
-        uploadedAt: attachment.uploadedAt,
-      });
-    }
-    return resume;
+  saveCurrentResumeAttachment(
+    scope: CandidateScope,
+    input: Parameters<ResumeLeadProfileDomainService['saveCurrentResumeAttachment']>[1],
+  ) {
+    return this.profileService.saveCurrentResumeAttachment(scope, input);
   }
 
   precheckMiniappApplication(scope: CandidateScope, input: { jobId: string }) {
@@ -874,16 +754,6 @@ export class ResumeLeadDomainService {
     })).lead;
   }
 
-  private requireUserScope(scope: CandidateScope): string {
-    const userId = scope.userId?.trim();
-
-    if (!userId) {
-      throw new Error('Candidate scope is required');
-    }
-
-    return userId;
-  }
-
   private requireEnterpriseScope(scope: EnterpriseApplicationScope): string {
     const companyId = scope.companyId?.trim();
     const accountId = scope.accountId?.trim();
@@ -985,28 +855,6 @@ export class ResumeLeadDomainService {
 
 }
 
-function createEmptyResume(userId: string): ResumeRecord {
-  const now = new Date().toISOString();
-
-  return {
-    resumeId: `resume-${userId}`,
-    userId,
-    basicInfo: {},
-    disabilityInfo: {},
-    jobExpectations: [],
-    experienceSummary: {
-      educationExperiences: [],
-      workExperiences: [],
-      skills: [],
-    },
-    accessibilityTags: [],
-    attachments: [],
-    completenessScore: 0,
-    missingRequiredFields: ['name', 'mobile', 'jobExpectations', 'workCity', 'disabilityInfo', 'workExperienceOrEducation'],
-    updatedAt: now,
-  };
-}
-
 function safeIdPart(value: string): string {
   return value.trim().replace(/[^a-zA-Z0-9_-]/g, '-');
 }
@@ -1027,24 +875,6 @@ function resolveOverrideInterviewStatus(targetStatus: string, interviewStatus: s
   }
 
   return null;
-}
-
-function calculateCompleteness(resume: ResumeRecord): { score: number; missingRequiredFields: string[] } {
-  const missingRequiredFields = [
-    resume.basicInfo.name ? null : 'name',
-    resume.basicInfo.mobile ? null : 'mobile',
-    resume.jobExpectations.length > 0 ? null : 'jobExpectations',
-    resume.jobExpectations.some((expectation) => expectation.cities.length > 0) ? null : 'workCity',
-    resume.disabilityInfo.disabilityType && resume.disabilityInfo.disabilityAuthStatus ? null : 'disabilityInfo',
-    resume.experienceSummary.educationExperiences.length > 0 || resume.experienceSummary.workExperiences.length > 0
-      ? null
-      : 'workExperienceOrEducation',
-  ].filter((item): item is string => Boolean(item));
-
-  return {
-    missingRequiredFields,
-    score: Math.round(((6 - missingRequiredFields.length) / 6) * 100),
-  };
 }
 
 function normalizePage(value: number | string | undefined): number {

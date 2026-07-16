@@ -28,6 +28,9 @@ function runResumeLeadDomainStructureGuard() {
   const interviewSource = readWorkspaceFile(
     'apps/api/src/modules/domain/applications/resume-lead.interview-domain-service.ts',
   );
+  const profileSource = readWorkspaceFile(
+    'apps/api/src/modules/domain/applications/resume-lead.profile-domain-service.ts',
+  );
   const prismaWriteRepositorySource = readWorkspaceFile(
     'apps/api/src/modules/domain/applications/resume-lead.prisma-write-repository.ts',
   );
@@ -43,9 +46,17 @@ function runResumeLeadDomainStructureGuard() {
     true,
     'interview domain service split file should exist',
   );
+  assert.equal(
+    profileSource.includes('export class ResumeLeadProfileDomainService'),
+    true,
+    'profile domain service split file should exist',
+  );
 
   assert.equal(facadeSource.includes('new ResumeLeadApplicationDomainService'), true);
   assert.equal(facadeSource.includes('new ResumeLeadInterviewDomainService'), true);
+  assert.equal(facadeSource.includes('new ResumeLeadProfileDomainService'), true);
+  assertFacadeDelegates(facadeSource, 'listJobExpectations', 'profileService');
+  assertFacadeDelegates(facadeSource, 'getCurrentResume', 'profileService');
   assertFacadeDelegates(facadeSource, 'createMiniappApplication', 'applicationService');
   assertFacadeDelegates(facadeSource, 'markEnterpriseApplicationSuitable', 'applicationService');
   assertFacadeDelegates(facadeSource, 'markEnterpriseApplicationNotSuitable', 'applicationService');
