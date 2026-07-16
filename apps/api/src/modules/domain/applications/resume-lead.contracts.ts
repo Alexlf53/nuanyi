@@ -17,6 +17,7 @@ export interface ResumeLeadApplicationPort {
   getEnterpriseApplicationRead: ResumeLeadDomainService['getEnterpriseApplicationRead'];
   hasApplicationRead: ResumeLeadDomainService['hasApplicationRead'];
   listEnterpriseInterviews: ResumeLeadDomainService['listEnterpriseInterviews'];
+  listEnterpriseInterviewsRead: ResumeLeadDomainService['listEnterpriseInterviewsRead'];
   markEnterpriseApplicationSuitable: ResumeLeadDomainService['markEnterpriseApplicationSuitable'];
   markEnterpriseApplicationNotSuitable: ResumeLeadDomainService['markEnterpriseApplicationNotSuitable'];
   markEnterpriseApplicationViewed: ResumeLeadDomainService['markEnterpriseApplicationViewed'];
