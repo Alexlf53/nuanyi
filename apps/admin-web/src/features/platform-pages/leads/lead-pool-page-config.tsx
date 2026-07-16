@@ -87,7 +87,7 @@ export function buildLeadPoolColumns(renderLeadActions: (row: LeadPoolRow) => Re
       ),
     },
     { title: '投递职位', dataIndex: 'jobTitle', width: 180, ellipsis: true },
-    { title: '企业名称', dataIndex: 'companyName', width: 220, ellipsis: true },
+    { title: '公司名称', dataIndex: 'companyName', width: 220, ellipsis: true },
     { title: '城市', dataIndex: 'city', width: 100 },
     {
       title: '当前状态',

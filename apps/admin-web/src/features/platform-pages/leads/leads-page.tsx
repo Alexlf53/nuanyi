@@ -372,8 +372,8 @@ export function LeadsPage() {
             onPressEnter={handleSearch}
           />
         </Form.Item>
-        <Form.Item className="admin-lead-filter-item" label="企业名称" name="companyName">
-          <Input allowClear placeholder="输入企业名称" onPressEnter={handleSearch} />
+        <Form.Item className="admin-lead-filter-item" label="公司名称" name="companyName">
+          <Input allowClear placeholder="输入公司名称" onPressEnter={handleSearch} />
         </Form.Item>
         <Form.Item className="admin-lead-filter-item" label="职位名称" name="jobTitle">
           <Input allowClear placeholder="输入职位名称" onPressEnter={handleSearch} />

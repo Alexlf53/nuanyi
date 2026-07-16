@@ -26,11 +26,11 @@ function mapDashboardSummary(dto: AdminWorkbenchSummaryDto): DashboardSummary {
     auditTodos: [
       {
         key: 'company-onboarding-pending',
-        title: '企业入驻审核',
+        title: '公司入驻审核',
         count: dto.audits.companyOnboardingPendingCount,
         unit: '项',
         href: '/audit/company-onboarding?tab=pending',
-        description: '待处理企业入驻审核',
+        description: '待处理公司入驻审核',
         tone: dto.audits.companyOnboardingPendingCount > 0 ? 'warning' : 'info',
       },
       {

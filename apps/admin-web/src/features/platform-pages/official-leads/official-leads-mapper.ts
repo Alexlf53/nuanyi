@@ -48,7 +48,7 @@ function buildBase(dto: AdminMarketingContactLeadListItemDto, kind: OfficialLead
 export function mapCompanyOnboardingLeadRow(dto: AdminMarketingContactLeadListItemDto): CompanyOnboardingOfficialLeadRow {
   return {
     ...buildBase(dto, 'company_onboarding'),
-    companyName: dto.companyName ?? '未命名企业',
+    companyName: dto.companyName ?? '未命名公司',
   };
 }
 

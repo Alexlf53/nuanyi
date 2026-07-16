@@ -51,7 +51,7 @@ function toNonEmptyText(value: string | null | undefined, fallback = '未提供'
 
 function toSourceLabel(value?: 'candidate' | 'enterprise' | 'platform' | 'system') {
   if (value === 'candidate') return '求职者';
-  if (value === 'enterprise') return '企业';
+  if (value === 'enterprise') return '公司';
   if (value === 'platform') return '平台';
   if (value === 'system') return '系统';
   return '未提供';
@@ -328,7 +328,7 @@ export function buildFallbackInterviewApiRow(detail: Partial<AdminInterviewApiLi
       {
         time: '2026-07-08 15:30',
         title: '完成面试',
-        summary: '企业反馈候选人沟通顺畅，等待记录最终结果。',
+        summary: '公司反馈候选人沟通顺畅，等待记录最终结果。',
       },
     ],
   };

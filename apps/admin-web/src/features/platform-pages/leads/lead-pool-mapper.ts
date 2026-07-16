@@ -156,7 +156,7 @@ function getStringArray(value?: string[]) {
 
 function toContactTargetLabel(value?: string) {
   if (value === 'enterprise') {
-    return '企业';
+    return '公司';
   }
 
   if (value === 'candidate') {
@@ -268,7 +268,7 @@ export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPool
       candidate.mobile,
     ),
     jobTitle: toNonEmptyText(lead.jobTitle ?? job.title, '未命名职位'),
-    companyName: toNonEmptyText(lead.companyName ?? lead.company?.companyName ?? lead.company?.name, '未命名企业'),
+    companyName: toNonEmptyText(lead.companyName ?? lead.company?.companyName ?? lead.company?.name, '未命名公司'),
     city: toNonEmptyText(lead.city ?? candidate.expectedCity),
     leadStatus: toLeadStatus(lead.leadStatus),
     applicationStatus,

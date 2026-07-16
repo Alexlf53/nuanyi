@@ -381,8 +381,8 @@ function mapJobDetail(dto: AdminJobEntityDetailDto): JobEntityDetail {
   return {
     ...mapJobRow(dto),
     companySummaryItems: [
-      { label: '企业名称', value: dto.companyName },
-      { label: '企业编号', value: dto.companyId },
+      { label: '公司名称', value: dto.companyName },
+      { label: '公司编号', value: dto.companyId },
       ...summarizeRecord(dto.company, [
         ['认证状态', 'authStatus'],
         ['统一社会信用代码', 'unifiedSocialCreditCode'],
