@@ -166,6 +166,13 @@ function createAdminLeadService(
   );
 }
 
+function createAdminRequestContext(
+  adapter: SessionAdapterPort,
+  headers: Parameters<AdminSessionService['resolve']>[0],
+) {
+  return new AdminSessionService(adapter).resolve(headers).requestContext;
+}
+
 function createHttpExecutionContext(input: {
   handler: () => void;
   target?: Function;
@@ -683,6 +690,10 @@ function runSessionSourceModeContract() {
   }
   assert.equal(resolveSessionSourceMode('real', { NODE_ENV: 'production' }), 'real');
   assert.throws(
+    () => createSessionSourceDiagnostic({ mode: 'header', env: { NODE_ENV: 'production' } }),
+    /NUNYI_API_SESSION_SOURCE_MODE must be explicitly set to real in production/,
+  );
+  assert.throws(
     () => resolveSessionSourceMode('jwt'),
     /Unsupported NUNYI_API_SESSION_SOURCE_MODE: jwt/,
   );
@@ -1065,9 +1076,9 @@ function runRoutePermissionRegistryContract() {
     ).length,
   };
   assert.deepEqual(diagnosticsSummary, {
-    routeCount: 67,
-    surfaceCounts: { admin: 25, enterprise: 30, miniapp: 12 },
-    runtimeEnforcedCounts: 67,
+    routeCount: 73,
+    surfaceCounts: { admin: 31, enterprise: 30, miniapp: 12 },
+    runtimeEnforcedCounts: 73,
   });
 
   const runtimeEnforcedRoutes = Object.entries(RBAC_P0_ROUTE_PERMISSION_METADATA)
@@ -1239,7 +1250,7 @@ function runRoutePermissionRegistryContract() {
     new UnconfiguredAuditLogWriter().getDiagnostic(),
   );
   assertRbacProductionBlockerSummary(promotionPreflight, {
-    runtimeEnforced: 67,
+    runtimeEnforced: 73,
     realPermissionBackend: 1,
     completeDataScopeEnforcement: 0,
     foundationAuditLog: 1,
@@ -1278,7 +1289,7 @@ function runRoutePermissionRegistryContract() {
   );
   assert.equal(
     Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).filter((metadata) => metadata.runtimeEnforced).length,
-    67,
+    73,
     'All registered P0 routes must be covered by the runtime guard',
   );
 
@@ -1302,8 +1313,8 @@ function runRoutePermissionRegistryContract() {
   });
   assert.deepEqual(registryOnlyBySurfaceAction, {
     admin: {
-      read: { runtimeEnforced: 16, registryOnly: 0 },
-      write: { runtimeEnforced: 9, registryOnly: 0 },
+      read: { runtimeEnforced: 21, registryOnly: 0 },
+      write: { runtimeEnforced: 10, registryOnly: 0 },
     },
     enterprise: {
       read: { runtimeEnforced: 13, registryOnly: 0 },
@@ -1609,11 +1620,11 @@ async function runAdminLeadAssignAuthorizationWiringContract() {
       ),
     (error) => {
       assertAuthErrorShape(error, {
-        exception: ForbiddenException,
-        code: 'AUTH_PERMISSION_DENIED',
-        message: '没有操作权限',
+        exception: UnauthorizedException,
+        code: 'AUTH_ADMIN_SESSION_REQUIRED',
+        message: '平台登录状态必填',
       });
-      assertPermissionDeniedResponseDoesNotLeak((error as ForbiddenException).getResponse(), [
+      assertPermissionDeniedResponseDoesNotLeak((error as UnauthorizedException).getResponse(), [
         PlatformPermissionCode.LeadAssign,
         'service_supervisor',
         'service_staff',
@@ -1633,14 +1644,17 @@ async function runAdminLeadAssignAuthorizationWiringContract() {
     policy,
   );
   const assigned = await allowedAssignService.assign(
-    { accountId: 'admin-rbac-default' },
+    createAdminRequestContext(new HeaderSessionAdapter(), { accountId: 'admin-rbac-default' }),
     'lead-demo-1',
     { assignedTo: 'service-staff-1' },
   );
   assert.equal(assigned.assignedTo, 'service-staff-1');
 
   const assignedBySupervisor = await allowedAssignService.assign(
-    { accountId: 'admin-rbac-supervisor', roleCode: PlatformRoleCode.ServiceSupervisor },
+    createAdminRequestContext(new HeaderSessionAdapter(), {
+      accountId: 'admin-rbac-supervisor',
+      roleCode: PlatformRoleCode.ServiceSupervisor,
+    }),
     'lead-demo-2',
     { assignedTo: 'service-staff-2' },
   );
@@ -1662,7 +1676,7 @@ async function runAdminLeadFollowAuthorizationWiringContract() {
   );
 
   await allowedSetupService.assign(
-    { accountId: 'admin-rbac-default' },
+    createAdminRequestContext(new HeaderSessionAdapter(), { accountId: 'admin-rbac-default' }),
     'lead-demo-1',
     { assignedTo: 'service-staff-1' },
   );
@@ -1670,7 +1684,10 @@ async function runAdminLeadFollowAuthorizationWiringContract() {
   await assert.rejects(
     () =>
       deniedFollowService.follow(
-        { accountId: 'admin-rbac-no-follow' },
+        createAdminRequestContext(
+          new LimitedAdminSessionAdapter([PlatformPermissionCode.LeadRead]),
+          { accountId: 'admin-rbac-no-follow' },
+        ),
         'lead-demo-1',
         { contactTarget: 'candidate', note: '低权限账号不得写跟进记录' },
       ),
@@ -1701,12 +1718,12 @@ async function runAdminLeadFollowAuthorizationWiringContract() {
     policy,
   );
   await defaultFollowService.assign(
-    { accountId: 'admin-rbac-default' },
+    createAdminRequestContext(new HeaderSessionAdapter(), { accountId: 'admin-rbac-default' }),
     'lead-demo-1',
     { assignedTo: 'service-staff-1' },
   );
   const followed = await defaultFollowService.follow(
-    { accountId: 'admin-rbac-default' },
+    createAdminRequestContext(new HeaderSessionAdapter(), { accountId: 'admin-rbac-default' }),
     'lead-demo-1',
     { contactTarget: 'candidate', note: '默认 header 仍可写跟进记录' },
   );
@@ -1720,12 +1737,15 @@ async function runAdminLeadFollowAuthorizationWiringContract() {
     policy,
   );
   await staffFollowService.assign(
-    { accountId: 'admin-rbac-default' },
+    createAdminRequestContext(new HeaderSessionAdapter(), { accountId: 'admin-rbac-default' }),
     'lead-demo-2',
     { assignedTo: 'service-staff-2' },
   );
   const followedByStaff = await staffFollowService.follow(
-    { accountId: 'service-staff-2', roleCode: PlatformRoleCode.ServiceStaff },
+    createAdminRequestContext(new HeaderSessionAdapter(), {
+      accountId: 'service-staff-2',
+      roleCode: PlatformRoleCode.ServiceStaff,
+    }),
     'lead-demo-2',
     { contactTarget: 'enterprise', note: '显式客服角色可写跟进记录' },
   );
@@ -1748,12 +1768,12 @@ async function runAdminLeadCompleteAuthorizationWiringContract() {
   );
 
   await allowedSetupService.assign(
-    { accountId: 'admin-rbac-default' },
+    createAdminRequestContext(new HeaderSessionAdapter(), { accountId: 'admin-rbac-default' }),
     'lead-demo-1',
     { assignedTo: 'service-staff-1' },
   );
   await allowedSetupService.follow(
-    { accountId: 'admin-rbac-default' },
+    createAdminRequestContext(new HeaderSessionAdapter(), { accountId: 'admin-rbac-default' }),
     'lead-demo-1',
     { contactTarget: 'candidate', note: '完单前先写入跟进记录' },
   );
@@ -1761,7 +1781,10 @@ async function runAdminLeadCompleteAuthorizationWiringContract() {
   await assert.rejects(
     () =>
       deniedCompleteService.complete(
-        { accountId: 'admin-rbac-no-complete' },
+        createAdminRequestContext(
+          new LimitedAdminSessionAdapter([PlatformPermissionCode.LeadRead]),
+          { accountId: 'admin-rbac-no-complete' },
+        ),
         'lead-demo-1',
         { completionReason: 'matched_success' },
       ),
@@ -1792,17 +1815,17 @@ async function runAdminLeadCompleteAuthorizationWiringContract() {
     policy,
   );
   await defaultCompleteService.assign(
-    { accountId: 'admin-rbac-default' },
+    createAdminRequestContext(new HeaderSessionAdapter(), { accountId: 'admin-rbac-default' }),
     'lead-demo-1',
     { assignedTo: 'service-staff-1' },
   );
   await defaultCompleteService.follow(
-    { accountId: 'admin-rbac-default' },
+    createAdminRequestContext(new HeaderSessionAdapter(), { accountId: 'admin-rbac-default' }),
     'lead-demo-1',
     { contactTarget: 'candidate', note: '默认 header 仍可写跟进记录' },
   );
   const completed = await defaultCompleteService.complete(
-    { accountId: 'admin-rbac-default' },
+    createAdminRequestContext(new HeaderSessionAdapter(), { accountId: 'admin-rbac-default' }),
     'lead-demo-1',
     { completionReason: 'matched_success' },
   );
@@ -1816,17 +1839,23 @@ async function runAdminLeadCompleteAuthorizationWiringContract() {
     policy,
   );
   await staffCompleteService.assign(
-    { accountId: 'admin-rbac-default' },
+    createAdminRequestContext(new HeaderSessionAdapter(), { accountId: 'admin-rbac-default' }),
     'lead-demo-2',
     { assignedTo: 'service-staff-2' },
   );
   await staffCompleteService.follow(
-    { accountId: 'service-staff-2', roleCode: PlatformRoleCode.ServiceStaff },
+    createAdminRequestContext(new HeaderSessionAdapter(), {
+      accountId: 'service-staff-2',
+      roleCode: PlatformRoleCode.ServiceStaff,
+    }),
     'lead-demo-2',
     { contactTarget: 'enterprise', note: '显式客服角色写入跟进记录' },
   );
   const completedByStaff = await staffCompleteService.complete(
-    { accountId: 'service-staff-2', roleCode: PlatformRoleCode.ServiceStaff },
+    createAdminRequestContext(new HeaderSessionAdapter(), {
+      accountId: 'service-staff-2',
+      roleCode: PlatformRoleCode.ServiceStaff,
+    }),
     'lead-demo-2',
     { completionReason: 'matched_success' },
   );
