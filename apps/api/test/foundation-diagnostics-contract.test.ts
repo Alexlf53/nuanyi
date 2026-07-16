@@ -61,8 +61,10 @@ import {
 } from '../src/modules/foundation/auth/production-policy-source';
 import {
   createSessionSourceDiagnostic,
-  REAL_SESSION_RECORDS_ENV,
+  RuntimeAuthSessionSource,
 } from '../src/modules/foundation/auth/session-adapter';
+import { AuthRepository } from '../src/modules/domain/auth/auth.repository';
+import type { RbacPermissionSourcePort } from '../src/modules/foundation/auth/rbac-permission-source';
 import {
   listTypeScriptFiles,
   readWorkspaceDirectory,
@@ -462,35 +464,30 @@ async function runSessionSourceDiagnosticContract() {
     },
   });
 
-  const previousRealSessionRecords = process.env[REAL_SESSION_RECORDS_ENV];
-  process.env[REAL_SESSION_RECORDS_ENV] = JSON.stringify({
-    'diagnostic-real-session': {
-      surface: 'admin',
-      accountId: 'admin-diagnostic-session',
-    },
-  });
-  const configuredRealItem = await createSessionSourceDiagnosticProvider(
-    createSessionSourceDiagnostic({ mode: 'real' }),
-  ).collect();
-  if (previousRealSessionRecords === undefined) {
-    delete process.env[REAL_SESSION_RECORDS_ENV];
-  } else {
-    process.env[REAL_SESSION_RECORDS_ENV] = previousRealSessionRecords;
+  const previousRuntimeSource = RuntimeAuthSessionSource.instance;
+  let configuredRealItem: DiagnosticItem;
+  try {
+    new RuntimeAuthSessionSource(new AuthRepository(), {} as RbacPermissionSourcePort);
+    configuredRealItem = await createSessionSourceDiagnosticProvider(
+      createSessionSourceDiagnostic({ mode: 'real' }),
+    ).collect();
+    assertDiagnosticItemShape(configuredRealItem, {
+      key: SESSION_SOURCE_DIAGNOSTIC_KEY,
+      status: 'ok',
+      details: {
+        mode: 'real',
+        adapter: 'real',
+        source: 'signed_session',
+        fallbackEnabled: false,
+        realSessionEnabled: true,
+        realSessionSourceConfigured: true,
+        productionReady: false,
+        reason: 'real session source reads bearer or cookie session credentials without header fallback',
+      },
+    });
+  } finally {
+    RuntimeAuthSessionSource.instance = previousRuntimeSource;
   }
-  assertDiagnosticItemShape(configuredRealItem, {
-    key: SESSION_SOURCE_DIAGNOSTIC_KEY,
-    status: 'ok',
-    details: {
-      mode: 'real',
-      adapter: 'real',
-      source: 'signed_session',
-      fallbackEnabled: false,
-      realSessionEnabled: true,
-      realSessionSourceConfigured: true,
-      productionReady: false,
-      reason: 'real session source reads bearer or cookie session credentials without header fallback',
-    },
-  });
 
   const diagnosticsText = JSON.stringify([
     autoItem,
