@@ -3,6 +3,9 @@ import { readMiniappSessionSubject } from './miniapp-session';
 import type { RuntimeStateCopy } from '@/types/models';
 
 const ADDRESS_STORAGE_KEY_PREFIX = 'ny-miniapp-primary-address';
+const MAX_ADDRESS_TEXT_LENGTH = 200;
+const LONGITUDE_PATTERN = /^-?(?:180(?:\.0+)?|(?:1[0-7]\d|[1-9]?\d)(?:\.\d+)?)$/;
+const LATITUDE_PATTERN = /^-?(?:90(?:\.0+)?|(?:[1-8]?\d)(?:\.\d+)?)$/;
 
 export interface AddressFormValue {
   addressText: string;
@@ -73,6 +76,19 @@ function createAddressReadErrorRuntimeCopy(description: string): RuntimeStateCop
   };
 }
 
+function normalizeCoordinate(value: string, label: '经度' | '纬度', pattern: RegExp) {
+  const normalized = value.trim();
+  if (!normalized) {
+    return '';
+  }
+
+  if (!pattern.test(normalized)) {
+    throw new Error(`${label}格式不正确`);
+  }
+
+  return normalized;
+}
+
 export async function readPrimaryAddress() {
   try {
     return await syncPrimaryAddressFromApi();
@@ -111,10 +127,17 @@ export async function savePrimaryAddress(input: AddressFormValue) {
     throw new Error('请输入住址');
   }
 
+  if (addressText.length > MAX_ADDRESS_TEXT_LENGTH) {
+    throw new Error(`住址最多填写 ${MAX_ADDRESS_TEXT_LENGTH} 个字`);
+  }
+
+  const longitude = normalizeCoordinate(input.longitude, '经度', LONGITUDE_PATTERN);
+  const latitude = normalizeCoordinate(input.latitude, '纬度', LATITUDE_PATTERN);
+
   const value = {
     addressText,
-    longitude: input.longitude.trim(),
-    latitude: input.latitude.trim()
+    longitude,
+    latitude
   };
 
   await saveMiniappAddress({
@@ -129,5 +152,6 @@ export async function savePrimaryAddress(input: AddressFormValue) {
 export const __addressStorageTestSeams = {
   getAddressStorageKey,
   loadPrimaryAddress,
-  writeLocalAddress
+  writeLocalAddress,
+  normalizeCoordinate
 };

@@ -68,17 +68,17 @@ function retryAddressRuntime() {
 
       <label class="address-page__field">
         <text class="address-page__label">省市区和详细地址</text>
-        <textarea v-model="form.addressText" class="address-page__textarea" aria-label="省市区和详细地址" placeholder="如：浙江省杭州市上城区某某街道 1 号" auto-height />
+        <textarea v-model="form.addressText" class="address-page__textarea" aria-label="省市区和详细地址" placeholder="如：浙江省杭州市上城区某某街道 1 号" auto-height maxlength="200" />
       </label>
 
       <label class="address-page__field">
         <text class="address-page__label">经度</text>
-        <input v-model="form.longitude" class="address-page__input" aria-label="经度" placeholder="可选，如 120.1551" />
+        <input v-model="form.longitude" class="address-page__input" aria-label="经度" placeholder="可选，如 120.1551" maxlength="16" />
       </label>
 
       <label class="address-page__field">
         <text class="address-page__label">纬度</text>
-        <input v-model="form.latitude" class="address-page__input" aria-label="纬度" placeholder="可选，如 30.2741" />
+        <input v-model="form.latitude" class="address-page__input" aria-label="纬度" placeholder="可选，如 30.2741" maxlength="16" />
       </label>
 
       <button class="address-page__submit" aria-label="保存住址" @tap="submit">保存住址</button>
