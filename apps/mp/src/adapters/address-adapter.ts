@@ -184,7 +184,7 @@ function hasValidNearbyCoordinates(value: AddressFormValue) {
 
 export async function readPrimaryAddress() {
   try {
-    return await syncPrimaryAddressFromApi();
+    return await syncPrimaryAddressFromApi(loadPrimaryAddress());
   } catch (error) {
     if (!shouldUseStoredAddress(error)) {
       throw error;
@@ -195,8 +195,9 @@ export async function readPrimaryAddress() {
 
 export async function readPrimaryAddressWithState(): Promise<LoadablePrimaryAddressViewModel> {
   try {
+    const localAddress = loadPrimaryAddress();
     return {
-      data: await syncPrimaryAddressFromApi(),
+      data: await syncPrimaryAddressFromApi(localAddress),
       source: 'api'
     };
   } catch (error) {

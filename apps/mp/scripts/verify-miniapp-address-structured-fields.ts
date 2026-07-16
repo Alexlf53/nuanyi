@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { __addressStorageTestSeams, savePrimaryAddress } from '../src/adapters/address-adapter.ts';
+import { __addressStorageTestSeams, readPrimaryAddressWithState, savePrimaryAddress } from '../src/adapters/address-adapter.ts';
 import { __miniappAddressContractTestSeams } from '../src/adapters/miniapp-preference-api.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -23,6 +23,8 @@ assert.match(adapterSource, /export function composeStructuredAddress/, 'address
 assert.match(adapterSource, /const summaryAddress = composeStructuredAddress\(\{ province, city, district, detailAddress \}\)/, 'address save path must build the summary address from structured fields');
 assert.match(adapterSource, /address: value\.summaryAddress/, 'address save payload must keep the current API contract on address text');
 assert.match(adapterSource, /return syncPrimaryAddressFromApi\(value\)/, 'address save success must reread through the API seam while preserving the current structured fields');
+assert.match(adapterSource, /return await syncPrimaryAddressFromApi\(loadPrimaryAddress\(\)\)/, 'address readback must reuse the locally saved structured fields when the API only returns the summary address');
+assert.match(adapterSource, /const localAddress = loadPrimaryAddress\(\)[\s\S]*data: await syncPrimaryAddressFromApi\(localAddress\)/, 'address runtime state readback must compare API summary against the locally stored structured fields before clearing them');
 assert.doesNotMatch(adapterSource, /mock success|fake success|演示成功/, 'structured address work must not introduce mock success');
 
 assert.match(apiSource, /export interface MiniappAddressContract \{[\s\S]*address: string;[\s\S]*longitude: string;[\s\S]*latitude: string;/, 'address API client contract must stay on address/longitude/latitude');
@@ -89,8 +91,26 @@ globalThis.uni = {
   removeStorageSync() {}
 } as typeof uni;
 
+const storage = new Map<string, unknown>();
+const originalUni = globalThis.uni;
+globalThis.uni = {
+  getStorageSync(key: string) {
+    return storage.get(key);
+  },
+  setStorageSync(key: string, value: unknown) {
+    storage.set(key, value);
+  },
+  removeStorageSync(key: string) {
+    storage.delete(key);
+  }
+} as typeof uni;
+
 const originalFetchAddress = __addressStorageTestSeams.addressApiSeam.fetch;
 const originalSaveAddress = __addressStorageTestSeams.addressApiSeam.save;
+storage.set('nuanyi-miniapp-session', {
+  userId: 'candidate-a',
+  token: 'token-a'
+});
 
 __addressStorageTestSeams.addressApiSeam.save = async (payload) => payload;
 __addressStorageTestSeams.addressApiSeam.fetch = async () => ({
@@ -121,6 +141,68 @@ assert.deepEqual(
   'save success must preserve the current structured fields after the API reread returns only the summary address'
 );
 
+const storageKey = __addressStorageTestSeams.getAddressStorageKey();
+assert.ok(storageKey, 'structured address verify needs a current session subject');
+
+storage.set(storageKey, {
+  province: '浙江省',
+  city: '杭州市',
+  district: '西湖区',
+  detailAddress: '文三路 1 号',
+  summaryAddress: '浙江省杭州市西湖区文三路 1 号',
+  longitude: '120.1551',
+  latitude: '30.2741'
+});
+
+assert.deepEqual(
+  await readPrimaryAddressWithState(),
+  {
+    source: 'api',
+    data: {
+      province: '浙江省',
+      city: '杭州市',
+      district: '西湖区',
+      detailAddress: '文三路 1 号',
+      summaryAddress: '浙江省杭州市西湖区文三路 1 号',
+      longitude: '120.1551',
+      latitude: '30.2741'
+    }
+  },
+  'stored structured fields must survive a later API reread when the stored summary matches the API address'
+);
+
+storage.set(storageKey, {
+  province: '浙江省',
+  city: '杭州市',
+  district: '西湖区',
+  detailAddress: '文三路 1 号',
+  summaryAddress: '浙江省杭州市西湖区文三路 1 号',
+  longitude: '120.1551',
+  latitude: '30.2741'
+});
+__addressStorageTestSeams.addressApiSeam.fetch = async () => ({
+  address: '浙江省杭州市滨江区江南大道 2 号',
+  longitude: '120.2108',
+  latitude: '30.2066'
+});
+
+assert.deepEqual(
+  await readPrimaryAddressWithState(),
+  {
+    source: 'api',
+    data: {
+      province: '',
+      city: '',
+      district: '',
+      detailAddress: '',
+      summaryAddress: '浙江省杭州市滨江区江南大道 2 号',
+      longitude: '120.2108',
+      latitude: '30.2066'
+    }
+  },
+  'stored structured fields must be cleared when the API summary changes, because the adapter must not guess how to split a new address'
+);
+
 await assert.rejects(
   () => savePrimaryAddress({
     province: '',
@@ -137,5 +219,6 @@ await assert.rejects(
 
 __addressStorageTestSeams.addressApiSeam.fetch = originalFetchAddress;
 __addressStorageTestSeams.addressApiSeam.save = originalSaveAddress;
+globalThis.uni = originalUni;
 
 console.info('miniapp address structured fields verification passed');
