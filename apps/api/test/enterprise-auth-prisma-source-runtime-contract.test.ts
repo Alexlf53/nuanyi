@@ -6,6 +6,8 @@ import { NestFactory } from '@nestjs/core';
 import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 import { AppModule } from '../src/app.module';
 import { SESSION_ADAPTER } from '../src/modules/foundation/auth/session-adapter';
+import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
+import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 
 const DATABASE_URL = process.env.DATABASE_URL?.trim();
 
@@ -22,6 +24,31 @@ async function request<T>(baseUrl: string, path: string, init?: RequestInit) {
   return { status: response.status, body: await response.json() as T };
 }
 
+async function ensureResetAccount(prisma: PrismaService, input: { surface: 'admin' | 'miniapp'; phone: string; accountKey: string; userId?: string }) {
+  const password = createPasswordHash('123456');
+  await prisma.authAccount.upsert({
+    where: { accountKey: input.accountKey },
+    create: {
+      surface: input.surface,
+      accountKey: input.accountKey,
+      phone: input.phone,
+      passwordHash: password.passwordHash,
+      passwordSalt: password.passwordSalt,
+      status: 'active',
+      userId: input.userId,
+      mustChangePassword: false,
+    },
+    update: {
+      phone: input.phone,
+      passwordHash: password.passwordHash,
+      passwordSalt: password.passwordSalt,
+      status: 'active',
+      userId: input.userId,
+      mustChangePassword: false,
+    },
+  });
+}
+
 async function main() {
   const phone = `1${String(Date.now()).slice(-10)}`;
   const headers = { 'content-type': 'application/json', 'x-enterprise-session-company-id': 'company-auth-source-runtime', 'x-enterprise-session-account-id': 'enterprise-auth-source-admin' };
@@ -30,6 +57,9 @@ async function main() {
   const lowPrivilegePhone = `1${String(Date.now() + 4).slice(-10)}`;
   let runtime = await createApp();
   try {
+    const prisma = runtime.app.get(PrismaService);
+    await ensureResetAccount(prisma, { surface: 'admin', phone: '13912345678', accountKey: 'enterprise-auth-contract-admin' });
+    await ensureResetAccount(prisma, { surface: 'miniapp', phone: '13712345678', accountKey: 'enterprise-auth-contract-miniapp', userId: 'enterprise-auth-contract-user' });
     const forbidden = await request<{ success: false; error: { code: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', {
       method: 'POST',
       headers: { ...headers, 'x-enterprise-session-role-code': EnterpriseRoleCode.Hr },
@@ -38,10 +68,10 @@ async function main() {
     assert.equal(forbidden.status, 403);
     assert.equal(forbidden.body.error.code, 'AUTH_PERMISSION_DENIED');
 
-    const created = await request<{ data: { id: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', { method: 'POST', headers, body: JSON.stringify({ name: '认证读回管理员', phone, roleCode: EnterpriseRoleCode.Admin }) });
+    const created = await request<{ data: { id: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', { method: 'POST', headers, body: JSON.stringify({ name: '认证读回管理员', phone, roleId: EnterpriseRoleCode.Admin }) });
     assert.equal(created.status, 201, JSON.stringify(created.body));
     enterpriseAccountId = created.body.data.id;
-    const lowPrivilegeAccount = await request<{ data: { id: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', { method: 'POST', headers, body: JSON.stringify({ name: '认证读回 HR', phone: lowPrivilegePhone, roleCode: EnterpriseRoleCode.Hr }) });
+    const lowPrivilegeAccount = await request<{ data: { id: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', { method: 'POST', headers, body: JSON.stringify({ name: '认证读回 HR', phone: lowPrivilegePhone, roleId: EnterpriseRoleCode.Hr }) });
     assert.equal(lowPrivilegeAccount.status, 201, JSON.stringify(lowPrivilegeAccount.body));
 
     const login = await request<{ token: string; mustChangePassword: boolean }>(runtime.baseUrl, '/api/v1/enterprise/auth/login/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, password: '123456' }) });
@@ -83,7 +113,7 @@ async function main() {
     const missingTokenAccountCreate = await fetch(`${runtime.baseUrl}/api/v1/enterprise/accounts`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name: '缺少令牌员工', phone: `1${String(Date.now() + 2).slice(-10)}`, roleCode: EnterpriseRoleCode.Hr }),
+      body: JSON.stringify({ name: '缺少令牌员工', phone: `1${String(Date.now() + 2).slice(-10)}`, roleId: EnterpriseRoleCode.Hr }),
     });
     assert.equal(missingTokenAccountCreate.status, 401);
     const noTokenRoleSave = await request<{ success: false; error: { code: string } }>(runtime.baseUrl, '/api/v1/enterprise/roles/enterprise_admin', {
@@ -92,7 +122,11 @@ async function main() {
       body: JSON.stringify({ permissionCodes: [] }),
     });
     assert.equal(noTokenRoleSave.status, 401, JSON.stringify(noTokenRoleSave.body));
-    const roles = await request<{ data: { items: Array<{ roleId: string; permissionCodes: string[] }> } }>(runtime.baseUrl, '/api/v1/enterprise/roles');
+    const roles = await request<{ data: { items: Array<{ roleId: string; permissionCodes: string[] }> } }>(
+      runtime.baseUrl,
+      '/api/v1/enterprise/roles',
+      { headers: { authorization: `Bearer ${enterpriseToken}` } },
+    );
     const adminRole = roles.body.data.items.find((role) => role.roleId === EnterpriseRoleCode.Admin);
     assert.ok(adminRole);
     const adminRoleSave = await request<{ data: { roleId: string } }>(runtime.baseUrl, '/api/v1/enterprise/roles/enterprise_admin', {
@@ -118,20 +152,20 @@ async function main() {
     const lowPrivilegeAccountCreate = await request<{ success: false; error: { code: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${lowPrivilegeLogin.body.token}` },
-      body: JSON.stringify({ name: '低权限越权员工', phone: `1${String(Date.now() + 5).slice(-10)}`, roleCode: EnterpriseRoleCode.Hr }),
+      body: JSON.stringify({ name: '低权限越权员工', phone: `1${String(Date.now() + 5).slice(-10)}`, roleId: EnterpriseRoleCode.Hr }),
     });
     assert.equal(lowPrivilegeAccountCreate.status, 403, JSON.stringify(lowPrivilegeAccountCreate.body));
     assert.equal(lowPrivilegeAccountCreate.body.error.code, 'AUTH_PERMISSION_DENIED');
     const crossCompanyRequest = await request<{ success: false; error: { code: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${enterpriseToken}`, 'x-enterprise-session-company-id': 'company-other' },
-      body: JSON.stringify({ name: '跨企业越权员工', phone: `1${String(Date.now() + 7).slice(-10)}`, roleCode: EnterpriseRoleCode.Hr }),
+      body: JSON.stringify({ name: '跨企业越权员工', phone: `1${String(Date.now() + 7).slice(-10)}`, roleId: EnterpriseRoleCode.Hr }),
     });
     assert.equal(crossCompanyRequest.status, 401, JSON.stringify(crossCompanyRequest.body));
     const persistedTokenAccountCreate = await request<{ data: { id: string } }>(runtime.baseUrl, '/api/v1/enterprise/accounts', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${enterpriseToken}` },
-      body: JSON.stringify({ name: '持久令牌员工', phone: `1${String(Date.now() + 3).slice(-10)}`, roleCode: EnterpriseRoleCode.Hr }),
+      body: JSON.stringify({ name: '持久令牌员工', phone: `1${String(Date.now() + 3).slice(-10)}`, roleId: EnterpriseRoleCode.Hr }),
     });
     assert.equal(persistedTokenAccountCreate.status, 201, JSON.stringify(persistedTokenAccountCreate.body));
     assert.ok(persistedTokenAccountCreate.body.data.id);

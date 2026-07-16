@@ -91,6 +91,7 @@ async function main() {
     });
     assert.equal(created.status, 201, JSON.stringify(created.body));
     targetAccountId = created.body.data.accountId;
+    assert.equal('roleCode' in created.body.data, false);
 
     const scalarAfterCreate = await runtime.prisma.$queryRawUnsafe<Array<{ roleCode: string | null }>>(
       'select "roleCode" from auth_accounts where "id" = $1',

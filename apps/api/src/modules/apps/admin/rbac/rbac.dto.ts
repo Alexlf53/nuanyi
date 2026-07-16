@@ -43,7 +43,6 @@ export interface AdminAccountDto {
   phone: string;
   status: 'active' | 'disabled';
   roles: AdminAccountRoleDto[];
-  roleCode?: string;
 }
 
 export interface AdminAccountListDto {

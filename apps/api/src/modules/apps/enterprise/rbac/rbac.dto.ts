@@ -1,7 +1,12 @@
 import type { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 import type { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 
-export interface EnterpriseAccountCreateDto { name: string; phone: string; roleCode: EnterpriseRoleCode; }
+export interface EnterpriseAccountCreateDto {
+  name: string;
+  phone: string;
+  roleId?: EnterpriseRoleCode;
+  roleCode?: EnterpriseRoleCode;
+}
 
 export interface EnterpriseAccountRoleDto {
   roleId: string;

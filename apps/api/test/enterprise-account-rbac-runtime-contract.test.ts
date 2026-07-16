@@ -32,9 +32,9 @@ async function main() {
     'x-enterprise-session-account-id': 'cr05-enterprise-admin',
   };
   const accounts = [
-    { name: 'CR05 管理员', roleCode: EnterpriseRoleCode.Admin },
-    { name: 'CR05 招聘专员', roleCode: EnterpriseRoleCode.Hr },
-    { name: 'CR05 只读观察员', roleCode: EnterpriseRoleCode.Readonly },
+    { name: 'CR05 管理员', roleId: EnterpriseRoleCode.Admin },
+    { name: 'CR05 招聘专员', roleId: EnterpriseRoleCode.Hr },
+    { name: 'CR05 只读观察员', roleId: EnterpriseRoleCode.Readonly },
   ].map((input, index) => ({ ...input, phone: `1${String(Date.now() + index).slice(-10)}` }));
   let runtime = await createApp();
   let adminToken = '';
@@ -61,11 +61,11 @@ async function main() {
         body: JSON.stringify({ phone: account.phone, password: '123456' }),
       });
       assert.equal(login.status, 201);
-      assert.deepEqual(login.body.roles, [account.roleCode]);
+      assert.deepEqual(login.body.roles, [account.roleId]);
       assert.equal(login.body.permissions.length > 0, true);
       assert.equal('roleCode' in login.body, false);
       assert.equal(login.body.mustChangePassword, true);
-      if (account.roleCode === EnterpriseRoleCode.Admin) {
+      if (account.roleId === EnterpriseRoleCode.Admin) {
         adminToken = login.body.token;
       }
     }

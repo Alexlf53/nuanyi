@@ -149,7 +149,6 @@ function toAccountDto(account: AdminAccountWithRoles): AdminAccountDto {
     phone: account.phone,
     status: account.status === 'disabled' ? 'disabled' : 'active',
     roles,
-    roleCode: roles[0]?.roleId,
   };
 }
 

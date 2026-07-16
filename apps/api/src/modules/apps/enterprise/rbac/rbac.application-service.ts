@@ -35,11 +35,15 @@ export class EnterpriseRbacApplicationService {
       throw new Error('Enterprise request context is required');
     }
     if (!this.accountRepository) throw new Error('Enterprise account Prisma repository is not configured');
-    if (!await this.rbacPermissionSource.getRole('enterprise', input.roleCode)) {
+    const roleId = input.roleId ?? input.roleCode;
+    if (!roleId) {
+      throw new BadRequestException('角色必填');
+    }
+    if (!await this.rbacPermissionSource.getRole('enterprise', roleId)) {
       throw new NotFoundException('角色不存在');
     }
     try {
-      return await this.accountRepository.create({ ...input, name: input.name.trim(), phone: input.phone.trim(), companyId: requestContext.actor.companyId });
+      return await this.accountRepository.create({ name: input.name.trim(), phone: input.phone.trim(), roleId, companyId: requestContext.actor.companyId });
     } catch (error) {
       if (error && typeof error === 'object' && (error as { code?: string }).code === 'P2002') throw new ConflictException('手机号已存在');
       throw error;

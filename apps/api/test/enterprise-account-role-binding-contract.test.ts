@@ -77,7 +77,7 @@ async function main() {
       {
         method: 'POST',
         headers: adminHeaders(companyId),
-        body: JSON.stringify({ name: `${companyId}-员工`, phone, roleCode: EnterpriseRoleCode.Hr }),
+        body: JSON.stringify({ name: `${companyId}-员工`, phone, roleId: EnterpriseRoleCode.Hr }),
       },
     );
     assert.equal(created.status, 201, JSON.stringify(created.body));

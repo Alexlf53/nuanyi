@@ -28,15 +28,15 @@ type EnterpriseRoleRow = Prisma.RbacRoleGetPayload<{
 export class EnterpriseAccountPrismaRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  async create(input: { companyId: string; name: string; phone: string; roleCode: EnterpriseRoleCode }) {
+  async create(input: { companyId: string; name: string; phone: string; roleId: EnterpriseRoleCode }) {
     const password = createPasswordHash('123456');
     const role = await this.prisma.rbacRole.findFirst({
-      where: { surface: 'enterprise', code: input.roleCode },
+      where: { surface: 'enterprise', code: input.roleId },
       select: { id: true },
     });
 
     if (!role) {
-      throw new Error(`Enterprise role mapping missing: ${input.roleCode}`);
+      throw new Error(`Enterprise role mapping missing: ${input.roleId}`);
     }
 
     return this.prisma.authAccount.create({
