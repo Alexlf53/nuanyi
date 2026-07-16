@@ -34,6 +34,9 @@ function runResumeLeadDomainStructureGuard() {
   const adminLeadSource = readWorkspaceFile(
     'apps/api/src/modules/domain/applications/resume-lead.admin-lead-domain-service.ts',
   );
+  const statsSource = readWorkspaceFile(
+    'apps/api/src/modules/domain/applications/resume-lead.stats-domain-service.ts',
+  );
   const prismaWriteRepositorySource = readWorkspaceFile(
     'apps/api/src/modules/domain/applications/resume-lead.prisma-write-repository.ts',
   );
@@ -59,11 +62,17 @@ function runResumeLeadDomainStructureGuard() {
     true,
     'admin lead domain service split file should exist',
   );
+  assert.equal(
+    statsSource.includes('export class ResumeLeadStatsDomainService'),
+    true,
+    'stats domain service split file should exist',
+  );
 
   assert.equal(facadeSource.includes('new ResumeLeadApplicationDomainService'), true);
   assert.equal(facadeSource.includes('new ResumeLeadInterviewDomainService'), true);
   assert.equal(facadeSource.includes('new ResumeLeadProfileDomainService'), true);
   assert.equal(facadeSource.includes('new ResumeLeadAdminLeadDomainService'), true);
+  assert.equal(facadeSource.includes('new ResumeLeadStatsDomainService'), true);
   assertFacadeDelegates(facadeSource, 'listJobExpectations', 'profileService');
   assertFacadeDelegates(facadeSource, 'getCurrentResume', 'profileService');
   assertFacadeDelegates(facadeSource, 'createMiniappApplication', 'applicationService');
@@ -78,6 +87,14 @@ function runResumeLeadDomainStructureGuard() {
   assertFacadeDelegates(facadeSource, 'followAdminLead', 'adminLeadService');
   assertFacadeDelegates(facadeSource, 'completeAdminLead', 'adminLeadService');
   assertFacadeDelegates(facadeSource, 'overrideAdminApplicationStatus', 'adminLeadService');
+  assertFacadeDelegates(facadeSource, 'countAdminLeadStatuses', 'statsService');
+  assertFacadeDelegates(facadeSource, 'countAdminInterviewStatuses', 'statsService');
+  assertFacadeDelegates(facadeSource, 'countEnterpriseApplicationStatuses', 'statsService');
+  assertFacadeDelegates(facadeSource, 'countEnterpriseInterviewStatuses', 'statsService');
+  assertFacadeDelegates(facadeSource, 'countEnterpriseInterviewsToday', 'statsService');
+  assertFacadeDelegates(facadeSource, 'countEnterprisePlatformOverrides', 'statsService');
+  assertFacadeDelegates(facadeSource, 'countAdminLeadsByCompany', 'statsService');
+  assertFacadeDelegates(facadeSource, 'countAdminLeadsByJob', 'statsService');
 
   assert.equal(
     facadeSource.includes('calculateApplicationAvailableActions'),

@@ -10,7 +10,6 @@ import {
   TransitionInterviewRequestDto,
   EnterpriseInterviewQueryDto,
   MiniappInterviewQueryDto,
-  PlatformRoleCode,
 } from '@nuanyi/shared-kernel';
 import { Injectable } from '@nestjs/common';
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../foundation/audit-log/audit-log-writer';
@@ -30,6 +29,7 @@ import { ResumeLeadApplicationDomainService } from './resume-lead.application-do
 import { ResumeLeadInterviewDomainService } from './resume-lead.interview-domain-service';
 import { ResumeLeadProfileDomainService } from './resume-lead.profile-domain-service';
 import { ResumeLeadAdminLeadDomainService } from './resume-lead.admin-lead-domain-service';
+import { ResumeLeadStatsDomainService } from './resume-lead.stats-domain-service';
 import { ResumeLeadRepository } from './resume-lead.repository';
 import { ResumeLeadPrismaReadRepositoryPort } from './resume-lead.prisma-read-repository';
 import { ResumeLeadPrismaWriteRepositoryPort } from './resume-lead.prisma-write-repository';
@@ -48,6 +48,7 @@ export class ResumeLeadDomainService {
   private readonly interviewService: ResumeLeadInterviewDomainService;
   private readonly profileService: ResumeLeadProfileDomainService;
   private readonly adminLeadService: ResumeLeadAdminLeadDomainService;
+  private readonly statsService: ResumeLeadStatsDomainService;
 
   constructor(
     private readonly repository: ResumeLeadRepositoryPort = new ResumeLeadRepository(),
@@ -76,6 +77,7 @@ export class ResumeLeadDomainService {
       this.applicationService,
       this.interviewService,
     );
+    this.statsService = new ResumeLeadStatsDomainService(repository, readRepository);
   }
 
   listJobExpectations(scope: CandidateScope) {
@@ -398,69 +400,35 @@ export class ResumeLeadDomainService {
   }
 
   async countAdminLeadStatuses(scope: AdminLeadScope): Promise<Record<string, number>> {
-    this.requireAdminScope(scope);
-    if (this.readRepository) return this.readRepository.countAdminLeadStatuses();
-    return countBy(this.repository.listLeads().filter((lead) => isLeadInAdminScope(lead, scope)), (lead) => lead.leadStatus);
+    return this.statsService.countAdminLeadStatuses(scope);
   }
 
   async countAdminInterviewStatuses(scope: AdminLeadScope): Promise<Record<string, number>> {
-    this.requireAdminScope(scope);
-    if (this.readRepository) return this.readRepository.countAdminInterviewStatuses();
-    return countBy(this.repository.listInterviews(), (interview) => interview.status);
+    return this.statsService.countAdminInterviewStatuses(scope);
   }
 
   async countEnterpriseApplicationStatuses(scope: EnterpriseApplicationScope): Promise<Record<string, number>> {
-    const companyId = this.requireEnterpriseScope(scope);
-    if (this.readRepository) return this.readRepository.countEnterpriseApplicationStatuses(companyId);
-    return countBy(this.repository.listApplications().filter((application) => application.companyId === companyId), (application) => application.status);
+    return this.statsService.countEnterpriseApplicationStatuses(scope);
   }
 
   async countEnterpriseInterviewStatuses(scope: EnterpriseApplicationScope): Promise<Record<string, number>> {
-    const companyId = this.requireEnterpriseScope(scope);
-    if (this.readRepository) return this.readRepository.countEnterpriseInterviewStatuses(companyId);
-    return countBy(this.repository.listInterviews().filter((interview) => this.repository.getApplicationById(interview.applicationId)?.companyId === companyId), (interview) => interview.status);
+    return this.statsService.countEnterpriseInterviewStatuses(scope);
   }
 
   async countEnterpriseInterviewsToday(scope: EnterpriseApplicationScope, start: Date, end: Date): Promise<number> {
-    const companyId = this.requireEnterpriseScope(scope);
-    if (this.readRepository) return this.readRepository.countEnterpriseInterviewsToday(companyId, start, end);
-    return this.repository.listInterviews().filter((interview) => {
-      const application = this.repository.getApplicationById(interview.applicationId);
-      const time = interview.interviewTime ? new Date(interview.interviewTime) : null;
-      return application?.companyId === companyId && time !== null && time >= start && time < end;
-    }).length;
+    return this.statsService.countEnterpriseInterviewsToday(scope, start, end);
   }
 
   async countEnterprisePlatformOverrides(scope: EnterpriseApplicationScope): Promise<number> {
-    const companyId = this.requireEnterpriseScope(scope);
-    if (this.readRepository) return this.readRepository.countEnterprisePlatformOverrides(companyId);
-    return this.repository.listApplications().filter((application) => application.companyId === companyId && (application.statusSource === 'platform' || application.statusHistory.some((history) => history.sourceType === 'platform'))).length;
+    return this.statsService.countEnterprisePlatformOverrides(scope);
   }
 
   async countAdminLeadsByCompany(scope: AdminLeadScope): Promise<Record<string, number>> {
-    this.requireAdminScope(scope);
-    if (this.readRepository) {
-      return this.readRepository.countAdminLeadsByCompany();
-    }
-    return this.repository.listLeads()
-      .filter((lead) => isLeadInAdminScope(lead, scope))
-      .reduce<Record<string, number>>((counts, lead) => {
-        counts[lead.companyId] = (counts[lead.companyId] ?? 0) + 1;
-        return counts;
-      }, {});
+    return this.statsService.countAdminLeadsByCompany(scope);
   }
 
   async countAdminLeadsByJob(scope: AdminLeadScope): Promise<Record<string, number>> {
-    this.requireAdminScope(scope);
-    if (this.readRepository) {
-      return this.readRepository.countAdminLeadsByJob();
-    }
-    return this.repository.listLeads()
-      .filter((lead) => isLeadInAdminScope(lead, scope))
-      .reduce<Record<string, number>>((counts, lead) => {
-        counts[lead.jobId] = (counts[lead.jobId] ?? 0) + 1;
-        return counts;
-      }, {});
+    return this.statsService.countAdminLeadsByJob(scope);
   }
 
   getAdminLead(scope: AdminLeadScope, leadId: string): { lead: ApplicationLeadRecord; application: ApplicationRecord } {
@@ -559,14 +527,6 @@ function normalizePage(value: number | string | undefined): number {
   return Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
 }
 
-function countBy<T>(items: T[], key: (item: T) => string): Record<string, number> {
-  return items.reduce<Record<string, number>>((counts, item) => {
-    const value = key(item);
-    counts[value] = (counts[value] ?? 0) + 1;
-    return counts;
-  }, {});
-}
-
 function normalizePageSize(value: number | string | undefined): number {
   const pageSize = Number(value ?? 20);
   return Number.isFinite(pageSize) && pageSize > 0 ? Math.min(100, Math.floor(pageSize)) : 20;
@@ -575,10 +535,6 @@ function normalizePageSize(value: number | string | undefined): number {
 function pageItems<T>(items: T[], page: number, pageSize: number): T[] {
   const start = (page - 1) * pageSize;
   return items.slice(start, start + pageSize);
-}
-
-function isLeadInAdminScope(lead: ApplicationLeadRecord, scope: AdminLeadScope): boolean {
-  return scope.roleCode !== PlatformRoleCode.ServiceStaff || lead.assignedStaffId === scope.accountId;
 }
 
 function normalizeKeyword(value: string | undefined): string {
