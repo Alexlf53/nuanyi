@@ -96,8 +96,14 @@ describe('enterprise navigation permissions', () => {
     assert.deepEqual(
       buildEnterpriseBreadcrumbItems(getActiveNavigationLeafItem(session, '/company')).map(toBreadcrumbSnapshot),
       [
-        '企业资料->/company',
-        '企业认证',
+        '公司主页',
+      ],
+    );
+    assert.deepEqual(
+      buildEnterpriseBreadcrumbItems(getActiveNavigationLeafItem(session, '/company/profile'), '公司基本信息').map(toBreadcrumbSnapshot),
+      [
+        '公司主页->/company',
+        '公司基本信息',
       ],
     );
     assert.deepEqual(

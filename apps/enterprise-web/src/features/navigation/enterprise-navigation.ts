@@ -35,15 +35,9 @@ export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
     requiredPermission: EnterprisePermissionCode.DashboardView,
   },
   {
-    label: '企业资料',
-    key: '/company-management',
-    children: [
-      {
-        label: '企业认证',
-        href: '/company',
-        requiredPermission: EnterprisePermissionCode.CompanyView,
-      },
-    ],
+    label: '公司主页',
+    href: '/company',
+    requiredPermission: EnterprisePermissionCode.CompanyView,
   },
   {
     label: '职位管理',

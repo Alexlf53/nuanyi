@@ -1,6 +1,6 @@
 import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 
-import { CompanyProfileBoard } from '../../features/enterprise-pages/company-profile-board';
+import { CompanyHomepageBoard } from '../../features/enterprise-pages/company-homepage-board';
 import { ProtectedEnterprisePage } from '../../features/enterprise-shell/protected-page';
 
 export default function CompanyPage() {
@@ -8,9 +8,9 @@ export default function CompanyPage() {
     <ProtectedEnterprisePage
       activeHref="/company"
       requiredPermission={EnterprisePermissionCode.CompanyView}
-      pageTitle="企业认证"
+      pageTitle="公司主页"
     >
-      {(session) => <CompanyProfileBoard session={session} />}
+      <CompanyHomepageBoard />
     </ProtectedEnterprisePage>
   );
 }
