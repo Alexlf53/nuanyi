@@ -211,7 +211,7 @@ export function LeadPoolActionDialogs({
             <Select
               options={[
                 { label: '求职者', value: 'candidate' },
-                { label: '企业', value: 'enterprise' },
+                { label: '公司', value: 'enterprise' },
               ]}
             />
           </Form.Item>
@@ -301,7 +301,7 @@ export function LeadPoolActionDialogs({
             <Select
               options={[
                 { label: '求职者', value: 'candidate' },
-                { label: '企业', value: 'enterprise' },
+                { label: '公司', value: 'enterprise' },
               ]}
             />
           </Form.Item>

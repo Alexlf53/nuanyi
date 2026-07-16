@@ -74,7 +74,7 @@ function OfficialLeadDetailPanel({ detail }: { detail: OfficialLeadDetail }) {
     <Space orientation="vertical" size={16} className="admin-detail-stack">
       <Card size="small" title="线索摘要">
         <Descriptions column={2} size="small">
-          {'companyName' in detail ? <Descriptions.Item label="企业名称">{detail.companyName}</Descriptions.Item> : null}
+          {'companyName' in detail ? <Descriptions.Item label="公司名称">{detail.companyName}</Descriptions.Item> : null}
           <Descriptions.Item label="联系人">{detail.contactName}</Descriptions.Item>
           <Descriptions.Item label="联系电话">{detail.maskedMobile}</Descriptions.Item>
           <Descriptions.Item label="职位/职务">{detail.roleTitle}</Descriptions.Item>
@@ -228,9 +228,9 @@ export function OfficialLeadsPage({
       },
     ];
 
-    const business = title.includes('企业')
+    const business = title.includes('公司')
       ? [
-          { title: '企业名称', dataIndex: 'companyName', width: 220 },
+          { title: '公司名称', dataIndex: 'companyName', width: 220 },
           { title: '职位/职务', dataIndex: 'roleTitle', width: 140 },
         ]
       : [
@@ -337,7 +337,7 @@ export function OfficialLeadsPage({
           locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} /> }}
           pagination={{ pageSize: 10, showSizeChanger: false }}
           rowKey="leadId"
-          scroll={{ x: title.includes('企业') ? 1180 : 1320 }}
+          scroll={{ x: title.includes('公司') ? 1180 : 1320 }}
           size="middle"
           tableLayout="fixed"
         />

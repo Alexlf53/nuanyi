@@ -63,14 +63,14 @@ const riskColumns: ColumnsType<RiskRow> = [
 
 const riskTabs: Array<{ key: RiskTabKey; label: string }> = [
   { key: 'all', label: '全部风险' },
-  { key: 'company', label: '企业资质' },
+  { key: 'company', label: '公司资质' },
   { key: 'job', label: '职位内容' },
   { key: 'permission', label: '权限变更' },
 ];
 
 function filterRiskRowsByTab(rows: RiskRow[], tabKey: RiskTabKey) {
   if (tabKey === 'company') {
-    return rows.filter((row) => row.scene === '企业资质');
+    return rows.filter((row) => row.scene === '公司资质');
   }
 
   if (tabKey === 'job') {

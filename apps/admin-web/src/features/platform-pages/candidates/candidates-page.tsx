@@ -29,7 +29,7 @@ type EntityFilterValues = {
 
 const entityTabs: Array<{ key: EntityKind; label: string; emptyText: string }> = [
   { key: 'candidate', label: '残疾人', emptyText: '暂无残疾人记录' },
-  { key: 'company', label: '企业', emptyText: '暂无企业记录' },
+  { key: 'company', label: '公司', emptyText: '暂无公司记录' },
   { key: 'job', label: '职位', emptyText: '暂无职位记录' },
 ];
 
@@ -148,8 +148,8 @@ export function CandidatesPage() {
 
   const companyColumns = useMemo<ColumnsType<CompanyEntityRow>>(
     () => [
-      { title: '企业名称', dataIndex: 'companyName', width: 220 },
-      { title: '企业简称', dataIndex: 'companyShortName', width: 160 },
+      { title: '公司名称', dataIndex: 'companyName', width: 220 },
+      { title: '公司简称', dataIndex: 'companyShortName', width: 160 },
       { title: '统一社会信用代码', dataIndex: 'unifiedSocialCreditCode', width: 190 },
       {
         title: '认证状态',
@@ -173,7 +173,7 @@ export function CandidatesPage() {
   const jobColumns = useMemo<ColumnsType<JobEntityRow>>(
     () => [
       { title: '职位名称', dataIndex: 'jobTitle', width: 220 },
-      { title: '企业名称', dataIndex: 'companyName', width: 220 },
+      { title: '公司名称', dataIndex: 'companyName', width: 220 },
       { title: '城市', dataIndex: 'city', width: 110 },
       {
         title: '职位状态',
@@ -215,7 +215,7 @@ export function CandidatesPage() {
       {contextHolder}
       <SearchCard formProps={{ form, onFinish: handleSearch }}>
         <Form.Item label="关键词" name="keyword">
-          <Input allowClear placeholder="姓名 / 手机号 / 企业 / 职位" />
+          <Input allowClear placeholder="姓名 / 手机号 / 公司 / 职位" />
         </Form.Item>
         <Space.Compact className="admin-filter-actions">
           <Button type="primary" onClick={() => form.submit()}>
@@ -309,7 +309,7 @@ function EntityDetailContent({ kind, detail }: { kind: EntityKind; detail: Entit
 
     return (
       <Space direction="vertical" size={16} className="admin-page-stack">
-        <Card size="small" title="企业联系">{renderFieldList(company.contactSummaryItems)}</Card>
+        <Card size="small" title="公司联系">{renderFieldList(company.contactSummaryItems)}</Card>
         <Card size="small" title="审核摘要">{renderFieldList(company.auditSummaryItems)}</Card>
         <Card size="small" title="职位摘要">{renderFieldList(company.jobSummaryItems)}</Card>
       </Space>
@@ -320,7 +320,7 @@ function EntityDetailContent({ kind, detail }: { kind: EntityKind; detail: Entit
 
   return (
     <Space direction="vertical" size={16} className="admin-page-stack">
-      <Card size="small" title="企业摘要">{renderFieldList(job.companySummaryItems)}</Card>
+      <Card size="small" title="公司摘要">{renderFieldList(job.companySummaryItems)}</Card>
       <Card size="small" title="审核摘要">{renderFieldList(job.auditSummaryItems)}</Card>
       <Card size="small" title="投递摘要">{renderFieldList(job.applicationSummaryItems)}</Card>
     </Space>

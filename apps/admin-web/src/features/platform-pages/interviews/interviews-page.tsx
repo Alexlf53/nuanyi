@@ -41,7 +41,7 @@ const detailFieldSections = [
       ['求职者', 'candidateName'],
       ['求职者摘要', 'candidateSummary'],
       ['职位', 'jobTitle'],
-      ['企业', 'companyName'],
+      ['公司', 'companyName'],
       ['城市', 'cityLabel'],
       ['投递 ID', 'deliveryId'],
       ['来源', 'sourceLabel'],
@@ -172,7 +172,7 @@ export function InterviewsPage() {
           </Space>
         ),
       },
-      { title: '企业', dataIndex: 'companyName' },
+      { title: '公司', dataIndex: 'companyName' },
       { title: '城市', dataIndex: 'cityLabel' },
       {
         title: '面试安排',
