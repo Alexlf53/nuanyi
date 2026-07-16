@@ -92,6 +92,12 @@ async function main() {
     assert.equal(created.status, 201, JSON.stringify(created.body));
     targetAccountId = created.body.data.accountId;
 
+    const scalarAfterCreate = await runtime.prisma.$queryRawUnsafe<Array<{ roleCode: string | null }>>(
+      'select "roleCode" from auth_accounts where "id" = $1',
+      targetAccountId,
+    );
+    assert.equal(scalarAfterCreate[0]?.roleCode, null);
+
     const forbidden = await requestJson<ApiErrorBody>(runtime.baseUrl, `/api/v1/admin/settings/accounts/${targetAccountId}/roles`, {
       headers: adminHeaders(PlatformRoleCode.ServiceStaff),
     });
@@ -119,6 +125,12 @@ async function main() {
       rebound.body.data.roles.map((item) => item.roleId).sort(),
       [PlatformRoleCode.Auditor, PlatformRoleCode.ServiceSupervisor],
     );
+
+    const scalarAfterReplace = await runtime.prisma.$queryRawUnsafe<Array<{ roleCode: string | null }>>(
+      'select "roleCode" from auth_accounts where "id" = $1',
+      targetAccountId,
+    );
+    assert.equal(scalarAfterReplace[0]?.roleCode, null);
 
     const readback = await requestJson<ApiSuccess<{ items: AdminAccountRoleDto[] }>>(
       runtime.baseUrl,

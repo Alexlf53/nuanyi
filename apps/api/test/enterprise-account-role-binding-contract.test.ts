@@ -95,6 +95,12 @@ async function main() {
     token = login.body.token;
     accountId = login.body.accountId;
 
+    const scalarAfterCreate = await bootstrap.prisma.$queryRawUnsafe<Array<{ roleCode: string | null }>>(
+      'select "roleCode" from auth_accounts where "id" = $1',
+      accountId,
+    );
+    assert.equal(scalarAfterCreate[0]?.roleCode, null);
+
     const listedRoles = await requestJson<ApiSuccess<{ items: EnterpriseAccountRoleDto[] }>>(
       bootstrap.baseUrl,
       `/api/v1/enterprise/accounts/${accountId}/roles`,
@@ -127,6 +133,11 @@ async function main() {
       relationAfterReplace.map((item) => item.roleId),
       [`enterprise:${EnterpriseRoleCode.Admin}`, `enterprise:${EnterpriseRoleCode.Hr}`],
     );
+    const scalarAfterReplace = await bootstrap.prisma.$queryRawUnsafe<Array<{ roleCode: string | null }>>(
+      'select "roleCode" from auth_accounts where "id" = $1',
+      accountId,
+    );
+    assert.equal(scalarAfterReplace[0]?.roleCode, null);
   } finally {
     await bootstrap.app.close();
   }

@@ -54,7 +54,6 @@ export class AdminAccountPrismaRepository {
           passwordHash: password.passwordHash,
           passwordSalt: password.passwordSalt,
           status: 'active',
-          roleCode: input.roleId,
           mustChangePassword: true,
           displayName: input.name,
         },
@@ -105,10 +104,6 @@ export class AdminAccountPrismaRepository {
           })),
         });
       }
-      await tx.authAccount.update({
-        where: { id: accountId },
-        data: { roleCode: roleIds[0] ?? null },
-      });
     });
 
     return this.get(accountId);

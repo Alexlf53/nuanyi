@@ -48,7 +48,6 @@ export class EnterpriseAccountPrismaRepository {
         passwordSalt: password.passwordSalt,
         status: 'active',
         companyId: input.companyId,
-        roleCode: input.roleCode,
         mustChangePassword: true,
         displayName: input.name,
         roleBindings: {
@@ -124,10 +123,6 @@ export class EnterpriseAccountPrismaRepository {
           })),
         });
       }
-      await tx.authAccount.update({
-        where: { id: accountId },
-        data: { roleCode: roleIds[0] ?? null },
-      });
     });
 
     return this.get(accountId);
