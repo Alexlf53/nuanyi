@@ -19,6 +19,10 @@ export interface LoadablePrimaryAddressViewModel {
   runtimeCopy?: RuntimeStateCopy;
 }
 
+export interface NearbyJobDependencyState {
+  state: 'missing-address' | 'missing-coordinates' | 'ready';
+}
+
 function getAddressStorageKey() {
   const subject = readMiniappSessionSubject();
   return subject ? `${ADDRESS_STORAGE_KEY_PREFIX}:${subject}` : undefined;
@@ -89,6 +93,17 @@ function normalizeCoordinate(value: string, label: '经度' | '纬度', pattern:
   return normalized;
 }
 
+function hasValidNearbyCoordinates(value: AddressFormValue) {
+  try {
+    return Boolean(
+      normalizeCoordinate(value.longitude, '经度', LONGITUDE_PATTERN)
+      && normalizeCoordinate(value.latitude, '纬度', LATITUDE_PATTERN)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function readPrimaryAddress() {
   try {
     return await syncPrimaryAddressFromApi();
@@ -149,9 +164,23 @@ export async function savePrimaryAddress(input: AddressFormValue) {
   return syncPrimaryAddressFromApi();
 }
 
+export function getNearbyJobDependencyState(): NearbyJobDependencyState {
+  const address = loadPrimaryAddress();
+  if (!address.addressText.trim()) {
+    return { state: 'missing-address' };
+  }
+
+  if (!hasValidNearbyCoordinates(address)) {
+    return { state: 'missing-coordinates' };
+  }
+
+  return { state: 'ready' };
+}
+
 export const __addressStorageTestSeams = {
   getAddressStorageKey,
   loadPrimaryAddress,
   writeLocalAddress,
-  normalizeCoordinate
+  normalizeCoordinate,
+  hasValidNearbyCoordinates
 };
