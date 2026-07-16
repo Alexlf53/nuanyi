@@ -312,16 +312,13 @@ function runSourceBoundaryGuard() {
     false,
     'Admin lead write actions must not bypass the route permission registry with direct permission checks',
   );
-  assert.equal(
-    adminLeadControllerSource.includes('x-admin-session-role-code'),
-    true,
-    'Admin lead write controller methods should pass the explicit dev/test platform role header into the session seam',
-  );
-  assert.equal(
-    (adminLeadControllerSource.match(/x-admin-session-role-code/g) ?? []).length,
-    3,
-    'Assign, follow and complete should all pass the explicit dev/test platform role header',
-  );
+  for (const action of ['assign', 'follow', 'complete', 'overrideStatus']) {
+    assert.equal(
+      adminLeadControllerSource.includes(`this.applicationService.${action}(request.requestContext,`),
+      true,
+      `Admin lead ${action} should pass the guard-injected request context`,
+    );
+  }
   for (const expected of [
     'admin.companyOnboarding.auditTasks.list',
     'admin.jobPostingAudit.review',
