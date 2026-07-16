@@ -1,5 +1,6 @@
 import type {
   CandidateListQuery,
+  CandidateListResult,
   CandidateRecord,
   EnterpriseCandidateSessionContext,
 } from './candidate-contract';
@@ -10,7 +11,13 @@ import { requestEnterpriseApi } from '../../enterprise-session/enterprise-api-tr
 type CandidateApiSource = 'mock' | 'api';
 
 interface CandidateApiListData {
-  items?: CandidateApiListItemDto[];
+  items: CandidateApiListItemDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
 }
 
 export function getCandidateApiSource(): CandidateApiSource {
@@ -33,20 +40,34 @@ export function ensureEnterpriseCandidateSessionContext(
 export async function listEnterpriseCandidatesFromApi(
   query: CandidateListQuery,
   sessionContext: EnterpriseCandidateSessionContext,
-): Promise<CandidateRecord[]> {
-  const queryParams = new URLSearchParams({
-    _: String(Date.now()),
-  });
-  if (query.keyword?.trim()) {
-    queryParams.set('keyword', query.keyword.trim());
-  }
+): Promise<CandidateListResult> {
+  const queryParams = buildEnterpriseCandidateApiListQuery(query);
 
-  const data = await requestEnterpriseCandidateApi<CandidateApiListData | CandidateApiListItemDto[]>(
+  const data = await requestEnterpriseCandidateApi<CandidateApiListData>(
     `/enterprise/candidates?${queryParams.toString()}`,
     sessionContext,
   );
-  const items = Array.isArray(data) ? data : data.items ?? [];
-  return items.map(fromCandidateListItemDto);
+  return {
+    items: data.items.map(fromCandidateListItemDto),
+    page: data.pagination.page,
+    pageSize: data.pagination.pageSize,
+    total: data.pagination.totalItems,
+    totalPages: data.pagination.totalPages,
+  };
+}
+
+export function buildEnterpriseCandidateApiListQuery(query: CandidateListQuery): URLSearchParams {
+  const queryParams = new URLSearchParams({
+    page: String(query.page ?? 1),
+    pageSize: String(query.pageSize ?? 10),
+    _: String(Date.now()),
+  });
+  const keyword = query.keyword?.trim();
+  if (keyword) {
+    queryParams.set('keyword', keyword);
+  }
+
+  return queryParams;
 }
 
 export async function getEnterpriseCandidateFromApi(

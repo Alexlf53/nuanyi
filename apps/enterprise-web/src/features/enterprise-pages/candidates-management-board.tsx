@@ -26,6 +26,12 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
   const sessionContext = useMemo(() => createEnterpriseCandidateSessionContext(session), [session]);
   const [candidates, setCandidates] = useState<CandidateRecord[]>([]);
   const [submittedFilters, setSubmittedFilters] = useState<CandidateQueryFormValues>(initialCandidateQuery);
+  const [pageInfo, setPageInfo] = useState({
+    page: initialCandidateQuery.page ?? 1,
+    pageSize: initialCandidateQuery.pageSize ?? 10,
+    total: 0,
+    totalPages: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -39,10 +45,18 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
     setLoading(true);
     setListErrorMessage(undefined);
     try {
-      setCandidates(await listEnterpriseCandidates(query, sessionContext));
+      const result = await listEnterpriseCandidates(query, sessionContext);
+      setCandidates(result.items);
+      setPageInfo({
+        page: result.page,
+        pageSize: result.pageSize,
+        total: result.total,
+        totalPages: result.totalPages,
+      });
     } catch (error) {
       const readableError = getReadableCandidateBoardError(error, '人才列表暂不可用，请稍后重试');
       setCandidates([]);
+      setPageInfo((current) => ({ ...current, total: 0, totalPages: 0 }));
       setListErrorMessage(readableError);
       messageApi.error(readableError);
     } finally {
@@ -83,7 +97,11 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
       <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
         {renderCandidateFilterForm({
           queryForm,
-          onSearch: (values) => void loadCandidates(values),
+          onSearch: (values) => void loadCandidates({
+            ...values,
+            page: 1,
+            pageSize: initialCandidateQuery.pageSize,
+          }),
           onReset: () => {
             queryForm.resetFields();
             void loadCandidates(initialCandidateQuery);
@@ -103,7 +121,13 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
                 onReload: () => void loadCandidates(submittedFilters),
               }),
             }}
-            pagination={{ pageSize: 10, showSizeChanger: false }}
+            pagination={{
+              current: pageInfo.page,
+              pageSize: pageInfo.pageSize,
+              total: pageInfo.total,
+              showSizeChanger: false,
+              onChange: (page) => void loadCandidates({ ...submittedFilters, page }),
+            }}
             scroll={{ x: 1120 }}
           />
         </Card>

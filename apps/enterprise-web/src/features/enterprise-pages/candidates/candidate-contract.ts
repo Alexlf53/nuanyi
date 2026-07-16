@@ -1,5 +1,15 @@
 export interface CandidateListQuery {
   keyword?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface CandidateListResult {
+  items: CandidateRecord[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
 }
 
 export interface EnterpriseCandidateSessionContext {

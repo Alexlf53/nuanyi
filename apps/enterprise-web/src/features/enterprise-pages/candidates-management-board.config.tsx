@@ -8,7 +8,7 @@ import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 
 export type CandidateQueryFormValues = CandidateListQuery;
 
-export const initialCandidateQuery: CandidateQueryFormValues = {};
+export const initialCandidateQuery: CandidateQueryFormValues = { page: 1, pageSize: 10 };
 
 export function getReadableCandidateBoardError(error: unknown, fallback: string) {
   if (!(error instanceof Error)) {

@@ -2,6 +2,7 @@ import { type EnterpriseSession } from '@nuanyi/shared-kernel';
 
 import type {
   CandidateListQuery,
+  CandidateListResult,
   CandidateRecord,
   EnterpriseCandidateSessionContext,
 } from './candidate-contract';
@@ -69,19 +70,25 @@ export function createEnterpriseCandidateSessionContext(session: EnterpriseSessi
 export async function listEnterpriseCandidates(
   query: CandidateListQuery = {},
   sessionContext?: EnterpriseCandidateSessionContext,
-): Promise<CandidateRecord[]> {
+): Promise<CandidateListResult> {
   if (getCandidateApiSource() === 'mock') {
     await waitForMockLatency();
     const keyword = query.keyword?.trim();
-    if (!keyword) {
-      return mockCandidates;
-    }
-
-    return mockCandidates.filter((candidate) => (
+    const items = keyword ? mockCandidates.filter((candidate) => (
       candidate.candidateName.includes(keyword)
       || candidate.expectedPosition.includes(keyword)
       || candidate.city.includes(keyword)
-    ));
+    )) : mockCandidates;
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 10;
+
+    return {
+      items: items.slice((page - 1) * pageSize, page * pageSize),
+      page,
+      pageSize,
+      total: items.length,
+      totalPages: Math.ceil(items.length / pageSize),
+    };
   }
 
   ensureEnterpriseCandidateSessionContext(sessionContext);
