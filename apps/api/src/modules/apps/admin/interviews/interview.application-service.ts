@@ -129,9 +129,7 @@ export class AdminInterviewApplicationService {
 function toAdminLeadScope(requestContext: RequestContext): AdminLeadScope {
   return {
     accountId: requestContext.actor.accountId,
-    roleCode: requestContext.roles.includes(PlatformRoleCode.ServiceStaff)
-      ? PlatformRoleCode.ServiceStaff
-      : undefined,
+    isServiceStaff: requestContext.roles.includes(PlatformRoleCode.ServiceStaff),
   };
 }
 

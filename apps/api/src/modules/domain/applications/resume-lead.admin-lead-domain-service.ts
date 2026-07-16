@@ -3,7 +3,6 @@ import {
   ApplicationStatus,
   DeliveryLeadStatus,
   InterviewStatus,
-  PlatformRoleCode,
 } from '@nuanyi/shared-kernel';
 import { toPageMeta } from '../../../common/dto/pagination.dto';
 import {
@@ -476,7 +475,7 @@ function pageItems<T>(items: T[], page: number, pageSize: number): T[] {
 }
 
 function isLeadInAdminScope(lead: ApplicationLeadRecord, scope: AdminLeadScope): boolean {
-  return scope.roleCode !== PlatformRoleCode.ServiceStaff || lead.assignedStaffId === scope.accountId;
+  return !scope.isServiceStaff || lead.assignedStaffId === scope.accountId;
 }
 
 function matchesAdminLeadQuery(

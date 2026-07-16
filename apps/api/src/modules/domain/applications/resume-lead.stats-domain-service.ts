@@ -1,4 +1,3 @@
-import { PlatformRoleCode } from '@nuanyi/shared-kernel';
 import {
   AdminLeadScope,
   ApplicationLeadRecord,
@@ -107,5 +106,5 @@ function countBy<T>(items: T[], key: (item: T) => string): Record<string, number
 }
 
 function isLeadInAdminScope(lead: ApplicationLeadRecord, scope: AdminLeadScope): boolean {
-  return scope.roleCode !== PlatformRoleCode.ServiceStaff || lead.assignedStaffId === scope.accountId;
+  return !scope.isServiceStaff || lead.assignedStaffId === scope.accountId;
 }
