@@ -1,10 +1,10 @@
 import { AdminShell } from '../../../features/admin-shell';
-import { MemberShellPage } from '../../../features/platform-pages/members/member-shell-page';
+import { CompanyMembersPage } from '../../../features/platform-pages/members/company-members-page';
 
 export default function CompanyMembersRoute() {
   return (
     <AdminShell>
-      <MemberShellPage kind="company" />
+      <CompanyMembersPage />
     </AdminShell>
   );
 }
