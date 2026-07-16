@@ -6,7 +6,7 @@ export interface CompanyLogoAvatarName {
 }
 
 export function getCompanyLogoAvatarText({ companyName, shortName }: CompanyLogoAvatarName): string {
-  const displayName = (shortName?.trim() || companyName?.trim() || '企业');
+  const displayName = (shortName?.trim() || companyName?.trim() || '公司');
 
   return Array.from(displayName).slice(0, 4).join('');
 }
@@ -28,7 +28,7 @@ export function CompanyLogoAvatar({
       shape="square"
       size={size}
       src={src || undefined}
-      alt={`${shortName || companyName || '企业'} Logo`}
+      alt={`${shortName || companyName || '公司'} Logo`}
       onError={() => false}
     >
       {avatarText}

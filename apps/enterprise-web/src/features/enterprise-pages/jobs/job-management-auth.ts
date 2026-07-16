@@ -7,7 +7,7 @@ import {
 import { getCompanyOnboardingReviewStatusForDisplay } from '../company/company-onboarding-audit-flags';
 import type { CompanyOnboardingState } from '../company/company-onboarding-model';
 
-export const enterpriseJobCertificationRequiredMessage = '请先完成企业认证，认证通过后可继续发布和管理职位。';
+export const enterpriseJobCertificationRequiredMessage = '请先完成公司认证，认证通过后可继续发布和管理职位。';
 
 export interface EnterpriseJobCertificationGate {
   canManageJobs: boolean;

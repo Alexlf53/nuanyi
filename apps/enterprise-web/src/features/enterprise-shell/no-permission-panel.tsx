@@ -10,7 +10,7 @@ interface NoPermissionPanelProps {
 
 export function NoPermissionPanel({
   title = '暂无权限访问该功能，请联系管理员',
-  subTitle = '当前账号没有进入该页面所需的菜单或按钮权限。企业管理员可以在系统设置中调整账号角色和数据范围。',
+  subTitle = '当前账号没有进入该页面所需的菜单或按钮权限。拥有账号管理权限的账号可在系统设置中调整账号角色和数据范围。',
 }: NoPermissionPanelProps) {
   return (
     <Result

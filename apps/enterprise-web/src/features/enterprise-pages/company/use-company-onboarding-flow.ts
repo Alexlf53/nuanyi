@@ -134,10 +134,10 @@ export function useCompanyOnboardingFlow({
       );
       const refreshedState = await getCurrentCompanyProfile(sessionContext);
       if (!refreshedState) {
-        throw new Error('保存成功后暂未读回企业资料，请稍后刷新重试');
+        throw new Error('保存成功后暂未读回公司资料，请稍后刷新重试');
       }
       applyLoadedState(refreshedState);
-      messageApi.success('企业资料已保存并更新到当前页面。');
+      messageApi.success('公司资料已保存并更新到当前页面。');
     } catch (error) {
       setSubmitError(getCompanyOnboardingSubmitErrorMessage(error));
     } finally {
@@ -148,8 +148,8 @@ export function useCompanyOnboardingFlow({
   const handleSubmitFailed: NonNullable<FormProps<CompanyOnboardingFormValues>['onFinishFailed']> = ({ errorFields }) => {
     setSubmitError(
       uiMode === 'editing'
-        ? '请先补全页面标红字段，再保存企业资料。'
-        : '请先补全页面标红字段，再提交企业认证资料。',
+        ? '请先补全页面标红字段，再保存公司资料。'
+        : '请先补全页面标红字段，再提交公司认证资料。',
     );
     const firstErrorField = errorFields[0]?.name;
     if (firstErrorField) {
@@ -210,7 +210,7 @@ export function useCompanyOnboardingFlow({
         licenseName: prepared.fileName,
         licenseFileRef: prepared,
       });
-      messageApi.success('营业执照文件信息已登记，可继续提交企业认证资料。');
+      messageApi.success('营业执照文件信息已登记，可继续提交公司认证资料。');
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : '营业执照文件准备失败，请稍后重试');
     }
@@ -255,9 +255,9 @@ export function useCompanyOnboardingFlow({
         logoFileName: prepared.fileName,
         logoFileRef: prepared,
       });
-      messageApi.success('企业 Logo 文件信息已登记，可继续提交企业认证资料。');
+      messageApi.success('公司 Logo 文件信息已登记，可继续提交公司认证资料。');
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : '企业 Logo 文件准备失败，请稍后重试');
+      setSubmitError(error instanceof Error ? error.message : '公司 Logo 文件准备失败，请稍后重试');
     }
   }
 
@@ -311,5 +311,5 @@ function resolveUiModeFromStatus(status: CompanyAuthStatus): CompanyOnboardingUi
 }
 
 function toSafeCompanyOnboardingLoadError(): string {
-  return '当前未能确认企业认证状态，页面已按待提交资料展示，请稍后刷新重试。';
+  return '当前未能确认公司认证状态，页面已按待提交资料展示，请稍后刷新重试。';
 }

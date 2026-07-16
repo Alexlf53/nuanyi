@@ -389,7 +389,7 @@ export function EnterpriseJobPublishPage(input: {
               <Space>
                 <Button onClick={() => router.push('/jobs')}>返回职位列表</Button>
                 <Button type="primary">
-                  <Link href="/company">去企业认证</Link>
+                  <Link href="/company">去公司认证</Link>
                 </Button>
               </Space>
             )}

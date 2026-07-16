@@ -149,11 +149,11 @@ if (
   throw new Error('Enterprise jobs route readiness checklist must keep ProtectedEnterprisePage + page component guard documented in typecheck.');
 }
 
-const enterpriseJobAuthInterceptCopy = '请先完成企业认证，认证通过后可继续发布和管理职位。';
+const enterpriseJobAuthInterceptCopy = '请先完成公司认证，认证通过后可继续发布和管理职位。';
 
 if (
-  enterpriseJobAuthInterceptCopy !== '请先完成企业认证，认证通过后可继续发布和管理职位。'
-  || enterpriseJobCertificationRequiredMessage !== '请先完成企业认证，认证通过后可继续发布和管理职位。'
+  enterpriseJobAuthInterceptCopy !== '请先完成公司认证，认证通过后可继续发布和管理职位。'
+  || enterpriseJobCertificationRequiredMessage !== '请先完成公司认证，认证通过后可继续发布和管理职位。'
 ) {
   throw new Error('Enterprise job auth interception copy must stay aligned with the jobs publish/manage guidance copy.');
 }

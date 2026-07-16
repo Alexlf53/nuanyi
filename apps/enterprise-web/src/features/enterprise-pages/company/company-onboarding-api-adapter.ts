@@ -210,7 +210,7 @@ export function fromCompanyOnboardingApiProfile(profile: CompanyOnboardingApiAud
 
 function toCompanyOnboardingUploadRef(file: CompanyOnboardingFileRef) {
   if (!file.fileId || !file.fileName || !file.fileUrl) {
-    throw new Error('企业文件资料返回不完整，请刷新后重试');
+    throw new Error('公司文件资料返回不完整，请刷新后重试');
   }
 
   return {
@@ -355,17 +355,17 @@ async function requestCompanyOnboarding<T>(
   }
 
   if (!response.ok) {
-    throw await resolveEnterpriseApiError(response, '企业认证暂不可用，请稍后重试。');
+    throw await resolveEnterpriseApiError(response, '公司认证暂不可用，请稍后重试。');
   }
 
   const payload = await response.json() as CompanyOnboardingApiResponse<T>;
 
   if (!payload.success) {
-    throw new Error(toReadableCompanyOnboardingApiError(payload.error?.message ?? '企业认证暂不可用，请稍后重试'));
+    throw new Error(toReadableCompanyOnboardingApiError(payload.error?.message ?? '公司认证暂不可用，请稍后重试'));
   }
 
   if (payload.data === undefined) {
-    throw new Error('企业认证暂不可用，请稍后重试');
+    throw new Error('公司认证暂不可用，请稍后重试');
   }
 
   return payload.data;
@@ -404,8 +404,8 @@ function toReadableCompanyOnboardingApiError(message: string): string {
     || message.includes('接口')
     || /\b\d{3}\b/.test(trimmedMessage)
   ) {
-    return '企业认证暂不可用，请稍后重试';
+    return '公司认证暂不可用，请稍后重试';
   }
 
-  return trimmedMessage || '企业认证暂不可用，请稍后重试';
+  return trimmedMessage || '公司认证暂不可用，请稍后重试';
 }

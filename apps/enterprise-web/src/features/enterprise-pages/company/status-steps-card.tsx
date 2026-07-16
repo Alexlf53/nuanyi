@@ -99,7 +99,7 @@ export function CompanyAuthResultAlert({
         type="info"
         showIcon
         title="未认证 / 待提交资料"
-        description="请先上传营业执照完成识别，再补充企业资料并在页面底部统一提交审核。"
+        description="请先上传营业执照完成识别，再补充公司资料并在页面底部统一提交审核。"
       />
     );
   }
@@ -173,7 +173,7 @@ function getCompanyAuthReadableTitle(mode: CompanyOnboardingUiMode, statusLabel:
     return `认证未通过 / ${statusLabel}`;
   }
 
-  return `企业认证已通过 / ${statusLabel}`;
+  return `公司认证已通过 / ${statusLabel}`;
 }
 
 export function SubmitSuccessResult({

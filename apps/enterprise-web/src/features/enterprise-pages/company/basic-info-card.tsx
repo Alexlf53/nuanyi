@@ -39,7 +39,7 @@ export function CompanyInfoCard({
         <ReadOnlyInfoGrid
           items={[
             {
-              label: '企业 Logo',
+              label: '公司 Logo',
               value: (
                 <Space className="enterprise-company-logo-readonly" size={12} align="center">
                   <CompanyLogoAvatar
@@ -50,19 +50,19 @@ export function CompanyInfoCard({
                   />
                   <ReadOnlyUploadFile
                     uploaded={values.logoUploaded}
-                    fileName={values.logoFileName ?? '企业logo-暖益科技.png'}
-                    fileTypeText="企业 Logo"
+                    fileName={values.logoFileName ?? '公司logo-暖益科技.png'}
+                    fileTypeText="公司 Logo"
                   />
                 </Space>
               ),
               span: 24,
             },
-            { label: '企业全称', value: values.companyName },
-            { label: '企业简称', value: values.shortName },
+            { label: '公司全称', value: values.companyName },
+            { label: '公司简称', value: values.shortName },
             { label: '法人姓名', value: values.legalPersonName },
             { label: '统一社会信用代码', value: values.creditCode, labelWide: true },
             { label: '行业', value: values.industry },
-            { label: '企业性质', value: values.companyType },
+            { label: '公司性质', value: values.companyType },
             { label: '注册地址', value: formatRegionPath(values.registeredRegion) },
             { label: '详细地址', value: values.address },
             {
@@ -85,10 +85,10 @@ export function CompanyInfoCard({
     <Card title="基本信息">
       <Row gutter={[16, 0]}>
         <Col xs={24}>
-          <Form.Item label="企业 Logo">
+          <Form.Item label="公司 Logo">
             <LogoUploadControl
               uploaded={logoUploaded}
-              fileName={logoUploaded ? values.logoFileName ?? '企业logo-暖益科技.png' : undefined}
+              fileName={logoUploaded ? values.logoFileName ?? '公司logo-暖益科技.png' : undefined}
               companyName={values.companyName}
               shortName={values.shortName}
               logoUrl={values.logoFileRef?.fileUrl}
@@ -99,10 +99,10 @@ export function CompanyInfoCard({
         </Col>
         <Col xs={24} lg={12}>
           <Form.Item
-            label="企业全称"
+            label="公司全称"
             name="companyName"
             help="由营业执照 OCR 自动填入，可重新上传营业执照更新"
-            rules={[{ required: true, message: '请先上传营业执照识别企业全称' }]}
+            rules={[{ required: true, message: '请先上传营业执照识别公司全称' }]}
           >
             <Input disabled={!values.licenseUploaded} placeholder="上传营业执照后自动填入，可人工修改" />
           </Form.Item>
@@ -125,8 +125,8 @@ export function CompanyInfoCard({
           </Form.Item>
         </Col>
         <Col xs={24} lg={12}>
-          <Form.Item label="企业简称" name="shortName" rules={[{ required: true, message: '请输入企业简称' }]}>
-            <Input placeholder="请输入企业简称" />
+          <Form.Item label="公司简称" name="shortName" rules={[{ required: true, message: '请输入公司简称' }]}>
+            <Input placeholder="请输入公司简称" />
           </Form.Item>
         </Col>
         <Col xs={24} lg={12}>
@@ -143,9 +143,9 @@ export function CompanyInfoCard({
           </Form.Item>
         </Col>
         <Col xs={24} lg={12}>
-          <Form.Item label="企业性质" name="companyType" rules={[{ required: true, message: '请选择企业性质' }]}>
+          <Form.Item label="公司性质" name="companyType" rules={[{ required: true, message: '请选择公司性质' }]}>
             <Select
-              placeholder="请选择企业性质"
+              placeholder="请选择公司性质"
               options={[...companyNatureOptions]}
             />
           </Form.Item>
@@ -236,7 +236,7 @@ function LogoUploadControl({
         )}
       </Space>
       <Typography.Text type="secondary" className="enterprise-logo-upload-hint">
-        支持 JPG、PNG，单个文件不超过 2MB；选择后会随企业资料一起保存。
+        支持 JPG、PNG，单个文件不超过 2MB；选择后会随公司资料一起保存。
       </Typography.Text>
     </Flex>
   );

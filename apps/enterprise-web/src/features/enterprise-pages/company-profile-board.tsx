@@ -46,8 +46,8 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
 
   function handleApprovedEdit() {
     Modal.confirm({
-      title: '编辑企业资料',
-      content: '确认后可维护企业简称、行业、地址、联系人和 Logo 等资料；保存成功后页面会重新读取最新资料。',
+      title: '编辑公司资料',
+      content: '确认后可维护公司简称、行业、地址、联系人和 Logo 等资料；保存成功后页面会重新读取最新资料。',
       okText: '进入编辑',
       cancelText: '取消',
       onOk: startApprovedEdit,
@@ -58,9 +58,9 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
     uiMode === 'rejected'
       ? '重新提交审核'
       : uiMode === 'editing'
-        ? '保存企业资料'
+        ? '保存公司资料'
         : '提交审核';
-  const submitErrorTitle = uiMode === 'editing' ? '保存企业资料失败' : '提交审核失败';
+  const submitErrorTitle = uiMode === 'editing' ? '保存公司资料失败' : '提交审核失败';
 
   return (
     <Space
@@ -71,13 +71,13 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
     >
       {messageContextHolder}
       {loading ? (
-        <Spin tip="正在加载企业入驻资料..." />
+        <Spin tip="正在加载公司入驻资料..." />
       ) : null}
       {loadError ? (
         <Alert
           type="warning"
           showIcon
-          title="企业认证状态暂不可用"
+          title="公司认证状态暂不可用"
           description={loadError}
           action={<Button size="small" onClick={handleReloadCurrentOnboarding}>重新加载</Button>}
         />

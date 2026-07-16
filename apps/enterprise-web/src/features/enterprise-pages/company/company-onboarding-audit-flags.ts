@@ -64,22 +64,22 @@ export function getCompanyOnboardingStepItems(flags: CompanyOnboardingAuditFlags
 
 export function getCompanyOnboardingSubmitSuccessSubtitle(flags: CompanyOnboardingAuditFlags): string {
   if (!flags.enableThirdPartyVerification && !flags.enablePlatformAudit) {
-    return '企业入驻资料已提交，当前流程无需第三方认证或平台审核，请刷新查看认证结果。';
+    return '公司入驻资料已提交，当前流程无需第三方认证或平台审核，请刷新查看认证结果。';
   }
 
   if (!flags.enableThirdPartyVerification) {
-    return '企业入驻资料已提交，当前流程不需要第三方认证，请等待平台审核结果。';
+    return '公司入驻资料已提交，当前流程不需要第三方认证，请等待平台审核结果。';
   }
 
-  return '企业入驻资料已提交，请等待认证和审核结果。';
+  return '公司入驻资料已提交，请等待认证和审核结果。';
 }
 
 export function getCompanyOnboardingReviewingHint() {
-  return '企业认证资料已提交，请等待平台审核结果。';
+  return '公司认证资料已提交，请等待平台审核结果。';
 }
 
 export function getCompanyOnboardingApprovedHint() {
-  return '当前仅表示企业认证已通过，可继续企业端资料维护和职位操作。';
+  return '当前仅表示公司认证已通过，可继续公司资料维护和职位操作。';
 }
 
 export function getCompanyOnboardingSubmitErrorMessage(error?: unknown) {
