@@ -148,13 +148,13 @@ export const companyOnboardingDetailSections: Array<{
   {
     title: '基本信息',
     fields: [
-      { label: '企业 Logo', key: 'logoFileName', span: 2, type: 'logo' },
-      { label: '企业全称', key: 'companyName' },
-      { label: '企业简称', key: 'companyShortName' },
+      { label: '公司 Logo', key: 'logoFileName', span: 2, type: 'logo' },
+      { label: '公司全称', key: 'companyName' },
+      { label: '公司简称', key: 'companyShortName' },
       { label: '法人姓名', key: 'legalPerson' },
       { label: '统一社会信用代码', key: 'creditCode' },
       { label: '行业', key: 'industry' },
-      { label: '企业性质/形式', key: 'companyNature' },
+      { label: '公司性质/形式', key: 'companyNature' },
       { label: '注册地址', key: 'registeredAddress' },
       { label: '无障碍办公标签', key: 'accessibilityTags', type: 'tags' },
     ],
