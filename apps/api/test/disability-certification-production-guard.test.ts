@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { AuditStatus } from '@nuanyi/shared-kernel';
 import { HealthController } from '../src/modules/foundation/health/health.controller';
 import { isSafePublicMaterialUrl } from '../src/modules/foundation/files/material-access';
+import { RBAC_P0_ROUTE_PERMISSIONS } from '../src/modules/foundation/auth/route-permission-registry';
 import {
   readWorkspaceFile,
 } from './support/resume-lead-test-support';
@@ -926,8 +927,10 @@ function runPrismaCountPrepGuard() {
 
 function runRbacRegistrySourceGuard() {
   const appFiles = listTypeScriptFiles(readWorkspaceDirectory('apps/api/src/modules/apps'));
-  const rawPermissionPattern = /['"`](platform:[a-z_:]+|enterprise\.[a-z.]+)['"`]/;
+  const rawPermissionPattern = /['"`](platform:[a-z_:]+|enterprise:[a-z_:]+)['"`]/;
   const rawRolePattern = /['"`](platform_admin|enterprise_admin|enterprise_hr)['"`]/;
+  const routePermissionPattern = /@RequireRoutePermission\(\s*['"`]([^'"`]+)['"`]\s*\)/g;
+  const registeredRouteKeys = new Set(Object.keys(RBAC_P0_ROUTE_PERMISSIONS));
 
   for (const file of appFiles) {
     const source = readWorkspaceFile(file);
@@ -937,6 +940,14 @@ function runRbacRegistrySourceGuard() {
       false,
       `${file} must not inline raw permission strings outside the RBAC route registry`,
     );
+
+    for (const match of source.matchAll(routePermissionPattern)) {
+      assert.equal(
+        registeredRouteKeys.has(match[1]),
+        true,
+        `${file} must only declare RequireRoutePermission keys registered in the RBAC route registry`,
+      );
+    }
 
     if (file.endsWith('.controller.ts')) {
       assert.equal(
