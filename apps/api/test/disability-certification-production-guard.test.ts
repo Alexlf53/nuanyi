@@ -66,6 +66,7 @@ function runSourceBoundaryGuard() {
   const appDiagnosticsSource = [
     readWorkspaceFile('apps/api/src/app.diagnostics.ts'),
     readWorkspaceFile('apps/api/src/app.diagnostics.rbac-metadata.ts'),
+    readWorkspaceFile('apps/api/src/app.diagnostics.rbac-calculation.ts'),
   ].join('\n');
   const authModuleSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/auth.module.ts');
   const authorizationPolicySource = readWorkspaceFile(
