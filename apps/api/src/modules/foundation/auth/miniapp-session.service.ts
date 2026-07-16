@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { createAuthHttpException } from './auth-error-response';
 import { RequestActor, RequestContext } from './request-context';
-import { HeaderSessionAdapter, SESSION_ADAPTER, SessionAdapterPort } from './session-adapter';
+import { FailClosedSessionAdapter, SESSION_ADAPTER, SessionAdapterPort } from './session-adapter';
 
 export interface MiniappSessionScope {
   userId: string;
@@ -13,7 +13,7 @@ export interface MiniappSessionScope {
 export class MiniappSessionService {
   constructor(
     @Inject(SESSION_ADAPTER)
-    private readonly sessionAdapter: SessionAdapterPort = new HeaderSessionAdapter(),
+    private readonly sessionAdapter: SessionAdapterPort = new FailClosedSessionAdapter(),
   ) {}
 
   resolve(headers: { userId?: string }): MiniappSessionScope {

@@ -8,7 +8,7 @@ import {
 } from './route-permission.decorator';
 import { RequestContext } from './request-context';
 import { RbacP0RouteKey, getRoutePermissionMetadata } from './route-permission-registry';
-import { HeaderSessionAdapter, SESSION_ADAPTER, SessionAdapterPort } from './session-adapter';
+import { FailClosedSessionAdapter, SESSION_ADAPTER, SessionAdapterPort } from './session-adapter';
 import { Inject } from '@nestjs/common';
 
 @Injectable()
@@ -19,7 +19,7 @@ export class RoutePermissionGuard implements CanActivate {
     @Inject(AuthorizationPolicyService)
     private readonly authorizationPolicy: AuthorizationPolicyService,
     @Inject(SESSION_ADAPTER)
-    private readonly sessionAdapter: SessionAdapterPort = new HeaderSessionAdapter(),
+    private readonly sessionAdapter: SessionAdapterPort = new FailClosedSessionAdapter(),
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {

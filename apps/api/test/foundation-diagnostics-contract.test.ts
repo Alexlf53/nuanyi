@@ -232,15 +232,16 @@ async function runResumeLeadPersistenceDiagnosticContract() {
     },
     {
       key: SESSION_SOURCE_DIAGNOSTIC_KEY,
-      status: 'degraded',
+      status: 'failed',
       details: {
         mode: 'auto',
-        adapter: 'header',
-        source: 'header',
-        fallbackEnabled: true,
+        adapter: 'real',
+        source: 'unconfigured',
+        fallbackEnabled: false,
         realSessionEnabled: false,
+        realSessionSourceConfigured: false,
         productionReady: false,
-        reason: 'auto mode uses header fallback until real session source is configured',
+        reason: 'auto mode resolves to real session handling; header mode must be explicit',
       },
     },
     {
@@ -294,15 +295,16 @@ async function runResumeLeadPersistenceDiagnosticContract() {
   });
   assertDiagnosticItemShape(rootItems[2] as DiagnosticItem, {
     key: SESSION_SOURCE_DIAGNOSTIC_KEY,
-    status: 'degraded',
+    status: 'failed',
     details: {
       mode: 'auto',
-      adapter: 'header',
-      source: 'header',
-      fallbackEnabled: true,
+      adapter: 'real',
+      source: 'unconfigured',
+      fallbackEnabled: false,
       realSessionEnabled: false,
+      realSessionSourceConfigured: false,
       productionReady: false,
-      reason: 'auto mode uses header fallback until real session source is configured',
+      reason: 'auto mode resolves to real session handling; header mode must be explicit',
     },
   });
   assertDiagnosticItemShape(rootItems[3] as DiagnosticItem, {
@@ -416,15 +418,16 @@ async function runSessionSourceDiagnosticContract() {
   const autoItem = await autoProvider.collect();
   assertDiagnosticItemShape(autoItem, {
     key: SESSION_SOURCE_DIAGNOSTIC_KEY,
-    status: 'degraded',
+    status: 'failed',
     details: {
       mode: 'auto',
-      adapter: 'header',
-      source: 'header',
-      fallbackEnabled: true,
+      adapter: 'real',
+      source: 'unconfigured',
+      fallbackEnabled: false,
       realSessionEnabled: false,
+      realSessionSourceConfigured: false,
       productionReady: false,
-      reason: 'auto mode uses header fallback until real session source is configured',
+      reason: 'auto mode resolves to real session handling; header mode must be explicit',
     },
   });
 

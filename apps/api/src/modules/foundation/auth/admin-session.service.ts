@@ -3,7 +3,7 @@ import { PlatformPermissionCode, PlatformRoleCode } from '@nuanyi/shared-kernel'
 import { createAuthHttpException } from './auth-error-response';
 import { assertPlatformReviewerScope } from './data-scope-policy';
 import { RequestActor, RequestContext } from './request-context';
-import { HeaderSessionAdapter, SESSION_ADAPTER, SessionAdapterPort, SessionHeaderInput } from './session-adapter';
+import { FailClosedSessionAdapter, SESSION_ADAPTER, SessionAdapterPort, SessionHeaderInput } from './session-adapter';
 
 export interface AdminSessionScope {
   accountId: string;
@@ -17,7 +17,7 @@ export interface AdminSessionScope {
 export class AdminSessionService {
   constructor(
     @Inject(SESSION_ADAPTER)
-    private readonly sessionAdapter: SessionAdapterPort = new HeaderSessionAdapter(),
+    private readonly sessionAdapter: SessionAdapterPort = new FailClosedSessionAdapter(),
   ) {}
 
   resolve(headers: SessionHeaderInput): AdminSessionScope {
