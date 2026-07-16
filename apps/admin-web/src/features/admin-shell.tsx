@@ -3,6 +3,7 @@
 import {
   AuditOutlined,
   BellOutlined,
+  CrownOutlined,
   DashboardOutlined,
   LogoutOutlined,
   ScheduleOutlined,
@@ -128,6 +129,30 @@ export const adminRouteMatrix = [
     menu: { section: 'primary', label: '对象管理', icon: <UserOutlined /> },
   },
   {
+    path: '/members',
+    key: 'members',
+    title: '会员管理',
+    breadcrumb: [{ title: '会员管理' }],
+    breadcrumbRule: 'section-root',
+    menu: null,
+  },
+  {
+    path: '/members/company',
+    key: 'member-company',
+    title: '企业会员',
+    breadcrumb: [{ title: '会员管理', path: '/members' }, { title: '企业会员' }],
+    breadcrumbRule: 'section-page',
+    menu: { section: 'members', label: '企业会员' },
+  },
+  {
+    path: '/members/disability',
+    key: 'member-disability',
+    title: '残疾人会员',
+    breadcrumb: [{ title: '会员管理', path: '/members' }, { title: '残疾人会员' }],
+    breadcrumbRule: 'section-page',
+    menu: { section: 'members', label: '残疾人会员' },
+  },
+  {
     path: '/settings/roles',
     key: 'roles',
     title: '角色权限',
@@ -189,14 +214,19 @@ export const adminMenuRouteItems = adminRouteMatrix.flatMap((route) =>
 );
 
 export function buildVisibleAdminMenuItems(canAccessRoute: (routeKey: string) => boolean) {
-  const routesBySection = (section: 'primary' | 'audit' | 'leads' | 'settings') =>
+  const routesBySection = (section: 'primary' | 'audit' | 'leads' | 'members' | 'settings') =>
     adminMenuRouteItems.filter((route) => route.section === section && canAccessRoute(route.key));
   const toMenuItem = (route: (typeof adminMenuRouteItems)[number]) => ({
     key: route.key,
     icon: route.icon,
     label: <Link href={route.path}>{route.label}</Link>,
   });
-  const group = (key: string, label: string, icon: React.ReactNode, section: 'audit' | 'leads' | 'settings') => {
+  const group = (
+    key: string,
+    label: string,
+    icon: React.ReactNode,
+    section: 'audit' | 'leads' | 'members' | 'settings',
+  ) => {
     const children = routesBySection(section).map(toMenuItem);
     return children.length ? { key, icon, label, children } : null;
   };
@@ -205,6 +235,7 @@ export function buildVisibleAdminMenuItems(canAccessRoute: (routeKey: string) =>
     ...routesBySection('primary').map(toMenuItem),
     group('lead-management', '线索管理', <TeamOutlined />, 'leads'),
     group('audit', '审核中心', <AuditOutlined />, 'audit'),
+    group('members', '会员管理', <CrownOutlined />, 'members'),
     group('settings', '系统设置', <SettingOutlined />, 'settings'),
   ].filter(Boolean);
 }
@@ -243,6 +274,10 @@ function getOpenKeys(route: AdminRouteMeta) {
     route.key === 'interviews'
   ) {
     return ['lead-management'];
+  }
+
+  if (route.key === 'member-company' || route.key === 'member-disability') {
+    return ['members'];
   }
 
   return route.key === 'roles' || route.key === 'logs' || route.key === 'configs'
