@@ -24,8 +24,8 @@ for (const token of ['Card title="操作文档"', 'description="暂无内容"'])
   }
 }
 
-if (summary.includes('title="平台提醒"')) {
-  throw new Error('Dashboard platform reminder must not render a title row.');
+if (summary.includes('<Alert')) {
+  throw new Error('Dashboard must not render the platform reminder highlight block.');
 }
 
 if (summary.includes('<Link href={item.href}>进入</Link>')) {
@@ -38,8 +38,8 @@ if (rightColumnIndex === -1 || quickActionsIndex < rightColumnIndex) {
   throw new Error('Dashboard quick actions must be stacked in the right column above operation documents.');
 }
 
-if (!summary.includes('className="enterprise-dashboard-funnel-card"')) {
-  throw new Error('Dashboard summary cards must use the compact card layout.');
+if (!summary.includes('title="数据概览"')) {
+  throw new Error('Dashboard must group funnel metrics inside the data overview section.');
 }
 
 const funnelLabels = [
@@ -70,6 +70,10 @@ for (const token of ['职位发布', '简历处理', '面试安排', '草稿', '
 
 if (summary.includes('item.note')) {
   throw new Error('Dashboard funnel cards must not render explanatory notes.');
+}
+
+if (summary.includes('enterprise-dashboard-funnel-card')) {
+  throw new Error('Dashboard funnel metrics must not use the compact card layout.');
 }
 
 console.log('enterprise dashboard quick actions layout guard passed');

@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import {
-  Alert,
   Badge,
   Button,
   Card,
   Col,
+  Divider,
   Empty,
   Flex,
   Row,
@@ -50,9 +50,9 @@ const dashboardLoadingCards = [
 ] as const;
 
 const dashboardFunnelStages = [
-  { key: 'jobs', label: '职位发布', xl: 6 },
-  { key: 'applications', label: '简历处理', xl: 12 },
-  { key: 'interviews', label: '面试安排', xl: 6 },
+  { key: 'jobs', label: '职位发布' },
+  { key: 'applications', label: '简历处理' },
+  { key: 'interviews', label: '面试安排' },
 ] as const;
 
 export function DashboardSummaryCards(input: {
@@ -98,26 +98,16 @@ export function DashboardSummaryCards(input: {
 
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <Alert
-        showIcon
-        type={summary && summary.raw.platformOverrideReminderCount > 0 ? 'warning' : 'info'}
-        description={
-          summary
-            ? `当前有 ${summary.raw.platformOverrideReminderCount} 条平台客服协助处理记录，请在收到的简历中查看状态来源和处理历史。`
-            : '正在读取公司工作台数据。'
-        }
-      />
-
-      <Row gutter={[16, 16]}>
-        {dashboardFunnelStages.map((stage) => (
-          <Col key={stage.key} xs={24} xl={stage.xl}>
-            <section className="enterprise-dashboard-funnel-stage" aria-label={stage.label}>
+      <Card title="数据概览">
+        <Space orientation="vertical" size={24} style={{ width: '100%' }}>
+          {dashboardFunnelStages.map((stage, index) => (
+            <section key={stage.key} className="enterprise-dashboard-funnel-stage" aria-label={stage.label}>
               <Typography.Text strong className="enterprise-dashboard-funnel-stage-title">
                 {stage.label}
               </Typography.Text>
-              <Flex wrap gap={8}>
+              <Flex wrap gap={12}>
                 {cards.filter((item) => item.stage === stage.key).map((item) => (
-                  <Card key={item.key} size="small" loading={input.loading} className="enterprise-dashboard-funnel-card">
+                  <Card key={item.key} loading={input.loading} className="enterprise-dashboard-overview-card">
                     <Statistic
                       title={item.title}
                       value={item.value ?? 0}
@@ -127,10 +117,11 @@ export function DashboardSummaryCards(input: {
                   </Card>
                 ))}
               </Flex>
+              {index < dashboardFunnelStages.length - 1 ? <Divider style={{ margin: '20px 0 0' }} /> : null}
             </section>
-          </Col>
-        ))}
-      </Row>
+          ))}
+        </Space>
+      </Card>
 
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={16}>

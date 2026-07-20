@@ -297,12 +297,12 @@ a {
   margin-bottom: 8px;
 }
 
-.enterprise-dashboard-funnel-card {
-  width: 136px;
+.enterprise-dashboard-overview-card {
+  width: 172px;
 }
 
-.enterprise-dashboard-funnel-card .ant-card-body {
-  padding: 12px;
+.enterprise-dashboard-overview-card .ant-card-body {
+  padding: 16px;
 }
 
 .enterprise-company-profile-page {
