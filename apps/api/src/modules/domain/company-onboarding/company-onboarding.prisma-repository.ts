@@ -54,6 +54,10 @@ interface PrismaCompanyOnboardingAuditTaskRow {
   landlinePhone: string | null;
   wechatId: string | null;
   contactEmail: string | null;
+  companyBenefits: string[];
+  companyIntroduction: string | null;
+  mainBusiness: string | null;
+  talentDevelopment: string | null;
   logoFileId: string | null;
   businessLicenseFileId: string | null;
   authStatus: string;
@@ -133,6 +137,10 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
           landlinePhone: saved.company.landlinePhone,
           wechatId: saved.company.wechatId,
           contactEmail: saved.company.contactEmail,
+          companyBenefits: saved.company.companyBenefits,
+          companyIntroduction: saved.company.companyIntroduction,
+          mainBusiness: saved.company.mainBusiness,
+          talentDevelopment: saved.company.talentDevelopment,
           logoFileId: saved.company.logoFile?.fileId ?? null,
           businessLicenseFileId: saved.company.businessLicenseFile?.fileId ?? null,
           authStatus: saved.authStatus,
@@ -293,6 +301,10 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
         landlinePhone: task.landlinePhone,
         wechatId: task.wechatId,
         contactEmail: task.contactEmail,
+        companyBenefits: task.companyBenefits,
+        companyIntroduction: task.companyIntroduction,
+        mainBusiness: task.mainBusiness,
+        talentDevelopment: task.talentDevelopment,
         logoFile: task.logoFileId ? this.toCompanyFileAsset(logoFile, task.companyId, 'company_logo') : null,
         businessLicenseFile: task.businessLicenseFileId
           ? this.toCompanyFileAsset(businessLicenseFile, task.companyId, 'business_license')

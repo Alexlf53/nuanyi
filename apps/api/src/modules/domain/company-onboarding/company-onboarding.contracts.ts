@@ -63,6 +63,10 @@ export interface SubmitCompanyOnboardingInput {
   landlinePhone?: string;
   wechatId?: string;
   contactEmail?: string;
+  companyBenefits?: string[];
+  companyIntroduction?: string;
+  mainBusiness?: string;
+  talentDevelopment?: string;
   logoFile?: FileAssetDto | null;
   businessLicenseFile: FileAssetDto | null;
 }
@@ -83,6 +87,10 @@ export interface CompanyOnboardingCompanySnapshot {
   landlinePhone: string | null;
   wechatId: string | null;
   contactEmail: string | null;
+  companyBenefits: string[];
+  companyIntroduction: string | null;
+  mainBusiness: string | null;
+  talentDevelopment: string | null;
   logoFile: FileAssetDto | null;
   businessLicenseFile: FileAssetDto | null;
 }

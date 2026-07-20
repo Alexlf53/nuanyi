@@ -8,6 +8,8 @@ import { ResumeLeadRepository } from '../src/modules/domain/applications/resume-
 import { CompanyOnboardingDomainService } from '../src/modules/domain/company-onboarding/company-onboarding.domain-service';
 import { CompanyOnboardingRepository } from '../src/modules/domain/company-onboarding/company-onboarding.repository';
 import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
+import { HeaderSessionAdapter } from '../src/modules/foundation/auth/session-adapter';
+import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 import { AppConfigService } from '../src/modules/foundation/config/config.service';
 import { MaterialAccessPolicyService } from '../src/modules/foundation/files/material-access.policy';
 import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
@@ -21,12 +23,13 @@ function createMiniappService() {
 }
 
 function createEnterpriseService() {
+  const auditWriter = new InProcessAuditLogWriter();
   return new EnterpriseCompanyOnboardingApplicationService(
     new CompanyOnboardingDomainService(new CompanyOnboardingRepository()),
-    new EnterpriseSessionService(),
+    new EnterpriseSessionService(new HeaderSessionAdapter()),
     new AppConfigService(),
     new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
-    new InProcessAuditLogWriter(),
+    auditWriter,
   );
 }
 
@@ -68,7 +71,11 @@ async function runProfileCompanyMaintenanceContract() {
   assert.equal(miniapp.getCurrentAddressProfile(miniappScope).district, '西湖区');
 
   const enterprise = createEnterpriseService();
-  const enterpriseScope = { companyId: 'company-profile-maintenance-1', accountId: '13800138000' };
+  const enterpriseScope = {
+    companyId: 'company-profile-maintenance-1',
+    accountId: '13800138000',
+    roleCode: EnterpriseRoleCode.Admin,
+  };
   const created = await enterprise.saveCompanyProfile(enterpriseScope, {
     companyName: '暖益维护公司',
     companyShortName: '暖益维护',
@@ -80,6 +87,10 @@ async function runProfileCompanyMaintenanceContract() {
     accessibilityTags: ['可远程'],
     recruitmentContactName: '企业管理员',
     recruitmentContactMobile: '13800138000',
+    companyBenefits: ['五险一金', '年度体检'],
+    companyIntroduction: '面向残疾人就业服务的科技企业。',
+    mainBusiness: '无障碍招聘服务',
+    talentDevelopment: '导师制与成长路径。',
     logoFile: {
       fileId: 'file-logo-maintenance-1',
       fileName: 'logo.png',
@@ -94,6 +105,7 @@ async function runProfileCompanyMaintenanceContract() {
     },
   });
   assert.equal(created.company.companyShortName, '暖益维护');
+  assert.deepEqual(created.company.companyBenefits, ['五险一金', '年度体检']);
 
   const patched = await enterprise.saveCompanyProfile(enterpriseScope, {
     companyShortName: '暖益维护更新',
@@ -101,6 +113,7 @@ async function runProfileCompanyMaintenanceContract() {
   });
   assert.equal(patched.company.companyShortName, '暖益维护更新');
   assert.equal(patched.company.industry, '互联网/软件/信息技术');
+  assert.equal(patched.company.mainBusiness, '无障碍招聘服务');
   assert.equal(patched.company.logoFile?.fileId, 'file-logo-maintenance-1');
   assert.equal(patched.company.businessLicenseFile?.fileId, 'file-license-maintenance-1');
 

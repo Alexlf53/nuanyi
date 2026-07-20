@@ -166,6 +166,10 @@ export class EnterpriseCompanyOnboardingApplicationService {
       landlinePhone: input.landlinePhone ?? company?.landlinePhone ?? undefined,
       wechatId: input.wechatId ?? company?.wechatId ?? undefined,
       contactEmail: input.contactEmail ?? company?.contactEmail ?? undefined,
+      companyBenefits: input.companyBenefits ?? company?.companyBenefits ?? [],
+      companyIntroduction: input.companyIntroduction ?? company?.companyIntroduction ?? undefined,
+      mainBusiness: input.mainBusiness ?? company?.mainBusiness ?? undefined,
+      talentDevelopment: input.talentDevelopment ?? company?.talentDevelopment ?? undefined,
       logoFile: resolveFilePatch(input.logoFilePatch, company?.logoFile ?? null, input.logoFile),
       businessLicenseFile: resolveFilePatch(
         input.businessLicenseFilePatch,
@@ -210,6 +214,10 @@ export class EnterpriseCompanyOnboardingApplicationService {
         landlinePhone: task.company.landlinePhone,
         wechatId: task.company.wechatId,
         contactEmail: task.company.contactEmail,
+        companyBenefits: task.company.companyBenefits,
+        companyIntroduction: task.company.companyIntroduction,
+        mainBusiness: task.company.mainBusiness,
+        talentDevelopment: task.company.talentDevelopment,
         logoFile: task.company.logoFile,
         businessLicenseFile: task.company.businessLicenseFile
       }
