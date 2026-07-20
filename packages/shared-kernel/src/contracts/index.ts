@@ -17,6 +17,11 @@ import {
   DeliveryLeadStatus,
   InterviewStatus,
   JobStatus,
+  RiskAction,
+  RiskLevel,
+  RiskObjectType,
+  RiskScenario,
+  RiskStatus,
 } from '../status';
 
 export { companyIndustryOptions, companyNatureOptions } from '../enums';
@@ -45,6 +50,19 @@ export interface ApiErrorResponse {
     message: string;
     details?: unknown;
   };
+}
+
+export interface RiskRecordDto {
+  riskId: string;
+  objectType: RiskObjectType;
+  objectId: string;
+  scenario: RiskScenario;
+  level: RiskLevel;
+  status: RiskStatus;
+  action: RiskAction;
+  reason?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export enum SharedErrorCode {
