@@ -249,11 +249,15 @@ Object.entries(auditPageSources).forEach(([label, source]) => {
   ['settings logs page', pageSources.settingsLogsPage, '操作日志只做展示'],
   ['settings logs page', pageSources.settingsLogsPage, '不能反向驱动业务状态'],
   ['settings configs page', pageSources.settingsConfigsPage, '配置项和启用状态仅为 UI mock'],
-  ['risk page', pageSources.riskPage, '风控能力后续接入前不伪造验收数据'],
-  ['risk page', pageSources.riskPage, '暂不代表真实风险复核数据'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must keep settings/logs/configs/risk readiness copy: ${requiredToken}`);
+  }
+});
+
+['风控能力后续接入', '风险提醒'].forEach((forbiddenToken) => {
+  if (pageSources.riskPage.includes(forbiddenToken)) {
+    throw new Error(`risk page must not retain static acceptance copy: ${forbiddenToken}`);
   }
 });
 

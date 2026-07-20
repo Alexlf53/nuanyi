@@ -167,11 +167,15 @@ const adminRbacProductionReadinessMatrix = [
   ['settings logs page', pageSources.settingsLogsPage, '不能反向驱动业务状态'],
   ['settings configs page', pageSources.settingsConfigsPage, '配置项和启用状态仅为 UI mock'],
   ['settings configs page', pageSources.settingsConfigsPage, '正式系统配置契约后续应由公共底座/API 承接'],
-  ['risk page', pageSources.riskPage, '风控能力后续接入前不伪造验收数据'],
-  ['risk page', pageSources.riskPage, '暂不代表真实风险复核数据'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must keep facade/readiness/guard production boundary copy: ${requiredToken}`);
+  }
+});
+
+['风控能力后续接入', '风险提醒'].forEach((forbiddenToken) => {
+  if (pageSources.riskPage.includes(forbiddenToken)) {
+    throw new Error(`risk page must not retain static acceptance copy: ${forbiddenToken}`);
   }
 });
 
