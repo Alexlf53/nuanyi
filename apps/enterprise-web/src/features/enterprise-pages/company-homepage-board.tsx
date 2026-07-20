@@ -36,8 +36,8 @@ const companySections: readonly CompanyHomepageSection[] = [
     title: '公司介绍',
     description: '完善公司文化、团队与发展故事。',
     href: '/company/introduction',
-    actionLabel: '查看准备状态',
-    actionIcon: <InfoCircleOutlined />,
+    actionLabel: '编辑介绍',
+    actionIcon: <EditOutlined />,
   },
   {
     key: 'business',
