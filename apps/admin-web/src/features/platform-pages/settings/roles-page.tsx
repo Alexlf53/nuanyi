@@ -115,6 +115,9 @@ export function RolesPage() {
   const selectedPermissions = selectedRole ? (draftPermissions[selectedRole.key] ?? selectedRole.permissionCodes) : [];
 
   const handleSave = async () => {
+    if (!selectedRole) {
+      return;
+    }
     setIsSaving(true);
     try {
       const refreshedRole = await adminRbacClient.save({
@@ -209,6 +212,7 @@ export function RolesPage() {
             type="primary"
             icon={<SaveOutlined />}
             loading={isSaving}
+            disabled={!selectedRole || isLoading}
             onClick={handleSave}
           >
             保存角色

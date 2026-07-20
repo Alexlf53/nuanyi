@@ -48,8 +48,19 @@ export function AdminCardLoadingSkeleton({
   className,
 }: AdminCardLoadingSkeletonProps) {
   return (
-    <div className={['admin-card-loading-skeleton', className].filter(Boolean).join(' ')}>
-      <AdminInlineLoadingState title={title} description={description} />
+    <div
+      className={['admin-card-loading-skeleton', className].filter(Boolean).join(' ')}
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <Space align="start" size={12}>
+        <Spin size="small" />
+        <Space direction="vertical" size={0}>
+          <Text strong>{title}</Text>
+          <Text type="secondary">{description}</Text>
+        </Space>
+      </Space>
       <Skeleton
         active
         title={{ width: '32%' }}
