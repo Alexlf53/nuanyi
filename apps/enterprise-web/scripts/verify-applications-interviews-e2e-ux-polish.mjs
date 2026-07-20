@@ -99,8 +99,8 @@ const applicationsListEmpty = applicationsBoardConfig.slice(
   applicationsBoardConfig.indexOf('export function renderApplicationsTableEmpty'),
   applicationsBoardConfig.indexOf('export function renderDeliveryDetailContent'),
 );
-if (applicationsListEmpty.includes('重新加载') || applicationsListEmpty.includes('onReload')) {
-  violations.push('applications list empty state must not expose unavailable reload guidance.');
+if (/Button|href:|onClick|onReload|重新加载|发布职位获取投递/.test(applicationsListEmpty)) {
+  violations.push('applications list empty state must not expose action guidance.');
 }
 
 if (!applicationsBoardConfig.includes('重试加载')) {
@@ -123,8 +123,8 @@ const interviewsListEmpty = interviewsBoardConfig.slice(
   interviewsBoardConfig.indexOf('export function renderInterviewTableEmpty'),
   interviewsBoardConfig.indexOf('export function renderInterviewActionButtons'),
 );
-if (interviewsListEmpty.includes('重新加载') || interviewsListEmpty.includes('onReload')) {
-  violations.push('interviews list empty state must not expose unavailable reload guidance.');
+if (/Button|href:|onClick|onReload|重新加载|从收到的简历发起邀约/.test(interviewsListEmpty)) {
+  violations.push('interviews list empty state must not expose action guidance.');
 }
 
 if (!interviewDetailStateShell.includes('重试加载')) {
