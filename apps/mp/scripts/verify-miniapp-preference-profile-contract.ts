@@ -125,7 +125,7 @@ assert.deepEqual(
     title: '数据标注员',
     workCity: '杭州市',
     salaryRange: '6000-8000',
-    industry: 'actively_looking',
+    industry: '不限',
     isCurrent: true,
     otherCities: ['绍兴市']
   }],
@@ -145,7 +145,7 @@ assert.deepEqual(
     title: '资料维护客服',
     workCity: '杭州市',
     salaryRange: '面议',
-    industry: 'actively_looking',
+    industry: '不限',
     isCurrent: true,
     otherCities: ['绍兴市', '宁波市']
   }],
@@ -162,6 +162,25 @@ assert.deepEqual(
     jobSeekingStatus: 'actively_looking'
   },
   'profile PUT save must not leak old title/cities/salaryExpectation keys into the request payload'
+);
+
+__jobExpectationStoreTestSeams.profileJobExpectationApiSeam.fetch = async () => {
+  throw new Error('求职期望加载失败');
+};
+storage.set('ny-miniapp-job-expectations:candidate-profile', [{
+  id: 'local-exp',
+  title: '旧本地期望',
+  workCity: '本地城市',
+  salaryRange: '5000-7000',
+  industry: '本地行业',
+  isCurrent: true,
+  otherCities: []
+}]);
+
+await assert.rejects(
+  () => loadJobExpectations(),
+  /求职期望加载失败/,
+  'profile GET failure must surface the formal read error instead of falling back to cached local expectations as successful data'
 );
 
 __jobExpectationStoreTestSeams.profileJobExpectationApiSeam.fetch = originalFetch;

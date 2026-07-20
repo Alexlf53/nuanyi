@@ -9,7 +9,6 @@ import {
   type StoredJobExpectation,
   normalizeStoredExpectations,
 } from './job-expectation-mapper';
-import { shouldUseLocalFallback } from './job-expectation-policy';
 import {
   readCurrentExpectationId,
   readStoredExpectations,
@@ -93,7 +92,7 @@ function mapProfileJobExpectationToStored(
     title: dto.expectedPosition,
     workCity: dto.expectedCities[0] ?? '',
     salaryRange: dto.salaryMode === 'negotiable' ? '面议' : dto.expectedSalary ?? '面议',
-    industry: dto.jobSeekingStatus ?? '不限',
+    industry: '不限',
     isCurrent: true,
     otherCities: dto.expectedCities.slice(1)
   };
@@ -154,14 +153,7 @@ export function listStoredJobExpectations() {
 }
 
 export async function loadJobExpectations(currentId = readCurrentExpectationId()) {
-  try {
-    return await syncJobExpectationsFromApi(currentId);
-  } catch (error) {
-    if (!shouldUseLocalFallback(error)) {
-      throw error;
-    }
-    return readStoredExpectations();
-  }
+  return syncJobExpectationsFromApi(currentId);
 }
 
 export async function saveStoredJobExpectation(input: JobExpectationFormValues, editingId?: string) {
