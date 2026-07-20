@@ -6,6 +6,9 @@ import {
   InterviewStatus,
   JobStatus,
   RiskLevel,
+  RiskAction,
+  RiskScenario,
+  RiskStatus,
 } from '../status';
 
 export type StatusDomain =
@@ -512,6 +515,29 @@ export const riskLevelMeta: Record<RiskLevel, StatusMeta<RiskLevel>> = {
     isTerminal: false,
     description: '需要阻断并进入人工复核。',
   },
+};
+
+export const riskStatusMeta: Record<RiskStatus, StatusMeta<RiskStatus>> = {
+  [RiskStatus.Open]: { value: RiskStatus.Open, label: '待处置', tone: 'warning', isTerminal: false, description: '风险记录待人工处理。' },
+  [RiskStatus.Processing]: { value: RiskStatus.Processing, label: '处理中', tone: 'info', isTerminal: false, description: '风险记录正在处置。' },
+  [RiskStatus.Resolved]: { value: RiskStatus.Resolved, label: '已处置', tone: 'success', isTerminal: true, description: '风险处置已完成。' },
+  [RiskStatus.Dismissed]: { value: RiskStatus.Dismissed, label: '已排除', tone: 'muted', isTerminal: true, description: '风险记录已确认不成立。' },
+};
+
+export const riskActionMeta: Record<RiskAction, Pick<StatusMeta, 'label' | 'tone' | 'description'>> = {
+  [RiskAction.Tag]: { label: '标记', tone: 'warning', description: '记录风险标签。' },
+  [RiskAction.Block]: { label: '阻断', tone: 'danger', description: '阻断当前业务动作。' },
+  [RiskAction.Review]: { label: '人工复核', tone: 'info', description: '转入人工复核。' },
+  [RiskAction.Allow]: { label: '放行', tone: 'success', description: '确认可继续处理。' },
+  [RiskAction.Blacklist]: { label: '加入黑名单', tone: 'danger', description: '限制后续业务操作。' },
+};
+
+export const riskScenarioMeta: Record<RiskScenario, Pick<StatusMeta, 'label' | 'tone' | 'description'>> = {
+  [RiskScenario.IdentityMismatch]: { label: '身份信息不一致', tone: 'warning', description: '身份或认证材料存在冲突。' },
+  [RiskScenario.DuplicateSubmission]: { label: '重复提交', tone: 'info', description: '检测到重复业务提交。' },
+  [RiskScenario.ProhibitedContent]: { label: '违规内容', tone: 'danger', description: '内容命中禁止规则。' },
+  [RiskScenario.BlacklistHit]: { label: '黑名单命中', tone: 'danger', description: '对象命中黑名单规则。' },
+  [RiskScenario.ManualReport]: { label: '人工上报', tone: 'warning', description: '由人工提交风险线索。' },
 };
 
 export type StatusValueByDomain = {
