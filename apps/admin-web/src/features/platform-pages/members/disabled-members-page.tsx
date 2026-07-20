@@ -259,7 +259,6 @@ export function DisabledMembersPage() {
       <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
         <Space direction="vertical" size={0}>
           <Text strong>残疾人会员</Text>
-          <Text type="secondary">当前页面直接消费残疾人会员真实 API，不回退本地 mock 列表或私有等级配置。</Text>
         </Space>
         <Button type="primary" icon={<ReloadOutlined />} loading={loading} onClick={() => void loadMembers(listData.pagination.page, listData.pagination.pageSize)}>
           重新拉取

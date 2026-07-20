@@ -38,6 +38,7 @@ const sources = {
   'MemberShellPage',
   'companyMemberTierOptions =',
   'mock 成功',
+  '当前页面直接消费企业会员真实 API',
 ].forEach((forbiddenToken) => {
   if (sources.route.includes(forbiddenToken) || sources.page.includes(forbiddenToken)) {
     throw new Error(`Company member runtime must not fall back to shell/mock token: ${forbiddenToken}`);

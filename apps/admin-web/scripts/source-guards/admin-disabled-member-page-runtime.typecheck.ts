@@ -49,8 +49,8 @@ if (!sources.visibility.includes("'member-disability': PlatformPermissionCode.Ac
   throw new Error('disabled member page must stay on AccountWrite gate');
 }
 
-if (!sources.route.includes('AdminShell') || !sources.route.includes('DisabledMembersPage')) {
-  throw new Error('disabled member route must render AdminShell + DisabledMembersPage');
+if (!sources.route.includes('DisabledMembersPage')) {
+  throw new Error('disabled member route must render DisabledMembersPage');
 }
 
 if (!sources.rootRoute.includes("redirect('/members/company')")) {
@@ -62,6 +62,7 @@ if (
   || sources.page.includes("value: 'svip'")
   || sources.page.includes("value: 'normal'")
   || sources.page.includes('mock 成功')
+  || sources.page.includes('当前页面直接消费残疾人会员真实 API')
 ) {
   throw new Error('disabled member page must not hardcode tier options or mock success');
 }

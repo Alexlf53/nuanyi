@@ -282,7 +282,6 @@ export function CompanyMembersPage() {
       <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
         <Space direction="vertical" size={0}>
           <Text strong>公司会员</Text>
-          <Text type="secondary">当前页面直接消费企业会员真实 API，不回退本地 mock 列表或私有等级配置。</Text>
         </Space>
         <Button
           type="primary"
