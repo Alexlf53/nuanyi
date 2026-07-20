@@ -7,6 +7,7 @@ import {
 import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
 import { assertEnterpriseCompanyScope } from '../../../foundation/auth/data-scope-policy';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
+import { RequestContext } from '../../../foundation/auth/request-context';
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
 import { SubmitJobPostingInput } from '../../../domain/jobs/job-posting.contracts';
 import { JobPostingDomainError, JobPostingErrorCode } from '../../../domain/jobs/job-posting.errors';
@@ -23,20 +24,20 @@ export class EnterpriseJobPostingApplicationService {
   ) {}
 
   saveDraft(
-    headers: { companyId?: string; accountId?: string; companyName?: string; companyAuthStatus?: string },
+    requestContext: RequestContext,
     body: SaveEnterpriseJobDraftRequestDto,
   ): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {
     try {
-      const session = this.enterpriseSessionService.resolve(headers);
+      const session = this.enterpriseSessionService.fromRequestContext(requestContext);
 
       const normalizedBody = this.normalizeDraftBody(body);
 
       const input = {
         ...normalizedBody,
         companyId: session.companyId,
-        companyName: this.normalizeHeaderText(headers.companyName) || session.companyId,
+        companyName: session.companyId,
         accountId: session.accountId ?? '',
-        companyAuthStatus: headers.companyAuthStatus === 'approved' ? 'approved' : 'platform_pending',
+        companyAuthStatus: 'approved',
       } as SubmitJobPostingInput;
 
       return this.domainService.usesPrismaRuntime()
@@ -47,10 +48,10 @@ export class EnterpriseJobPostingApplicationService {
     }
   }
 
-  submit(jobId: string, headers: { companyId?: string; accountId?: string }): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {
+  submit(jobId: string, requestContext: RequestContext): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {
     try {
       const normalizedJobId = this.normalizeJobId(jobId, true);
-      const session = this.enterpriseSessionService.resolve(headers);
+      const session = this.enterpriseSessionService.fromRequestContext(requestContext);
       const scope = {
         companyId: session.companyId,
         accountId: session.accountId ?? '',
@@ -74,11 +75,11 @@ export class EnterpriseJobPostingApplicationService {
   }
 
   list(
-    headers: { companyId?: string; accountId?: string },
+    requestContext: RequestContext,
     query: { page?: string; pageSize?: string; status?: string },
   ): PageResponseDto<EnterpriseJobPostingDto> | Promise<PageResponseDto<EnterpriseJobPostingDto>> {
     try {
-      const session = this.enterpriseSessionService.resolve(headers);
+      const session = this.enterpriseSessionService.fromRequestContext(requestContext);
       const page = this.normalizePositiveInteger(query.page, 1, 'page');
       const pageSize = this.normalizePositiveInteger(query.pageSize, 20, 'pageSize');
       const status = this.normalizeStatus(query.status);
@@ -100,10 +101,10 @@ export class EnterpriseJobPostingApplicationService {
     }
   }
 
-  get(jobId: string, headers: { companyId?: string; accountId?: string }): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {
+  get(jobId: string, requestContext: RequestContext): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {
     try {
       const normalizedJobId = this.normalizeJobId(jobId, true);
-      const session = this.enterpriseSessionService.resolve(headers);
+      const session = this.enterpriseSessionService.fromRequestContext(requestContext);
       const assertScope = (job: EnterpriseJobPostingDto) => {
         assertEnterpriseCompanyScope(session, job);
         return job;
@@ -117,10 +118,10 @@ export class EnterpriseJobPostingApplicationService {
     }
   }
 
-  publish(jobId: string, headers: { companyId?: string; accountId?: string }): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {
+  publish(jobId: string, requestContext: RequestContext): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {
     try {
       const normalizedJobId = this.normalizeJobId(jobId, true);
-      const session = this.enterpriseSessionService.resolve(headers);
+      const session = this.enterpriseSessionService.fromRequestContext(requestContext);
       const scope = {
         companyId: session.companyId,
         accountId: session.accountId ?? '',
@@ -133,10 +134,10 @@ export class EnterpriseJobPostingApplicationService {
     }
   }
 
-  offline(jobId: string, headers: { companyId?: string; accountId?: string }): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {
+  offline(jobId: string, requestContext: RequestContext): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {
     try {
       const normalizedJobId = this.normalizeJobId(jobId, true);
-      const session = this.enterpriseSessionService.resolve(headers);
+      const session = this.enterpriseSessionService.fromRequestContext(requestContext);
       const scope = {
         companyId: session.companyId,
         accountId: session.accountId ?? '',
@@ -149,10 +150,10 @@ export class EnterpriseJobPostingApplicationService {
     }
   }
 
-  delete(jobId: string, headers: { companyId?: string; accountId?: string }): void | Promise<void> {
+  delete(jobId: string, requestContext: RequestContext): void | Promise<void> {
     try {
       const normalizedJobId = this.normalizeJobId(jobId, true);
-      const session = this.enterpriseSessionService.resolve(headers);
+      const session = this.enterpriseSessionService.fromRequestContext(requestContext);
       const scope = {
         companyId: session.companyId,
         accountId: session.accountId ?? '',
@@ -323,16 +324,4 @@ export class EnterpriseJobPostingApplicationService {
     );
   }
 
-  private normalizeHeaderText(value: string | undefined): string {
-    const trimmed = value?.trim();
-    if (!trimmed) {
-      return '';
-    }
-
-    try {
-      return decodeURIComponent(trimmed).trim();
-    } catch {
-      return trimmed;
-    }
-  }
 }

@@ -1,5 +1,5 @@
 import { companyMemberTierOptions, type CompanyMemberTierCode } from '@nuanyi/shared-kernel';
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
@@ -28,6 +28,14 @@ export class AdminCompanyMemberApplicationService {
 
   async list(query: AdminCompanyMemberListQueryDto): Promise<PageResponseDto<AdminCompanyMemberListItemDto>> {
     const { page, pageSize } = this.normalizePageQuery(query);
+
+    if (!hasDatabaseUrl()) {
+      return {
+        items: [],
+        pagination: toPageMeta(page, pageSize, 0),
+      };
+    }
+
     const result = await this.repository.list({
       keyword: query.keyword?.trim(),
       page,
@@ -53,6 +61,10 @@ export class AdminCompanyMemberApplicationService {
     requestContext: RequestContext,
   ): Promise<AdminCompanyMemberListItemDto> {
     const session = this.adminSessionService.fromRequestContext(requestContext);
+    if (!hasDatabaseUrl()) {
+      throw new NotFoundException('企业会员不存在');
+    }
+
     const result = await this.repository.updateTier({
       companyId,
       tierCode: this.assertTierCode(body.tierCode),
@@ -74,6 +86,13 @@ export class AdminCompanyMemberApplicationService {
     query: AdminCompanyMemberListQueryDto,
   ): Promise<PageResponseDto<AdminCompanyMemberChangeLogDto>> {
     const { page, pageSize } = this.normalizePageQuery(query);
+    if (!hasDatabaseUrl()) {
+      return {
+        items: [],
+        pagination: toPageMeta(page, pageSize, 0),
+      };
+    }
+
     const result = await this.repository.listChangeLogs({
       companyId,
       page,
@@ -131,4 +150,8 @@ function toTierDto(code: CompanyMemberTierCode): AdminCompanyMemberTierDto {
     code,
     name: COMPANY_MEMBER_TIER_NAME_MAP.get(code)!,
   };
+}
+
+function hasDatabaseUrl(): boolean {
+  return Boolean(process.env.DATABASE_URL?.trim());
 }
