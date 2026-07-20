@@ -114,6 +114,23 @@ model AuditLog {
   @@map("audit_logs")
 }
 
+model RiskEvent {
+  id         String   @id @default(cuid())
+  objectType String
+  objectId   String
+  scenario   String
+  level      String
+  status     String
+  action     String?
+  reason     String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([createdAt(sort: Desc)])
+  @@index([objectType, objectId])
+  @@map("risk_events")
+}
+
 model Job {
   id                    String            @id @default(cuid())
   jobGroupId            String
