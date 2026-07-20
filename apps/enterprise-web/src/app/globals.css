@@ -298,11 +298,17 @@ a {
 }
 
 .enterprise-dashboard-overview-card {
-  width: 172px;
+  width: clamp(128px, 11vw, 224px);
 }
 
 .enterprise-dashboard-overview-card .ant-card-body {
   padding: 16px;
+}
+
+@media (max-width: 640px) {
+  .enterprise-dashboard-overview-card {
+    width: calc(50% - 6px);
+  }
 }
 
 .enterprise-company-profile-page {

@@ -2,10 +2,12 @@ import { readFile } from 'node:fs/promises';
 
 const boardPath = new URL('../src/features/enterprise-pages/dashboard-workbench-board.tsx', import.meta.url);
 const summaryPath = new URL('../src/features/enterprise-shell/dashboard-summary-cards.tsx', import.meta.url);
+const stylesPath = new URL('../src/app/globals.css', import.meta.url);
 
-const [board, summary] = await Promise.all([
+const [board, summary, styles] = await Promise.all([
   readFile(boardPath, 'utf8'),
   readFile(summaryPath, 'utf8'),
+  readFile(stylesPath, 'utf8'),
 ]);
 
 if (board.includes('<PageSection')) {
@@ -74,6 +76,14 @@ if (summary.includes('item.note')) {
 
 if (summary.includes('enterprise-dashboard-funnel-card')) {
   throw new Error('Dashboard funnel metrics must not use the compact card layout.');
+}
+
+if (!styles.includes('width: clamp(128px, 11vw, 224px);')) {
+  throw new Error('Dashboard overview cards must scale with the viewport on larger screens.');
+}
+
+if (!styles.includes('@media (max-width: 640px)')) {
+  throw new Error('Dashboard overview cards must narrow on small screens.');
 }
 
 console.log('enterprise dashboard quick actions layout guard passed');
