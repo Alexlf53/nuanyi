@@ -53,6 +53,7 @@ export interface CompanyOnboardingApiProfile {
   wechatId?: string;
   contactEmail?: string;
   companyBenefits?: string[];
+  companyIntroduction?: string | null;
   logoFile?: CompanyOnboardingFileRef | null;
   businessLicenseFile?: CompanyOnboardingFileRef | null;
 }
@@ -320,6 +321,31 @@ export async function saveCompanyBenefits(
   });
 
   return normalizeCompanyOnboardingApiProfile(profile).companyBenefits ?? [];
+}
+
+export async function getCompanyIntroduction(
+  sessionContext: CompanyOnboardingSessionContext,
+): Promise<string> {
+  const profile = await requestCompanyOnboarding<CompanyOnboardingApiAuditProfile | null>(getCompanyProfileEndpoint(), {
+    allowNotFound: true,
+    cache: 'no-store',
+    sessionContext,
+  });
+
+  return profile ? normalizeCompanyOnboardingApiProfile(profile).companyIntroduction ?? '' : '';
+}
+
+export async function saveCompanyIntroduction(
+  companyIntroduction: string,
+  sessionContext: CompanyOnboardingSessionContext,
+): Promise<string> {
+  const profile = await requestCompanyOnboarding<CompanyOnboardingApiAuditProfile>(companyProfileEndpoint, {
+    method: 'PUT',
+    body: JSON.stringify({ companyIntroduction }),
+    sessionContext,
+  });
+
+  return normalizeCompanyOnboardingApiProfile(profile).companyIntroduction ?? '';
 }
 
 export function getCompanyProfileLogoUrl(state: CompanyOnboardingState | null): string | undefined {
