@@ -397,7 +397,6 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
                   locale={{
                     emptyText: renderInterviewTableEmpty({
                       listErrorMessage,
-                      onReload: () => void loadInterviews(submittedQuery),
                     }),
                   }}
                   pagination={{

@@ -271,7 +271,6 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
               emptyText: renderApplicationsTableEmpty({
                 listErrorMessage,
                 submittedFilters,
-                onReload: () => void loadDeliveries(submittedFilters),
               }),
             }}
             pagination={{

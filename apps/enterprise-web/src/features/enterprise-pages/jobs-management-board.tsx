@@ -314,9 +314,6 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                   emptyText: renderJobsTableEmpty({
                     activePublishTab,
                     listErrorMessage,
-                    onReload: () => {
-                      void loadJobs(submittedFilters);
-                    },
                     submittedFilters,
                   }),
                 }}

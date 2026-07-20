@@ -455,7 +455,6 @@ export function renderJobFilterForm(input: {
 export function renderJobsTableEmpty(input: {
   activePublishTab: JobPublishTabKey;
   listErrorMessage?: string;
-  onReload: () => void;
   submittedFilters: JobQueryFormValues;
 }) {
   const hasSubmittedFilters = Boolean(
@@ -470,17 +469,7 @@ export function renderJobsTableEmpty(input: {
     <Empty
       image={Empty.PRESENTED_IMAGE_SIMPLE}
       description={input.listErrorMessage ?? (hasSubmittedFilters ? '暂无符合条件的职位' : '暂无职位数据')}
-    >
-      {input.listErrorMessage ? (
-        <Button icon={<ReloadOutlined />} onClick={input.onReload}>
-          重新加载
-        </Button>
-      ) : hasSubmittedFilters ? null : (
-        <Button type="primary" href="/jobs/new">
-          发布第一个职位
-        </Button>
-      )}
-    </Empty>
+    />
   );
 }
 

@@ -67,7 +67,6 @@ for (const [name, content] of Object.entries({
 if (
   source.candidatesBoard.includes('onReload: () => void loadCandidates(submittedFiltersRef.current)')
   || source.candidatesBoard.includes('onChange: (page) => void loadCandidates({ ...submittedFiltersRef.current, page })')
-  || !source.candidatesBoard.includes('function handleReloadCandidates()')
   || !source.candidatesBoard.includes('function handlePageChange(page: number)')
 ) {
   throw new Error('Candidate pagination filters must only read their ref from event handlers, never while rendering.');

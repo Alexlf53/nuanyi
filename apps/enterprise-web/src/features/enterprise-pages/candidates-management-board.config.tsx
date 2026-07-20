@@ -91,19 +91,12 @@ export function createCandidateColumns(input: {
 export function CandidateTableEmpty(input: {
   listErrorMessage?: string;
   submittedFilters: CandidateQueryFormValues;
-  onReload: () => void;
 }) {
   return (
     <Empty
       image={Empty.PRESENTED_IMAGE_SIMPLE}
       description={input.listErrorMessage ?? (input.submittedFilters.keyword ? '暂无符合条件的人才' : '暂无人才数据')}
-    >
-      {input.listErrorMessage ? (
-        <Button icon={<ReloadOutlined />} onClick={input.onReload}>
-          重新加载
-        </Button>
-      ) : null}
-    </Empty>
+    />
   );
 }
 

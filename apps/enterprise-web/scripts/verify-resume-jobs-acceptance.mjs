@@ -111,12 +111,19 @@ for (const requiredToken of [
   "fixed: 'right'",
   'renderJobsTableEmpty',
   '暂无职位数据',
-  '重新加载',
   'isJobActionBusy(input.runningActionKey, row.jobId)',
 ]) {
   if (!source.jobsConfig.includes(requiredToken)) {
     violations.push(`jobs acceptance surface must include "${requiredToken}".`);
   }
+}
+
+const jobsTableEmpty = source.jobsConfig.slice(
+  source.jobsConfig.indexOf('export function renderJobsTableEmpty'),
+  source.jobsConfig.indexOf('export function createJobColumns'),
+);
+if (jobsTableEmpty.includes('重新加载') || jobsTableEmpty.includes('发布第一个职位')) {
+  violations.push('jobs list empty state must not expose unavailable action guidance.');
 }
 
 for (const requiredToken of [
