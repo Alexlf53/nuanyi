@@ -154,7 +154,7 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
           style={{
             height: 'auto',
             minHeight: 56,
-            padding: '0 20px',
+            padding: '0 20px 0 48px',
             background: '#ffffff',
             borderBottom: '1px solid #f0f0f0',
           }}
