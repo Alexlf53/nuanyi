@@ -6,17 +6,8 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const board = readFileSync(join(root, 'src/features/enterprise-pages/roles-management-board.tsx'), 'utf8');
 
-assert.match(board, /const roleSummaries = useMemo\(\(\) => \[/);
-assert.match(board, /value: roles\.length/);
-assert.match(board, /value: roles\.reduce\(\(total, role\) => total \+ role\.users, 0\)/);
-assert.match(board, /new Set\(roles\.flatMap\(\(role\) => role\.permissions\)\)\.size/);
-assert.match(board, /roles\.filter\(\(role\) => role\.status === '停用'\)\.length/);
-assert.match(board, /const roleReviewItems = useMemo\(\(\) => \[/);
-assert.match(board, /roles\.filter\(\(role\) => role\.users === 0\)\.length/);
-assert.match(board, /roles\.filter\(\(role\) => role\.permissions\.length === 0\)\.length/);
-assert.match(board, /roles\.filter\(\(role\) => role\.status === '停用'\)\.length/);
 assert.match(board, /<Button icon=\{<ReloadOutlined \/>\} onClick=\{\(\) => void loadRoles\(\)\}>/);
-assert.match(board, /roleReviewItems\.map\(\(item\) => \(/);
+assert.doesNotMatch(board, /roleSummaries|roleReviewItems|权限复核|最近操作/);
 
 assert.doesNotMatch(board, /primaryAction=\{\{ label: '刷新角色'/);
 assert.doesNotMatch(board, /secondaryAction=\{\{ label: '权限预览'/);

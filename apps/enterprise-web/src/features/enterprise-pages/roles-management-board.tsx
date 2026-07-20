@@ -2,47 +2,33 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-  AuditOutlined,
-  CheckCircleOutlined,
-  LockOutlined,
   PlusOutlined,
   ReloadOutlined,
-  SafetyCertificateOutlined,
-  SettingOutlined,
-  TeamOutlined,
 } from '@ant-design/icons';
 import {
-  Badge,
   Button,
   Card,
   Col,
-  Flex,
   Form,
   Input,
-  Popconfirm,
+  Modal,
   Row,
   Select,
   Space,
-  Statistic,
   Table,
   Tag,
-  Timeline,
   Typography,
   message,
+  Alert,
   type TableProps,
 } from 'antd';
 import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 
-import { PageSection } from './page-section';
-import { EnterpriseAccessRecoveryActions } from '../enterprise-shell/access-recovery-actions';
 import {
   createEnterpriseRole,
-  deleteEnterpriseRole,
-  disableEnterpriseRole,
   getEnterpriseAccountLoadErrorMessage,
   getEnterprisePermissionOptions,
   getEnterpriseRbacSession,
-  getEnterpriseRoleActionErrorMessage,
   getEnterpriseRoles,
   getEnterpriseRoleCreateErrorMessage,
   getEnterpriseRoleSaveErrorMessage,
@@ -80,7 +66,6 @@ export function RolesManagementBoard() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [actingRoleKey, setActingRoleKey] = useState<string>();
   const [error, setError] = useState<string>();
   const [editingRoleId, setEditingRoleId] = useState<string>();
   const [permissionValues, setPermissionValues] = useState<EnterprisePermissionCode[]>([]);
@@ -88,17 +73,6 @@ export function RolesManagementBoard() {
     permissions: getEnterpriseRbacSession().permissions,
   });
   const permissionOptions = useMemo(() => getEnterprisePermissionOptions(), []);
-  const roleSummaries = useMemo(() => [
-    { title: '角色总数', value: roles.length, suffix: '个', icon: <SettingOutlined /> },
-    { title: '已分配账号', value: roles.reduce((total, role) => total + role.users, 0), suffix: '个', icon: <TeamOutlined /> },
-    { title: '菜单权限组', value: new Set(roles.flatMap((role) => role.permissions)).size, suffix: '组', icon: <SafetyCertificateOutlined /> },
-    { title: '停用角色', value: roles.filter((role) => role.status === '停用').length, suffix: '项', icon: <AuditOutlined /> },
-  ], [roles]);
-  const roleReviewItems = useMemo(() => [
-    { label: '未分配账号角色', count: roles.filter((role) => role.users === 0).length, color: 'blue' },
-    { label: '未配置权限角色', count: roles.filter((role) => role.permissions.length === 0).length, color: 'orange' },
-    { label: '停用角色', count: roles.filter((role) => role.status === '停用').length },
-  ], [roles]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -163,40 +137,6 @@ export function RolesManagementBoard() {
     }
   }
 
-  async function handleDisableRole(role: RoleRow) {
-    setActingRoleKey(`disable:${role.key}`);
-    try {
-      await disableEnterpriseRole(role.key, getEnterpriseRbacSession());
-      await loadRoles();
-      if (editingRoleId === role.key) {
-        setEditingRoleId(undefined);
-        setPermissionValues([]);
-      }
-      messageApi.success('角色已停用并刷新列表。');
-    } catch (caught) {
-      messageApi.error(getEnterpriseRoleActionErrorMessage(caught));
-    } finally {
-      setActingRoleKey(undefined);
-    }
-  }
-
-  async function handleDeleteRole(role: RoleRow) {
-    setActingRoleKey(`delete:${role.key}`);
-    try {
-      await deleteEnterpriseRole(role.key, getEnterpriseRbacSession());
-      await loadRoles();
-      if (editingRoleId === role.key) {
-        setEditingRoleId(undefined);
-        setPermissionValues([]);
-      }
-      messageApi.success('角色已删除并刷新列表。');
-    } catch (caught) {
-      messageApi.error(getEnterpriseRoleActionErrorMessage(caught));
-    } finally {
-      setActingRoleKey(undefined);
-    }
-  }
-
   const roleColumns: TableProps<RoleRow>['columns'] = [
     {
       title: '角色',
@@ -237,54 +177,18 @@ export function RolesManagementBoard() {
       title: '操作',
       key: 'actions',
       fixed: 'right',
-      width: 232,
+      width: 112,
       render: (_, row) => (
-        <Space size={0} wrap>
-          <Button
-            type="link"
-            disabled={!settingsActionPermission.enabled}
-            onClick={() => {
-              setEditingRoleId(row.key);
-              setPermissionValues(row.permissions);
-            }}
-          >
-            编辑权限
-          </Button>
-          <Popconfirm
-            title="确认停用该角色？"
-            description="停用失败会直接展示真实 API 返回结果。"
-            okText="停用"
-            cancelText="取消"
-            onConfirm={() => void handleDisableRole(row)}
-            disabled={!settingsActionPermission.enabled || row.status === '停用'}
-          >
-            <Button
-              type="link"
-              danger
-              disabled={!settingsActionPermission.enabled || row.status === '停用'}
-              loading={actingRoleKey === `disable:${row.key}`}
-            >
-              停用
-            </Button>
-          </Popconfirm>
-          <Popconfirm
-            title="确认删除该角色？"
-            description="若命中保留角色或已绑定账号保护，会直接展示真实失败提示。"
-            okText="删除"
-            cancelText="取消"
-            onConfirm={() => void handleDeleteRole(row)}
-            disabled={!settingsActionPermission.enabled}
-          >
-            <Button
-              type="link"
-              danger
-              disabled={!settingsActionPermission.enabled}
-              loading={actingRoleKey === `delete:${row.key}`}
-            >
-              删除
-            </Button>
-          </Popconfirm>
-        </Space>
+        <Button
+          type="link"
+          disabled={!settingsActionPermission.enabled}
+          onClick={() => {
+            setEditingRoleId(row.key);
+            setPermissionValues(row.permissions);
+          }}
+        >
+          编辑权限
+        </Button>
       ),
     },
   ];
@@ -292,24 +196,7 @@ export function RolesManagementBoard() {
   return (
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
       {messageContextHolder}
-      <PageSection
-        title="角色管理"
-        description="维护企业端角色与权限配置，保存后会回到最新角色结果。"
-      />
-
-      <Row gutter={[16, 16]}>
-        {roleSummaries.map((item) => (
-          <Col key={item.title} xs={24} md={12} xl={6}>
-            <Card>
-              <Statistic title={item.title} value={item.value} suffix={item.suffix} prefix={item.icon} />
-            </Card>
-          </Col>
-        ))}
-      </Row>
-
-      <Row gutter={[16, 16]}>
-        <Col xs={24} xl={18}>
-          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <Space orientation="vertical" size={16} style={{ width: '100%' }}>
             <Card title="新增角色">
               <Form<CreateRoleFormValues>
                 form={createForm}
@@ -353,12 +240,7 @@ export function RolesManagementBoard() {
               </Form>
             </Card>
             <Card title="角色列表">
-              {error ? (
-                <Space orientation="vertical" size={8} style={{ marginBottom: 16 }}>
-                  <Typography.Text type="danger">{error}</Typography.Text>
-                  <EnterpriseAccessRecoveryActions />
-                </Space>
-              ) : null}
+              {error ? <Alert type="warning" showIcon message="角色列表暂不可用" description={error} style={{ marginBottom: 16 }} /> : null}
               <Space style={{ marginBottom: 16 }}>
                 <Button icon={<ReloadOutlined />} onClick={() => void loadRoles()}>
                   刷新角色
@@ -373,63 +255,34 @@ export function RolesManagementBoard() {
                 scroll={{ x: 980 }}
               />
             </Card>
-          </Space>
-        </Col>
-
-        <Col xs={24} xl={6}>
-          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <Card title="权限复核">
-              <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-                {roleReviewItems.map((item) => (
-                  <Flex key={item.label} justify="space-between">
-                    <Typography.Text>{item.label}</Typography.Text>
-                    <Badge count={item.count} color={item.color} />
-                  </Flex>
-                ))}
-              </Space>
-            </Card>
-
-            <Card title="最近操作">
-              <Timeline
-                items={[
-                  { color: 'green', icon: <CheckCircleOutlined />, content: '角色权限保存后会自动刷新回显。' },
-                  { color: 'blue', icon: <SafetyCertificateOutlined />, content: '角色权限文案继续复用 shared-kernel。' },
-                  { color: 'orange', icon: <LockOutlined />, content: '账号启停与重置密码仍按后续 API 能力推进。' },
-                ]}
-              />
-            </Card>
-          </Space>
-        </Col>
-      </Row>
-      <Card title="权限编辑">
+      </Space>
+      <Modal
+        title={editingRoleId ? `编辑权限：${roles.find((item) => item.key === editingRoleId)?.name ?? ''}` : '编辑权限'}
+        open={Boolean(editingRoleId)}
+        confirmLoading={saving}
+        okText="保存权限"
+        cancelText="取消"
+        destroyOnHidden
+        onOk={() => void handleSaveRole()}
+        onCancel={() => {
+          if (!saving) {
+            setEditingRoleId(undefined);
+            setPermissionValues([]);
+          }
+        }}
+        okButtonProps={{ disabled: !editingRoleId || !settingsActionPermission.enabled }}
+      >
         <Space direction="vertical" size={12} style={{ width: '100%' }}>
-          <Typography.Text>
-            {editingRoleId ? `当前编辑：${roles.find((item) => item.key === editingRoleId)?.name ?? ''}` : '请选择一个角色进行权限编辑。'}
-          </Typography.Text>
           <Select
             mode="multiple"
             value={permissionValues}
             options={permissionOptions.map((item) => ({ value: item.value, label: item.label }))}
             placeholder="请选择角色权限"
             onChange={(values) => setPermissionValues(values)}
-            disabled={!editingRoleId}
+            disabled={!settingsActionPermission.enabled}
           />
-          <Space>
-            <Button type="primary" loading={saving} disabled={!editingRoleId || !settingsActionPermission.enabled} onClick={() => void handleSaveRole()}>
-              保存权限
-            </Button>
-            <Button
-              disabled={!editingRoleId}
-              onClick={() => {
-                setEditingRoleId(undefined);
-                setPermissionValues([]);
-              }}
-            >
-              取消
-            </Button>
-          </Space>
         </Space>
-      </Card>
+      </Modal>
     </Space>
   );
 }
