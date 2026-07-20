@@ -83,7 +83,7 @@ export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
     ],
   },
   {
-    label: '账号与管理',
+    label: '账号管理',
     key: '/settings-management',
     children: [
       {

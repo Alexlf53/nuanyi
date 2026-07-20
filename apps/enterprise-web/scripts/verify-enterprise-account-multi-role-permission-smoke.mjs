@@ -14,9 +14,8 @@ const session = readFileSync(join(root, 'src/features/enterprise-session/enterpr
 
 assert.match(accountsBoard, /resolveEnterpriseSettingsActionPermission\(\{ permissions: getEnterpriseRbacSession\(\)\.permissions \}\)/);
 assert.match(accountsBoard, /!settingsActionPermission\.enabled \|\| !enterpriseAccountUiContract\.assignRole\.available/);
-assert.match(accountsBoard, /!settingsActionPermission\.enabled \|\| !enterpriseAccountUiContract\.resetPassword\.available/);
-assert.match(accountsBoard, /!settingsActionPermission\.enabled \|\| !enterpriseAccountUiContract\.disable\.available/);
 assert.match(accountsBoard, /disabled=\{!settingsActionPermission\.enabled\}/);
+assert.doesNotMatch(accountsBoard, /enterpriseAccountUiContract\.resetPassword\.available|enterpriseAccountUiContract\.disable\.available/);
 assert.match(facade, /permissions\?\.includes\(EnterprisePermissionCode\.RbacManage\)/);
 assert.match(navigation, /hasEnterprisePermission\(session, child\.requiredPermission\)/);
 assert.match(protection, /hasEnterprisePermission\(session, requiredPermission\)/);

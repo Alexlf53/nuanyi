@@ -3,39 +3,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FileSearchOutlined,
-  LockOutlined,
-  PlusOutlined,
   ReloadOutlined,
-  SafetyCertificateOutlined,
-  TeamOutlined,
   UserAddOutlined,
-  UserSwitchOutlined,
 } from '@ant-design/icons';
 import {
-  Badge,
   Button,
   Card,
-  Col,
-  Flex,
   Form,
   Input,
   Modal,
-  Row,
   Select,
   Space,
-  Statistic,
   Table,
   Tag,
-  Timeline,
   Typography,
   Alert,
   type TableProps,
 } from 'antd';
 import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 
-import { PageSection } from './page-section';
 import { EnterpriseAccountRoleDialogRequestGuard } from './account-role-dialog-request-guard';
-import { EnterpriseAccessRecoveryActions } from '../enterprise-shell/access-recovery-actions';
 import {
   ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
   ENTERPRISE_FILTER_ITEM_CLASS_NAME,
@@ -120,17 +107,6 @@ export function AccountsManagementBoard() {
     [],
   );
   const accounts = useMemo(() => applyAccountFilters(rawAccounts, accountFilters), [rawAccounts, accountFilters]);
-  const accountSummaries = useMemo(() => [
-    { title: '公司账号', value: accounts.length, suffix: '个', icon: <TeamOutlined /> },
-    { title: '管理员', value: accounts.filter((account) => account.roles.some((role) => role.roleName === '企业管理员')).length, suffix: '个', icon: <SafetyCertificateOutlined /> },
-    { title: '招聘专员', value: accounts.filter((account) => account.roles.some((role) => role.roleName === '招聘专员')).length, suffix: '个', icon: <UserSwitchOutlined /> },
-    { title: '停用账号', value: accounts.filter((account) => account.status === '停用').length, suffix: '个', icon: <LockOutlined /> },
-  ], [accounts]);
-  const accountReminderItems = useMemo(() => [
-    { label: '待激活账号', count: accounts.filter((account) => account.status === '待激活').length, color: 'blue' },
-    { label: '未绑定角色', count: accounts.filter((account) => account.roles.length === 0).length, color: 'gold' },
-    { label: '停用账号', count: accounts.filter((account) => account.status === '停用').length },
-  ], [accounts]);
   const accountColumns: TableProps<AccountRow>['columns'] = [
     {
       title: '账号',
@@ -174,23 +150,15 @@ export function AccountsManagementBoard() {
       title: '操作',
       key: 'actions',
       fixed: 'right',
-      width: 148,
+      width: 96,
       render: (_: unknown, row: AccountRow) => (
-        <Space direction="vertical" size={2} className="enterprise-settings-action-stack">
-          <Space size={0} wrap={false} className="enterprise-settings-action-row">
-            <Button
-              type="link"
-              disabled={!settingsActionPermission.enabled || !enterpriseAccountUiContract.assignRole.available}
-              onClick={() => void openRoleModal(row)}
-            >
-              编辑
-            </Button>
-            <Button type="link" disabled={!settingsActionPermission.enabled || !enterpriseAccountUiContract.resetPassword.available}>重置密码</Button>
-          </Space>
-          <Space size={0} wrap={false} className="enterprise-settings-action-row">
-            <Button type="link" danger disabled={!settingsActionPermission.enabled || !enterpriseAccountUiContract.disable.available}>停用</Button>
-          </Space>
-        </Space>
+        <Button
+          type="link"
+          disabled={!settingsActionPermission.enabled || !enterpriseAccountUiContract.assignRole.available}
+          onClick={() => void openRoleModal(row)}
+        >
+          编辑
+        </Button>
       ),
     },
   ];
@@ -303,31 +271,13 @@ export function AccountsManagementBoard() {
 
   return (
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
-      <PageSection
-        title="账号管理"
-        description="具备账号管理权限的账号可维护招聘账号、角色分配和账号启停。"
-      />
-
-      <Row gutter={[16, 16]}>
-        {accountSummaries.map((item) => (
-          <Col key={item.title} xs={24} md={12} xl={6}>
-            <Card>
-              <Statistic title={item.title} value={item.value} suffix={item.suffix} prefix={item.icon} />
-            </Card>
-          </Col>
-        ))}
-      </Row>
-
-      <Row gutter={[16, 16]}>
-        <Col xs={24} xl={18}>
-          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <EnterpriseSearchCard<AccountFilterValues>
-              form={filterForm}
-              initialValues={DEFAULT_ACCOUNT_FILTER_VALUES}
-              onFinish={(values) => {
-                setAccountFilters(values);
-              }}
-            >
+      <EnterpriseSearchCard<AccountFilterValues>
+        form={filterForm}
+        initialValues={DEFAULT_ACCOUNT_FILTER_VALUES}
+        onFinish={(values) => {
+          setAccountFilters(values);
+        }}
+      >
                   <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
                     <Form.Item<AccountFilterValues> name="keyword" label="账号关键词">
                       <Input placeholder="搜索姓名或手机号" allowClear />
@@ -351,71 +301,38 @@ export function AccountsManagementBoard() {
                       </Space>
                     </Form.Item>
                   </div>
-            </EnterpriseSearchCard>
+      </EnterpriseSearchCard>
 
-            <Card title="账号列表">
-              {error ? (
-                <Alert
-                  type="warning"
-                  showIcon
-                  style={{ marginBottom: 16 }}
-                  message="账号列表暂不可用"
-                  description={
-                    <Space orientation="vertical" size={8}>
-                      <Typography.Text>{error}</Typography.Text>
-                      <EnterpriseAccessRecoveryActions />
-                    </Space>
-                  }
-                />
-              ) : null}
-              <Space style={{ marginBottom: 16 }}>
-                <Button type="primary" icon={<UserAddOutlined />} onClick={() => {
-                  setCreateError(undefined);
-                  setCreateOpen(true);
-                }} disabled={!settingsActionPermission.enabled}>
-                  新增账号
-                </Button>
-                <Button icon={<ReloadOutlined />} onClick={() => void loadAccounts()}>
-                  刷新列表
-                </Button>
-              </Space>
-              <Table
-                rowKey="key"
-                columns={accountColumns}
-                dataSource={accounts}
-                loading={loading}
-                pagination={{ pageSize: 5, showSizeChanger: false }}
-                scroll={{ x: 980 }}
-              />
-            </Card>
-          </Space>
-        </Col>
-
-        <Col xs={24} xl={6}>
-          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <Card title="权限提醒">
-              <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-                {accountReminderItems.map((item) => (
-                  <Flex key={item.label} justify="space-between">
-                    <Typography.Text>{item.label}</Typography.Text>
-                    <Badge count={item.count} color={item.color} />
-                  </Flex>
-                ))}
-              </Space>
-            </Card>
-
-            <Card title="最近操作">
-              <Timeline
-                items={[
-                  { color: 'blue', icon: <PlusOutlined />, content: '新增陈专员账号，等待首次登录。' },
-                  { color: 'green', icon: <UserSwitchOutlined />, content: '企业 HR 已分配招聘专员角色。' },
-                  { color: 'orange', icon: <LockOutlined />, content: '历史账号已停用并保留操作记录。' },
-                ]}
-              />
-            </Card>
-          </Space>
-        </Col>
-      </Row>
+      <Card title="账号列表">
+        {error ? (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginBottom: 16 }}
+            message="账号列表暂不可用"
+            description={error}
+          />
+        ) : null}
+        <Space style={{ marginBottom: 16 }}>
+          <Button type="primary" icon={<UserAddOutlined />} onClick={() => {
+            setCreateError(undefined);
+            setCreateOpen(true);
+          }} disabled={!settingsActionPermission.enabled}>
+            新增账号
+          </Button>
+          <Button icon={<ReloadOutlined />} onClick={() => void loadAccounts()}>
+            刷新列表
+          </Button>
+        </Space>
+        <Table
+          rowKey="key"
+          columns={accountColumns}
+          dataSource={accounts}
+          loading={loading}
+          pagination={{ pageSize: 5, showSizeChanger: false }}
+          scroll={{ x: 980 }}
+        />
+      </Card>
       <Modal
         title="新增账号"
         open={createOpen}
