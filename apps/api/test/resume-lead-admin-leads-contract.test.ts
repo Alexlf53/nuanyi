@@ -126,6 +126,22 @@ async function runAdminApplicationLeadsContract() {
     ['lead-demo-1'],
   );
 
+  const statusTab = await service.list(adminContext(), {
+    status: 'pending_assignment',
+    slaStatus: 'overdue',
+    page: 1,
+    pageSize: 1,
+  });
+  assert.deepEqual(statusTab.items.map((item) => item.leadId), ['lead-demo-1']);
+  assert.equal(statusTab.pagination.totalItems, 1);
+  assert.deepEqual(statusTab.statusCounts, {
+    total: 2,
+    pending_assignment: 1,
+    pending_follow: 0,
+    following: 1,
+    completed: 0,
+  });
+
   const detail = await service.getDetail(adminContext(), 'lead-demo-1');
   assert.equal(detail.leadId, 'lead-demo-1');
   assert.equal(detail.resumeSummary.name, '林小暖');

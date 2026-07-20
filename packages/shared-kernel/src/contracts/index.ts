@@ -1151,8 +1151,17 @@ export interface AdminApplicationLeadQueryDto {
   city?: string;
   submittedFrom?: string;
   submittedTo?: string;
+  slaStatus?: 'overdue' | 'all';
   page?: number | string;
   pageSize?: number | string;
+}
+
+export interface AdminApplicationLeadStatusCountsDto {
+  total: number;
+  pending_assignment: number;
+  pending_follow: number;
+  following: number;
+  completed: number;
 }
 
 export type ApplicationLeadSource = 'candidate_apply' | 'enterprise_invite';
