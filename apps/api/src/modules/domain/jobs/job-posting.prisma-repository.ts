@@ -5,6 +5,7 @@ import {
   JobPostingAuditTask,
   JobPostingRecord,
 } from './job-posting.contracts';
+import { PublicJobSearchQueryDto } from '@nuanyi/shared-kernel';
 import {
   createJobPrismaData,
   mapPrismaJobRowToJobPostingRecord,
@@ -93,7 +94,7 @@ export interface JobPostingPrismaRepositoryPort {
   listByCompany(companyId: string): Promise<JobPostingRecord[]>;
   listByCompanyPage(input: { companyId: string; page: number; pageSize: number; status?: JobStatus }): Promise<{ items: JobPostingRecord[]; total: number }>;
   listPublished(): Promise<JobPostingRecord[]>;
-  listPublishedPage(input: { page: number; pageSize: number; keyword?: string; city?: string; experienceRequirement?: string; educationRequirement?: string }): Promise<{ items: JobPostingRecord[]; total: number }>;
+  listPublishedPage(input: PublicJobSearchQueryDto): Promise<{ items: JobPostingRecord[]; total: number }>;
   listAuditTasks(status?: JobStatus): Promise<JobPostingAuditTask[]>;
   listAuditTasksPage(input: { status?: JobStatus; keyword?: string; page: number; pageSize: number }): Promise<{ items: JobPostingAuditTask[]; total: number }>;
   appendAuditHistory(entry: JobPostingAuditHistoryEntry): Promise<void>;
@@ -259,7 +260,7 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
     return rows.map(mapPrismaJobRowToJobPostingRecord);
   }
 
-  async listPublishedPage(input: { page: number; pageSize: number; keyword?: string; city?: string; experienceRequirement?: string; educationRequirement?: string }) {
+  async listPublishedPage(input: PublicJobSearchQueryDto) {
     const where = visibleJobWhere({
       status: { in: [JobStatus.Approved, JobStatus.Published] },
       ...(input.city ? { city: input.city } : {}),

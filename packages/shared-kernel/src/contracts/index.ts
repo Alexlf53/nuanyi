@@ -102,6 +102,15 @@ export interface PaginationQuery {
   sortDirection?: SortDirection;
 }
 
+export interface PublicJobSearchQueryDto {
+  page: number;
+  pageSize: number;
+  keyword?: string;
+  city?: string;
+  experienceRequirement?: string;
+  educationRequirement?: string;
+}
+
 export interface PaginatedResponse<TItem> {
   items: TItem[];
   page: number;

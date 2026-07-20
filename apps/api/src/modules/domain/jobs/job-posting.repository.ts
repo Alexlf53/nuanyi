@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { AuditType, JobStatus } from '@nuanyi/shared-kernel';
+import { AuditType, JobStatus, PublicJobSearchQueryDto } from '@nuanyi/shared-kernel';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import {
@@ -105,6 +105,16 @@ export class JobPostingRepository implements JobPostingRepositoryPort {
     return Array.from(this.jobs.values())
       .filter((job) => job.status === JobStatus.Approved || job.status === JobStatus.Published)
       .sort(comparePublicJobPostingRecords);
+  }
+
+  listPublishedPage(input: PublicJobSearchQueryDto) {
+    const items = this.listPublished().filter((job) => matchesPublicJobSearchQuery(job, input));
+    const start = (input.page - 1) * input.pageSize;
+
+    return {
+      items: items.slice(start, start + input.pageSize),
+      total: items.length,
+    };
   }
 
   listAuditTasks(status?: JobStatus): JobPostingAuditTask[] {
@@ -254,7 +264,25 @@ export function comparePublicJobPostingRecords(left: JobPostingRecord, right: Jo
     return publishedCompare;
   }
 
-  return right.companyId.localeCompare(left.companyId);
+  const latestUpdatedCompare = right.latestUpdatedAt.localeCompare(left.latestUpdatedAt);
+  if (latestUpdatedCompare !== 0) {
+    return latestUpdatedCompare;
+  }
+
+  return right.jobId.localeCompare(left.jobId);
+}
+
+function matchesPublicJobSearchQuery(job: JobPostingRecord, query: PublicJobSearchQueryDto) {
+  const keyword = query.keyword?.toLocaleLowerCase();
+
+  return (
+    (!keyword ||
+      job.title.toLocaleLowerCase().includes(keyword) ||
+      job.companyName.toLocaleLowerCase().includes(keyword)) &&
+    (!query.city || job.city === query.city) &&
+    (!query.experienceRequirement || job.experienceRequirement === query.experienceRequirement) &&
+    (!query.educationRequirement || job.educationRequirement === query.educationRequirement)
+  );
 }
 
 function isJobPostingRecord(value: unknown): value is JobPostingRecord {
