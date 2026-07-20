@@ -108,7 +108,7 @@ export type LeadPoolStatusCounts = {
 export type LeadPoolListResult = {
   rows: LeadPoolRow[];
   pagination: LeadPoolPagination;
-  statusCounts?: LeadPoolStatusCounts;
+  statusCounts: LeadPoolStatusCounts;
 };
 
 export type LeadPoolFollowupPayload = {

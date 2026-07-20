@@ -40,13 +40,6 @@ import {
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_PAGE_SIZE = 10;
-function applyLeadPoolClientFilters(rows: LeadPoolRow[], query: LeadPoolListQuery) {
-  if (query.slaStatus === 'overdue') {
-    return rows.filter((row) => row.isResumeSlaOverdue);
-  }
-
-  return rows;
-}
 
 export function LeadsPage() {
   const { status: permissionStatus, canAccess } = useAdminRbacVisibility();
@@ -96,9 +89,9 @@ export function LeadsPage() {
     setListReadError(null);
     try {
       const result = await leadPoolApi.list(query);
-      setRows(applyLeadPoolClientFilters(result.rows, query));
+      setRows(result.rows);
       setPagination(result.pagination);
-      setTabCounts(result.statusCounts ?? null);
+      setTabCounts(result.statusCounts);
     } catch (error) {
       setRows([]);
       setTabCounts(null);

@@ -262,15 +262,17 @@ export const mockLeadPoolApi: LeadPoolApiAdapter = {
   async list(query = {}) {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 10;
-    const rows = mockLeadDetails
+    const matchingDetails = mockLeadDetails
       .filter((lead) =>
         includesKeyword([lead.candidateName, lead.maskedMobile], query.keyword) &&
         includesKeyword([lead.companyName], query.companyName) &&
         includesKeyword([lead.jobTitle], query.jobTitle) &&
-        (!query.leadStatus || query.leadStatus === 'all' || lead.leadStatus === query.leadStatus) &&
         (!query.city || query.city === 'all' || lead.city === query.city) &&
+        (query.slaStatus !== 'overdue' || lead.isResumeSlaOverdue) &&
         inDateRange(lead.appliedAt, query.dateRange),
-      )
+      );
+    const rows = matchingDetails
+      .filter((lead) => !query.leadStatus || query.leadStatus === 'all' || lead.leadStatus === query.leadStatus)
       .map(toRow);
     const total = rows.length;
     const totalPages = Math.ceil(total / pageSize);
@@ -285,6 +287,13 @@ export const mockLeadPoolApi: LeadPoolApiAdapter = {
         totalItems: total,
         totalPages,
         hasMore: page < totalPages,
+      },
+      statusCounts: {
+        all: matchingDetails.length,
+        pending_assignment: matchingDetails.filter((lead) => lead.leadStatus === 'pending_assignment').length,
+        pending_follow: matchingDetails.filter((lead) => lead.leadStatus === 'pending_follow').length,
+        following: matchingDetails.filter((lead) => lead.leadStatus === 'following').length,
+        completed: matchingDetails.filter((lead) => lead.leadStatus === 'completed').length,
       },
     };
   },

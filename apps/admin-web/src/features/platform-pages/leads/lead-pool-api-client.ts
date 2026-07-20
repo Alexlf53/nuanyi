@@ -14,7 +14,7 @@ export type PageResponseDto<TItem> = {
     totalItems?: number;
     totalPages?: number;
   };
-  statusCounts?: {
+  statusCounts: {
     total: number;
     pending_assignment: number;
     pending_follow: number;
@@ -44,6 +44,9 @@ export function buildApplicationLeadListPath(path: string, query: LeadPoolListQu
   }
   if (query.city && query.city !== 'all') {
     params.set('city', query.city);
+  }
+  if (query.slaStatus === 'overdue') {
+    params.set('slaStatus', query.slaStatus);
   }
   if (query.dateRange) {
     params.set('submittedFrom', query.dateRange[0]);

@@ -51,6 +51,7 @@ const leadsPageSource = readFileSync(new URL('./leads-page.tsx', import.meta.url
   'export function buildApplicationLeadListPath',
   "params.set('candidateNameOrMobile', keyword);",
   "params.set('status', query.leadStatus);",
+  "params.set('slaStatus', query.slaStatus);",
   "'keyword'",
   "'page'",
   "'pageSize'",
@@ -64,7 +65,7 @@ const leadsPageSource = readFileSync(new URL('./leads-page.tsx', import.meta.url
   'pagination: {',
   'page: number;',
   'pageSize: number;',
-  'statusCounts?: {',
+  'statusCounts: {',
   'total: number;',
   'pending_assignment: number;',
 ].forEach((token) => {
@@ -104,7 +105,7 @@ if (!leadPoolActionApiSource.includes('requestJson<ApplicationLeadDto>')) {
   'getSafeLeadPoolReadErrorMessage(error)',
   'const [pagination, setPagination] = useState(',
   'setPagination(result.pagination);',
-  'setTabCounts(result.statusCounts ?? null);',
+  'setTabCounts(result.statusCounts);',
   'current: pagination.page,',
   'total: pagination.total,',
   'onChange: handleTablePageChange,',
@@ -122,6 +123,7 @@ if (!leadPoolActionApiSource.includes('requestJson<ApplicationLeadDto>')) {
   'Tab 角标为当前页统计',
   'rows.forEach((row) =>',
   'all: rows.length',
+  'applyLeadPoolClientFilters',
 ].forEach((forbiddenToken) => {
   if (leadsPageSource.includes(forbiddenToken)) {
     throw new Error(`Lead pool page must not expose raw runtime fallback: ${forbiddenToken}`);
