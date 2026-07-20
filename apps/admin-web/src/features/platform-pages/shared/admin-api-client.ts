@@ -10,7 +10,7 @@ export type AdminApiResponseEnvelope<T> = {
 type AdminApiErrorBody = {
   success?: false;
   message?: string | string[];
-  error?: string;
+  error?: string | { message?: unknown } | null;
   statusCode?: number;
 };
 
@@ -109,14 +109,32 @@ export function getAdminSession(): AdminSession {
 }
 
 export async function readAdminApiErrorMessage(response: Response) {
+  if (response.status === 401) {
+    return '登录状态已失效，请重新登录';
+  }
+
   try {
     const body = (await response.json()) as AdminApiErrorBody;
+    const bodyMessage = typeof body.message === 'string'
+      ? body.message
+      : Array.isArray(body.message)
+        ? body.message.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).join('；')
+        : '';
+    const nestedErrorMessage = typeof body.error === 'string'
+      ? body.error
+      : typeof body.error === 'object' && body.error !== null && typeof body.error.message === 'string'
+        ? body.error.message
+        : '';
 
-    if (Array.isArray(body.message)) {
-      return body.message.join('；');
+    if (bodyMessage.trim().length > 0) {
+      return bodyMessage;
     }
 
-    return body.message ?? body.error ?? `请求失败（${response.status}）`;
+    if (nestedErrorMessage.trim().length > 0) {
+      return nestedErrorMessage;
+    }
+
+    return `请求失败（${response.status}）`;
   } catch {
     return `请求失败（${response.status}）`;
   }
