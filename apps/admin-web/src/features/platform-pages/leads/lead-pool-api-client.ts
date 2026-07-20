@@ -14,6 +14,13 @@ export type PageResponseDto<TItem> = {
     totalItems?: number;
     totalPages?: number;
   };
+  statusCounts?: {
+    total: number;
+    pending_assignment: number;
+    pending_follow: number;
+    following: number;
+    completed: number;
+  };
 };
 
 export function buildApplicationLeadListPath(path: string, query: LeadPoolListQuery) {

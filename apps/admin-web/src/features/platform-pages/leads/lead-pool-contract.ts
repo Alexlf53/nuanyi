@@ -97,9 +97,18 @@ export type LeadPoolPagination = {
   hasMore: boolean;
 };
 
+export type LeadPoolStatusCounts = {
+  all: number;
+  pending_assignment: number;
+  pending_follow: number;
+  following: number;
+  completed: number;
+};
+
 export type LeadPoolListResult = {
   rows: LeadPoolRow[];
   pagination: LeadPoolPagination;
+  statusCounts?: LeadPoolStatusCounts;
 };
 
 export type LeadPoolFollowupPayload = {
