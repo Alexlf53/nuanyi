@@ -28,8 +28,8 @@ const companySections: readonly CompanyHomepageSection[] = [
     title: '公司福利',
     description: '展示公司为员工提供的福利与保障。',
     href: '/company/benefits',
-    actionLabel: '查看准备状态',
-    actionIcon: <InfoCircleOutlined />,
+    actionLabel: '管理福利',
+    actionIcon: <EditOutlined />,
   },
   {
     key: 'introduction',
