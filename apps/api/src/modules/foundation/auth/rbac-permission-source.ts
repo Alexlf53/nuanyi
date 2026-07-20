@@ -123,7 +123,23 @@ export class InMemoryRbacPermissionSource implements RbacPermissionSourcePort {
 
   async listActiveRolesForAccount(input: {
     surface: RbacPermissionSurface;
+    accountId: string;
+    companyId?: string;
   }): Promise<RbacRoleRecord[]> {
+    if (input.surface === 'platform' && input.accountId === 'admin-account-admin-demo-1') {
+      return [this.roles.get(roleKey('platform', PlatformRoleCode.PlatformAdmin))]
+        .filter((role): role is RbacRoleRecord => Boolean(role));
+    }
+
+    if (
+      input.surface === 'enterprise' &&
+      input.accountId === 'enterprise-account-enterprise-demo-1' &&
+      input.companyId === 'company-demo-1'
+    ) {
+      return [this.roles.get(roleKey('enterprise', EnterpriseRoleCode.Admin))]
+        .filter((role): role is RbacRoleRecord => Boolean(role));
+    }
+
     return [];
   }
 

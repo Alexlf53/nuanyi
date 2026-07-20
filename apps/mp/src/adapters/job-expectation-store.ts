@@ -1,21 +1,14 @@
-import type { ResumeJobExpectationDto } from '@nuanyi/shared-kernel';
 import {
-  createMiniappJobExpectation,
-  deleteMiniappJobExpectation,
-  fetchMiniappJobExpectations,
   fetchMiniappProfileJobExpectation,
   saveMiniappProfileJobExpectation,
-  updateMiniappJobExpectation
+  type MiniappCurrentJobExpectationProfileDto,
+  type SaveMiniappJobExpectationSegmentRequestDto
 } from './miniapp-preference-api';
 import {
   MAX_EXPECTATIONS,
   type StoredJobExpectation,
   normalizeStoredExpectations,
-  storedToDto,
-  toDto,
-  toStoredExpectation
 } from './job-expectation-mapper';
-import { findReplacementExpectation, shouldUseLocalFallback } from './job-expectation-policy';
 import {
   readCurrentExpectationId,
   readStoredExpectations,
@@ -79,21 +72,80 @@ export interface JobExpectationPageViewModel {
   guidance: string[];
 }
 
-async function syncJobExpectationsFromApi(currentId = readCurrentExpectationId()) {
-  const current = await fetchMiniappProfileJobExpectation();
-  let items: ResumeJobExpectationDto[];
-  try {
-    items = await fetchMiniappJobExpectations();
-  } catch {
-    items = [current];
+const profileJobExpectationApiSeam = {
+  fetch: fetchMiniappProfileJobExpectation,
+  save: saveMiniappProfileJobExpectation
+};
+
+let currentProfileStatus: {
+  expectationId?: string;
+  salaryMode?: 'range' | 'negotiable';
+  jobSeekingStatus?: string;
+} = {};
+
+function mapProfileJobExpectationToStored(
+  dto: MiniappCurrentJobExpectationProfileDto,
+  currentId = readCurrentExpectationId()
+): StoredJobExpectation {
+  return {
+    id: dto.expectationId || currentId || 'current-expectation',
+    title: dto.expectedPosition,
+    workCity: dto.expectedCities[0] ?? '',
+    salaryRange: dto.salaryMode === 'negotiable' ? '面议' : dto.expectedSalary ?? '面议',
+    industry: '不限',
+    isCurrent: true,
+    otherCities: dto.expectedCities.slice(1)
+  };
+}
+
+function createProfileJobExpectationPayload(input: JobExpectationFormValues): SaveMiniappJobExpectationSegmentRequestDto {
+  const expectedSalary = input.salaryRange.trim();
+  return {
+    expectedPosition: input.jobTitle.trim(),
+    expectedCities: [
+      input.workCity.trim(),
+      ...input.interestedCities.split(/[、，,]/).map((item) => item.trim()).filter(Boolean)
+    ],
+    expectedSalary: expectedSalary === '面议' ? undefined : expectedSalary,
+    salaryMode: expectedSalary === '面议' ? 'negotiable' : 'range',
+    jobSeekingStatus: currentProfileStatus.jobSeekingStatus
+  };
+}
+
+function updateCurrentProfileStatus(dto: MiniappCurrentJobExpectationProfileDto) {
+  currentProfileStatus = {
+    expectationId: dto.expectationId,
+    salaryMode: dto.salaryMode,
+    jobSeekingStatus: dto.jobSeekingStatus
+  };
+}
+
+function resolveJobSeekingStatusLabel(status?: string) {
+  switch (status) {
+    case 'available-now':
+    case 'available_now':
+      return '离职-随时到岗';
+    case 'available-within-month':
+    case 'available_within_month':
+      return '在职-月内到岗';
+    case 'actively_looking':
+    case 'considering':
+      return '在职-考虑机会';
+    case 'not-considering':
+    case 'not_considering':
+      return '在职-暂不考虑';
+    default:
+      return status?.trim() || '离职-随时到岗';
   }
-  const merged = items.some((item) => item.expectationId === current.expectationId)
-    ? items.map((item) => (item.expectationId === current.expectationId ? current : item))
-    : [current, ...items];
-  const normalized = merged.map((item, index) => toStoredExpectation(item, index, current.expectationId || currentId));
+}
+
+async function syncJobExpectationsFromApi(currentId = readCurrentExpectationId()) {
+  const current = await profileJobExpectationApiSeam.fetch();
+  updateCurrentProfileStatus(current);
+  const normalized = normalizeStoredExpectations([mapProfileJobExpectationToStored(current, current.expectationId || currentId)]);
   writeStoredExpectations(normalized);
   writeCurrentExpectationId(normalized.find((item) => item.isCurrent)?.id);
-  return normalizeStoredExpectations(normalized);
+  return normalized;
 }
 
 export function listStoredJobExpectations() {
@@ -101,14 +153,7 @@ export function listStoredJobExpectations() {
 }
 
 export async function loadJobExpectations(currentId = readCurrentExpectationId()) {
-  try {
-    return await syncJobExpectationsFromApi(currentId);
-  } catch (error) {
-    if (!shouldUseLocalFallback(error)) {
-      throw error;
-    }
-    return readStoredExpectations();
-  }
+  return syncJobExpectationsFromApi(currentId);
 }
 
 export async function saveStoredJobExpectation(input: JobExpectationFormValues, editingId?: string) {
@@ -121,45 +166,23 @@ export async function saveStoredJobExpectation(input: JobExpectationFormValues, 
   }
 
   const current = readStoredExpectations();
-  if (!editingId && current.length >= MAX_EXPECTATIONS) {
-    throw new Error('最多添加 3 条求职期望');
-  }
-
   const currentId = readCurrentExpectationId() ?? current.find((item) => item.isCurrent)?.id;
-  if (editingId && editingId === currentId) {
-    await saveMiniappProfileJobExpectation(toDto(input, editingId));
-    return syncJobExpectationsFromApi(editingId);
+
+  if (editingId && currentId && editingId !== currentId) {
+    throw new Error('当前仅支持保存当前求职期望');
   }
 
-  if (editingId) {
-    await updateMiniappJobExpectation(editingId, toDto(input, editingId));
-    return syncJobExpectationsFromApi(currentId);
+  if (!editingId && current.length && currentId) {
+    throw new Error('当前仅支持保存当前求职期望');
   }
 
-  if (!current.length) {
-    const saved = await saveMiniappProfileJobExpectation(toDto(input, `exp-${Date.now()}`));
-    return syncJobExpectationsFromApi(saved.expectationId);
-  }
-
-  const created = await createMiniappJobExpectation(toDto(input, `exp-${Date.now()}`));
-  return syncJobExpectationsFromApi(created.expectationId === currentId ? created.expectationId : currentId);
+  await profileJobExpectationApiSeam.save(createProfileJobExpectationPayload(input));
+  return syncJobExpectationsFromApi(editingId ?? currentId);
 }
 
 export async function removeStoredJobExpectation(expectationId: string) {
-  const current = readStoredExpectations();
-  if (current.length <= 1) {
-    throw new Error('至少保留 1 条求职期望');
-  }
-
-  const currentId = readCurrentExpectationId() ?? current.find((item) => item.isCurrent)?.id;
-  const nextCurrent = findReplacementExpectation(current, expectationId);
-  if (currentId === expectationId) {
-    await saveMiniappProfileJobExpectation(storedToDto(nextCurrent));
-    writeCurrentExpectationId(nextCurrent.id);
-  }
-
-  await deleteMiniappJobExpectation(expectationId);
-  return syncJobExpectationsFromApi(currentId === expectationId ? undefined : currentId);
+  void expectationId;
+  throw new Error('当前仅支持维护当前求职期望');
 }
 
 export async function markCurrentJobExpectation(expectationId: string) {
@@ -168,7 +191,10 @@ export async function markCurrentJobExpectation(expectationId: string) {
     throw new Error('未找到这条求职期望');
   }
 
-  await saveMiniappProfileJobExpectation(storedToDto(selected));
+  if (!selected.isCurrent) {
+    throw new Error('当前仅支持维护当前求职期望');
+  }
+
   writeCurrentExpectationId(expectationId);
   return syncJobExpectationsFromApi(expectationId);
 }
@@ -206,7 +232,7 @@ export function createJobExpectationPageViewModel(editingId?: string): JobExpect
     },
     jobSeekingStatus: {
       label: '当前求职状态',
-      selected: '离职-随时到岗',
+      selected: resolveJobSeekingStatusLabel(currentProfileStatus.jobSeekingStatus),
       options: [
         { id: 'available-now', label: '离职-随时到岗' },
         { id: 'available-within-month', label: '在职-月内到岗' },
@@ -216,7 +242,7 @@ export function createJobExpectationPageViewModel(editingId?: string): JobExpect
     },
     salaryMode: {
       label: '薪资方式',
-      selected: selected.salaryRange.includes('面议') ? '面议' : '填写区间',
+      selected: currentProfileStatus.salaryMode === 'negotiable' ? '面议' : '填写区间',
       options: [
         { id: 'range', label: '填写区间' },
         { id: 'negotiable', label: '面议' }
@@ -248,3 +274,10 @@ export function createJobExpectationPageViewModel(editingId?: string): JobExpect
     ]
   };
 }
+
+export const __jobExpectationStoreTestSeams = {
+  profileJobExpectationApiSeam,
+  mapProfileJobExpectationToStored,
+  createProfileJobExpectationPayload,
+  resolveJobSeekingStatusLabel
+};

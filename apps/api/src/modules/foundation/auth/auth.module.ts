@@ -83,6 +83,7 @@ import type { RbacPermissionSourcePort } from './rbac-permission-source';
     PRODUCTION_POLICY_SOURCE,
     PRODUCTION_POLICY_SOURCE_DIAGNOSTIC,
     RBAC_PERMISSION_SOURCE,
+    AuthRepository,
     AdminSessionService,
     AuthorizationPolicyService,
     EnterpriseSessionService,

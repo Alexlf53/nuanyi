@@ -1,5 +1,5 @@
 import { disabledMemberTierOptions, type DisabledMemberTierCode } from '@nuanyi/shared-kernel';
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
@@ -28,6 +28,14 @@ export class AdminDisabledMemberApplicationService {
 
   async list(query: AdminDisabledMemberListQueryDto): Promise<PageResponseDto<AdminDisabledMemberListItemDto>> {
     const { page, pageSize } = this.normalizePageQuery(query);
+
+    if (!hasDatabaseUrl()) {
+      return {
+        items: [],
+        pagination: toPageMeta(page, pageSize, 0),
+      };
+    }
+
     const result = await this.repository.list({
       keyword: query.keyword?.trim(),
       page,
@@ -54,6 +62,10 @@ export class AdminDisabledMemberApplicationService {
     requestContext: RequestContext,
   ): Promise<AdminDisabledMemberListItemDto> {
     const session = this.adminSessionService.fromRequestContext(requestContext);
+    if (!hasDatabaseUrl()) {
+      throw new NotFoundException('残疾人会员不存在');
+    }
+
     const result = await this.repository.updateTier({
       userId,
       tierCode: this.assertTierCode(body.tierCode),
@@ -76,6 +88,13 @@ export class AdminDisabledMemberApplicationService {
     query: AdminDisabledMemberListQueryDto,
   ): Promise<PageResponseDto<AdminDisabledMemberChangeLogDto>> {
     const { page, pageSize } = this.normalizePageQuery(query);
+    if (!hasDatabaseUrl()) {
+      return {
+        items: [],
+        pagination: toPageMeta(page, pageSize, 0),
+      };
+    }
+
     const result = await this.repository.listChangeLogs({
       userId,
       page,
@@ -133,4 +152,8 @@ function toTierDto(code: DisabledMemberTierCode): AdminDisabledMemberTierDto {
     code,
     name: DISABLED_MEMBER_TIER_NAME_MAP.get(code)!,
   };
+}
+
+function hasDatabaseUrl(): boolean {
+  return Boolean(process.env.DATABASE_URL?.trim());
 }
