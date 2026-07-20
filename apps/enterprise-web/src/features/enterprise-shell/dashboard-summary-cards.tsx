@@ -17,7 +17,9 @@ import {
 import {
   AuditOutlined,
   CalendarOutlined,
+  EyeOutlined,
   FileDoneOutlined,
+  PlusOutlined,
   ReloadOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
@@ -85,7 +87,6 @@ export function DashboardSummaryCards(input: {
       <Alert
         showIcon
         type={summary && summary.raw.platformOverrideReminderCount > 0 ? 'warning' : 'info'}
-        title="平台提醒"
         description={
           summary
             ? `当前有 ${summary.raw.platformOverrideReminderCount} 条平台客服协助处理记录，请在收到的简历中查看状态来源和处理历史。`
@@ -111,6 +112,17 @@ export function DashboardSummaryCards(input: {
           </Col>
         ))}
       </Row>
+
+      <Card title="快捷功能">
+        <Space wrap>
+          <Button icon={<EyeOutlined />} href="/applications">
+            查看简历
+          </Button>
+          <Button type="primary" icon={<PlusOutlined />} href="/jobs/new">
+            快捷发布职位
+          </Button>
+        </Space>
+      </Card>
 
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={16}>
