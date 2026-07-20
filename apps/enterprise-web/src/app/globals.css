@@ -97,21 +97,6 @@ a {
   font-size: 12px;
 }
 
-.enterprise-sider-footer {
-  flex: 0 0 auto;
-  padding: 16px 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  background: #001529;
-}
-
-.enterprise-sider-user-name {
-  color: rgba(255, 255, 255, 0.88);
-}
-
-.enterprise-sider-user-role {
-  color: rgba(255, 255, 255, 0.55);
-}
-
 .enterprise-header {
   height: auto;
   min-height: 64px;
