@@ -19,6 +19,9 @@ import { AdminMemberTierApplicationService } from '../admin/member-tiers/member-
 import { AdminMemberTierController } from '../admin/member-tiers/member-tier.controller';
 import { AdminOperationLogApplicationService } from '../admin/operation-logs/operation-log.application-service';
 import { AdminOperationLogController } from '../admin/operation-logs/operation-log.controller';
+import { AdminRiskEventController } from '../admin/risk-events/risk-event.controller';
+import { AdminRiskEventApplicationService } from '../admin/risk-events/risk-event.application-service';
+import { AdminRiskEventPrismaRepository } from '../admin/risk-events/risk-event.prisma-repository';
 import { AdminRbacApplicationService } from '../admin/rbac/rbac.application-service';
 import { AdminAccountController } from '../admin/rbac/admin-account.controller';
 import { AdminAccountPrismaRepository } from '../admin/rbac/admin-account.prisma-repository';
@@ -64,6 +67,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     AdminAccountController,
     AdminRbacController,
     AdminOperationLogController,
+    AdminRiskEventController,
     AdminDisabilityCertificationController,
     AdminMarketingContactLeadController,
     AdminMemberTierController,
@@ -82,6 +86,8 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     AdminAccountPrismaRepository,
     AdminRbacApplicationService,
     AdminOperationLogApplicationService,
+    AdminRiskEventApplicationService,
+    AdminRiskEventPrismaRepository,
     AdminDisabilityCertificationApplicationService,
     AdminMarketingContactLeadApplicationService,
     AdminMemberTierApplicationService,
