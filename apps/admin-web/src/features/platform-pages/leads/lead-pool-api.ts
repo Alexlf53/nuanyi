@@ -105,6 +105,17 @@ const applicationLeadApi: LeadPoolApiAdapter = {
         totalPages,
         hasMore: data.pagination.page < totalPages,
       },
+      ...(data.statusCounts
+        ? {
+            statusCounts: {
+              all: data.statusCounts.total,
+              pending_assignment: data.statusCounts.pending_assignment,
+              pending_follow: data.statusCounts.pending_follow,
+              following: data.statusCounts.following,
+              completed: data.statusCounts.completed,
+            },
+          }
+        : {}),
     } satisfies LeadPoolListResult;
   },
 

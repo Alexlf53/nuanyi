@@ -1,12 +1,12 @@
 'use client';
 
 import { SearchOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Empty, Form, Input, Select, Space, Table, Tabs, Typography, message } from 'antd';
+import { Alert, Button, Card, Empty, Form, Input, Select, Space, Table, Tabs, message } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import { AdminInlineLoadingState } from '../shared/admin-loading-state';
 import { AdminPageShell } from '../shared/admin-page-shell';
-import { buildCountedAdminTabItems, type AdminTabCountMap } from '../shared/admin-tabs';
+import { buildAdminTabItems, buildCountedAdminTabItems, type AdminTabCountMap } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import { useAdminRbacVisibility } from '../shared/admin-rbac-visibility';
 import { SearchCard } from '../shared/filter-card';
@@ -40,8 +40,6 @@ import {
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_PAGE_SIZE = 10;
-const { Text } = Typography;
-
 function applyLeadPoolClientFilters(rows: LeadPoolRow[], query: LeadPoolListQuery) {
   if (query.slaStatus === 'overdue') {
     return rows.filter((row) => row.isResumeSlaOverdue);
@@ -68,6 +66,7 @@ export function LeadsPage() {
   const [isOverrideStatusOpen, setIsOverrideStatusOpen] = useState(false);
   const [activeStatusTab, setActiveStatusTab] = useState<LeadPoolStatus | 'all'>('all');
   const [submittedQuery, setSubmittedQuery] = useState<LeadPoolListQuery>(initialLeadPoolQuery);
+  const [tabCounts, setTabCounts] = useState<AdminTabCountMap<LeadPoolStatus | 'all'> | null>(null);
   const [form] = Form.useForm<LeadPoolFilterValues>();
   const [messageApi, contextHolder] = message.useMessage();
   const permissionSession = useMemo(
@@ -76,15 +75,12 @@ export function LeadsPage() {
       : null,
     [canAccess, permissionStatus],
   );
-  const tabCounts = useMemo<AdminTabCountMap<LeadPoolStatus | 'all'>>(() => {
-    const counts: AdminTabCountMap<LeadPoolStatus | 'all'> = { all: rows.length };
-
-    rows.forEach((row) => {
-      counts[row.leadStatus] = (counts[row.leadStatus] ?? 0) + 1;
-    });
-
-    return counts;
-  }, [rows]);
+  const statusTabItems = useMemo(
+    () => tabCounts
+      ? buildCountedAdminTabItems(leadStatusTabItems, tabCounts)
+      : buildAdminTabItems(leadStatusTabItems),
+    [tabCounts],
+  );
   const listPagination = useMemo(() => ({
     page: submittedQuery.page ?? DEFAULT_PAGE,
     pageSize: submittedQuery.pageSize ?? DEFAULT_PAGE_SIZE,
@@ -102,8 +98,10 @@ export function LeadsPage() {
       const result = await leadPoolApi.list(query);
       setRows(applyLeadPoolClientFilters(result.rows, query));
       setPagination(result.pagination);
+      setTabCounts(result.statusCounts ?? null);
     } catch (error) {
       setRows([]);
+      setTabCounts(null);
       setPagination({
         page: query.page ?? DEFAULT_PAGE,
         pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
@@ -422,13 +420,9 @@ export function LeadsPage() {
         />
       ) : null}
       <Card className="admin-page-fill">
-        <Space direction="vertical" size={4} style={{ width: '100%' }}>
-          <Text type="secondary">Tab 角标为当前页统计；列表总数与翻页以服务端分页返回为准。</Text>
-          <Text type="secondary">服务端共 {pagination.total} 条</Text>
-        </Space>
         <Tabs
           activeKey={activeStatusTab}
-          items={buildCountedAdminTabItems(leadStatusTabItems, tabCounts)}
+          items={statusTabItems}
           onChange={handleStatusTabChange}
         />
         <Table
