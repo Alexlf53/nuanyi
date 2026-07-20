@@ -60,8 +60,8 @@ const companySections: readonly CompanyHomepageSection[] = [
     title: '人才发展',
     description: '展示人才培养、晋升与成长路径。',
     href: '/company/talent-development',
-    actionLabel: '查看准备状态',
-    actionIcon: <InfoCircleOutlined />,
+    actionLabel: '编辑人才发展',
+    actionIcon: <EditOutlined />,
   },
 ];
 
