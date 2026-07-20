@@ -1,31 +1,33 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const source = readFileSync(join(process.cwd(), 'src/features/platform-pages/settings/configs-page.tsx'), 'utf8');
+const root = process.cwd();
+const page = readFileSync(join(root, 'src/features/platform-pages/settings/configs-page.tsx'), 'utf8');
+const client = readFileSync(join(root, 'src/features/platform-pages/settings/system-config-api.ts'), 'utf8');
 
-for (const forbidden of [
-  'configRows',
-  'UI mock',
-  'AdminTableActionButton',
-  '当前展示的是平台侧可见配置样例',
-  'requestAdminJson',
-  'fetch(',
-]) {
-  if (source.includes(forbidden)) {
-    throw new Error(`Config page must not fake runtime configuration through ${forbidden}`);
-  }
-}
+[
+  'fetchSystemConfigs',
+  'updateSystemConfig',
+  'SearchCard',
+  'pagination={{ current: data.pagination.page',
+  'AdminInlineLoadingState',
+  'expectedUpdatedAt',
+].forEach((token) => {
+  if (!page.includes(token)) throw new Error(`system config runtime page missing: ${token}`);
+});
 
-for (const required of [
-  '系统配置 API 尚未接入',
-  '没有可读写的正式配置契约',
-  '<Button disabled',
-  '<Input disabled',
-  '<Select disabled',
-]) {
-  if (!source.includes(required)) {
-    throw new Error(`Config page must expose an explicit unavailable boundary: ${required}`);
-  }
-}
+[
+  '/admin/system-configs?',
+  '/admin/system-configs/${encodeURIComponent(key)}',
+  'module',
+  "method: 'PUT'",
+  'includeAdminSessionHeader: true',
+].forEach((token) => {
+  if (!client.includes(token)) throw new Error(`system config api client missing: ${token}`);
+});
+
+['系统配置 API 尚未接入', 'UI mock', '<Button disabled', '<Input disabled', '<Select disabled'].forEach((token) => {
+  if (page.includes(token)) throw new Error(`system config page must not retain static state: ${token}`);
+});
 
 console.log('admin config runtime truth guard passed');
