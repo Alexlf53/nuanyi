@@ -20,6 +20,10 @@ const taskRow = {
   landlinePhone: null,
   wechatId: null,
   contactEmail: null,
+  companyBenefits: ['五险一金'],
+  companyIntroduction: '公司介绍',
+  mainBusiness: '主营业务',
+  talentDevelopment: '人才发展',
   logoFileId: null,
   businessLicenseFileId: 'file-license-2' as string | null,
   authStatus: 'approved',
@@ -88,6 +92,10 @@ async function main() {
   assert.equal(current?.company.businessLicenseFile?.fileUrl, '/materials/dev/company-1/business-license-v2.pdf');
   assert.equal(current?.company.businessLicenseFile?.mimeType, 'application/pdf');
   assert.equal(current?.company.businessLicenseFile?.fileSize, 2048);
+  assert.deepEqual(current?.company.companyBenefits, ['五险一金']);
+  assert.equal(current?.company.companyIntroduction, '公司介绍');
+  assert.equal(current?.company.mainBusiness, '主营业务');
+  assert.equal(current?.company.talentDevelopment, '人才发展');
   assert.equal(current?.company.businessLicenseFile?.createdAt, '2026-07-10T10:05:00.000Z');
 
   const restartedRepository = new CompanyOnboardingPrismaRepository(prisma as never);

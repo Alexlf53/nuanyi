@@ -75,6 +75,10 @@ export class CompanyOnboardingDomainService {
         landlinePhone: input.landlinePhone?.trim() || null,
         wechatId: input.wechatId?.trim() || null,
         contactEmail: input.contactEmail?.trim() || null,
+        companyBenefits: input.companyBenefits ?? [],
+        companyIntroduction: input.companyIntroduction?.trim() || null,
+        mainBusiness: input.mainBusiness?.trim() || null,
+        talentDevelopment: input.talentDevelopment?.trim() || null,
         logoFile: input.logoFile ?? null,
         businessLicenseFile: input.businessLicenseFile
       }

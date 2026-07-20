@@ -326,6 +326,10 @@ model CompanyOnboardingAuditTask {
   landlinePhone            String?
   wechatId                 String?
   contactEmail             String?
+  companyBenefits          String[]  @default([])
+  companyIntroduction      String?
+  mainBusiness             String?
+  talentDevelopment        String?
   logoFileId               String?
   businessLicenseFileId    String?
   authStatus               String
