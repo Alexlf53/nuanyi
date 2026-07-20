@@ -18,6 +18,10 @@ export interface JobHomeViewModel {
 export interface JobHomePageLoadOptions {
   page?: number;
   pageSize?: number;
+  keyword?: string;
+  city?: string;
+  experienceRequirement?: string;
+  educationRequirement?: string;
 }
 
 export interface LoadableJobDetailViewModel {
@@ -96,7 +100,11 @@ export async function loadJobHomePageData(options: JobHomePageLoadOptions = {}):
 
   return createJobHomePageData(await fetchMiniappJobPage({
     page: options.page ?? 1,
-    pageSize: options.pageSize ?? JOB_LIST_PAGE_SIZE
+    pageSize: options.pageSize ?? JOB_LIST_PAGE_SIZE,
+    keyword: options.keyword,
+    city: options.city,
+    experienceRequirement: options.experienceRequirement,
+    educationRequirement: options.educationRequirement
   }));
 }
 

@@ -1,49 +1,76 @@
 <script setup lang="ts">
-import { getQuickFilterToast, getSelectedFilterCountText, quickFilters } from '@/pages/jobs/job-view';
+import { ref, watch } from 'vue';
+import { resumeEducationOptions, resumeWorkYearsOptions } from '@nuanyi/shared-kernel';
+import type { MiniappJobListQuery } from '@/adapters/miniapp-job-api';
 
-defineProps<{
-  currentCity: string;
-  selectedFilterCount: number;
-  selectedQuickFilter: string;
+const props = defineProps<{
+  query: MiniappJobListQuery;
 }>();
 
-defineEmits<{
-  toast: [title: string];
+const emit = defineEmits<{
+  apply: [query: MiniappJobListQuery];
 }>();
+
+const draftQuery = ref<MiniappJobListQuery>({ ...props.query });
+const filtersOpen = ref(false);
+const experienceOptions = resumeWorkYearsOptions;
+const educationOptions = resumeEducationOptions;
+
+watch(() => props.query, (query) => {
+  draftQuery.value = { ...query };
+}, { deep: true });
+
+function applyQuery() {
+  emit('apply', { ...draftQuery.value });
+  filtersOpen.value = false;
+}
+
+function resetQuery() {
+  draftQuery.value = {};
+  applyQuery();
+}
+
+function selectExperience(event: { detail: { value: number } }) {
+  draftQuery.value.experienceRequirement = experienceOptions[event.detail.value];
+}
+
+function selectEducation(event: { detail: { value: number } }) {
+  draftQuery.value.educationRequirement = educationOptions[event.detail.value];
+}
 </script>
 
 <template>
   <view class="job-home-filters">
-    <view class="job-home-filters__filters">
-      <view class="job-home-filters__quick">
-        <text
-          v-for="filter in quickFilters"
-          :key="filter"
-          class="job-home-filters__quick-item"
-          role="button"
-          tabindex="0"
-          :aria-label="`${filter}筛选${filter === selectedQuickFilter ? '，已选中' : ''}`"
-          :class="{ 'is-active': filter === selectedQuickFilter }"
-          @tap="filter === selectedQuickFilter ? undefined : $emit('toast', getQuickFilterToast(filter))"
-        >
-          {{ filter }}
-        </text>
-      </view>
-      <view class="job-home-filters__filter-actions">
-        <button class="job-home-filters__filter-chip" aria-label="切换城市" @tap="$emit('toast', '城市切换暂不可用')">{{ currentCity }}</button>
-        <button class="job-home-filters__filter-chip" aria-label="打开职位筛选" @tap="$emit('toast', '筛选暂不可用')">筛选{{ getSelectedFilterCountText(selectedFilterCount) }}</button>
-      </view>
+    <view class="job-home-filters__search-row">
+      <input
+        v-model="draftQuery.keyword"
+        class="job-home-filters__search-input"
+        aria-label="搜索职位、公司或关键词"
+        confirm-type="search"
+        placeholder="搜索职位、公司或关键词"
+        @confirm="applyQuery"
+      />
+      <button class="job-home-filters__search-submit" aria-label="提交职位搜索" @tap="applyQuery">搜索</button>
     </view>
 
-    <view class="job-home-filters__search-row">
-      <button class="job-home-filters__search-bar" aria-label="搜索职位、公司或关键词" @tap="$emit('toast', '搜索职位功能暂不可用')">
-        <view class="job-home-filters__icon job-home-filters__icon--search" aria-hidden="true">
-          <view class="job-home-filters__search-ring" />
-          <view class="job-home-filters__search-handle" />
-        </view>
-        <text class="job-home-filters__search-placeholder">搜索职位、公司或关键词</text>
-        <text class="job-home-filters__search-readiness">暂不可用</text>
+    <view class="job-home-filters__actions">
+      <button class="job-home-filters__filter-toggle" aria-label="打开职位筛选" :aria-expanded="filtersOpen" @tap="filtersOpen = !filtersOpen">
+        城市和筛选
       </button>
+      <button v-if="query.keyword || query.city || query.experienceRequirement || query.educationRequirement" class="job-home-filters__reset" aria-label="清空职位搜索条件" @tap="resetQuery">
+        清空
+      </button>
+    </view>
+
+    <view v-if="filtersOpen" class="job-home-filters__panel" role="group" aria-label="职位筛选条件">
+      <input v-model="draftQuery.city" class="job-home-filters__field" aria-label="工作城市" placeholder="工作城市，如杭州市" />
+      <picker class="job-home-filters__picker" :range="experienceOptions" aria-label="经验要求" @change="selectExperience">
+        <text>{{ draftQuery.experienceRequirement || '经验不限' }}</text>
+      </picker>
+      <picker class="job-home-filters__picker" :range="educationOptions" aria-label="学历要求" @change="selectEducation">
+        <text>{{ draftQuery.educationRequirement || '学历不限' }}</text>
+      </picker>
+      <button class="job-home-filters__apply" aria-label="应用职位筛选条件" @tap="applyQuery">应用筛选</button>
     </view>
   </view>
 </template>
@@ -55,194 +82,125 @@ defineEmits<{
   top: 0;
   border-bottom: 1rpx solid rgba(229, 231, 235, 0.68);
   background: var(--ny-color-card-bg);
+  padding: 18rpx 28rpx 20rpx;
 }
 
-.job-home-filters__icon {
-  position: relative;
-  display: block;
-  width: 40rpx;
-  height: 40rpx;
-}
-
-.job-home-filters__icon--search {
-  width: 40rpx;
-  height: 40rpx;
-}
-
-.job-home-filters__search-ring,
-.job-home-filters__search-handle {
-  position: absolute;
-  background: currentcolor;
-}
-
-.job-home-filters__search-ring {
-  left: 3rpx;
-  top: 3rpx;
-  width: 24rpx;
-  height: 24rpx;
-  border: 4rpx solid currentcolor;
-  border-radius: 999rpx;
-  background: transparent;
-}
-
-.job-home-filters__search-handle {
-  right: 3rpx;
-  bottom: 5rpx;
-  width: 18rpx;
-  height: 4rpx;
-  border-radius: 999rpx;
-  transform: rotate(45deg);
-  transform-origin: center;
-}
-
-.job-home-filters__filters {
+.job-home-filters__search-row,
+.job-home-filters__actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 24rpx;
-  padding: 18rpx 28rpx 0;
+  gap: 16rpx;
 }
 
-.job-home-filters__quick,
-.job-home-filters__filter-actions {
-  display: flex;
-  align-items: center;
-  gap: 32rpx;
-}
-
-.job-home-filters__quick {
-  flex: 1;
-}
-
-.job-home-filters__quick-item {
-  color: var(--ny-color-text-secondary);
-  font-size: var(--ny-font-secondary-size);
-  font-weight: 600;
-  line-height: 64rpx;
-}
-
-.job-home-filters__quick-item.is-active {
+.job-home-filters__search-input,
+.job-home-filters__field,
+.job-home-filters__picker {
+  min-width: 0;
+  border: 1rpx solid rgba(229, 231, 235, 0.84);
+  background: var(--ny-color-filter-bg);
   color: var(--ny-color-title);
-  font-weight: 900;
-}
-
-.job-home-filters__filter-actions {
-  flex-shrink: 0;
-  gap: 16rpx;
-}
-
-.job-home-filters__filter-chip {
-  display: flex;
-  min-width: 96rpx;
-  height: 56rpx;
-  align-items: center;
-  justify-content: center;
-  border: 1rpx solid rgba(229, 231, 235, 0.84);
-  border-radius: var(--ny-radius-control);
-  background: var(--ny-color-filter-bg);
-  color: var(--ny-color-text-secondary);
-  font-size: var(--ny-font-assist-size);
-  font-weight: 500;
-}
-
-.job-home-filters__search-row {
-  padding: 14rpx 28rpx 20rpx;
-}
-
-.job-home-filters__search-bar {
-  display: flex;
-  width: 100%;
-  min-height: 76rpx;
-  align-items: center;
-  gap: 16rpx;
-  border: 1rpx solid rgba(229, 231, 235, 0.84);
-  border-radius: var(--ny-radius-pill);
-  background: var(--ny-color-filter-bg);
-  color: var(--ny-color-text-muted);
-  padding: 0 24rpx;
-  text-align: left;
-}
-
-.job-home-filters__search-placeholder {
-  flex: 1;
-  color: var(--ny-color-text-muted);
   font-size: var(--ny-font-secondary-size);
-  font-weight: 500;
   line-height: var(--ny-font-secondary-line);
-  text-align: left;
 }
 
-.job-home-filters__search-readiness {
-  flex-shrink: 0;
+.job-home-filters__search-input {
+  flex: 1;
+  height: 76rpx;
+  border-radius: var(--ny-radius-pill);
+  padding: 0 24rpx;
+}
+
+.job-home-filters__search-submit,
+.job-home-filters__filter-toggle,
+.job-home-filters__reset,
+.job-home-filters__apply {
+  min-height: 64rpx;
+  border: 0;
+  border-radius: var(--ny-radius-control);
   color: var(--ny-color-primary);
   font-size: var(--ny-font-assist-size);
   font-weight: 700;
   line-height: var(--ny-font-assist-line);
 }
 
-:global(.ny-large-text.jobs-page) .job-home-filters__filters {
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 8rpx;
-  padding: 18rpx 16rpx 0;
-}
-
-:global(.ny-large-text.jobs-page) .job-home-filters__quick {
-  width: 100%;
-  flex: none;
-  gap: 40rpx;
-  overflow: visible;
-}
-
-:global(.ny-large-text.jobs-page) .job-home-filters__quick-item {
-  position: relative;
-  line-height: 72rpx;
-}
-
-:global(.ny-large-text.jobs-page) .job-home-filters__quick-item.is-active::after {
-  position: absolute;
-  right: 0;
-  bottom: 6rpx;
-  left: 0;
-  height: 6rpx;
-  border-radius: var(--ny-radius-pill);
+.job-home-filters__search-submit,
+.job-home-filters__apply {
   background: var(--ny-color-primary);
-  content: "";
-}
-
-:global(.ny-large-text.jobs-page) .job-home-filters__filter-actions {
-  width: auto;
-  flex-wrap: wrap;
-  gap: 20rpx;
-}
-
-:global(.ny-large-text.jobs-page) .job-home-filters__filter-chip {
-  min-width: 172rpx;
-  height: 80rpx;
-  border: 0;
-  border-radius: 24rpx;
+  color: #fff;
   padding: 0 24rpx;
+}
+
+.job-home-filters__actions {
+  justify-content: space-between;
+  margin-top: 16rpx;
+}
+
+.job-home-filters__filter-toggle,
+.job-home-filters__reset {
+  background: transparent;
+  padding: 0;
+}
+
+.job-home-filters__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  margin-top: 16rpx;
+}
+
+.job-home-filters__field {
+  height: 72rpx;
+  border-radius: var(--ny-radius-control);
+  padding: 0 20rpx;
+}
+
+.job-home-filters__picker {
+  display: flex;
+  height: 72rpx;
+  align-items: center;
+  border-radius: var(--ny-radius-control);
+  padding: 0 20rpx;
+}
+
+.job-home-filters__apply {
+  align-self: flex-end;
+  min-width: 160rpx;
+}
+
+:global(.ny-large-text.jobs-page) .job-home-filters {
+  padding: 20rpx 16rpx 24rpx;
+}
+
+:global(.ny-large-text.jobs-page) .job-home-filters__search-row,
+:global(.ny-large-text.jobs-page) .job-home-filters__actions {
+  align-items: stretch;
+  flex-direction: column;
+}
+
+:global(.ny-large-text.jobs-page) .job-home-filters__search-input,
+:global(.ny-large-text.jobs-page) .job-home-filters__field,
+:global(.ny-large-text.jobs-page) .job-home-filters__picker {
+  width: auto;
+  height: 96rpx;
   font-size: 34rpx;
   line-height: 48rpx;
 }
 
-:global(.ny-large-text.jobs-page) .job-home-filters__search-row {
-  padding: 18rpx 16rpx 24rpx;
-}
-
-:global(.ny-large-text.jobs-page) .job-home-filters__search-bar {
-  min-height: 92rpx;
-  border-radius: 28rpx;
-  padding: 0 28rpx;
-}
-
-:global(.ny-large-text.jobs-page) .job-home-filters__search-placeholder {
-  font-size: 34rpx;
+:global(.ny-large-text.jobs-page) .job-home-filters__search-submit,
+:global(.ny-large-text.jobs-page) .job-home-filters__filter-toggle,
+:global(.ny-large-text.jobs-page) .job-home-filters__reset,
+:global(.ny-large-text.jobs-page) .job-home-filters__apply {
+  min-height: 88rpx;
+  font-size: 32rpx;
   line-height: 48rpx;
 }
 
-:global(.ny-large-text.jobs-page) .job-home-filters__search-readiness {
-  font-size: 30rpx;
-  line-height: 44rpx;
+:global(.ny-large-text.jobs-page) .job-home-filters__filter-toggle,
+:global(.ny-large-text.jobs-page) .job-home-filters__reset {
+  text-align: left;
+}
+
+:global(.ny-large-text.jobs-page) .job-home-filters__apply {
+  align-self: stretch;
 }
 </style>

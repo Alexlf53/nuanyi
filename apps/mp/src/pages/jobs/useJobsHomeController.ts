@@ -1,11 +1,13 @@
 import { ref } from 'vue';
 import { onHide, onLoad, onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app';
 import { JOB_LIST_PAGE_SIZE, getJobHomeData, loadJobHomePageData } from '@/adapters/job-adapter';
+import type { MiniappJobListQuery } from '@/adapters/miniapp-job-api';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 
 export function useJobsHomeController() {
   const homeData = ref(getJobHomeData());
+  const activeQuery = ref<MiniappJobListQuery>({});
   const hasLoadedOnce = ref(false);
   const hasShownOnce = ref(false);
   const isRefreshing = ref(false);
@@ -69,12 +71,18 @@ export function useJobsHomeController() {
     }, 1000);
   }
 
-  async function refreshJobs(options: { source: 'initial' | 'show' | 'pull-down' | 'retry' }) {
+  async function refreshJobs(options: { source: 'initial' | 'show' | 'pull-down' | 'retry' | 'query' }) {
     if (isRefreshing.value) {
       if (options.source === 'pull-down') {
         uni.stopPullDownRefresh();
       }
-      return;
+
+      if (options.source === 'query') {
+        jobListRequestVersion.value += 1;
+        isRefreshing.value = false;
+      } else {
+        return;
+      }
     }
 
     isRefreshing.value = true;
@@ -90,12 +98,16 @@ export function useJobsHomeController() {
       refreshFeedbackState.value = 'idle';
     }
 
-    if (options.source === 'initial' || options.source === 'retry') {
+    if (options.source === 'initial' || options.source === 'retry' || options.source === 'query') {
       showLoading();
     }
 
     try {
-      const nextHomeData = await loadJobHomePageData({ page: 1, pageSize: JOB_LIST_PAGE_SIZE });
+      const nextHomeData = await loadJobHomePageData({
+        ...activeQuery.value,
+        page: 1,
+        pageSize: JOB_LIST_PAGE_SIZE
+      });
       if (requestVersion !== jobListRequestVersion.value) {
         return;
       }
@@ -135,6 +147,7 @@ export function useJobsHomeController() {
 
     try {
       const nextPageData = await loadJobHomePageData({
+        ...activeQuery.value,
         page: homeData.value.page + 1,
         pageSize: JOB_LIST_PAGE_SIZE
       });
@@ -182,8 +195,14 @@ export function useJobsHomeController() {
     void loadMoreJobs();
   }
 
+  function applyQuery(query: MiniappJobListQuery) {
+    activeQuery.value = { ...query };
+    void refreshJobs({ source: 'query' });
+  }
+
   return {
     homeData,
+    activeQuery,
     isLoadingMore,
     loadMoreFailed,
     refreshFeedbackState,
@@ -193,6 +212,7 @@ export function useJobsHomeController() {
     setRuntimeState,
     handleRuntimeAction,
     retryLoadMoreJobs,
+    applyQuery,
     dispose
   };
 }
