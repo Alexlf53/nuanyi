@@ -38,14 +38,14 @@ export class AppMaterialAccessLookup implements MaterialAccessLookupPort {
       },
     });
 
-    if (!attachment?.application) {
+    if (!attachment) {
       return null;
     }
 
     return {
       materialId: attachment.id,
       candidateUserId: attachment.userId,
-      enterpriseCompanyId: attachment.application.companyId,
+      enterpriseCompanyId: attachment.application?.companyId,
       fileUrl: attachment.fileUrl,
     };
   }

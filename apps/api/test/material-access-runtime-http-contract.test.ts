@@ -36,6 +36,7 @@ async function seedMaterialFixtures(prisma: PrismaService, input: {
   disabilityMaterialId: string;
   miniappUserId: string;
   attachmentId: string;
+  unassociatedAttachmentId: string;
   applicationId: string;
   jobId: string;
   jobGroupId: string;
@@ -46,6 +47,7 @@ async function seedMaterialFixtures(prisma: PrismaService, input: {
   await prisma.disabilityCertificationMaterial.deleteMany({ where: { id: input.disabilityMaterialId } });
   await prisma.disabilityCertificationApplication.deleteMany({ where: { id: input.disabilityApplicationId } });
   await prisma.resumeAttachment.deleteMany({ where: { id: input.attachmentId } });
+  await prisma.resumeAttachment.deleteMany({ where: { id: input.unassociatedAttachmentId } });
   await prisma.application.deleteMany({ where: { id: input.applicationId } });
   await prisma.job.deleteMany({ where: { id: input.jobId } });
 
@@ -153,6 +155,19 @@ async function seedMaterialFixtures(prisma: PrismaService, input: {
       uploadedAt: now,
     },
   });
+  await prisma.resumeAttachment.create({
+    data: {
+      id: input.unassociatedAttachmentId,
+      resumeId: 'resume-material-runtime',
+      userId: input.miniappUserId,
+      applicationId: null,
+      fileName: 'resume-unassociated.pdf',
+      fileType: 'application/pdf',
+      fileSize: 2048,
+      fileUrl: `/materials/dev/${encodeURIComponent(input.miniappUserId)}/resume-unassociated.pdf`,
+      uploadedAt: now,
+    },
+  });
 }
 
 async function main() {
@@ -167,6 +182,7 @@ async function main() {
   const jobId = `job-material-${randomUUID()}`;
   const jobGroupId = `job-group-material-${randomUUID()}`;
   const attachmentId = `attachment-material-${randomUUID()}`;
+  const unassociatedAttachmentId = `attachment-material-unassociated-${randomUUID()}`;
   const miniappOwnerToken = `miniapp-owner-${randomUUID()}`;
   const miniappOtherToken = `miniapp-other-${randomUUID()}`;
   const enterpriseOwnerToken = `enterprise-owner-${randomUUID()}`;
@@ -192,6 +208,7 @@ async function main() {
       disabilityMaterialId,
       miniappUserId: miniappOwnerUserId,
       attachmentId,
+      unassociatedAttachmentId,
       applicationId: enterpriseApplicationId,
       jobId,
       jobGroupId,
@@ -231,6 +248,51 @@ async function main() {
       headerMiniapp.headers.get('location'),
       `/materials/dev/${encodeURIComponent(miniappOwnerUserId)}/certificate.png`,
     );
+
+    const ownerUnassociatedMiniapp = await fetch(
+      `${runtime.baseUrl}/api/v1/materials/${encodeURIComponent(unassociatedAttachmentId)}/miniapp`,
+      {
+        headers: { authorization: `Bearer ${miniappOwnerToken}` },
+        redirect: 'manual',
+      },
+    );
+    assert.equal(ownerUnassociatedMiniapp.status, 302);
+    assert.equal(
+      ownerUnassociatedMiniapp.headers.get('location'),
+      `/materials/dev/${encodeURIComponent(miniappOwnerUserId)}/resume-unassociated.pdf`,
+    );
+
+    const crossUnassociatedMiniapp = await fetch(
+      `${runtime.baseUrl}/api/v1/materials/${encodeURIComponent(unassociatedAttachmentId)}/miniapp`,
+      {
+        headers: { authorization: `Bearer ${miniappOtherToken}` },
+        redirect: 'manual',
+      },
+    );
+    assert.equal(crossUnassociatedMiniapp.status, 403);
+    assert.deepEqual(await crossUnassociatedMiniapp.json() as ApiErrorBody, {
+      success: false,
+      error: {
+        code: 'MATERIAL_ACCESS_FORBIDDEN',
+        message: '无权访问该材料',
+      },
+    });
+
+    const enterpriseUnassociated = await fetch(
+      `${runtime.baseUrl}/api/v1/materials/${encodeURIComponent(unassociatedAttachmentId)}/enterprise`,
+      {
+        headers: { authorization: `Bearer ${enterpriseOwnerToken}` },
+        redirect: 'manual',
+      },
+    );
+    assert.equal(enterpriseUnassociated.status, 403);
+    assert.deepEqual(await enterpriseUnassociated.json() as ApiErrorBody, {
+      success: false,
+      error: {
+        code: 'MATERIAL_ACCESS_FORBIDDEN',
+        message: '无权访问该材料',
+      },
+    });
 
     const enterpriseDownload = await fetch(
       `${runtime.baseUrl}/api/v1/enterprise/applications/attachments/${encodeURIComponent(attachmentId)}/download`,
