@@ -133,12 +133,9 @@ export function DashboardSummaryCards(input: {
               {summary ? (
                 <Space orientation="vertical" size={0} style={{ width: '100%' }}>
                 {(summary?.todoItems ?? []).map((item) => (
-                  <Flex
+                  <div
                     key={item.key}
-                    align="flex-start"
-                    justify="space-between"
-                    gap={16}
-                    style={{ padding: '14px 0', borderBottom: '1px solid #f0f0f0' }}
+                    className="enterprise-dashboard-todo-row"
                   >
                     <Flex align="flex-start" gap={12}>
                       <Badge status={item.status} />
@@ -147,8 +144,10 @@ export function DashboardSummaryCards(input: {
                         <Typography.Text type="secondary">{item.description}</Typography.Text>
                       </Space>
                     </Flex>
-                    <Link href={item.href}>去处理</Link>
-                  </Flex>
+                    <div className="enterprise-dashboard-todo-action">
+                      <Link href={item.href}>去处理</Link>
+                    </div>
+                  </div>
                 ))}
                 </Space>
               ) : (
