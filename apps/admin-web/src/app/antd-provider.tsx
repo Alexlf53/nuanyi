@@ -11,8 +11,8 @@ export function AntdProvider({ children }: PropsWithChildren) {
       theme={{
         algorithm: theme.defaultAlgorithm,
         token: {
-          colorPrimary: '#1A55E3',
-          colorInfo: '#1A55E3',
+          colorPrimary: '#1677FF',
+          colorInfo: '#1677FF',
           colorSuccess: '#107C41',
           colorWarning: '#8A4B00',
           colorError: '#D83B01',
