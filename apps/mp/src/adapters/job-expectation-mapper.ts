@@ -1,5 +1,5 @@
 import type { JobExpectation } from '@/types/models';
-import type { ResumeJobExpectationDto } from '@nuanyi/shared-kernel';
+import type { MiniappJobExpectationDto, MiniappJobExpectationWriteDto } from '@nuanyi/shared-kernel';
 import type { JobExpectationFormValues } from './job-expectation-store';
 
 export const MAX_EXPECTATIONS = 3;
@@ -37,25 +37,23 @@ export function normalizeStoredExpectations(value: unknown): StoredJobExpectatio
     .filter((item): item is StoredJobExpectation => Boolean(item))
     .slice(0, MAX_EXPECTATIONS);
 
-  const currentIndex = normalized.findIndex((item) => item.isCurrent);
-  return normalized.map((item, index) => ({ ...item, isCurrent: currentIndex >= 0 ? currentIndex === index : index === 0 }));
+  return normalized;
 }
 
-export function toStoredExpectation(dto: ResumeJobExpectationDto, index: number, currentId?: string): StoredJobExpectation {
+export function toStoredExpectation(dto: MiniappJobExpectationDto, index: number): StoredJobExpectation {
   return {
     id: dto.expectationId || `exp-${index + 1}`,
     title: dto.title,
     workCity: dto.cities[0] ?? '',
     salaryRange: dto.salaryExpectation ?? '面议',
     industry: dto.industries?.[0] ?? '不限',
-    isCurrent: currentId ? dto.expectationId === currentId : index === 0,
+    isCurrent: dto.isCurrent,
     otherCities: dto.cities.slice(1)
   };
 }
 
-export function toDto(input: JobExpectationFormValues, expectationId: string): ResumeJobExpectationDto {
+export function toDto(input: JobExpectationFormValues): MiniappJobExpectationWriteDto {
   return {
-    expectationId,
     title: input.jobTitle.trim(),
     cities: [input.workCity.trim(), ...input.interestedCities.split(/[、，,]/).map((item) => item.trim()).filter(Boolean)],
     salaryExpectation: input.salaryRange.trim(),
@@ -63,9 +61,8 @@ export function toDto(input: JobExpectationFormValues, expectationId: string): R
   };
 }
 
-export function storedToDto(input: StoredJobExpectation): ResumeJobExpectationDto {
+export function storedToDto(input: StoredJobExpectation): MiniappJobExpectationWriteDto {
   return {
-    expectationId: input.id,
     title: input.title,
     cities: [input.workCity, ...input.otherCities],
     salaryExpectation: input.salaryRange,
