@@ -21,6 +21,7 @@ const riskPageSource = readFileSync(join(projectRoot, 'src/features/platform-pag
 [
   'const riskRows',
   '风控能力后续接入',
+  '风险提醒',
   'disabled>查看',
 ].forEach((forbiddenToken) => {
   if (riskPageSource.includes(forbiddenToken)) {

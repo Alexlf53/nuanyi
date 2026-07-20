@@ -44,6 +44,7 @@ if (
 [
   'const riskRows',
   '风控能力后续接入',
+  '风险提醒',
   'disabled>查看',
 ].forEach((token) => {
   if (page.includes(token)) throw new Error(`risk runtime must not retain pending or browser pagination state: ${token}`);
