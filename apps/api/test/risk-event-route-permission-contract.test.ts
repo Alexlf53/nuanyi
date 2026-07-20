@@ -1,7 +1,12 @@
 import 'reflect-metadata';
 
 import assert from 'node:assert/strict';
-import { ExecutionContext, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ExecutionContext,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
   PlatformPermissionCode,
@@ -100,6 +105,18 @@ function assertAuthError(error: unknown, type: typeof UnauthorizedException | ty
   });
 }
 
+function assertInvalidRiskEventError(error: unknown) {
+  assert.equal(error instanceof BadRequestException, true);
+  assert.equal((error as BadRequestException).getStatus(), 400);
+  assert.deepEqual((error as BadRequestException).getResponse(), {
+    success: false,
+    error: {
+      code: 'ADMIN_RISK_EVENT_INVALID_REQUEST',
+      message: '风险事件请求参数不合法',
+    },
+  });
+}
+
 async function main() {
   const sessions = new AdminSessionService(new HeaderSessionAdapter());
   const audit = new RecordingAuditLogWriter();
@@ -164,6 +181,23 @@ async function main() {
     await guard.canActivate(createContext(AdminRiskEventController.prototype.create, { requestContext: writeContext })),
     true,
   );
+  for (const invalidInput of [
+    { ...riskInput, objectType: 'not-a-risk-object' },
+    { ...riskInput, objectId: '   ' },
+    { ...riskInput, scenario: 'not-a-risk-scenario' },
+    { ...riskInput, level: 'not-a-risk-level' },
+    { ...riskInput, status: 'not-a-risk-status' },
+    { ...riskInput, action: 'not-a-risk-action' },
+    { ...riskInput, reason: 1 },
+  ]) {
+    await assert.rejects(
+      () => controller.create({ requestContext: writeContext }, invalidInput as never),
+      (error) => {
+        assertInvalidRiskEventError(error);
+        return true;
+      },
+    );
+  }
   const created = await controller.create({ requestContext: writeContext }, riskInput);
   assert.equal(created.success, true);
   assert.equal(created.data.objectId, riskInput.objectId);
