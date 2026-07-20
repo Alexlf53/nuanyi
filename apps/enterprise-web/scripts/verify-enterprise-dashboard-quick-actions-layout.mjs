@@ -98,4 +98,13 @@ if (!styles.includes('@media (max-width: 640px)')) {
   throw new Error('Dashboard overview cards must narrow on small screens.');
 }
 
+if (
+  !summary.includes('enterprise-dashboard-todo-row')
+  || !summary.includes('enterprise-dashboard-todo-action')
+  || !styles.includes('grid-template-columns: minmax(0, 1fr) auto;')
+  || !styles.includes('align-self: center;')
+) {
+  throw new Error('Dashboard todo actions must align with the two-line todo copy block.');
+}
+
 console.log('enterprise dashboard quick actions layout guard passed');
