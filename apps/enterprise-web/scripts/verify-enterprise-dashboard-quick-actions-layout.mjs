@@ -44,6 +44,10 @@ if (!summary.includes('title="数据概览"')) {
   throw new Error('Dashboard must group funnel metrics inside the data overview section.');
 }
 
+if (!summary.includes('title="消息通知"')) {
+  throw new Error('Dashboard must include the message notification panel.');
+}
+
 const funnelLabels = [
   '草稿',
   '待审核',

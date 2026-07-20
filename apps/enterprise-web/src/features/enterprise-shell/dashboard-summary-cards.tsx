@@ -98,30 +98,39 @@ export function DashboardSummaryCards(input: {
 
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <Card title="数据概览">
-        <Space orientation="vertical" size={24} style={{ width: '100%' }}>
-          {dashboardFunnelStages.map((stage, index) => (
-            <section key={stage.key} className="enterprise-dashboard-funnel-stage" aria-label={stage.label}>
-              <Typography.Text strong className="enterprise-dashboard-funnel-stage-title">
-                {stage.label}
-              </Typography.Text>
-              <Flex wrap gap={12}>
-                {cards.filter((item) => item.stage === stage.key).map((item) => (
-                  <Card key={item.key} loading={input.loading} className="enterprise-dashboard-overview-card">
-                    <Statistic
-                      title={item.title}
-                      value={item.value ?? 0}
-                      suffix={item.suffix}
-                      prefix={dashboardIconMap[item.key]}
-                    />
-                  </Card>
-                ))}
-              </Flex>
-              {index < dashboardFunnelStages.length - 1 ? <Divider style={{ margin: '20px 0 0' }} /> : null}
-            </section>
-          ))}
-        </Space>
-      </Card>
+      <Row gutter={[16, 16]}>
+        <Col xs={24} xl={16}>
+          <Card title="数据概览">
+            <Space orientation="vertical" size={24} style={{ width: '100%' }}>
+              {dashboardFunnelStages.map((stage, index) => (
+                <section key={stage.key} className="enterprise-dashboard-funnel-stage" aria-label={stage.label}>
+                  <Typography.Text strong className="enterprise-dashboard-funnel-stage-title">
+                    {stage.label}
+                  </Typography.Text>
+                  <Flex wrap gap={12}>
+                    {cards.filter((item) => item.stage === stage.key).map((item) => (
+                      <Card key={item.key} loading={input.loading} className="enterprise-dashboard-overview-card">
+                        <Statistic
+                          title={item.title}
+                          value={item.value ?? 0}
+                          suffix={item.suffix}
+                          prefix={dashboardIconMap[item.key]}
+                        />
+                      </Card>
+                    ))}
+                  </Flex>
+                  {index < dashboardFunnelStages.length - 1 ? <Divider style={{ margin: '20px 0 0' }} /> : null}
+                </section>
+              ))}
+            </Space>
+          </Card>
+        </Col>
+        <Col xs={24} xl={8}>
+          <Card title="消息通知">
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无内容" />
+          </Card>
+        </Col>
+      </Row>
 
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={16}>
