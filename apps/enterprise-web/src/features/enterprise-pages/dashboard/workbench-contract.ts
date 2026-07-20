@@ -5,14 +5,16 @@ export interface EnterpriseWorkbenchSessionContext {
   accountId: string;
 }
 
+export type EnterpriseWorkbenchFunnelStage = 'jobs' | 'applications' | 'interviews';
+
 export interface EnterpriseWorkbenchSummaryViewModel {
   raw: EnterpriseWorkbenchSummaryDto;
   cards: Array<{
-    key: 'jobs' | 'submittedApplications' | 'viewedApplications' | 'suitableApplications' | 'processingApplications' | 'pendingInterviews' | 'todayInterviews';
+    key: 'draftJobs' | 'pendingAuditJobs' | 'publishedJobs' | 'submittedApplications' | 'viewedApplications' | 'suitableApplications' | 'processingApplications' | 'pendingInterviews' | 'todayInterviews';
+    stage: EnterpriseWorkbenchFunnelStage;
     title: string;
     value: number;
     suffix: string;
-    note: string;
   }>;
   todoItems: Array<{
     key: string;

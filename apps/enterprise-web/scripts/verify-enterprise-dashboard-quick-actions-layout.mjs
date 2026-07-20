@@ -38,12 +38,14 @@ if (rightColumnIndex === -1 || quickActionsIndex < rightColumnIndex) {
   throw new Error('Dashboard quick actions must be stacked in the right column above operation documents.');
 }
 
-if (!summary.includes('<Card size="small" loading={input.loading}>')) {
+if (!summary.includes('className="enterprise-dashboard-funnel-card"')) {
   throw new Error('Dashboard summary cards must use the compact card layout.');
 }
 
 const funnelLabels = [
-  '已上架职位',
+  '草稿',
+  '待审核',
+  '已上架',
   '待查看简历',
   '已查看待处理',
   '继续处理中',
@@ -58,6 +60,16 @@ if (funnelIndexes.some((index) => index === -1) || funnelIndexes.some((index, po
 
 if (summary.includes("title: '平台提醒'")) {
   throw new Error('Platform reminders must stay outside the recruitment funnel statistics.');
+}
+
+for (const token of ['职位发布', '简历处理', '面试安排', '草稿', '待审核', '已上架']) {
+  if (!summary.includes(token)) {
+    throw new Error(`Dashboard funnel sections must include ${token}.`);
+  }
+}
+
+if (summary.includes('item.note')) {
+  throw new Error('Dashboard funnel cards must not render explanatory notes.');
 }
 
 console.log('enterprise dashboard quick actions layout guard passed');

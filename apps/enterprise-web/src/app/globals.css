@@ -288,6 +288,23 @@ a {
   min-height: calc(100vh - 112px);
 }
 
+.enterprise-dashboard-funnel-stage {
+  min-width: 0;
+}
+
+.enterprise-dashboard-funnel-stage-title {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.enterprise-dashboard-funnel-card {
+  width: 136px;
+}
+
+.enterprise-dashboard-funnel-card .ant-card-body {
+  padding: 12px;
+}
+
 .enterprise-company-profile-page {
   display: flex !important;
   flex-direction: column;

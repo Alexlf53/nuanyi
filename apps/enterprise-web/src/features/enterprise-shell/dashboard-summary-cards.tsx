@@ -26,7 +26,9 @@ import {
 import type { EnterpriseWorkbenchSummaryViewModel } from '../enterprise-pages/dashboard/workbench-management-adapter';
 
 const dashboardIconMap = {
-  jobs: <FileDoneOutlined />,
+  draftJobs: <FileDoneOutlined />,
+  pendingAuditJobs: <FileDoneOutlined />,
+  publishedJobs: <FileDoneOutlined />,
   submittedApplications: <TeamOutlined />,
   viewedApplications: <TeamOutlined />,
   suitableApplications: <TeamOutlined />,
@@ -36,13 +38,21 @@ const dashboardIconMap = {
 } as const;
 
 const dashboardLoadingCards = [
-  { key: 'jobs', title: '已上架职位' },
-  { key: 'submittedApplications', title: '待查看简历' },
-  { key: 'viewedApplications', title: '已查看待处理' },
-  { key: 'processingApplications', title: '继续处理中' },
-  { key: 'suitableApplications', title: '合适待邀约' },
-  { key: 'pendingInterviews', title: '待确认面试' },
-  { key: 'todayInterviews', title: '今日面试' },
+  { key: 'draftJobs', stage: 'jobs', title: '草稿' },
+  { key: 'pendingAuditJobs', stage: 'jobs', title: '待审核' },
+  { key: 'publishedJobs', stage: 'jobs', title: '已上架' },
+  { key: 'submittedApplications', stage: 'applications', title: '待查看简历' },
+  { key: 'viewedApplications', stage: 'applications', title: '已查看待处理' },
+  { key: 'processingApplications', stage: 'applications', title: '继续处理中' },
+  { key: 'suitableApplications', stage: 'applications', title: '合适待邀约' },
+  { key: 'pendingInterviews', stage: 'interviews', title: '待确认面试' },
+  { key: 'todayInterviews', stage: 'interviews', title: '今日面试' },
+] as const;
+
+const dashboardFunnelStages = [
+  { key: 'jobs', label: '职位发布', xl: 6 },
+  { key: 'applications', label: '简历处理', xl: 12 },
+  { key: 'interviews', label: '面试安排', xl: 6 },
 ] as const;
 
 export function DashboardSummaryCards(input: {
@@ -71,7 +81,6 @@ export function DashboardSummaryCards(input: {
     ...item,
     value: undefined,
     suffix: '',
-    note: '正在读取数据',
   }));
 
   if (!input.loading && !summary) {
@@ -100,17 +109,25 @@ export function DashboardSummaryCards(input: {
       />
 
       <Row gutter={[16, 16]}>
-        {cards.map((item) => (
-          <Col key={item.key} xs={24} md={12} xl={6}>
-            <Card size="small" loading={input.loading}>
-              <Statistic
-                title={item.title}
-                value={item.value ?? 0}
-                suffix={item.suffix}
-                prefix={dashboardIconMap[item.key]}
-              />
-              <Typography.Text type="secondary">{item.note}</Typography.Text>
-            </Card>
+        {dashboardFunnelStages.map((stage) => (
+          <Col key={stage.key} xs={24} xl={stage.xl}>
+            <section className="enterprise-dashboard-funnel-stage" aria-label={stage.label}>
+              <Typography.Text strong className="enterprise-dashboard-funnel-stage-title">
+                {stage.label}
+              </Typography.Text>
+              <Flex wrap gap={8}>
+                {cards.filter((item) => item.stage === stage.key).map((item) => (
+                  <Card key={item.key} size="small" loading={input.loading} className="enterprise-dashboard-funnel-card">
+                    <Statistic
+                      title={item.title}
+                      value={item.value ?? 0}
+                      suffix={item.suffix}
+                      prefix={dashboardIconMap[item.key]}
+                    />
+                  </Card>
+                ))}
+              </Flex>
+            </section>
           </Col>
         ))}
       </Row>
