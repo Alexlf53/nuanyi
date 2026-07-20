@@ -1155,6 +1155,14 @@ export interface AdminApplicationLeadQueryDto {
   pageSize?: number | string;
 }
 
+export interface AdminApplicationLeadStatusCountsDto {
+  total: number;
+  pending_assignment: number;
+  pending_follow: number;
+  following: number;
+  completed: number;
+}
+
 export type ApplicationLeadSource = 'candidate_apply' | 'enterprise_invite';
 
 export interface AdminApplicationLeadListItemDto {

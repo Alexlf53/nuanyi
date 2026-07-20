@@ -1,11 +1,10 @@
 import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
-import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { AdminLeadQuery } from '../../../domain/applications/resume-lead.domain-service';
 import { AdminApplicationLeadApplicationService } from './application-lead.application-service';
 import {
   AdminApplicationLeadDetailDto,
-  AdminApplicationLeadListItemDto,
+  AdminApplicationLeadListResponseDto,
   AssignApplicationLeadRequestDto,
   CompleteApplicationLeadRequestDto,
   FollowApplicationLeadRequestDto,
@@ -26,7 +25,7 @@ export class AdminApplicationLeadController {
   async list(
     @Req() request: { requestContext: RequestContext },
     @Query() query: AdminLeadQuery,
-  ): Promise<ApiResponseDto<PageResponseDto<AdminApplicationLeadListItemDto>>> {
+  ): Promise<ApiResponseDto<AdminApplicationLeadListResponseDto>> {
     return ok(await this.applicationService.list(request.requestContext, query));
   }
 

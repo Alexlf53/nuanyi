@@ -1,3 +1,9 @@
+import type {
+  AdminApplicationLeadListItemDto,
+  AdminApplicationLeadStatusCountsDto,
+} from '@nuanyi/shared-kernel';
+import type { PageResponseDto } from '../../../../common/dto/pagination.dto';
+
 export type {
   AdminApplicationLeadDetailDto,
   AdminApplicationLeadListItemDto,
@@ -5,6 +11,10 @@ export type {
   CompleteApplicationLeadRequestDto,
   FollowApplicationLeadRequestDto,
 } from '@nuanyi/shared-kernel';
+
+export interface AdminApplicationLeadListResponseDto extends PageResponseDto<AdminApplicationLeadListItemDto> {
+  statusCounts: AdminApplicationLeadStatusCountsDto;
+}
 
 export interface OverrideApplicationLeadStatusRequestDto {
   targetStatus?: string;

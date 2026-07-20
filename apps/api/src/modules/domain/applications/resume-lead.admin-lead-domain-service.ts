@@ -1,5 +1,6 @@
 import {
   AdminApplicationLeadQueryDto,
+  AdminApplicationLeadStatusCountsDto,
   ApplicationStatus,
   DeliveryLeadStatus,
   InterviewStatus,
@@ -35,14 +36,18 @@ export class ResumeLeadAdminLeadDomainService {
     const applications = new Map(
       this.repository.listApplications().map((application) => [application.applicationId, application]),
     );
-    const all = this.repository
+    const scopedLeads = this.repository
       .listLeads()
-      .filter((lead) => isLeadInAdminScope(lead, scope))
+      .filter((lead) => isLeadInAdminScope(lead, scope));
+    const filteredLeads = scopedLeads
       .filter((lead) => matchesAdminLeadQuery(lead, applications.get(lead.applicationId), query));
+    const baseLeads = scopedLeads
+      .filter((lead) => matchesAdminLeadBaseQuery(lead, applications.get(lead.applicationId), query));
 
     return {
-      items: pageItems(all, page, pageSize),
-      pagination: toPageMeta(page, pageSize, all.length),
+      items: pageItems(filteredLeads, page, pageSize),
+      pagination: toPageMeta(page, pageSize, filteredLeads.length),
+      statusCounts: countAdminLeadStatuses(baseLeads),
     };
   }
 
@@ -52,12 +57,15 @@ export class ResumeLeadAdminLeadDomainService {
     if (this.readRepository) {
       const page = normalizePage(query.page);
       const pageSize = normalizePageSize(query.pageSize);
-      const all = (await this.readRepository.listAdminLeadReadModels(query))
+      const filteredModels = (await this.readRepository.listAdminLeadReadModels(query))
+        .filter(({ lead }) => isLeadInAdminScope(lead, scope));
+      const baseModels = (await this.readRepository.listAdminLeadReadModels(withoutStatus(query)))
         .filter(({ lead }) => isLeadInAdminScope(lead, scope));
 
       return {
-        items: pageItems(all.map(({ lead }) => lead), page, pageSize),
-        pagination: toPageMeta(page, pageSize, all.length),
+        items: pageItems(filteredModels.map(({ lead }) => lead), page, pageSize),
+        pagination: toPageMeta(page, pageSize, filteredModels.length),
+        statusCounts: countAdminLeadStatuses(baseModels.map(({ lead }) => lead)),
       };
     }
 
@@ -483,12 +491,22 @@ function matchesAdminLeadQuery(
   application: ApplicationRecord | undefined,
   query: AdminLeadQuery,
 ): boolean {
+  const status = normalizeKeyword(query.status);
+
+  return matchesAdminLeadBaseQuery(lead, application, query) &&
+    (matchesExact(status, lead.leadStatus) || matchesExact(status, lead.applicationStatus));
+}
+
+function matchesAdminLeadBaseQuery(
+  lead: ApplicationLeadRecord,
+  application: ApplicationRecord | undefined,
+  query: AdminLeadQuery,
+): boolean {
   const resume = application?.resumeSnapshot;
   const keyword = normalizeKeyword(query.keyword);
   const candidateNameOrMobile = normalizeKeyword(query.candidateNameOrMobile);
   const companyName = normalizeKeyword(query.companyName);
   const jobTitle = normalizeKeyword(query.jobTitle);
-  const status = normalizeKeyword(query.status);
   const city = normalizeKeyword(query.city);
 
   return (
@@ -502,10 +520,24 @@ function matchesAdminLeadQuery(
     matchesAny(candidateNameOrMobile, [lead.candidateName, resume?.basicInfo.mobile, lead.candidateMobileMasked]) &&
     matchesAny(companyName, [lead.companyName]) &&
     matchesAny(jobTitle, [lead.jobTitle]) &&
-    (matchesExact(status, lead.leadStatus) || matchesExact(status, lead.applicationStatus)) &&
     matchesAny(city, resume?.jobExpectations.flatMap((expectation) => expectation.cities) ?? []) &&
     matchesDateRange(application?.submittedAt, query.submittedFrom, query.submittedTo)
   );
+}
+
+function withoutStatus(query: AdminLeadQuery): AdminLeadQuery {
+  const { status: _status, ...baseQuery } = query;
+  return baseQuery;
+}
+
+function countAdminLeadStatuses(leads: ApplicationLeadRecord[]): AdminApplicationLeadStatusCountsDto {
+  return {
+    total: leads.length,
+    pending_assignment: leads.filter((lead) => lead.leadStatus === DeliveryLeadStatus.PendingAssignment).length,
+    pending_follow: leads.filter((lead) => lead.leadStatus === DeliveryLeadStatus.PendingFollow).length,
+    following: leads.filter((lead) => lead.leadStatus === DeliveryLeadStatus.Following).length,
+    completed: leads.filter((lead) => lead.leadStatus === DeliveryLeadStatus.Completed).length,
+  };
 }
 
 function normalizeKeyword(value: string | undefined): string {

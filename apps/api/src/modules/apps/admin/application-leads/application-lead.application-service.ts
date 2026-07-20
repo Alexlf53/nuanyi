@@ -1,6 +1,5 @@
 import { BadRequestException, HttpException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PlatformRoleCode } from '@nuanyi/shared-kernel';
-import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { AdminLeadScope } from '../../../domain/applications/resume-lead.contracts';
 import { AdminLeadQuery, ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
@@ -12,7 +11,7 @@ import { StationMessageService } from '../../../foundation/messages/station-mess
 import { toAdminLeadDetail, toAdminLeadListItem } from '../../resume-lead.mapper';
 import {
   AdminApplicationLeadDetailDto,
-  AdminApplicationLeadListItemDto,
+  AdminApplicationLeadListResponseDto,
   AssignApplicationLeadRequestDto,
   CompleteApplicationLeadRequestDto,
   FollowApplicationLeadRequestDto,
@@ -37,20 +36,21 @@ export class AdminApplicationLeadApplicationService {
   list(
     requestContext: RequestContext,
     query: AdminLeadQuery,
-  ): Promise<PageResponseDto<AdminApplicationLeadListItemDto>> {
+  ): Promise<AdminApplicationLeadListResponseDto> {
     return this.listRead(requestContext, query);
   }
 
   async listRead(
     requestContext: RequestContext,
     query: AdminLeadQuery,
-  ): Promise<PageResponseDto<AdminApplicationLeadListItemDto>> {
+  ): Promise<AdminApplicationLeadListResponseDto> {
     try {
       const page = await this.domainService.listAdminLeadsRead(toAdminLeadScope(requestContext), query);
 
       return {
         items: page.items.map(toAdminLeadListItem),
         pagination: page.pagination,
+        statusCounts: page.statusCounts,
       };
     } catch (error) {
       mapAdminLeadReadError(error);
