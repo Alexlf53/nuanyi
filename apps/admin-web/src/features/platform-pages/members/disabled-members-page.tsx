@@ -4,6 +4,7 @@ import { EditOutlined, HistoryOutlined, ReloadOutlined } from '@ant-design/icons
 import { Alert, Button, Card, Descriptions, Empty, Form, Modal, Select, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AdminInlineLoadingState } from '../shared/admin-loading-state';
 import {
   type DisabledMemberTierCode,
   fetchDisabledMemberTierChangeLogs,
@@ -129,7 +130,7 @@ export function DisabledMembersPage() {
   const [editForm] = Form.useForm<{ tierCode: DisabledMemberTierCode }>();
   const [messageApi, contextHolder] = message.useMessage();
   const [listData, setListData] = useState<DisabledMemberListViewModel>(defaultList);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pendingUserId, setPendingUserId] = useState('');
   const [editingMember, setEditingMember] = useState<DisabledMemberListItem | null>(null);
@@ -264,6 +265,12 @@ export function DisabledMembersPage() {
           重新拉取
         </Button>
       </Space>
+      {loading && listData.items.length === 0 && !errorMessage ? (
+        <AdminInlineLoadingState
+          title="正在加载残疾人会员列表"
+          description="保留当前标题、表头和分页结构，数据读取完成后会自动填充列表。"
+        />
+      ) : null}
       <Card title="会员列表" extra={<Text type="secondary">共 {listData.pagination.totalItems} 人</Text>}>
         {errorMessage ? <Alert type="error" showIcon message={errorMessage} style={{ marginBottom: 16 }} /> : null}
         <Table

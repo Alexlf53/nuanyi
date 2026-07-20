@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { AntdRegistry } from '@ant-design/nextjs-registry';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { AntdProvider } from './antd-provider';
+import { AdminAppFrame } from '../features/admin-app-frame';
 import './globals.css';
 
 const geistSans = Geist({
@@ -31,7 +32,9 @@ export default function RootLayout({
     >
       <body className="min-h-full">
         <AntdRegistry>
-          <AntdProvider>{children}</AntdProvider>
+          <AntdProvider>
+            <AdminAppFrame>{children}</AdminAppFrame>
+          </AntdProvider>
         </AntdRegistry>
       </body>
     </html>

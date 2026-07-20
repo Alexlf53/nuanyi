@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import RuntimeState from '@/components/RuntimeState.vue';
 import {
   createJobExpectationPageViewModel,
   loadJobExpectations,
@@ -11,10 +12,16 @@ import {
   type JobExpectationFormValues
 } from '@/adapters/job-expectation-store';
 import { useLargeText } from '@/composables/useLargeText';
+import type { RuntimeStateCopy } from '@/types/models';
 
 const editingId = ref<string | undefined>();
 const viewModel = ref(createJobExpectationPageViewModel());
 const formFields = ref(viewModel.value.formFields.map((field) => ({ ...field })));
+const runtimeCopy = ref<RuntimeStateCopy | undefined>({
+  state: 'loading',
+  title: '正在加载求职期望',
+  description: '正在同步你当前的求职期望，请稍候。'
+});
 const { largeTextEnabled } = useLargeText();
 
 onLoad(() => {
@@ -22,8 +29,24 @@ onLoad(() => {
 });
 
 async function refresh(nextEditingId?: string) {
-  await loadJobExpectations();
-  sync(nextEditingId);
+  runtimeCopy.value = {
+    state: 'loading',
+    title: '正在加载求职期望',
+    description: '正在同步你当前的求职期望，请稍候。'
+  };
+
+  try {
+    await loadJobExpectations();
+    sync(nextEditingId);
+    runtimeCopy.value = undefined;
+  } catch (error) {
+    runtimeCopy.value = {
+      state: 'error',
+      title: '求职期望暂不可用',
+      description: error instanceof Error ? error.message : '当前无法读取求职期望，请稍后重试。',
+      actionText: '重试'
+    };
+  }
 }
 
 function sync(nextEditingId?: string) {
@@ -44,6 +67,10 @@ function startAdd() {
 
 function startEdit(expectationId: string) {
   sync(expectationId);
+}
+
+function retryRuntime() {
+  void refresh(editingId.value);
 }
 
 async function submit() {
@@ -84,6 +111,9 @@ async function makeCurrent(expectationId: string) {
 
 <template>
   <view class="ny-page job-expectations-page" :class="{ 'ny-large-text': largeTextEnabled }">
+    <RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" @action="retryRuntime" />
+
+    <template v-else>
     <view class="job-expectations-page__header">
       <text class="job-expectations-page__title">{{ viewModel.title }}</text>
       <text class="job-expectations-page__description">{{ viewModel.description }}</text>
@@ -210,6 +240,7 @@ async function makeCurrent(expectationId: string) {
       </button>
       <text class="job-expectations-page__save-note">最多 3 条，始终保留 1 条当前期望。</text>
     </view>
+    </template>
   </view>
 </template>
 

@@ -20,6 +20,23 @@ export interface MiniappAddressDto {
   latitude?: number | string;
 }
 
+export interface MiniappCurrentJobExpectationProfileDto {
+  expectationId: string;
+  expectedPosition: string;
+  expectedCities: string[];
+  expectedSalary?: string;
+  salaryMode?: 'range' | 'negotiable';
+  jobSeekingStatus?: string;
+}
+
+export interface SaveMiniappJobExpectationSegmentRequestDto {
+  expectedPosition?: string;
+  expectedCities?: string[];
+  expectedSalary?: string;
+  salaryMode?: 'range' | 'negotiable';
+  jobSeekingStatus?: string;
+}
+
 export interface MiniappAddressContract {
   address: string;
   longitude: string;
@@ -40,6 +57,44 @@ function unwrap<T>(input: MiniappApiEnvelope<T> | T, fallbackTitle: string): T {
 
 function normalizeMiniappAddressCoordinate(value: number | string | undefined) {
   return value === undefined || value === null ? '' : String(value);
+}
+
+function normalizeJobExpectationText(value: string | undefined) {
+  const normalized = value?.trim();
+  return normalized ? normalized : undefined;
+}
+
+export function normalizeMiniappCurrentJobExpectationProfile(input: MiniappCurrentJobExpectationProfileDto): MiniappCurrentJobExpectationProfileDto {
+  return {
+    expectationId: normalizeJobExpectationText(input.expectationId) ?? '',
+    expectedPosition: normalizeJobExpectationText(input.expectedPosition) ?? '',
+    expectedCities: Array.isArray(input.expectedCities)
+      ? input.expectedCities
+        .map((item) => normalizeJobExpectationText(typeof item === 'string' ? item : undefined))
+        .filter((item): item is string => Boolean(item))
+      : [],
+    expectedSalary: normalizeJobExpectationText(input.expectedSalary),
+    salaryMode: input.salaryMode === 'range' || input.salaryMode === 'negotiable' ? input.salaryMode : undefined,
+    jobSeekingStatus: normalizeJobExpectationText(input.jobSeekingStatus)
+  };
+}
+
+export function createMiniappProfileJobExpectationPayload(
+  input: SaveMiniappJobExpectationSegmentRequestDto
+): SaveMiniappJobExpectationSegmentRequestDto {
+  const expectedCities = Array.isArray(input.expectedCities)
+    ? input.expectedCities
+      .map((item) => normalizeJobExpectationText(typeof item === 'string' ? item : undefined))
+      .filter((item): item is string => Boolean(item))
+    : undefined;
+
+  return {
+    expectedPosition: normalizeJobExpectationText(input.expectedPosition),
+    expectedCities: expectedCities?.length ? expectedCities : undefined,
+    expectedSalary: normalizeJobExpectationText(input.expectedSalary),
+    salaryMode: input.salaryMode === 'range' || input.salaryMode === 'negotiable' ? input.salaryMode : undefined,
+    jobSeekingStatus: normalizeJobExpectationText(input.jobSeekingStatus)
+  };
 }
 
 export function normalizeMiniappAddressContract(input: MiniappAddressDto): MiniappAddressContract {
@@ -63,6 +118,11 @@ export const __miniappAddressContractTestSeams = {
   createMiniappAddressPayload
 };
 
+export const __miniappProfileJobExpectationTestSeams = {
+  normalizeMiniappCurrentJobExpectationProfile,
+  createMiniappProfileJobExpectationPayload
+};
+
 export async function fetchMiniappJobExpectations() {
   const response = await mpRequest<MiniappApiEnvelope<ResumeJobExpectationDto[]> | ResumeJobExpectationDto[]>({
     path: MINIAPP_JOB_EXPECTATIONS_PATH,
@@ -74,25 +134,25 @@ export async function fetchMiniappJobExpectations() {
 }
 
 export async function fetchMiniappProfileJobExpectation() {
-  const response = await mpRequest<MiniappApiEnvelope<ResumeJobExpectationDto> | ResumeJobExpectationDto>({
+  const response = await mpRequest<MiniappApiEnvelope<MiniappCurrentJobExpectationProfileDto> | MiniappCurrentJobExpectationProfileDto>({
     path: MINIAPP_PROFILE_JOB_EXPECTATION_PATH,
     header: createMiniappSessionHeader(),
     errorTitle: '求职期望加载失败'
   });
 
-  return unwrap(response, '求职期望加载失败');
+  return normalizeMiniappCurrentJobExpectationProfile(unwrap(response, '求职期望加载失败'));
 }
 
-export async function saveMiniappProfileJobExpectation(data: ResumeJobExpectationDto) {
-  const response = await mpRequest<MiniappApiEnvelope<ResumeJobExpectationDto> | ResumeJobExpectationDto>({
+export async function saveMiniappProfileJobExpectation(data: SaveMiniappJobExpectationSegmentRequestDto) {
+  const response = await mpRequest<MiniappApiEnvelope<MiniappCurrentJobExpectationProfileDto> | MiniappCurrentJobExpectationProfileDto>({
     path: MINIAPP_PROFILE_JOB_EXPECTATION_PATH,
     method: 'PUT',
-    data,
+    data: createMiniappProfileJobExpectationPayload(data),
     header: createMiniappSessionHeader(),
     errorTitle: '求职期望保存失败'
   });
 
-  return unwrap(response, '求职期望保存失败');
+  return normalizeMiniappCurrentJobExpectationProfile(unwrap(response, '求职期望保存失败'));
 }
 
 export async function createMiniappJobExpectation(data: ResumeJobExpectationDto) {

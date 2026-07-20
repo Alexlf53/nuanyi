@@ -2,6 +2,7 @@
 
 import { Alert, Button, Drawer, Empty, Space } from 'antd';
 import type { ReactNode } from 'react';
+import { AdminCardLoadingSkeleton } from '../shared/admin-loading-state';
 import type { LeadPoolDetail } from './lead-pool-api';
 import { LeadPoolDetailPanel } from './lead-pool-detail-panel';
 
@@ -38,7 +39,11 @@ export function LeadPoolDetailDrawer({
       }
     >
       {isLoading ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="正在加载线索详情" />
+        <AdminCardLoadingSkeleton
+          title="正在加载线索详情"
+          description="详情内容读取完成后会自动展示，不会覆盖当前抽屉结构。"
+          rows={6}
+        />
       ) : readError ? (
         <Alert
           message={readError}

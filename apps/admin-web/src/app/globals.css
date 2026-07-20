@@ -106,6 +106,20 @@ nextjs-static-indicator-toast-wrapper {
   width: 100%;
 }
 
+.admin-sider-loading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px 20px;
+}
+
+.admin-sider-loading-item {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  height: 36px;
+}
+
 .admin-main-stack {
   min-width: 0;
   width: 100%;
@@ -141,6 +155,20 @@ nextjs-static-indicator-toast-wrapper {
 
 .admin-page-fill .ant-table {
   min-width: 720px;
+}
+
+.admin-inline-loading-state {
+  align-items: flex-start;
+  background: #ffffff;
+  border: 1px solid #e5eaf2;
+  border-radius: 12px;
+  display: flex;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+}
+
+.admin-card-loading-skeleton .ant-skeleton {
+  margin-top: 12px;
 }
 
 .admin-filter-card .ant-card-body {
