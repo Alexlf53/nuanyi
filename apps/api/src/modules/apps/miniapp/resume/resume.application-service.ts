@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { MiniappJobExpectationDomainService } from '../../../domain/applications/miniapp-job-expectation.domain-service';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
+import { PrismaService } from '../../../foundation/database/prisma.service';
 import { toPublicResume } from '../../resume-lead.mapper';
 import {
   CreateMiniappResumeAttachmentRequestDto,
@@ -13,6 +14,7 @@ import {
   SaveMiniappJobExpectationSegmentRequestDto,
   SaveMiniappJobExpectationRequestDto,
   MiniappResumeAttachmentUploadResultDto,
+  MiniappResumeAttachmentDto,
   MiniappResumeDto,
   SaveMiniappResumeRequestDto,
 } from './resume.dto';
@@ -24,6 +26,8 @@ export class MiniappResumeApplicationService {
     private readonly domainService: ResumeLeadDomainService,
     @Inject(MaterialAccessService)
     private readonly materialAccessService: MaterialAccessService,
+    @Inject(PrismaService)
+    private readonly prisma: PrismaService,
     @Inject(MiniappJobExpectationDomainService)
     private readonly jobExpectationService: MiniappJobExpectationDomainService,
   ) {}
@@ -171,6 +175,18 @@ export class MiniappResumeApplicationService {
       uploadedAt: attachment.uploadedAt,
       downloadUrl: upload.fileUrl,
     };
+  }
+
+  async listAttachments(scope: { userId: string | undefined }): Promise<MiniappResumeAttachmentDto[]> {
+    const userId = requireUserId(scope.userId);
+    const rows = await this.prisma.resumeAttachment.findMany({ where: { userId, applicationId: null }, orderBy: { uploadedAt: 'desc' } });
+    return rows.map((row) => ({ attachmentId: row.id, fileName: row.fileName, fileType: row.fileType, fileSize: row.fileSize, uploadedAt: row.uploadedAt.toISOString(), downloadUrl: `/api/v1/materials/${encodeURIComponent(row.id)}/miniapp` }));
+  }
+
+  async deleteAttachment(scope: { userId: string | undefined }, attachmentId: string): Promise<void> {
+    const userId = requireUserId(scope.userId);
+    const result = await this.prisma.resumeAttachment.deleteMany({ where: { id: attachmentId, userId, applicationId: null } });
+    if (result.count === 0) throw new BadRequestException({ success: false, error: { code: 'MINIAPP_RESUME_ATTACHMENT_SCOPE_DENIED', message: '无权操作当前附件' } });
   }
 }
 
