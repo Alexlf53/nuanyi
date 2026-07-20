@@ -22,6 +22,7 @@ const runtimeCopy = ref<RuntimeStateCopy | undefined>({
   title: '正在加载求职期望',
   description: '正在同步你当前的求职期望，请稍候。'
 });
+const operationError = ref<string>();
 const { largeTextEnabled } = useLargeText();
 
 onLoad(() => {
@@ -29,6 +30,7 @@ onLoad(() => {
 });
 
 async function refresh(nextEditingId?: string) {
+  operationError.value = undefined;
   runtimeCopy.value = {
     state: 'loading',
     title: '正在加载求职期望',
@@ -50,8 +52,9 @@ async function refresh(nextEditingId?: string) {
 }
 
 function sync(nextEditingId?: string) {
-  editingId.value = nextEditingId;
-  viewModel.value = createJobExpectationPageViewModel(nextEditingId);
+  const selectedId = nextEditingId ?? listStoredJobExpectations().find((item) => item.isCurrent)?.id;
+  editingId.value = selectedId;
+  viewModel.value = createJobExpectationPageViewModel(selectedId);
   formFields.value = viewModel.value.formFields.map((field: (typeof viewModel.value.formFields)[number]) => ({ ...field }));
 }
 
@@ -81,30 +84,33 @@ async function submit() {
     }, {} as Record<keyof JobExpectationFormValues, string>) as JobExpectationFormValues;
 
     await saveStoredJobExpectation(payload, editingId.value);
+    operationError.value = undefined;
     uni.showToast({ title: editingId.value ? '期望已更新' : '期望已保存', icon: 'none' });
     await refresh(editingId.value);
   } catch (error) {
-    uni.showToast({ title: error instanceof Error ? error.message : '保存失败', icon: 'none' });
+    operationError.value = error instanceof Error ? error.message : '保存失败，请稍后重试。';
   }
 }
 
 async function removeExpectation(expectationId: string) {
   try {
     await removeStoredJobExpectation(expectationId);
+    operationError.value = undefined;
     uni.showToast({ title: '期望已删除', icon: 'none' });
     await refresh();
   } catch (error) {
-    uni.showToast({ title: error instanceof Error ? error.message : '删除失败', icon: 'none' });
+    operationError.value = error instanceof Error ? error.message : '删除失败，请稍后重试。';
   }
 }
 
 async function makeCurrent(expectationId: string) {
   try {
     await markCurrentJobExpectation(expectationId);
+    operationError.value = undefined;
     uni.showToast({ title: '已设为当前期望', icon: 'none' });
     await refresh(expectationId);
   } catch (error) {
-    uni.showToast({ title: error instanceof Error ? error.message : '设置失败', icon: 'none' });
+    operationError.value = error instanceof Error ? error.message : '设置失败，请稍后重试。';
   }
 }
 </script>
@@ -120,10 +126,13 @@ async function makeCurrent(expectationId: string) {
       <text class="job-expectations-page__count">{{ viewModel.countText }}</text>
     </view>
 
+    <view v-if="operationError" class="job-expectations-page__operation-error" role="alert">
+      <text>{{ operationError }}</text>
+    </view>
+
     <view class="job-expectations-page__section">
       <view class="job-expectations-page__section-head">
         <text class="ny-section-title">{{ viewModel.currentSectionTitle }}</text>
-        <text class="job-expectations-page__section-note">{{ viewModel.jobSeekingStatus.label }}：{{ viewModel.jobSeekingStatus.selected }}</text>
       </view>
       <button class="job-expectations-page__add" :class="{ 'is-disabled': viewModel.addAction.disabled }" :aria-label="viewModel.addAction.text" @tap="startAdd">
         {{ viewModel.addAction.text }}
@@ -192,30 +201,9 @@ async function makeCurrent(expectationId: string) {
     </view>
 
     <view class="job-expectations-page__section">
-      <text class="ny-section-title">{{ viewModel.statusSectionTitle }}</text>
-      <view class="job-expectations-page__status-list">
-        <text
-          v-for="item in viewModel.jobSeekingStatus.options"
-          :key="item.id"
-          class="job-expectations-page__status"
-          :class="{ 'is-selected': item.label === viewModel.jobSeekingStatus.selected }"
-        >
-          {{ item.label }}
-        </text>
-      </view>
-    </view>
-
-    <view class="job-expectations-page__section">
       <text class="ny-section-title">{{ viewModel.salaryMode.label }}</text>
       <view class="job-expectations-page__status-list">
-        <text
-          v-for="item in viewModel.salaryMode.options"
-          :key="item.id"
-          class="job-expectations-page__status"
-          :class="{ 'is-selected': item.label === viewModel.salaryMode.selected }"
-        >
-          {{ item.label }}
-        </text>
+        <text class="job-expectations-page__status is-selected">{{ viewModel.salaryMode.selected }}</text>
       </view>
       <text class="job-expectations-page__helper">{{ viewModel.salaryMode.helperText }}</text>
     </view>
@@ -238,7 +226,7 @@ async function makeCurrent(expectationId: string) {
       <button class="job-expectations-page__save" :class="{ 'is-disabled': viewModel.saveAction.disabled }" :aria-label="viewModel.saveAction.text" @tap="submit">
         {{ viewModel.saveAction.text }}
       </button>
-      <text class="job-expectations-page__save-note">最多 3 条，始终保留 1 条当前期望。</text>
+      <text class="job-expectations-page__save-note">最多 3 条，当前期望以服务端读回为准。</text>
     </view>
     </template>
   </view>
@@ -257,6 +245,17 @@ async function makeCurrent(expectationId: string) {
   border: 1rpx solid var(--ny-color-border);
   border-radius: var(--ny-radius-card);
   background: var(--ny-color-card-bg);
+}
+
+.job-expectations-page__operation-error {
+  margin-top: 20rpx;
+  border: 1rpx solid var(--ny-color-danger);
+  border-radius: var(--ny-radius-card);
+  background: var(--ny-color-card-bg);
+  color: var(--ny-color-danger);
+  font-size: 26rpx;
+  line-height: 1.55;
+  padding: 22rpx 26rpx;
 }
 
 .job-expectations-page__header {

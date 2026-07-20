@@ -1,4 +1,8 @@
-import type { ResumeJobExpectationDto } from '@nuanyi/shared-kernel';
+import type {
+  MiniappJobExpectationDto,
+  MiniappJobExpectationsDto,
+  MiniappJobExpectationWriteDto,
+} from '@nuanyi/shared-kernel';
 import { createMiniappSessionHeader } from './miniapp-session';
 import { mpRequest } from './mp-request';
 
@@ -124,13 +128,13 @@ export const __miniappProfileJobExpectationTestSeams = {
 };
 
 export async function fetchMiniappJobExpectations() {
-  const response = await mpRequest<MiniappApiEnvelope<ResumeJobExpectationDto[]> | ResumeJobExpectationDto[]>({
+  const response = await mpRequest<MiniappApiEnvelope<MiniappJobExpectationsDto> | MiniappJobExpectationsDto>({
     path: MINIAPP_JOB_EXPECTATIONS_PATH,
     header: createMiniappSessionHeader(),
     errorTitle: '求职期望加载失败'
   });
 
-  return unwrap(response, '求职期望加载失败');
+  return unwrap(response, '求职期望加载失败').items;
 }
 
 export async function fetchMiniappProfileJobExpectation() {
@@ -155,8 +159,8 @@ export async function saveMiniappProfileJobExpectation(data: SaveMiniappJobExpec
   return normalizeMiniappCurrentJobExpectationProfile(unwrap(response, '求职期望保存失败'));
 }
 
-export async function createMiniappJobExpectation(data: ResumeJobExpectationDto) {
-  const response = await mpRequest<MiniappApiEnvelope<ResumeJobExpectationDto> | ResumeJobExpectationDto>({
+export async function createMiniappJobExpectation(data: MiniappJobExpectationWriteDto) {
+  const response = await mpRequest<MiniappApiEnvelope<MiniappJobExpectationsDto> | MiniappJobExpectationsDto>({
     path: MINIAPP_JOB_EXPECTATIONS_PATH,
     method: 'POST',
     data,
@@ -164,11 +168,11 @@ export async function createMiniappJobExpectation(data: ResumeJobExpectationDto)
     errorTitle: '求职期望保存失败'
   });
 
-  return unwrap(response, '求职期望保存失败');
+  return unwrap(response, '求职期望保存失败').items;
 }
 
-export async function updateMiniappJobExpectation(expectationId: string, data: ResumeJobExpectationDto) {
-  const response = await mpRequest<MiniappApiEnvelope<ResumeJobExpectationDto> | ResumeJobExpectationDto>({
+export async function updateMiniappJobExpectation(expectationId: string, data: MiniappJobExpectationWriteDto) {
+  const response = await mpRequest<MiniappApiEnvelope<MiniappJobExpectationsDto> | MiniappJobExpectationsDto>({
     path: `${MINIAPP_JOB_EXPECTATIONS_PATH}/${encodeURIComponent(expectationId)}`,
     method: 'PUT',
     data,
@@ -176,27 +180,29 @@ export async function updateMiniappJobExpectation(expectationId: string, data: R
     errorTitle: '求职期望保存失败'
   });
 
-  return unwrap(response, '求职期望保存失败');
+  return unwrap(response, '求职期望保存失败').items;
 }
 
 export async function deleteMiniappJobExpectation(expectationId: string) {
-  await mpRequest({
+  const response = await mpRequest<MiniappApiEnvelope<MiniappJobExpectationsDto> | MiniappJobExpectationsDto>({
     path: `${MINIAPP_JOB_EXPECTATIONS_PATH}/${encodeURIComponent(expectationId)}`,
     method: 'DELETE',
     header: createMiniappSessionHeader(),
     errorTitle: '求职期望删除失败'
   });
+
+  return unwrap(response, '求职期望删除失败').items;
 }
 
 export async function setCurrentMiniappJobExpectation(expectationId: string) {
-  const response = await mpRequest<MiniappApiEnvelope<ResumeJobExpectationDto[]> | ResumeJobExpectationDto[]>({
+  const response = await mpRequest<MiniappApiEnvelope<MiniappJobExpectationsDto> | MiniappJobExpectationsDto>({
     path: `${MINIAPP_JOB_EXPECTATIONS_PATH}/${encodeURIComponent(expectationId)}/current`,
     method: 'PUT',
     header: createMiniappSessionHeader(),
     errorTitle: '当前期望设置失败'
   });
 
-  return unwrap(response, '当前期望设置失败');
+  return unwrap(response, '当前期望设置失败').items;
 }
 
 export async function fetchMiniappAddress() {
