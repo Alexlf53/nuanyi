@@ -290,6 +290,21 @@ a {
   padding: 16px;
 }
 
+.enterprise-company-homepage-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.38fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.enterprise-company-homepage-navigation .ant-menu {
+  border-inline-end: 0;
+}
+
+.enterprise-company-homepage-detail {
+  min-height: 280px;
+}
+
 .enterprise-dashboard-todo-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -306,6 +321,12 @@ a {
 @media (max-width: 640px) {
   .enterprise-dashboard-overview-card {
     width: calc(50% - 6px);
+  }
+}
+
+@media (max-width: 768px) {
+  .enterprise-company-homepage-layout {
+    grid-template-columns: 1fr;
   }
 }
 

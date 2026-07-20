@@ -9,7 +9,7 @@ if (
   shell.includes('enterprise-sider-footer')
   || shell.includes('MenuFoldOutlined')
   || shell.includes('aria-label="折叠菜单"')
-  || !shell.includes("padding: '0 20px'")
+  || !shell.includes("padding: '0 20px 0 48px'")
   || styles.includes('.enterprise-sider-footer')
 ) {
   throw new Error('Enterprise shell must remove the unused sidebar account summary and menu collapse control.');
