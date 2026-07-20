@@ -25,13 +25,22 @@ const source = Object.fromEntries(
 const violations = [];
 
 for (const requiredToken of [
-  'InterviewAgendaPanel',
   'InterviewDetailStateShell',
   'InterviewDetailSections',
-  'InterviewTimelinePanel',
 ]) {
   if (!source.board.includes(requiredToken)) {
     violations.push(`interviews-management-board.tsx must compose interview page through "${requiredToken}".`);
+  }
+}
+
+for (const forbiddenToken of [
+  'InterviewAgendaPanel',
+  'InterviewTimelinePanel',
+  'PageSection',
+  '面试日程',
+]) {
+  if (source.board.includes(forbiddenToken)) {
+    violations.push(`interviews-management-board.tsx must not retain removed interview layout token "${forbiddenToken}".`);
   }
 }
 
