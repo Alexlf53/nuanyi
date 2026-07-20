@@ -171,6 +171,32 @@ nextjs-static-indicator-toast-wrapper {
   margin-top: 12px;
 }
 
+.admin-dashboard-section-title {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.admin-dashboard-overview-grid {
+  align-items: stretch;
+  width: 100%;
+}
+
+.admin-dashboard-overview-card {
+  flex: 0 1 clamp(240px, 31%, 320px);
+  max-width: 320px;
+  min-width: 240px;
+}
+
+.admin-dashboard-overview-card .ant-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-dashboard-doc-icon {
+  color: #1a55e3;
+}
+
 .admin-filter-card .ant-card-body {
   padding-bottom: 8px;
 }
