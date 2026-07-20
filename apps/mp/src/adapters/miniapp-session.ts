@@ -57,6 +57,10 @@ export function readMiniappSessionSubject() {
   return userId || undefined;
 }
 
+export function clearMiniappSession() {
+  uni.removeStorageSync(MINIAPP_SESSION_STORAGE_KEY);
+}
+
 export async function sendMiniappSmsCode(mobile: string, scene: 'login' | 'reset' = 'login'): Promise<void> {
   if (!isMobile(mobile)) {
     throw new Error('请输入正确手机号');
