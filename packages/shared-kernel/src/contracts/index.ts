@@ -59,7 +59,7 @@ export interface RiskRecordDto {
   scenario: RiskScenario;
   level: RiskLevel;
   status: RiskStatus;
-  action: RiskAction;
+  action?: RiskAction;
   reason?: string;
   createdAt: string;
   updatedAt: string;
