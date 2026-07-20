@@ -1076,9 +1076,9 @@ function runRoutePermissionRegistryContract() {
     ).length,
   };
   assert.deepEqual(diagnosticsSummary, {
-    routeCount: 73,
-    surfaceCounts: { admin: 31, enterprise: 30, miniapp: 12 },
-    runtimeEnforcedCounts: 73,
+    routeCount: 80,
+    surfaceCounts: { admin: 38, enterprise: 30, miniapp: 12 },
+    runtimeEnforcedCounts: 80,
   });
 
   const runtimeEnforcedRoutes = Object.entries(RBAC_P0_ROUTE_PERMISSION_METADATA)
@@ -1250,7 +1250,7 @@ function runRoutePermissionRegistryContract() {
     new UnconfiguredAuditLogWriter().getDiagnostic(),
   );
   assertRbacProductionBlockerSummary(promotionPreflight, {
-    runtimeEnforced: 73,
+    runtimeEnforced: 80,
     realPermissionBackend: 1,
     completeDataScopeEnforcement: 0,
     foundationAuditLog: 1,
@@ -1289,7 +1289,7 @@ function runRoutePermissionRegistryContract() {
   );
   assert.equal(
     Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).filter((metadata) => metadata.runtimeEnforced).length,
-    73,
+    80,
     'All registered P0 routes must be covered by the runtime guard',
   );
 
@@ -1313,8 +1313,8 @@ function runRoutePermissionRegistryContract() {
   });
   assert.deepEqual(registryOnlyBySurfaceAction, {
     admin: {
-      read: { runtimeEnforced: 21, registryOnly: 0 },
-      write: { runtimeEnforced: 10, registryOnly: 0 },
+      read: { runtimeEnforced: 23, registryOnly: 0 },
+      write: { runtimeEnforced: 15, registryOnly: 0 },
     },
     enterprise: {
       read: { runtimeEnforced: 13, registryOnly: 0 },

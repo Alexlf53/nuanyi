@@ -39,7 +39,9 @@ export type AdminRbacP0RouteKey =
   | 'admin.settings.risk.rules.list'
   | 'admin.settings.risk.rules.create'
   | 'admin.settings.risk.rules.update'
-  | 'admin.settings.risk.rules.toggle';
+  | 'admin.settings.risk.rules.toggle'
+  | 'admin.settings.systemConfigs.list'
+  | 'admin.settings.systemConfigs.update';
 
 export type EnterpriseRbacP0RouteKey =
   | 'enterprise.dashboard.read'
@@ -146,6 +148,8 @@ export const ADMIN_RBAC_P0_ROUTE_PERMISSIONS = {
   'admin.settings.risk.rules.create': [PlatformPermissionCode.RiskWrite],
   'admin.settings.risk.rules.update': [PlatformPermissionCode.RiskWrite],
   'admin.settings.risk.rules.toggle': [PlatformPermissionCode.RiskWrite],
+  'admin.settings.systemConfigs.list': [PlatformPermissionCode.RoleWrite],
+  'admin.settings.systemConfigs.update': [PlatformPermissionCode.RoleWrite],
 } as const satisfies Record<AdminRbacP0RouteKey, readonly PlatformPermissionCode[]>;
 
 export const ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS = {
@@ -253,6 +257,7 @@ const WRITE_ACTION_ROUTE_KEYS = [
   'admin.settings.risk.rules.create',
   'admin.settings.risk.rules.update',
   'admin.settings.risk.rules.toggle',
+  'admin.settings.systemConfigs.update',
   'enterprise.companyOnboarding.submit',
   'enterprise.companyProfile.update',
   'enterprise.jobs.saveDraft',
