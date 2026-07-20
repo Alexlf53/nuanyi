@@ -48,6 +48,10 @@ if (!summary.includes('title="消息通知"')) {
   throw new Error('Dashboard must include the message notification panel.');
 }
 
+if (summary.indexOf('title="快捷功能"') > summary.indexOf('title="消息通知"')) {
+  throw new Error('Dashboard quick actions must appear above the message notification panel.');
+}
+
 if (!summary.includes('className="enterprise-dashboard-main-grid"')) {
   throw new Error('Dashboard must use the two-column main layout.');
 }

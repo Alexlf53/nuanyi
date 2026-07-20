@@ -159,9 +159,6 @@ export function DashboardSummaryCards(input: {
         </Col>
         <Col xs={24} xl={8}>
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <Card title="消息通知">
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无内容" />
-            </Card>
             <Card title="快捷功能">
               <Space wrap>
                 <Button icon={<EyeOutlined />} href="/applications">
@@ -171,6 +168,9 @@ export function DashboardSummaryCards(input: {
                   快捷发布职位
                 </Button>
               </Space>
+            </Card>
+            <Card title="消息通知">
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无内容" />
             </Card>
             <Card title="操作文档">
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无内容" />
