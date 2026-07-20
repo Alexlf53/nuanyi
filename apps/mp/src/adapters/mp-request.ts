@@ -11,6 +11,7 @@ interface MpRequestOptions {
   header?: MpRequestHeaders;
   timeoutMs?: number;
   errorTitle?: string;
+  preserveErrorMessage?: boolean;
 }
 
 function normalizeBaseURL(baseURL: string) {
@@ -30,6 +31,17 @@ function showRequestError(title = MP_REQUEST_DEFAULT_ERROR_TITLE) {
   uni.showToast({ title, icon: 'none' });
 }
 
+function resolveResponseErrorTitle(data: unknown, fallbackTitle: string) {
+  if (!data || typeof data !== 'object') {
+    return fallbackTitle;
+  }
+
+  const error = (data as { error?: { message?: unknown } }).error;
+  return typeof error?.message === 'string' && error.message.trim()
+    ? error.message.trim()
+    : fallbackTitle;
+}
+
 export function mpRequest<T>(options: MpRequestOptions): Promise<T> {
   return new Promise((resolve, reject) => {
     uni.request({
@@ -44,7 +56,10 @@ export function mpRequest<T>(options: MpRequestOptions): Promise<T> {
           return;
         }
 
-        const errorTitle = resolveMpRequestErrorTitle(options.errorTitle, response.statusCode);
+        const fallbackTitle = resolveMpRequestErrorTitle(options.errorTitle, response.statusCode);
+        const errorTitle = options.preserveErrorMessage
+          ? resolveResponseErrorTitle(response.data, fallbackTitle)
+          : fallbackTitle;
         showRequestError(errorTitle);
         reject(new Error(errorTitle));
       },

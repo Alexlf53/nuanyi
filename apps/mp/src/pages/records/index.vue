@@ -12,7 +12,7 @@ import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { getRecordData } from '@/adapters/application-adapter';
 import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
-import { navigateMessage, showMockToast } from '@/adapters/mp-navigation';
+import { navigateMessage } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 import { getApplicationDetailUrl, recordTabs, type RecordTab } from './record-view';
@@ -28,6 +28,7 @@ const { largeTextEnabled } = useLargeText();
 const {
   recordData,
   recordNotice,
+  dateRange,
   recordLoading,
   applicationLoadingMore,
   applicationLoadMoreFailed,
@@ -38,6 +39,7 @@ const {
   interviewGroups,
   activeScene,
   refreshRecordData,
+  updateDateRange,
   loadMoreApplicationRecords,
   loadMoreInterviewRecords,
 } = useRecordCenterController(activeTab);
@@ -49,7 +51,7 @@ const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoad
 onShow(async () => {
   recordData.value = getRecordData();
   await refreshMessages();
-  await refreshRecordData();
+  await refreshRecords();
 });
 
 onReachBottom(() => {
@@ -70,9 +72,19 @@ function openJob(jobId: string) {
 }
 
 function handleRuntimeAction() {
+  void refreshRecords();
+}
+
+async function refreshRecords() {
   showLoading();
-  showMockToast('正在重新加载面试进展');
-  void refreshRecordData();
+  const result = await refreshRecordData();
+  setRuntimeState(result.source === 'api' ? 'ready' : 'error');
+}
+
+async function applyDateRange(range: { startDate?: string; endDate?: string }) {
+  showLoading();
+  const result = await updateDateRange(range);
+  setRuntimeState(result.source === 'api' ? 'ready' : 'error');
 }
 
 async function refreshMessages() {
@@ -97,7 +109,7 @@ async function markAllRead() {
 <template>
   <view class="ny-page records-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <RecordTabs :active-tab="activeTab" :tabs="tabs" @change="(tab) => activeTab = tab" />
-    <RecordDateFilter @change="showMockToast('日期筛选暂不可用')" />
+    <RecordDateFilter :range="dateRange" @change="applyDateRange" />
 
     <RuntimeMockPanel class="records-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="记录列表" @change="setRuntimeState" />
 
@@ -116,7 +128,7 @@ async function markAllRead() {
       v-else-if="recordNotice"
       action-text="重试刷新"
       :lines="[recordNotice, '请稍后重试刷新。']"
-      @action="refreshRecordData"
+      @action="refreshRecords"
     />
 
     <RuntimeState v-if="runtimeCopy" class="records-page__state" :copy="runtimeCopy" @action="handleRuntimeAction" />

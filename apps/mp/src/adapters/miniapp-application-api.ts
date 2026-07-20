@@ -36,6 +36,8 @@ const MINIAPP_APPLICATION_PRECHECK_PATH = '/api/v1/miniapp/applications/precheck
 export interface MiniappApplicationRecordQuery {
   page?: number;
   pageSize?: number;
+  startDate?: string;
+  endDate?: string;
 }
 
 interface ApiEnvelope<T> {
@@ -88,9 +90,12 @@ export async function fetchMiniappApplicationRecords(query: MiniappApplicationRe
     data: {
       page: query.page ?? 1,
       pageSize: query.pageSize ?? 20,
+      startDate: query.startDate,
+      endDate: query.endDate,
     },
     header: createMiniappSessionHeader(),
-    errorTitle: '投递记录加载失败'
+    errorTitle: '投递记录加载失败',
+    preserveErrorMessage: true,
   });
 
   return mapMiniappApplicationRecordPage(unwrap(response, '投递记录加载失败'));
