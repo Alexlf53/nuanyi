@@ -797,6 +797,11 @@ export interface EnterpriseApplicationQueryDto {
   pageSize?: number | string;
 }
 
+export interface MiniappRecordDateQueryDto extends DateRangeQuery {
+  page?: number | string;
+  pageSize?: number | string;
+}
+
 export const enterpriseApplicationActionCodes = [
   'mark_viewed',
   'mark_suitable',
@@ -987,7 +992,7 @@ export interface InterviewActionRequestDto {
   contactMethod?: string;
 }
 
-export interface InterviewReadQueryDto {
+export interface InterviewReadQueryDto extends DateRangeQuery {
   status?: InterviewStatus | string;
   keyword?: string;
   method?: string;

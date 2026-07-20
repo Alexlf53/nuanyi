@@ -194,6 +194,8 @@ export interface InterviewReadFilter {
   status?: InterviewStatus;
   keyword?: string;
   method?: string;
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface InterviewReadModel {

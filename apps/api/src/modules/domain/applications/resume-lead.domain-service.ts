@@ -177,8 +177,12 @@ export class ResumeLeadDomainService {
     return this.applicationService.listCandidateApplicationsRead(scope);
   }
 
-  async listCandidateApplicationsReadPage(scope: CandidateScope, pagination: { page: number; pageSize: number }) {
-    return this.applicationService.listCandidateApplicationsReadPage(scope, pagination);
+  async listCandidateApplicationsReadPage(
+    scope: CandidateScope,
+    pagination: { page: number; pageSize: number },
+    dateRange: { startDate?: string; endDate?: string } = {},
+  ) {
+    return this.applicationService.listCandidateApplicationsReadPage(scope, pagination, dateRange);
   }
 
   getCandidateApplication(scope: CandidateScope, applicationId: string): ApplicationRecord {

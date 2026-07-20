@@ -299,8 +299,14 @@ export function buildEnterpriseApplicationReadDetailWhere(
   };
 }
 
-export function buildCandidateApplicationReadWhere(userId: string): PrismaApplicationReadWhereInput {
-  return { userId };
+export function buildCandidateApplicationReadWhere(userId: string, dateRange: { startDate?: string; endDate?: string } = {}): PrismaApplicationReadWhereInput {
+  return { userId, ...(dateRange.startDate || dateRange.endDate ? { submittedAt: toPrismaDateRange(dateRange.startDate, dateRange.endDate) } : {}) };
+}
+
+function toPrismaDateRange(startDate?: string, endDate?: string) {
+  const end = endDate ? new Date(`${endDate}T00:00:00.000Z`) : undefined;
+  if (end) end.setUTCDate(end.getUTCDate() + 1);
+  return { ...(startDate ? { gte: new Date(`${startDate}T00:00:00.000Z`) } : {}), ...(end ? { lt: end } : {}) };
 }
 
 export function buildCandidateApplicationReadDetailWhere(
@@ -470,6 +476,9 @@ function buildInterviewReadWhere(
 
   if (filter.method) {
     where.interviewMethod = filter.method;
+  }
+  if (filter.startDate || filter.endDate) {
+    where.interviewTime = toPrismaDateRange(filter.startDate, filter.endDate);
   }
 
   if (keyword) {

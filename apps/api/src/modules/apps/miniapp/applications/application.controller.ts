@@ -12,6 +12,7 @@ import {
   MiniappApplicationPrecheckResultDto,
 } from './application.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
+import { MiniappRecordDateQueryDto } from '@nuanyi/shared-kernel';
 
 @Controller('miniapp/applications')
 export class MiniappApplicationController {
@@ -33,7 +34,7 @@ export class MiniappApplicationController {
   @RequireRoutePermission('miniapp.applications.create')
   list(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
-    @Query() query: { page?: string; pageSize?: string },
+    @Query() query: MiniappRecordDateQueryDto,
   ): Promise<ApiResponseDto<PageResponseDto<MiniappApplicationRecordListItemDto>>> {
     return this.applicationService.list({ userId }, query).then(ok);
   }

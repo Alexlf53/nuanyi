@@ -174,11 +174,11 @@ export class ResumeLeadApplicationDomainService {
     return this.listCandidateApplications(scope);
   }
 
-  async listCandidateApplicationsReadPage(scope: CandidateScope, pagination: { page: number; pageSize: number }) {
+  async listCandidateApplicationsReadPage(scope: CandidateScope, pagination: { page: number; pageSize: number }, dateRange: { startDate?: string; endDate?: string } = {}) {
     const userId = this.requireUserScope(scope);
 
     if (this.readRepository) {
-      const result = await this.readRepository.listCandidateApplicationReadPage(userId, pagination);
+      const result = await this.readRepository.listCandidateApplicationReadPage(userId, pagination, dateRange);
 
       return {
         items: result.items,
@@ -186,7 +186,7 @@ export class ResumeLeadApplicationDomainService {
       };
     }
 
-    const items = this.listCandidateApplications(scope).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+    const items = this.listCandidateApplications(scope).filter((item) => matchesDateRange(item.submittedAt, dateRange)).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     return {
       items: pageItems(items, pagination.page, pagination.pageSize),
       pagination: toPageMeta(pagination.page, pagination.pageSize, items.length),
@@ -696,6 +696,11 @@ function hasApprovedDisabilityCertification(resume: ResumeRecord): boolean {
 
 function createApplicationId(userId: string, jobId: string, submittedAt: string): string {
   return `application-${safeIdPart(userId)}-${safeIdPart(jobId)}-${Date.parse(submittedAt)}`;
+}
+
+function matchesDateRange(value: string, range: { startDate?: string; endDate?: string }): boolean {
+  const day = value.slice(0, 10);
+  return (!range.startDate || day >= range.startDate) && (!range.endDate || day <= range.endDate);
 }
 
 function createLeadId(applicationId: string): string {
