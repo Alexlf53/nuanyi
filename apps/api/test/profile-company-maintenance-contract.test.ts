@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { BadRequestException } from '@nestjs/common';
-import { InProcessAuditLogWriter } from '../src/modules/foundation/audit-log/audit-log-writer';
+import { AuditLogWriteEvent, InProcessAuditLogWriter } from '../src/modules/foundation/audit-log/audit-log-writer';
 import { EnterpriseCompanyOnboardingApplicationService } from '../src/modules/apps/enterprise/company-onboarding/company-onboarding.application-service';
 import { MiniappResumeApplicationService } from '../src/modules/apps/miniapp/resume/resume.application-service';
 import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
@@ -15,6 +15,15 @@ import { MaterialAccessPolicyService } from '../src/modules/foundation/files/mat
 import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
 import { createSafeMaterialUrlProvider } from '../src/modules/foundation/files/material-safe-url.provider';
 
+class RecordingAuditLogWriter extends InProcessAuditLogWriter {
+  readonly events: AuditLogWriteEvent[] = [];
+
+  override async write(event: AuditLogWriteEvent) {
+    this.events.push(event);
+    return super.write(event);
+  }
+}
+
 function createMiniappService() {
   return new MiniappResumeApplicationService(
     new ResumeLeadDomainService(new ResumeLeadRepository(), null, null, new InProcessAuditLogWriter()),
@@ -23,14 +32,17 @@ function createMiniappService() {
 }
 
 function createEnterpriseService() {
-  const auditWriter = new InProcessAuditLogWriter();
-  return new EnterpriseCompanyOnboardingApplicationService(
+  const auditWriter = new RecordingAuditLogWriter();
+  return {
+    auditWriter,
+    service: new EnterpriseCompanyOnboardingApplicationService(
     new CompanyOnboardingDomainService(new CompanyOnboardingRepository()),
     new EnterpriseSessionService(new HeaderSessionAdapter()),
     new AppConfigService(),
     new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
     auditWriter,
-  );
+    ),
+  };
 }
 
 async function runProfileCompanyMaintenanceContract() {
@@ -70,7 +82,7 @@ async function runProfileCompanyMaintenanceContract() {
   assert.equal(savedAddress.address, '浙江省杭州市西湖区文三路 90 号');
   assert.equal(miniapp.getCurrentAddressProfile(miniappScope).district, '西湖区');
 
-  const enterprise = createEnterpriseService();
+  const { service: enterprise, auditWriter } = createEnterpriseService();
   const enterpriseScope = {
     companyId: 'company-profile-maintenance-1',
     accountId: '13800138000',
@@ -106,6 +118,15 @@ async function runProfileCompanyMaintenanceContract() {
   });
   assert.equal(created.company.companyShortName, '暖益维护');
   assert.deepEqual(created.company.companyBenefits, ['五险一金', '年度体检']);
+  assert.equal(
+    auditWriter.events.some((event) =>
+      event.actorKind === 'enterprise' &&
+      event.action === 'update' &&
+      event.outcome === 'accepted' &&
+      event.correlationId === 'company-profile-maintenance-1:company-profile',
+    ),
+    true,
+  );
 
   const patched = await enterprise.saveCompanyProfile(enterpriseScope, {
     companyShortName: '暖益维护更新',
