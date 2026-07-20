@@ -523,6 +523,7 @@ function mapApplicationReadRow(row: PrismaApplicationReadRowLike): ApplicationRe
           fileType: attachment.fileType,
           fileSize: attachment.fileSize,
           storageUrl: attachment.fileUrl,
+          downloadUrl: `/api/v1/materials/${encodeURIComponent(attachment.id)}/enterprise`,
           uploadedAt: toIsoString(attachment.uploadedAt),
         })) ?? row.resumeSnapshot.attachments,
     },

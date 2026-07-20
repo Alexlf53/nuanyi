@@ -20,6 +20,7 @@ import { DiagnosticsModule } from './modules/foundation/diagnostics';
 import { MaterialAccessModule } from './modules/foundation/files/material-access.module';
 import { MATERIAL_ACCESS_LOOKUP } from './modules/foundation/files/material-access.policy';
 import { DisabilityCertificationMaterialAccessLookup } from './modules/domain/disability-certification/disability-certification.material-access-lookup';
+import { AppMaterialAccessLookup } from './app.material-access.lookup';
 import { HealthController } from './modules/foundation/health/health.controller';
 import { ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY } from './app.diagnostics';
 import { DefaultDevAcceptanceSeedService } from './modules/dev/default-dev-acceptance-seed';
@@ -33,8 +34,8 @@ import { RoutePermissionGuard } from './modules/foundation/auth/route-permission
     AuthModule,
     MaterialAccessModule.registerLookup({
       provide: MATERIAL_ACCESS_LOOKUP,
-      useClass: DisabilityCertificationMaterialAccessLookup,
-    }, [DisabilityCertificationDomainModule]),
+      useClass: AppMaterialAccessLookup,
+    }, [DisabilityCertificationDomainModule, ApplicationsDomainModule]),
     DatabaseModule,
     DiagnosticsModule,
     CompanyOnboardingDomainModule,
@@ -55,6 +56,8 @@ import { RoutePermissionGuard } from './modules/foundation/auth/route-permission
     ROOT_DIAGNOSTIC_PROVIDERS,
     ROOT_DIAGNOSTIC_REGISTRY,
     DefaultDevAcceptanceSeedService,
+    AppMaterialAccessLookup,
+    DisabilityCertificationMaterialAccessLookup,
     { provide: APP_GUARD, useExisting: RoutePermissionGuard },
   ]
 })

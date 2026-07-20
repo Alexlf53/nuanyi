@@ -16,6 +16,7 @@ export interface DisabilityCertificationPrismaTransaction {
     deleteMany(args: Record<string, unknown>): Promise<unknown>;
     findFirst?(args: Record<string, unknown>): Promise<{
       id: string;
+      fileUrl: string;
       application: {
         auditTaskId: string;
         userId: string;

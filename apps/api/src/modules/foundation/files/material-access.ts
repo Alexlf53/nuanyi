@@ -1,11 +1,12 @@
 export type MaterialAccessProvider = 'dev' | 'unconfigured';
-export type MaterialAccessActorType = 'platform_admin' | 'miniapp_user';
+export type MaterialAccessActorType = 'platform_admin' | 'miniapp_user' | 'enterprise_account';
 
 export interface MaterialAccessRouteRequest {
   materialId: string;
   actorId: string;
   actorType: MaterialAccessActorType;
-  source: 'admin' | 'miniapp';
+  source: 'admin' | 'miniapp' | 'enterprise';
+  companyId?: string;
 }
 
 export interface MaterialAccessResolvedRoute {

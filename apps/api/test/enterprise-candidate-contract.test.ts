@@ -57,7 +57,7 @@ async function runEnterpriseCandidateContract() {
   assert.equal(Array.isArray(detail.data.skills), true);
   assert.equal(Array.isArray(detail.data.educationSummary), true);
   assert.equal(Array.isArray(detail.data.workSummary), true);
-  assert.equal(detail.data.attachmentResumeUrl, '/materials/dev/user-demo-1/demo.pdf');
+  assert.equal(detail.data.attachmentResumeUrl, '/api/v1/materials/attachment-demo-1/enterprise');
 
   assert.throws(
     () => controller.get('user-demo-1', 'company-other', 'enterprise-account-2'),

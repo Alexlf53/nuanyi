@@ -68,7 +68,7 @@ function createDemoResume(input: {
         fileType: 'application/pdf',
         fileSize: 204800,
         storageUrl: 'oss://private/resumes/demo.pdf',
-        downloadUrl: '/materials/dev/user-demo-1/demo.pdf',
+        downloadUrl: '/api/v1/materials/attachment-demo-1/enterprise',
         uploadedAt: '2026-06-30T10:00:00.000Z',
       },
     ],
@@ -395,16 +395,18 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
     if (!current) {
       throw new Error('Resume not found');
     }
+    const attachmentId = `attachment-${Date.now()}`;
 
     const updated: ResumeRecord = {
       ...current,
       attachments: [
         {
-          attachmentId: `attachment-${Date.now()}`,
+          attachmentId,
           fileName: input.fileName,
           fileType: input.fileType,
           fileSize: input.fileSize,
           storageUrl: input.fileUrl,
+          downloadUrl: `/api/v1/materials/${encodeURIComponent(attachmentId)}/enterprise`,
           uploadedAt: new Date().toISOString(),
         },
         ...current.attachments,

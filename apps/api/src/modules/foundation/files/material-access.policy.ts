@@ -8,6 +8,7 @@ export const MATERIAL_REVIEWER_SCOPE = Symbol('MATERIAL_REVIEWER_SCOPE');
 export interface MaterialAccessRecord {
   materialId: string;
   candidateUserId?: string | null;
+  enterpriseCompanyId?: string | null;
   auditTaskId?: string | null;
   reviewerAccountIds?: string[];
   fileUrl?: string | null;
@@ -47,6 +48,21 @@ export class UnconfiguredMaterialAccessLookup implements MaterialAccessLookupPor
     void materialId;
 
     return undefined;
+  }
+}
+
+export class CompositeMaterialAccessLookup implements MaterialAccessLookupPort {
+  constructor(private readonly lookups: readonly MaterialAccessLookupPort[]) {}
+
+  async findMaterial(materialId: string): Promise<MaterialAccessRecord | null | undefined> {
+    for (const lookup of this.lookups) {
+      const result = await lookup.findMaterial(materialId);
+      if (result !== null && result !== undefined) {
+        return result;
+      }
+    }
+
+    return null;
   }
 }
 
@@ -96,6 +112,10 @@ export class MaterialAccessPolicyService {
   async canAccess(request: MaterialAccessRouteRequest, material: MaterialAccessRecord): Promise<boolean> {
     if (request.actorType === 'miniapp_user') {
       return material.candidateUserId === request.actorId;
+    }
+
+    if (request.actorType === 'enterprise_account') {
+      return !!request.companyId && material.enterpriseCompanyId === request.companyId;
     }
 
     if (request.actorType !== 'platform_admin' || !material.auditTaskId) {
