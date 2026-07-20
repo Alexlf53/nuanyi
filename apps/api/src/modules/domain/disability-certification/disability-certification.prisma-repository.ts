@@ -152,6 +152,7 @@ export class DisabilityCertificationPrismaRepository implements DisabilityCertif
       where: { id: materialId },
       select: {
         id: true,
+        fileUrl: true,
         application: {
           select: {
             auditTaskId: true,
@@ -166,6 +167,7 @@ export class DisabilityCertificationPrismaRepository implements DisabilityCertif
           materialId: row.id,
           candidateUserId: row.application.userId,
           auditTaskId: row.application.auditTaskId,
+          fileUrl: row.fileUrl,
         }
       : null;
   }

@@ -224,12 +224,7 @@ export class EnterpriseApplicationApplicationService {
     }
     return {
       attachmentId: attachment.attachmentId,
-      downloadUrl: this.materialAccessService.createDevUploadResult({
-        userId: attachment.userId,
-        fileName: attachment.fileName,
-        mimeType: attachment.fileType,
-        fileSize: attachment.fileSize,
-      }).fileUrl,
+      downloadUrl: `/api/v1/materials/${encodeURIComponent(attachment.attachmentId)}/enterprise`,
     };
   }
 

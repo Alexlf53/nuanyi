@@ -191,7 +191,7 @@ async function runEnterpriseAttachmentDownloadContract() {
     'attachment-demo-1',
   );
   assert.equal(download.attachmentId, 'attachment-demo-1');
-  assert.equal(download.downloadUrl.includes('/materials/dev/'), true);
+  assert.equal(download.downloadUrl, '/api/v1/materials/attachment-demo-1/enterprise');
 }
 
 async function runEnterpriseApplicationActionsContract() {

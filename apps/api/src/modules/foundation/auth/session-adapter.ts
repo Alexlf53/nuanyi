@@ -304,6 +304,7 @@ export function createRealSessionSource(): RealSessionSourcePort {
 
 export class RuntimeAuthSessionSource implements RealSessionSourcePort {
   static instance: RuntimeAuthSessionSource | null = null;
+  private readonly envRealSessionSource = EnvRealSessionSource.fromEnv();
 
   constructor(
     private readonly authRepository: AuthRepository,
@@ -322,7 +323,10 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
 
   resolveMiniapp(headers: SessionHeaderInput): MiniappSessionRecord | null {
     const session = this.resolveSession(headers);
-    if (!session || session.surface !== 'miniapp' || !session.userId) return null;
+    if (!session) {
+      return this.envRealSessionSource?.resolveMiniapp(headers) ?? null;
+    }
+    if (session.surface !== 'miniapp' || !session.userId) return null;
     const actor: RequestActor = {
       actorId: session.userId,
       actorType: 'miniapp_user',
@@ -337,7 +341,10 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
 
   async resolveAdminAsync(headers: SessionHeaderInput): Promise<AdminSessionRecord | null> {
     const session = await this.resolveSessionAsync(headers);
-    if (!session || session.surface !== 'admin') {
+    if (!session) {
+      return this.envRealSessionSource?.resolveAdmin(headers) ?? null;
+    }
+    if (session.surface !== 'admin') {
       return null;
     }
 
@@ -355,7 +362,10 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
 
   async resolveEnterpriseAsync(headers: SessionHeaderInput): Promise<EnterpriseSessionRecord | null> {
     const session = await this.resolveSessionAsync(headers);
-    if (!session || session.surface !== 'enterprise' || !session.companyId || !matchesEnterpriseCompany(headers.companyId, session.companyId)) return null;
+    if (!session) {
+      return this.envRealSessionSource?.resolveEnterprise(headers) ?? null;
+    }
+    if (session.surface !== 'enterprise' || !session.companyId || !matchesEnterpriseCompany(headers.companyId, session.companyId)) return null;
     const roles = await this.rbacPermissionSource.listActiveRolesForAccount({
       surface: 'enterprise',
       accountId: session.accountId,
@@ -371,7 +381,11 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
 
   async resolveMiniappAsync(headers: SessionHeaderInput): Promise<MiniappSessionRecord | null> {
     const session = await this.resolveSessionAsync(headers);
-    return session ? this.resolveMiniapp({ authorization: `Bearer ${session.token}` }) : null;
+    if (!session) {
+      return this.envRealSessionSource?.resolveMiniapp(headers) ?? null;
+    }
+
+    return this.resolveMiniapp({ authorization: `Bearer ${session.token}` });
   }
 
   getDiagnostic(): RealSessionSourceDiagnostic {
