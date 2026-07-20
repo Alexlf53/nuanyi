@@ -163,22 +163,17 @@ export function createInterviewColumns(input: {
 
 export function renderInterviewTableEmpty(input: {
   listErrorMessage?: string;
-  onReload: () => void;
 }) {
   return (
     <Empty
       image={Empty.PRESENTED_IMAGE_SIMPLE}
       description={input.listErrorMessage ?? '暂无面试记录'}
     >
-      {input.listErrorMessage ? (
-        <Button onClick={input.onReload}>
-          重新加载
-        </Button>
-      ) : (
+      {!input.listErrorMessage ? (
         <Button type="primary" href="/applications">
           从收到的简历发起邀约
         </Button>
-      )}
+      ) : null}
     </Empty>
   );
 }

@@ -97,10 +97,6 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
     onOpenDetail: openDetailDrawer,
   });
 
-  function handleReloadCandidates() {
-    void loadCandidates(submittedFiltersRef.current);
-  }
-
   function handlePageChange(page: number) {
     void loadCandidates({ ...submittedFiltersRef.current, page });
   }
@@ -132,7 +128,6 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
               emptyText: <CandidateTableEmpty
                 listErrorMessage={listErrorMessage}
                 submittedFilters={submittedFilters}
-                onReload={handleReloadCandidates}
               />,
             }}
             pagination={{

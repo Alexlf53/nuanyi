@@ -342,7 +342,6 @@ export function createApplicationsColumns(input: {
 export function renderApplicationsTableEmpty(input: {
   listErrorMessage?: string;
   submittedFilters: DeliveryQueryFormValues;
-  onReload: () => void;
 }) {
   const hasSubmittedFilters = Boolean(
     input.submittedFilters.jobTitle?.trim()
@@ -357,15 +356,11 @@ export function renderApplicationsTableEmpty(input: {
       image={Empty.PRESENTED_IMAGE_SIMPLE}
       description={input.listErrorMessage ?? (hasSubmittedFilters ? '暂无符合条件的简历' : '暂无收到的简历')}
     >
-      {input.listErrorMessage ? (
-        <Button icon={<ReloadOutlined />} onClick={input.onReload}>
-          重新加载
-        </Button>
-      ) : hasSubmittedFilters ? null : (
+      {!input.listErrorMessage && !hasSubmittedFilters ? (
         <Button type="primary" href="/jobs/new">
           发布职位获取投递
         </Button>
-      )}
+      ) : null}
     </Empty>
   );
 }

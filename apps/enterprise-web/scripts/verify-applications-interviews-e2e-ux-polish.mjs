@@ -95,11 +95,16 @@ if (!applicationsBoard.includes('runningActionKey')) {
   violations.push('applications page must keep row-scoped action loading state to prevent duplicate clicks.');
 }
 
-if (
-  !(applicationsBoard.includes('重新加载') || applicationsBoardConfig.includes('重新加载'))
-  || !(applicationsBoard.includes('重试加载') || applicationsBoardConfig.includes('重试加载'))
-) {
-  violations.push('applications page must expose localized retry affordances for list/detail failures.');
+const applicationsListEmpty = applicationsBoardConfig.slice(
+  applicationsBoardConfig.indexOf('export function renderApplicationsTableEmpty'),
+  applicationsBoardConfig.indexOf('export function renderDeliveryDetailContent'),
+);
+if (applicationsListEmpty.includes('重新加载') || applicationsListEmpty.includes('onReload')) {
+  violations.push('applications list empty state must not expose unavailable reload guidance.');
+}
+
+if (!applicationsBoardConfig.includes('重试加载')) {
+  violations.push('applications detail failures must retain a localized retry affordance.');
 }
 
 if (!interviewsBoard.includes('listErrorMessage')) {
@@ -114,11 +119,16 @@ if (!interviewsBoard.includes('runningActionKey')) {
   violations.push('interviews page must keep action loading state to prevent duplicate clicks.');
 }
 
-if (
-  !(interviewsBoard.includes('重新加载') || interviewsBoardConfig.includes('重新加载'))
-  || !(interviewsBoard.includes('重试加载') || interviewDetailStateShell.includes('重试加载'))
-) {
-  violations.push('interviews page must expose localized retry affordances for list/detail failures.');
+const interviewsListEmpty = interviewsBoardConfig.slice(
+  interviewsBoardConfig.indexOf('export function renderInterviewTableEmpty'),
+  interviewsBoardConfig.indexOf('export function renderInterviewActionButtons'),
+);
+if (interviewsListEmpty.includes('重新加载') || interviewsListEmpty.includes('onReload')) {
+  violations.push('interviews list empty state must not expose unavailable reload guidance.');
+}
+
+if (!interviewDetailStateShell.includes('重试加载')) {
+  violations.push('interviews detail failures must retain a localized retry affordance.');
 }
 
 for (const token of ['scheduledAt:', 'contactMethod:', 'contactName:', 'contactPhone:', 'addressOrLink:']) {
