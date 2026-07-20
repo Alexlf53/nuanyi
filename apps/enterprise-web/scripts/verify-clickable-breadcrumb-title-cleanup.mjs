@@ -145,8 +145,8 @@ for (const [name, tokens] of [
   ['/company breadcrumb', ['企业资料', '企业认证']],
   ['/applications breadcrumb', ['职位管理', '收到的简历']],
   ['/interviews breadcrumb', ['面试管理', '面试邀请']],
-  ['/settings/accounts breadcrumb', ['账号与管理', '账号列表']],
-  ['/settings/roles breadcrumb', ['账号与管理', '角色列表']],
+  ['/settings/accounts breadcrumb', ['账号管理', '账号列表']],
+  ['/settings/roles breadcrumb', ['账号管理', '角色列表']],
 ]) {
   for (const token of tokens) {
     if (!source.navigation.includes(token)) {

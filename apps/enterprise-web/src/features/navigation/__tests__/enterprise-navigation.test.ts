@@ -111,7 +111,7 @@ describe('enterprise navigation permissions', () => {
     assert.deepEqual(
       buildEnterpriseBreadcrumbItems(getActiveNavigationLeafItem(session, '/settings/accounts')).map(toBreadcrumbSnapshot),
       [
-        '账号与管理->/settings/accounts',
+        '账号管理->/settings/accounts',
         '账号列表',
       ],
     );

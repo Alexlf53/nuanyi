@@ -17,8 +17,6 @@ const onboardingHelpers = readSource('src/features/enterprise-pages/company/comp
 
 [
   [dashboardSummary, '正在读取公司工作台数据。'],
-  [accounts, "title: '公司账号'"],
-  [accounts, '具备账号管理权限的账号可维护招聘账号、角色分配和账号启停。'],
   [rbac, "label: '公司资料查看'"],
   [rbac, "label: '公司资料编辑'"],
   [interviews, "label: '所属公司'"],
@@ -29,6 +27,7 @@ const onboardingHelpers = readSource('src/features/enterprise-pages/company/comp
 ].forEach(([source, expected]) => assert.ok(source.includes(expected), `missing company copy: ${expected}`));
 
 assert.doesNotMatch(accounts, /title: '企业账号'/);
+assert.doesNotMatch(accounts, /title: '公司账号'|具备账号管理权限的账号可维护招聘账号、角色分配和账号启停。/);
 assert.doesNotMatch(rbac, /label: '企业资料查看'|label: '企业资料编辑'/);
 assert.doesNotMatch(interviews, /label: '所属企业'/);
 assert.doesNotMatch(addressBook, /label: '企业注册地址'/);
