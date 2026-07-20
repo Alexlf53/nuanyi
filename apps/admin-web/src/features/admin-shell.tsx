@@ -14,9 +14,9 @@ import {
 } from '@ant-design/icons';
 import { Avatar, Badge, Breadcrumb, Button, Layout, Menu, Result, Space, Tag } from 'antd';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useState } from 'react';
-import type { PropsWithChildren } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
+import type { MouseEvent as ReactMouseEvent, PropsWithChildren } from 'react';
 import { AdminInlineLoadingState } from './platform-pages/shared/admin-loading-state';
 import { AdminRbacVisibilityProvider, useAdminRbacVisibility } from './platform-pages/shared/admin-rbac-visibility';
 
@@ -214,13 +214,20 @@ export const adminMenuRouteItems = adminRouteMatrix.flatMap((route) =>
     : [],
 );
 
-export function buildVisibleAdminMenuItems(canAccessRoute: (routeKey: string) => boolean) {
+type AdminMenuRoute = (typeof adminMenuRouteItems)[number];
+
+type AdminMenuNavigationHandler = (event: ReactMouseEvent<HTMLAnchorElement>, route: AdminMenuRoute) => void;
+
+export function buildVisibleAdminMenuItems(
+  canAccessRoute: (routeKey: string) => boolean,
+  onNavigate?: AdminMenuNavigationHandler,
+) {
   const routesBySection = (section: 'primary' | 'audit' | 'leads' | 'members' | 'settings') =>
     adminMenuRouteItems.filter((route) => route.section === section && canAccessRoute(route.key));
   const toMenuItem = (route: (typeof adminMenuRouteItems)[number]) => ({
     key: route.key,
     icon: route.icon,
-    label: <Link href={route.path}>{route.label}</Link>,
+    label: <Link href={route.path} onClick={(event) => onNavigate?.(event, route)}>{route.label}</Link>,
   });
   const group = (
     key: string,
@@ -307,17 +314,61 @@ export function AdminShell({ children }: PropsWithChildren) {
 
 function AdminShellContent({ children }: PropsWithChildren) {
   const pathname = usePathname();
+  const router = useRouter();
   const visibility = useAdminRbacVisibility();
   const activeRoute = getActiveRoute(pathname);
-  const menuItems = buildVisibleAdminMenuItems(visibility.canAccessRoute);
   const canAccessActiveRoute = visibility.canAccessRoute(activeRoute.key);
+  const [pendingRouteKey, setPendingRouteKey] = useState<string | null>(null);
+  const [isRouteTransitionPending, startRouteTransition] = useTransition();
   const [menuOpenState, setMenuOpenState] = useState(() => ({
     routeKey: activeRoute.key,
     keys: getOpenKeys(activeRoute),
   }));
+  const visibleMenuRoutes = useMemo(
+    () => visibility.status === 'ready'
+      ? adminMenuRouteItems.filter((route) => visibility.canAccessRoute(route.key))
+      : [],
+    [visibility],
+  );
+  const handleMenuNavigation = useCallback<AdminMenuNavigationHandler>((event, route) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      route.key === activeRoute.key
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    setPendingRouteKey(route.key);
+    startRouteTransition(() => router.push(route.path));
+  }, [activeRoute.key, router]);
+  const menuItems = buildVisibleAdminMenuItems(visibility.canAccessRoute, handleMenuNavigation);
+  const pendingRoute = pendingRouteKey
+    ? adminMenuRouteItems.find((route) => route.key === pendingRouteKey) ?? null
+    : null;
+  const isContentNavigationPending = pendingRoute !== null && pendingRoute.key !== activeRoute.key;
   const openKeys = menuOpenState.routeKey === activeRoute.key
     ? menuOpenState.keys
     : getOpenKeys(activeRoute);
+
+  useEffect(() => {
+    setPendingRouteKey(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (pendingRouteKey && !isRouteTransitionPending && pendingRouteKey !== activeRoute.key) {
+      setPendingRouteKey(null);
+    }
+  }, [activeRoute.key, isRouteTransitionPending, pendingRouteKey]);
+
+  useEffect(() => {
+    visibleMenuRoutes.forEach((route) => router.prefetch(route.path));
+  }, [router, visibleMenuRoutes]);
 
   return (
     <Layout className="admin-shell">
@@ -336,7 +387,7 @@ function AdminShellContent({ children }: PropsWithChildren) {
           <Menu
             theme="dark"
             mode="inline"
-            selectedKeys={[activeRoute.key]}
+            selectedKeys={[pendingRouteKey ?? activeRoute.key]}
             openKeys={openKeys}
             onOpenChange={(keys) => setMenuOpenState({ routeKey: activeRoute.key, keys: [...keys] })}
             items={menuItems}
@@ -367,7 +418,13 @@ function AdminShellContent({ children }: PropsWithChildren) {
               description="侧栏和页面框架已保留，权限读取完成后会自动展示当前页面内容。"
             />
           ) : null}
-          {visibility.status === 'ready' && canAccessActiveRoute ? children : null}
+          {visibility.status === 'ready' && canAccessActiveRoute && isContentNavigationPending ? (
+            <AdminInlineLoadingState
+              title={`正在打开${pendingRoute.label}`}
+              description="页面正在切换，请稍候。"
+            />
+          ) : null}
+          {visibility.status === 'ready' && canAccessActiveRoute && !isContentNavigationPending ? children : null}
           {visibility.status === 'ready' && !canAccessActiveRoute ? (
             <Result status="403" title="当前角色无权访问此页面" />
           ) : null}
