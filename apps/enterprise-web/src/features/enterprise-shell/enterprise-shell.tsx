@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import {
@@ -48,17 +49,16 @@ const { Text } = Typography;
 
 interface EnterpriseShellProps {
   session: EnterpriseSession;
-  activeHref: string;
-  pageTitle?: string;
   children: ReactNode;
 }
 
-export function EnterpriseShell({ session, activeHref, pageTitle, children }: EnterpriseShellProps) {
+export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
+  const pathname = usePathname();
   const { memberGrade, loading: memberGradeLoading, errorMessage: memberGradeError } = useCompanyMemberGrade();
   const visibleItems = getVisibleNavigationItems(session);
   const canManageRbac = hasEnterprisePermission(session, EnterprisePermissionCode.RbacManage);
   const displayRole = resolveEnterpriseDisplayRoles(session.roles);
-  const activeItem = getActiveNavigationLeafItem(session, activeHref);
+  const activeItem = getActiveNavigationLeafItem(session, pathname);
   const selectedKeys = activeItem?.href ? [activeItem.href] : [];
   const openKeys = activeItem?.parentKey ? [activeItem.parentKey] : [];
   const menuItems = visibleItems.map((item) => {
@@ -80,6 +80,7 @@ export function EnterpriseShell({ session, activeHref, pageTitle, children }: En
       label: item.href ? <Link href={item.href}>{item.label}</Link> : item.label,
     };
   });
+  const pageTitle = getEnterprisePageTitle(pathname);
   const breadcrumbItems = buildEnterpriseBreadcrumbItems(activeItem, pageTitle).map((item) => ({
     key: item.key,
     title: item.current
@@ -248,6 +249,17 @@ function resolveEnterpriseDisplayRoles(roleCodes: readonly EnterpriseRoleCode[])
   return [...new Set(displayRoles)].join(' / ');
 }
 
+function getEnterprisePageTitle(pathname: string): string | undefined {
+  if (pathname === '/jobs/new') {
+    return '发布职位';
+  }
+  if (/^\/jobs\/[^/]+\/edit$/.test(pathname)) {
+    return '编辑职位';
+  }
+
+  return enterprisePageTitleMap[pathname];
+}
+
 export function formatCompanyAuthStatusText(status: CompanyAuthStatus): string {
   return `入驻状态：${getCompanyAuthStatusMeta(status).label}`;
 }
@@ -261,4 +273,14 @@ const enterpriseMenuIconMap: Record<string, ReactNode> = {
   '/interviews': <CalendarOutlined />,
   '/settings/accounts': <UserOutlined />,
   '/settings/roles': <SettingOutlined />,
+};
+
+const enterprisePageTitleMap: Record<string, string> = {
+  '/company': '公司主页',
+  '/company/profile': '公司基本信息',
+  '/company/benefits': '公司福利',
+  '/company/introduction': '公司介绍',
+  '/company/business': '主营业务',
+  '/company/album': '公司相册',
+  '/company/talent-development': '人才发展',
 };

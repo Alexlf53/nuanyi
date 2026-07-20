@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 const files = {
   protectedPage: new URL('../src/features/enterprise-shell/protected-page.tsx', import.meta.url),
+  enterpriseLayout: new URL('../src/app/(enterprise)/layout.tsx', import.meta.url),
   shell: new URL('../src/features/enterprise-shell/enterprise-shell.tsx', import.meta.url),
   loading: new URL('../src/features/enterprise-shell/enterprise-loading-state.tsx', import.meta.url),
   shellLogo: new URL('../src/features/enterprise-shell/enterprise-shell-logo.tsx', import.meta.url),
@@ -13,6 +14,8 @@ const files = {
   interviews: new URL('../src/features/enterprise-pages/interviews-management-board.tsx', import.meta.url),
   accounts: new URL('../src/features/enterprise-pages/accounts-management-board.tsx', import.meta.url),
   roles: new URL('../src/features/enterprise-pages/roles-management-board.tsx', import.meta.url),
+  jobsRoute: new URL('../src/app/(enterprise)/jobs/page.tsx', import.meta.url),
+  loginRoute: new URL('../src/app/login/page.tsx', import.meta.url),
 };
 
 const source = Object.fromEntries(await Promise.all(
@@ -25,6 +28,17 @@ if (source.protectedPage.includes('await loadEnterpriseShellCompanyLogoUrl')) {
 
 if (!source.shell.includes('EnterpriseShellLogo') || !source.protectedPage.includes('EnterpriseContentLoading')) {
   throw new Error('Enterprise shell loading contract must include the async logo and content loading fallback.');
+}
+
+if (
+  !source.enterpriseLayout.includes('EnterpriseShell')
+  || !source.shell.includes('usePathname')
+  || !source.jobsRoute.includes('ProtectedEnterprisePage')
+  || source.protectedPage.includes('EnterpriseShell')
+  || !source.protectedPage.includes("redirect('/no-permission')")
+  || source.loginRoute.includes('EnterpriseShell')
+) {
+  throw new Error('Authenticated enterprise routes must retain the shell through their shared route layout.');
 }
 
 if (!source.shellLogo.includes('useEffect') || !source.shellLogo.includes('getCurrentCompanyProfile')) {
