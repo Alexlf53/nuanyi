@@ -128,7 +128,7 @@ async function runAdminApplicationLeadsContract() {
 
   const statusTab = await service.list(adminContext(), {
     status: 'pending_assignment',
-    city: '杭州市',
+    slaStatus: 'overdue',
     page: 1,
     pageSize: 1,
   });

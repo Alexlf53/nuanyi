@@ -1151,6 +1151,7 @@ export interface AdminApplicationLeadQueryDto {
   city?: string;
   submittedFrom?: string;
   submittedTo?: string;
+  slaStatus?: 'overdue' | 'all';
   page?: number | string;
   pageSize?: number | string;
 }

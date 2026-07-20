@@ -33,6 +33,7 @@ export class ResumeLeadAdminLeadDomainService {
     this.requireAdminScope(scope);
     const page = normalizePage(query.page);
     const pageSize = normalizePageSize(query.pageSize);
+    const now = new Date();
     const applications = new Map(
       this.repository.listApplications().map((application) => [application.applicationId, application]),
     );
@@ -40,9 +41,9 @@ export class ResumeLeadAdminLeadDomainService {
       .listLeads()
       .filter((lead) => isLeadInAdminScope(lead, scope));
     const filteredLeads = scopedLeads
-      .filter((lead) => matchesAdminLeadQuery(lead, applications.get(lead.applicationId), query));
+      .filter((lead) => matchesAdminLeadQuery(lead, applications.get(lead.applicationId), query, now));
     const baseLeads = scopedLeads
-      .filter((lead) => matchesAdminLeadBaseQuery(lead, applications.get(lead.applicationId), query));
+      .filter((lead) => matchesAdminLeadBaseQuery(lead, applications.get(lead.applicationId), query, now));
 
     return {
       items: pageItems(filteredLeads, page, pageSize),
@@ -57,9 +58,10 @@ export class ResumeLeadAdminLeadDomainService {
     if (this.readRepository) {
       const page = normalizePage(query.page);
       const pageSize = normalizePageSize(query.pageSize);
-      const filteredModels = (await this.readRepository.listAdminLeadReadModels(query))
+      const now = new Date();
+      const filteredModels = (await this.readRepository.listAdminLeadReadModels(query, now))
         .filter(({ lead }) => isLeadInAdminScope(lead, scope));
-      const baseModels = (await this.readRepository.listAdminLeadReadModels(withoutStatus(query)))
+      const baseModels = (await this.readRepository.listAdminLeadReadModels(withoutStatus(query), now))
         .filter(({ lead }) => isLeadInAdminScope(lead, scope));
 
       return {
@@ -490,10 +492,11 @@ function matchesAdminLeadQuery(
   lead: ApplicationLeadRecord,
   application: ApplicationRecord | undefined,
   query: AdminLeadQuery,
+  now: Date,
 ): boolean {
   const status = normalizeKeyword(query.status);
 
-  return matchesAdminLeadBaseQuery(lead, application, query) &&
+  return matchesAdminLeadBaseQuery(lead, application, query, now) &&
     (matchesExact(status, lead.leadStatus) || matchesExact(status, lead.applicationStatus));
 }
 
@@ -501,6 +504,7 @@ function matchesAdminLeadBaseQuery(
   lead: ApplicationLeadRecord,
   application: ApplicationRecord | undefined,
   query: AdminLeadQuery,
+  now: Date,
 ): boolean {
   const resume = application?.resumeSnapshot;
   const keyword = normalizeKeyword(query.keyword);
@@ -520,9 +524,26 @@ function matchesAdminLeadBaseQuery(
     matchesAny(candidateNameOrMobile, [lead.candidateName, resume?.basicInfo.mobile, lead.candidateMobileMasked]) &&
     matchesAny(companyName, [lead.companyName]) &&
     matchesAny(jobTitle, [lead.jobTitle]) &&
+    matchesAdminLeadSlaStatus(lead, query.slaStatus, now) &&
     matchesAny(city, resume?.jobExpectations.flatMap((expectation) => expectation.cities) ?? []) &&
     matchesDateRange(application?.submittedAt, query.submittedFrom, query.submittedTo)
   );
+}
+
+function matchesAdminLeadSlaStatus(
+  lead: ApplicationLeadRecord,
+  slaStatus: AdminLeadQuery['slaStatus'],
+  now: Date,
+): boolean {
+  if (slaStatus !== 'overdue') {
+    return true;
+  }
+
+  const statusStartedAt = Date.parse(lead.statusStartedAt);
+  const isPendingResumeMatching = lead.applicationStatus === ApplicationStatus.Submitted ||
+    lead.applicationStatus === ApplicationStatus.Viewed;
+
+  return isPendingResumeMatching && Number.isFinite(statusStartedAt) && now.getTime() - statusStartedAt > 48 * 60 * 60 * 1000;
 }
 
 function withoutStatus(query: AdminLeadQuery): AdminLeadQuery {

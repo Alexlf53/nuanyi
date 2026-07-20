@@ -828,10 +828,12 @@ async function runInterviewPrismaReadAdapterContract() {
     },
   });
 
+  const leadReadNow = new Date('2026-07-20T12:00:00.000Z');
   const leadList = await repository.listAdminLeadReadModels({
     status: DeliveryLeadStatus.PendingAssignment,
     candidateNameOrMobile: '秦小暖',
-  });
+    slaStatus: 'overdue',
+  }, leadReadNow);
   assert.equal(leadList[0]?.lead.leadId, 'lead-prisma-1');
   assert.equal(leadList[0]?.application.applicationId, 'application-prisma-1');
   assert.deepEqual(calls[10], {
@@ -841,7 +843,8 @@ async function runInterviewPrismaReadAdapterContract() {
       where: buildAdminApplicationLeadReadWhere({
         status: DeliveryLeadStatus.PendingAssignment,
         candidateNameOrMobile: '秦小暖',
-      }),
+        slaStatus: 'overdue',
+      }, leadReadNow),
       include: applicationLeadReadPrismaInclude,
       orderBy: applicationLeadReadPrismaOrderBy,
     },

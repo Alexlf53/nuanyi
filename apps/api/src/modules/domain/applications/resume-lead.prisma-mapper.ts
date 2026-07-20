@@ -1,4 +1,5 @@
-import type { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
+import { ApplicationStatus } from '@nuanyi/shared-kernel';
+import type { InterviewStatus } from '@nuanyi/shared-kernel';
 import type {
   AdminApplicationLeadQueryDto,
   ApplicationLeadSource,
@@ -318,6 +319,7 @@ export function mapPrismaApplicationReadRowToRecord(row: PrismaApplicationReadRo
 
 export function buildAdminApplicationLeadReadWhere(
   filter: AdminApplicationLeadQueryDto,
+  now = new Date(),
 ): PrismaApplicationLeadReadWhereInput {
   const and: PrismaApplicationLeadReadWhereInput[] = [];
   const keyword = filter.keyword?.trim();
@@ -390,6 +392,13 @@ export function buildAdminApplicationLeadReadWhere(
 
   if (filter.submittedTo) {
     and.push({ createdAt: { lte: filter.submittedTo } });
+  }
+
+  if (filter.slaStatus === 'overdue') {
+    and.push({
+      applicationStatus: { in: [ApplicationStatus.Submitted, ApplicationStatus.Viewed] },
+      statusStartedAt: { lt: new Date(now.getTime() - 48 * 60 * 60 * 1000) },
+    });
   }
 
   return and.length > 0 ? { AND: and } : {};

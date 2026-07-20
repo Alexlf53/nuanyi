@@ -116,6 +116,7 @@ export interface ResumeLeadPrismaReadRepositoryPort {
   getAdminInterviewReadModel(interviewId: string): Promise<InterviewReadModel | null>;
   listAdminLeadReadModels(
     filter: AdminApplicationLeadQueryDto,
+    now?: Date,
   ): Promise<Array<{ lead: ApplicationLeadRecord; application: ApplicationRecord }>>;
   countAdminLeadsByCompany(): Promise<Record<string, number>>;
   countAdminLeadsByJob(): Promise<Record<string, number>>;
@@ -307,9 +308,10 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
 
   async listAdminLeadReadModels(
     filter: AdminApplicationLeadQueryDto,
+    now = new Date(),
   ): Promise<Array<{ lead: ApplicationLeadRecord; application: ApplicationRecord }>> {
     const rows = await this.prisma.applicationLead.findMany({
-      where: buildAdminApplicationLeadReadWhere(filter),
+      where: buildAdminApplicationLeadReadWhere(filter, now),
       include: applicationLeadReadPrismaInclude,
       orderBy: applicationLeadReadPrismaOrderBy,
     });
