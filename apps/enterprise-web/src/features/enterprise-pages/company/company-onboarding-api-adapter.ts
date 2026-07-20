@@ -54,6 +54,7 @@ export interface CompanyOnboardingApiProfile {
   contactEmail?: string;
   companyBenefits?: string[];
   companyIntroduction?: string | null;
+  mainBusiness?: string | null;
   logoFile?: CompanyOnboardingFileRef | null;
   businessLicenseFile?: CompanyOnboardingFileRef | null;
 }
@@ -346,6 +347,31 @@ export async function saveCompanyIntroduction(
   });
 
   return normalizeCompanyOnboardingApiProfile(profile).companyIntroduction ?? '';
+}
+
+export async function getCompanyBusiness(
+  sessionContext: CompanyOnboardingSessionContext,
+): Promise<string> {
+  const profile = await requestCompanyOnboarding<CompanyOnboardingApiAuditProfile | null>(getCompanyProfileEndpoint(), {
+    allowNotFound: true,
+    cache: 'no-store',
+    sessionContext,
+  });
+
+  return profile ? normalizeCompanyOnboardingApiProfile(profile).mainBusiness ?? '' : '';
+}
+
+export async function saveCompanyBusiness(
+  mainBusiness: string,
+  sessionContext: CompanyOnboardingSessionContext,
+): Promise<string> {
+  const profile = await requestCompanyOnboarding<CompanyOnboardingApiAuditProfile>(companyProfileEndpoint, {
+    method: 'PUT',
+    body: JSON.stringify({ mainBusiness }),
+    sessionContext,
+  });
+
+  return normalizeCompanyOnboardingApiProfile(profile).mainBusiness ?? '';
 }
 
 export function getCompanyProfileLogoUrl(state: CompanyOnboardingState | null): string | undefined {
