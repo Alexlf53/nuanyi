@@ -101,3 +101,5 @@ export interface MiniappResumeAttachmentUploadResultDto {
   uploadedAt: string;
   downloadUrl: string;
 }
+
+export interface MiniappResumeAttachmentDto extends MiniappResumeAttachmentUploadResultDto {}
