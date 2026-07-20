@@ -14,6 +14,9 @@ assert.match(application, /query\.keyword/);
 assert.match(application, /query\.city/);
 assert.match(application, /query\.experienceRequirement/);
 assert.match(application, /query\.educationRequirement/);
+assert.match(application, /PublicJobSearchQueryDto/);
+assert.equal(application.includes('matchesQuery'), false);
+assert.match(application, /listPublishedPageRuntime\(input\)/);
 assert.match(repository, /status: \{ in: \[JobStatus\.Approved, JobStatus\.Published\] \}/);
 assert.match(repository, /city: input\.city/);
 assert.match(repository, /experienceRequirement: input\.experienceRequirement/);
@@ -24,6 +27,10 @@ assert.match(repository, /orderBy: \[\{ publishedAt: 'desc' \}, \{ latestUpdated
 assert.match(repository, /skip: \(input\.page - 1\) \* input\.pageSize/);
 assert.match(repository, /take: input\.pageSize/);
 assert.match(repository, /job\.count\(\{ where \}\)/);
+
+const memoryRepository = readFileSync(resolve(import.meta.dirname, '../src/modules/domain/jobs/job-posting.repository.ts'), 'utf8');
+assert.match(memoryRepository, /listPublishedPage\(input: PublicJobSearchQueryDto\)/);
+assert.match(memoryRepository, /matchesPublicJobSearchQuery/);
 
 const fallback = new JobPostingDomainService(new JobPostingRepository());
 assert.deepEqual(fallback.listPublished().filter((job) => job.companyId === '__missing_company__'), []);

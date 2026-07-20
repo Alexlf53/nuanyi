@@ -7,6 +7,7 @@ import {
   type JobPostingAuditTaskDto,
   type JobPostingDto,
   type JobPostingLogOperation,
+  type PublicJobSearchQueryDto,
   type JobPostingReviewResult,
   JobStatus,
   type SubmitJobPostingRequestDto,
@@ -73,6 +74,7 @@ export interface JobPostingRepositoryPort {
   findCurrentByAuditTaskId(auditTaskId: string): JobPostingRecord | null;
   listByCompany(companyId: string): JobPostingRecord[];
   listPublished(): JobPostingRecord[];
+  listPublishedPage(input: PublicJobSearchQueryDto): { items: JobPostingRecord[]; total: number };
   listAuditTasks(status?: JobStatus): JobPostingAuditTask[];
   appendAuditHistory(entry: JobPostingAuditHistoryEntry): void;
   listAuditHistory(auditTaskId: string): JobPostingAuditHistoryEntry[];

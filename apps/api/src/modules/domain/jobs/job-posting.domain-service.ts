@@ -4,6 +4,7 @@ import {
   JOB_SALARY_MONTHS_MAX,
   JOB_SALARY_MONTHS_MIN,
   JobStatus,
+  PublicJobSearchQueryDto,
 } from '@nuanyi/shared-kernel';
 import {
   JobPostingAuditTask,
@@ -426,8 +427,10 @@ export class JobPostingDomainService {
     return this.prismaRepository ? this.prismaRepository.listPublished() : this.listPublished();
   }
 
-  async listPublishedPageRuntime(input: { page: number; pageSize: number; keyword?: string; city?: string; experienceRequirement?: string; educationRequirement?: string }) {
-    return this.prismaRepository ? this.prismaRepository.listPublishedPage(input) : null;
+  async listPublishedPageRuntime(input: PublicJobSearchQueryDto) {
+    return this.prismaRepository
+      ? this.prismaRepository.listPublishedPage(input)
+      : this.repository.listPublishedPage(input);
   }
 
   getById(jobId: string): JobPostingRecord {
