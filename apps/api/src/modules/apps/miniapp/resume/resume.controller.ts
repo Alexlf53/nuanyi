@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Headers, Inject, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, Headers, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { MiniappResumeApplicationService } from './resume.application-service';
 import {
@@ -87,7 +87,7 @@ export class MiniappResumeController {
   async downloadAttachment(@Headers('x-miniapp-session-user-id') userId: string | undefined, @Param('attachmentId') attachmentId: string): Promise<ApiResponseDto<{ downloadUrl: string }>> {
     const attachments = await this.applicationService.listAttachments({ userId });
     const attachment = attachments.find((item) => item.attachmentId === attachmentId);
-    if (!attachment) throw new (await import('@nestjs/common')).ForbiddenException({ success: false, error: { code: 'MINIAPP_RESUME_ATTACHMENT_SCOPE_DENIED', message: '无权访问当前附件' } });
+    if (!attachment) throw new ForbiddenException({ success: false, error: { code: 'MINIAPP_RESUME_ATTACHMENT_SCOPE_DENIED', message: '无权访问当前附件' } });
     return ok({ downloadUrl: attachment.downloadUrl });
   }
 }

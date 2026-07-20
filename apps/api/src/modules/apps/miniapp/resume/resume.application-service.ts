@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { MiniappJobExpectationDomainService } from '../../../domain/applications/miniapp-job-expectation.domain-service';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
@@ -186,7 +186,7 @@ export class MiniappResumeApplicationService {
   async deleteAttachment(scope: { userId: string | undefined }, attachmentId: string): Promise<void> {
     const userId = requireUserId(scope.userId);
     const result = await this.prisma.resumeAttachment.deleteMany({ where: { id: attachmentId, userId, applicationId: null } });
-    if (result.count === 0) throw new BadRequestException({ success: false, error: { code: 'MINIAPP_RESUME_ATTACHMENT_SCOPE_DENIED', message: '无权操作当前附件' } });
+    if (result.count === 0) throw new ForbiddenException({ success: false, error: { code: 'MINIAPP_RESUME_ATTACHMENT_SCOPE_DENIED', message: '无权操作当前附件' } });
   }
 }
 

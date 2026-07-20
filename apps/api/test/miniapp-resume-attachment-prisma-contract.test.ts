@@ -19,7 +19,9 @@ async function main() {
     const listed = await request(first.url, '/api/v1/miniapp/resume/attachments'); assert.equal(listed.status, 200); assert.equal(listed.body.data?.length, 1);
     const download = await request(first.url, `/api/v1/miniapp/resume/attachments/${id}/download`); assert.equal(download.status, 200);
     assert.equal((await request(first.url, `/api/v1/miniapp/resume/attachments/${id}/download`, 'GET', other)).status, 403);
-    assert.equal((await request(first.url, `/api/v1/miniapp/resume/attachments/${id}`, 'DELETE', other)).status, 400);
+    const crossUserDelete = await request(first.url, `/api/v1/miniapp/resume/attachments/${id}`, 'DELETE', other);
+    assert.equal(crossUserDelete.status, 403);
+    assert.equal(crossUserDelete.body.error?.code, 'MINIAPP_RESUME_ATTACHMENT_SCOPE_DENIED');
   } finally { await first.app.close(); }
   const restarted = await boot(); try { assert.equal((await request(restarted.url, '/api/v1/miniapp/resume/attachments')).body.data?.length, 1); assert.equal((await request(restarted.url, `/api/v1/miniapp/resume/attachments/${id}`, 'DELETE')).status, 200); assert.equal((await request(restarted.url, '/api/v1/miniapp/resume/attachments')).body.data?.length, 0); } finally { await restarted.prisma.resumeAttachment.deleteMany({ where: { id } }); await restarted.app.close(); delete process.env.NUNYI_API_SESSION_SOURCE_MODE; }
 }
