@@ -27,6 +27,7 @@ export const leadPoolApiQueryKeys = [
   'jobTitle',
   'status',
   'city',
+  'slaStatus',
   'submittedFrom',
   'submittedTo',
   'page',

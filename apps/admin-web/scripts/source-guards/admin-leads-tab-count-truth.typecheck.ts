@@ -7,7 +7,7 @@ const apiSource = readFileSync(join(projectRoot, 'src/features/platform-pages/le
 const pageSource = readFileSync(join(projectRoot, 'src/features/platform-pages/leads/leads-page.tsx'), 'utf8');
 
 [
-  'statusCounts?: {',
+  'statusCounts: {',
   'total: number;',
   'pending_assignment: number;',
   'pending_follow: number;',
@@ -23,6 +23,7 @@ const pageSource = readFileSync(join(projectRoot, 'src/features/platform-pages/l
   'statusCounts: {',
   'all: data.statusCounts.total,',
   'pending_assignment: data.statusCounts.pending_assignment,',
+  'completed: data.statusCounts.completed,',
 ].forEach((token) => {
   if (!apiSource.includes(token)) {
     throw new Error(`lead API adapter must pass through API status counts: ${token}`);
@@ -30,7 +31,7 @@ const pageSource = readFileSync(join(projectRoot, 'src/features/platform-pages/l
 });
 
 [
-  'setTabCounts(result.statusCounts ?? null);',
+  'setTabCounts(result.statusCounts);',
   'buildCountedAdminTabItems(leadStatusTabItems, tabCounts)',
   'buildAdminTabItems(leadStatusTabItems)',
 ].forEach((token) => {
@@ -44,9 +45,23 @@ const pageSource = readFileSync(join(projectRoot, 'src/features/platform-pages/l
   '服务端共 {pagination.total} 条',
   'rows.forEach((row) =>',
   'all: rows.length',
+  'applyLeadPoolClientFilters',
 ].forEach((token) => {
   if (pageSource.includes(token)) {
     throw new Error(`lead page must not derive stable tab counts from current rows: ${token}`);
+  }
+});
+
+[
+  "params.set('candidateNameOrMobile', keyword);",
+  "params.set('status', query.leadStatus);",
+  "params.set('city', query.city);",
+  "params.set('slaStatus', query.slaStatus);",
+  "params.set('page', String(page));",
+  "params.set('pageSize', String(pageSize));",
+].forEach((token) => {
+  if (!apiClientSource.includes(token)) {
+    throw new Error(`lead API client must pass the combined filter to the server: ${token}`);
   }
 });
 
