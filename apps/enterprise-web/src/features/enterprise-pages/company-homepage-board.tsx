@@ -16,14 +16,6 @@ interface CompanyHomepageSection {
 
 const companySections: readonly CompanyHomepageSection[] = [
   {
-    key: 'profile',
-    title: '公司基本信息',
-    description: '维护公司认证、联系信息、Logo 与证照材料。',
-    href: '/company/profile',
-    actionLabel: '进入维护',
-    actionIcon: <EditOutlined />,
-  },
-  {
     key: 'benefits',
     title: '公司福利',
     description: '展示公司为员工提供的福利与保障。',
