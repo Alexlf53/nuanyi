@@ -39,6 +39,15 @@ export class MiniappJobExpectationController {
     return ok(await this.applicationService.updateJobExpectation({ userId }, expectationId, parseMiniappJobExpectationWriteDto(body)));
   }
 
+  @Put(':expectationId/current')
+  @RequireRoutePermission('miniapp.jobExpectations.setCurrent')
+  async setCurrent(
+    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Param('expectationId') expectationId: string,
+  ): Promise<ApiResponseDto<MiniappJobExpectationsDto>> {
+    return ok(await this.applicationService.setCurrentJobExpectation({ userId }, expectationId));
+  }
+
   @Delete(':expectationId')
   @RequireRoutePermission('miniapp.jobExpectations.delete')
   async delete(

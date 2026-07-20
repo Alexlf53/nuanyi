@@ -40,33 +40,30 @@ export class MiniappResumeApplicationService {
     return { items: await this.jobExpectationService.list(scope) };
   }
 
-  getCurrentJobExpectation(scope: { userId: string | undefined }): MiniappCurrentJobExpectationProfileDto {
-    const current = this.domainService.listJobExpectations(scope)[0];
-    if (!current) {
-      throw new BadRequestException('求职期望不存在');
-    }
-    return toCurrentExpectationProfile(current);
+  async getCurrentJobExpectation(scope: { userId: string | undefined }): Promise<MiniappCurrentJobExpectationProfileDto> {
+    return toCurrentExpectationProfile(await this.jobExpectationService.getCurrent(scope));
   }
 
   async saveCurrentJobExpectationSegment(
     scope: { userId: string | undefined },
     body: SaveMiniappJobExpectationSegmentRequestDto,
   ): Promise<MiniappCurrentJobExpectationProfileDto> {
-    const current = this.domainService.listJobExpectations(scope)[0];
-    if (!current) {
-      throw new BadRequestException('求职期望不存在');
-    }
+    const current = await this.jobExpectationService.getCurrent(scope);
     const title = body.expectedPosition === undefined ? current.title : requireText(body.expectedPosition, '期望职位必填');
     const cities = body.expectedCities === undefined ? current.cities : requireNonEmptyTextArray(body.expectedCities, '期望城市必填');
     const salaryExpectation = body.expectedSalary === undefined ? current.salaryExpectation : body.expectedSalary.trim();
     const industries = body.jobSeekingStatus === undefined ? current.industries : [body.jobSeekingStatus.trim()];
-    const items = await this.domainService.updateJobExpectation(scope, current.expectationId, {
+    const items = await this.jobExpectationService.update(scope, current.expectationId, {
       title,
       cities,
       salaryExpectation: body.salaryMode === 'negotiable' ? '面议' : salaryExpectation,
       industries,
     });
-    return toCurrentExpectationProfile(items[0]);
+    const updatedCurrent = items.find((item) => item.isCurrent);
+    if (!updatedCurrent) {
+      throw new BadRequestException('求职期望不存在');
+    }
+    return toCurrentExpectationProfile(updatedCurrent);
   }
 
   createJobExpectation(
@@ -89,7 +86,7 @@ export class MiniappResumeApplicationService {
   }
 
   setCurrentJobExpectation(scope: { userId: string | undefined }, expectationId: string): Promise<MiniappJobExpectationsDto> {
-    return this.domainService.setCurrentJobExpectation(scope, expectationId).then((items) => ({ items }));
+    return this.jobExpectationService.setCurrent(scope, expectationId).then((items) => ({ items }));
   }
 
   getCurrentAddress(scope: { userId: string | undefined }): MiniappAddressDto {

@@ -27,6 +27,11 @@ interface Expectation {
   isCurrent: boolean;
 }
 
+interface CurrentExpectationProfile {
+  expectationId: string;
+  expectedPosition: string;
+}
+
 async function createApp(): Promise<{ app: INestApplication; baseUrl: string; prisma: PrismaService }> {
   assert.ok(DATABASE_URL, 'DATABASE_URL is required');
   process.env.NUNYI_API_SESSION_SOURCE_MODE = 'header';
@@ -75,6 +80,34 @@ async function main() {
     assert.equal(created.body.data.items[0]?.isCurrent, true);
     expectationId = created.body.data.items[0]!.expectationId;
 
+    const currentProfile = await requestJson<ApiSuccess<CurrentExpectationProfile>>(
+      runtime.baseUrl,
+      '/api/v1/miniapp/profile/job-expectation',
+      { headers: headers(ownerId) },
+    );
+    assert.equal(currentProfile.status, 200, JSON.stringify(currentProfile.body));
+    assert.equal(currentProfile.body.data.expectationId, expectationId);
+
+    const savedCurrentProfile = await requestJson<ApiSuccess<CurrentExpectationProfile>>(
+      runtime.baseUrl,
+      '/api/v1/miniapp/profile/job-expectation',
+      {
+        method: 'PUT',
+        headers: headers(ownerId),
+        body: JSON.stringify({ expectedPosition: '资料维护数据标注专员' }),
+      },
+    );
+    assert.equal(savedCurrentProfile.status, 200, JSON.stringify(savedCurrentProfile.body));
+    assert.equal(savedCurrentProfile.body.data.expectedPosition, '资料维护数据标注专员');
+
+    const listedAfterProfileSave = await requestJson<ApiSuccess<{ items: Expectation[] }>>(
+      runtime.baseUrl,
+      '/api/v1/miniapp/job-expectations',
+      { headers: headers(ownerId) },
+    );
+    assert.equal(listedAfterProfileSave.status, 200, JSON.stringify(listedAfterProfileSave.body));
+    assert.equal(listedAfterProfileSave.body.data.items[0]?.title, '资料维护数据标注专员');
+
     const updated = await requestJson<ApiSuccess<{ items: Expectation[] }>>(runtime.baseUrl, `/api/v1/miniapp/job-expectations/${expectationId}`, {
       method: 'PUT', headers: headers(ownerId), body: JSON.stringify({ ...first, title: '无障碍数据标注专员' }),
     });
@@ -86,12 +119,39 @@ async function main() {
     });
     assert.equal(crossUser.status, 403);
 
+    let secondExpectationId = '';
     for (const title of ['客服专员', '行政助理']) {
       const response = await requestJson<ApiSuccess<{ items: Expectation[] }>>(runtime.baseUrl, '/api/v1/miniapp/job-expectations', {
         method: 'POST', headers: headers(ownerId), body: JSON.stringify({ ...first, title }),
       });
       assert.equal(response.status, 201, JSON.stringify(response.body));
+      if (title === '客服专员') secondExpectationId = response.body.data.items.find((item) => item.title === title)!.expectationId;
     }
+
+    const setCurrent = await requestJson<ApiSuccess<{ items: Expectation[] }>>(
+      runtime.baseUrl,
+      `/api/v1/miniapp/job-expectations/${secondExpectationId}/current`,
+      { method: 'PUT', headers: headers(ownerId) },
+    );
+    assert.equal(setCurrent.status, 200, JSON.stringify(setCurrent.body));
+    assert.equal(setCurrent.body.data.items.filter((item) => item.isCurrent).length, 1);
+    assert.equal(setCurrent.body.data.items.find((item) => item.isCurrent)?.expectationId, secondExpectationId);
+
+    const crossUserSetCurrent = await requestJson<ApiError>(
+      runtime.baseUrl,
+      `/api/v1/miniapp/job-expectations/${secondExpectationId}/current`,
+      { method: 'PUT', headers: headers(otherUserId) },
+    );
+    assert.equal(crossUserSetCurrent.status, 403);
+    assert.equal(crossUserSetCurrent.body.error?.code, 'AUTH_DATA_SCOPE_DENIED');
+
+    const currentAfterSet = await requestJson<ApiSuccess<CurrentExpectationProfile>>(
+      runtime.baseUrl,
+      '/api/v1/miniapp/profile/job-expectation',
+      { headers: headers(ownerId) },
+    );
+    assert.equal(currentAfterSet.status, 200, JSON.stringify(currentAfterSet.body));
+    assert.equal(currentAfterSet.body.data.expectationId, secondExpectationId);
     const overLimit = await requestJson<ApiError>(runtime.baseUrl, '/api/v1/miniapp/job-expectations', {
       method: 'POST', headers: headers(ownerId), body: JSON.stringify({ ...first, title: '超出上限' }),
     });
@@ -108,7 +168,15 @@ async function main() {
     });
     assert.equal(listed.status, 200, JSON.stringify(listed.body));
     assert.equal(listed.body.data.items.length, 3);
-    assert.equal(listed.body.data.items[0]?.title, '无障碍数据标注专员');
+    assert.equal(listed.body.data.items[0]?.title, '客服专员');
+
+    const currentAfterRestart = await requestJson<ApiSuccess<CurrentExpectationProfile>>(
+      restarted.baseUrl,
+      '/api/v1/miniapp/profile/job-expectation',
+      { headers: headers(ownerId) },
+    );
+    assert.equal(currentAfterRestart.status, 200, JSON.stringify(currentAfterRestart.body));
+    assert.equal(currentAfterRestart.body.data.expectedPosition, '客服专员');
 
     const deleted = await requestJson<ApiSuccess<{ items: Expectation[] }>>(restarted.baseUrl, `/api/v1/miniapp/job-expectations/${expectationId}`, {
       method: 'DELETE', headers: headers(ownerId),

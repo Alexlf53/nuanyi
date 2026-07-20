@@ -43,6 +43,11 @@ export class MiniappJobExpectationPrismaRepository {
     return row?.userId ?? null;
   }
 
+  async getCurrent(userId: string): Promise<MiniappJobExpectationDto | null> {
+    const row = await this.prisma.miniappJobExpectation.findFirst({ where: { userId, isCurrent: true } });
+    return row ? toDto(row) : null;
+  }
+
   async create(userId: string, input: MiniappJobExpectationWriteDto): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const count = await tx.miniappJobExpectation.count({ where: { userId } });
@@ -79,6 +84,13 @@ export class MiniappJobExpectationPrismaRepository {
       }
     });
     return true;
+  }
+
+  async setCurrent(userId: string, expectationId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.miniappJobExpectation.updateMany({ where: { userId, isCurrent: true }, data: { isCurrent: false } });
+      await tx.miniappJobExpectation.update({ where: { id: expectationId }, data: { isCurrent: true } });
+    });
   }
 }
 

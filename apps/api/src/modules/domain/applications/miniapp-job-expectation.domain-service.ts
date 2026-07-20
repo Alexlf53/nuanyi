@@ -18,6 +18,14 @@ export class MiniappJobExpectationDomainService {
     return this.repository.list(this.requireUserId(scope));
   }
 
+  async getCurrent(scope: { userId: string | undefined }): Promise<MiniappJobExpectationDto> {
+    const current = await this.repository.getCurrent(this.requireUserId(scope));
+    if (!current) {
+      throw new BadRequestException('求职期望不存在');
+    }
+    return current;
+  }
+
   async create(scope: { userId: string | undefined }, input: MiniappJobExpectationWriteDto): Promise<MiniappJobExpectationDto[]> {
     const userId = this.requireUserId(scope);
     if (await this.repository.count(userId) >= MINIAPP_JOB_EXPECTATION_MAX_ITEMS) {
@@ -48,6 +56,13 @@ export class MiniappJobExpectationDomainService {
     const userId = this.requireUserId(scope);
     await this.assertOwner(userId, expectationId);
     await this.repository.delete(userId, expectationId);
+    return this.repository.list(userId);
+  }
+
+  async setCurrent(scope: { userId: string | undefined }, expectationId: string): Promise<MiniappJobExpectationDto[]> {
+    const userId = this.requireUserId(scope);
+    await this.assertOwner(userId, expectationId);
+    await this.repository.setCurrent(userId, expectationId);
     return this.repository.list(userId);
   }
 
