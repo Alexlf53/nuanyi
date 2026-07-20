@@ -99,7 +99,7 @@ function toDashboardTasks(summary: DashboardSummary): DashboardTask[] {
     .map((item) => ({
       key: item.key,
       task: dashboardTaskActionTitleMap[item.key] ?? `处理${item.title}`,
-      description: item.description,
+      description: `${item.description}，当前 ${item.count}${item.unit}待处理`,
       priority: todoTonePriorityMap[item.tone],
       status: `${item.count}${item.unit}`,
       href: item.href,
@@ -238,19 +238,16 @@ export function DashboardPage() {
                       align="flex-start"
                       justify="space-between"
                       gap={16}
-                      className="admin-dashboard-todo-item"
+                      style={{ padding: '14px 0', borderBottom: '1px solid #f0f0f0' }}
                     >
                       <Flex align="flex-start" gap={12}>
                         <Badge status={item.priority === '高' ? 'error' : item.priority === '关注' ? 'warning' : 'processing'} />
-                        <Space orientation="vertical" size={4} className="admin-dashboard-todo-copy">
+                        <Space orientation="vertical" size={2}>
                           <Text strong>{item.task}</Text>
                           <Text type="secondary">{item.description}</Text>
                         </Space>
                       </Flex>
-                      <Space size={12} className="admin-dashboard-todo-action">
-                        <Text type="secondary">{`${item.status}待处理`}</Text>
-                        <Link href={item.href}>去处理</Link>
-                      </Space>
+                      <Link href={item.href}>去处理</Link>
                     </Flex>
                   ))}
                 </Space>

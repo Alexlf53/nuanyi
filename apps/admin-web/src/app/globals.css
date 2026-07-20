@@ -193,42 +193,8 @@ nextjs-static-indicator-toast-wrapper {
   gap: 8px;
 }
 
-.admin-dashboard-todo-item {
-  border-bottom: 1px solid #eef2f7;
-  padding: 18px 0;
-}
-
-.admin-dashboard-todo-item:first-child {
-  padding-top: 0;
-}
-
-.admin-dashboard-todo-item:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
 .admin-dashboard-doc-icon {
   color: #1a55e3;
-}
-
-.admin-dashboard-todo-copy {
-  max-width: 420px;
-}
-
-.admin-dashboard-todo-action {
-  flex: 0 0 auto;
-  padding-top: 2px;
-}
-
-@media (max-width: 576px) {
-  .admin-dashboard-todo-item {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .admin-dashboard-todo-action {
-    align-self: flex-end;
-  }
 }
 
 .admin-filter-card .ant-card-body {
