@@ -7,6 +7,7 @@ import {
   JobStatus,
   RiskLevel,
   RiskAction,
+  RiskDispositionConclusion,
   RiskScenario,
   RiskStatus,
 } from '../status';
@@ -530,6 +531,22 @@ export const riskActionMeta: Record<RiskAction, Pick<StatusMeta, 'label' | 'tone
   [RiskAction.Review]: { label: '人工复核', tone: 'info', description: '转入人工复核。' },
   [RiskAction.Allow]: { label: '放行', tone: 'success', description: '确认可继续处理。' },
   [RiskAction.Blacklist]: { label: '加入黑名单', tone: 'danger', description: '限制后续业务操作。' },
+};
+
+export const riskDispositionConclusionMeta: Record<
+  RiskDispositionConclusion,
+  Pick<StatusMeta, 'label' | 'tone' | 'description'>
+> = {
+  [RiskDispositionConclusion.Confirmed]: {
+    label: '确认风险',
+    tone: 'danger',
+    description: '人工确认风险事件成立。',
+  },
+  [RiskDispositionConclusion.Dismissed]: {
+    label: '排除风险',
+    tone: 'muted',
+    description: '人工确认风险事件不成立。',
+  },
 };
 
 export const riskScenarioMeta: Record<RiskScenario, Pick<StatusMeta, 'label' | 'tone' | 'description'>> = {

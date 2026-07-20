@@ -115,20 +115,40 @@ model AuditLog {
 }
 
 model RiskEvent {
-  id         String   @id @default(cuid())
-  objectType String
-  objectId   String
-  scenario   String
-  level      String
-  status     String
-  action     String?
-  reason     String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id                       String   @id @default(cuid())
+  objectType               String
+  objectId                 String
+  scenario                 String
+  level                    String
+  status                   String
+  action                   String?
+  reason                   String?
+  dispositionConclusion    String?
+  dispositionNote          String?
+  dispositionByAccountId   String?
+  disposedAt               DateTime?
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
 
   @@index([createdAt(sort: Desc)])
   @@index([objectType, objectId])
   @@map("risk_events")
+}
+
+model RiskRule {
+  id         String   @id @default(cuid())
+  code       String   @unique
+  name       String
+  objectType String
+  scenario   String
+  level      String
+  action     String?
+  enabled    Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([enabled, scenario])
+  @@map("risk_rules")
 }
 
 model Job {

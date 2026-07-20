@@ -35,3 +35,8 @@ export enum RiskStatus {
   Resolved = 'resolved',
   Dismissed = 'dismissed',
 }
+
+export enum RiskDispositionConclusion {
+  Confirmed = 'confirmed',
+  Dismissed = 'dismissed',
+}

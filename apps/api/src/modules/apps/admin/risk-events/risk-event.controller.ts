@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import { ok } from '../../../../common/dto/api-response.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { RequestContext } from '../../../foundation/auth/request-context';
@@ -7,6 +7,10 @@ import {
   CreateAdminRiskEventDto,
   parseCreateAdminRiskEventDto,
 } from './risk-event.dto';
+import {
+  parseRiskEventDispositionDto,
+  RiskEventDispositionDto,
+} from './risk-rule.dto';
 
 @Controller('admin/risk-events')
 export class AdminRiskEventController {
@@ -42,5 +46,17 @@ export class AdminRiskEventController {
     const input: CreateAdminRiskEventDto = parseCreateAdminRiskEventDto(body);
 
     return ok(await this.service.create(req.requestContext, input));
+  }
+
+  @Patch(':riskId/disposition')
+  @RequireRoutePermission('admin.settings.risk.disposition')
+  async disposition(
+    @Req() req: { requestContext: RequestContext },
+    @Param('riskId') riskId: string,
+    @Body() body: unknown,
+  ) {
+    const input: RiskEventDispositionDto = parseRiskEventDispositionDto(body);
+
+    return ok(await this.service.disposition(req.requestContext, riskId, input));
   }
 }
