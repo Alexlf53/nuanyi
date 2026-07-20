@@ -5,6 +5,7 @@ import { Button, Card, Checkbox, Col, Empty, Form, Input, Modal, Popconfirm, Row
 import type { ColumnsType } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
+import { AdminCardLoadingSkeleton, AdminInlineLoadingState } from '../shared/admin-loading-state';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS } from '../shared/admin-permission-facade';
 import { FilterCard } from '../shared/filter-card';
@@ -71,7 +72,7 @@ export function RolesPage() {
   const [selectedRoleKey, setSelectedRoleKey] = useState<string>('');
   const [keyword, setKeyword] = useState('');
   const [draftPermissions, setDraftPermissions] = useState<Record<string, PlatformPermissionCode[]>>({});
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -110,18 +111,8 @@ export function RolesPage() {
     });
   }, [keyword, roleRows]);
 
-  const selectedRole = visibleRows.find((row) => row.key === selectedRoleKey) ?? roleRows.find((row) => row.key === selectedRoleKey) ?? roleRows[0];
-  if (!selectedRole) {
-    return (
-      <AdminPageShell>
-        {contextHolder}
-        <Card>
-          <Empty description="暂无角色配置" />
-        </Card>
-      </AdminPageShell>
-    );
-  }
-  const selectedPermissions = draftPermissions[selectedRole.key] ?? selectedRole.permissionCodes;
+  const selectedRole = visibleRows.find((row) => row.key === selectedRoleKey) ?? roleRows.find((row) => row.key === selectedRoleKey) ?? roleRows[0] ?? null;
+  const selectedPermissions = selectedRole ? (draftPermissions[selectedRole.key] ?? selectedRole.permissionCodes) : [];
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -234,6 +225,12 @@ export function RolesPage() {
           />
         </Form.Item>
       </FilterCard>
+      {isLoading && roleRows.length === 0 ? (
+        <AdminInlineLoadingState
+          title="正在加载角色权限"
+          description="保留当前筛选和列表结构，角色与权限配置读取完成后会自动显示。"
+        />
+      ) : null}
       <Row gutter={[16, 16]} className="admin-page-fill">
         <Col xs={24} xl={15}>
           <Card title="角色列表" className="admin-fill-card">
@@ -286,59 +283,69 @@ export function RolesPage() {
         </Col>
         <Col xs={24} xl={9}>
           <Space direction="vertical" size={16} className="admin-page-stack">
-            <Card title={selectedRole.role} className="admin-fill-card">
-              <Space direction="vertical" size={16} className="admin-page-stack">
-                <div>
-                  <Text type="secondary">范围</Text>
-                  <br />
-                  <Text strong>{selectedRole.scope}</Text>
-                </div>
-                <div>
-                  <Text type="secondary">最近调整</Text>
-                  <br />
-                  <Text strong>{selectedRole.updatedAt}</Text>
-                </div>
-                <Space wrap>
-                  <Tag color={selectedRole.roleStatus === 'active' ? 'green' : 'default'}>
-                    {selectedRole.roleStatus === 'active' ? '启用中' : '已停用'}
-                  </Tag>
-                  {selectedRole.protected ? <Tag color="gold">保留角色</Tag> : null}
-                  <Tag>{selectedRole.users} 人</Tag>
-                </Space>
-                {permissionSections.map((section) => (
-                  <div key={section.title}>
-                    <Text strong>{section.title}</Text>
-                    <div className="admin-page-stack">
-                      {section.permissions.map((permission) => (
-                        <Checkbox
-                          key={permission.code}
-                          checked={selectedPermissions.includes(permission.code)}
-                          disabled={!canEditRoles}
-                          onChange={(event) => {
-                            setDraftPermissions((current) => {
-                              const next = new Set(current[selectedRole.key] ?? selectedRole.permissionCodes);
-                              if (event.target.checked) {
-                                next.add(permission.code);
-                              } else {
-                                next.delete(permission.code);
-                              }
-                              return { ...current, [selectedRole.key]: [...next] };
-                            });
-                          }}
-                        >
-                          <Space direction="vertical" size={0}>
-                            <Text>{permission.name}</Text>
-                            <Text type="secondary">{permission.description}</Text>
-                          </Space>
-                        </Checkbox>
-                      ))}
-                    </div>
+            <Card title={selectedRole?.role ?? (isLoading ? '正在加载角色详情' : '角色详情')} className="admin-fill-card">
+              {selectedRole ? (
+                <Space direction="vertical" size={16} className="admin-page-stack">
+                  <div>
+                    <Text type="secondary">范围</Text>
+                    <br />
+                    <Text strong>{selectedRole.scope}</Text>
                   </div>
-                ))}
-                <Paragraph type="secondary" className="admin-inline-help">
-                  勾选后可直接保存当前角色权限。
-                </Paragraph>
-              </Space>
+                  <div>
+                    <Text type="secondary">最近调整</Text>
+                    <br />
+                    <Text strong>{selectedRole.updatedAt}</Text>
+                  </div>
+                  <Space wrap>
+                    <Tag color={selectedRole.roleStatus === 'active' ? 'green' : 'default'}>
+                      {selectedRole.roleStatus === 'active' ? '启用中' : '已停用'}
+                    </Tag>
+                    {selectedRole.protected ? <Tag color="gold">保留角色</Tag> : null}
+                    <Tag>{selectedRole.users} 人</Tag>
+                  </Space>
+                  {permissionSections.map((section) => (
+                    <div key={section.title}>
+                      <Text strong>{section.title}</Text>
+                      <div className="admin-page-stack">
+                        {section.permissions.map((permission) => (
+                          <Checkbox
+                            key={permission.code}
+                            checked={selectedPermissions.includes(permission.code)}
+                            disabled={!canEditRoles}
+                            onChange={(event) => {
+                              setDraftPermissions((current) => {
+                                const next = new Set(current[selectedRole.key] ?? selectedRole.permissionCodes);
+                                if (event.target.checked) {
+                                  next.add(permission.code);
+                                } else {
+                                  next.delete(permission.code);
+                                }
+                                return { ...current, [selectedRole.key]: [...next] };
+                              });
+                            }}
+                          >
+                            <Space direction="vertical" size={0}>
+                              <Text>{permission.name}</Text>
+                              <Text type="secondary">{permission.description}</Text>
+                            </Space>
+                          </Checkbox>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                  <Paragraph type="secondary" className="admin-inline-help">
+                    勾选后可直接保存当前角色权限。
+                  </Paragraph>
+                </Space>
+              ) : isLoading ? (
+                <AdminCardLoadingSkeleton
+                  title="正在加载角色详情"
+                  description="列表和详情会一起刷新，权限配置读取完成后会自动展示。"
+                  rows={6}
+                />
+              ) : (
+                <Empty description="暂无角色配置" />
+              )}
             </Card>
             <InfoPanel
               title="权限检查清单"

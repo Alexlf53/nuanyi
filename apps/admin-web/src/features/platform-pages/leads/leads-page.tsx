@@ -4,6 +4,7 @@ import { SearchOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Empty, Form, Input, Select, Space, Table, Tabs, Typography, message } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
+import { AdminInlineLoadingState } from '../shared/admin-loading-state';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { buildCountedAdminTabItems, type AdminTabCountMap } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
@@ -56,7 +57,7 @@ export function LeadsPage() {
   const [listReadError, setListReadError] = useState<string | null>(null);
   const [detailReadError, setDetailReadError] = useState<string | null>(null);
   const [detailLeadId, setDetailLeadId] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [isActionSubmitting, setIsActionSubmitting] = useState(false);
@@ -396,6 +397,13 @@ export function LeadsPage() {
           </Space.Compact>
         </div>
       </SearchCard>
+      {isLoading && rows.length === 0 && !listReadError ? (
+        <AdminInlineLoadingState
+          className="admin-page-alert"
+          title="正在加载线索列表"
+          description="保留当前筛选、标签页和表头，数据返回后会自动填充列表。"
+        />
+      ) : null}
       {listReadError ? (
         <Alert
           className="admin-page-alert"

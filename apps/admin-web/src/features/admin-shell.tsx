@@ -12,11 +12,12 @@ import {
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons';
-import { Avatar, Badge, Breadcrumb, Button, Layout, Menu, Result, Space, Spin, Tag } from 'antd';
+import { Avatar, Badge, Breadcrumb, Button, Layout, Menu, Result, Space, Tag } from 'antd';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import type { PropsWithChildren } from 'react';
+import { AdminInlineLoadingState } from './platform-pages/shared/admin-loading-state';
 import { AdminRbacVisibilityProvider, useAdminRbacVisibility } from './platform-pages/shared/admin-rbac-visibility';
 
 const { Content, Header, Sider } = Layout;
@@ -340,6 +341,12 @@ function AdminShellContent({ children }: PropsWithChildren) {
             onOpenChange={(keys) => setMenuOpenState({ routeKey: activeRoute.key, keys: [...keys] })}
             items={menuItems}
           />
+        ) : visibility.status === 'loading' ? (
+          <div className="admin-sider-loading" aria-hidden="true">
+            {Array.from({ length: 6 }, (_, index) => (
+              <div key={index} className="admin-sider-loading-item" />
+            ))}
+          </div>
         ) : null}
       </Sider>
       <Layout>
@@ -354,7 +361,12 @@ function AdminShellContent({ children }: PropsWithChildren) {
           </Space>
         </Header>
         <Content className="admin-content">
-          {visibility.status === 'loading' ? <Spin tip="正在读取角色权限" /> : null}
+          {visibility.status === 'loading' ? (
+            <AdminInlineLoadingState
+              title="正在初始化平台权限"
+              description="侧栏和页面框架已保留，权限读取完成后会自动展示当前页面内容。"
+            />
+          ) : null}
           {visibility.status === 'ready' && canAccessActiveRoute ? children : null}
           {visibility.status === 'ready' && !canAccessActiveRoute ? (
             <Result status="403" title="当前角色无权访问此页面" />

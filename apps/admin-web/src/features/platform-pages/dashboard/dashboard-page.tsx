@@ -1,10 +1,11 @@
 'use client';
 
 import { ClockCircleOutlined, FileSearchOutlined, ReloadOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Col, Empty, Row, Space, Spin, Statistic, Table, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Col, Empty, Row, Space, Statistic, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AdminCardLoadingSkeleton, AdminInlineLoadingState, AdminPanelLoadingCard } from '../shared/admin-loading-state';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import { InfoPanel } from '../shared/info-panel';
@@ -102,7 +103,7 @@ const dashboardColumns: ColumnsType<DashboardTask> = [
 export function DashboardPage() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const dashboardTasks = useMemo(() => summary ? toDashboardTasks(summary) : [], [summary]);
 
   const loadSummary = useCallback(async () => {
@@ -129,16 +130,30 @@ export function DashboardPage() {
         <Button icon={<ReloadOutlined />} loading={isLoading} onClick={() => void loadSummary()}>刷新</Button>
         <Button type="primary" icon={<FileSearchOutlined />} href="/audit/company-onboarding?tab=pending">进入待办</Button>
       </Space>
+      {isLoading && !summary && !errorMessage ? (
+        <AdminInlineLoadingState
+          title="正在加载工作台数据"
+          description="页面框架和操作入口已就绪，待办统计与提醒读取完成后会自动显示。"
+        />
+      ) : null}
       {errorMessage ? <Alert type="warning" showIcon message={errorMessage} /> : null}
       <Row gutter={[16, 16]}>
-        {summary
+        {isLoading && !summary ? (
+          Array.from({ length: 4 }, (_, index) => (
+            <Col key={`dashboard-loading-${index}`} xs={24} md={12} xl={6}>
+              <Card>
+                <AdminCardLoadingSkeleton rows={2} />
+              </Card>
+            </Col>
+          ))
+        ) : summary
           ? [...summary.auditTodos, ...summary.leadTodos, ...summary.interviewTodos].map((item) => (
               <Col key={item.key} xs={24} md={12} xl={6}>{renderTodoCard(item)}</Col>
             ))
           : (
               <Col span={24}>
                 <Card>
-                  {isLoading ? <Spin /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无工作台待办数据" />}
+                  <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无工作台待办数据" />
                 </Card>
               </Col>
             )}
@@ -157,17 +172,21 @@ export function DashboardPage() {
           </Card>
         </Col>
         <Col xs={24} xl={7}>
-          <InfoPanel
-            title="运营提醒"
-            icon={<ClockCircleOutlined />}
-            items={(summary?.exceptionAlerts ?? []).map((item) => ({
-              key: item.key,
-              title: item.title,
-              detail: item.detail,
-              tag: buildReminderTag(item),
-              href: item.href,
-            }))}
-          />
+          {isLoading && !summary ? (
+            <AdminPanelLoadingCard title={<Space><ClockCircleOutlined />运营提醒</Space>} />
+          ) : (
+            <InfoPanel
+              title="运营提醒"
+              icon={<ClockCircleOutlined />}
+              items={(summary?.exceptionAlerts ?? []).map((item) => ({
+                key: item.key,
+                title: item.title,
+                detail: item.detail,
+                tag: buildReminderTag(item),
+                href: item.href,
+              }))}
+            />
+          )}
         </Col>
       </Row>
     </AdminPageShell>
