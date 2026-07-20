@@ -40,8 +40,8 @@ import {
   getActiveNavigationLeafItem,
   getVisibleNavigationItems,
 } from '../navigation/enterprise-navigation';
-import { CompanyLogoAvatar } from './company-logo-avatar';
 import { getCompanyMemberGrade, type CompanyMemberGrade } from './company-member-grade-client';
+import { EnterpriseShellLogo } from './enterprise-shell-logo';
 
 const { Header, Sider, Content } = Layout;
 const { Text } = Typography;
@@ -50,11 +50,10 @@ interface EnterpriseShellProps {
   session: EnterpriseSession;
   activeHref: string;
   pageTitle?: string;
-  companyLogoUrl?: string;
   children: ReactNode;
 }
 
-export function EnterpriseShell({ session, activeHref, pageTitle, companyLogoUrl, children }: EnterpriseShellProps) {
+export function EnterpriseShell({ session, activeHref, pageTitle, children }: EnterpriseShellProps) {
   const { memberGrade, loading: memberGradeLoading, errorMessage: memberGradeError } = useCompanyMemberGrade();
   const visibleItems = getVisibleNavigationItems(session);
   const canManageRbac = hasEnterprisePermission(session, EnterprisePermissionCode.RbacManage);
@@ -101,12 +100,7 @@ export function EnterpriseShell({ session, activeHref, pageTitle, companyLogoUrl
         collapsedWidth={0}
       >
         <div className="enterprise-logo">
-          <CompanyLogoAvatar
-            companyName={session.company.name}
-            shortName={session.company.shortName}
-            src={companyLogoUrl}
-            size={32}
-          />
+          <EnterpriseShellLogo session={session} />
           <div>
             <p className="enterprise-logo-title">暖益企业端</p>
             <p className="enterprise-logo-subtitle">Enterprise Console</p>
