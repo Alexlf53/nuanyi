@@ -34,8 +34,6 @@ for (const requiredToken of [
   'InterviewActionRow',
   'buildInterviewActionStateKey',
   'InterviewDetailSections',
-  'InterviewTimelinePanel',
-  'InterviewAgendaPanel',
   'InterviewDetailStateShell',
 ]) {
   if (!source.board.includes(requiredToken) && !source.config.includes(requiredToken)) {

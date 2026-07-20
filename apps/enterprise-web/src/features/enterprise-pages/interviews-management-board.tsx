@@ -4,14 +4,11 @@ import type { EnterpriseSession } from '@nuanyi/shared-kernel';
 import {
   Button,
   Card,
-  Col,
   Drawer,
-  Empty,
   Flex,
   Form,
   Input,
   Modal,
-  Row,
   Space,
   Table,
   Typography,
@@ -29,8 +26,6 @@ import {
   getInterviewDetail,
   getInterviewReinviteFormGapPolicy,
   getInterviewSummaryMetrics,
-  getTodayInterviewAgenda,
-  interviewRecentTimelineItems,
   isExecutableInterviewActionKey,
   listInterviewRecords,
   type InterviewActionDescriptor,
@@ -47,14 +42,11 @@ import {
   renderInterviewSummaryCards,
   renderInterviewTableEmpty,
 } from './interviews/interviews-management-board.config';
-import { InterviewAgendaPanel } from './interviews/interview-agenda-panel';
 import { buildInterviewActionStateKey } from './interviews/interview-action-row';
 import { InterviewDetailSections } from './interviews/interview-detail-sections';
 import { InterviewDetailStateShell } from './interviews/interview-detail-state-shell';
 import { InterviewStatusPanel } from './interviews/interview-status-panel';
-import { InterviewTimelinePanel } from './interviews/interview-timeline-panel';
 import { normalizeEnterpriseListFilter, resetEnterpriseListFilter } from './filters/enterprise-list-filter-adapter';
-import { PageSection } from './page-section';
 import { interviewStatusLabelMap, interviewStatusMeta } from '@nuanyi/shared-kernel';
 
 function getReadableBoardError(error: unknown, defaultMessage: string) {
@@ -139,7 +131,6 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   const actionExecutionReadiness = useMemo(() => getInterviewActionExecutionReadiness(), []);
 
   const interviewSummaries = useMemo(() => getInterviewSummaryMetrics(interviewRows), [interviewRows]);
-  const todayAgenda = useMemo(() => getTodayInterviewAgenda(interviewRows), [interviewRows]);
 
   const interviewColumns = createInterviewColumns({
     runningActionKey,
@@ -372,66 +363,35 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
     <>
       {messageContextHolder}
       <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
-        <PageSection
-          title="面试邀请"
-          description="按统一面试状态口径管理邀约、确认、待面试、完成和结果展示。"
-        />
-
         {listErrorMessage ? null : renderInterviewSummaryCards(interviewSummaries)}
 
-        <Row gutter={[16, 16]}>
-          <Col xs={24} xl={18}>
-            <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-              {renderInterviewFilterForm({
-                queryForm,
-                onSearch: (values) => void handleSearch(values),
-                onReset: () => void handleReset(),
-              })}
+        {renderInterviewFilterForm({
+          queryForm,
+          onSearch: (values) => void handleSearch(values),
+          onReset: () => void handleReset(),
+        })}
 
-              <Card title="面试列表">
-                <Table
-                  rowKey="interviewId"
-                  columns={interviewColumns}
-                  dataSource={interviewRows}
-                  loading={loading}
-                  locale={{
-                    emptyText: renderInterviewTableEmpty({
-                      listErrorMessage,
-                    }),
-                  }}
-                  pagination={{
-                    current: pageInfo.page,
-                    pageSize: pageInfo.pageSize,
-                    total: pageInfo.total,
-                    showSizeChanger: false,
-                    onChange: (page) => void loadInterviews({ ...submittedQuery, page }),
-                  }}
-                  scroll={{ x: 1160 }}
-                />
-              </Card>
-            </Space>
-          </Col>
-
-          <Col xs={24} xl={6}>
-            {listErrorMessage ? (
-              <Card title="面试日程">
-                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="面试数据暂不可用，请重新加载后查看日程和动态">
-                  <Button onClick={() => void loadInterviews(interviewInitialQuery)}>
-                    重新加载
-                  </Button>
-                </Empty>
-              </Card>
-            ) : (
-              <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-                <InterviewAgendaPanel records={todayAgenda} />
-
-                <Card title="最近动态">
-                  <InterviewTimelinePanel items={interviewRecentTimelineItems} />
-                </Card>
-              </Space>
-            )}
-          </Col>
-        </Row>
+        <Card title="面试列表">
+          <Table
+            rowKey="interviewId"
+            columns={interviewColumns}
+            dataSource={interviewRows}
+            loading={loading}
+            locale={{
+              emptyText: renderInterviewTableEmpty({
+                listErrorMessage,
+              }),
+            }}
+            pagination={{
+              current: pageInfo.page,
+              pageSize: pageInfo.pageSize,
+              total: pageInfo.total,
+              showSizeChanger: false,
+              onChange: (page) => void loadInterviews({ ...submittedQuery, page }),
+            }}
+            scroll={{ x: 1160 }}
+          />
+        </Card>
       </Space>
 
       <Drawer

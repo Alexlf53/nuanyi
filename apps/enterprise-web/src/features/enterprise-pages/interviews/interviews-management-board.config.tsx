@@ -69,12 +69,20 @@ export function renderInterviewFilterForm(input: {
           </div>
           <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
             <Form.Item label="面试状态" name="status">
-              <Select placeholder="全部状态" allowClear options={interviewStatusOptions} />
+              <Select
+                placeholder="全部"
+                allowClear
+                options={[{ label: '全部', value: 'all' }, ...interviewStatusOptions]}
+              />
             </Form.Item>
           </div>
           <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
             <Form.Item label="面试方式" name="method">
-              <Select placeholder="全部方式" allowClear options={interviewMethodOptions} />
+              <Select
+                placeholder="全部"
+                allowClear
+                options={[{ label: '全部', value: 'all' }, ...interviewMethodOptions]}
+              />
             </Form.Item>
           </div>
           <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>

@@ -27,14 +27,18 @@ const violations = [];
 
 for (const requiredToken of [
   'InterviewDetailSections',
-  'InterviewTimelinePanel',
-  'InterviewAgendaPanel',
   'InterviewDetailStateShell',
   'InterviewStatusPanel',
   'renderInterviewActionButtons',
 ]) {
   if (!source.board.includes(requiredToken)) {
     violations.push(`interviews-management-board.tsx must compose drawer through "${requiredToken}".`);
+  }
+}
+
+for (const forbiddenToken of ['InterviewTimelinePanel', 'InterviewAgendaPanel', '面试日程']) {
+  if (source.board.includes(forbiddenToken)) {
+    violations.push(`interviews-management-board.tsx must not retain removed interview layout token "${forbiddenToken}".`);
   }
 }
 
