@@ -14,6 +14,7 @@ import ProfileTodoSummary from '@/components/profile/ProfileTodoSummary.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
 import { loadProfileTodoSummary } from '@/adapters/me-overview-adapter';
+import { clearMiniappSession } from '@/adapters/miniapp-session';
 import { loadProfileOverviewWithCertificationStatus } from '@/adapters/profile-adapter';
 import { navigateMessage, runMockNavigation } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
@@ -23,7 +24,13 @@ const profile = ref<ProfileOverview>();
 const messageData = ref(getMessages());
 const todoSummary = ref<ProfileTodoSummaryViewModel>();
 const commonActions: ProfileAction[] = [];
-const settings: ProfileAction[] = [];
+const settings: ProfileAction[] = [
+  { id: 'reset-password', label: '重置密码', target: { type: 'resetPassword' } },
+  { id: 'large-text', label: '大字模式', target: { type: 'messages' } },
+  { id: 'notifications', label: '通知设置', target: { type: 'messages' } },
+  { id: 'service', label: '联系客服', target: { type: 'messages' } },
+  { id: 'logout', label: '退出登录', target: { type: 'login' } }
+];
 const profileRuntimeCopy = ref<RuntimeStateCopy | undefined>({
   state: 'loading',
   title: '正在加载个人资料',
@@ -70,12 +77,17 @@ function retryProfileRuntime() {
 
 function toggleLargeTextMode() {
   toggleLargeText();
-  uni.showToast({ title: largeTextEnabled.value ? '大字模式已开启' : '大字模式已关闭', icon: 'none' });
 }
 
 function handleSettingTap(item: (typeof settings)[number]) {
   if (item.id === 'large-text') {
     toggleLargeTextMode();
+    return;
+  }
+
+  if (item.id === 'logout') {
+    clearMiniappSession();
+    uni.reLaunch({ url: '/pages/auth/login' });
     return;
   }
 
@@ -107,7 +119,7 @@ async function markAllRead() {
         @action-tap="runMockNavigation"
         @certification-tap="runMockNavigation(profile.disabilityCertificationEntry.target)"
         @todo-tap="(item) => runMockNavigation(item.target)"
-        @large-text-tap="handleSettingTap({ id: 'large-text', label: '大字模式', target: { type: 'toast', title: '' } })"
+        @large-text-tap="handleSettingTap({ id: 'large-text', label: '大字模式', target: { type: 'messages' } })"
         @toggle-large-text="toggleLargeTextMode"
       />
     </template>
