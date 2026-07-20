@@ -17,8 +17,13 @@ assert.match(
 );
 assert.match(
   profilePageSource,
-  /const settings: ProfileAction\[] = \[[\s\S]*id: 'large-text'[\s\S]*id: 'logout'/,
-  'profile page must keep real settings entries for large text and logout'
+  /const settings: ProfileAction\[] = \[[\s\S]*id: 'large-text'[\s\S]*id: 'logout'[\s\S]*\]/,
+  'profile page must keep only the real large text and logout settings entries'
+);
+assert.doesNotMatch(
+  profilePageSource,
+  /id: 'reset-password'|id: 'notifications'|id: 'service'/,
+  'profile settings must not reintroduce unrelated reset-password, notifications, or service mock entries in this slice'
 );
 assert.doesNotMatch(
   profilePageSource,
@@ -34,6 +39,11 @@ assert.match(
   profilePageSource,
   /function handleSettingTap\(item:[\s\S]*item\.id === 'logout'[\s\S]*clearMiniappSession\(\)[\s\S]*uni\.reLaunch\(\{ url: '\/pages\/auth\/login' \}\)/,
   'logout entry must clear the local session and return to the login entry'
+);
+assert.doesNotMatch(
+  profilePageSource.match(/function handleSettingTap\(item:[\s\S]*?\n\}/m)?.[0] ?? '',
+  /runMockNavigation\(item\.target\)/,
+  'profile settings handling must not fall back to mock navigation for unknown entries in this slice'
 );
 assert.match(
   profilePageSource,

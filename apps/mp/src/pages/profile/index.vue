@@ -25,10 +25,7 @@ const messageData = ref(getMessages());
 const todoSummary = ref<ProfileTodoSummaryViewModel>();
 const commonActions: ProfileAction[] = [];
 const settings: ProfileAction[] = [
-  { id: 'reset-password', label: '重置密码', target: { type: 'resetPassword' } },
   { id: 'large-text', label: '大字模式', target: { type: 'messages' } },
-  { id: 'notifications', label: '通知设置', target: { type: 'messages' } },
-  { id: 'service', label: '联系客服', target: { type: 'messages' } },
   { id: 'logout', label: '退出登录', target: { type: 'login' } }
 ];
 const profileRuntimeCopy = ref<RuntimeStateCopy | undefined>({
@@ -90,8 +87,6 @@ function handleSettingTap(item: (typeof settings)[number]) {
     uni.reLaunch({ url: '/pages/auth/login' });
     return;
   }
-
-  runMockNavigation(item.target);
 }
 
 async function openMessage(item: (typeof messageData.value.items)[number]) {
