@@ -30,6 +30,21 @@ export class EnterpriseSessionService {
     return session;
   }
 
+  fromRequestContext(requestContext: RequestContext): EnterpriseSessionScope {
+    if (requestContext.source !== 'enterprise' || !requestContext.actor.companyId) {
+      throw createAuthHttpException(401, 'AUTH_ENTERPRISE_SESSION_REQUIRED', '企业登录状态必填');
+    }
+
+    return {
+      companyId: requestContext.actor.companyId,
+      accountId: requestContext.actor.accountId ?? null,
+      actor: requestContext.actor,
+      requestContext,
+      roles: requestContext.roles as EnterpriseRoleCode[],
+      permissions: requestContext.permissions as EnterprisePermissionCode[],
+    };
+  }
+
   assertCompanyScope(session: EnterpriseSessionScope, requestedCompanyId?: string): void {
     if (requestedCompanyId?.trim() && requestedCompanyId.trim() !== session.companyId) {
       throw createAuthHttpException(403, 'AUTH_COMPANY_SCOPE_MISMATCH', '只能操作当前企业数据');
