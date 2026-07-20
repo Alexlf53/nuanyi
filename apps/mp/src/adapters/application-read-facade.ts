@@ -32,6 +32,8 @@ export interface ApplicationRecordLoadOptions {
   page?: number;
   pageSize?: number;
   append?: boolean;
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface InterviewRecordPagination {
@@ -45,6 +47,8 @@ export interface InterviewRecordLoadOptions {
   page?: number;
   pageSize?: number;
   append?: boolean;
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface LoadableRecordCenterViewModel extends LoadableViewModel<RecordCenterViewModel> {
@@ -84,6 +88,10 @@ function createInterviewRecordFallbackPagination(page: number, pageSize: number)
   };
 }
 
+function getReadFailureNotice(error: unknown, fallbackNotice: string) {
+  return error instanceof Error ? error.message : fallbackNotice;
+}
+
 export function getRecordData(): RecordCenterViewModel {
   return getApplicationRecordData();
 }
@@ -93,7 +101,7 @@ export async function loadInterviewRecordsWithState(options: InterviewRecordLoad
   const pageSize = options.pageSize ?? INTERVIEW_RECORD_PAGE_SIZE;
 
   try {
-    const interviewPage = await fetchMiniappInterviews({ page, pageSize });
+    const interviewPage = await fetchMiniappInterviews({ page, pageSize, startDate: options.startDate, endDate: options.endDate });
     mergeInterviewRecordsFromApi(interviewPage.items, { append: options.append ?? page > 1 });
 
     return {
@@ -101,11 +109,11 @@ export async function loadInterviewRecordsWithState(options: InterviewRecordLoad
       source: 'api',
       pagination: interviewPage.pagination,
     };
-  } catch {
+  } catch (error) {
     return {
       data: getRecordData(),
       source: 'fallback',
-      notice: interviewReadFallbackNotice,
+      notice: getReadFailureNotice(error, interviewReadFallbackNotice),
       pagination: createInterviewRecordFallbackPagination(page, pageSize),
     };
   }
@@ -116,9 +124,15 @@ export async function loadRecordDataWithState(options: ApplicationRecordLoadOpti
   const pageSize = options.pageSize ?? APPLICATION_RECORD_PAGE_SIZE;
 
   try {
-    const applicationPage = await fetchMiniappApplicationRecords({ page, pageSize });
+    const applicationPage = await fetchMiniappApplicationRecords({ page, pageSize, startDate: options.startDate, endDate: options.endDate });
     mergeApplicationRecordsFromApi(applicationPage.items, { append: options.append ?? page > 1 });
-    const interviewResult = await loadInterviewRecordsWithState({ page: 1, pageSize: INTERVIEW_RECORD_PAGE_SIZE, append: false });
+    const interviewResult = await loadInterviewRecordsWithState({
+      page: 1,
+      pageSize: INTERVIEW_RECORD_PAGE_SIZE,
+      append: false,
+      startDate: options.startDate,
+      endDate: options.endDate,
+    });
 
     if (interviewResult.source === 'fallback') {
       return {
@@ -136,11 +150,11 @@ export async function loadRecordDataWithState(options: ApplicationRecordLoadOpti
       pagination: applicationPage.pagination,
       interviewPagination: interviewResult.pagination,
     };
-  } catch {
+  } catch (error) {
     return {
       data: getRecordData(),
       source: 'fallback',
-      notice: recordReadFallbackNotice,
+      notice: getReadFailureNotice(error, recordReadFallbackNotice),
       pagination: createApplicationRecordFallbackPagination(page, pageSize),
       interviewPagination: createInterviewRecordFallbackPagination(1, INTERVIEW_RECORD_PAGE_SIZE),
     };

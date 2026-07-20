@@ -11,9 +11,15 @@ import {
 import { createInterviewGroups } from './record-groups';
 import type { RecordTab } from './record-view';
 
+export interface RecordDateRange {
+  startDate?: string;
+  endDate?: string;
+}
+
 export function useRecordCenterController(activeTab: { value: RecordTab }) {
   const recordData = ref(getRecordData());
   const recordNotice = ref('');
+  const dateRange = ref<RecordDateRange>({});
   const recordLoading = ref(false);
   const applicationLoadingMore = ref(false);
   const applicationLoadMoreFailed = ref(false);
@@ -56,12 +62,20 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
     recordLoading.value = true;
     applicationLoadMoreFailed.value = false;
     interviewLoadMoreFailed.value = false;
-    const result = await loadRecordDataWithState({ page: 1, pageSize: APPLICATION_RECORD_PAGE_SIZE, append: false });
-    recordData.value = result.data;
+    const result = await loadRecordDataWithState({
+      ...dateRange.value,
+      page: 1,
+      pageSize: APPLICATION_RECORD_PAGE_SIZE,
+      append: false,
+    });
     recordNotice.value = result.notice ?? '';
-    applicationPagination.value = result.pagination;
-    interviewPagination.value = result.interviewPagination;
+    if (result.source === 'api') {
+      recordData.value = result.data;
+      applicationPagination.value = result.pagination;
+      interviewPagination.value = result.interviewPagination;
+    }
     recordLoading.value = false;
+    return result;
   }
 
   async function loadMoreApplicationRecords() {
@@ -77,16 +91,17 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
     applicationLoadingMore.value = true;
     applicationLoadMoreFailed.value = false;
     const result = await loadRecordDataWithState({
+      ...dateRange.value,
       page: applicationPagination.value.page + 1,
       pageSize: APPLICATION_RECORD_PAGE_SIZE,
       append: true,
     });
-    recordData.value = result.data;
-
     if (result.source === 'api') {
+      recordData.value = result.data;
       applicationPagination.value = result.pagination;
     } else {
       applicationLoadMoreFailed.value = true;
+      recordNotice.value = result.notice ?? '';
     }
 
     applicationLoadingMore.value = false;
@@ -100,24 +115,31 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
     interviewLoadingMore.value = true;
     interviewLoadMoreFailed.value = false;
     const result = await loadInterviewRecordsWithState({
+      ...dateRange.value,
       page: interviewPagination.value.page + 1,
       pageSize: INTERVIEW_RECORD_PAGE_SIZE,
       append: true,
     });
-    recordData.value = result.data;
-
     if (result.source === 'api') {
+      recordData.value = result.data;
       interviewPagination.value = result.pagination;
     } else {
       interviewLoadMoreFailed.value = true;
+      recordNotice.value = result.notice ?? '';
     }
 
     interviewLoadingMore.value = false;
   }
 
+  function updateDateRange(range: RecordDateRange) {
+    dateRange.value = { ...range };
+    return refreshRecordData();
+  }
+
   return {
     recordData,
     recordNotice,
+    dateRange,
     recordLoading,
     applicationLoadingMore,
     applicationLoadMoreFailed,
@@ -128,6 +150,7 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
     interviewGroups,
     activeScene,
     refreshRecordData,
+    updateDateRange,
     loadMoreApplicationRecords,
     loadMoreInterviewRecords,
   };

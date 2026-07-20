@@ -15,6 +15,8 @@ export interface MiniappInterviewListQuery {
   pageSize?: number;
   status?: string;
   keyword?: string;
+  startDate?: string;
+  endDate?: string;
 }
 
 export {
@@ -46,10 +48,13 @@ export async function fetchMiniappInterviews(query: MiniappInterviewListQuery = 
       page: query.page ?? 1,
       pageSize: query.pageSize ?? 20,
       status: query.status,
-      keyword: query.keyword
+      keyword: query.keyword,
+      startDate: query.startDate,
+      endDate: query.endDate,
     },
     header: createMiniappSessionHeader(),
-    errorTitle: '面试进展加载失败'
+    errorTitle: '面试进展加载失败',
+    preserveErrorMessage: true,
   });
 
   return mapMiniappInterviewListResponse(response);
