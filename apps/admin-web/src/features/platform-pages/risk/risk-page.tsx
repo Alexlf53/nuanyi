@@ -76,7 +76,6 @@ const actionLabels: Record<RiskAction, string> = {
   [RiskAction.Blacklist]: '加入黑名单',
 };
 
-const statusOptions = Object.values(RiskStatus).filter((status) => status !== RiskStatus.Open).map((value) => ({ value, label: statusLabels[value] }));
 const objectTypeOptions = Object.values(RiskObjectType).map((value) => ({ value, label: objectTypeLabels[value] }));
 const scenarioOptions = Object.values(RiskScenario).map((value) => ({ value, label: scenarioLabels[value] }));
 const levelOptions = Object.values(RiskLevel).map((value) => ({ value, label: levelLabels[value] }));
@@ -96,6 +95,12 @@ function riskStatusTag(status: RiskStatus) {
 
 function riskLevelTag(level: RiskLevel) {
   return <Tag color={level === RiskLevel.High ? 'red' : level === RiskLevel.Low ? 'gold' : 'default'}>{levelLabels[level]}</Tag>;
+}
+
+function getDispositionStatusOptions(currentStatus: RiskStatus) {
+  return Object.values(RiskStatus)
+    .filter((status) => status !== RiskStatus.Open && status !== currentStatus)
+    .map((value) => ({ value, label: statusLabels[value] }));
 }
 
 type RuleFormValues = RiskRuleInput & { code?: string };
@@ -180,7 +185,9 @@ export function RiskPage() {
     try {
       const event = await fetchRiskEvent(riskId);
       setSelectedEvent(event);
-      dispositionForm.setFieldsValue({ status: event.status === RiskStatus.Open ? RiskStatus.Processing : event.status });
+      if (event.status === RiskStatus.Open) {
+        dispositionForm.setFieldsValue({ status: RiskStatus.Processing });
+      }
     } catch (error) {
       setEventDetailError(getRiskErrorMessage(error, '风险事件详情加载失败，请稍后重试'));
     } finally {
@@ -273,7 +280,7 @@ export function RiskPage() {
       <Modal title="风险事件详情与人工处置" open={eventDetailOpen} onCancel={() => setEventDetailOpen(false)} onOk={() => void submitDisposition()} okText="保存处置" cancelText="取消" confirmLoading={eventSubmitting} okButtonProps={{ disabled: !selectedEvent || selectedEvent.status === RiskStatus.Resolved || selectedEvent.status === RiskStatus.Dismissed }}>
         {eventDetailLoading ? <AdminInlineLoadingState title="正在加载风险事件详情" description="" /> : null}
         {eventDetailError ? <Alert type="error" showIcon message={eventDetailError} /> : null}
-        {selectedEvent ? <Space direction="vertical" size={16} style={{ width: '100%' }}><Descriptions bordered size="small" column={1}><Descriptions.Item label="风险对象">{selectedEvent.objectId}</Descriptions.Item><Descriptions.Item label="对象类型">{objectTypeLabels[selectedEvent.objectType]}</Descriptions.Item><Descriptions.Item label="风险场景">{scenarioLabels[selectedEvent.scenario]}</Descriptions.Item><Descriptions.Item label="风险等级">{riskLevelTag(selectedEvent.level)}</Descriptions.Item><Descriptions.Item label="当前状态">{riskStatusTag(selectedEvent.status)}</Descriptions.Item><Descriptions.Item label="触发原因">{selectedEvent.reason || '-'}</Descriptions.Item></Descriptions>{selectedEvent.status !== RiskStatus.Resolved && selectedEvent.status !== RiskStatus.Dismissed ? <Form form={dispositionForm} layout="vertical"><Form.Item label="处置状态" name="status" rules={[{ required: true, message: '请选择处置状态' }]}><Select options={statusOptions} onChange={() => dispositionForm.setFieldValue('conclusion', undefined)} /></Form.Item><Form.Item noStyle shouldUpdate={(previous, current) => previous.status !== current.status}>{({ getFieldValue }) => { const status = getFieldValue('status') as RiskStatus; return <>{status === RiskStatus.Resolved ? <Form.Item label="处置结论" name="conclusion" rules={[{ required: true, message: '请选择处置结论' }]}><Select options={[{ value: RiskDispositionConclusion.Confirmed, label: '确认风险' }]} /></Form.Item> : null}{status === RiskStatus.Dismissed ? <Form.Item label="处置结论" name="conclusion" rules={[{ required: true, message: '请选择处置结论' }]}><Select options={[{ value: RiskDispositionConclusion.Dismissed, label: '排除风险' }]} /></Form.Item> : null}</>; }}</Form.Item><Form.Item label="处置动作" name="action"><Select allowClear options={actionOptions} /></Form.Item><Form.Item label="处置备注" name="note"><Input.TextArea rows={3} maxLength={500} /></Form.Item></Form> : <Alert type="info" showIcon message="该风险事件已完成处置，不能再次修改。" />}</Space> : null}
+        {selectedEvent ? <Space direction="vertical" size={16} style={{ width: '100%' }}><Descriptions bordered size="small" column={1}><Descriptions.Item label="风险对象">{selectedEvent.objectId}</Descriptions.Item><Descriptions.Item label="对象类型">{objectTypeLabels[selectedEvent.objectType]}</Descriptions.Item><Descriptions.Item label="风险场景">{scenarioLabels[selectedEvent.scenario]}</Descriptions.Item><Descriptions.Item label="风险等级">{riskLevelTag(selectedEvent.level)}</Descriptions.Item><Descriptions.Item label="当前状态">{riskStatusTag(selectedEvent.status)}</Descriptions.Item><Descriptions.Item label="触发原因">{selectedEvent.reason || '-'}</Descriptions.Item></Descriptions>{selectedEvent.status !== RiskStatus.Resolved && selectedEvent.status !== RiskStatus.Dismissed ? <Form form={dispositionForm} layout="vertical"><Form.Item label="处置状态" name="status" rules={[{ required: true, message: '请选择处置状态' }]}><Select options={getDispositionStatusOptions(selectedEvent.status)} onChange={() => dispositionForm.setFieldValue('conclusion', undefined)} /></Form.Item><Form.Item noStyle shouldUpdate={(previous, current) => previous.status !== current.status}>{({ getFieldValue }) => { const status = getFieldValue('status') as RiskStatus; return <>{status === RiskStatus.Resolved ? <Form.Item label="处置结论" name="conclusion" rules={[{ required: true, message: '请选择处置结论' }]}><Select options={[{ value: RiskDispositionConclusion.Confirmed, label: '确认风险' }]} /></Form.Item> : null}{status === RiskStatus.Dismissed ? <Form.Item label="处置结论" name="conclusion" rules={[{ required: true, message: '请选择处置结论' }]}><Select options={[{ value: RiskDispositionConclusion.Dismissed, label: '排除风险' }]} /></Form.Item> : null}</>; }}</Form.Item><Form.Item label="处置动作" name="action"><Select allowClear options={actionOptions} /></Form.Item><Form.Item label="处置备注" name="note"><Input.TextArea rows={3} maxLength={500} /></Form.Item></Form> : <Alert type="info" showIcon message="该风险事件已完成处置，不能再次修改。" />}</Space> : null}
       </Modal>
       <Modal title={editingRule ? `编辑规则：${editingRule.name}` : '新增风险规则'} open={ruleModalOpen} onCancel={() => setRuleModalOpen(false)} onOk={() => void submitRule()} okText="保存" cancelText="取消" confirmLoading={ruleSubmitting}>
         <Form form={ruleForm} layout="vertical"><Form.Item label="规则编码" name="code" rules={editingRule ? [] : [{ required: true, message: '请输入规则编码' }]}><Input disabled={Boolean(editingRule)} /></Form.Item><Form.Item label="规则名称" name="name" rules={[{ required: true, message: '请输入规则名称' }]}><Input /></Form.Item><Form.Item label="对象类型" name="objectType" rules={[{ required: true, message: '请选择对象类型' }]}><Select options={objectTypeOptions} /></Form.Item><Form.Item label="风险场景" name="scenario" rules={[{ required: true, message: '请选择风险场景' }]}><Select options={scenarioOptions} /></Form.Item><Form.Item label="风险等级" name="level" rules={[{ required: true, message: '请选择风险等级' }]}><Select options={levelOptions} /></Form.Item><Form.Item label="处置动作" name="action"><Select allowClear options={actionOptions} /></Form.Item></Form>

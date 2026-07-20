@@ -16,9 +16,18 @@ const client = readFileSync(join(projectRoot, 'src/features/platform-pages/risk/
   'pagination={{ current: events.pagination.page',
   '风险事件详情与人工处置',
   '规则配置',
+  'getDispositionStatusOptions',
+  'event.status === RiskStatus.Open',
 ].forEach((token) => {
   if (!page.includes(token)) throw new Error(`risk runtime page missing: ${token}`);
 });
+
+if (
+  page.includes('event.status === RiskStatus.Open ? RiskStatus.Processing : event.status')
+  || !page.includes('status !== currentStatus')
+) {
+  throw new Error('processing risk event must require a different disposition status');
+}
 
 [
   '/admin/risk-events?',
