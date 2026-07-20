@@ -97,32 +97,18 @@ export function DashboardSummaryCards(input: {
       <Row gutter={[16, 16]}>
         {cards.map((item) => (
           <Col key={item.key} xs={24} md={12} xl={6}>
-            <Card loading={input.loading}>
+            <Card size="small" loading={input.loading}>
               <Statistic
                 title={item.title}
                 value={item.value ?? 0}
                 suffix={item.suffix}
                 prefix={dashboardIconMap[item.key]}
               />
-              <Flex align="center" justify="space-between" gap={12}>
-                <Typography.Text type="secondary">{item.note}</Typography.Text>
-                <Link href={item.href}>进入</Link>
-              </Flex>
+              <Typography.Text type="secondary">{item.note}</Typography.Text>
             </Card>
           </Col>
         ))}
       </Row>
-
-      <Card title="快捷功能">
-        <Space wrap>
-          <Button icon={<EyeOutlined />} href="/applications">
-            查看简历
-          </Button>
-          <Button type="primary" icon={<PlusOutlined />} href="/jobs/new">
-            快捷发布职位
-          </Button>
-        </Space>
-      </Card>
 
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={16}>
@@ -159,9 +145,21 @@ export function DashboardSummaryCards(input: {
         </Col>
 
         <Col xs={24} xl={8}>
-          <Card title="操作文档">
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无内容" />
-          </Card>
+          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+            <Card title="快捷功能">
+              <Space wrap>
+                <Button icon={<EyeOutlined />} href="/applications">
+                  查看简历
+                </Button>
+                <Button type="primary" icon={<PlusOutlined />} href="/jobs/new">
+                  快捷发布职位
+                </Button>
+              </Space>
+            </Card>
+            <Card title="操作文档">
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无内容" />
+            </Card>
+          </Space>
         </Col>
       </Row>
     </Space>
