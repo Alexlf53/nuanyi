@@ -177,12 +177,14 @@ nextjs-static-indicator-toast-wrapper {
 }
 
 .admin-dashboard-overview-grid {
+  align-items: stretch;
   width: 100%;
 }
 
 .admin-dashboard-overview-card {
-  flex: 1 1 220px;
-  min-width: 220px;
+  flex: 0 1 clamp(240px, 31%, 320px);
+  max-width: 320px;
+  min-width: 240px;
 }
 
 .admin-dashboard-overview-card .ant-card-body {
@@ -193,7 +195,7 @@ nextjs-static-indicator-toast-wrapper {
 
 .admin-dashboard-todo-item {
   border-bottom: 1px solid #eef2f7;
-  padding: 14px 0;
+  padding: 18px 0;
 }
 
 .admin-dashboard-todo-item:first-child {
@@ -207,6 +209,26 @@ nextjs-static-indicator-toast-wrapper {
 
 .admin-dashboard-doc-icon {
   color: #1a55e3;
+}
+
+.admin-dashboard-todo-copy {
+  max-width: 420px;
+}
+
+.admin-dashboard-todo-action {
+  flex: 0 0 auto;
+  padding-top: 2px;
+}
+
+@media (max-width: 576px) {
+  .admin-dashboard-todo-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-dashboard-todo-action {
+    align-self: flex-end;
+  }
 }
 
 .admin-filter-card .ant-card-body {

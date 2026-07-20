@@ -22,7 +22,7 @@ const { Text } = Typography;
 type DashboardTask = {
   key: string;
   task: string;
-  object: string;
+  description: string;
   priority: string;
   status: string;
   href: string;
@@ -82,20 +82,33 @@ const dashboardDocs: DashboardDocCard[] = [
   },
 ] as const;
 
+const dashboardTaskActionTitleMap: Record<string, string> = {
+  'company-onboarding-pending': '处理公司入驻审核',
+  'disability-certification-pending': '处理残疾证审核',
+  'job-posting-pending': '处理职位发布审核',
+  'application-leads-pending-assignment': '分配投递线索',
+  'application-leads-pending-follow': '跟进已分配线索',
+  'application-leads-following': '继续跟进投递线索',
+  'interviews-pending-confirmation': '确认面试安排',
+  'interviews-pending-interview': '处理面试记录',
+};
+
 function toDashboardTasks(summary: DashboardSummary): DashboardTask[] {
-  return [...summary.auditTodos, ...summary.leadTodos, ...summary.interviewTodos].map((item) => ({
-    key: item.key,
-    task: item.title,
-    object: item.description,
-    priority: todoTonePriorityMap[item.tone],
-    status: item.count > 0 ? `${item.count}${item.unit}` : '暂无',
-    href: item.href,
-  }));
+  return [...summary.auditTodos, ...summary.leadTodos, ...summary.interviewTodos]
+    .filter((item) => item.count > 0)
+    .map((item) => ({
+      key: item.key,
+      task: dashboardTaskActionTitleMap[item.key] ?? `处理${item.title}`,
+      description: item.description,
+      priority: todoTonePriorityMap[item.tone],
+      status: `${item.count}${item.unit}`,
+      href: item.href,
+    }));
 }
 
 function renderTodoCard(item: DashboardTodoCard) {
   return (
-    <Card key={item.key} extra={<Link href={item.href}>查看</Link>} className="admin-dashboard-overview-card">
+    <Card key={item.key} className="admin-dashboard-overview-card">
       <Statistic
         title={item.title}
         value={item.count}
@@ -131,9 +144,9 @@ export function DashboardPage() {
   const dashboardOverviewSections = useMemo<DashboardOverviewSection[]>(() => (
     summary
       ? [
-          { key: 'audit', title: '审核', items: summary.auditTodos },
-          { key: 'lead-follow-up', title: '跟进', items: [...summary.leadTodos, ...summary.interviewTodos] },
-        ]
+          { key: 'audit', title: '审核', items: summary.auditTodos.filter((item) => item.count > 0) },
+          { key: 'lead-follow-up', title: '跟进', items: [...summary.leadTodos, ...summary.interviewTodos].filter((item) => item.count > 0) },
+        ].filter((section) => section.items.length > 0)
       : []
   ), [summary]);
 
@@ -157,9 +170,6 @@ export function DashboardPage() {
 
   return (
     <AdminPageShell>
-      <Button icon={<ReloadOutlined />} loading={isLoading} onClick={() => void loadSummary()}>
-        刷新
-      </Button>
       {isLoading && !summary && !errorMessage ? (
         <AdminInlineLoadingState
           title="正在加载工作台数据"
@@ -232,12 +242,15 @@ export function DashboardPage() {
                     >
                       <Flex align="flex-start" gap={12}>
                         <Badge status={item.priority === '高' ? 'error' : item.priority === '关注' ? 'warning' : 'processing'} />
-                        <Space orientation="vertical" size={2}>
+                        <Space orientation="vertical" size={4} className="admin-dashboard-todo-copy">
                           <Text strong>{item.task}</Text>
-                          <Text type="secondary">{`${item.object} · ${item.status}`}</Text>
+                          <Text type="secondary">{item.description}</Text>
                         </Space>
                       </Flex>
-                      <Link href={item.href}>去处理</Link>
+                      <Space size={12} className="admin-dashboard-todo-action">
+                        <Text type="secondary">{`${item.status}待处理`}</Text>
+                        <Link href={item.href}>去处理</Link>
+                      </Space>
                     </Flex>
                   ))}
                 </Space>
