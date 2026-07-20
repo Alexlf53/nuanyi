@@ -20,6 +20,7 @@ const missingJobSummary: JobSummary = {
   accessibilityTags: [],
   workDistrict: '地区待同步',
   workAddress: '地址待同步',
+  workAddressDetail: '地址待同步',
   distanceText: '距离待同步',
   experienceRequirement: '经验待同步',
   educationRequirement: '学历待同步',

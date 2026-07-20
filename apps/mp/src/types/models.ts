@@ -64,6 +64,7 @@ export interface JobSummary {
   accessibilityTags: string[];
   workDistrict: string;
   workAddress: string;
+  workAddressDetail: string;
   distanceText: string;
   experienceRequirement: string;
   educationRequirement: string;
