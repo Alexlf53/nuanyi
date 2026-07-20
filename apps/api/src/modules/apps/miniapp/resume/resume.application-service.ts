@@ -1,5 +1,6 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
+import { MiniappJobExpectationDomainService } from '../../../domain/applications/miniapp-job-expectation.domain-service';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
 import { toPublicResume } from '../../resume-lead.mapper';
 import {
@@ -23,6 +24,8 @@ export class MiniappResumeApplicationService {
     private readonly domainService: ResumeLeadDomainService,
     @Inject(MaterialAccessService)
     private readonly materialAccessService: MaterialAccessService,
+    @Inject(MiniappJobExpectationDomainService)
+    private readonly jobExpectationService: MiniappJobExpectationDomainService,
   ) {}
 
   getCurrent(scope: { userId: string | undefined }): MiniappResumeDto {
@@ -33,8 +36,8 @@ export class MiniappResumeApplicationService {
     return toPublicResume(this.domainService.saveCurrentResume(scope, body));
   }
 
-  listJobExpectations(scope: { userId: string | undefined }): MiniappJobExpectationsDto {
-    return { items: this.domainService.listJobExpectations(scope) };
+  async listJobExpectations(scope: { userId: string | undefined }): Promise<MiniappJobExpectationsDto> {
+    return { items: await this.jobExpectationService.list(scope) };
   }
 
   getCurrentJobExpectation(scope: { userId: string | undefined }): MiniappCurrentJobExpectationProfileDto {
@@ -70,7 +73,7 @@ export class MiniappResumeApplicationService {
     scope: { userId: string | undefined },
     body: SaveMiniappJobExpectationRequestDto,
   ): Promise<MiniappJobExpectationsDto> {
-    return this.domainService.createJobExpectation(scope, body).then((items) => ({ items }));
+    return this.jobExpectationService.create(scope, body).then((items) => ({ items }));
   }
 
   updateJobExpectation(
@@ -78,11 +81,11 @@ export class MiniappResumeApplicationService {
     expectationId: string,
     body: SaveMiniappJobExpectationRequestDto,
   ): Promise<MiniappJobExpectationsDto> {
-    return this.domainService.updateJobExpectation(scope, expectationId, body).then((items) => ({ items }));
+    return this.jobExpectationService.update(scope, expectationId, body).then((items) => ({ items }));
   }
 
   deleteJobExpectation(scope: { userId: string | undefined }, expectationId: string): Promise<MiniappJobExpectationsDto> {
-    return this.domainService.deleteJobExpectation(scope, expectationId).then((items) => ({ items }));
+    return this.jobExpectationService.delete(scope, expectationId).then((items) => ({ items }));
   }
 
   setCurrentJobExpectation(scope: { userId: string | undefined }, expectationId: string): Promise<MiniappJobExpectationsDto> {

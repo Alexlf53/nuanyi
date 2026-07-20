@@ -80,6 +80,10 @@ export type MiniappRbacP0RouteKey =
   | 'miniapp.jobs.detail'
   | 'miniapp.resume.current'
   | 'miniapp.resume.save'
+  | 'miniapp.jobExpectations.list'
+  | 'miniapp.jobExpectations.create'
+  | 'miniapp.jobExpectations.update'
+  | 'miniapp.jobExpectations.delete'
   | 'miniapp.applications.precheck'
   | 'miniapp.applications.create'
   | 'miniapp.interviews.list'
@@ -196,6 +200,10 @@ export const MINIAPP_RBAC_P0_ROUTE_PERMISSIONS = {
   'miniapp.jobs.detail': [],
   'miniapp.resume.current': [],
   'miniapp.resume.save': [],
+  'miniapp.jobExpectations.list': [],
+  'miniapp.jobExpectations.create': [],
+  'miniapp.jobExpectations.update': [],
+  'miniapp.jobExpectations.delete': [],
   'miniapp.applications.precheck': [],
   'miniapp.applications.create': [],
   'miniapp.interviews.list': [],
@@ -276,6 +284,9 @@ const WRITE_ACTION_ROUTE_KEYS = [
   'enterprise.interviews.reinvite',
   'enterprise.accountSettings.manage',
   'miniapp.resume.save',
+  'miniapp.jobExpectations.create',
+  'miniapp.jobExpectations.update',
+  'miniapp.jobExpectations.delete',
   'miniapp.applications.precheck',
   'miniapp.applications.create',
   'miniapp.interviews.accept',

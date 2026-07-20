@@ -327,6 +327,22 @@ model ResumeAttachment {
   @@map("resume_attachments")
 }
 
+model MiniappJobExpectation {
+  id                String   @id @default(cuid())
+  userId            String
+  title             String
+  cities            String[]
+  salaryExpectation String?
+  industries        String[] @default([])
+  isCurrent         Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@index([userId, isCurrent])
+  @@map("miniapp_job_expectations")
+}
+
 enum FileOwnerType {
   company
   user

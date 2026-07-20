@@ -22,6 +22,7 @@ import { MiniappOverviewController } from '../miniapp/overview/overview.controll
 import { MiniappProfileController } from '../miniapp/profile/profile.controller';
 import { MiniappResumeApplicationService } from '../miniapp/resume/resume.application-service';
 import { MiniappResumeController } from '../miniapp/resume/resume.controller';
+import { MiniappJobExpectationController } from '../miniapp/resume/job-expectation.controller';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { MiniappResumeController } from '../miniapp/resume/resume.controller';
   controllers: [
     MiniappJobPostingController,
     MiniappResumeController,
+    MiniappJobExpectationController,
     MiniappApplicationController,
     MiniappAuthController,
     MiniappInterviewController,

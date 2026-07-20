@@ -677,6 +677,23 @@ export interface ResumeJobExpectationDto {
   industries?: string[];
 }
 
+export const MINIAPP_JOB_EXPECTATION_MAX_ITEMS = 3;
+
+export interface MiniappJobExpectationWriteDto {
+  title: string;
+  cities: string[];
+  salaryExpectation?: string;
+  industries?: string[];
+}
+
+export interface MiniappJobExpectationDto extends ResumeJobExpectationDto {
+  isCurrent: boolean;
+}
+
+export interface MiniappJobExpectationsDto {
+  items: MiniappJobExpectationDto[];
+}
+
 export interface ResumeExperienceSummaryDto {
   educationExperiences: Array<{ school: string; degree?: string; major?: string }>;
   workExperiences: Array<{ company: string; title?: string; description?: string }>;
