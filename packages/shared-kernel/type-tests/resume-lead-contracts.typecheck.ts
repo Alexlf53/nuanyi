@@ -4,6 +4,7 @@ import {
   ApplicationStatus,
   DeliveryLeadStatus,
   EnterpriseApplicationActionResultDto,
+  EnterpriseApplicationActionCode,
   EnterpriseApplicationDetailDto,
   EnterpriseApplicationQueryDto,
   EnterpriseInterviewDetailDto,
@@ -264,7 +265,7 @@ const reinviteInterviewResult: ReinviteEnterpriseApplicationInterviewResultDto =
 };
 
 const enterpriseActionAvailability = getEnterpriseApplicationAvailableActions(ApplicationStatus.Submitted);
-const firstEnterpriseAction: 'mark_suitable' | 'mark_not_suitable' | 'invite_interview' =
+const firstEnterpriseAction: EnterpriseApplicationActionCode =
   enterpriseActionAvailability[0].action;
 
 const leadQuery: AdminApplicationLeadQueryDto = {

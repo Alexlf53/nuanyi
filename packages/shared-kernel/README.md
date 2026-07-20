@@ -91,6 +91,7 @@ packages/shared-kernel/
 13. 小程序残疾证认证契约：`MiniappDisabilityCertificationCurrentDto` 使用 `not_submitted` 作为求职者侧无记录视图态，提交/重提后仍进入平台审核三态中的 `platform_pending`；材料仍只返回元数据和安全 URL，不暴露 object key、签名或密钥。
 14. 标准岗位最小只读契约：`standardJobCatalogItems`、`StandardJobCatalogItemDto`、`StandardJobCatalogListDto` 已进入 shared-kernel，首批覆盖客服、文员、行政、人事、财务、运营、销售、仓储、物流、生产、质检、保洁、餐饮、零售、互联网基础岗位。当前先稳定导出 `code/name/category`，供 API 和企业端共用一个受控岗位源；尚未把 `occupation` 写回职位发布 DTO 或数据库。
 15. 文件材料共享契约：`FileAssetDto` 统一返回文件标识、名称、URL、MIME、大小和创建时间；`FileAssetPatchDto` 用 `clear/replace` 明确区分清除、替换与请求字段缺省时的未修改语义。
+16. 系统配置共享契约：`systemConfigDefinitions` 是配置 key、模块、作用域、值类型、展示/脱敏规则和默认边界的唯一注册表；运行时读 DTO 仅返回 `displayValue`，写 DTO 按 key 约束值类型，后续 API 持久化不得另造页面私有键。
 
 
 ## 7. 简历/投递/线索隐私契约
