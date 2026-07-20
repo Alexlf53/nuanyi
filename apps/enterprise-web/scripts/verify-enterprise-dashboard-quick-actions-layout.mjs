@@ -18,6 +18,12 @@ for (const token of ['title="快捷功能"', '快捷发布职位', '查看简历
   }
 }
 
+for (const token of ['Card title="操作文档"', 'description="暂无内容"']) {
+  if (!summary.includes(token)) {
+    throw new Error(`Dashboard operation documents panel must include ${token}.`);
+  }
+}
+
 if (summary.includes('title="平台提醒"')) {
   throw new Error('Dashboard platform reminder must not render a title row.');
 }

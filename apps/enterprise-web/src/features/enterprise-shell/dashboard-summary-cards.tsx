@@ -159,27 +159,11 @@ export function DashboardSummaryCards(input: {
         </Col>
 
         <Col xs={24} xl={8}>
-          <Card title="职位概览" loading={input.loading}>
-            <Space orientation="vertical" size={10} style={{ width: '100%' }}>
-              <OverviewLine label="全部职位" value={summary?.raw.jobs.totalCount} />
-              <OverviewLine label="草稿" value={summary?.raw.jobs.draftCount} />
-              <OverviewLine label="待审核" value={summary?.raw.jobs.pendingAuditCount} />
-              <OverviewLine label="已上架" value={summary?.raw.jobs.publishedCount} />
-              <OverviewLine label="已下架" value={summary?.raw.jobs.offlineCount} />
-              <Link href="/jobs">进入职位管理</Link>
-            </Space>
+          <Card title="操作文档">
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无内容" />
           </Card>
         </Col>
       </Row>
     </Space>
-  );
-}
-
-function OverviewLine(input: { label: string; value?: number }) {
-  return (
-    <Flex align="center" justify="space-between">
-      <Typography.Text type="secondary">{input.label}</Typography.Text>
-      <Typography.Text strong>{input.value ?? 0}</Typography.Text>
-    </Flex>
   );
 }
