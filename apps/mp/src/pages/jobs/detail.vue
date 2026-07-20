@@ -7,6 +7,7 @@ import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { getJobDetail, loadJobDetailWithState } from '@/adapters/job-adapter';
 import { useLargeText } from '@/composables/useLargeText';
+import jobLocationStaticMap from '@/static/jobs/job-location-static-map.png';
 import type { JobSummary, RuntimeStateCopy } from '@/types/models';
 
 const job = ref<JobSummary | undefined>(getJobDetail());
@@ -72,10 +73,6 @@ function goCheck() {
 
 function goJobs() {
   uni.switchTab({ url: '/pages/jobs/index' });
-}
-
-function showMapReadiness() {
-  uni.showToast({ title: '地图查看暂不可用', icon: 'none' });
 }
 
 function handleRuntimeAction() {
@@ -159,8 +156,11 @@ function handleRuntimeAction() {
 
       <view class="job-detail__section ny-card" role="region" aria-label="工作地址">
         <text class="ny-section-title">工作地址</text>
+        <view class="job-detail__map" role="img" :aria-label="`工作地点示意图：${jobDetail.workAddressDetail}`">
+          <image class="job-detail__map-image" :src="jobLocationStaticMap" mode="aspectFill" />
+          <text class="job-detail__map-address">{{ jobDetail.workAddressDetail }}</text>
+        </view>
         <text class="job-detail__body">{{ jobDetail.workAddress }} · {{ distanceCopy }}</text>
-        <button class="job-detail__map ny-plain-button" aria-label="查看工作地址地图" @tap="showMapReadiness">查看地图</button>
       </view>
 
       <view class="job-detail__action-note ny-card">
@@ -282,7 +282,32 @@ function handleRuntimeAction() {
 }
 
 .job-detail__map {
-  margin-top: 4rpx;
+  position: relative;
+  height: 360rpx;
+  overflow: hidden;
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-filter-bg);
+}
+
+.job-detail__map-image {
+  width: 100%;
+  height: 100%;
+}
+
+.job-detail__map-address {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  max-width: calc(100% - 48rpx);
+  transform: translateX(-50%);
+  border-radius: var(--ny-radius-control);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-assist-size);
+  font-weight: 700;
+  line-height: var(--ny-font-assist-line);
+  padding: 10rpx 16rpx;
+  text-align: center;
 }
 
 .ny-large-text.job-detail {
@@ -333,6 +358,17 @@ function handleRuntimeAction() {
 .ny-large-text.job-detail .job-detail__company {
   align-items: flex-start;
   flex-direction: column;
+}
+
+.ny-large-text.job-detail .job-detail__map {
+  height: 460rpx;
+}
+
+.ny-large-text.job-detail .job-detail__map-address {
+  max-width: calc(100% - 64rpx);
+  font-size: 32rpx;
+  line-height: 46rpx;
+  padding: 14rpx 20rpx;
 }
 
 </style>
