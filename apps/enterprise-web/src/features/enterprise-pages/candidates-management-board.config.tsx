@@ -2,6 +2,7 @@ import { EyeOutlined, FileDoneOutlined, FileSearchOutlined, ReloadOutlined } fro
 import { Button, Descriptions, Empty, Form, Input, Space, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 
+import { EnterpriseDetailLoading } from '../enterprise-shell/enterprise-loading-state';
 import type { CandidateListQuery, CandidateRecord } from './candidates/candidate-contract';
 import { DeliveryDetailSection } from './applications-management-board.config';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
@@ -23,7 +24,7 @@ export function getReadableCandidateBoardError(error: unknown, fallback: string)
   return messageText;
 }
 
-export function renderCandidateFilterForm(input: {
+export function CandidateFilterForm(input: {
   queryForm: ReturnType<typeof Form.useForm<CandidateQueryFormValues>>[0];
   onSearch: (values: CandidateQueryFormValues) => void;
   onReset: () => void;
@@ -87,7 +88,7 @@ export function createCandidateColumns(input: {
   ];
 }
 
-export function renderCandidateTableEmpty(input: {
+export function CandidateTableEmpty(input: {
   listErrorMessage?: string;
   submittedFilters: CandidateQueryFormValues;
   onReload: () => void;
@@ -115,7 +116,7 @@ export function renderCandidateDetailContent(input: {
 }) {
   const { detailCandidate } = input;
   if (input.detailLoading) {
-    return null;
+    return <EnterpriseDetailLoading />;
   }
 
   if (input.detailErrorMessage) {

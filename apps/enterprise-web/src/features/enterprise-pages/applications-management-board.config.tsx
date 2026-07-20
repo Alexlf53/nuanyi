@@ -29,6 +29,7 @@ import type { ColumnsType } from 'antd/es/table';
 import type { ReactNode } from 'react';
 import { ApplicationStatus } from '@nuanyi/shared-kernel';
 
+import { EnterpriseDetailLoading } from '../enterprise-shell/enterprise-loading-state';
 import { EnterpriseDateFilter } from './filters/enterprise-time-filter';
 
 import {
@@ -381,7 +382,7 @@ export function renderDeliveryDetailContent(input: {
 }) {
   const { detailDelivery } = input;
   if (input.detailLoading) {
-    return null;
+    return <EnterpriseDetailLoading />;
   }
 
   if (input.detailErrorMessage) {

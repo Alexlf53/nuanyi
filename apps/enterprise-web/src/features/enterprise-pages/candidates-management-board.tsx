@@ -14,9 +14,9 @@ import {
   createCandidateColumns,
   getReadableCandidateBoardError,
   initialCandidateQuery,
+  CandidateFilterForm,
+  CandidateTableEmpty,
   renderCandidateDetailContent,
-  renderCandidateFilterForm,
-  renderCandidateTableEmpty,
   type CandidateQueryFormValues,
 } from './candidates-management-board.config';
 
@@ -97,22 +97,30 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
     onOpenDetail: openDetailDrawer,
   });
 
+  function handleReloadCandidates() {
+    void loadCandidates(submittedFiltersRef.current);
+  }
+
+  function handlePageChange(page: number) {
+    void loadCandidates({ ...submittedFiltersRef.current, page });
+  }
+
   return (
     <>
       {messageContextHolder}
       <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
-        {renderCandidateFilterForm({
-          queryForm,
-          onSearch: (values) => void loadCandidates({
+        <CandidateFilterForm
+          queryForm={queryForm}
+          onSearch={(values) => void loadCandidates({
             ...values,
             page: 1,
             pageSize: initialCandidateQuery.pageSize,
-          }),
-          onReset: () => {
+          })}
+          onReset={() => {
             queryForm.resetFields();
             void loadCandidates(initialCandidateQuery);
-          },
-        })}
+          }}
+        />
 
         <Card title="人才搜索">
           <Table
@@ -121,18 +129,18 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
             dataSource={candidates}
             loading={loading}
             locale={{
-              emptyText: renderCandidateTableEmpty({
-                listErrorMessage,
-                submittedFilters,
-                onReload: () => void loadCandidates(submittedFiltersRef.current),
-              }),
+              emptyText: <CandidateTableEmpty
+                listErrorMessage={listErrorMessage}
+                submittedFilters={submittedFilters}
+                onReload={handleReloadCandidates}
+              />,
             }}
             pagination={{
               current: pageInfo.page,
               pageSize: pageInfo.pageSize,
               total: pageInfo.total,
               showSizeChanger: false,
-              onChange: (page) => void loadCandidates({ ...submittedFiltersRef.current, page }),
+              onChange: handlePageChange,
             }}
             scroll={{ x: 1120 }}
           />
