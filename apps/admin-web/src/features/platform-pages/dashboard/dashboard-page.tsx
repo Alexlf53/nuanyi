@@ -1,16 +1,21 @@
 'use client';
 
-import { ClockCircleOutlined, FileSearchOutlined, ReloadOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Col, Empty, Row, Space, Statistic, Table, Tag, Typography } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import {
+  BookOutlined,
+  CalendarOutlined,
+  FileSearchOutlined,
+  ReloadOutlined,
+  SafetyCertificateOutlined,
+  TeamOutlined,
+} from '@ant-design/icons';
+import { Alert, Badge, Button, Card, Col, Divider, Empty, Flex, Row, Space, Statistic, Typography } from 'antd';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AdminCardLoadingSkeleton, AdminInlineLoadingState, AdminPanelLoadingCard } from '../shared/admin-loading-state';
+import type { ReactNode } from 'react';
+import { AdminCardLoadingSkeleton, AdminInlineLoadingState } from '../shared/admin-loading-state';
 import { AdminPageShell } from '../shared/admin-page-shell';
-import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
-import { InfoPanel } from '../shared/info-panel';
 import { fetchDashboardSummary, getSafeDashboardSummaryErrorMessage } from './dashboard-api';
-import type { DashboardReminder, DashboardSummary, DashboardTodoCard, DashboardTodoTone } from './dashboard-contract';
+import type { DashboardSummary, DashboardTodoCard, DashboardTodoTone } from './dashboard-contract';
 
 const { Text } = Typography;
 
@@ -18,17 +23,21 @@ type DashboardTask = {
   key: string;
   task: string;
   object: string;
-  owner: string;
-  due: string;
   priority: string;
   status: string;
   href: string;
 };
 
-const todoToneColorMap: Record<DashboardTodoTone, string> = {
-  info: 'blue',
-  warning: 'gold',
-  danger: 'red',
+type DashboardOverviewSection = {
+  key: string;
+  title: string;
+  items: DashboardTodoCard[];
+};
+
+type DashboardDocCard = {
+  key: string;
+  title: string;
+  detail: string;
 };
 
 const todoTonePriorityMap: Record<DashboardTodoTone, string> = {
@@ -37,74 +46,96 @@ const todoTonePriorityMap: Record<DashboardTodoTone, string> = {
   danger: '高',
 };
 
+const dashboardOverviewIconMap: Record<string, ReactNode> = {
+  'company-onboarding-pending': <SafetyCertificateOutlined />,
+  'disability-certification-pending': <SafetyCertificateOutlined />,
+  'job-posting-pending': <SafetyCertificateOutlined />,
+  'application-leads-pending-assignment': <TeamOutlined />,
+  'application-leads-pending-follow': <TeamOutlined />,
+  'application-leads-following': <TeamOutlined />,
+  'interviews-pending-confirmation': <CalendarOutlined />,
+  'interviews-pending-interview': <CalendarOutlined />,
+};
+
+const dashboardQuickActions = [
+  { key: 'company-audit', label: '公司入驻审核', href: '/audit/company-onboarding?tab=pending' },
+  { key: 'lead-pool', label: '线索池', href: '/leads' },
+  { key: 'company-members', label: '企业会员', href: '/members/company' },
+  { key: 'disabled-members', label: '残疾人会员', href: '/members/disability' },
+] as const;
+
+const dashboardDocs: DashboardDocCard[] = [
+  {
+    key: 'audit-guide',
+    title: '审核处理说明',
+    detail: '统一查看公司入驻、残疾证与职位审核的处理口径。',
+  },
+  {
+    key: 'lead-guide',
+    title: '线索跟进说明',
+    detail: '覆盖待分配、待跟进和跟进中线索的日常处理路径。',
+  },
+  {
+    key: 'member-guide',
+    title: '会员管理说明',
+    detail: '用于核对企业会员、残疾人会员的等级查看与变更入口。',
+  },
+] as const;
+
 function toDashboardTasks(summary: DashboardSummary): DashboardTask[] {
   return [...summary.auditTodos, ...summary.leadTodos, ...summary.interviewTodos].map((item) => ({
     key: item.key,
     task: item.title,
     object: item.description,
-    owner: '平台运营',
-    due: summary.updatedAt,
     priority: todoTonePriorityMap[item.tone],
     status: item.count > 0 ? `${item.count}${item.unit}` : '暂无',
     href: item.href,
   }));
 }
 
-function buildReminderTag(item: DashboardReminder) {
-  return <Tag color={todoToneColorMap[item.tone]}>{item.tone === 'danger' ? '异常' : item.tone === 'warning' ? '提醒' : '待办'}</Tag>;
-}
-
 function renderTodoCard(item: DashboardTodoCard) {
   return (
-    <Card
-      key={item.key}
-      extra={<Link href={item.href}>查看</Link>}
-    >
-      <Statistic title={item.title} value={item.count} suffix={item.unit} valueStyle={item.tone === 'danger' ? { color: '#D83B01' } : undefined} />
+    <Card key={item.key} extra={<Link href={item.href}>查看</Link>} className="admin-dashboard-overview-card">
+      <Statistic
+        title={item.title}
+        value={item.count}
+        suffix={item.unit}
+        prefix={dashboardOverviewIconMap[item.key] ?? <FileSearchOutlined />}
+        valueStyle={item.tone === 'danger' ? { color: '#D83B01' } : undefined}
+      />
       <Text type="secondary">{item.description}</Text>
     </Card>
   );
 }
 
-const dashboardColumns: ColumnsType<DashboardTask> = [
-  {
-    title: '待办任务',
-    dataIndex: 'task',
-    render: (task, record) => (
-      <Space orientation="vertical" size={0}>
-        <Text strong>{task}</Text>
-        <Text type="secondary">{record.object}</Text>
-      </Space>
-    ),
-  },
-  { title: '负责人', dataIndex: 'owner' },
-  { title: '截止时间', dataIndex: 'due' },
-  {
-    title: '优先级',
-    dataIndex: 'priority',
-    render: (priority) => <Tag color={priority === '高' ? 'red' : priority === '关注' ? 'gold' : 'blue'}>{priority}</Tag>,
-  },
-  {
-    title: '状态',
-    dataIndex: 'status',
-    render: (status) => <Tag color={status === '暂无' ? 'default' : 'blue'}>{status}</Tag>,
-  },
-  {
-    title: '操作',
-    key: 'action',
-    render: (_, record) => (
-      <AdminTableActionRow>
-        <AdminTableActionButton href={record.href}>处理</AdminTableActionButton>
-      </AdminTableActionRow>
-    ),
-  },
-];
+function renderDashboardError(errorMessage: string, onReload: () => void) {
+  return (
+    <Alert
+      type="error"
+      showIcon
+      message={errorMessage}
+      action={(
+        <Button size="small" danger onClick={() => void onReload()}>
+          重新加载
+        </Button>
+      )}
+    />
+  );
+}
 
 export function DashboardPage() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const dashboardTasks = useMemo(() => summary ? toDashboardTasks(summary) : [], [summary]);
+  const dashboardOverviewSections = useMemo<DashboardOverviewSection[]>(() => (
+    summary
+      ? [
+          { key: 'audit', title: '审核', items: summary.auditTodos },
+          { key: 'lead-follow-up', title: '跟进', items: [...summary.leadTodos, ...summary.interviewTodos] },
+        ]
+      : []
+  ), [summary]);
 
   const loadSummary = useCallback(async () => {
     setIsLoading(true);
@@ -126,79 +157,129 @@ export function DashboardPage() {
 
   return (
     <AdminPageShell>
-      <Space size={8} wrap>
-        <Button icon={<ReloadOutlined />} loading={isLoading} onClick={() => void loadSummary()}>刷新</Button>
-        <Button type="primary" icon={<FileSearchOutlined />} href="/audit/company-onboarding?tab=pending">进入待办</Button>
-      </Space>
+      <Button icon={<ReloadOutlined />} loading={isLoading} onClick={() => void loadSummary()}>
+        刷新
+      </Button>
       {isLoading && !summary && !errorMessage ? (
         <AdminInlineLoadingState
           title="正在加载工作台数据"
-          description="页面框架和操作入口已就绪，待办统计与提醒读取完成后会自动显示。"
+          description="页面框架和操作入口已就绪，待办统计读取完成后会自动显示。"
         />
       ) : null}
-      <Row gutter={[16, 16]}>
-        {errorMessage ? null : isLoading && !summary ? (
-          Array.from({ length: 4 }, (_, index) => (
-            <Col key={`dashboard-loading-${index}`} xs={24} md={12} xl={6}>
-              <Card>
-                <AdminCardLoadingSkeleton rows={2} />
-              </Card>
-            </Col>
-          ))
-        ) : summary
-          ? [...summary.auditTodos, ...summary.leadTodos, ...summary.interviewTodos].map((item) => (
-              <Col key={item.key} xs={24} md={12} xl={6}>{renderTodoCard(item)}</Col>
-            ))
-          : (
-              <Col span={24}>
-                <Card>
-                  <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无工作台待办数据" />
-                </Card>
-              </Col>
-            )}
-      </Row>
       <Row gutter={[16, 16]} align="stretch" className="admin-page-fill">
-        <Col xs={24} xl={17}>
-          <Card title="今日平台待办" extra={<Button type="link" href="/audit/company-onboarding?tab=pending">查看全部</Button>} className="admin-fill-card">
-            {errorMessage ? (
-              <Alert
-                type="error"
-                showIcon
-                message={errorMessage}
-                action={(
-                  <Button size="small" danger onClick={() => void loadSummary()}>
-                    重新加载
-                  </Button>
-                )}
-              />
-            ) : (
-              <Table
-                columns={dashboardColumns}
-                dataSource={dashboardTasks}
-                loading={isLoading}
-                pagination={false}
-                size="middle"
-                locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无工作台待办数据" /> }}
-              />
-            )}
-          </Card>
+        <Col xs={24} xl={16}>
+          <Space orientation="vertical" size={16} className="admin-page-stack" style={{ width: '100%' }}>
+            <Card title="数据概览" className="admin-fill-card">
+              {errorMessage ? (
+                renderDashboardError(errorMessage, loadSummary)
+              ) : isLoading && !summary ? (
+                <Space orientation="vertical" size={24} style={{ width: '100%' }}>
+                  {[
+                    { key: 'audit', title: '审核', items: 3 },
+                    { key: 'lead-follow-up', title: '跟进', items: 5 },
+                  ].map((section, index) => (
+                    <section key={section.key} aria-label={section.title}>
+                      <Text strong className="admin-dashboard-section-title">{section.title}</Text>
+                      <Flex wrap gap={12} className="admin-dashboard-overview-grid">
+                        {Array.from({ length: section.items }, (_, itemIndex) => (
+                          <Card key={`${section.key}-loading-${itemIndex}`} className="admin-dashboard-overview-card">
+                            <AdminCardLoadingSkeleton rows={2} />
+                          </Card>
+                        ))}
+                      </Flex>
+                      {index === 0 ? <Divider style={{ margin: '20px 0 0' }} /> : null}
+                    </section>
+                  ))}
+                </Space>
+              ) : summary ? (
+                <Space orientation="vertical" size={24} style={{ width: '100%' }}>
+                  {dashboardOverviewSections.map((section, index) => (
+                    <section key={section.key} aria-label={section.title}>
+                      <Text strong className="admin-dashboard-section-title">{section.title}</Text>
+                      <Flex wrap gap={12} className="admin-dashboard-overview-grid">
+                        {section.items.map((item) => renderTodoCard(item))}
+                      </Flex>
+                      {index === 0 ? <Divider style={{ margin: '20px 0 0' }} /> : null}
+                    </section>
+                  ))}
+                </Space>
+              ) : (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无工作台待办数据" />
+              )}
+            </Card>
+            <Card
+              title="待办入口"
+              extra={<Button icon={<ReloadOutlined />} onClick={() => void loadSummary()}>刷新</Button>}
+              className="admin-fill-card"
+            >
+              {errorMessage ? (
+                renderDashboardError(errorMessage, loadSummary)
+              ) : isLoading && !summary ? (
+                <AdminCardLoadingSkeleton
+                  title="正在加载待办入口"
+                  description="待办队列读取完成后会自动展示当前需要处理的任务。"
+                  rows={4}
+                />
+              ) : dashboardTasks.length > 0 ? (
+                <Space orientation="vertical" size={0} style={{ width: '100%' }}>
+                  {dashboardTasks.map((item) => (
+                    <Flex
+                      key={item.key}
+                      align="flex-start"
+                      justify="space-between"
+                      gap={16}
+                      className="admin-dashboard-todo-item"
+                    >
+                      <Flex align="flex-start" gap={12}>
+                        <Badge status={item.priority === '高' ? 'error' : item.priority === '关注' ? 'warning' : 'processing'} />
+                        <Space orientation="vertical" size={2}>
+                          <Text strong>{item.task}</Text>
+                          <Text type="secondary">{`${item.object} · ${item.status}`}</Text>
+                        </Space>
+                      </Flex>
+                      <Link href={item.href}>去处理</Link>
+                    </Flex>
+                  ))}
+                </Space>
+              ) : (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无工作台待办数据" />
+              )}
+            </Card>
+          </Space>
         </Col>
-        <Col xs={24} xl={7}>
-          {errorMessage ? null : isLoading && !summary ? (
-            <AdminPanelLoadingCard title={<Space><ClockCircleOutlined />运营提醒</Space>} />
-          ) : (
-            <InfoPanel
-              title="运营提醒"
-              icon={<ClockCircleOutlined />}
-              items={(summary?.exceptionAlerts ?? []).map((item) => ({
-                key: item.key,
-                title: item.title,
-                detail: item.detail,
-                tag: buildReminderTag(item),
-                href: item.href,
-              }))}
-            />
-          )}
+        <Col xs={24} xl={8}>
+          <Space orientation="vertical" size={16} className="admin-page-stack" style={{ width: '100%' }}>
+            <Card title="快捷功能" className="admin-fill-card">
+              <Space wrap>
+                {dashboardQuickActions.map((action) => (
+                  <Button
+                    key={action.key}
+                    type={action.key === 'company-audit' ? 'primary' : 'default'}
+                    icon={<FileSearchOutlined />}
+                    href={action.href}
+                  >
+                    {action.label}
+                  </Button>
+                ))}
+              </Space>
+            </Card>
+            <Card title="操作文档" className="admin-fill-card">
+              <Space orientation="vertical" size={0} style={{ width: '100%' }}>
+                {dashboardDocs.map((item, index) => (
+                  <div key={item.key} className="admin-dashboard-doc-item">
+                    <Space orientation="vertical" size={2}>
+                      <Space size={8}>
+                        <BookOutlined className="admin-dashboard-doc-icon" />
+                        <Text strong>{item.title}</Text>
+                      </Space>
+                      <Text type="secondary">{item.detail}</Text>
+                    </Space>
+                    {index < dashboardDocs.length - 1 ? <Divider style={{ margin: '14px 0' }} /> : null}
+                  </div>
+                ))}
+              </Space>
+            </Card>
+          </Space>
         </Col>
       </Row>
     </AdminPageShell>
