@@ -10,7 +10,6 @@ import {
   DashboardOutlined,
   FileSearchOutlined,
   LogoutOutlined,
-  MenuFoldOutlined,
   SettingOutlined,
   TeamOutlined,
   UserOutlined,
@@ -25,11 +24,9 @@ import {
   Menu,
   Space,
   Tag,
-  Typography,
 } from 'antd';
 import {
   EnterprisePermissionCode,
-  EnterpriseRoleCode,
   type CompanyAuthStatus,
   type EnterpriseSession,
   hasEnterprisePermission,
@@ -47,7 +44,6 @@ import { EnterpriseContentLoading } from './enterprise-loading-state';
 import { EnterpriseShellLogo } from './enterprise-shell-logo';
 
 const { Header, Sider, Content } = Layout;
-const { Text } = Typography;
 
 interface EnterpriseShellProps {
   session: EnterpriseSession;
@@ -63,7 +59,6 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
   const visibleItems = useMemo(() => getVisibleNavigationItems(session), [session]);
   const visibleLeafItems = useMemo(() => getVisibleNavigationLeafItems(session), [session]);
   const canManageRbac = hasEnterprisePermission(session, EnterprisePermissionCode.RbacManage);
-  const displayRole = resolveEnterpriseDisplayRoles(session.roles);
   const activeItem = getActiveNavigationLeafItem(
     session,
     isNavigationPending && pendingHref ? pendingHref : pathname,
@@ -151,17 +146,6 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
           items={menuItems}
           style={{ paddingBlock: 8 }}
         />
-
-        <div className="enterprise-sider-footer">
-          <Space orientation="vertical" size={0}>
-            <Text strong className="enterprise-sider-user-name">
-              {session.account.name}
-            </Text>
-            <Text className="enterprise-sider-user-role" style={{ fontSize: 12 }}>
-              {displayRole}
-            </Text>
-          </Space>
-        </div>
       </Sider>
 
       <Layout>
@@ -170,14 +154,13 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
           style={{
             height: 'auto',
             minHeight: 56,
-            padding: '0 24px',
+            padding: '0 20px',
             background: '#ffffff',
             borderBottom: '1px solid #f0f0f0',
           }}
         >
           <Flex align="center" justify="space-between" gap={16} wrap>
-            <Space size={16}>
-              <Button type="text" icon={<MenuFoldOutlined />} aria-label="折叠菜单" />
+            <Space size={0}>
               <Space orientation="vertical" size={0}>
                 <nav aria-label="页面导航">
                   <Breadcrumb items={breadcrumbItems} />
@@ -270,20 +253,6 @@ function useCompanyMemberGrade(): {
   }, []);
 
   return { memberGrade, loading, errorMessage };
-}
-
-function resolveEnterpriseDisplayRoles(roleCodes: readonly EnterpriseRoleCode[]): string {
-  const displayRoles = roleCodes.map((roleCode) => {
-    if (roleCode === EnterpriseRoleCode.Admin) {
-      return '企业管理员';
-    }
-    if (roleCode === EnterpriseRoleCode.Readonly) {
-      return '只读成员';
-    }
-    return '企业 HR';
-  });
-
-  return [...new Set(displayRoles)].join(' / ');
 }
 
 function getEnterprisePageTitle(pathname: string): string | undefined {
