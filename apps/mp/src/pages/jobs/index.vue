@@ -8,7 +8,7 @@ import MessageFab from '@/components/MessageFab.vue';
 import MessagePanel from '@/components/MessagePanel.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
-import { navigateMessage, showMockToast } from '@/adapters/mp-navigation';
+import { navigateMessage } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useJobsHomeController } from './useJobsHomeController';
 
@@ -19,6 +19,7 @@ const { largeTextEnabled } = useLargeText();
 const unreadCount = computed(() => messageData.value.items.filter((item) => item.unread).length);
 const {
   homeData,
+  activeQuery,
   isLoadingMore,
   loadMoreFailed,
   refreshFeedbackState,
@@ -28,6 +29,7 @@ const {
   setRuntimeState,
   handleRuntimeAction,
   retryLoadMoreJobs,
+  applyQuery,
   dispose
 } = useJobsHomeController();
 
@@ -63,10 +65,8 @@ async function markAllRead() {
 <template>
   <view class="ny-page jobs-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <JobHomeFilters
-      :current-city="homeData.currentCity"
-      :selected-filter-count="homeData.selectedFilterCount"
-      :selected-quick-filter="homeData.selectedQuickFilter"
-      @toast="showMockToast"
+      :query="activeQuery"
+      @apply="applyQuery"
     />
 
     <view
