@@ -21,7 +21,7 @@
     ],
     "paths": {
       "@/*": ["./src/*"],
-      "@nuanyi/shared-kernel": ["../../packages/shared-kernel/src/index.ts"]
+      "@nuanyi/shared-kernel": ["packages/shared-kernel/src/index.ts"]
     }
   },
   "include": [
