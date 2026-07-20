@@ -7,7 +7,12 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const board = readFileSync(join(root, 'src/features/enterprise-pages/roles-management-board.tsx'), 'utf8');
 
 assert.doesNotMatch(board, /PageSection|roleSummaries|roleReviewItems|权限复核|最近操作|EnterpriseAccessRecoveryActions/);
-assert.doesNotMatch(board, /Popconfirm|handleDisableRole|handleDeleteRole|确认停用该角色|确认删除该角色/);
+assert.match(board, /<Popconfirm/);
+assert.match(board, /await disableEnterpriseRole\(role\.key, getEnterpriseRbacSession\(\)\)/);
+assert.match(board, /await deleteEnterpriseRole\(role\.key, getEnterpriseRbacSession\(\)\)/);
+assert.match(board, /loading=\{actingRoleKey === `disable:\$\{row\.key\}`\}/);
+assert.match(board, /loading=\{actingRoleKey === `delete:\$\{row\.key\}`\}/);
+assert.match(board, /messageApi\.error\(getEnterpriseRoleActionErrorMessage\(caught\)\)/);
 assert.match(board, /dataSource=\{roles\}/);
 assert.match(board, /onClick=\{\(\) => void loadRoles\(\)\}/);
 assert.match(board, /<Modal/);

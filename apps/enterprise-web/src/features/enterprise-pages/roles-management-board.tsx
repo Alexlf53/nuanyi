@@ -12,6 +12,7 @@ import {
   Form,
   Input,
   Modal,
+  Popconfirm,
   Row,
   Select,
   Space,
@@ -26,9 +27,12 @@ import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 
 import {
   createEnterpriseRole,
+  deleteEnterpriseRole,
+  disableEnterpriseRole,
   getEnterpriseAccountLoadErrorMessage,
   getEnterprisePermissionOptions,
   getEnterpriseRbacSession,
+  getEnterpriseRoleActionErrorMessage,
   getEnterpriseRoles,
   getEnterpriseRoleCreateErrorMessage,
   getEnterpriseRoleSaveErrorMessage,
@@ -66,6 +70,7 @@ export function RolesManagementBoard() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [actingRoleKey, setActingRoleKey] = useState<string>();
   const [error, setError] = useState<string>();
   const [editingRoleId, setEditingRoleId] = useState<string>();
   const [permissionValues, setPermissionValues] = useState<EnterprisePermissionCode[]>([]);
@@ -137,6 +142,40 @@ export function RolesManagementBoard() {
     }
   }
 
+  async function handleDisableRole(role: RoleRow) {
+    setActingRoleKey(`disable:${role.key}`);
+    try {
+      await disableEnterpriseRole(role.key, getEnterpriseRbacSession());
+      await loadRoles();
+      if (editingRoleId === role.key) {
+        setEditingRoleId(undefined);
+        setPermissionValues([]);
+      }
+      messageApi.success('角色已停用并刷新列表。');
+    } catch (caught) {
+      messageApi.error(getEnterpriseRoleActionErrorMessage(caught));
+    } finally {
+      setActingRoleKey(undefined);
+    }
+  }
+
+  async function handleDeleteRole(role: RoleRow) {
+    setActingRoleKey(`delete:${role.key}`);
+    try {
+      await deleteEnterpriseRole(role.key, getEnterpriseRbacSession());
+      await loadRoles();
+      if (editingRoleId === role.key) {
+        setEditingRoleId(undefined);
+        setPermissionValues([]);
+      }
+      messageApi.success('角色已删除并刷新列表。');
+    } catch (caught) {
+      messageApi.error(getEnterpriseRoleActionErrorMessage(caught));
+    } finally {
+      setActingRoleKey(undefined);
+    }
+  }
+
   const roleColumns: TableProps<RoleRow>['columns'] = [
     {
       title: '角色',
@@ -177,18 +216,54 @@ export function RolesManagementBoard() {
       title: '操作',
       key: 'actions',
       fixed: 'right',
-      width: 112,
+      width: 232,
       render: (_, row) => (
-        <Button
-          type="link"
-          disabled={!settingsActionPermission.enabled}
-          onClick={() => {
-            setEditingRoleId(row.key);
-            setPermissionValues(row.permissions);
-          }}
-        >
-          编辑权限
-        </Button>
+        <Space size={0} wrap>
+          <Button
+            type="link"
+            disabled={!settingsActionPermission.enabled}
+            onClick={() => {
+              setEditingRoleId(row.key);
+              setPermissionValues(row.permissions);
+            }}
+          >
+            编辑权限
+          </Button>
+          <Popconfirm
+            title="确认停用该角色？"
+            description="停用失败会直接展示真实 API 返回结果。"
+            okText="停用"
+            cancelText="取消"
+            onConfirm={() => void handleDisableRole(row)}
+            disabled={!settingsActionPermission.enabled || row.status === '停用'}
+          >
+            <Button
+              type="link"
+              danger
+              disabled={!settingsActionPermission.enabled || row.status === '停用'}
+              loading={actingRoleKey === `disable:${row.key}`}
+            >
+              停用
+            </Button>
+          </Popconfirm>
+          <Popconfirm
+            title="确认删除该角色？"
+            description="若命中保留角色或已绑定账号保护，会直接展示真实失败提示。"
+            okText="删除"
+            cancelText="取消"
+            onConfirm={() => void handleDeleteRole(row)}
+            disabled={!settingsActionPermission.enabled}
+          >
+            <Button
+              type="link"
+              danger
+              disabled={!settingsActionPermission.enabled}
+              loading={actingRoleKey === `delete:${row.key}`}
+            >
+              删除
+            </Button>
+          </Popconfirm>
+        </Space>
       ),
     },
   ];

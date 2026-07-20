@@ -15,10 +15,10 @@ async function detectPlaywright() {
 }
 
 function assertRolesPageSurface() {
-  const page = readFileSync(join(root, 'src/app/settings/roles/page.tsx'), 'utf8');
+  const page = readFileSync(join(root, 'src/app/(enterprise)/settings/roles/page.tsx'), 'utf8');
   const board = readFileSync(join(root, 'src/features/enterprise-pages/roles-management-board.tsx'), 'utf8');
 
-  assert.match(page, /activeHref=\"\/settings\/roles\"/);
+  assert.match(page, /<ProtectedEnterprisePage requiredPermission=\{EnterprisePermissionCode\.RbacManage\}>/);
   assert.match(page, /<RolesManagementBoard \/>/);
   assert.match(board, /新增角色/);
   assert.match(board, /确认停用该角色？/);
