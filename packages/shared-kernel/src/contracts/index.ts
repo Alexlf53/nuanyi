@@ -18,6 +18,7 @@ import {
   InterviewStatus,
   JobStatus,
   RiskAction,
+  RiskDispositionConclusion,
   RiskLevel,
   RiskObjectType,
   RiskScenario,
@@ -61,6 +62,23 @@ export interface RiskRecordDto {
   status: RiskStatus;
   action?: RiskAction;
   reason?: string;
+  dispositionConclusion?: RiskDispositionConclusion;
+  dispositionNote?: string;
+  dispositionByAccountId?: string;
+  disposedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RiskRuleDto {
+  ruleId: string;
+  code: string;
+  name: string;
+  objectType: RiskObjectType;
+  scenario: RiskScenario;
+  level: RiskLevel;
+  action?: RiskAction;
+  enabled: boolean;
   createdAt: string;
   updatedAt: string;
 }

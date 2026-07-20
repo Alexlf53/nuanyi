@@ -1,5 +1,10 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { PlatformPermissionCode, RiskRecordDto } from '@nuanyi/shared-kernel';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  PlatformPermissionCode,
+  RiskDispositionConclusion,
+  RiskRecordDto,
+  RiskStatus,
+} from '@nuanyi/shared-kernel';
 import { toPageMeta } from '../../../../common/dto/pagination.dto';
 import {
   AUDIT_LOG_WRITER,
@@ -7,6 +12,7 @@ import {
 } from '../../../foundation/audit-log/audit-log-writer';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
+import { RiskEventDispositionDto } from './risk-rule.dto';
 import { AdminRiskEventPrismaRepository } from './risk-event.prisma-repository';
 
 @Injectable()
@@ -70,4 +76,73 @@ export class AdminRiskEventApplicationService {
 
     return item;
   }
+
+  async disposition(
+    context: RequestContext,
+    riskId: string,
+    input: RiskEventDispositionDto,
+  ) {
+    const session = this.sessions.fromRequestContext(context);
+    this.sessions.assertPermission(session, PlatformPermissionCode.RiskWrite);
+
+    const current = await this.repository.get(riskId);
+    if (!current) {
+      throw new NotFoundException('风险事件不存在');
+    }
+    assertDispositionTransition(current.status, input);
+
+    const terminal = input.status === RiskStatus.Resolved || input.status === RiskStatus.Dismissed;
+    const item = await this.repository.updateDisposition({
+      riskId,
+      status: input.status,
+      ...(input.action !== undefined ? { action: input.action } : {}),
+      ...(input.conclusion !== undefined ? { dispositionConclusion: input.conclusion } : {}),
+      ...(input.note !== undefined ? { dispositionNote: input.note } : {}),
+      dispositionByAccountId: session.accountId,
+      ...(terminal ? { disposedAt: new Date() } : {}),
+    });
+    await this.audit.write({
+      category: 'leadWriteActions',
+      actorKind: 'admin',
+      resourceKind: 'riskEvent',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: item.riskId,
+      module: 'risk',
+      targetObject: item.riskId,
+      beforeStatus: current.status,
+      afterStatus: item.status,
+      actionLabel: '风险事件人工处置',
+    });
+
+    return item;
+  }
+}
+
+function assertDispositionTransition(
+  currentStatus: RiskStatus,
+  input: RiskEventDispositionDto,
+) {
+  if (currentStatus === RiskStatus.Resolved || currentStatus === RiskStatus.Dismissed) {
+    throwInvalidDispositionState();
+  }
+  if (input.status === RiskStatus.Open || input.status === currentStatus) {
+    throwInvalidDispositionState();
+  }
+  if (input.status === RiskStatus.Resolved && input.conclusion !== RiskDispositionConclusion.Confirmed) {
+    throwInvalidDispositionState();
+  }
+  if (input.status === RiskStatus.Dismissed && input.conclusion !== RiskDispositionConclusion.Dismissed) {
+    throwInvalidDispositionState();
+  }
+}
+
+function throwInvalidDispositionState(): never {
+  throw new BadRequestException({
+    success: false,
+    error: {
+      code: 'ADMIN_RISK_DISPOSITION_INVALID_TRANSITION',
+      message: '风险事件处置状态流转不合法',
+    },
+  });
 }
