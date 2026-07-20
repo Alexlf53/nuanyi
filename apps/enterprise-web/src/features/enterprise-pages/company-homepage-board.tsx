@@ -44,8 +44,8 @@ const companySections: readonly CompanyHomepageSection[] = [
     title: '主营业务',
     description: '补充核心产品、服务与行业能力。',
     href: '/company/business',
-    actionLabel: '查看准备状态',
-    actionIcon: <InfoCircleOutlined />,
+    actionLabel: '编辑业务',
+    actionIcon: <EditOutlined />,
   },
   {
     key: 'album',
