@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import type { MouseEvent, ReactNode } from 'react';
+import { useEffect, useMemo, useOptimistic, useState, useTransition } from 'react';
 import {
   AuditOutlined,
   CalendarOutlined,
@@ -39,9 +39,11 @@ import {
 import {
   buildEnterpriseBreadcrumbItems,
   getActiveNavigationLeafItem,
+  getVisibleNavigationLeafItems,
   getVisibleNavigationItems,
 } from '../navigation/enterprise-navigation';
 import { getCompanyMemberGrade, type CompanyMemberGrade } from './company-member-grade-client';
+import { EnterpriseContentLoading } from './enterprise-loading-state';
 import { EnterpriseShellLogo } from './enterprise-shell-logo';
 
 const { Header, Sider, Content } = Layout;
@@ -54,13 +56,45 @@ interface EnterpriseShellProps {
 
 export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [isNavigationPending, startNavigation] = useTransition();
+  const [pendingHref, setPendingHref] = useOptimistic(pathname);
   const { memberGrade, loading: memberGradeLoading, errorMessage: memberGradeError } = useCompanyMemberGrade();
-  const visibleItems = getVisibleNavigationItems(session);
+  const visibleItems = useMemo(() => getVisibleNavigationItems(session), [session]);
+  const visibleLeafItems = useMemo(() => getVisibleNavigationLeafItems(session), [session]);
   const canManageRbac = hasEnterprisePermission(session, EnterprisePermissionCode.RbacManage);
   const displayRole = resolveEnterpriseDisplayRoles(session.roles);
-  const activeItem = getActiveNavigationLeafItem(session, pathname);
+  const activeItem = getActiveNavigationLeafItem(
+    session,
+    isNavigationPending && pendingHref ? pendingHref : pathname,
+  );
   const selectedKeys = activeItem?.href ? [activeItem.href] : [];
   const openKeys = activeItem?.parentKey ? [activeItem.parentKey] : [];
+
+  useEffect(() => {
+    for (const item of visibleLeafItems) {
+      if (item.href !== pathname) {
+        router.prefetch(item.href);
+      }
+    }
+  }, [pathname, router, visibleLeafItems]);
+
+  function handleMenuNavigation(event: MouseEvent<HTMLAnchorElement>, href: string) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+
+    event.preventDefault();
+    if (href === pathname) {
+      return;
+    }
+
+    startNavigation(() => {
+      setPendingHref(href);
+      router.push(href);
+    });
+  }
+
   const menuItems = visibleItems.map((item) => {
     if (item.children?.length) {
       return {
@@ -69,7 +103,7 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
         label: item.label,
         children: item.children.map((child) => ({
           key: child.href ?? child.label,
-          label: child.href ? <Link href={child.href}>{child.label}</Link> : child.label,
+          label: child.href ? <Link href={child.href} onClick={(event) => handleMenuNavigation(event, child.href!)}>{child.label}</Link> : child.label,
         })),
       };
     }
@@ -77,7 +111,7 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
     return {
       key: item.href ?? item.label,
       icon: enterpriseMenuIconMap[item.href ?? ''] ?? <DashboardOutlined />,
-      label: item.href ? <Link href={item.href}>{item.label}</Link> : item.label,
+      label: item.href ? <Link href={item.href} onClick={(event) => handleMenuNavigation(event, item.href!)}>{item.label}</Link> : item.label,
     };
   });
   const pageTitle = getEnterprisePageTitle(pathname);
@@ -90,6 +124,7 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
         : item.label,
   }));
   const accessiblePageTitle = pageTitle ?? activeItem?.label ?? '工作台';
+  const contentPending = isNavigationPending && pendingHref !== undefined;
 
   return (
     <Layout className="enterprise-shell">
@@ -187,7 +222,9 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
         </nav>
 
         <Content className="enterprise-content">
-          <div className="enterprise-content-inner">{children}</div>
+          <div className="enterprise-content-inner">
+            {contentPending ? <EnterpriseContentLoading /> : children}
+          </div>
         </Content>
       </Layout>
 
