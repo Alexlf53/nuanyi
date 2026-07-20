@@ -15,6 +15,17 @@ model SystemHealthcheck {
   updatedAt DateTime @updatedAt
 }
 
+model SystemConfig {
+  key                String   @id
+  value              Json
+  updatedByAccountId String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([updatedAt(sort: Desc)])
+  @@map("system_configs")
+}
+
 model StationMessage {
   id          String    @id @default(cuid())
   userId      String

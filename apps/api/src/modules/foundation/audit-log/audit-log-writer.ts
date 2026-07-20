@@ -30,7 +30,7 @@ export interface AuditLogWriteEvent {
   category: keyof AuditLogPreflightCounts;
   correlationId?: string;
   actorKind?: 'admin' | 'enterprise' | 'miniapp' | 'system';
-  resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview' | 'role' | 'riskEvent' | 'riskRule';
+  resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview' | 'role' | 'riskEvent' | 'riskRule' | 'systemConfig';
   action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite';
   outcome?: 'accepted' | 'rejected' | 'degraded' | 'denied';
   operatorName?: string;
@@ -48,7 +48,7 @@ export interface AuditLogWriteEventEnvelope {
   schemaVersion: 1;
   correlationIdPresent: boolean;
   actorKind?: 'admin' | 'enterprise' | 'miniapp' | 'system';
-  resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview' | 'role' | 'riskEvent' | 'riskRule';
+  resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview' | 'role' | 'riskEvent' | 'riskRule' | 'systemConfig';
   action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite';
   outcome?: 'accepted' | 'rejected' | 'degraded' | 'denied';
   operatorName?: string;
