@@ -273,6 +273,7 @@ export function formatCompanyAuthStatusText(status: CompanyAuthStatus): string {
 const enterpriseMenuIconMap: Record<string, ReactNode> = {
   '/dashboard': <DashboardOutlined />,
   '/company': <AuditOutlined />,
+  '/company/profile': <AuditOutlined />,
   '/jobs': <FileSearchOutlined />,
   '/applications': <TeamOutlined />,
   '/candidates': <TeamOutlined />,
