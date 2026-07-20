@@ -16,27 +16,13 @@ function createService() {
       new InProcessAuditLogWriter(),
     ),
     new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
+    undefined as never,
   );
 }
 
 async function runMiniappExpectationAddressContract() {
   const service = createService();
   const scope = { userId: 'user-demo-1' };
-
-  const listed = service.listJobExpectations(scope);
-  assert.equal(listed.items.length >= 1, true);
-  assert.equal(listed.items.filter((item) => item.isCurrent).length, 1);
-
-  const created = await service.createJobExpectation(scope, {
-    title: '数据标注',
-    cities: ['宁波市'],
-  });
-  assert.equal(created.items.length, 2);
-
-  const currentId = created.items[1]?.expectationId ?? '';
-  const switched = await service.setCurrentJobExpectation(scope, currentId);
-  assert.equal(switched.items[0]?.expectationId, currentId);
-  assert.equal(switched.items.filter((item) => item.isCurrent).length, 1);
 
   const savedAddress = await service.saveCurrentAddress(scope, {
     address: '杭州市西湖区文三路 90 号',

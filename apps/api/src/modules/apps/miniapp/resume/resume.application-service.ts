@@ -1,5 +1,6 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
+import { MiniappJobExpectationDomainService } from '../../../domain/applications/miniapp-job-expectation.domain-service';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
 import { toPublicResume } from '../../resume-lead.mapper';
 import {
@@ -23,6 +24,8 @@ export class MiniappResumeApplicationService {
     private readonly domainService: ResumeLeadDomainService,
     @Inject(MaterialAccessService)
     private readonly materialAccessService: MaterialAccessService,
+    @Inject(MiniappJobExpectationDomainService)
+    private readonly jobExpectationService: MiniappJobExpectationDomainService,
   ) {}
 
   getCurrent(scope: { userId: string | undefined }): MiniappResumeDto {
@@ -33,44 +36,41 @@ export class MiniappResumeApplicationService {
     return toPublicResume(this.domainService.saveCurrentResume(scope, body));
   }
 
-  listJobExpectations(scope: { userId: string | undefined }): MiniappJobExpectationsDto {
-    return { items: this.domainService.listJobExpectations(scope) };
+  async listJobExpectations(scope: { userId: string | undefined }): Promise<MiniappJobExpectationsDto> {
+    return { items: await this.jobExpectationService.list(scope) };
   }
 
-  getCurrentJobExpectation(scope: { userId: string | undefined }): MiniappCurrentJobExpectationProfileDto {
-    const current = this.domainService.listJobExpectations(scope)[0];
-    if (!current) {
-      throw new BadRequestException('求职期望不存在');
-    }
-    return toCurrentExpectationProfile(current);
+  async getCurrentJobExpectation(scope: { userId: string | undefined }): Promise<MiniappCurrentJobExpectationProfileDto> {
+    return toCurrentExpectationProfile(await this.jobExpectationService.getCurrent(scope));
   }
 
   async saveCurrentJobExpectationSegment(
     scope: { userId: string | undefined },
     body: SaveMiniappJobExpectationSegmentRequestDto,
   ): Promise<MiniappCurrentJobExpectationProfileDto> {
-    const current = this.domainService.listJobExpectations(scope)[0];
-    if (!current) {
-      throw new BadRequestException('求职期望不存在');
-    }
+    const current = await this.jobExpectationService.getCurrent(scope);
     const title = body.expectedPosition === undefined ? current.title : requireText(body.expectedPosition, '期望职位必填');
     const cities = body.expectedCities === undefined ? current.cities : requireNonEmptyTextArray(body.expectedCities, '期望城市必填');
     const salaryExpectation = body.expectedSalary === undefined ? current.salaryExpectation : body.expectedSalary.trim();
     const industries = body.jobSeekingStatus === undefined ? current.industries : [body.jobSeekingStatus.trim()];
-    const items = await this.domainService.updateJobExpectation(scope, current.expectationId, {
+    const items = await this.jobExpectationService.update(scope, current.expectationId, {
       title,
       cities,
       salaryExpectation: body.salaryMode === 'negotiable' ? '面议' : salaryExpectation,
       industries,
     });
-    return toCurrentExpectationProfile(items[0]);
+    const updatedCurrent = items.find((item) => item.isCurrent);
+    if (!updatedCurrent) {
+      throw new BadRequestException('求职期望不存在');
+    }
+    return toCurrentExpectationProfile(updatedCurrent);
   }
 
   createJobExpectation(
     scope: { userId: string | undefined },
     body: SaveMiniappJobExpectationRequestDto,
   ): Promise<MiniappJobExpectationsDto> {
-    return this.domainService.createJobExpectation(scope, body).then((items) => ({ items }));
+    return this.jobExpectationService.create(scope, body).then((items) => ({ items }));
   }
 
   updateJobExpectation(
@@ -78,15 +78,15 @@ export class MiniappResumeApplicationService {
     expectationId: string,
     body: SaveMiniappJobExpectationRequestDto,
   ): Promise<MiniappJobExpectationsDto> {
-    return this.domainService.updateJobExpectation(scope, expectationId, body).then((items) => ({ items }));
+    return this.jobExpectationService.update(scope, expectationId, body).then((items) => ({ items }));
   }
 
   deleteJobExpectation(scope: { userId: string | undefined }, expectationId: string): Promise<MiniappJobExpectationsDto> {
-    return this.domainService.deleteJobExpectation(scope, expectationId).then((items) => ({ items }));
+    return this.jobExpectationService.delete(scope, expectationId).then((items) => ({ items }));
   }
 
   setCurrentJobExpectation(scope: { userId: string | undefined }, expectationId: string): Promise<MiniappJobExpectationsDto> {
-    return this.domainService.setCurrentJobExpectation(scope, expectationId).then((items) => ({ items }));
+    return this.jobExpectationService.setCurrent(scope, expectationId).then((items) => ({ items }));
   }
 
   getCurrentAddress(scope: { userId: string | undefined }): MiniappAddressDto {

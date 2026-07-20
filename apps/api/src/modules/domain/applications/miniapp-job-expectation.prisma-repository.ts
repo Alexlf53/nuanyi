@@ -1,0 +1,106 @@
+import type { MiniappJobExpectationDto, MiniappJobExpectationWriteDto } from '@nuanyi/shared-kernel';
+
+export interface MiniappJobExpectationRow {
+  id: string;
+  userId: string;
+  title: string;
+  cities: string[];
+  salaryExpectation: string | null;
+  industries: string[];
+  isCurrent: boolean;
+}
+
+export interface MiniappJobExpectationPrismaClient {
+  miniappJobExpectation: {
+    findMany(args: Record<string, unknown>): Promise<MiniappJobExpectationRow[]>;
+    findFirst(args: Record<string, unknown>): Promise<MiniappJobExpectationRow | null>;
+    count(args: Record<string, unknown>): Promise<number>;
+    create(args: Record<string, unknown>): Promise<MiniappJobExpectationRow>;
+    update(args: Record<string, unknown>): Promise<MiniappJobExpectationRow>;
+    updateMany(args: Record<string, unknown>): Promise<{ count: number }>;
+    delete(args: Record<string, unknown>): Promise<MiniappJobExpectationRow>;
+  };
+  $transaction<T>(callback: (tx: MiniappJobExpectationPrismaClient) => Promise<T>): Promise<T>;
+}
+
+export class MiniappJobExpectationPrismaRepository {
+  constructor(private readonly prisma: MiniappJobExpectationPrismaClient) {}
+
+  async list(userId: string): Promise<MiniappJobExpectationDto[]> {
+    const rows = await this.prisma.miniappJobExpectation.findMany({
+      where: { userId },
+      orderBy: [{ isCurrent: 'desc' }, { updatedAt: 'desc' }],
+    });
+    return rows.map(toDto);
+  }
+
+  count(userId: string): Promise<number> {
+    return this.prisma.miniappJobExpectation.count({ where: { userId } });
+  }
+
+  async findOwnerId(expectationId: string): Promise<string | null> {
+    const row = await this.prisma.miniappJobExpectation.findFirst({ where: { id: expectationId } });
+    return row?.userId ?? null;
+  }
+
+  async getCurrent(userId: string): Promise<MiniappJobExpectationDto | null> {
+    const row = await this.prisma.miniappJobExpectation.findFirst({ where: { userId, isCurrent: true } });
+    return row ? toDto(row) : null;
+  }
+
+  async create(userId: string, input: MiniappJobExpectationWriteDto): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const count = await tx.miniappJobExpectation.count({ where: { userId } });
+      if (count === 0) {
+        await tx.miniappJobExpectation.create({ data: { userId, ...input, industries: input.industries ?? [], isCurrent: true } });
+        return;
+      }
+      await tx.miniappJobExpectation.create({ data: { userId, ...input, industries: input.industries ?? [], isCurrent: false } });
+    });
+  }
+
+  async update(userId: string, expectationId: string, input: MiniappJobExpectationWriteDto): Promise<boolean> {
+    const result = await this.prisma.miniappJobExpectation.updateMany({
+      where: { id: expectationId, userId },
+      data: { ...input, industries: input.industries ?? [] },
+    });
+    return result.count > 0;
+  }
+
+  async delete(userId: string, expectationId: string): Promise<boolean> {
+    const row = await this.prisma.miniappJobExpectation.findFirst({ where: { id: expectationId } });
+    if (!row) return false;
+    if (row.userId !== userId) return false;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.miniappJobExpectation.delete({ where: { id: expectationId } });
+      if (row.isCurrent) {
+        const next = await tx.miniappJobExpectation.findFirst({
+          where: { userId },
+          orderBy: { updatedAt: 'desc' },
+        });
+        if (next) {
+          await tx.miniappJobExpectation.update({ where: { id: next.id }, data: { isCurrent: true } });
+        }
+      }
+    });
+    return true;
+  }
+
+  async setCurrent(userId: string, expectationId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.miniappJobExpectation.updateMany({ where: { userId, isCurrent: true }, data: { isCurrent: false } });
+      await tx.miniappJobExpectation.update({ where: { id: expectationId }, data: { isCurrent: true } });
+    });
+  }
+}
+
+function toDto(row: MiniappJobExpectationRow): MiniappJobExpectationDto {
+  return {
+    expectationId: row.id,
+    title: row.title,
+    cities: row.cities,
+    salaryExpectation: row.salaryExpectation ?? undefined,
+    industries: row.industries.length > 0 ? row.industries : undefined,
+    isCurrent: row.isCurrent,
+  };
+}

@@ -1,15 +1,43 @@
 export type { MiniappResumeDto, SaveMiniappResumeRequestDto } from '@nuanyi/shared-kernel';
-import type { ResumeJobExpectationDto } from '@nuanyi/shared-kernel';
+import { BadRequestException } from '@nestjs/common';
+import type { MiniappJobExpectationWriteDto } from '@nuanyi/shared-kernel';
 
-export interface MiniappJobExpectationsDto {
-  items: Array<ResumeJobExpectationDto & { isCurrent: boolean }>;
+export type { MiniappJobExpectationsDto, MiniappJobExpectationWriteDto } from '@nuanyi/shared-kernel';
+export type SaveMiniappJobExpectationRequestDto = MiniappJobExpectationWriteDto;
+
+export function parseMiniappJobExpectationWriteDto(body: unknown): MiniappJobExpectationWriteDto {
+  if (!body || typeof body !== 'object') {
+    throw invalidJobExpectationInput();
+  }
+  const input = body as Record<string, unknown>;
+  const title = typeof input.title === 'string' ? input.title.trim() : '';
+  const cities = Array.isArray(input.cities)
+    ? input.cities.filter((city): city is string => typeof city === 'string').map((city) => city.trim()).filter(Boolean)
+    : [];
+  const salaryExpectation = typeof input.salaryExpectation === 'string' ? input.salaryExpectation.trim() : undefined;
+  const industries = input.industries === undefined
+    ? undefined
+    : Array.isArray(input.industries)
+      ? input.industries.filter((item): item is string => typeof item === 'string').map((item) => item.trim()).filter(Boolean)
+      : null;
+
+  if (!title || cities.length === 0 || industries === null) {
+    throw invalidJobExpectationInput();
+  }
+  if (salaryExpectation === '') {
+    throw invalidJobExpectationInput();
+  }
+  return { title, cities, salaryExpectation, industries };
 }
 
-export interface SaveMiniappJobExpectationRequestDto {
-  title: string;
-  cities: string[];
-  salaryExpectation?: string;
-  industries?: string[];
+function invalidJobExpectationInput(): BadRequestException {
+  return new BadRequestException({
+    success: false,
+    error: {
+      code: 'MINIAPP_JOB_EXPECTATION_INVALID_INPUT',
+      message: '求职期望字段无效',
+    },
+  });
 }
 
 export interface MiniappCurrentJobExpectationProfileDto {

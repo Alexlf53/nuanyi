@@ -6,6 +6,7 @@ import {
   MiniappCurrentJobExpectationProfileDto,
   SaveMiniappJobExpectationSegmentRequestDto,
 } from '../resume/resume.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('miniapp/profile')
 export class MiniappProfileController {
@@ -15,13 +16,15 @@ export class MiniappProfileController {
   ) {}
 
   @Get('job-expectation')
+  @RequireRoutePermission('miniapp.jobExpectations.current')
   getCurrentJobExpectationProfile(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): ApiResponseDto<MiniappCurrentJobExpectationProfileDto> {
-    return ok(this.resumeApplicationService.getCurrentJobExpectation({ userId }));
+  ): Promise<ApiResponseDto<MiniappCurrentJobExpectationProfileDto>> {
+    return this.resumeApplicationService.getCurrentJobExpectation({ userId }).then(ok);
   }
 
   @Put('job-expectation')
+  @RequireRoutePermission('miniapp.jobExpectations.current.update')
   async saveCurrentJobExpectationProfile(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Body() body: SaveMiniappJobExpectationSegmentRequestDto,

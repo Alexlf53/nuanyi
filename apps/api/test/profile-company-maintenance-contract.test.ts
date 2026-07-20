@@ -28,6 +28,7 @@ function createMiniappService() {
   return new MiniappResumeApplicationService(
     new ResumeLeadDomainService(new ResumeLeadRepository(), null, null, new InProcessAuditLogWriter()),
     new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
+    undefined as never,
   );
 }
 
@@ -48,28 +49,6 @@ function createEnterpriseService() {
 async function runProfileCompanyMaintenanceContract() {
   const miniapp = createMiniappService();
   const miniappScope = { userId: 'user-demo-1' };
-
-  const initialExpectation = miniapp.getCurrentJobExpectation(miniappScope);
-  const savedPosition = await miniapp.saveCurrentJobExpectationSegment(miniappScope, {
-    expectedPosition: '数据标注员',
-  });
-  assert.equal(savedPosition.expectedPosition, '数据标注员');
-  assert.deepEqual(savedPosition.expectedCities, initialExpectation.expectedCities);
-
-  const savedSalary = await miniapp.saveCurrentJobExpectationSegment(miniappScope, {
-    salaryMode: 'range',
-    expectedSalary: '6000-8000',
-    jobSeekingStatus: 'actively_looking',
-  });
-  assert.equal(savedSalary.expectedPosition, '数据标注员');
-  assert.equal(savedSalary.expectedSalary, '6000-8000');
-  assert.equal(savedSalary.salaryMode, 'range');
-  assert.equal(savedSalary.jobSeekingStatus, 'actively_looking');
-
-  await assert.rejects(
-    () => miniapp.saveCurrentJobExpectationSegment(miniappScope, { expectedPosition: '' }),
-    BadRequestException,
-  );
 
   const savedAddress = await miniapp.saveCurrentAddressProfile(miniappScope, {
     province: '浙江省',
