@@ -15,7 +15,6 @@ import {
   Typography,
 } from 'antd';
 import {
-  AuditOutlined,
   CalendarOutlined,
   EyeOutlined,
   FileDoneOutlined,
@@ -27,17 +26,23 @@ import {
 import type { EnterpriseWorkbenchSummaryViewModel } from '../enterprise-pages/dashboard/workbench-management-adapter';
 
 const dashboardIconMap = {
-  applications: <TeamOutlined />,
-  interviews: <CalendarOutlined />,
   jobs: <FileDoneOutlined />,
-  platform: <AuditOutlined />,
+  submittedApplications: <TeamOutlined />,
+  viewedApplications: <TeamOutlined />,
+  suitableApplications: <TeamOutlined />,
+  processingApplications: <TeamOutlined />,
+  pendingInterviews: <CalendarOutlined />,
+  todayInterviews: <CalendarOutlined />,
 } as const;
 
 const dashboardLoadingCards = [
-  { key: 'applications', title: '待处理投递', href: '/applications' },
-  { key: 'interviews', title: '面试待办', href: '/interviews' },
-  { key: 'jobs', title: '职位概览', href: '/jobs' },
-  { key: 'platform', title: '平台提醒', href: '/applications' },
+  { key: 'jobs', title: '已上架职位' },
+  { key: 'submittedApplications', title: '待查看简历' },
+  { key: 'viewedApplications', title: '已查看待处理' },
+  { key: 'processingApplications', title: '继续处理中' },
+  { key: 'suitableApplications', title: '合适待邀约' },
+  { key: 'pendingInterviews', title: '待确认面试' },
+  { key: 'todayInterviews', title: '今日面试' },
 ] as const;
 
 export function DashboardSummaryCards(input: {

@@ -121,6 +121,10 @@ async function runWorkbenchTodoSummaryContract() {
 
   const enterpriseSummary = await enterpriseWorkbench.getSummary(enterpriseScope);
   assert.equal(enterpriseSummary.applications.pendingCount >= 1, true);
+  assert.equal(typeof enterpriseSummary.applications.submittedCount, 'number');
+  assert.equal(typeof enterpriseSummary.applications.viewedCount, 'number');
+  assert.equal(typeof enterpriseSummary.applications.suitablePendingInviteCount, 'number');
+  assert.equal(typeof enterpriseSummary.applications.continueProcessingCount, 'number');
   assert.equal(enterpriseSummary.interviews.pendingConfirmationCount >= 1, true);
   assert.equal(enterpriseSummary.interviews.pendingInterviewCount, 1);
   assert.equal(enterpriseSummary.interviews.todayCount >= 2, true);

@@ -8,12 +8,11 @@ export interface EnterpriseWorkbenchSessionContext {
 export interface EnterpriseWorkbenchSummaryViewModel {
   raw: EnterpriseWorkbenchSummaryDto;
   cards: Array<{
-    key: 'applications' | 'interviews' | 'jobs' | 'platform';
+    key: 'jobs' | 'submittedApplications' | 'viewedApplications' | 'suitableApplications' | 'processingApplications' | 'pendingInterviews' | 'todayInterviews';
     title: string;
     value: number;
     suffix: string;
     note: string;
-    href: '/applications' | '/interviews' | '/jobs';
   }>;
   todoItems: Array<{
     key: string;

@@ -1225,8 +1225,10 @@ export interface CompleteApplicationLeadRequestDto {
 export interface EnterpriseWorkbenchSummaryDto {
   applications: {
     pendingCount: number;
+    submittedCount: number;
     viewedCount: number;
     suitablePendingInviteCount: number;
+    continueProcessingCount: number;
   };
   interviews: {
     pendingConfirmationCount: number;

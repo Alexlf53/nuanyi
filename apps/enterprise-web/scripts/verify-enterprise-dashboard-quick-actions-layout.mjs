@@ -42,4 +42,22 @@ if (!summary.includes('<Card size="small" loading={input.loading}>')) {
   throw new Error('Dashboard summary cards must use the compact card layout.');
 }
 
+const funnelLabels = [
+  '已上架职位',
+  '待查看简历',
+  '已查看待处理',
+  '继续处理中',
+  '合适待邀约',
+  '待确认面试',
+  '今日面试',
+];
+const funnelIndexes = funnelLabels.map((label) => summary.indexOf(`title: '${label}'`));
+if (funnelIndexes.some((index) => index === -1) || funnelIndexes.some((index, position) => position > 0 && index < funnelIndexes[position - 1])) {
+  throw new Error('Dashboard statistics must follow the recruitment funnel order.');
+}
+
+if (summary.includes("title: '平台提醒'")) {
+  throw new Error('Platform reminders must stay outside the recruitment funnel statistics.');
+}
+
 console.log('enterprise dashboard quick actions layout guard passed');
