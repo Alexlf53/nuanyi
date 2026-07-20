@@ -17,6 +17,7 @@ const readSource = (path: string) => readFileSync(join(root, path), 'utf8');
 
 const preferenceApiSource = readSource('src/adapters/miniapp-preference-api.ts');
 const storeSource = readSource('src/adapters/job-expectation-store.ts');
+const pageSource = readSource('src/pages/jobs/expectations.vue');
 
 assert.match(
   preferenceApiSource,
@@ -52,6 +53,26 @@ assert.match(
   storeSource,
   /expectedPosition|expectedCities|expectedSalary|salaryMode|jobSeekingStatus/,
   'job expectation store must map the real profile DTO fields when generating the current expectation view model'
+);
+assert.match(
+  pageSource,
+  /import RuntimeState from '\@\/components\/RuntimeState\.vue'/,
+  'job expectations page must reuse the shared RuntimeState component for profile read loading and error feedback'
+);
+assert.match(
+  pageSource,
+  /const runtimeCopy = ref<RuntimeStateCopy \| undefined>\(\{[\s\S]*state: 'loading'[\s\S]*正在加载求职期望[\s\S]*正在同步你当前的求职期望，请稍候。/,
+  'job expectations page must start in a formal loading state before the profile GET succeeds'
+);
+assert.match(
+  pageSource,
+  /try \{[\s\S]*await loadJobExpectations\(\)[\s\S]*runtimeCopy\.value = undefined[\s\S]*\} catch \(error\) \{[\s\S]*state: 'error'[\s\S]*求职期望暂不可用[\s\S]*actionText: '重试'/,
+  'job expectations page must show a formal error state with retry when the profile GET fails'
+);
+assert.match(
+  pageSource,
+  /<RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" @action="retryRuntime" \/>[\s\S]*<template v-else>/,
+  'job expectations page must gate expectation management content behind explicit runtime loading and error state handling'
 );
 
 const storage = new Map<string, unknown>();
