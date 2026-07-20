@@ -23,7 +23,8 @@ assert.match(board, /totalPages: result\.totalPages/);
 assert.match(board, /const submittedFiltersRef = useRef<CandidateQueryFormValues>\(initialCandidateQuery\);/);
 assert.match(board, /submittedFiltersRef\.current = filters;/);
 assert.match(board, /setSubmittedFilters\(filters\);/);
-assert.match(board, /onChange: \(page\) => void loadCandidates\(\{ \.\.\.submittedFiltersRef\.current, page \}\)/);
+assert.match(board, /function handlePageChange\(page: number\) \{\s+void loadCandidates\(\{ \.\.\.submittedFiltersRef\.current, page \}\);\s+\}/);
+assert.match(board, /onChange: handlePageChange/);
 assert.match(board, /page: 1/);
 assert.doesNotMatch(board, /candidates\.slice\(/);
 
