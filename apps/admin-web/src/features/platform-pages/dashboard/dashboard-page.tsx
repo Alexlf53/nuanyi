@@ -136,9 +136,8 @@ export function DashboardPage() {
           description="页面框架和操作入口已就绪，待办统计与提醒读取完成后会自动显示。"
         />
       ) : null}
-      {errorMessage ? <Alert type="warning" showIcon message={errorMessage} /> : null}
       <Row gutter={[16, 16]}>
-        {isLoading && !summary ? (
+        {errorMessage ? null : isLoading && !summary ? (
           Array.from({ length: 4 }, (_, index) => (
             <Col key={`dashboard-loading-${index}`} xs={24} md={12} xl={6}>
               <Card>
@@ -161,18 +160,31 @@ export function DashboardPage() {
       <Row gutter={[16, 16]} align="stretch" className="admin-page-fill">
         <Col xs={24} xl={17}>
           <Card title="今日平台待办" extra={<Button type="link" href="/audit/company-onboarding?tab=pending">查看全部</Button>} className="admin-fill-card">
-            <Table
-              columns={dashboardColumns}
-              dataSource={dashboardTasks}
-              loading={isLoading}
-              pagination={false}
-              size="middle"
-              locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无工作台待办数据" /> }}
-            />
+            {errorMessage ? (
+              <Alert
+                type="error"
+                showIcon
+                message={errorMessage}
+                action={(
+                  <Button size="small" danger onClick={() => void loadSummary()}>
+                    重新加载
+                  </Button>
+                )}
+              />
+            ) : (
+              <Table
+                columns={dashboardColumns}
+                dataSource={dashboardTasks}
+                loading={isLoading}
+                pagination={false}
+                size="middle"
+                locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无工作台待办数据" /> }}
+              />
+            )}
           </Card>
         </Col>
         <Col xs={24} xl={7}>
-          {isLoading && !summary ? (
+          {errorMessage ? null : isLoading && !summary ? (
             <AdminPanelLoadingCard title={<Space><ClockCircleOutlined />运营提醒</Space>} />
           ) : (
             <InfoPanel

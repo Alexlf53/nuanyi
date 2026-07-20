@@ -15,6 +15,10 @@ export class DashboardSummaryApiError extends Error {
 
 export function getSafeDashboardSummaryErrorMessage(error: unknown) {
   if (error instanceof DashboardSummaryApiError) {
+    if (error.status === 401) {
+      return '登录状态已失效，请重新登录';
+    }
+
     return error.status === 404 ? '工作台数据暂不可用，请稍后重试' : error.message;
   }
 
