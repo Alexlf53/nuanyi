@@ -598,6 +598,8 @@ function toInterviewReadFilter(
     status: parseInterviewStatusQuery(query.status),
     keyword: normalizeKeyword(query.keyword),
     method: normalizeKeyword(query.method),
+    startDate: query.startDate,
+    endDate: query.endDate,
   };
 }
 

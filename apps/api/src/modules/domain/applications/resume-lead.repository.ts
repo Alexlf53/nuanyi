@@ -523,6 +523,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
 function matchesInterviewReadFilter(model: InterviewReadModel, filter: InterviewReadFilter): boolean {
   return (
     (!filter.status || model.interview.status === filter.status) &&
+    matchesDateRange(model.interview.interviewTime, filter.startDate, filter.endDate) &&
     matchesKeyword(filter.keyword, [
       model.interview.interviewId,
       model.application.applicationId,
@@ -537,6 +538,13 @@ function matchesInterviewReadFilter(model: InterviewReadModel, filter: Interview
       model.interview.remark,
     ])
   );
+}
+
+function matchesDateRange(value: string | undefined, startDate?: string, endDate?: string): boolean {
+  if (!startDate && !endDate) return true;
+  if (!value) return false;
+  const day = value.slice(0, 10);
+  return (!startDate || day >= startDate) && (!endDate || day <= endDate);
 }
 
 function matchesKeyword(keyword: string | undefined, values: Array<string | undefined>): boolean {

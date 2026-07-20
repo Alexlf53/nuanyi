@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
-import { ApplicationStatus, DeliveryLeadStatus } from '@nuanyi/shared-kernel';
+import { ApplicationStatus, DeliveryLeadStatus, MiniappRecordDateQueryDto } from '@nuanyi/shared-kernel';
+import { parseMiniappRecordDateRange } from '../record-date-filter';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { ApplicationInterviewRecord } from '../../../domain/applications/resume-lead.contracts';
 import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
@@ -59,20 +60,20 @@ export class MiniappApplicationApplicationService {
 
   list(
     scope: { userId: string | undefined },
-    query: { page?: string; pageSize?: string },
+    query: MiniappRecordDateQueryDto,
   ): Promise<PageResponseDto<MiniappApplicationRecordListItemDto>> {
     return this.listRead(scope, query);
   }
 
   async listRead(
     scope: { userId: string | undefined },
-    query: { page?: string; pageSize?: string },
+    query: MiniappRecordDateQueryDto,
   ): Promise<PageResponseDto<MiniappApplicationRecordListItemDto>> {
     try {
       const userId = this.requireUserId(scope.userId);
-      const page = this.normalizePositiveInteger(query.page, 1);
-      const pageSize = this.normalizePositiveInteger(query.pageSize, 20);
-      const applications = await this.domainService.listCandidateApplicationsReadPage({ userId }, { page, pageSize });
+      const page = this.normalizePositiveInteger(query.page === undefined ? undefined : String(query.page), 1);
+      const pageSize = this.normalizePositiveInteger(query.pageSize === undefined ? undefined : String(query.pageSize), 20);
+      const applications = await this.domainService.listCandidateApplicationsReadPage({ userId }, { page, pageSize }, parseMiniappRecordDateRange(query));
       const latestInterviews = await this.getLatestInterviewsByApplicationId(userId);
 
       return {

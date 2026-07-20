@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import { InterviewStatus } from '@nuanyi/shared-kernel';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
+import { parseMiniappRecordDateRange } from '../record-date-filter';
 import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import {
@@ -38,7 +39,7 @@ export class MiniappInterviewApplicationService {
     query: MiniappInterviewQueryDto,
   ): Promise<PageResponseDto<MiniappInterviewListItemDto>> {
     try {
-      const page = await this.domainService.listCandidateInterviewsRead(scope, query);
+      const page = await this.domainService.listCandidateInterviewsRead(scope, { ...query, ...parseMiniappRecordDateRange(query) });
 
       return {
         items: page.items.map(toMiniappInterviewListItem),
