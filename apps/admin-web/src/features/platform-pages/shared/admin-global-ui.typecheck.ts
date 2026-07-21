@@ -27,7 +27,6 @@ const sourceFiles = {
   jobAuditTable: 'src/features/platform-pages/audit/job-audit-table.tsx',
   disabilityAuditMapper: 'src/features/platform-pages/audit/disability-certification-audit-mapper.ts',
   disabilityAuditDisplay: 'src/features/platform-pages/audit/disability-certification-audit-display.tsx',
-  disabilityAuditFixture: 'src/features/platform-pages/audit/disability-certification-audit-fixture.ts',
   adminMaterialOpenRoute: 'src/app/api/admin/materials/[materialId]/open/route.ts',
 } as const;
 
@@ -155,7 +154,6 @@ const extractStringLiterals = (source: string) =>
 [
   sources.disabilityAuditMapper,
   sources.disabilityAuditDisplay,
-  sources.disabilityAuditFixture,
   sources.adminSafeMaterialPreview,
 ].forEach((source, index) => {
   [

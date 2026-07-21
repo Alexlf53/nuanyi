@@ -1,9 +1,8 @@
 import { AuditStatus, AuditType } from '@nuanyi/shared-kernel';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   buildDisabilityCertificationAuditTabCounts,
   canReviewDisabilityCertificationAudit,
-  DISABILITY_CERTIFICATION_AUDIT_DEV_FALLBACK,
   DISABILITY_CERTIFICATION_AUDIT_REAL_API_CONTRACT,
   DISABILITY_CERTIFICATION_AUDIT_SOURCE,
   disabilityCertificationAuditApi,
@@ -49,10 +48,6 @@ const adapterPolicySource = readFileSync(
   new URL('./disability-certification-audit-policy.ts', import.meta.url),
   'utf8',
 );
-const adapterFixtureSource = readFileSync(
-  new URL('./disability-certification-audit-fixture.ts', import.meta.url),
-  'utf8',
-);
 const displaySource = readFileSync(
   new URL('./disability-certification-audit-display.tsx', import.meta.url),
   'utf8',
@@ -80,8 +75,6 @@ if (pageSource.includes('fetch(') || pageSource.includes('/api/v1')) {
   ['mapper', adapterMapperSource, 'mapDetailForDisplay'],
   ['mapper', adapterMapperSource, 'mapLogDetailForDisplay'],
   ['policy', adapterPolicySource, 'mapStatusCountsForTabs'],
-  ['fixture', adapterFixtureSource, 'devFallbackDisabilityCertificationAuditReadApi'],
-  ['facade', adapterSource, 'withExplicitDevFallback'],
 ].forEach(([boundary, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`Disability certification split adapter boundary is missing ${requiredToken} in ${boundary}.`);
@@ -98,16 +91,6 @@ if (pageSource.includes('fetch(') || pageSource.includes('/api/v1')) {
 ].forEach((forbiddenToken) => {
   if (adapterSource.includes(forbiddenToken) || adapterTypesSource.includes(forbiddenToken)) {
     throw new Error(`Disability certification adapter must import shared-kernel DTOs instead of mirroring: ${forbiddenToken}.`);
-  }
-});
-
-[
-  'requestJson',
-  'fetch(',
-  'buildReviewRequestInit',
-].forEach((forbiddenToken) => {
-  if (adapterFixtureSource.includes(forbiddenToken)) {
-    throw new Error(`Disability certification fixture must remain read-only mock data, not API/client code: ${forbiddenToken}.`);
   }
 });
 
@@ -139,12 +122,18 @@ if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'api') {
   throw new Error('Disability certification audit source must prefer real API after contract lands.');
 }
 
-if (DISABILITY_CERTIFICATION_AUDIT_REAL_API_CONTRACT.fallback !== DISABILITY_CERTIFICATION_AUDIT_DEV_FALLBACK) {
-  throw new Error('Disability certification API fallback must stay explicitly named as dev-only fallback.');
-}
+[
+  'NEXT_PUBLIC_ADMIN_DISABILITY_AUDIT_DEV_FALLBACK',
+  'withExplicitDevFallback',
+  'devFallbackDisabilityCertificationAuditReadApi',
+].forEach((forbiddenToken) => {
+  if (adapterSource.includes(forbiddenToken)) {
+    throw new Error(`Disability certification runtime must not keep API fallback: ${forbiddenToken}.`);
+  }
+});
 
-if (!adapterSource.includes("process.env.NODE_ENV !== 'production'")) {
-  throw new Error('Disability certification dev fallback must be disabled in production.');
+if (existsSync(new URL('./disability-certification-audit-fixture.ts', import.meta.url))) {
+  throw new Error('Disability certification fixture must not remain in the runtime audit module.');
 }
 
 if (!pageSource.includes('ReviewDetailSections') || !displaySource.includes('AdminSafeMaterialPreview')) {
@@ -273,7 +262,6 @@ if (pageSource.includes('disability-cert-') || pageSource.includes('王明残疾
 const disabilityCertificationUiCopySources = [
   ['mapper', adapterMapperSource],
   ['display', displaySource],
-  ['fixture', adapterFixtureSource],
   ['safe-material-preview', safeMaterialPreviewSource],
 ] as const;
 const extractStringLiterals = (source: string) =>
@@ -304,7 +292,7 @@ const extractStringLiterals = (source: string) =>
   '身份材料待同步',
   '材料摘要已同步，安全预览待接入',
 ].forEach((requiredCopy) => {
-  if (![adapterMapperSource, adapterFixtureSource, displaySource, safeMaterialPreviewSource].some((source) => source.includes(requiredCopy))) {
+  if (![adapterMapperSource, displaySource, safeMaterialPreviewSource].some((source) => source.includes(requiredCopy))) {
     throw new Error(`Disability certification UI copy must keep product wording: ${requiredCopy}`);
   }
 });

@@ -53,10 +53,6 @@ const disabilityCertificationAuditMapperSource = readFileSync(
   new URL('../audit/disability-certification-audit-mapper.ts', import.meta.url),
   'utf8',
 );
-const disabilityCertificationAuditFixtureSource = readFileSync(
-  new URL('../audit/disability-certification-audit-fixture.ts', import.meta.url),
-  'utf8',
-);
 const auditReviewFooterSource = readFileSync(
   new URL('./audit-review-footer.tsx', import.meta.url),
   'utf8',
@@ -213,8 +209,6 @@ if (
   ['client', disabilityCertificationAuditClientSource, 'requestAdminJson'],
   ['shared-client', adminApiClientSource, 'requestAdminJson'],
   ['mapper', disabilityCertificationAuditMapperSource, 'mapDetailForDisplay'],
-  ['fixture', disabilityCertificationAuditFixtureSource, 'devFallbackDisabilityCertificationAuditReadApi'],
-  ['facade', disabilityCertificationAuditAdapterSource, 'withExplicitDevFallback'],
 ].forEach(([boundary, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`Disability certification audit adapter split boundary is missing ${requiredToken} in ${boundary}.`);
