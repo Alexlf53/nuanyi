@@ -15,8 +15,6 @@ const pageSourceFiles = {
   leadActionRenderer: 'src/features/platform-pages/leads/lead-pool-action-renderer.tsx',
   leadDetailPanel: 'src/features/platform-pages/leads/lead-pool-detail-panel.tsx',
   settingsLogsPage: 'src/features/platform-pages/settings/logs-page.tsx',
-  settingsConfigsPage: 'src/features/platform-pages/settings/configs-page.tsx',
-  riskPage: 'src/features/platform-pages/risk/risk-page.tsx',
 } as const;
 
 const supportSourceFiles = {
@@ -24,7 +22,6 @@ const supportSourceFiles = {
   auditRbacSmokeGuard: 'scripts/source-guards/admin-audit-rbac-smoke.typecheck.ts',
   productionReadinessGuard: 'scripts/source-guards/admin-rbac-production-readiness-pack.typecheck.ts',
   moduleStatusMatrixGuard: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
-  rbacConsumptionGuard: 'src/features/platform-pages/shared/admin-rbac-consumption-readiness.typecheck.ts',
   materialPreview: 'src/features/platform-pages/shared/admin-safe-material-preview.tsx',
   companyPolicy: 'src/features/platform-pages/audit/audit.model.tsx',
   jobPolicy: 'src/features/platform-pages/audit/job-audit-api.ts',
@@ -70,16 +67,6 @@ const adminActionDataScopeSmokeMatrix = [
     actionBoundary: 'page shell/readiness only',
     futureApiFields: ['auditLogSource', 'dataScope', 'policySource'],
   },
-  {
-    route: '/settings/configs',
-    actionBoundary: 'page shell/readiness only',
-    futureApiFields: ['configSource', 'policySource'],
-  },
-  {
-    route: '/risk',
-    actionBoundary: 'page shell/readiness only',
-    futureApiFields: ['riskSource', 'reviewerScope', 'policySource'],
-  },
 ] as const;
 
 [
@@ -88,8 +75,6 @@ const adminActionDataScopeSmokeMatrix = [
   '/audit/disability-certifications',
   '/leads',
   '/settings/logs',
-  '/settings/configs',
-  '/risk',
 ].forEach((route) => {
   if (!adminActionDataScopeSmokeMatrix.some((item) => item.route === route)) {
     throw new Error(`Admin action/dataScope smoke matrix is missing route: ${route}`);
@@ -235,17 +220,9 @@ Object.entries(auditPageSources).forEach(([label, source]) => {
 ].forEach((forbiddenCopy) => {
   [
     ['settings logs page', pageSources.settingsLogsPage],
-    ['settings configs page', pageSources.settingsConfigsPage],
-    ['risk page', pageSources.riskPage],
   ].forEach(([label, source]) => {
     if (source.includes(forbiddenCopy)) {
       throw new Error(`${label} must not overstate settings/risk production capability: ${forbiddenCopy}`);
     }
   });
-});
-
-['风控能力后续接入', '风险提醒'].forEach((forbiddenToken) => {
-  if (pageSources.riskPage.includes(forbiddenToken)) {
-    throw new Error(`risk page must not retain static acceptance copy: ${forbiddenToken}`);
-  }
 });

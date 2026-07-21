@@ -13,14 +13,10 @@ const pageSourceFiles = {
   leadActionRenderer: 'src/features/platform-pages/leads/lead-pool-action-renderer.tsx',
   rolesPage: 'src/features/platform-pages/settings/roles-page.tsx',
   logsPage: 'src/features/platform-pages/settings/logs-page.tsx',
-  configsPage: 'src/features/platform-pages/settings/configs-page.tsx',
-  riskPage: 'src/features/platform-pages/risk/risk-page.tsx',
 } as const;
 
 const supportSourceFiles = {
   permissionFacade: 'src/features/platform-pages/shared/admin-permission-facade.ts',
-  rbacConsumptionGuard: 'src/features/platform-pages/shared/admin-rbac-consumption-readiness.typecheck.ts',
-  rbacSafeCopyGuard: 'src/features/platform-pages/shared/admin-rbac-safe-copy.typecheck.ts',
   moduleStatusMatrixGuard: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
   leadUowSmokeGuard: 'src/features/platform-pages/leads/lead-uow-smoke-audit-gap.typecheck.ts',
 } as const;
@@ -64,16 +60,6 @@ const adminPermissionSourceSmokeMatrix = [
     sourceBoundary: 'facade/readiness guard',
     currentState: 'page shell; not production audit log capability',
   },
-  {
-    route: '/settings/configs',
-    sourceBoundary: 'facade/readiness guard',
-    currentState: 'page shell; not production config center',
-  },
-  {
-    route: '/risk',
-    sourceBoundary: 'facade/readiness guard',
-    currentState: 'page shell; not production risk review capability',
-  },
 ] as const;
 
 const requiredRoutes = [
@@ -83,8 +69,6 @@ const requiredRoutes = [
   '/leads',
   '/settings/roles',
   '/settings/logs',
-  '/settings/configs',
-  '/risk',
 ] as const;
 
 requiredRoutes.forEach((route) => {

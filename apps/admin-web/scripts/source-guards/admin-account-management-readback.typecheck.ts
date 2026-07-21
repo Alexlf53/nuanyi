@@ -8,7 +8,7 @@ if (existsSync(join(settingsRoot, 'accounts-page.tsx')) || existsSync(join(setti
   throw new Error('Account management must not be exposed before a formal account API contract exists.');
 }
 
-const settingsSources = ['roles-page.tsx', 'configs-page.tsx', 'logs-page.tsx']
+const settingsSources = ['roles-page.tsx', 'logs-page.tsx']
   .map((file) => readFileSync(join(settingsRoot, file), 'utf8'))
   .join('\n');
 

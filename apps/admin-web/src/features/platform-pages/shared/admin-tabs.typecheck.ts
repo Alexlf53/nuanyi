@@ -61,10 +61,8 @@ const tabUsageFiles = [
   'src/features/platform-pages/audit/disability-certification-audit-page.tsx',
   'src/features/platform-pages/audit/job-audit-table.tsx',
   'src/features/platform-pages/leads/leads-page.tsx',
-  'src/features/platform-pages/risk/risk-page.tsx',
   'src/features/platform-pages/settings/roles-page.tsx',
   'src/features/platform-pages/settings/logs-page.tsx',
-  'src/features/platform-pages/settings/configs-page.tsx',
   'src/features/platform-pages/shared/filter-card.tsx',
   'src/features/platform-pages/shared/audit-review-footer.tsx',
   'src/features/platform-pages/shared/admin-table-action-row.tsx',
@@ -145,10 +143,6 @@ if (!tabUsageSource['src/features/platform-pages/audit/disability-certification-
   assertTableActionRowsUseSharedButtons(file, source);
 });
 
-if (!tabUsageSource['src/features/platform-pages/risk/risk-page.tsx'].includes('buildAdminTabItems')) {
-  throw new Error('Risk tabs must use buildAdminTabItems.');
-}
-
 [
   'export function AdminTableActionRow',
   'export function AdminTableActionButton',
@@ -228,10 +222,8 @@ if (!tabUsageSource['src/features/platform-pages/shared/audit-review-footer.tsx'
 });
 
 [
-  'src/features/platform-pages/risk/risk-page.tsx',
   'src/features/platform-pages/settings/roles-page.tsx',
   'src/features/platform-pages/settings/logs-page.tsx',
-  'src/features/platform-pages/settings/configs-page.tsx',
   'src/features/platform-pages/audit/audit-page.tsx',
   'src/features/platform-pages/audit/job-audit-page.tsx',
   'src/features/platform-pages/audit/disability-certification-audit-page.tsx',

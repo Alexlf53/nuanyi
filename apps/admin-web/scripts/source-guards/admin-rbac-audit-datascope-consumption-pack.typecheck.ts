@@ -17,8 +17,6 @@ const pageSourceFiles = {
   leadActionRenderer: 'src/features/platform-pages/leads/lead-pool-action-renderer.tsx',
   leadDetailPanel: 'src/features/platform-pages/leads/lead-pool-detail-panel.tsx',
   settingsLogsPage: 'src/features/platform-pages/settings/logs-page.tsx',
-  settingsConfigsPage: 'src/features/platform-pages/settings/configs-page.tsx',
-  riskPage: 'src/features/platform-pages/risk/risk-page.tsx',
 } as const;
 
 const supportSourceFiles = {
@@ -76,18 +74,6 @@ const adminAuditDataScopeConsumptionMatrix = [
     actionBoundary: 'no production audit action',
     futureFieldsBoundary: 'adapter/view model/facade only after public foundation/API contract',
   },
-  {
-    route: '/settings/configs',
-    auditLogBoundary: 'config shell/readiness only, not production config center',
-    actionBoundary: 'no production config action',
-    futureFieldsBoundary: 'adapter/view model/facade only after public foundation/API contract',
-  },
-  {
-    route: '/risk',
-    auditLogBoundary: 'risk shell/readiness only, not risk closure',
-    actionBoundary: 'no production risk review action',
-    futureFieldsBoundary: 'adapter/view model/facade only after public foundation/API contract',
-  },
 ] as const;
 
 [
@@ -96,8 +82,6 @@ const adminAuditDataScopeConsumptionMatrix = [
   '/audit/disability-certifications',
   '/leads',
   '/settings/logs',
-  '/settings/configs',
-  '/risk',
 ].forEach((route) => {
   if (!adminAuditDataScopeConsumptionMatrix.some((item) => item.route === route)) {
     throw new Error(`Admin audit/dataScope consumption matrix is missing route: ${route}`);
@@ -126,8 +110,6 @@ const guardedPageSources = {
   ...auditPageSources,
   ...leadPageSources,
   settingsLogsPage: pageSources.settingsLogsPage,
-  settingsConfigsPage: pageSources.settingsConfigsPage,
-  riskPage: pageSources.riskPage,
 } as const;
 
 [
@@ -210,17 +192,9 @@ const guardedPageSources = {
 ].forEach((forbiddenCopy) => {
   [
     ['settings logs page', pageSources.settingsLogsPage],
-    ['settings configs page', pageSources.settingsConfigsPage],
-    ['risk page', pageSources.riskPage],
   ].forEach(([label, source]) => {
     if (source.includes(forbiddenCopy)) {
       throw new Error(`${label} must not overstate acceptance boundary: ${forbiddenCopy}`);
     }
   });
-});
-
-['风控能力后续接入', '风险提醒'].forEach((forbiddenToken) => {
-  if (pageSources.riskPage.includes(forbiddenToken)) {
-    throw new Error(`risk page must not retain static acceptance copy: ${forbiddenToken}`);
-  }
 });

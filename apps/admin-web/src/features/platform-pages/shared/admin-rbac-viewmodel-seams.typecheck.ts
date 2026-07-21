@@ -25,8 +25,6 @@ const pageSourceFiles = {
   leadActionRenderer: 'src/features/platform-pages/leads/lead-pool-action-renderer.tsx',
   leadDetailPanel: 'src/features/platform-pages/leads/lead-pool-detail-panel.tsx',
   settingsLogsPage: 'src/features/platform-pages/settings/logs-page.tsx',
-  settingsConfigsPage: 'src/features/platform-pages/settings/configs-page.tsx',
-  riskPage: 'src/features/platform-pages/risk/risk-page.tsx',
 } as const;
 
 const supportSourceFiles = {
@@ -242,8 +240,6 @@ const guardedPageSources = {
   'policySource',
   'adapter/view model/facade',
   'settings logs page',
-  'settings configs page',
-  'risk page',
 ].forEach((requiredGuardToken) => {
   const guardText = [
     supportSources.auditConsumptionGuard,
@@ -263,8 +259,6 @@ const guardedPageSources = {
 ].forEach((forbiddenCopy) => {
   [
     ['settings logs page', pageSources.settingsLogsPage],
-    ['settings configs page', pageSources.settingsConfigsPage],
-    ['risk page', pageSources.riskPage],
   ].forEach(([label, source]) => {
     if (source.includes(forbiddenCopy)) {
       throw new Error(`${label} must not overstate production readiness: ${forbiddenCopy}`);

@@ -15,7 +15,6 @@ const pageSourceFiles = {
   leadActionDialogs: 'src/features/platform-pages/leads/lead-pool-action-dialogs.tsx',
   settingsRolesPage: 'src/features/platform-pages/settings/roles-page.tsx',
   settingsLogsPage: 'src/features/platform-pages/settings/logs-page.tsx',
-  settingsConfigsPage: 'src/features/platform-pages/settings/configs-page.tsx',
 } as const;
 
 const supportSourceFiles = {
@@ -59,7 +58,6 @@ const supportSources = Object.fromEntries(
   ['lead view entrypoint', supportSources.permissionFacade, 'view: PlatformPermissionCode.LeadRead'],
   ['settings roles entrypoint', supportSources.permissionFacade, "futureWritePermission: PlatformPermissionCode.RoleWrite"],
   ['settings logs entrypoint', supportSources.permissionFacade, "futureReadPermission: PlatformPermissionCode.OperationLogRead"],
-  ['settings configs null entrypoint', supportSources.permissionFacade, 'futureWritePermission: null'],
 ].forEach(([label, source, token]) => {
   if (!(source as string).includes(token as string)) {
     throw new Error(`${label} must keep RBAC consumption entrypoint: ${token}`);

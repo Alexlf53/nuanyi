@@ -189,8 +189,6 @@ if (leadPoolWorkflowStatuses.length !== 4) {
   '操作日志页只做展示骨架',
   '不承载业务判断或真实审计查询',
   '/settings/logs',
-  '/settings/configs',
-  '/risk',
   '页面壳/占位',
   '不代表生产配置中心',
   '暂不代表真实风险复核数据',

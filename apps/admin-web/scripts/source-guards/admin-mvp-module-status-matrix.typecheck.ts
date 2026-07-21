@@ -41,16 +41,6 @@ const adminMvpModuleStatusMatrix = [
     status: 'runtime 已接',
     note: '操作日志页消费服务端分页查询，不承载业务判断。',
   },
-  {
-    route: '/settings/configs',
-    status: 'runtime 已接',
-    note: '系统配置页消费真实配置查询与更新 API。',
-  },
-  {
-    route: '/risk',
-    status: 'runtime 已接',
-    note: '风控中心消费真实风险事件、规则与人工处置 API。',
-  },
 ] as const satisfies ReadonlyArray<{
   route: string;
   status: ModuleStatus;
@@ -63,16 +53,13 @@ const runtimePageFiles = {
   jobAudit: 'src/features/platform-pages/audit/job-audit-page.tsx',
   disabilityAudit: 'src/features/platform-pages/audit/disability-certification-audit-page.tsx',
   leads: 'src/features/platform-pages/leads/leads-page.tsx',
-  risk: 'src/features/platform-pages/risk/risk-page.tsx',
   settingsRoles: 'src/features/platform-pages/settings/roles-page.tsx',
   settingsLogs: 'src/features/platform-pages/settings/logs-page.tsx',
-  settingsConfigs: 'src/features/platform-pages/settings/configs-page.tsx',
 } as const;
 
 const guardFiles = {
   flowTruthGate: 'src/features/platform-pages/shared/admin-mvp-flow-truth-gate.typecheck.ts',
   leadsRiskSettings: 'scripts/source-guards/admin-leads-risk-settings.typecheck.ts',
-  rbacConsumption: 'src/features/platform-pages/shared/admin-rbac-consumption-readiness.typecheck.ts',
 } as const;
 
 const runtimeSources = Object.fromEntries(
@@ -91,8 +78,6 @@ const requiredRoutes = [
   '/leads',
   '/settings/roles',
   '/settings/logs',
-  '/settings/configs',
-  '/risk',
 ] as const;
 
 requiredRoutes.forEach((route) => {
@@ -120,8 +105,6 @@ Object.entries(runtimeSources).forEach(([label, source]) => {
 
 [
   runtimeSources.settingsLogs,
-  runtimeSources.settingsConfigs,
-  runtimeSources.risk,
 ].forEach((source) => {
   misleadingCompletionCopies.forEach((forbiddenCopy) => {
     if (source.includes(forbiddenCopy)) {

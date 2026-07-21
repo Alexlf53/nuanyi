@@ -22,8 +22,6 @@ const pageSourceFiles = {
   leadActionRenderer: 'src/features/platform-pages/leads/lead-pool-action-renderer.tsx',
   leadDetailPanel: 'src/features/platform-pages/leads/lead-pool-detail-panel.tsx',
   settingsLogsPage: 'src/features/platform-pages/settings/logs-page.tsx',
-  settingsConfigsPage: 'src/features/platform-pages/settings/configs-page.tsx',
-  riskPage: 'src/features/platform-pages/risk/risk-page.tsx',
 } as const;
 
 const supportSourceFiles = {
@@ -261,8 +259,6 @@ const actionPageSources = {
 ].forEach((forbiddenCopy) => {
   [
     ['settings logs page', pageSources.settingsLogsPage],
-    ['settings configs page', pageSources.settingsConfigsPage],
-    ['risk page', pageSources.riskPage],
   ].forEach(([label, source]) => {
     if (source.includes(forbiddenCopy)) {
       throw new Error(`${label} must not overstate production capability: ${forbiddenCopy}`);
@@ -273,16 +269,9 @@ const actionPageSources = {
 [
   ['settings logs page', pageSources.settingsLogsPage, '操作日志只做展示'],
   ['settings logs page', pageSources.settingsLogsPage, '不能反向驱动业务状态'],
-  ['settings configs page', pageSources.settingsConfigsPage, '配置项和启用状态仅为 UI mock'],
-  ['settings configs page', pageSources.settingsConfigsPage, '正式系统配置契约后续应由公共底座/API 承接'],
-  ['risk page', pageSources.riskPage, '风控能力后续接入前不伪造验收数据'],
-  ['risk page', pageSources.riskPage, '暂不代表真实风险复核数据'],
   ['module matrix guard', supportSources.moduleStatusMatrixGuard, '/settings/logs'],
-  ['module matrix guard', supportSources.moduleStatusMatrixGuard, '/settings/configs'],
-  ['module matrix guard', supportSources.moduleStatusMatrixGuard, '/risk'],
-  ['module matrix guard', supportSources.moduleStatusMatrixGuard, '页面壳/占位'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
-    throw new Error(`${label} must keep settings/logs/configs/risk readiness boundary: ${requiredToken}`);
+    throw new Error(`${label} must keep active-page readiness boundary: ${requiredToken}`);
   }
 });

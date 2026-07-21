@@ -19,10 +19,8 @@ const sourceFiles = {
   adminTabs: 'src/features/platform-pages/shared/admin-tabs.tsx',
   adminTableActionRow: 'src/features/platform-pages/shared/admin-table-action-row.tsx',
   adminSafeMaterialPreview: 'src/features/platform-pages/shared/admin-safe-material-preview.tsx',
-  riskPage: 'src/features/platform-pages/risk/risk-page.tsx',
   rolesPage: 'src/features/platform-pages/settings/roles-page.tsx',
   logsPage: 'src/features/platform-pages/settings/logs-page.tsx',
-  configsPage: 'src/features/platform-pages/settings/configs-page.tsx',
   filterCard: 'src/features/platform-pages/shared/filter-card.tsx',
   jobAuditTable: 'src/features/platform-pages/audit/job-audit-table.tsx',
   disabilityAuditMapper: 'src/features/platform-pages/audit/disability-certification-audit-mapper.ts',
@@ -123,9 +121,8 @@ function assertTableActionRowsUseSharedButtons(key: string, source: string) {
   'ADMIN_SAFE_MATERIAL_PREVIEW_ACCESS_COPY',
   'buildAdminMaterialAccessHref',
   '/api/admin/materials/${encodeURIComponent(materialId)}/open',
-  '安全预览待接入',
-  '安全入口已接入',
-  '类型、大小、上传时间待同步',
+  '可通过受控入口查看材料。',
+  '类型、大小、上传时间暂无',
 ].forEach((token) => {
   if (!sources.adminSafeMaterialPreview.includes(token)) {
     throw new Error(`Global safe material preview guard is missing: ${token}`);
@@ -134,9 +131,9 @@ function assertTableActionRowsUseSharedButtons(key: string, source: string) {
 
 [
   'export async function GET',
-  'NextResponse.redirect(redirectLocation',
-  'redirect: \'manual\'',
-  '[ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId()',
+  'authorization?.startsWith(\'Bearer \')',
+  'redirect: \'follow\'',
+  'safeMaterialAccessError',
   '/api/v1/materials/${encodeURIComponent(normalizedMaterialId)}/admin',
 ].forEach((token) => {
   if (!sources.adminMaterialOpenRoute.includes(token)) {
@@ -144,8 +141,20 @@ function assertTableActionRowsUseSharedButtons(key: string, source: string) {
   }
 });
 
-if (sources.adminSafeMaterialPreview.includes('fetch(') || sources.adminSafeMaterialPreview.includes('window.open(')) {
-  throw new Error('Safe material preview must not fetch cross-origin redirected material URLs in the browser.');
+[
+  'fetch(materialHref',
+  'Authorization: `Bearer ${session.token}`',
+  'response.blob()',
+  'URL.createObjectURL(blob)',
+  'URL.revokeObjectURL(objectUrl)',
+].forEach((token) => {
+  if (!sources.adminSafeMaterialPreview.includes(token)) {
+    throw new Error(`Safe material preview must read bytes through the authenticated same-origin proxy: ${token}`);
+  }
+});
+
+if (sources.adminSafeMaterialPreview.includes('window.open(materialHref')) {
+  throw new Error('Safe material preview must not navigate directly to the protected material proxy.');
 }
 
 const extractStringLiterals = (source: string) =>
@@ -232,7 +241,11 @@ if (sources.adminTableActionRow.includes('icon=')) {
   'leadsPage',
 ].forEach((key) => {
   const source = sources[key as keyof typeof sources];
-  const filterToken = source.includes('admin-list-filter-row') ? 'admin-list-filter-row' : 'admin-lead-filter-grid';
+  const filterToken = source.includes('admin-list-filter-row')
+    ? 'admin-list-filter-row'
+    : source.includes('admin-lead-filter-grid')
+      ? 'admin-lead-filter-grid'
+      : 'admin-filter-actions';
   const tabToken = source.includes('<AdminStatusTabs')
     ? '<AdminStatusTabs'
     : source.includes('<AdminCountedTabs')
@@ -253,10 +266,8 @@ if (sources.adminTableActionRow.includes('icon=')) {
 });
 
 [
-  'riskPage',
   'rolesPage',
   'logsPage',
-  'configsPage',
 ].forEach((key) => {
   const source = sources[key as keyof typeof sources];
 
@@ -271,10 +282,8 @@ if (sources.adminTableActionRow.includes('icon=')) {
   'jobAudit',
   'disabilityAuditPage',
   'leadActions',
-  'riskPage',
   'rolesPage',
   'logsPage',
-  'configsPage',
 ].forEach((key) => {
   const source = sources[key as keyof typeof sources];
 
@@ -287,10 +296,8 @@ if (sources.adminTableActionRow.includes('icon=')) {
   sources.disabilityAuditPage,
   sources.leadActions,
   sources.dashboard,
-  sources.riskPage,
   sources.rolesPage,
   sources.logsPage,
-  sources.configsPage,
 ].forEach((source, index) => {
   if (!source.includes('AdminTableActionButton')) {
     throw new Error(`Action source ${index + 1} must use AdminTableActionButton.`);

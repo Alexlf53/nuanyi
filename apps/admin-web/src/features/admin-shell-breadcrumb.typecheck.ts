@@ -11,10 +11,8 @@ const primaryPageFiles = [
   'features/platform-pages/audit/job-audit-page.tsx',
   'features/platform-pages/audit/disability-certification-audit-page.tsx',
   'features/platform-pages/leads/leads-page.tsx',
-  'features/platform-pages/risk/risk-page.tsx',
   'features/platform-pages/settings/roles-page.tsx',
   'features/platform-pages/settings/logs-page.tsx',
-  'features/platform-pages/settings/configs-page.tsx',
 ] as const;
 
 const forbiddenPageTitleTokens = [
@@ -26,10 +24,8 @@ const forbiddenPageTitleTokens = [
   'title="公司入驻审核"',
   'title="职位发布审核"',
   'title="残疾证审核"',
-  'title="风控中心"',
   'title="角色权限"',
   'title="操作日志"',
-  'title="系统配置"',
 ] as const;
 
 if (adminShellSource.includes('<Text strong>{activeRoute.title}</Text>')) {
@@ -81,7 +77,6 @@ const requiredFullBreadcrumbChains = {
   '/leads': ['线索管理', '简历匹配线索'],
   '/settings/roles': ['系统设置', '角色权限'],
   '/settings/logs': ['系统设置', '操作日志'],
-  '/settings/configs': ['系统设置', '系统配置'],
 } as const;
 
 Object.entries(requiredFullBreadcrumbChains).forEach(([route, expectedChain]) => {
@@ -97,7 +92,7 @@ Object.entries(requiredFullBreadcrumbChains).forEach(([route, expectedChain]) =>
   }
 });
 
-const explicitSingleLevelRoutes = ['/dashboard', '/risk'] as const;
+const explicitSingleLevelRoutes = ['/dashboard'] as const;
 
 explicitSingleLevelRoutes.forEach((route) => {
   const meta = adminRouteMeta[route];
@@ -116,7 +111,6 @@ const routesWithClickableParent = [
   '/leads/interviews',
   '/leads',
   '/settings/logs',
-  '/settings/configs',
 ] as const;
 
 routesWithClickableParent.forEach((route) => {

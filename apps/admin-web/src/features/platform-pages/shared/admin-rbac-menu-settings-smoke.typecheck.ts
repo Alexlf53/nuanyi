@@ -14,11 +14,9 @@ const sourceFiles = {
   leadsRoute: 'src/app/leads/page.tsx',
   settingsRolesRoute: 'src/app/settings/roles/page.tsx',
   settingsLogsRoute: 'src/app/settings/logs/page.tsx',
-  settingsConfigsRoute: 'src/app/settings/configs/page.tsx',
   dashboardPage: 'src/features/platform-pages/dashboard/dashboard-page.tsx',
   rolesPage: 'src/features/platform-pages/settings/roles-page.tsx',
   logsPage: 'src/features/platform-pages/settings/logs-page.tsx',
-  configsPage: 'src/features/platform-pages/settings/configs-page.tsx',
   companyAuditPage: 'src/features/platform-pages/audit/audit-page.tsx',
   companyAuditTable: 'src/features/platform-pages/audit/company-audit-table.tsx',
   jobAuditPage: 'src/features/platform-pages/audit/job-audit-page.tsx',
@@ -57,7 +55,6 @@ if (PlatformPermissionCode.AuditRead !== 'platform:audit:read') {
   '/leads',
   '/settings/roles',
   '/settings/logs',
-  '/settings/configs',
 ].forEach((route) => {
   if (!adminRouteMeta[route as keyof typeof adminRouteMeta]) {
     throw new Error(`Admin smoke route is missing route meta: ${route}`);
@@ -76,7 +73,6 @@ if (PlatformPermissionCode.AuditRead !== 'platform:audit:read') {
   ['leads route', sources.leadsRoute, 'LeadsPage'],
   ['settings roles route', sources.settingsRolesRoute, 'RolesPage'],
   ['settings logs route', sources.settingsLogsRoute, 'LogsPage'],
-  ['settings configs route', sources.settingsConfigsRoute, 'ConfigsPage'],
 ].forEach(([label, source, pageToken]) => {
   if (!source.includes('AdminShell') || !source.includes(pageToken)) {
     throw new Error(`${label} must stay covered by AdminShell and its page component for platform smoke.`);
@@ -86,7 +82,6 @@ if (PlatformPermissionCode.AuditRead !== 'platform:audit:read') {
 [
   ['roles page', sources.rolesPage],
   ['logs page', sources.logsPage],
-  ['configs page', sources.configsPage],
 ].forEach(([label, source]) => {
   if (!source.includes('FilterCard')) {
     throw new Error(`${label} must keep shared settings search/filter shell before RBAC adoption.`);
@@ -106,7 +101,6 @@ if (PlatformPermissionCode.AuditRead !== 'platform:audit:read') {
   ['roles page', sources.rolesPage, '正式权限码应走公共底座，不在页面新增'],
   ['logs page', sources.logsPage, '操作日志只做展示'],
   ['logs page', sources.logsPage, '不能反向驱动业务状态'],
-  ['configs page', sources.configsPage, '正式系统配置契约后续应由公共底座/API 承接'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must keep RBAC/settings boundary copy: ${requiredToken}`);
@@ -118,7 +112,6 @@ const guardedActionSources = {
   dashboardPage: sources.dashboardPage,
   rolesPage: sources.rolesPage,
   logsPage: sources.logsPage,
-  configsPage: sources.configsPage,
   companyAuditPage: sources.companyAuditPage,
   companyAuditTable: sources.companyAuditTable,
   jobAuditPage: sources.jobAuditPage,
@@ -145,4 +138,3 @@ const guardedActionSources = {
     }
   });
 });
-

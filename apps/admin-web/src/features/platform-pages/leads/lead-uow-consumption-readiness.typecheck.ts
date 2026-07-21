@@ -22,7 +22,6 @@ const sourceFiles = {
   meta: 'src/features/platform-pages/leads/lead-pool-meta.ts',
   policy: 'src/features/platform-pages/leads/lead-pool-policy.ts',
   moduleStatusMatrix: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
-  rbacReadinessGuard: 'src/features/platform-pages/shared/admin-rbac-consumption-readiness.typecheck.ts',
 } as const;
 
 const sources = Object.fromEntries(
@@ -170,8 +169,6 @@ if (leadPoolWorkflowStatuses.length !== 4) {
   '不等于投递/面试完整闭环',
   '页面壳/占位',
   '/settings/logs',
-  '/settings/configs',
-  '/risk',
 ].forEach((requiredToken) => {
   if (!sources.moduleStatusMatrix.includes(requiredToken)) {
     throw new Error(`Lead UOW readiness must keep module status debt boundary: ${requiredToken}`);
@@ -185,7 +182,7 @@ if (leadPoolWorkflowStatuses.length !== 4) {
   'diagnostics',
   'gapMatrix',
 ].forEach((requiredGuardToken) => {
-  if (!sources.rbacReadinessGuard.includes(requiredGuardToken)) {
+  if (!sources.actionConsumptionGuard.includes(requiredGuardToken)) {
     throw new Error(`Lead UOW readiness must keep RBAC/data scope fields guarded outside page TSX: ${requiredGuardToken}`);
   }
 });
