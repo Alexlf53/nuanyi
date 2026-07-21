@@ -137,14 +137,14 @@ for (const requiredToken of [
   }
 }
 
-for (const requiredToken of [
-  "if (getJobApiSource() === 'api')",
-  'return listEnterpriseJobsFromApi(query, sessionContext);',
-  'return listMockEnterpriseJobs(query);',
-]) {
+for (const requiredToken of ['return listEnterpriseJobsFromApi(query, sessionContext);']) {
   if (!source.jobsAdapter.includes(requiredToken)) {
-    violations.push(`job-management-adapter.ts must keep the explicit API/mock source boundary "${requiredToken}".`);
+    violations.push(`job-management-adapter.ts must delegate reads to the real API "${requiredToken}".`);
   }
+}
+
+if (source.jobsAdapter.includes('mockJobs') || source.jobsAdapter.includes('listMockEnterpriseJobs')) {
+  violations.push('job-management-adapter.ts must not retain runtime mock jobs.');
 }
 
 for (const forbiddenToken of [

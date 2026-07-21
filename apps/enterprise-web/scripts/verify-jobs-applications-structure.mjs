@@ -52,7 +52,6 @@ if (!source.jobsAdapter.includes("from './job-mapper'")) {
 }
 
 for (const requiredToken of [
-  'export function getJobApiSource',
   'export async function listEnterpriseJobsFromApi',
   'export async function getEnterpriseJobFromApi',
   'export async function requestEnterpriseJobApi',

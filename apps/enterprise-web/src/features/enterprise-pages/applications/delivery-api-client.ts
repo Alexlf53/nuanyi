@@ -8,8 +8,6 @@ import {
   resolveEnterpriseApiUrl,
 } from '../../enterprise-session/enterprise-api-transport';
 
-export type DeliveryApiSource = 'mock' | 'api';
-
 interface DeliveryApiResponse<T> {
   success: boolean;
   data?: T;
@@ -28,10 +26,6 @@ interface DeliveryApiListData {
     pageSize?: number;
   };
   total?: number;
-}
-
-export function getDeliveryApiSource(): DeliveryApiSource {
-  return process.env.NEXT_PUBLIC_ENTERPRISE_APPLICATION_API_SOURCE === 'mock' ? 'mock' : 'api';
 }
 
 export function ensureEnterpriseDeliverySessionContext(

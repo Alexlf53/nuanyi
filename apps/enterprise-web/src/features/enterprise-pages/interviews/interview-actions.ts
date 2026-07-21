@@ -11,11 +11,9 @@ import type {
   InterviewRecord,
   InterviewResultFormValues,
 } from './interview-contract';
-import { executeMockInterviewAction, waitForMockLatency } from './interview-mock';
 import { getInterviewActionDescriptors } from './interview-policy';
 import {
   ensureEnterpriseInterviewSessionContext,
-  getInterviewReadSource,
   requestEnterpriseInterviewApi,
 } from './interview-api-client';
 
@@ -26,24 +24,6 @@ const interviewActionEndpointMap: Record<ExecutableInterviewActionKey, string> =
   mark_passed: 'mark-passed',
   mark_not_passed: 'mark-not-passed',
   reinvite: 'reinvite',
-};
-
-const interviewActionPrepareOnlyMessageMap: Record<ExecutableInterviewActionKey, string> = {
-  cancel_invitation: '取消邀约功能准备中，请稍后再试',
-  mark_pending_interview: '转待面试功能准备中，请稍后再试',
-  mark_completed: '兼容结果入口准备中，请稍后再试',
-  mark_passed: '面试通过功能准备中，请稍后再试',
-  mark_not_passed: '暂未通过功能准备中，请稍后再试',
-  reinvite: '再次邀约功能准备中，请稍后再试',
-};
-
-const interviewActionRuntimeUnavailableMessageMap: Record<ExecutableInterviewActionKey, string> = {
-  cancel_invitation: '取消邀约暂未接入，请稍后再试',
-  mark_pending_interview: '转待面试暂未接入，请稍后再试',
-  mark_completed: '兼容结果入口暂未接入，请稍后再试',
-  mark_passed: '面试通过暂未接入，请稍后再试',
-  mark_not_passed: '暂未通过暂未接入，请稍后再试',
-  reinvite: '再次邀约暂未接入，请稍后再试',
 };
 
 const interviewActionSuccessMessageMap: Record<ExecutableInterviewActionKey, string> = {
@@ -63,8 +43,6 @@ const interviewActionRefreshWarningMessageMap: Record<ExecutableInterviewActionK
   mark_not_passed: '已记录为暂未通过，但列表刷新失败，请稍后重试',
   reinvite: '已再次发起面试邀约，但列表刷新失败，请稍后重试',
 };
-
-export const interviewActionEnabledEnvKey = 'NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED';
 
 export const interviewActionReadinessCopy = {
   pending: '当前状态暂不可执行该操作',
@@ -102,23 +80,6 @@ export function buildInterviewActionRequest(
   };
 }
 
-export function getInterviewActionExecutionReadiness(): {
-  apiMode: boolean;
-  actionApiEnabled: boolean;
-  canExecute: boolean;
-  envKey: string;
-} {
-  const apiMode = getInterviewReadSource() === 'api';
-  const actionApiEnabled = process.env.NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED === 'true';
-
-  return {
-    apiMode,
-    actionApiEnabled,
-    canExecute: apiMode && actionApiEnabled,
-    envKey: interviewActionEnabledEnvKey,
-  };
-}
-
 export async function executeEnterpriseInterviewAction(
   interview: Pick<InterviewRecord, 'interviewId' | 'status'>,
   actionKey: ExecutableInterviewActionKey,
@@ -141,37 +102,6 @@ export async function executeEnterpriseInterviewAction(
       ok: false,
       actionExecuted: false,
       message: actionDescriptor.disabledReason || '当前状态暂不可执行该操作',
-    };
-  }
-
-  if (getInterviewReadSource() !== 'api') {
-    if (actionKey === 'mark_completed' || actionKey === 'mark_passed' || actionKey === 'mark_not_passed') {
-      const nextInterview = await executeMockInterviewAction(interview.interviewId, actionKey, formValues);
-      return {
-        actionKey,
-        ok: true,
-        actionExecuted: true,
-        message: interviewActionSuccessMessageMap[actionKey],
-        nextInterviewId: nextInterview.interviewId,
-        interviewStatus: nextInterview.status,
-      };
-    }
-
-    await waitForMockLatency();
-    return {
-      actionKey,
-      ok: false,
-      actionExecuted: false,
-      message: interviewActionPrepareOnlyMessageMap[actionKey],
-    };
-  }
-
-  if (process.env.NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED !== 'true') {
-    return {
-      actionKey,
-      ok: false,
-      actionExecuted: false,
-      message: interviewActionRuntimeUnavailableMessageMap[actionKey],
     };
   }
 

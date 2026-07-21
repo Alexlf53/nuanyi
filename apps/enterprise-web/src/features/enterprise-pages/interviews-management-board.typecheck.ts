@@ -15,13 +15,11 @@ import {
   executeEnterpriseInterviewAction,
   getInterviewApiFieldGapPolicy,
   getInterviewActionDescriptors,
-  getInterviewActionExecutionReadiness,
   getInterviewActionRequestPath,
   getInterviewActionRefreshWarningMessage,
   getInterviewActionSuccessMessage,
   getInterviewDetail,
   getInterviewReinviteFormGapPolicy,
-  getInterviewReadSource,
   getInterviewStatusPresentation,
   interviewActionReadinessCopy,
   interviewStatusOptions,
@@ -157,10 +155,6 @@ if (!(detailPromise instanceof Promise)) {
   throw new Error('Interview detail accessor must stay async for API integration.');
 }
 
-if (getInterviewReadSource() !== 'api' && getInterviewReadSource() !== 'mock') {
-  throw new Error('Interview read source must stay within api/mock boundary.');
-}
-
 const pendingConfirmationActions = getInterviewActionDescriptors(InterviewStatus.PendingConfirmation);
 if (!pendingConfirmationActions.some((item) => item.key === 'cancel_invitation' && item.disabled === false)) {
   throw new Error('Pending confirmation interviews must expose cancel invitation action for adapter execution.');
@@ -235,17 +229,6 @@ if (reinviteRequest.method !== 'POST') {
 }
 if (Object.keys(reinviteRequest.body).length !== 0) {
   throw new Error('Interview reinvite request must remain empty-body minimal compatibility until contract lands.');
-}
-
-const actionExecutionReadiness = getInterviewActionExecutionReadiness();
-if (actionExecutionReadiness.envKey !== 'NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED') {
-  throw new Error('Enterprise interview action execution gate must use the documented env key.');
-}
-if (
-  actionExecutionReadiness.canExecute
-  && (!actionExecutionReadiness.apiMode || !actionExecutionReadiness.actionApiEnabled)
-) {
-  throw new Error('Enterprise interview action execution canExecute must require both API mode and action API gate.');
 }
 
 if (interviewActionReadinessCopy.waiting !== '等待求职者确认') {

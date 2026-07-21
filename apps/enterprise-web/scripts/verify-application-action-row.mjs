@@ -79,12 +79,15 @@ for (const requiredToken of [
 
 for (const requiredToken of [
   'actionExecuted: false',
-  'deliveryActionPrepareOnlyMessageMap',
-  'deliveryActionRuntimeUnavailableMessageMap',
-  'NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED',
 ]) {
   if (!source.deliveryActions.includes(requiredToken)) {
     violations.push(`delivery-actions.ts must keep no-pseudo-success token "${requiredToken}".`);
+  }
+}
+
+for (const forbiddenToken of ['deliveryActionPrepareOnlyMessageMap', 'deliveryActionRuntimeUnavailableMessageMap', 'NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED', 'delivery-mock']) {
+  if (source.deliveryActions.includes(forbiddenToken)) {
+    violations.push(`delivery-actions.ts must not retain runtime mock or env-gated action paths "${forbiddenToken}".`);
   }
 }
 

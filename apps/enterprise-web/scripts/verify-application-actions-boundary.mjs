@@ -28,9 +28,10 @@ if (!boardSource.includes('prepareEnterpriseDeliveryAction(')) {
 
 if (
   !adapterSource.includes("from './delivery-actions'")
-  || !actionsSource.includes('NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED')
+  || actionsSource.includes('NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED')
+  || actionsSource.includes('delivery-mock')
 ) {
-  throw new Error('Delivery adapter must keep an explicit enterprise application action execution gate through delivery-actions boundary.');
+  throw new Error('Delivery actions must stay on the real API path without runtime env gates or mock writes.');
 }
 
 if (

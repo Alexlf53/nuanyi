@@ -9,7 +9,6 @@ import {
   deliveryResumeFieldLabels,
   getDeliveryDisplayStatus,
   getDeliveryActionAvailability,
-  getDeliveryActionExecutionReadiness,
   getDeliveryActionRefreshWarningMessage,
   getDeliveryActionRequestPath,
   getDeliveryActionSuccessMessage,
@@ -255,19 +254,6 @@ for (const actionType of actionTypes) {
   if (requestConfig.method !== 'POST') {
     throw new Error('Delivery action request builder must keep POST method.');
   }
-}
-
-const actionExecutionReadiness = getDeliveryActionExecutionReadiness();
-
-if (actionExecutionReadiness.envKey !== 'NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED') {
-  throw new Error('Enterprise delivery action execution gate must use the documented env key.');
-}
-
-if (
-  actionExecutionReadiness.canExecute
-  && (!actionExecutionReadiness.apiMode || !actionExecutionReadiness.actionApiEnabled)
-) {
-  throw new Error('Enterprise delivery action execution canExecute must require both API mode and action API gate.');
 }
 
 if (deliveryActionReadinessCopy.invite !== '当前暂不能发起面试邀约') {

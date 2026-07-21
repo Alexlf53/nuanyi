@@ -111,11 +111,11 @@ if (source.board.includes('fetch(') || source.config.includes('fetch(')) {
 }
 
 if (!source.actions.includes('actionExecuted: false')) {
-  violations.push('interview-actions.ts must keep no-pseudo-success feedback when action API is not enabled.');
+  violations.push('interview-actions.ts must keep failed-action feedback when the API rejects a request.');
 }
 
-if (!source.actions.includes('NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED')) {
-  violations.push('interview-actions.ts must keep the interview action API readiness gate.');
+if (source.actions.includes('NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED') || source.actions.includes('interview-mock')) {
+  violations.push('interview-actions.ts must not retain runtime env gates or mock write paths.');
 }
 
 if (!source.adapter.includes("from './interview-actions'")) {
