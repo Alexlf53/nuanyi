@@ -1616,6 +1616,19 @@ export type CompanyProfileContentSection = Record<string, string | number | bool
 export type CompanyOvertimePolicy = 'no_overtime' | 'occasional_overtime' | 'flexible_work';
 export type CompanyRestSchedule = 'weekends_off' | 'shift_rotation';
 
+export const companyWorkScheduleMinuteStep = 5;
+
+export const companyOvertimePolicyOptions: ReadonlyArray<{ value: CompanyOvertimePolicy; label: string }> = [
+  { value: 'no_overtime', label: '不加班' },
+  { value: 'occasional_overtime', label: '偶尔加班' },
+  { value: 'flexible_work', label: '弹性工作' },
+];
+
+export const companyRestScheduleOptions: ReadonlyArray<{ value: CompanyRestSchedule; label: string }> = [
+  { value: 'weekends_off', label: '双休' },
+  { value: 'shift_rotation', label: '排班轮休' },
+];
+
 export interface CompanyWorkScheduleDto {
   workStartTime?: string;
   workEndTime?: string;
