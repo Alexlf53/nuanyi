@@ -106,6 +106,7 @@ export class MaterialAccessPolicyService {
       throw createAuthHttpException(403, 'MATERIAL_ACCESS_FORBIDDEN', '无权访问该材料');
     }
 
+    // URL 只在 actor scope 已确认后才交给存储层，避免业务 controller 预检后绕过统一材料权限。
     return { canAccess: true, material };
   }
 
