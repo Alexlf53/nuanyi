@@ -1,28 +1,15 @@
+import { getAddressStorageKey, readStructuredAddressCache, writeStructuredAddressCache } from './address-cache';
 import { fetchMiniappAddress, saveMiniappAddress, type MiniappAddressContract } from './miniapp-preference-api';
-import { readMiniappSessionSubject } from './miniapp-session';
+import { readAddressSessionSubject } from './address-session';
+import { createEmptyAddressForm, type AddressFormValue, type LoadablePrimaryAddressViewModel } from './address-types';
 import type { RuntimeStateCopy } from '@/types/models';
 
-const ADDRESS_STORAGE_KEY_PREFIX = 'ny-miniapp-primary-address';
+export { type AddressFormValue, type LoadablePrimaryAddressViewModel } from './address-types';
+
 const MAX_ADDRESS_TEXT_LENGTH = 200;
 const MAX_ADDRESS_FIELD_LENGTH = 32;
 const LONGITUDE_PATTERN = /^-?(?:180(?:\.0+)?|(?:1[0-7]\d|[1-9]?\d)(?:\.\d+)?)$/;
 const LATITUDE_PATTERN = /^-?(?:90(?:\.0+)?|(?:[1-8]?\d)(?:\.\d+)?)$/;
-
-export interface AddressFormValue {
-  province: string;
-  city: string;
-  district: string;
-  detailAddress: string;
-  summaryAddress: string;
-  longitude: string;
-  latitude: string;
-}
-
-export interface LoadablePrimaryAddressViewModel {
-  data?: AddressFormValue;
-  source: 'api' | 'fallback' | 'error';
-  runtimeCopy?: RuntimeStateCopy;
-}
 
 export interface NearbyJobDependencyState {
   state: 'missing-address' | 'missing-coordinates' | 'ready';
@@ -33,94 +20,20 @@ const addressApiSeam = {
   save: saveMiniappAddress
 };
 
-function getAddressStorageKey() {
-  const subject = readMiniappSessionSubject();
-  return subject ? `${ADDRESS_STORAGE_KEY_PREFIX}:${subject}` : undefined;
-}
-
-export function loadPrimaryAddress() {
-  const storageKey = getAddressStorageKey();
-  if (!storageKey) {
-    return {
-      province: '',
-      city: '',
-      district: '',
-      detailAddress: '',
-      summaryAddress: '',
-      longitude: '',
-      latitude: ''
-    };
-  }
-
-  const raw = uni.getStorageSync(storageKey);
-  const stored = raw && typeof raw === 'object' ? raw as Partial<AddressFormValue> : {};
-  const legacySummary = typeof (stored as { addressText?: unknown }).addressText === 'string'
-    ? (stored as { addressText: string }).addressText
-    : '';
-  return {
-    province: stored?.province ?? '',
-    city: stored?.city ?? '',
-    district: stored?.district ?? '',
-    detailAddress: stored?.detailAddress ?? '',
-    summaryAddress: stored?.summaryAddress ?? legacySummary,
-    longitude: stored?.longitude ?? '',
-    latitude: stored?.latitude ?? ''
-  };
-}
-
-function writeLocalAddress(value: AddressFormValue) {
-  const storageKey = getAddressStorageKey();
-  if (!storageKey) {
-    return;
-  }
-
-  uni.setStorageSync(storageKey, value);
-}
-
-function mergeStructuredAddressFields(
-  input: Pick<AddressFormValue, 'province' | 'city' | 'district' | 'detailAddress' | 'summaryAddress'> | undefined,
-  response: MiniappAddressContract
-) {
-  if (!input || input.summaryAddress.trim() !== response.address.trim()) {
-    return {
-      province: '',
-      city: '',
-      district: '',
-      detailAddress: '',
-      summaryAddress: response.address
-    };
-  }
-
-  return {
-    province: input.province,
-    city: input.city,
-    district: input.district,
-    detailAddress: input.detailAddress,
-    summaryAddress: input.summaryAddress
-  };
-}
-
-async function syncPrimaryAddressFromApi(structuredAddress?: Pick<AddressFormValue, 'province' | 'city' | 'district' | 'detailAddress' | 'summaryAddress'>) {
-  const response = await addressApiSeam.fetch();
-  const structuredFields = mergeStructuredAddressFields(structuredAddress, response);
-  const value = {
-    ...structuredFields,
-    longitude: response.longitude,
-    latitude: response.latitude
-  };
-  writeLocalAddress(value);
-  return value;
-}
-
-function shouldUseStoredAddress(error: unknown) {
-  return error instanceof Error && /住址/.test(error.message);
-}
-
 function createAddressReadErrorRuntimeCopy(description: string): RuntimeStateCopy {
   return {
     state: 'error',
     title: '住址暂不可用',
     description,
+    actionText: '重试'
+  };
+}
+
+function createMissingSessionRuntimeCopy(): RuntimeStateCopy {
+  return {
+    state: 'error',
+    title: '登录状态已失效',
+    description: '请重新登录后再读取或保存住址。',
     actionText: '重试'
   };
 }
@@ -138,13 +51,10 @@ function normalizeCoordinate(value: string, label: '经度' | '纬度', pattern:
   return normalized;
 }
 
-function normalizeAddressField(value: string, label: '省' | '市' | '区县', required = true) {
+function normalizeAddressField(value: string, label: '省' | '市' | '区县') {
   const normalized = value.trim();
   if (!normalized) {
-    if (required) {
-      throw new Error(`请输入${label}`);
-    }
-    return '';
+    throw new Error(`请输入${label}`);
   }
 
   if (normalized.length > MAX_ADDRESS_FIELD_LENGTH) {
@@ -168,7 +78,31 @@ function normalizeDetailAddress(value: string) {
 }
 
 export function composeStructuredAddress(input: Pick<AddressFormValue, 'province' | 'city' | 'district' | 'detailAddress'>) {
-  return [input.province.trim(), input.city.trim(), input.district.trim(), input.detailAddress.trim()].filter(Boolean).join('');
+  return [input.province.trim(), input.city.trim(), input.district.trim(), input.detailAddress.trim()].join('');
+}
+
+function mergeStructuredAddressFields(cachedAddress: AddressFormValue | undefined, response: MiniappAddressContract): AddressFormValue {
+  const structuredFields = cachedAddress?.summaryAddress.trim() === response.address.trim()
+    ? cachedAddress
+    : createEmptyAddressForm();
+
+  return {
+    ...structuredFields,
+    summaryAddress: response.address,
+    longitude: response.longitude,
+    latitude: response.latitude
+  };
+}
+
+async function readAddressFromApi(subject: string): Promise<AddressFormValue | undefined> {
+  const response = await addressApiSeam.fetch();
+  if (!response.address.trim()) {
+    return undefined;
+  }
+
+  const value = mergeStructuredAddressFields(readStructuredAddressCache(subject), response);
+  writeStructuredAddressCache(subject, value);
+  return value;
 }
 
 function hasValidNearbyCoordinates(value: AddressFormValue) {
@@ -182,32 +116,34 @@ function hasValidNearbyCoordinates(value: AddressFormValue) {
   }
 }
 
-export async function readPrimaryAddress() {
-  try {
-    return await syncPrimaryAddressFromApi(loadPrimaryAddress());
-  } catch (error) {
-    if (!shouldUseStoredAddress(error)) {
-      throw error;
-    }
-    return loadPrimaryAddress();
+function requireAddressSessionSubject() {
+  const subject = readAddressSessionSubject();
+  if (!subject) {
+    throw new Error('登录状态已失效，请重新登录后再试。');
   }
+  return subject;
+}
+
+export async function readPrimaryAddress(): Promise<AddressFormValue | undefined> {
+  return readAddressFromApi(requireAddressSessionSubject());
 }
 
 export async function readPrimaryAddressWithState(): Promise<LoadablePrimaryAddressViewModel> {
-  try {
-    const localAddress = loadPrimaryAddress();
+  const subject = readAddressSessionSubject();
+  if (!subject) {
     return {
-      data: await syncPrimaryAddressFromApi(localAddress),
-      source: 'api'
+      source: 'error',
+      runtimeCopy: createMissingSessionRuntimeCopy()
     };
-  } catch (error) {
-    if (shouldUseStoredAddress(error)) {
-      return {
-        source: 'fallback',
-        data: loadPrimaryAddress()
-      };
-    }
+  }
 
+  try {
+    const data = await readAddressFromApi(subject);
+    if (!data) {
+      return { source: 'empty' };
+    }
+    return { source: 'api', data };
+  } catch (error) {
     return {
       source: 'error',
       runtimeCopy: createAddressReadErrorRuntimeCopy(error instanceof Error ? error.message : '当前无法读取住址信息，请稍后重试。')
@@ -221,48 +157,41 @@ export async function savePrimaryAddress(input: AddressFormValue) {
   const district = normalizeAddressField(input.district, '区县');
   const detailAddress = normalizeDetailAddress(input.detailAddress);
   const summaryAddress = composeStructuredAddress({ province, city, district, detailAddress });
-
   const longitude = normalizeCoordinate(input.longitude, '经度', LONGITUDE_PATTERN);
   const latitude = normalizeCoordinate(input.latitude, '纬度', LATITUDE_PATTERN);
-
-  const value: AddressFormValue = {
-    province,
-    city,
-    district,
-    detailAddress,
-    summaryAddress,
-    longitude,
-    latitude
-  };
-
-  const payload: MiniappAddressContract = {
-    address: value.summaryAddress,
-    longitude: value.longitude,
-    latitude: value.latitude
-  };
+  const subject = requireAddressSessionSubject();
+  const value: AddressFormValue = { province, city, district, detailAddress, summaryAddress, longitude, latitude };
+  const payload: MiniappAddressContract = { address: value.summaryAddress, longitude: value.longitude, latitude: value.latitude };
 
   await addressApiSeam.save(payload);
-
-  return syncPrimaryAddressFromApi(value);
+  writeStructuredAddressCache(subject, value);
+  const saved = await readAddressFromApi(subject);
+  if (!saved) {
+    throw new Error('住址保存后未读取到有效地址，请稍后重试。');
+  }
+  return saved;
 }
 
 export function getNearbyJobDependencyState(): NearbyJobDependencyState {
-  const address = loadPrimaryAddress();
-  if (!address.summaryAddress.trim()) {
+  const subject = readAddressSessionSubject();
+  if (!subject) {
     return { state: 'missing-address' };
   }
 
-  if (!hasValidNearbyCoordinates(address)) {
-    return { state: 'missing-coordinates' };
+  const address = readStructuredAddressCache(subject);
+  if (!address?.summaryAddress.trim()) {
+    return { state: 'missing-address' };
   }
 
-  return { state: 'ready' };
+  return hasValidNearbyCoordinates(address)
+    ? { state: 'ready' }
+    : { state: 'missing-coordinates' };
 }
 
 export const __addressStorageTestSeams = {
   getAddressStorageKey,
-  loadPrimaryAddress,
-  writeLocalAddress,
+  readStructuredAddressCache,
+  writeStructuredAddressCache,
   normalizeCoordinate,
   hasValidNearbyCoordinates,
   normalizeAddressField,

@@ -20,6 +20,7 @@ const addressRuntimeCopy = ref<RuntimeStateCopy | undefined>({
   title: '正在加载住址',
   description: '正在同步你保存的常用住址，请稍候。'
 });
+const addressEmptyNotice = ref('');
 const { largeTextEnabled } = useLargeText();
 
 onLoad(() => {
@@ -32,10 +33,24 @@ async function refreshAddressRuntime() {
     title: '正在加载住址',
     description: '正在同步你保存的常用住址，请稍候。'
   };
+  addressEmptyNotice.value = '';
 
   const result = await readPrimaryAddressWithState();
-  if (!result.data) {
+  if (result.source === 'error') {
     addressRuntimeCopy.value = result.runtimeCopy;
+    return;
+  }
+
+  if (result.source === 'empty') {
+    form.province = '';
+    form.city = '';
+    form.district = '';
+    form.detailAddress = '';
+    form.summaryAddress = '';
+    form.longitude = '';
+    form.latitude = '';
+    addressEmptyNotice.value = '暂未保存住址，请填写省、市、区县和详细地址后保存。';
+    addressRuntimeCopy.value = undefined;
     return;
   }
 
@@ -74,28 +89,29 @@ function retryAddressRuntime() {
   <view class="address-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <RuntimeState v-if="addressRuntimeCopy" :copy="addressRuntimeCopy" @action="retryAddressRuntime" />
 
-    <view v-else class="address-page__card ny-card" role="form" aria-label="住址管理表单">
+    <view v-else class="address-page__card ny-card" role="form" aria-label="住址管理表单，依次填写省、市、区县和详细地址">
       <text class="address-page__title" aria-label="住址管理">住址管理</text>
-      <text class="address-page__desc" aria-label="维护结构化住址字段，保存后会重新读取最新地址">维护结构化住址字段，保存后会重新读取最新地址。</text>
+      <text class="address-page__desc" aria-label="省、市、区县和详细地址共同组成汇总地址，保存后会重新读取最新地址">省、市、区县和详细地址共同组成汇总地址，保存后会重新读取最新地址。</text>
+      <text v-if="addressEmptyNotice" class="address-page__notice" role="status" aria-label="当前未保存住址">{{ addressEmptyNotice }}</text>
 
       <label class="address-page__field">
         <text class="address-page__label">省</text>
-        <input v-model="form.province" class="address-page__input" aria-label="省，必填，最多32个字" placeholder="如：浙江省" maxlength="32" />
+        <input v-model="form.province" class="address-page__input" aria-label="省，结构化住址第1项，必填，最多32个字" placeholder="如：浙江省" maxlength="32" />
       </label>
 
       <label class="address-page__field">
         <text class="address-page__label">市</text>
-        <input v-model="form.city" class="address-page__input" aria-label="市，必填，最多32个字" placeholder="如：杭州市" maxlength="32" />
+        <input v-model="form.city" class="address-page__input" aria-label="市，结构化住址第2项，必填，最多32个字" placeholder="如：杭州市" maxlength="32" />
       </label>
 
       <label class="address-page__field">
         <text class="address-page__label">区县</text>
-        <input v-model="form.district" class="address-page__input" aria-label="区县，必填，最多32个字" placeholder="如：西湖区" maxlength="32" />
+        <input v-model="form.district" class="address-page__input" aria-label="区县，结构化住址第3项，必填，最多32个字" placeholder="如：西湖区" maxlength="32" />
       </label>
 
       <label class="address-page__field">
         <text class="address-page__label">详细地址</text>
-        <textarea v-model="form.detailAddress" class="address-page__textarea" aria-label="详细地址，必填，最多200个字" placeholder="如：文三路 1 号某单元 502 室" auto-height maxlength="200" />
+        <textarea v-model="form.detailAddress" class="address-page__textarea" aria-label="详细地址，结构化住址第4项，必填，最多200个字" placeholder="如：文三路 1 号某单元 502 室" auto-height maxlength="200" />
       </label>
 
       <label class="address-page__field">
@@ -155,7 +171,8 @@ function retryAddressRuntime() {
 }
 
 .address-page__desc,
-.address-page__label {
+.address-page__label,
+.address-page__notice {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
