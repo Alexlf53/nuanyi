@@ -163,9 +163,7 @@ function toEnterpriseJobApiStatusFilter(query: EnterpriseJobListQuery): Enterpri
 
   if (query.publishStatus) {
     const publishStatusMap: Record<EnterpriseJobPublishStatus, EnterpriseJobApiStatus | undefined> = {
-      // ponytail: API status cannot express the full local "待上架" slice
-      // because draft/pending/rejected/approved-not-published all share it.
-      // Keep that slice client-side instead of narrowing to only draft.
+      // API 尚不能表达完整“待上架”切片，避免将其错误收窄为草稿。
       not_published: undefined,
       published: 'published',
       offline: 'offline',
