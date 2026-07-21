@@ -6,7 +6,5 @@ export { CandidatesPage } from './candidates/candidates-page';
 export { InterviewsPage } from './interviews/interviews-page';
 export { LeadsPage } from './leads/leads-page';
 export { LeadPlaceholderPage } from './leads/lead-placeholder-page';
-export { RiskPage } from './risk/risk-page';
-export { ConfigsPage } from './settings/configs-page';
 export { LogsPage } from './settings/logs-page';
 export { RolesPage } from './settings/roles-page';

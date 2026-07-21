@@ -14,7 +14,6 @@ const pageSourceFiles = {
   leadActionRenderer: 'src/features/platform-pages/leads/lead-pool-action-renderer.tsx',
   rolesPage: 'src/features/platform-pages/settings/roles-page.tsx',
   logsPage: 'src/features/platform-pages/settings/logs-page.tsx',
-  configsPage: 'src/features/platform-pages/settings/configs-page.tsx',
 } as const;
 
 const supportSourceFiles = {

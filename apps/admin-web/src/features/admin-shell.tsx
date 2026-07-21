@@ -8,7 +8,6 @@ import {
   LogoutOutlined,
   ScheduleOutlined,
   SettingOutlined,
-  SafetyCertificateOutlined,
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons';
@@ -114,14 +113,6 @@ export const adminRouteMatrix = [
     menu: null,
   },
   {
-    path: '/risk',
-    key: 'risk',
-    title: '风控中心',
-    breadcrumb: [{ title: '风控中心' }],
-    breadcrumbRule: 'single-level',
-    menu: { section: 'primary', label: '风控中心', icon: <SafetyCertificateOutlined /> },
-  },
-  {
     path: '/candidates',
     key: 'candidates',
     title: '对象管理',
@@ -168,14 +159,6 @@ export const adminRouteMatrix = [
     breadcrumb: [{ title: '系统设置', path: '/settings/roles' }, { title: '操作日志' }],
     breadcrumbRule: 'section-page',
     menu: { section: 'settings', label: '操作日志' },
-  },
-  {
-    path: '/settings/configs',
-    key: 'configs',
-    title: '系统配置',
-    breadcrumb: [{ title: '系统设置', path: '/settings/roles' }, { title: '系统配置' }],
-    breadcrumbRule: 'section-page',
-    menu: { section: 'settings', label: '系统配置' },
   },
 ] as const;
 
@@ -288,7 +271,7 @@ function getOpenKeys(route: AdminRouteMeta) {
     return ['members'];
   }
 
-  return route.key === 'roles' || route.key === 'logs' || route.key === 'configs'
+  return route.key === 'roles' || route.key === 'logs'
     ? ['settings']
     : [];
 }

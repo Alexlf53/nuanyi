@@ -12,10 +12,8 @@ const requiredAdminRoutes = [
   '/leads/disability-registration',
   '/leads/interviews',
   '/interviews',
-  '/risk',
   '/settings/roles',
   '/settings/logs',
-  '/settings/configs',
 ] as const;
 
 const requiredAdminMenuRoutes = [
@@ -27,10 +25,8 @@ const requiredAdminMenuRoutes = [
   '/leads/disability-registration',
   '/leads',
   '/leads/interviews',
-  '/risk',
   '/settings/roles',
   '/settings/logs',
-  '/settings/configs',
 ] as const;
 
 type RequiredAdminRoute = (typeof requiredAdminRoutes)[number];
@@ -80,7 +76,6 @@ const clickableParentBreadcrumbRoutes = [
   '/leads/company-onboarding',
   '/leads/disability-registration',
   '/settings/logs',
-  '/settings/configs',
 ] as const;
 
 clickableParentBreadcrumbRoutes.forEach((route) => {
@@ -101,7 +96,6 @@ const expectedBreadcrumbChains = {
   '/leads/interviews': ['线索管理', '面试记录池'],
   '/settings/roles': ['系统设置', '角色权限'],
   '/settings/logs': ['系统设置', '操作日志'],
-  '/settings/configs': ['系统设置', '系统配置'],
 } as const;
 
 Object.entries(expectedBreadcrumbChains).forEach(([route, expectedChain]) => {
@@ -134,7 +128,7 @@ Object.entries(expectedBreadcrumbChains).forEach(([route, expectedChain]) => {
   }
 });
 
-const explicitSingleLevelRoutes = ['/dashboard', '/risk'] as const;
+const explicitSingleLevelRoutes = ['/dashboard'] as const;
 
 explicitSingleLevelRoutes.forEach((route) => {
   const meta = adminRouteMeta[route];

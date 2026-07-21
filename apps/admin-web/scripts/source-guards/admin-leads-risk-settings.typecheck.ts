@@ -1,32 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const projectRoot = process.cwd();
-const riskPageSource = readFileSync(join(projectRoot, 'src/features/platform-pages/risk/risk-page.tsx'), 'utf8');
+const shell = readFileSync(join(projectRoot, 'src/features/admin-shell.tsx'), 'utf8');
 
-[
-  'AdminTableActionRow',
-  'AdminTableActionButton',
-  'fetchRiskEvents',
-  'fetchRiskRules',
-  'saveRiskDisposition',
-  'setRiskRuleEnabled',
-  'pagination={{ current: events.pagination.page',
-].forEach((requiredToken) => {
-  if (!riskPageSource.includes(requiredToken)) {
-    throw new Error(`risk runtime guard missing: ${requiredToken}`);
-  }
-});
+if (shell.includes("path: '/risk'")) throw new Error('Risk menu must stay unavailable without API contract.');
+if (existsSync(join(projectRoot, 'src/app/risk/page.tsx'))) throw new Error('Risk route must stay unavailable without API contract.');
 
-[
-  'const riskRows',
-  '风控能力后续接入',
-  '风险提醒',
-  'disabled>查看',
-].forEach((forbiddenToken) => {
-  if (riskPageSource.includes(forbiddenToken)) {
-    throw new Error(`risk runtime retains pending state: ${forbiddenToken}`);
-  }
-});
-
-console.log('admin leads risk settings guard passed');
+console.log('admin risk route stop-line guard passed');

@@ -19,8 +19,6 @@ const pageSourceFiles = {
   leadsPage: 'src/features/platform-pages/leads/leads-page.tsx',
   leadDetailPanel: 'src/features/platform-pages/leads/lead-pool-detail-panel.tsx',
   settingsLogsPage: 'src/features/platform-pages/settings/logs-page.tsx',
-  settingsConfigsPage: 'src/features/platform-pages/settings/configs-page.tsx',
-  riskPage: 'src/features/platform-pages/risk/risk-page.tsx',
 } as const;
 
 const supportSourceFiles = {
@@ -214,8 +212,6 @@ const guardedPageSources = {
 ].forEach((forbiddenCopy) => {
   [
     ['settings logs page', pageSources.settingsLogsPage],
-    ['settings configs page', pageSources.settingsConfigsPage],
-    ['risk page', pageSources.riskPage],
   ].forEach(([label, source]) => {
     if (source.includes(forbiddenCopy)) {
       throw new Error(`${label} must not overstate production boundary: ${forbiddenCopy}`);

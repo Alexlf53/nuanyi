@@ -184,8 +184,6 @@ Object.entries(expectedActionMatrix).forEach(([status, expectedActions]) => {
 [
   '不等于投递/面试完整闭环',
   '/settings/logs',
-  '/settings/configs',
-  '/risk',
   '页面壳/占位',
   '不代表生产配置中心',
   '暂不代表真实风险复核数据',

@@ -8,16 +8,12 @@ const pageSourceFiles = {
   leadsPage: 'src/features/platform-pages/leads/leads-page.tsx',
   leadActionRenderer: 'src/features/platform-pages/leads/lead-pool-action-renderer.tsx',
   settingsLogsPage: 'src/features/platform-pages/settings/logs-page.tsx',
-  settingsConfigsPage: 'src/features/platform-pages/settings/configs-page.tsx',
-  riskPage: 'src/features/platform-pages/risk/risk-page.tsx',
 } as const;
 
 const supportSourceFiles = {
   permissionFacade: 'src/features/platform-pages/shared/admin-permission-facade.ts',
   permissionSourceGuard: 'scripts/source-guards/admin-rbac-permission-source-smoke-matrix.typecheck.ts',
-  rbacConsumptionGuard: 'src/features/platform-pages/shared/admin-rbac-consumption-readiness.typecheck.ts',
   moduleStatusMatrixGuard: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
-  rbacSafeCopyGuard: 'src/features/platform-pages/shared/admin-rbac-safe-copy.typecheck.ts',
   disabilityPolicy: 'src/features/platform-pages/audit/disability-certification-audit-policy.ts',
   disabilityApi: 'src/features/platform-pages/audit/disability-certification-audit-api.ts',
   leadActionRenderer: 'src/features/platform-pages/leads/lead-pool-action-renderer.tsx',
@@ -55,26 +51,12 @@ const adminRbacProductionReadinessMatrix = [
     readinessBoundary: 'not production audit log capability',
     pageContract: 'display shell only',
   },
-  {
-    route: '/settings/configs',
-    runtimeState: '页面壳/占位',
-    readinessBoundary: 'not production config center',
-    pageContract: 'display shell only',
-  },
-  {
-    route: '/risk',
-    runtimeState: '页面壳/占位',
-    readinessBoundary: 'not production risk review capability',
-    pageContract: 'display shell only',
-  },
 ] as const;
 
 [
   '/audit/disability-certifications',
   '/leads',
   '/settings/logs',
-  '/settings/configs',
-  '/risk',
 ].forEach((route) => {
   if (!adminRbacProductionReadinessMatrix.some((item) => item.route === route)) {
     throw new Error(`Admin RBAC production readiness matrix is missing route: ${route}`);
@@ -150,17 +132,9 @@ const adminRbacProductionReadinessMatrix = [
 ].forEach((forbiddenCopy) => {
   [
     ['settings logs page', pageSources.settingsLogsPage],
-    ['settings configs page', pageSources.settingsConfigsPage],
-    ['risk page', pageSources.riskPage],
   ].forEach(([label, source]) => {
     if (source.includes(forbiddenCopy)) {
       throw new Error(`${label} must not overstate production capability: ${forbiddenCopy}`);
     }
   });
-});
-
-['风控能力后续接入', '风险提醒'].forEach((forbiddenToken) => {
-  if (pageSources.riskPage.includes(forbiddenToken)) {
-    throw new Error(`risk page must not retain static acceptance copy: ${forbiddenToken}`);
-  }
 });

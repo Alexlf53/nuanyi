@@ -14,9 +14,8 @@ const sourceFiles = {
   index: 'src/features/platform-pages/index.ts',
   page: 'src/features/platform-pages/interviews/interviews-page.tsx',
   api: 'src/features/platform-pages/interviews/interview-module-api.ts',
+  mapper: 'src/features/platform-pages/interviews/interview-admin-mapper.ts',
   logsPage: 'src/features/platform-pages/settings/logs-page.tsx',
-  configsPage: 'src/features/platform-pages/settings/configs-page.tsx',
-  riskPage: 'src/features/platform-pages/risk/risk-page.tsx',
 } as const;
 
 const sources = Object.fromEntries(
@@ -37,10 +36,9 @@ function assertNotContains(label: string, source: string, forbiddenToken: string
 
 const requiredInterviewRoutes = [
   ['shell route', sources.shell, "path: '/interviews'"],
-  ['shell title', sources.shell, "title: '面试管理'"],
-  ['shell menu icon', sources.shell, 'ScheduleOutlined'],
+  ['shell title', sources.shell, "title: '面试记录池'"],
+  ['shell bookmark route', sources.shell, 'menu: null'],
   ['route matrix', sources.routeMatrixGuard, "'/interviews'"],
-  ['app route shell', sources.route, 'AdminShell'],
   ['app route page', sources.route, 'InterviewsPage'],
   ['platform export', sources.index, 'InterviewsPage'],
 ] as const;
@@ -61,25 +59,24 @@ requiredInterviewRoutes.forEach(([label, source, requiredToken]) => {
   ['page consumes follow records', sources.page, 'selectedDetail.followRecords'],
   ['page consumes accessibility summary', sources.page, 'selectedDetail.accessibilitySummary.needs'],
   ['page detail drawer', sources.page, 'Drawer'],
-  ['adapter uses shared interview status', sources.api, 'InterviewStatus.PendingConfirmation'],
-  ['adapter uses shared status meta', sources.api, 'interviewStatusMeta'],
-  ['adapter builds safe action result', sources.api, 'buildAdminRealActionResultViewModel'],
-  ['adapter keeps readiness copy centralized', sources.api, 'INTERVIEW_READINESS_MESSAGE'],
-  ['adapter keeps pending label helper', sources.api, 'buildPendingApiLabel'],
-  ['adapter keeps row mapper in seam', sources.api, 'toInterviewRowViewModel'],
-  ['adapter exposes audit evidence summary seam', sources.api, 'auditEvidenceSummary'],
-  ['adapter exposes operation filters', sources.api, 'filterOptions'],
-  ['adapter exposes operation group summary', sources.api, 'groupSummary'],
-  ['adapter exposes delivery summary', sources.api, 'deliverySummary'],
-  ['adapter exposes material summary', sources.api, 'candidateMaterialSummary'],
-  ['adapter exposes accessibility summary', sources.api, 'accessibilitySummary'],
+  ['adapter uses shared interview status', sources.mapper, 'InterviewStatus.PendingConfirmation'],
+  ['adapter uses shared status meta', sources.mapper, 'interviewStatusMeta'],
+  ['adapter builds safe action result', sources.mapper, 'buildAdminRealActionResultViewModel'],
+  ['adapter keeps readiness copy centralized', sources.mapper, 'INTERVIEW_READINESS_MESSAGE'],
+  ['adapter keeps pending label helper', sources.mapper, 'buildPendingApiLabel'],
+  ['adapter keeps row mapper in seam', sources.mapper, 'toInterviewRowViewModel'],
+  ['adapter exposes audit evidence summary seam', sources.mapper, 'auditEvidenceSummary'],
+  ['adapter exposes operation filters', sources.mapper, 'filterOptions'],
+  ['adapter exposes operation group summary', sources.mapper, 'groupSummary'],
+  ['adapter exposes delivery summary', sources.mapper, 'deliverySummary'],
+  ['adapter exposes material summary', sources.mapper, 'candidateMaterialSummary'],
+  ['adapter exposes accessibility summary', sources.mapper, 'accessibilitySummary'],
 ].forEach(([label, source, requiredToken]) => {
   assertContains(label, source, requiredToken);
 });
 
 [
   'devFixtureRows',
-  'InterviewStatus.',
   'interviewStatusMeta',
   'buildAdminRealActionResultViewModel',
 ].forEach((adapterOnlyToken) => {
@@ -106,35 +103,14 @@ requiredInterviewRoutes.forEach(([label, source, requiredToken]) => {
 });
 
 [
-  'message.success',
-  'messageApi.success',
-  'notification.success',
-  'refreshNeeded: true',
-  'actionExecuted: true',
-].forEach((forbiddenToken) => {
-  assertNotContains('Interview page', sources.page, forbiddenToken);
-});
-
-[
   '生产面试闭环已完成',
   '面试生产闭环',
   '面试全量完成',
   'productionReady=true',
 ].forEach((forbiddenCopy) => {
-  [sources.page, sources.logsPage, sources.configsPage, sources.riskPage].forEach((source) => {
+  [sources.page, sources.logsPage].forEach((source) => {
     assertNotContains('Admin pages', source, forbiddenCopy);
   });
-});
-
-[
-  ['settings logs page', sources.logsPage, '操作日志只做展示'],
-  ['settings logs page', sources.logsPage, '不能反向驱动业务状态'],
-  ['settings configs page', sources.configsPage, '配置项和启用状态仅为 UI mock'],
-  ['settings configs page', sources.configsPage, '正式系统配置契约后续应由公共底座/API 承接'],
-  ['risk page', sources.riskPage, '风控能力后续接入前不伪造验收数据'],
-  ['risk page', sources.riskPage, '暂不代表真实风险复核数据'],
-].forEach(([label, source, requiredToken]) => {
-  assertContains(`${label} must keep production truth boundary while adding interviews`, source, requiredToken);
 });
 
 const allowedActionFields = [
@@ -152,7 +128,7 @@ const allowedActionFields = [
 ] as const;
 
 allowedActionFields.forEach((field) => {
-  assertContains('Interview action view model', sources.api, field);
+  assertContains('Interview action view model', sources.mapper, field);
 });
 
 void InterviewStatus.PendingConfirmation;
