@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Headers, Inject, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Inject, Param, Post, Put, Res } from '@nestjs/common';
 
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
@@ -37,6 +37,20 @@ export class EnterpriseCompanyAlbumController {
     @Headers('x-enterprise-session-account-id') accountId: string | undefined,
   ): Promise<ApiResponseDto<CompanyAlbumItemDto>> {
     return ok(await this.applicationService.get({ companyId, accountId }, albumItemId));
+  }
+
+  @Get(':albumItemId/file')
+  @RequireRoutePermission('enterprise.companyAlbum.get')
+  async file(
+    @Param('albumItemId') albumItemId: string,
+    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
+    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Res() response: { setHeader(name: string, value: string | number): void; send(body: Buffer): void },
+  ): Promise<void> {
+    const file = await this.applicationService.readFile({ companyId, accountId }, albumItemId);
+    response.setHeader('content-type', file.mimeType);
+    response.setHeader('content-length', file.bytes.length);
+    response.send(file.bytes);
   }
 
   @Post('prepare')

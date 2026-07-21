@@ -4,6 +4,7 @@ CREATE TABLE "company_album_items" (
   "id" TEXT NOT NULL,
   "companyId" TEXT NOT NULL,
   "fileId" TEXT NOT NULL,
+  "uploadToken" TEXT NOT NULL,
   "displayOrder" INTEGER NOT NULL,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,

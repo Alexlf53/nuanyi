@@ -143,6 +143,7 @@ export interface CompanyAlbumItemDto {
   fileId: string;
   fileName: string;
   fileUrl: string;
+  readUrl: string;
   mimeType: string;
   fileSize: number;
   sortOrder: number;
@@ -183,6 +184,7 @@ export interface PrepareCompanyAlbumUploadResultDto {
 }
 
 export interface CommitCompanyAlbumUploadRequestDto {
+  uploadToken: string;
   fileId: string;
   fileName: string;
   fileUrl: string;

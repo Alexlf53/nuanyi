@@ -379,6 +379,7 @@ model CompanyAlbumItem {
   id           String   @id @default(cuid())
   companyId    String
   fileId       String   @unique
+  uploadToken  String
   displayOrder Int
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt

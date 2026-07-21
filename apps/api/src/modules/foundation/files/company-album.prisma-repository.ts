@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 
 export interface CompanyAlbumFileInput {
+  uploadToken: string;
   fileId: string;
   fileName: string;
   fileUrl: string;
@@ -58,6 +59,7 @@ export class CompanyAlbumPrismaRepository {
         data: {
           companyId,
           fileId: input.fileId,
+          uploadToken: input.uploadToken,
           displayOrder: (lastItem?.displayOrder ?? -1) + 1,
         },
         include: { file: true },

@@ -7,6 +7,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { createAuthHttpException } from '../auth/auth-error-response';
 
 interface DevUploadSession {
+  fileId: string;
   userId: string;
   fileName: string;
   mimeType?: string;
@@ -77,6 +78,14 @@ export class DevMaterialStorageService {
     const metadataPath = this.metadataPath(session.userId, session.fileName);
     if (existsSync(metadataPath)) unlinkSync(metadataPath);
     writeFileSync(`${filePath}.deleted`, 'deleted', 'utf8');
+  }
+
+  requireUploaded(uploadToken: string, userId: string, fileId: string, fileName: string, mimeType: string, fileSize: number): DevUploadSession {
+    const session = this.readUploadSession(uploadToken);
+    if (!session.uploaded || session.userId !== userId || session.fileId !== fileId || session.fileName !== fileName || session.mimeType !== mimeType || session.fileSize !== fileSize) {
+      throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_SCOPE_MISMATCH', '开发态上传凭证无权访问');
+    }
+    return session;
   }
 
   wasDeleted(fileUrl: string): boolean {

@@ -64,6 +64,9 @@ async function prepareAndSubmit(
     fileUrl: string;
     mimeType: string;
     fileSize: number;
+    uploadToken: string;
+    uploadUrl: string;
+    headers: Record<string, string>;
   }>>(
     baseUrl,
     '/api/v1/enterprise/company/album/prepare',
@@ -74,6 +77,12 @@ async function prepareAndSubmit(
     },
   );
   assert.equal(prepared.status, 201);
+  const upload = await fetch(`${baseUrl}${prepared.body.data.uploadUrl}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/octet-stream', 'x-upload-token': prepared.body.data.headers['x-upload-token'] },
+    body: Buffer.alloc(prepared.body.data.fileSize),
+  });
+  assert.equal(upload.status, 201);
 
   const submitted = await requestJson<ApiSuccess<CompanyAlbumItem>>(
     baseUrl,
