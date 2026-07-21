@@ -18,6 +18,7 @@ interface ApiErrorBody {
 }
 
 async function createApp(): Promise<{ app: INestApplication; baseUrl: string; domain: ResumeLeadDomainService }> {
+  process.env.NUNYI_API_SESSION_SOURCE_MODE = 'header';
   delete process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED;
   const app = await NestFactory.create(AppModule, { logger: false });
   app.setGlobalPrefix('api/v1');

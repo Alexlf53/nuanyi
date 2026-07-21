@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Inject, Post } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Post, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { MiniappDisabilityCertificationApplicationService } from './disability-certification.application-service';
 import {
@@ -9,6 +9,7 @@ import {
   SubmitMiniappDisabilityCertificationDto,
 } from './disability-certification.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
+import { RequestContext } from '../../../foundation/auth/request-context';
 
 @Controller('miniapp/disability-certification')
 export class MiniappDisabilityCertificationController {
@@ -20,25 +21,26 @@ export class MiniappDisabilityCertificationController {
   @Get('current')
   @RequireRoutePermission('miniapp.disabilityCertification.current')
   async getCurrent(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<MiniappDisabilityCertificationCurrentResponseDto>> {
-    return ok(await this.applicationService.getCurrent({ userId }));
+    return ok(await this.applicationService.getCurrent(request.requestContext));
   }
 
   @Post('submissions')
   @RequireRoutePermission('miniapp.disabilityCertification.submit')
   async submit(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: SubmitMiniappDisabilityCertificationDto,
   ): Promise<ApiResponseDto<MiniappDisabilityCertificationSubmissionResponseDto>> {
-    return ok(await this.applicationService.submit({ userId }, body));
+    return ok(await this.applicationService.submit(request.requestContext, body));
   }
 
   @Post('upload-preparations')
+  @RequireRoutePermission('miniapp.disabilityCertification.submit')
   async prepareUpload(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: PrepareMiniappDisabilityCertificationUploadDto,
   ): Promise<ApiResponseDto<MiniappDisabilityCertificationUploadPreparationResponseDto>> {
-    return ok(await this.applicationService.prepareUpload({ userId }, body));
+    return ok(await this.applicationService.prepareUpload(request.requestContext, body));
   }
 }

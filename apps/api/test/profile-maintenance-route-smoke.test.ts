@@ -44,6 +44,7 @@ interface CompanyProfile {
 }
 
 async function createApp(): Promise<{ app: INestApplication; baseUrl: string }> {
+  process.env.NUNYI_API_SESSION_SOURCE_MODE = 'header';
   const app = await NestFactory.create(AppModule, { logger: false, abortOnError: false });
   app.setGlobalPrefix('api/v1');
   await app.listen(0, '127.0.0.1');

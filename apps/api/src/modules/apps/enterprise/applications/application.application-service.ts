@@ -8,6 +8,8 @@ import type { ApplicationInterviewRecord, ResumeLeadApplicationPort } from '../.
 import { RESUME_LEAD_PRISMA_READ_REPOSITORY, ResumeLeadPrismaReadRepositoryPort } from '../../../domain/applications/resume-lead.prisma-read-repository';
 import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
+import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
+import { RequestContext } from '../../../foundation/auth/request-context';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import {
   toEnterpriseApplicationActionResult,
@@ -34,6 +36,8 @@ export class EnterpriseApplicationApplicationService {
     private readonly readRepository: ResumeLeadPrismaReadRepositoryPort | null = null,
     @Inject(MaterialAccessService)
     private readonly materialAccessService?: MaterialAccessService,
+    @Inject(EnterpriseSessionService)
+    private readonly enterpriseSessionService: EnterpriseSessionService = new EnterpriseSessionService(),
     @Inject(StationMessageService)
     private readonly stationMessageService?: StationMessageService,
   ) {}
@@ -43,6 +47,11 @@ export class EnterpriseApplicationApplicationService {
     query: EnterpriseApplicationQuery,
   ): Promise<PageResponseDto<EnterpriseApplicationListItemDto>> {
     return this.listRead(scope, query);
+  }
+
+  listForRequestContext(requestContext: RequestContext, query: EnterpriseApplicationQuery) {
+    const session = this.enterpriseSessionService.fromRequestContext(requestContext);
+    return this.list({ companyId: session.companyId, accountId: session.accountId ?? undefined }, query);
   }
 
   async listRead(
@@ -63,6 +72,11 @@ export class EnterpriseApplicationApplicationService {
     applicationId: string,
   ): Promise<EnterpriseApplicationDetailDto> {
     return this.getDetailRead(scope, applicationId);
+  }
+
+  getDetailForRequestContext(requestContext: RequestContext, applicationId: string) {
+    const session = this.enterpriseSessionService.fromRequestContext(requestContext);
+    return this.getDetail({ companyId: session.companyId, accountId: session.accountId ?? undefined }, applicationId);
   }
 
   async getDetailRead(
@@ -226,6 +240,11 @@ export class EnterpriseApplicationApplicationService {
       attachmentId: attachment.attachmentId,
       downloadUrl: `/api/v1/materials/${encodeURIComponent(attachment.attachmentId)}/enterprise`,
     };
+  }
+
+  getResumeAttachmentDownloadUrlForRequestContext(requestContext: RequestContext, attachmentId: string) {
+    const session = this.enterpriseSessionService.fromRequestContext(requestContext);
+    return this.getResumeAttachmentDownloadUrl({ companyId: session.companyId, accountId: session.accountId ?? undefined }, attachmentId);
   }
 
   private async getLatestInterviewsByApplicationId(
