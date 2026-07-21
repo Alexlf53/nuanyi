@@ -107,66 +107,57 @@ export type AdminInterviewSetStatusRequestDto = {
   remark?: string;
 };
 
-export async function requestAdminInterviewList() {
-  return requestAdminJson<AdminInterviewListPageDto>(interviewAdminApiEndpoints.list, {
+export class AdminInterviewApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'AdminInterviewApiError';
+  }
+}
+
+function requestInterviewJson<T>(path: string, init?: RequestInit) {
+  return requestAdminJson<T>(path, {
     basePath: interviewAdminApiBasePath,
     includeAdminSessionHeader: true,
-    createError: (message, status) => new Error(`${status}:${message}`),
+    init,
+    createError: (message, status) => new AdminInterviewApiError(message, status),
   });
+}
+
+export async function requestAdminInterviewList() {
+  return requestInterviewJson<AdminInterviewListPageDto>(interviewAdminApiEndpoints.list);
 }
 
 export async function requestAdminInterviewDetail(interviewId: string) {
-  return requestAdminJson<AdminInterviewApiDetailDto>(interviewAdminApiEndpoints.detail(interviewId), {
-    basePath: interviewAdminApiBasePath,
-    includeAdminSessionHeader: true,
-    createError: (message, status) => new Error(`${status}:${message}`),
-  });
+  return requestInterviewJson<AdminInterviewApiDetailDto>(interviewAdminApiEndpoints.detail(interviewId));
 }
 
 export async function requestAdminInterviewFollowup(interviewId: string, payload: AdminInterviewFollowupRequestDto) {
-  return requestAdminJson<AdminInterviewApiDetailDto>(interviewAdminActionEndpoints.followup(interviewId), {
-    basePath: interviewAdminApiBasePath,
-    includeAdminSessionHeader: true,
-    init: {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    },
-    createError: (message, status) => new Error(`${status}:${message}`),
+  return requestInterviewJson<AdminInterviewApiDetailDto>(interviewAdminActionEndpoints.followup(interviewId), {
+    method: 'POST',
+    body: JSON.stringify(payload),
   });
 }
 
 export async function requestAdminInterviewPassed(interviewId: string, payload: AdminInterviewResultRequestDto) {
-  return requestAdminJson<AdminInterviewActionResultDto>(interviewAdminActionEndpoints.markPassed(interviewId), {
-    basePath: interviewAdminApiBasePath,
-    includeAdminSessionHeader: true,
-    init: {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    },
-    createError: (message, status) => new Error(`${status}:${message}`),
+  return requestInterviewJson<AdminInterviewActionResultDto>(interviewAdminActionEndpoints.markPassed(interviewId), {
+    method: 'POST',
+    body: JSON.stringify(payload),
   });
 }
 
 export async function requestAdminInterviewNotPassed(interviewId: string, payload: AdminInterviewResultRequestDto) {
-  return requestAdminJson<AdminInterviewActionResultDto>(interviewAdminActionEndpoints.markNotPassed(interviewId), {
-    basePath: interviewAdminApiBasePath,
-    includeAdminSessionHeader: true,
-    init: {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    },
-    createError: (message, status) => new Error(`${status}:${message}`),
+  return requestInterviewJson<AdminInterviewActionResultDto>(interviewAdminActionEndpoints.markNotPassed(interviewId), {
+    method: 'POST',
+    body: JSON.stringify(payload),
   });
 }
 
 export async function requestAdminInterviewSetStatus(interviewId: string, payload: AdminInterviewSetStatusRequestDto) {
-  return requestAdminJson<AdminInterviewActionResultDto>(interviewAdminActionEndpoints.setStatus(interviewId), {
-    basePath: interviewAdminApiBasePath,
-    includeAdminSessionHeader: true,
-    init: {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    },
-    createError: (message, status) => new Error(`${status}:${message}`),
+  return requestInterviewJson<AdminInterviewActionResultDto>(interviewAdminActionEndpoints.setStatus(interviewId), {
+    method: 'POST',
+    body: JSON.stringify(payload),
   });
 }
