@@ -31,6 +31,7 @@ import { ResumeLeadProfileDomainService } from './resume-lead.profile-domain-ser
 import { ResumeLeadAdminLeadDomainService } from './resume-lead.admin-lead-domain-service';
 import { ResumeLeadStatsDomainService } from './resume-lead.stats-domain-service';
 import { ResumeLeadRepository } from './resume-lead.repository';
+import { CandidateProfilePrismaRepository } from './candidate-profile.prisma-repository';
 import { ResumeLeadPrismaReadRepositoryPort } from './resume-lead.prisma-read-repository';
 import { ResumeLeadPrismaWriteRepositoryPort } from './resume-lead.prisma-write-repository';
 
@@ -54,6 +55,7 @@ export class ResumeLeadDomainService {
     private readonly repository: ResumeLeadRepositoryPort = new ResumeLeadRepository(),
     private readonly readRepository: ResumeLeadPrismaReadRepositoryPort | null = null,
     private readonly writeRepository: ResumeLeadPrismaWriteRepositoryPort | null = null,
+    private readonly candidateProfiles: CandidateProfilePrismaRepository | null = null,
     @Inject(AUDIT_LOG_WRITER)
     auditLogWriter?: AuditLogWriterPort,
   ) {
@@ -78,6 +80,18 @@ export class ResumeLeadDomainService {
       this.interviewService,
     );
     this.statsService = new ResumeLeadStatsDomainService(repository, readRepository);
+  }
+
+  getRuntimeCandidateApplicationEligibility(userId: string) {
+    return this.candidateProfiles
+      ? this.candidateProfiles.getApplicationEligibility(userId)
+      : Promise.resolve({ resume: null, hasApprovedDisabilityCertification: false });
+  }
+
+  findRuntimeCandidateApplication(userId: string, jobId: string) {
+    return this.readRepository
+      ? this.readRepository.findCandidateApplicationForJob(userId, jobId)
+      : Promise.resolve(this.repository.findApplicationByUserAndJob(userId, jobId));
   }
 
   listJobExpectations(scope: CandidateScope) {
@@ -149,8 +163,10 @@ export class ResumeLeadDomainService {
     scope: CandidateScope,
     input: { jobId: string },
     readPublishedJob: Parameters<ResumeLeadApplicationDomainService['precheckMiniappApplicationRuntime']>[2],
+    readCandidateEligibility: Parameters<ResumeLeadApplicationDomainService['precheckMiniappApplicationRuntime']>[3],
+    readExistingApplication: Parameters<ResumeLeadApplicationDomainService['precheckMiniappApplicationRuntime']>[4],
   ) {
-    return this.applicationService.precheckMiniappApplicationRuntime(scope, input, readPublishedJob);
+    return this.applicationService.precheckMiniappApplicationRuntime(scope, input, readPublishedJob, readCandidateEligibility, readExistingApplication);
   }
 
   createMiniappApplication(
@@ -159,6 +175,16 @@ export class ResumeLeadDomainService {
     afterPersist?: Parameters<ResumeLeadApplicationDomainService['createMiniappApplication']>[2],
   ) {
     return this.applicationService.createMiniappApplication(scope, input, afterPersist);
+  }
+
+  createMiniappApplicationRuntime(
+    scope: CandidateScope,
+    input: { jobId: string },
+    readPublishedJob: Parameters<ResumeLeadApplicationDomainService['createMiniappApplicationRuntime']>[2],
+    readCandidateEligibility: Parameters<ResumeLeadApplicationDomainService['createMiniappApplicationRuntime']>[3],
+    readExistingApplication: Parameters<ResumeLeadApplicationDomainService['createMiniappApplicationRuntime']>[4],
+  ) {
+    return this.applicationService.createMiniappApplicationRuntime(scope, input, readPublishedJob, readCandidateEligibility, readExistingApplication);
   }
 
   listEnterpriseApplications(scope: EnterpriseApplicationScope, query: EnterpriseApplicationQuery) {

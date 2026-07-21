@@ -4,6 +4,7 @@ import { ApplicationStatus, DeliveryLeadStatus, MiniappRecordDateQueryDto } from
 import { parseMiniappRecordDateRange } from '../record-date-filter';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
+import { JobPostingDomainError, JobPostingErrorCode } from '../../../domain/jobs/job-posting.errors';
 import { ApplicationInterviewRecord } from '../../../domain/applications/resume-lead.contracts';
 import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
 import { assertMiniappSelfScope } from '../../../foundation/auth/data-scope-policy';
@@ -36,14 +37,13 @@ export class MiniappApplicationApplicationService {
     body: MiniappApplicationPrecheckRequestDto,
   ): Promise<MiniappApplicationPrecheckResultDto> {
     const jobId = this.normalizeJobId(body.jobId);
-    const result = await this.domainService.precheckMiniappApplicationRuntime(scope, body, async (publishedJobId) => {
-      try {
-        const job = await this.jobDomainService.getPublishedJob(publishedJobId);
-        return { jobId: job.jobId, jobGroupId: job.jobGroupId, companyId: job.companyId, companyName: job.companyName, title: job.title, status: job.status };
-      } catch {
-        return null;
-      }
-    });
+    const result = await this.domainService.precheckMiniappApplicationRuntime(
+      scope,
+      body,
+      (publishedJobId) => this.readPublishedJob(publishedJobId),
+      (userId) => this.domainService.getRuntimeCandidateApplicationEligibility(userId),
+      (userId, publishedJobId) => this.domainService.findRuntimeCandidateApplication(userId, publishedJobId),
+    );
 
     return {
       canApply: result.canApply,
@@ -145,7 +145,13 @@ export class MiniappApplicationApplicationService {
     this.normalizeJobId(body.jobId);
 
     try {
-      const { application, lead } = await this.domainService.createMiniappApplication(scope, body);
+      const { application, lead } = await this.domainService.createMiniappApplicationRuntime(
+        scope,
+        body,
+        (jobId) => this.readPublishedJob(jobId),
+        (userId) => this.domainService.getRuntimeCandidateApplicationEligibility(userId),
+        (userId, jobId) => this.domainService.findRuntimeCandidateApplication(userId, jobId),
+      );
       await this.stationMessageService.push({
         userId: application.userId,
         type: 'delivery_progress',
@@ -181,6 +187,16 @@ export class MiniappApplicationApplicationService {
       };
     } catch (error) {
       mapMiniappApplicationError(error);
+    }
+  }
+
+  private async readPublishedJob(jobId: string) {
+    try {
+      const job = await this.jobDomainService.getPublishedJob(jobId);
+      return { jobId: job.jobId, jobGroupId: job.jobGroupId, companyId: job.companyId, companyName: job.companyName, title: job.title, status: job.status };
+    } catch (error) {
+      if (error instanceof JobPostingDomainError && error.code === JobPostingErrorCode.JobNotFound) return null;
+      throw error;
     }
   }
 

@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
 import { NestFactory } from '@nestjs/core';
-import { EnterprisePermissionCode, JobStatus, PlatformPermissionCode } from '@nuanyi/shared-kernel';
+import { AuditStatus, AuditType, EnterprisePermissionCode, JobStatus, PlatformPermissionCode } from '@nuanyi/shared-kernel';
 
 import { AppModule } from '../src/app.module';
 import { JobPostingDomainService } from '../src/modules/domain/jobs/job-posting.domain-service';
@@ -92,6 +92,50 @@ async function seedPublishedJob(prisma: PrismaService, jobs: JobPostingDomainSer
   return published.jobId;
 }
 
+async function seedCandidateEligibility(prisma: PrismaService) {
+  const now = new Date();
+  const resume = {
+    resumeId: `resume-${candidateUserId}`,
+    userId: candidateUserId,
+    basicInfo: { name: 'D06 求职者', mobile: candidatePhone, gender: '女', birthMonth: '1990-01', highestEducation: '本科', workYears: '3-5年' },
+    disabilityInfo: { disabilityType: '肢体残疾', disabilityLevel: '三级', disabilityAuthStatus: 'approved', disabilityCertificateNumber: 'D06-CERT-001' },
+    jobExpectations: [{ expectationId: `expectation-${candidateUserId}`, title: '客服专员', cities: ['杭州市'], salaryExpectation: '5000-8000', industries: ['生活服务'] }],
+    experienceSummary: { educationExperiences: [{ school: '杭州职业技术学院', degree: '本科', major: '电子商务' }], workExperiences: [], skills: ['普通话', '电脑操作'] },
+    accessibilityTags: ['无障碍办公'],
+    attachments: [],
+    completenessScore: 100,
+    missingRequiredFields: [],
+    updatedAt: now.toISOString(),
+  };
+  await prisma.candidateProfile.upsert({
+    where: { userId: candidateUserId },
+    create: { userId: candidateUserId, resume },
+    update: { resume },
+  });
+  await prisma.disabilityCertificationApplication.upsert({
+    where: { auditTaskId: `d06-certification-${candidateUserId}` },
+    create: {
+      auditTaskId: `d06-certification-${candidateUserId}`,
+      auditType: AuditType.DisabilityCertificate,
+      userId: candidateUserId,
+      applicantName: 'D06 求职者',
+      applicantMobile: candidatePhone,
+      applicantMobileMasked: '139****6001',
+      applicantRealName: 'D06 求职者',
+      disabilityType: '肢体残疾',
+      disabilityLevel: '三级',
+      certificateNumber: 'D06-CERT-001',
+      certificateNumberMasked: 'D06-****-001',
+      status: AuditStatus.Approved,
+      submittedAt: now,
+      reviewedAt: now,
+      latestUpdatedAt: now,
+      reviewerId: 'd06-local-admin',
+    },
+    update: { status: AuditStatus.Approved, reviewedAt: now, latestUpdatedAt: now, reviewerId: 'd06-local-admin' },
+  });
+}
+
 async function main() {
   assertLocalDevelopmentDatabase();
   process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
@@ -102,6 +146,7 @@ async function main() {
     const candidate = await upsertAccount(prisma, { accountKey: 'd06-candidate', phone: candidatePhone, surface: 'miniapp', userId: candidateUserId });
     const enterprise = await upsertAccount(prisma, { accountKey: 'd06-enterprise', phone: enterprisePhone, surface: 'enterprise', companyId, role: { surface: 'enterprise', code: 'enterprise_admin' } });
     const admin = await upsertAccount(prisma, { accountKey: 'd06-admin', phone: adminPhone, surface: 'admin', role: { surface: 'platform', code: 'platform_admin' } });
+    await seedCandidateEligibility(prisma);
     const jobId = await seedPublishedJob(prisma, app.get(JobPostingDomainService), enterprise.id);
     console.log(JSON.stringify({ NUNYI_D06_CANDIDATE_PHONE: candidate.phone, NUNYI_D06_ENTERPRISE_PHONE: enterprise.phone, NUNYI_D06_ADMIN_PHONE: admin.phone, NUNYI_D06_PASSWORD: password, NUNYI_D06_ENTERPRISE_COMPANY_ID: companyId, NUNYI_D06_CANDIDATE_USER_ID: candidateUserId, NUNYI_D06_JOB_ID: jobId }));
   } finally { await app.close(); }

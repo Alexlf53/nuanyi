@@ -97,6 +97,7 @@ export interface ResumeLeadPrismaReadRepositoryPort {
   ): Promise<{ items: ApplicationRecord[]; total: number }>;
   getEnterpriseApplicationReadModel(companyId: string, applicationId: string): Promise<ApplicationRecord | null>;
   hasApplicationReadModel(applicationId: string): Promise<boolean>;
+  findCandidateApplicationForJob(userId: string, jobId: string): Promise<ApplicationRecord | null>;
   listCandidateApplicationReadModels(userId: string): Promise<ApplicationRecord[]>;
   listCandidateApplicationReadPage(
     userId: string,
@@ -188,6 +189,15 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
 
   async hasApplicationReadModel(applicationId: string): Promise<boolean> {
     return (await this.prisma.application.count({ where: { applicationId } })) > 0;
+  }
+
+  async findCandidateApplicationForJob(userId: string, jobId: string): Promise<ApplicationRecord | null> {
+    const row = await this.prisma.application.findFirst({
+      where: { userId, jobId },
+      include: applicationReadPrismaInclude,
+    });
+
+    return row ? mapPrismaApplicationReadRowToRecord(row) : null;
   }
 
   async listCandidateApplicationReadModels(userId: string): Promise<ApplicationRecord[]> {

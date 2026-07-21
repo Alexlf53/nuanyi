@@ -751,6 +751,15 @@ model DisabledMemberProfile {
   @@map("disabled_member_profiles")
 }
 
+model CandidateProfile {
+  userId       String   @id
+  resume       Json
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("candidate_profiles")
+}
+
 model DisabledMemberTierChangeLog {
   id                String                @id @default(cuid())
   userId            String

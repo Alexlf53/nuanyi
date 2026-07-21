@@ -30,6 +30,11 @@ import { ResumeLeadPrismaWriteRepositoryPort } from './resume-lead.prisma-write-
 
 export type EnterpriseApplicationQuery = EnterpriseApplicationQueryDto;
 
+export interface RuntimeMiniappApplicationEligibility {
+  resume: ResumeRecord | null;
+  hasApprovedDisabilityCertification: boolean;
+}
+
 export class ResumeLeadApplicationDomainService {
   constructor(
     private readonly repository: ResumeLeadRepositoryPort,
@@ -81,13 +86,32 @@ export class ResumeLeadApplicationDomainService {
     scope: CandidateScope,
     input: { jobId: string },
     readPublishedJob: (jobId: string) => Promise<ApplicationJobRecord | null>,
+    readCandidateEligibility: (userId: string) => Promise<RuntimeMiniappApplicationEligibility>,
+    readExistingApplication: (userId: string, jobId: string) => Promise<ApplicationRecord | null>,
   ) {
-    const result = this.precheckMiniappApplication(scope, input);
-    if (result.job) return result;
-    const job = await readPublishedJob(input.jobId);
-    if (!job) return result;
-    const blockReasons = result.blockReasons.filter((reason) => reason !== 'job_not_found');
-    return { ...result, job, blockReasons, canApply: blockReasons.length === 0 };
+    const userId = this.requireUserScope(scope);
+    const jobId = this.requireJobId(input.jobId);
+    const [job, eligibility, existingApplication] = await Promise.all([
+      readPublishedJob(jobId),
+      readCandidateEligibility(userId),
+      readExistingApplication(userId, jobId),
+    ]);
+    const resume = eligibility.resume ?? createEmptyRuntimeResume(userId);
+    const blockReasons: MiniappApplicationPrecheckBlockReason[] = [];
+
+    if (!job) blockReasons.push('job_not_found');
+    if (!hasRealname(resume)) blockReasons.push('realname_required');
+    if (!eligibility.hasApprovedDisabilityCertification) blockReasons.push('disability_certification_required');
+    if (resume.missingRequiredFields.length > 0) blockReasons.push('resume_incomplete');
+    if (existingApplication) blockReasons.push('duplicate_application');
+
+    return {
+      canApply: blockReasons.length === 0,
+      job,
+      resume,
+      existingApplication,
+      blockReasons,
+    };
   }
 
   async createMiniappApplication(
@@ -108,6 +132,27 @@ export class ResumeLeadApplicationDomainService {
       application: this.repository.saveApplication(application),
       lead: this.repository.saveLead(lead),
     };
+  }
+
+  async createMiniappApplicationRuntime(
+    scope: CandidateScope,
+    input: { jobId: string },
+    readPublishedJob: (jobId: string) => Promise<ApplicationJobRecord | null>,
+    readCandidateEligibility: (userId: string) => Promise<RuntimeMiniappApplicationEligibility>,
+    readExistingApplication: (userId: string, jobId: string) => Promise<ApplicationRecord | null>,
+  ) {
+    const precheck = await this.precheckMiniappApplicationRuntime(
+      scope,
+      input,
+      readPublishedJob,
+      readCandidateEligibility,
+      readExistingApplication,
+    );
+    const blockingReason = precheck.blockReasons[0];
+    if (blockingReason) throw new MiniappApplicationDomainError(toMiniappApplicationErrorCode(blockingReason), toApplicationCreateErrorMessage(blockingReason));
+    const { application, lead } = this.buildMiniappApplication(precheck.job as ApplicationJobRecord, precheck.resume);
+    if (this.writeRepository) return this.writeRepository.createApplicationWithLead({ application, lead });
+    return { application: this.repository.saveApplication(application), lead: this.repository.saveLead(lead) };
   }
 
   listEnterpriseApplications(scope: EnterpriseApplicationScope, query: EnterpriseApplicationQuery) {
@@ -461,8 +506,11 @@ export class ResumeLeadApplicationDomainService {
       );
     }
 
-    const job = precheck.job as ApplicationJobRecord;
-    const resumeSnapshot = cloneResume(precheck.resume);
+    return this.buildMiniappApplication(precheck.job as ApplicationJobRecord, precheck.resume);
+  }
+
+  private buildMiniappApplication(job: ApplicationJobRecord, resume: ResumeRecord) {
+    const resumeSnapshot = cloneResume(resume);
     const now = new Date().toISOString();
     const applicationId = createApplicationId(resumeSnapshot.userId, job.jobId, now);
     const application: ApplicationRecord = {
@@ -714,6 +762,28 @@ function hasRealname(resume: ResumeRecord): boolean {
 
 function hasApprovedDisabilityCertification(resume: ResumeRecord): boolean {
   return resume.disabilityInfo.disabilityAuthStatus === 'approved';
+}
+
+function createEmptyRuntimeResume(userId: string): ResumeRecord {
+  const now = new Date().toISOString();
+
+  return {
+    resumeId: `resume-${userId}`,
+    userId,
+    basicInfo: {},
+    disabilityInfo: {},
+    jobExpectations: [],
+    experienceSummary: {
+      educationExperiences: [],
+      workExperiences: [],
+      skills: [],
+    },
+    accessibilityTags: [],
+    attachments: [],
+    completenessScore: 0,
+    missingRequiredFields: ['name', 'mobile', 'jobExpectations', 'workCity', 'disabilityInfo', 'workExperienceOrEducation'],
+    updatedAt: now,
+  };
 }
 
 function createApplicationId(userId: string, jobId: string, submittedAt: string): string {

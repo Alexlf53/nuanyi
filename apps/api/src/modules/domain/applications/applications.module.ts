@@ -21,11 +21,13 @@ import {
 import { ResumeLeadRepository } from './resume-lead.repository';
 import { MiniappJobExpectationDomainService } from './miniapp-job-expectation.domain-service';
 import { MiniappJobExpectationPrismaRepository } from './miniapp-job-expectation.prisma-repository';
+import { CandidateProfilePrismaRepository } from './candidate-profile.prisma-repository';
 
 @Module({
   imports: [AuditLogModule],
   providers: [
     ResumeLeadRepository,
+    CandidateProfilePrismaRepository,
     {
       provide: MiniappJobExpectationPrismaRepository,
       inject: [PrismaService],
@@ -57,14 +59,16 @@ import { MiniappJobExpectationPrismaRepository } from './miniapp-job-expectation
         ResumeLeadRepository,
         RESUME_LEAD_PRISMA_READ_REPOSITORY,
         RESUME_LEAD_PRISMA_WRITE_REPOSITORY,
+        CandidateProfilePrismaRepository,
         AUDIT_LOG_WRITER,
       ],
       useFactory: (
         repository: ResumeLeadRepository,
         readRepository: ResumeLeadPrismaReadRepositoryPort | null,
         writeRepository: ResumeLeadPrismaWriteRepositoryPort | null,
+        candidateProfiles: CandidateProfilePrismaRepository,
         auditLogWriter: AuditLogWriterPort,
-      ) => new ResumeLeadDomainService(repository, readRepository, writeRepository, auditLogWriter),
+      ) => new ResumeLeadDomainService(repository, readRepository, writeRepository, candidateProfiles, auditLogWriter),
     },
   ],
   exports: [
