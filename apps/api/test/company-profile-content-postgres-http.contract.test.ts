@@ -16,7 +16,7 @@ async function main() {
   let first = await boot(); let second: Awaited<ReturnType<typeof boot>> | undefined;
   try {
     const initial = await json<any>(first.url, '/api/v1/enterprise/company/profile/content', { headers: headers(a) });
-    assert.equal(initial.status, 200); assert.deepEqual(initial.body.data.benefitCodes, []); assert.equal(initial.body.data.companyId, a);
+    assert.equal(initial.status, 200, JSON.stringify(initial.body)); assert.deepEqual(initial.body.data.benefitCodes, []); assert.equal(initial.body.data.companyId, a);
     const saved = await json<any>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(a), body: JSON.stringify({ benefitCodes: ['future-code'], introduction: { overview: '立即公开' }, workSchedule: { start: '09:00' } }) });
     assert.equal(saved.status, 200); assert.equal(saved.body.data.introduction.overview, '立即公开');
     assert.equal(await first.prisma.companyProfileContent.count({ where: { companyId: a } }), 1);

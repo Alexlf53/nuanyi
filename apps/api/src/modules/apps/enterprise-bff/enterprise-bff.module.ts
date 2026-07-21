@@ -34,6 +34,7 @@ import { AuditLogModule } from '../../foundation/audit-log/audit-log.module';
 import { AuthModule } from '../../foundation/auth/auth.module';
 import { MaterialAccessModule } from '../../foundation/files/material-access.module';
 import { StationMessageModule } from '../../foundation/messages/station-message.module';
+import { DatabaseModule } from '../../foundation/database/database.module';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     ApplicationsDomainModule,
     MaterialAccessModule,
     StationMessageModule,
+    DatabaseModule,
   ],
   controllers: [
     EnterpriseCompanyOnboardingController,

@@ -1,10 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../foundation/database/prisma.service';
 import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class CompanyProfileContentRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   find(companyId: string) { return this.prisma.companyProfileContent.findUnique({ where: { companyId } }); }
   save(companyId: string, data: { workSchedule?: object | null; benefitCodes?: string[]; introduction?: object | null; talentDevelopment?: object | null }) {
