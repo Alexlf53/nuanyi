@@ -68,7 +68,7 @@ export const officialLeadsApiClient = {
       {
         method: 'POST',
         body: JSON.stringify({
-          contactTarget: 'jobseeker',
+          contactTarget: payload.contactTarget,
           note: payload.note,
           nextFollowAt: payload.nextFollowAt,
         }),
