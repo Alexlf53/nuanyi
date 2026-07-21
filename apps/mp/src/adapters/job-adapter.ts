@@ -1,9 +1,12 @@
-import { jobHomeRuntimeCopy } from './mp-fixture';
-import { isJobApiEnabled } from './mp-config';
-import { fetchMiniappJobDetail, fetchMiniappJobPage, fetchMiniappJobs, type MiniappJobListPageViewModel, type MiniappJobListQuery } from './miniapp-job-api';
-import type { JobSummary, ListScene, RuntimeStateCopy } from '@/types/models';
+import { fetchMiniappJobDetail, fetchMiniappJobPage, type MiniappJobListPageViewModel, type MiniappJobListQuery } from './miniapp-job-api';
+import type { JobSummary, ListRuntimeCopy, ListScene, RuntimeStateCopy } from '@/types/models';
 
 const JOB_LIST_PAGE_SIZE = 20;
+const jobHomeRuntimeCopy: ListRuntimeCopy = {
+  loading: { state: 'loading', title: '正在加载职位', description: '正在同步最新职位信息，请稍候。' },
+  empty: { state: 'empty', title: '暂无职位', description: '当前条件下暂无可展示职位。' },
+  error: { state: 'error', title: '职位列表加载失败', description: '当前网络或服务状态不稳定，请稍后重试。', actionText: '重试' },
+};
 
 export interface JobHomeViewModel {
   jobListScene: ListScene<JobSummary>;
@@ -31,7 +34,6 @@ export interface LoadableJobDetailViewModel {
   actionKind?: 'back' | 'retry';
 }
 
-const emptyJobItems: JobSummary[] = [];
 const jobDetailUnavailableRuntimeCopy: RuntimeStateCopy = {
   state: 'error',
   title: '职位信息暂不可用',
@@ -90,14 +92,10 @@ function createJobHomePageData(result: MiniappJobListPageViewModel): JobHomeView
 }
 
 export function getJobHomeData(): JobHomeViewModel {
-  return createJobHomeData(emptyJobItems);
+  return createJobHomeData([]);
 }
 
 export async function loadJobHomePageData(options: JobHomePageLoadOptions = {}): Promise<JobHomeViewModel> {
-  if (!isJobApiEnabled()) {
-    return getJobHomeData();
-  }
-
   return createJobHomePageData(await fetchMiniappJobPage({
     page: options.page ?? 1,
     pageSize: options.pageSize ?? JOB_LIST_PAGE_SIZE,
@@ -109,11 +107,7 @@ export async function loadJobHomePageData(options: JobHomePageLoadOptions = {}):
 }
 
 export async function loadJobHomeData(query?: MiniappJobListQuery): Promise<JobHomeViewModel> {
-  if (!isJobApiEnabled()) {
-    return getJobHomeData();
-  }
-
-  return createJobHomeData(await fetchMiniappJobs(query));
+  return loadJobHomePageData(query);
 }
 
 export function getJobDetail(): JobSummary | undefined {
@@ -130,7 +124,7 @@ function createJobDetailErrorRuntimeCopy(description: string): RuntimeStateCopy 
 }
 
 export async function loadJobDetailWithState(jobId?: string): Promise<LoadableJobDetailViewModel> {
-  if (!isJobApiEnabled() || !jobId) {
+  if (!jobId) {
     return {
       data: getJobDetail(),
       source: 'unavailable',

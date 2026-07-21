@@ -96,7 +96,8 @@ const listViewModels = mapMiniappJobListResponse({
       page: 1,
       pageSize: 20,
       totalItems: 2,
-      totalPages: 1
+      totalPages: 1,
+      hasMore: false,
     }
   }
 });
@@ -113,7 +114,8 @@ const listPageViewModel = mapMiniappJobListPageResponse({
       page: 1,
       pageSize: 20,
       totalItems: 35,
-      totalPages: 2
+      totalPages: 2,
+      hasMore: true,
     }
   }
 });
@@ -124,24 +126,8 @@ assert.equal(listPageViewModel.pagination.totalItems, 35);
 assert.equal(listPageViewModel.pagination.totalPages, 2);
 assert.equal(listPageViewModel.pagination.hasMore, true);
 
-const failedListViewModels = mapMiniappJobListResponse({
-  success: false,
-  data: {
-    items: [negotiableJob]
-  }
-});
-assert.deepEqual(failedListViewModels, []);
-
-const fallbackListPageViewModel = mapMiniappJobListPageResponse({
-  success: false,
-  data: {
-    items: [negotiableJob]
-  }
-});
-assert.deepEqual(fallbackListPageViewModel.items, []);
-assert.equal(fallbackListPageViewModel.pagination.page, 1);
-assert.equal(fallbackListPageViewModel.pagination.totalPages, 1);
-assert.equal(fallbackListPageViewModel.pagination.hasMore, false);
+assert.throws(() => mapMiniappJobListResponse({ success: false }), /职位分页响应格式无效/);
+assert.throws(() => mapMiniappJobListPageResponse({ success: false }), /职位分页响应格式无效/);
 
 const detailViewModel = mapMiniappJobDetailResponse({
   success: true,
