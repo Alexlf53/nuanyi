@@ -90,19 +90,24 @@ async function applyDateRange(range: { startDate?: string; endDate?: string }) {
 async function refreshMessages() {
   messageNotice.value = '';
   const messageResult = await loadMessagesWithState();
-  messageData.value = messageResult.data;
-  messageNotice.value = messageResult.notice ?? '';
+  if (messageResult.source === 'api') {
+    messageData.value = messageResult.data;
+  } else {
+    messageNotice.value = messageResult.notice ?? '消息暂时加载失败，请稍后重试。';
+  }
 }
 
 async function openStationMessage(item: (typeof messageData.value.items)[number]) {
-  messageData.value = await readMessage(item.id);
+  const nextState = await readMessage(item.id, messageData.value);
+  if (nextState) messageData.value = { ...messageData.value, ...nextState };
 
   messageOpen.value = false;
   navigateMessage(item);
 }
 
 async function markAllRead() {
-  messageData.value = await readAllMessages();
+  const nextState = await readAllMessages(messageData.value);
+  if (nextState) messageData.value = { ...messageData.value, ...nextState };
 }
 </script>
 

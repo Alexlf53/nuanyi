@@ -47,18 +47,22 @@ function openJob(jobId: string) {
 
 async function refreshMessages() {
   const result = await loadMessagesWithState();
-  messageData.value = result.data;
+  if (result.source === 'api') {
+    messageData.value = result.data;
+  }
 }
 
 async function openMessage(item: (typeof messageData.value.items)[number]) {
-  messageData.value = await readMessage(item.id);
+  const nextState = await readMessage(item.id, messageData.value);
+  if (nextState) messageData.value = { ...messageData.value, ...nextState };
 
   messageOpen.value = false;
   navigateMessage(item);
 }
 
 async function markAllRead() {
-  messageData.value = await readAllMessages();
+  const nextState = await readAllMessages(messageData.value);
+  if (nextState) messageData.value = { ...messageData.value, ...nextState };
 }
 </script>
 

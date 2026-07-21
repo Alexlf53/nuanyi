@@ -4,20 +4,26 @@ import type { MiniappMessagePagination } from './miniapp-message-api';
 
 export type MessagePagination = MiniappMessagePagination;
 export type MessageCenterViewModel = ListScene<MessageItem> & { pagination: MessagePagination };
-export type DataSourceState = 'api' | 'fallback';
+export type DataSourceState = 'api' | 'error';
 
-export interface LoadableViewModel<T> {
+export interface ApiLoadableViewModel<T> {
   data: T;
-  source: DataSourceState;
+  source: 'api';
+}
+
+export interface ErrorLoadableViewModel {
+  source: 'error';
   notice?: string;
 }
+
+export type LoadableViewModel<T> = ApiLoadableViewModel<T> | ErrorLoadableViewModel;
 
 export function getInitialMessageState(): MessageCenterViewModel {
   const { runtimeCopy } = getNotificationCenter();
   return {
     items: [],
     runtimeCopy,
-    pagination: { supported: false, hasMore: false, limit: 20 },
+    pagination: { page: 1, pageSize: 20, totalItems: 0, totalPages: 0, hasMore: false },
   };
 }
 
@@ -30,7 +36,11 @@ export async function loadMessagesWithState(options: MessageLoadOptions = {}): P
 }
 
 export async function loadMessages(): Promise<MessageCenterViewModel> {
-  return (await loadMessagesWithState()).data;
+  const result = await loadMessagesWithState();
+  if (result.source === 'error') {
+    throw new Error(result.notice ?? '消息暂时加载失败，请稍后重试。');
+  }
+  return result.data;
 }
 
 export async function readMessage(messageId: string, current?: MessageCenterViewModel) {
