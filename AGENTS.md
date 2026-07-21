@@ -106,18 +106,32 @@ Remove-Item "C:\path\to\file.txt"
 4. 字段字典和页面字段清单
 5. 公共底座详细设计
 
+### 5.0 过程任务文档位置
+
+主目录 `/Users/hada6/Desktop/工作/暖益/MVP` 固定为 `main` 代码与稳定文档，不保存会话运行态文件。
+
+所有会话恢复时，以下过程文档必须从可见的独立工作区读取和更新：
+
+- API：`/Users/hada6/Desktop/工作/暖益/MVP-process-docs/docs/tasks/api/`
+- 企业端：`/Users/hada6/Desktop/工作/暖益/MVP-process-docs/docs/tasks/enterprise-web/`
+- 平台端：`/Users/hada6/Desktop/工作/暖益/MVP-process-docs/docs/tasks/admin-web/`
+- 小程序：`/Users/hada6/Desktop/工作/暖益/MVP-process-docs/docs/tasks/mp/`
+- 组长过程文档：`/Users/hada6/Desktop/工作/暖益/MVP-process-docs/docs/lead/`
+
+恢复顺序：先读主目录的稳定入口和当前源码，再读对应端目录的 `current-snapshot.md`、`current-task.json`、`task-handoff.md`。不得在主目录或功能 worktree 新建、恢复、删除或提交这些过程文档；缺少任务文件时向组长报告，不得自行伪造。
+
 ## 5.1 按任务类型补充上下文
 
 组长会话和各端会话不要把所有文档一次性塞进上下文，应按当前任务补齐必要材料：
 
-1. 组长总控、巡检、派工、合并策略：以对话中的最新线程 ID、分支、回报和 git 状态为准；不要依赖 `main` 中的过程态 task 文档。
+1. 组长总控、巡检、派工、合并策略：以对话中的最新线程 ID、分支、回报和 git 状态为准；过程文档仅从 `MVP-process-docs/docs/lead/` 和对应端目录读取，不要在 `main` 查找或恢复它们。
 2. 数据库、API、Prisma schema、NestJS 模块：先读当前任务源码、测试和相关契约；涉及字段/模型/共享契约时，再读字段字典、技术方案相关章节、`packages/shared-kernel/README.md`。
 3. 企业端或平台端页面：先读对应页面代码、adapter、类型和接口契约；涉及页面字段或视觉验收时，再读对应 PRD 章节、页面字段清单、UI 质量门禁。
 4. 小程序或视觉任务：先读目标页面、接口 adapter 和相关契约；涉及视觉体系或全局交互时，再读 `PRODUCT.md`、`DESIGN.md`，并按需使用 `.agents/skills/impeccable`。
 
 ## 5.2 任务通信和代码读取
 
-`main` 不追踪会话运行态任务文件。组长派活优先用 Codex 对话工具直接发送短任务，必要时可在对应 worktree 内临时创建任务文件，但不得合回 `main`。
+`main` 不追踪会话运行态任务文件。组长派活优先用 Codex 对话工具直接发送短任务，并同步到 `MVP-process-docs` 的对应端目录；不得在对应代码 worktree 临时创建、恢复或修改这些文件。
 
 派工信息固定包含：
 
@@ -142,7 +156,7 @@ Remove-Item "C:\path\to\file.txt"
 
 任何端会话在声明“完成”“收口”“可集成”“等组长验收”前，必须在最终回报中写清本轮改动、验证、风险、未完成事项和 git 状态。
 
-如果本轮改动已经 commit，且影响正在验收的前端页面、API 行为、路由、环境变量、代理配置、构建配置或样式资源，负责人必须主动判断是否需要重启对应本地服务。除纯文档、纯测试、纯类型声明且无需页面/API 验收的热改外，默认要重启服务，并在回复和 handoff 中写清服务地址、依赖服务状态和 HTTP 200/health 检查结果。不能等用户再次提醒“重启服务”。
+如果本轮改动已经 commit，且影响正在验收的前端页面、API 行为、路由、环境变量、代理配置、构建配置或样式资源，负责人必须主动判断是否需要重启对应本地服务。除纯文档、纯测试、纯类型声明且无需页面/API 验收的热改外，默认要重启服务，并在回复和 `MVP-process-docs` 对应端的 handoff 中写清服务地址、依赖服务状态和 HTTP 200/health 检查结果。不能等用户再次提醒“重启服务”。
 
 ## 6. 收尾要求
 

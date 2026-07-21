@@ -230,14 +230,18 @@ MVP 不建议使用：
 每次开始任务前：
 
 1. 先读稳定入口：`README.md`、`AGENTS.md`、本文件。
-2. 再读目标源码、测试、接口契约或运行手册。
-3. 涉及公共规则时再读公共底座、ADR、PRD 对应章节。
+2. 再读运行态任务入口，统一位于 `/Users/hada6/Desktop/工作/暖益/MVP-process-docs/docs/tasks/<端>/`：`current-snapshot.md`、`current-task.json`、`task-handoff.md`。端目录分别为 `api`、`enterprise-web`、`admin-web`、`mp`。
+3. 再读目标源码、测试、接口契约或运行手册。
+4. 涉及公共规则时再读公共底座、ADR、PRD 对应章节。
+
+主目录 `/Users/hada6/Desktop/工作/暖益/MVP` 是 `main`，不得在其中恢复、创建或提交运行态任务文档；任务状态缺失时向组长报告，不得自行补造。
 
 每次结束任务后：
 
 1. 在最终回复中写清 `STATUS / FILES / TEST / NEXT / RISK`。
 2. 如本轮已 commit 且不是纯文档/纯测试/纯类型声明，主动重启受影响服务；前端检查目标页面 HTTP 200，API 检查 `/api/v1/health` 或目标接口。
-3. 只把稳定结论沉淀到 ADR、架构文档、runbook、contract test 或 README。
+3. 将 handoff 写入 `/Users/hada6/Desktop/工作/暖益/MVP-process-docs/docs/tasks/<端>/`，不合回 `main`。
+4. 只把稳定结论沉淀到 ADR、架构文档、runbook、contract test 或 README。
 
 ### 9.4 任务文档边界
 
