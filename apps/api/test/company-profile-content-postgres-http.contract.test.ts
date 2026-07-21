@@ -27,8 +27,22 @@ async function main() {
     const sessionA = await enterpriseToken(first.prisma, first.url, a); const sessionB = await enterpriseToken(first.prisma, first.url, b);
     const initial = await json<{ success: true; data: { companyId: string; benefitCodes: string[]; introduction: { overview?: string } | null } }>(first.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionA.token) });
     assert.equal(initial.status, 200, JSON.stringify(initial.body)); assert.deepEqual(initial.body.data.benefitCodes, []); assert.equal(initial.body.data.companyId, a);
-    const saved = await json<{ success: true; data: { introduction: { overview?: string } | null } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ benefitCodes: ['future-code'], introduction: { overview: '立即公开' }, workSchedule: { start: '09:00' } }) });
+    const saved = await json<{ success: true; data: { introduction: { overview?: string } | null; workSchedule: { workStartTime?: string; workEndTime?: string; overtimePolicy?: string; restSchedule?: string } | null } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ benefitCodes: ['future-code'], introduction: { overview: '立即公开' }, workSchedule: { workStartTime: '09:00', overtimePolicy: 'no_overtime' } }) });
     assert.equal(saved.status, 200); assert.equal(saved.body.data.introduction.overview, '立即公开');
+    assert.deepEqual(saved.body.data.workSchedule, { workStartTime: '09:00', overtimePolicy: 'no_overtime' });
+    const merged = await json<{ success: true; data: { workSchedule: { workStartTime?: string; workEndTime?: string; overtimePolicy?: string; restSchedule?: string } | null } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ workSchedule: { workEndTime: '18:05', restSchedule: 'weekends_off', overtimePolicy: null } }) });
+    assert.equal(merged.status, 200); assert.deepEqual(merged.body.data.workSchedule, { workStartTime: '09:00', workEndTime: '18:05', restSchedule: 'weekends_off' });
+    for (const workSchedule of [{ workStartTime: '09:03' }, { workEndTime: '25:00' }, { overtimePolicy: 'unknown' }, { restSchedule: 'unknown' }]) {
+      const invalid = await json<{ success: false }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ workSchedule }) });
+      assert.equal(invalid.status, 400, JSON.stringify(invalid.body));
+      const unchanged = await json<{ success: true; data: { workSchedule: unknown } }>(first.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionA.token) });
+      assert.deepEqual(unchanged.body.data.workSchedule, { workStartTime: '09:00', workEndTime: '18:05', restSchedule: 'weekends_off' });
+    }
+    const clearedField = await json<{ success: true; data: { workSchedule: { workStartTime?: string; workEndTime?: string } | null } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ workSchedule: { workStartTime: null } }) });
+    assert.deepEqual(clearedField.body.data.workSchedule, { workEndTime: '18:05', restSchedule: 'weekends_off' });
+    const cleared = await json<{ success: true; data: { workSchedule: null } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ workSchedule: null }) });
+    assert.equal(cleared.body.data.workSchedule, null);
+    const restored = await json<{ success: true }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ workSchedule: { workStartTime: '09:00', workEndTime: '18:05' } }) }); assert.equal(restored.status, 200);
     for (const introduction of [{ nested: { bypass: true } }, 'x', 1, true]) {
       const invalid = await json<{ success: false; error: { code: string } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ introduction, benefitCodes: [1] }) });
       assert.equal(invalid.status, 400, JSON.stringify(invalid.body));

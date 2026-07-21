@@ -1,14 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../foundation/database/prisma.service';
 import { CompanyProfileContent, Prisma } from '@prisma/client';
-import { CompanyProfileContentSection } from '@nuanyi/shared-kernel';
+import { CompanyProfileContentSection, CompanyWorkScheduleDto } from '@nuanyi/shared-kernel';
 
 @Injectable()
 export class CompanyProfileContentRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   find(companyId: string) { return this.prisma.companyProfileContent.findUnique({ where: { companyId } }); }
-  save(companyId: string, data: { workSchedule?: CompanyProfileContentSection | null; benefitCodes?: string[]; introduction?: CompanyProfileContentSection | null; talentDevelopment?: CompanyProfileContentSection | null }): Promise<CompanyProfileContent> {
+  save(companyId: string, data: { workSchedule?: CompanyWorkScheduleDto | null; benefitCodes?: string[]; introduction?: CompanyProfileContentSection | null; talentDevelopment?: CompanyProfileContentSection | null }): Promise<CompanyProfileContent> {
     const normalized = {
       ...data,
       workSchedule: data.workSchedule === null ? Prisma.DbNull : data.workSchedule as Prisma.InputJsonValue | undefined,

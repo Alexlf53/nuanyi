@@ -1613,9 +1613,26 @@ export function hasEnterprisePermission(
 
 export type CompanyProfileContentSection = Record<string, string | number | boolean | null>;
 
+export type CompanyOvertimePolicy = 'no_overtime' | 'occasional_overtime' | 'flexible_work';
+export type CompanyRestSchedule = 'weekends_off' | 'shift_rotation';
+
+export interface CompanyWorkScheduleDto {
+  workStartTime?: string;
+  workEndTime?: string;
+  overtimePolicy?: CompanyOvertimePolicy;
+  restSchedule?: CompanyRestSchedule;
+}
+
+export interface UpdateCompanyWorkScheduleRequestDto {
+  workStartTime?: string | null;
+  workEndTime?: string | null;
+  overtimePolicy?: CompanyOvertimePolicy | null;
+  restSchedule?: CompanyRestSchedule | null;
+}
+
 export interface CompanyProfileContentDto {
   companyId: string;
-  workSchedule: CompanyProfileContentSection | null;
+  workSchedule: CompanyWorkScheduleDto | null;
   benefitCodes: string[];
   introduction: CompanyProfileContentSection | null;
   talentDevelopment: CompanyProfileContentSection | null;
@@ -1623,7 +1640,7 @@ export interface CompanyProfileContentDto {
 }
 
 export interface UpdateCompanyProfileContentRequestDto {
-  workSchedule?: CompanyProfileContentSection | null;
+  workSchedule?: UpdateCompanyWorkScheduleRequestDto | null;
   benefitCodes?: string[];
   introduction?: CompanyProfileContentSection | null;
   talentDevelopment?: CompanyProfileContentSection | null;
