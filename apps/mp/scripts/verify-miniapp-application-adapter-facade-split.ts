@@ -17,9 +17,9 @@ assert.doesNotMatch(adapterSource, /fetchMiniappApplicationRecordDetail|fetchMin
 assert.match(readFacadeSource, /export async function loadRecordDataWithState/, 'application read facade must own the record list read chain');
 assert.match(readFacadeSource, /export async function loadInterviewRecordsWithState/, 'application read facade must own the interview list read chain');
 assert.match(readFacadeSource, /export async function loadApplicationDetailWithState/, 'application read facade must own the detail read chain');
-assert.match(readFacadeSource, /source:\s*['"]api['"][\s\S]*source:\s*['"]fallback['"]/, 'application read facade must keep explicit api and fallback source branches');
-assert.match(readFacadeSource, /notice:\s*recordReadFallbackNotice|notice:\s*interviewReadFallbackNotice|notice:\s*applicationDetailReadFallbackNotice|notice:\s*interviewDetailReadFallbackNotice/, 'application read facade must centralize candidate-facing fallback notice copy');
-assert.doesNotMatch(readFacadeSource, /fixture|mock.*success|模拟成功|兜底成功/, 'application read facade must not introduce mock or fake-success fallback paths');
+assert.match(readFacadeSource, /source:\s*['"]api['"][\s\S]*source:\s*['"]error['"]/, 'application read facade must keep explicit API and error source branches');
+assert.match(readFacadeSource, /notice:\s*getReadErrorNotice\(error, recordReadErrorNotice\)|notice:\s*getReadErrorNotice\(error, interviewReadErrorNotice\)|notice:\s*getReadErrorNotice\(error, applicationId \? applicationDetailReadErrorNotice : interviewDetailReadErrorNotice\)/, 'application read facade must centralize candidate-facing read error copy');
+assert.doesNotMatch(readFacadeSource, /source:\s*['"]fallback['"]|fixture|mock.*success|模拟成功|兜底成功/, 'application read facade must not introduce mock or fake-success fallback paths');
 
 assert.match(commandFacadeSource, /export function getApplicationCheckData/, 'application command facade must own application check seed data');
 assert.match(commandFacadeSource, /export async function loadApplicationCheckData/, 'application command facade must own runtime check data hydration');

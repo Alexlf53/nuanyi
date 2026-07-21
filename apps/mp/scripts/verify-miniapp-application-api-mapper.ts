@@ -81,7 +81,7 @@ const createResult: MiniappApplicationCreateResultDto = {
 
 const createdViewModel = mapMiniappApplicationCreateResponse({ success: true, data: createResult });
 assert.equal(createdViewModel?.applicationId, 'application-created');
-assert.equal(createdViewModel?.statusText, '投递成功');
+assert.equal(createdViewModel?.statusText, '已投递');
 assert.equal(createdViewModel?.jobTitle, '客服专员');
 assert.equal(createdViewModel?.companyName, '暖益科技有限公司');
 assert.equal(createdViewModel?.resumeSnapshotCompletion.score, 100);

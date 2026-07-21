@@ -6,17 +6,14 @@ import ApplicationResumeSnapshot from '@/components/applications/ApplicationResu
 import ApplicationSummaryCard from '@/components/applications/ApplicationSummaryCard.vue';
 import ApplicationTimeline from '@/components/applications/ApplicationTimeline.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
-import {
-  getApplicationDetail,
-  loadApplicationDetailWithState
-} from '@/adapters/application-adapter';
+import { loadApplicationDetailWithState } from '@/adapters/application-adapter';
 import { acceptInterviewInvitation, rejectInterviewInvitation } from '@/adapters/interview-adapter';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import type { ApplicationRecord, RuntimeStateCopy } from '@/types/models';
 import type { InterviewAction } from './application-detail-view';
 
-const application = ref<ApplicationRecord | undefined>(getApplicationDetail());
+const application = ref<ApplicationRecord>();
 const { largeTextEnabled } = useLargeText();
 const applicationId = ref<string>();
 const focusInterview = ref(false);
@@ -31,17 +28,16 @@ const loadingCopy: RuntimeStateCopy = {
   description: '正在读取这次投递关联的面试安排，请稍候。'
 };
 
-const fallbackCopy: RuntimeStateCopy = {
+const errorCopy: RuntimeStateCopy = {
   state: 'error',
   title: '投递详情暂时没有同步成功',
-  description: '面试详情暂时没有同步成功，已先展示可查看详情，稍后重试刷新会重新同步最新进度和时间。',
+  description: '请检查网络后重试同步最新投递和面试进展。',
   actionText: '重试'
 };
 
 onLoad((query) => {
   applicationId.value = typeof query?.id === 'string' ? query.id : undefined;
   focusInterview.value = query?.focus === 'interview';
-  application.value = getApplicationDetail(applicationId.value);
   void refreshApplicationDetail();
 });
 
@@ -53,7 +49,7 @@ async function refreshApplicationDetail(apiNotice = '') {
   application.value = result.data;
   loadingDetail.value = false;
   detailNotice.value = result.source === 'api' ? apiNotice : result.notice ?? '';
-  detailError.value = result.source === 'fallback' ? result.notice ?? fallbackCopy.description : '';
+  detailError.value = result.source === 'error' ? result.notice ?? errorCopy.description : '';
 }
 
 async function submitInterviewAction(action: InterviewAction) {
@@ -69,7 +65,7 @@ async function submitInterviewAction(action: InterviewAction) {
     ? await acceptInterviewInvitation(applicationId.value, interview.interviewId)
     : await rejectInterviewInvitation(applicationId.value, interview.interviewId);
 
-  application.value = result.data;
+  if (result.data) application.value = result.data;
   detailNotice.value = result.source === 'api'
     ? action === 'accept'
       ? '已提交参加确认，状态会回流为待面试。'
@@ -79,8 +75,8 @@ async function submitInterviewAction(action: InterviewAction) {
   if (result.source === 'api') {
     showMockToast(result.message);
     detailNotice.value = action === 'accept' ? '已确认参加面试，最新状态已同步为待面试。' : '已拒绝面试邀约，最新状态已同步为已拒绝。';
-    actionSubmitting.value = '';
     await refreshApplicationDetail('已同步最新面试进展。');
+    actionSubmitting.value = '';
     return;
   }
 

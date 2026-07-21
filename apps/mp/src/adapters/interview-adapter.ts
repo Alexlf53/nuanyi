@@ -1,5 +1,4 @@
-import { getApplicationDetail } from './application-adapter';
-import { mergeInterviewRecordsFromApi, upsertInterviewRecord } from './miniapp-application-record-store';
+import { upsertInterviewRecord } from './miniapp-application-record-store';
 import {
   acceptMiniappInterview,
   fetchMiniappInterviewDetail,
@@ -9,7 +8,7 @@ import type { ApplicationRecord } from '@/types/models';
 
 export interface InterviewActionResultViewModel {
   data: ApplicationRecord | undefined;
-  source: 'api' | 'fallback';
+  source: 'api' | 'error';
   message: string;
   notice?: string;
 }
@@ -21,8 +20,8 @@ async function submitInterviewAction(
 ): Promise<InterviewActionResultViewModel> {
   if (!interviewId) {
     return {
-      data: getApplicationDetail(applicationId),
-      source: 'fallback',
+      data: undefined,
+      source: 'error',
       message: '暂时无法处理',
       notice: '面试记录还没有同步完成，请稍后刷新后再试。'
     };
@@ -43,8 +42,8 @@ async function submitInterviewAction(
     };
   } catch {
     return {
-      data: getApplicationDetail(applicationId),
-      source: 'fallback',
+      data: undefined,
+      source: 'error',
       message: action === 'accept' ? '接受面试失败' : '拒绝面试失败',
       notice: action === 'accept'
         ? '接受面试暂时没有提交成功，请检查网络后重试。'

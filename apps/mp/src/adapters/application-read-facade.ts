@@ -15,11 +15,9 @@ export interface RecordCenterViewModel {
   interviewScene: ListScene<ApplicationRecord>;
 }
 
-export interface LoadableViewModel<T> {
-  data: T;
-  source: 'api' | 'fallback';
-  notice?: string;
-}
+export type LoadableViewModel<T> =
+  | { data: T; source: 'api'; notice?: string; }
+  | { data: undefined; source: 'error'; notice: string; };
 
 export interface ApplicationRecordPagination {
   page: number;
@@ -51,45 +49,24 @@ export interface InterviewRecordLoadOptions {
   endDate?: string;
 }
 
-export interface LoadableRecordCenterViewModel extends LoadableViewModel<RecordCenterViewModel> {
-  pagination: ApplicationRecordPagination;
-  interviewPagination: InterviewRecordPagination;
-}
+export type LoadableRecordCenterViewModel =
+  | { data: RecordCenterViewModel; source: 'api'; pagination: ApplicationRecordPagination; interviewPagination: InterviewRecordPagination; }
+  | { data: undefined; source: 'error'; notice: string; };
 
-export interface LoadableInterviewRecordViewModel extends LoadableViewModel<RecordCenterViewModel> {
-  pagination: InterviewRecordPagination;
-}
+export type LoadableInterviewRecordViewModel =
+  | { data: RecordCenterViewModel; source: 'api'; pagination: InterviewRecordPagination; }
+  | { data: undefined; source: 'error'; notice: string; };
 
 export const APPLICATION_RECORD_PAGE_SIZE = 20;
 export const INTERVIEW_RECORD_PAGE_SIZE = 20;
 
-const recordReadFallbackNotice = '投递进展暂时没有同步成功，已先展示可查看记录。稍后可重试刷新。';
-const interviewReadFallbackNotice = '面试进展暂时没有同步成功，请稍后重试。';
-const applicationDetailReadFallbackNotice = '投递详情暂时没有同步成功，已先展示可查看详情。稍后可重试刷新。';
-const interviewDetailReadFallbackNotice = '面试详情暂时没有同步成功，已先展示可查看详情。稍后可重试刷新。';
+const recordReadErrorNotice = '投递进展暂时没有同步成功，请稍后重试。';
+const interviewReadErrorNotice = '面试进展暂时没有同步成功，请稍后重试。';
+const applicationDetailReadErrorNotice = '投递详情暂时没有同步成功，请稍后重试。';
+const interviewDetailReadErrorNotice = '面试详情暂时没有同步成功，请稍后重试。';
 
-function createApplicationRecordFallbackPagination(page: number, pageSize: number): ApplicationRecordPagination {
-  const data = getApplicationRecordData();
-  return {
-    page,
-    pageSize,
-    totalItems: data.applicationScene.items.length,
-    hasMore: false,
-  };
-}
-
-function createInterviewRecordFallbackPagination(page: number, pageSize: number): InterviewRecordPagination {
-  const data = getApplicationRecordData();
-  return {
-    page,
-    pageSize,
-    totalItems: data.interviewScene.items.length,
-    hasMore: false,
-  };
-}
-
-function getReadFailureNotice(error: unknown, fallbackNotice: string) {
-  return error instanceof Error ? error.message : fallbackNotice;
+function getReadErrorNotice(error: unknown, defaultNotice: string) {
+  return error instanceof Error ? error.message : defaultNotice;
 }
 
 export function getRecordData(): RecordCenterViewModel {
@@ -111,10 +88,9 @@ export async function loadInterviewRecordsWithState(options: InterviewRecordLoad
     };
   } catch (error) {
     return {
-      data: getRecordData(),
-      source: 'fallback',
-      notice: getReadFailureNotice(error, interviewReadFallbackNotice),
-      pagination: createInterviewRecordFallbackPagination(page, pageSize),
+      data: undefined,
+      source: 'error',
+      notice: getReadErrorNotice(error, interviewReadErrorNotice),
     };
   }
 }
@@ -134,13 +110,11 @@ export async function loadRecordDataWithState(options: ApplicationRecordLoadOpti
       endDate: options.endDate,
     });
 
-    if (interviewResult.source === 'fallback') {
+    if (interviewResult.source === 'error') {
       return {
-        data: interviewResult.data,
-        source: 'fallback',
+        data: undefined,
+        source: 'error',
         notice: interviewResult.notice,
-        pagination: applicationPage.pagination,
-        interviewPagination: interviewResult.pagination,
       };
     }
 
@@ -152,17 +126,17 @@ export async function loadRecordDataWithState(options: ApplicationRecordLoadOpti
     };
   } catch (error) {
     return {
-      data: getRecordData(),
-      source: 'fallback',
-      notice: getReadFailureNotice(error, recordReadFallbackNotice),
-      pagination: createApplicationRecordFallbackPagination(page, pageSize),
-      interviewPagination: createInterviewRecordFallbackPagination(1, INTERVIEW_RECORD_PAGE_SIZE),
+      data: undefined,
+      source: 'error',
+      notice: getReadErrorNotice(error, recordReadErrorNotice),
     };
   }
 }
 
 export async function loadRecordData(): Promise<RecordCenterViewModel> {
-  return (await loadRecordDataWithState()).data;
+  const result = await loadRecordDataWithState();
+  if (result.source === 'error') throw new Error(result.notice);
+  return result.data;
 }
 
 export function getApplicationDetail(applicationId?: string) {
@@ -172,15 +146,7 @@ export function getApplicationDetail(applicationId?: string) {
 export async function loadApplicationDetailWithState(applicationId?: string): Promise<LoadableViewModel<ApplicationRecord | undefined>> {
   try {
     if (applicationId) {
-      try {
-        upsertApplicationRecordFromApi(await fetchMiniappApplicationRecordDetail(applicationId));
-      } catch {
-        return {
-          data: getApplicationDetail(applicationId),
-          source: 'fallback',
-          notice: applicationDetailReadFallbackNotice,
-        };
-      }
+      upsertApplicationRecordFromApi(await fetchMiniappApplicationRecordDetail(applicationId));
     } else {
       const applicationPage = await fetchMiniappApplicationRecords();
       mergeApplicationRecordsFromApi(applicationPage.items, { append: false });
@@ -195,15 +161,17 @@ export async function loadApplicationDetailWithState(applicationId?: string): Pr
       data: getApplicationDetail(applicationId),
       source: 'api',
     };
-  } catch {
+  } catch (error) {
     return {
-      data: getApplicationDetail(applicationId),
-      source: 'fallback',
-      notice: interviewDetailReadFallbackNotice,
+      data: undefined,
+      source: 'error',
+      notice: getReadErrorNotice(error, applicationId ? applicationDetailReadErrorNotice : interviewDetailReadErrorNotice),
     };
   }
 }
 
 export async function loadApplicationDetail(applicationId?: string) {
-  return (await loadApplicationDetailWithState(applicationId)).data;
+  const result = await loadApplicationDetailWithState(applicationId);
+  if (result.source === 'error') throw new Error(result.notice);
+  return result.data;
 }
