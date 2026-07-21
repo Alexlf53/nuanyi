@@ -1,6 +1,6 @@
 'use client';
 
-import { AuditStatus } from '@nuanyi/shared-kernel';
+import { AuditStatus, type ReviewCompanyOnboardingRequestDto } from '@nuanyi/shared-kernel';
 import {
   ADMIN_SESSION_ACCOUNT_HEADER,
   getAdminSessionAccountId,
@@ -96,17 +96,10 @@ type PageResponseDto<TItem> = {
   };
 };
 
-type ReviewCompanyOnboardingResult = 'approved' | 'rejected';
-
-type ReviewCompanyOnboardingRequestDto = {
-  result: ReviewCompanyOnboardingResult;
-  rejectReason?: string;
-};
-
 export { ADMIN_SESSION_ACCOUNT_HEADER };
 
-// 当前 worktree 的 shared-kernel 尚未带入主线 CompanyOnboardingAuditTaskDto 导出；
-// 本地镜像字段严格按 docs/lead/company-onboarding-review-flow.md，主线合并后应替换为公共类型导入。
+// shared-kernel 已提供基础任务、公司资料和审核请求契约；当前 admin audit 响应额外包含 authStatus、嵌套 company、审核策略与第三方展示字段，
+// 公共 task DTO 尚不能无损覆盖本页 adapter，待 API/shared-kernel 对齐 admin list/detail contract 后再迁移本地镜像。
 export const companyOnboardingApiEndpoints = {
   list: 'GET /api/v1/admin/audit-tasks?type=company_onboarding',
   detail: 'GET /api/v1/admin/audit-tasks/:auditTaskId',
