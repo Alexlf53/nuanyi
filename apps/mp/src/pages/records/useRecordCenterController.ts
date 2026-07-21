@@ -17,6 +17,7 @@ export interface RecordDateRange {
 }
 
 export function useRecordCenterController(activeTab: { value: RecordTab }) {
+  const requestVersion = ref(0);
   const recordData = ref(getRecordData());
   const recordNotice = ref('');
   const dateRange = ref<RecordDateRange>({});
@@ -58,7 +59,16 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
     return recordData.value.applicationScene;
   });
 
+  function invalidateRecordRequests() {
+    requestVersion.value += 1;
+    recordLoading.value = false;
+    applicationLoadingMore.value = false;
+    interviewLoadingMore.value = false;
+  }
+
   async function refreshRecordData() {
+    const currentRequestVersion = requestVersion.value + 1;
+    requestVersion.value = currentRequestVersion;
     recordLoading.value = true;
     applicationLoadMoreFailed.value = false;
     interviewLoadMoreFailed.value = false;
@@ -68,6 +78,9 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
       pageSize: APPLICATION_RECORD_PAGE_SIZE,
       append: false,
     });
+    if (currentRequestVersion !== requestVersion.value) {
+      return result;
+    }
     if (result.source === 'api') {
       recordData.value = result.data;
       applicationPagination.value = result.pagination;
@@ -92,12 +105,16 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
 
     applicationLoadingMore.value = true;
     applicationLoadMoreFailed.value = false;
+    const currentRequestVersion = requestVersion.value;
     const result = await loadRecordDataWithState({
       ...dateRange.value,
       page: applicationPagination.value.page + 1,
       pageSize: APPLICATION_RECORD_PAGE_SIZE,
       append: true,
     });
+    if (currentRequestVersion !== requestVersion.value) {
+      return;
+    }
     if (result.source === 'api') {
       recordData.value = result.data;
       applicationPagination.value = result.pagination;
@@ -116,12 +133,16 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
 
     interviewLoadingMore.value = true;
     interviewLoadMoreFailed.value = false;
+    const currentRequestVersion = requestVersion.value;
     const result = await loadInterviewRecordsWithState({
       ...dateRange.value,
       page: interviewPagination.value.page + 1,
       pageSize: INTERVIEW_RECORD_PAGE_SIZE,
       append: true,
     });
+    if (currentRequestVersion !== requestVersion.value) {
+      return;
+    }
     if (result.source === 'api') {
       recordData.value = result.data;
       interviewPagination.value = result.pagination;
@@ -152,6 +173,7 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
     interviewGroups,
     activeScene,
     refreshRecordData,
+    invalidateRecordRequests,
     updateDateRange,
     loadMoreApplicationRecords,
     loadMoreInterviewRecords,

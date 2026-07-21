@@ -47,6 +47,9 @@ export function useJobsHomeController() {
   });
 
   onHide(() => {
+    jobListRequestVersion.value += 1;
+    isRefreshing.value = false;
+    isLoadingMore.value = false;
     clearRefreshFeedbackTimer();
     refreshFeedbackState.value = 'idle';
   });

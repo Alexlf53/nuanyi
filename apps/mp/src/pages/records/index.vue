@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { onReachBottom, onShow } from '@dcloudio/uni-app';
+import { onHide, onReachBottom, onShow } from '@dcloudio/uni-app';
 import RecordCard from '@/components/records/RecordCard.vue';
 import RecordDateFilter from '@/components/records/RecordDateFilter.vue';
 import RecordTabs from '@/components/records/RecordTabs.vue';
@@ -27,6 +27,7 @@ const {
   interviewGroups,
   activeScene,
   refreshRecordData,
+  invalidateRecordRequests,
   updateDateRange,
   loadMoreApplicationRecords,
   loadMoreInterviewRecords,
@@ -45,9 +46,14 @@ const emptyCopy = computed(() => !recordLoading.value && !recordNotice.value && 
 } : undefined);
 let refreshPromise: Promise<void> | undefined;
 
-onShow(async () => {
+onShow(() => {
   recordData.value = getRecordData();
-  await refreshRecords();
+  void refreshRecords();
+});
+
+onHide(() => {
+  invalidateRecordRequests();
+  refreshPromise = undefined;
 });
 
 onReachBottom(() => {
