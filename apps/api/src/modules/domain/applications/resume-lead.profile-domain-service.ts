@@ -146,7 +146,8 @@ export class ResumeLeadProfileDomainService {
         fileName: attachment.fileName,
         fileType: attachment.fileType,
         fileSize: attachment.fileSize,
-        fileUrl: attachment.downloadUrl ?? attachment.storageUrl ?? input.fileUrl,
+        fileUrl: input.fileUrl,
+        uploadToken: input.uploadToken,
         uploadedAt: attachment.uploadedAt,
       });
     }

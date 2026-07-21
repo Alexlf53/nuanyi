@@ -14,6 +14,7 @@ interface DevUploadSession {
   fileSize?: number;
   expiresAt: string;
   uploaded: boolean;
+  consumed: boolean;
 }
 
 @Injectable()
@@ -22,10 +23,10 @@ export class DevMaterialStorageService {
     process.env.NUNYI_API_DEV_MATERIAL_STORAGE_DIR?.trim() || join(tmpdir(), 'nuanyi-api-dev-materials'),
   );
 
-  createUploadSession(uploadToken: string, session: Omit<DevUploadSession, 'uploaded'>): void {
+  createUploadSession(uploadToken: string, session: Omit<DevUploadSession, 'uploaded' | 'consumed'>): void {
     this.assertPathInput(session.userId, session.fileName);
     mkdirSync(this.sessionDirectory(), { recursive: true });
-    writeFileSync(this.sessionPath(uploadToken), JSON.stringify({ ...session, uploaded: false }), 'utf8');
+    writeFileSync(this.sessionPath(uploadToken), JSON.stringify({ ...session, uploaded: false, consumed: false }), 'utf8');
   }
 
   store(uploadToken: string, userId: string, fileName: string, bytes: Buffer): DevUploadSession {
@@ -81,12 +82,30 @@ export class DevMaterialStorageService {
     writeFileSync(`${filePath}.deleted`, 'deleted', 'utf8');
   }
 
+  consumeUploaded(uploadToken: string, userId: string, fileId: string, fileName: string, mimeType: string, fileSize: number): DevUploadSession {
+    const session = this.readUploadSession(uploadToken);
+    this.assertUploadedSession(session, userId, fileId, fileName, mimeType, fileSize);
+    const consumed = { ...session, consumed: true };
+    writeFileSync(this.sessionPath(uploadToken), JSON.stringify(consumed), 'utf8');
+    return consumed;
+  }
+
   requireUploaded(uploadToken: string, userId: string, fileId: string, fileName: string, mimeType: string, fileSize: number): DevUploadSession {
     const session = this.readUploadSession(uploadToken);
+    this.assertUploadedSession(session, userId, fileId, fileName, mimeType, fileSize);
+    return session;
+  }
+
+  private assertUploadedSession(session: DevUploadSession, userId: string, fileId: string, fileName: string, mimeType: string, fileSize: number): void {
+    if (new Date(session.expiresAt).getTime() < Date.now()) {
+      throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_TOKEN_EXPIRED', '开发态上传凭证已过期');
+    }
+    if (session.consumed) {
+      throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_TOKEN_USED', '开发态上传凭证已使用');
+    }
     if (!session.uploaded || session.userId !== userId || session.fileId !== fileId || session.fileName !== fileName || session.mimeType !== mimeType || session.fileSize !== fileSize) {
       throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_SCOPE_MISMATCH', '开发态上传凭证无权访问');
     }
-    return session;
   }
 
   wasDeleted(fileUrl: string): boolean {

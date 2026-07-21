@@ -1,6 +1,15 @@
-export type { MiniappResumeDto, SaveMiniappResumeRequestDto } from '@nuanyi/shared-kernel';
+export type {
+  CommitMiniappResumeAttachmentUploadRequestDto,
+  MiniappResumeDto,
+  PrepareMiniappResumeAttachmentUploadRequestDto,
+  SaveMiniappResumeRequestDto,
+} from '@nuanyi/shared-kernel';
 import { BadRequestException } from '@nestjs/common';
 import type { MiniappJobExpectationWriteDto } from '@nuanyi/shared-kernel';
+import type {
+  CommitMiniappResumeAttachmentUploadRequestDto,
+  PrepareMiniappResumeAttachmentUploadRequestDto,
+} from '@nuanyi/shared-kernel';
 
 export type { MiniappJobExpectationsDto, MiniappJobExpectationWriteDto } from '@nuanyi/shared-kernel';
 export type SaveMiniappJobExpectationRequestDto = MiniappJobExpectationWriteDto;
@@ -70,11 +79,8 @@ export interface MiniappAddressProfileDto extends MiniappAddressDto {
   detailAddress?: string;
 }
 
-export interface CreateMiniappResumeAttachmentRequestDto {
-  fileName?: string;
-  fileType?: string;
-  fileSize?: number;
-}
+export type CreateMiniappResumeAttachmentRequestDto = CommitMiniappResumeAttachmentUploadRequestDto;
+export type PrepareMiniappResumeAttachmentRequestDto = PrepareMiniappResumeAttachmentUploadRequestDto;
 
 export interface PrepareMiniappResumeAttachmentUploadResultDto {
   mode: 'dev';

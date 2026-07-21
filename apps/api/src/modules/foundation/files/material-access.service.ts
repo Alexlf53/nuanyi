@@ -117,6 +117,10 @@ export class MaterialAccessService {
     this.devStorage.delete(uploadToken);
   }
 
+  consumeUploadedDevMaterial(input: { uploadToken: string; userId: string; fileId: string; fileName: string; mimeType: string; fileSize: number }) {
+    return this.devStorage.consumeUploaded(input.uploadToken, input.userId, input.fileId, input.fileName, input.mimeType, input.fileSize);
+  }
+
   requireUploadedDevMaterial(input: { uploadToken: string; userId: string; fileId: string; fileName: string; mimeType: string; fileSize: number }) {
     return this.devStorage.requireUploaded(input.uploadToken, input.userId, input.fileId, input.fileName, input.mimeType, input.fileSize);
   }

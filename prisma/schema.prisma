@@ -317,6 +317,7 @@ model ResumeAttachment {
   fileType      String
   fileSize      Int
   fileUrl       String
+  uploadToken   String?
   uploadedAt    DateTime
   createdAt     DateTime     @default(now())
   application   Application? @relation(fields: [applicationId], references: [id])

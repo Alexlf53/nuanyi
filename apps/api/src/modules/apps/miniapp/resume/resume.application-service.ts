@@ -6,6 +6,7 @@ import { PrismaService } from '../../../foundation/database/prisma.service';
 import { toPublicResume } from '../../resume-lead.mapper';
 import {
   CreateMiniappResumeAttachmentRequestDto,
+  PrepareMiniappResumeAttachmentRequestDto,
   MiniappAddressDto,
   MiniappAddressProfileDto,
   MiniappCurrentJobExpectationProfileDto,
@@ -131,7 +132,7 @@ export class MiniappResumeApplicationService {
 
   prepareUploadAttachment(
     scope: { userId: string | undefined },
-    body: CreateMiniappResumeAttachmentRequestDto,
+    body: PrepareMiniappResumeAttachmentRequestDto,
   ): PrepareMiniappResumeAttachmentUploadResultDto {
     const userId = requireUserId(scope.userId);
     const fileName = normalizeAttachmentFileName(body.fileName);
@@ -156,12 +157,29 @@ export class MiniappResumeApplicationService {
     const fileName = normalizeAttachmentFileName(body.fileName);
     const fileType = normalizeAttachmentMimeType(body.fileType);
     const fileSize = normalizeAttachmentFileSize(body.fileSize);
-    const upload = this.materialAccessService.createDevUploadResult({ userId, fileName, mimeType: fileType, fileSize });
+    const fileId = requireAttachmentFileId(body.fileId);
+    const uploadToken = requireAttachmentUploadToken(body.uploadToken);
+    this.domainService.getCurrentResume(scope);
+    const uploadSession = this.materialAccessService.consumeUploadedDevMaterial({
+      uploadToken,
+      userId,
+      fileId,
+      fileName,
+      mimeType: fileType,
+      fileSize,
+    });
+    const upload = this.materialAccessService.createDevUploadResult({
+      userId: uploadSession.userId,
+      fileName: uploadSession.fileName,
+      mimeType: uploadSession.mimeType,
+      fileSize: uploadSession.fileSize,
+    });
     const resume = await this.domainService.saveCurrentResumeAttachment(scope, {
       fileName,
       fileType,
       fileSize,
       fileUrl: upload.fileUrl,
+      uploadToken,
     });
     const attachment = resume.attachments[0];
     if (!attachment) {
@@ -173,7 +191,7 @@ export class MiniappResumeApplicationService {
       fileType: attachment.fileType,
       fileSize: attachment.fileSize,
       uploadedAt: attachment.uploadedAt,
-      downloadUrl: upload.fileUrl,
+      downloadUrl: `/api/v1/materials/${encodeURIComponent(attachment.attachmentId)}/miniapp`,
     };
   }
 
@@ -185,8 +203,18 @@ export class MiniappResumeApplicationService {
 
   async deleteAttachment(scope: { userId: string | undefined }, attachmentId: string): Promise<void> {
     const userId = requireUserId(scope.userId);
-    const result = await this.prisma.resumeAttachment.deleteMany({ where: { id: attachmentId, userId, applicationId: null } });
-    if (result.count === 0) throw new ForbiddenException({ success: false, error: { code: 'MINIAPP_RESUME_ATTACHMENT_SCOPE_DENIED', message: '无权操作当前附件' } });
+    const attachment = await this.prisma.resumeAttachment.findFirst({
+      where: { id: attachmentId, userId, applicationId: null },
+      select: { id: true, uploadToken: true },
+    });
+    if (!attachment) throw new ForbiddenException({ success: false, error: { code: 'MINIAPP_RESUME_ATTACHMENT_SCOPE_DENIED', message: '无权操作当前附件' } });
+    if (attachment.uploadToken) {
+      this.materialAccessService.deleteDevUpload(attachment.uploadToken);
+    }
+    await this.prisma.$transaction([
+      this.prisma.resumeAttachment.delete({ where: { id: attachment.id } }),
+      this.prisma.file.deleteMany({ where: { id: attachment.id } }),
+    ]);
   }
 }
 
@@ -225,6 +253,18 @@ function normalizeAttachmentFileSize(fileSize: number | undefined): number {
     throw new BadRequestException('简历附件大小无效');
   }
   return Math.floor(fileSize);
+}
+
+function requireAttachmentUploadToken(uploadToken: string): string {
+  const normalized = uploadToken?.trim();
+  if (!normalized) throw new BadRequestException('简历附件上传凭证必填');
+  return normalized;
+}
+
+function requireAttachmentFileId(fileId: string): string {
+  const normalized = fileId?.trim();
+  if (!normalized) throw new BadRequestException('简历附件文件标识必填');
+  return normalized;
 }
 
 function toCurrentExpectationProfile(item: SaveMiniappJobExpectationRequestDto & { expectationId: string }) {
