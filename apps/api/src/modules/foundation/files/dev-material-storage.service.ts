@@ -14,6 +14,7 @@ interface DevUploadSession {
   fileSize?: number;
   expiresAt: string;
   uploaded: boolean;
+  consumed: boolean;
 }
 
 @Injectable()
@@ -22,10 +23,10 @@ export class DevMaterialStorageService {
     process.env.NUNYI_API_DEV_MATERIAL_STORAGE_DIR?.trim() || join(tmpdir(), 'nuanyi-api-dev-materials'),
   );
 
-  createUploadSession(uploadToken: string, session: Omit<DevUploadSession, 'uploaded'>): void {
+  createUploadSession(uploadToken: string, session: Omit<DevUploadSession, 'uploaded' | 'consumed'>): void {
     this.assertPathInput(session.userId, session.fileName);
     mkdirSync(this.sessionDirectory(), { recursive: true });
-    writeFileSync(this.sessionPath(uploadToken), JSON.stringify({ ...session, uploaded: false }), 'utf8');
+    writeFileSync(this.sessionPath(uploadToken), JSON.stringify({ ...session, uploaded: false, consumed: false }), 'utf8');
   }
 
   store(uploadToken: string, userId: string, fileName: string, bytes: Buffer): DevUploadSession {
@@ -61,32 +62,83 @@ export class DevMaterialStorageService {
     const parsed = this.parsePublicUrl(fileUrl);
     if (!parsed) return null;
     const filePath = this.filePath(parsed.userId, parsed.fileName);
-    if (!existsSync(filePath)) return null;
+    const readablePath = existsSync(filePath) ? filePath : this.deletingPath(filePath);
+    if (!existsSync(readablePath)) return null;
     const metadataPath = this.metadataPath(parsed.userId, parsed.fileName);
-    const metadata = existsSync(metadataPath)
-      ? JSON.parse(readFileSync(metadataPath, 'utf8')) as { mimeType?: string }
+    const readableMetadataPath = existsSync(metadataPath) ? metadataPath : this.deletingPath(metadataPath);
+    const metadata = existsSync(readableMetadataPath)
+      ? JSON.parse(readFileSync(readableMetadataPath, 'utf8')) as { mimeType?: string }
       : {};
-    return { bytes: readFileSync(filePath), mimeType: metadata.mimeType || 'application/octet-stream' };
+    return { bytes: readFileSync(readablePath), mimeType: metadata.mimeType || 'application/octet-stream' };
   }
 
   delete(uploadToken: string): void {
+    this.stageDelete(uploadToken);
+    this.finalizeDelete(uploadToken);
+  }
+
+  stageDelete(uploadToken: string): void {
     const session = this.readUploadSession(uploadToken);
     const filePath = this.filePath(session.userId, session.fileName);
     if (!existsSync(filePath)) {
       throw new NotFoundException({ success: false, error: { code: 'MATERIAL_DEV_FILE_NOT_FOUND', message: '开发态材料不存在' } });
     }
-    unlinkSync(filePath);
+    renameSync(filePath, this.deletingPath(filePath));
     const metadataPath = this.metadataPath(session.userId, session.fileName);
-    if (existsSync(metadataPath)) unlinkSync(metadataPath);
+    if (existsSync(metadataPath)) renameSync(metadataPath, this.deletingPath(metadataPath));
+  }
+
+  finalizeDelete(uploadToken: string): void {
+    const session = this.readUploadSession(uploadToken);
+    const filePath = this.filePath(session.userId, session.fileName);
+    const stagedFilePath = this.deletingPath(filePath);
+    if (existsSync(stagedFilePath)) unlinkSync(stagedFilePath);
+    const metadataPath = this.metadataPath(session.userId, session.fileName);
+    const stagedMetadataPath = this.deletingPath(metadataPath);
+    if (existsSync(stagedMetadataPath)) unlinkSync(stagedMetadataPath);
     writeFileSync(`${filePath}.deleted`, 'deleted', 'utf8');
+  }
+
+  rollbackDelete(uploadToken: string): void {
+    const session = this.readUploadSession(uploadToken);
+    const filePath = this.filePath(session.userId, session.fileName);
+    const stagedFilePath = this.deletingPath(filePath);
+    if (existsSync(stagedFilePath)) renameSync(stagedFilePath, filePath);
+    const metadataPath = this.metadataPath(session.userId, session.fileName);
+    const stagedMetadataPath = this.deletingPath(metadataPath);
+    if (existsSync(stagedMetadataPath)) renameSync(stagedMetadataPath, metadataPath);
+  }
+
+  consumeUploaded(uploadToken: string, userId: string, fileId: string, fileName: string, mimeType: string, fileSize: number): DevUploadSession {
+    const session = this.readUploadSession(uploadToken);
+    this.assertUploadedSession(session, userId, fileId, fileName, mimeType, fileSize);
+    const consumed = { ...session, consumed: true };
+    writeFileSync(this.sessionPath(uploadToken), JSON.stringify(consumed), 'utf8');
+    return consumed;
+  }
+
+  releaseConsumed(uploadToken: string): void {
+    const session = this.readUploadSession(uploadToken);
+    if (!session.consumed) return;
+    writeFileSync(this.sessionPath(uploadToken), JSON.stringify({ ...session, consumed: false }), 'utf8');
   }
 
   requireUploaded(uploadToken: string, userId: string, fileId: string, fileName: string, mimeType: string, fileSize: number): DevUploadSession {
     const session = this.readUploadSession(uploadToken);
+    this.assertUploadedSession(session, userId, fileId, fileName, mimeType, fileSize);
+    return session;
+  }
+
+  private assertUploadedSession(session: DevUploadSession, userId: string, fileId: string, fileName: string, mimeType: string, fileSize: number): void {
+    if (new Date(session.expiresAt).getTime() < Date.now()) {
+      throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_TOKEN_EXPIRED', '开发态上传凭证已过期');
+    }
+    if (session.consumed) {
+      throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_TOKEN_USED', '开发态上传凭证已使用');
+    }
     if (!session.uploaded || session.userId !== userId || session.fileId !== fileId || session.fileName !== fileName || session.mimeType !== mimeType || session.fileSize !== fileSize) {
       throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_SCOPE_MISMATCH', '开发态上传凭证无权访问');
     }
-    return session;
   }
 
   wasDeleted(fileUrl: string): boolean {
@@ -117,6 +169,10 @@ export class DevMaterialStorageService {
 
   private metadataPath(userId: string, fileName: string): string {
     return `${this.filePath(userId, fileName)}.metadata.json`;
+  }
+
+  private deletingPath(path: string): string {
+    return `${path}.deleting`;
   }
 
   private sessionDirectory(): string {

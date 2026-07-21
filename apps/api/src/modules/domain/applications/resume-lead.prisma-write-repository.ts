@@ -203,6 +203,7 @@ export class ResumeLeadPrismaWriteRepository implements ResumeLeadPrismaWriteRep
           fileType: input.fileType,
           fileSize: input.fileSize,
           fileUrl: input.fileUrl,
+          uploadToken: input.uploadToken,
           uploadedAt: input.uploadedAt,
         },
       });

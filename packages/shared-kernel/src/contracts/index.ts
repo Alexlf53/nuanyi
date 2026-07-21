@@ -770,6 +770,17 @@ export interface ResumeAttachmentViewDto {
   downloadUrl?: string;
 }
 
+export interface PrepareMiniappResumeAttachmentUploadRequestDto {
+  fileName: string;
+  fileType: string;
+  fileSize: number;
+}
+
+export interface CommitMiniappResumeAttachmentUploadRequestDto extends PrepareMiniappResumeAttachmentUploadRequestDto {
+  uploadToken: string;
+  fileId: string;
+}
+
 export interface MiniappResumeDto {
   resumeId: string;
   userId: string;

@@ -3,6 +3,7 @@ import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { MiniappResumeApplicationService } from './resume.application-service';
 import {
   CreateMiniappResumeAttachmentRequestDto,
+  PrepareMiniappResumeAttachmentRequestDto,
   MiniappAddressDto,
   PrepareMiniappResumeAttachmentUploadResultDto,
   MiniappResumeAttachmentUploadResultDto,
@@ -55,7 +56,7 @@ export class MiniappResumeController {
   @RequireRoutePermission('miniapp.resume.attachments.write')
   prepareUploadAttachment(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
-    @Body() body: CreateMiniappResumeAttachmentRequestDto,
+    @Body() body: PrepareMiniappResumeAttachmentRequestDto,
   ): ApiResponseDto<PrepareMiniappResumeAttachmentUploadResultDto> {
     return ok(this.applicationService.prepareUploadAttachment({ userId }, body));
   }

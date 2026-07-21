@@ -83,6 +83,7 @@ export interface SaveResumeAttachmentInput {
   fileType: string;
   fileSize: number;
   fileUrl: string;
+  uploadToken: string;
 }
 
 export interface ApplicationStatusHistoryRecord {
@@ -234,5 +235,6 @@ export interface PersistResumeAttachmentInput {
   fileType: string;
   fileSize: number;
   fileUrl: string;
+  uploadToken: string;
   uploadedAt: string;
 }

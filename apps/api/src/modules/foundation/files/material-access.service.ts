@@ -117,6 +117,26 @@ export class MaterialAccessService {
     this.devStorage.delete(uploadToken);
   }
 
+  stageDevUploadDeletion(uploadToken: string): void {
+    this.devStorage.stageDelete(uploadToken);
+  }
+
+  finalizeDevUploadDeletion(uploadToken: string): void {
+    this.devStorage.finalizeDelete(uploadToken);
+  }
+
+  rollbackDevUploadDeletion(uploadToken: string): void {
+    this.devStorage.rollbackDelete(uploadToken);
+  }
+
+  consumeUploadedDevMaterial(input: { uploadToken: string; userId: string; fileId: string; fileName: string; mimeType: string; fileSize: number }) {
+    return this.devStorage.consumeUploaded(input.uploadToken, input.userId, input.fileId, input.fileName, input.mimeType, input.fileSize);
+  }
+
+  releaseConsumedDevMaterial(uploadToken: string): void {
+    this.devStorage.releaseConsumed(uploadToken);
+  }
+
   requireUploadedDevMaterial(input: { uploadToken: string; userId: string; fileId: string; fileName: string; mimeType: string; fileSize: number }) {
     return this.devStorage.requireUploaded(input.uploadToken, input.userId, input.fileId, input.fileName, input.mimeType, input.fileSize);
   }
