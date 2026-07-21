@@ -1,15 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { onReachBottom, onShow } from '@dcloudio/uni-app';
 import RecordCard from '@/components/records/RecordCard.vue';
 import RecordDateFilter from '@/components/records/RecordDateFilter.vue';
-import RecordNotice from '@/components/records/RecordNotice.vue';
 import RecordTabs from '@/components/records/RecordTabs.vue';
-import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { getRecordData } from '@/adapters/application-adapter';
 import { useLargeText } from '@/composables/useLargeText';
-import { useRuntimeMock } from '@/composables/useRuntimeMock';
 import { getApplicationDetailUrl, recordTabs, type RecordTab } from './record-view';
 import { useRecordCenterController } from './useRecordCenterController';
 
@@ -18,6 +15,7 @@ const tabs = recordTabs;
 const { largeTextEnabled } = useLargeText();
 const {
   recordData,
+  recordNotice,
   dateRange,
   recordLoading,
   applicationLoadingMore,
@@ -33,9 +31,19 @@ const {
   loadMoreApplicationRecords,
   loadMoreInterviewRecords,
 } = useRecordCenterController(activeTab);
-const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(recordData.value.applicationScene.runtimeCopy, {
-  getEmpty: () => activeScene.value.items.length === 0
-});
+const loadingCopy = { state: 'loading' as const, title: '正在同步记录', description: '正在读取投递和面试进展，请稍候。' };
+const errorCopy = computed(() => recordNotice.value ? {
+  state: 'error' as const,
+  title: '记录暂时不可用',
+  description: recordNotice.value,
+  actionText: '重试',
+} : undefined);
+const emptyCopy = computed(() => !recordLoading.value && !recordNotice.value && activeScene.value.items.length === 0 ? {
+  state: 'empty' as const,
+  title: activeTab.value === '面试' ? '暂无面试安排' : '暂无投递记录',
+  description: activeTab.value === '面试' ? '企业发起邀约后，这里会展示面试状态与安排。' : '完成投递后，这里会展示最新进展。',
+} : undefined);
+let refreshPromise: Promise<void> | undefined;
 
 onShow(async () => {
   recordData.value = getRecordData();
@@ -59,20 +67,19 @@ function openJob(jobId: string) {
   uni.navigateTo({ url: `/pages/jobs/detail?id=${jobId}` });
 }
 
-function handleRuntimeAction() {
-  void refreshRecords();
+function refreshRecords() {
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = refreshRecordData().then(() => undefined).finally(() => {
+    refreshPromise = undefined;
+  });
+  return refreshPromise;
 }
 
-async function refreshRecords() {
-  showLoading();
-  const result = await refreshRecordData();
-  setRuntimeState(result.source === 'api' ? 'ready' : 'error');
-}
-
-async function applyDateRange(range: { startDate?: string; endDate?: string }) {
-  showLoading();
-  const result = await updateDateRange(range);
-  setRuntimeState(result.source === 'api' ? 'ready' : 'error');
+function applyDateRange(range: { startDate?: string; endDate?: string }) {
+  if (refreshPromise) return;
+  refreshPromise = updateDateRange(range).then(() => undefined).finally(() => {
+    refreshPromise = undefined;
+  });
 }
 
 </script>
@@ -82,32 +89,28 @@ async function applyDateRange(range: { startDate?: string; endDate?: string }) {
     <RecordTabs :active-tab="activeTab" :tabs="tabs" @change="(tab) => activeTab = tab" />
     <RecordDateFilter :range="dateRange" @change="applyDateRange" />
 
-    <RuntimeMockPanel class="records-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="记录列表" @change="setRuntimeState" />
+    <RuntimeState v-if="recordLoading" class="records-page__state" :copy="loadingCopy" />
+    <RuntimeState v-else-if="errorCopy" class="records-page__state" :copy="errorCopy" @action="refreshRecords" />
+    <RuntimeState v-else-if="emptyCopy" class="records-page__state" :copy="emptyCopy" />
 
-    <RecordNotice
-      v-if="recordLoading"
-      :lines="['正在同步投递和面试进展，请稍候。', '同步完成后会更新投递记录和面试 tab。']"
-    />
-    <RuntimeState v-if="runtimeCopy" class="records-page__state" :copy="runtimeCopy" @action="handleRuntimeAction" />
-
-    <view v-else-if="activeTab === '全部'" class="records-page__group" role="list" aria-label="全部记录">
+    <view v-else-if="!recordLoading && !recordNotice && activeTab === '全部'" class="records-page__group" role="list" aria-label="全部记录">
       <text class="records-page__date-title">全部记录</text>
       <RecordCard v-for="item in recordData.applicationScene.items" :key="`all-app-${item.id}`" :item="item" mode="application" @tap="openDetail(item.id)" />
       <RecordCard v-for="item in recordData.interviewScene.items" :key="`all-interview-${item.id}`" :item="item" mode="interview" @tap="openDetail(item.id, 'interview')" />
       <RecordCard v-for="item in recordData.browseScene.items" :key="`all-browse-${item.id}`" :item="item" mode="browse" @tap="openJob(item.job.id)" />
     </view>
 
-    <view v-else-if="activeTab === '我看过'" class="records-page__group" role="list" aria-label="浏览记录">
+    <view v-else-if="!recordLoading && !recordNotice && activeTab === '我看过'" class="records-page__group" role="list" aria-label="浏览记录">
       <text class="records-page__date-title">今天</text>
       <RecordCard v-for="item in recordData.browseScene.items" :key="item.id" :item="item" mode="browse" @tap="openJob(item.job.id)" />
     </view>
 
-    <view v-else-if="activeTab === '投递'" class="records-page__group" role="list" aria-label="投递记录">
+    <view v-else-if="!recordLoading && !recordNotice && activeTab === '投递'" class="records-page__group" role="list" aria-label="投递记录">
       <text class="records-page__date-title">2026-06</text>
       <RecordCard v-for="item in recordData.applicationScene.items" :key="item.id" :item="item" mode="application" @tap="openDetail(item.id)" />
     </view>
 
-    <view v-else class="records-page__group" role="list" aria-label="面试记录">
+    <view v-else-if="!recordLoading && !recordNotice" class="records-page__group" role="list" aria-label="面试记录">
       <text class="records-page__date-title">面试进展</text>
       <view v-if="recordData.interviewScene.items.length === 0" class="records-page__empty ny-card" role="status" aria-label="暂无面试安排">
         <text class="records-page__empty-title">暂未收到面试安排</text>
@@ -120,7 +123,7 @@ async function applyDateRange(range: { startDate?: string; endDate?: string }) {
     </view>
 
     <view
-      v-if="(activeTab === '全部' || activeTab === '投递') && !recordLoading"
+      v-if="(activeTab === '全部' || activeTab === '投递') && !recordLoading && !recordNotice"
       class="records-page__load-more"
       role="status"
       aria-live="polite"
@@ -130,7 +133,7 @@ async function applyDateRange(range: { startDate?: string; endDate?: string }) {
       <text v-else-if="!applicationPagination.hasMore">已加载全部投递记录</text>
     </view>
 
-    <view v-if="activeTab === '面试' && !recordLoading" class="records-page__load-more" role="status" aria-live="polite">
+    <view v-if="activeTab === '面试' && !recordLoading && !recordNotice" class="records-page__load-more" role="status" aria-live="polite">
       <text v-if="interviewLoadingMore">正在加载更多面试记录</text>
       <button v-else-if="interviewLoadMoreFailed" class="ny-plain-button" aria-label="重新加载更多面试记录" @tap="loadMoreInterviewRecords">重新加载更多面试记录</button>
       <text v-else-if="!interviewPagination.hasMore">已加载全部面试记录</text>

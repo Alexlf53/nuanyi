@@ -20,7 +20,7 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
   const recordData = ref(getRecordData());
   const recordNotice = ref('');
   const dateRange = ref<RecordDateRange>({});
-  const recordLoading = ref(false);
+  const recordLoading = ref(true);
   const applicationLoadingMore = ref(false);
   const applicationLoadMoreFailed = ref(false);
   const applicationPagination = ref<ApplicationRecordPagination>({

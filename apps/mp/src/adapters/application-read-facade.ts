@@ -7,6 +7,7 @@ import {
   upsertApplicationRecordFromApi,
 } from './miniapp-application-record-store';
 import { fetchMiniappInterviewDetail, fetchMiniappInterviews } from './miniapp-interview-api';
+import { MiniappRequestError } from './mp-request-error';
 import type { ApplicationRecord, BrowseRecord, ListScene } from '@/types/models';
 
 export interface RecordCenterViewModel {
@@ -66,6 +67,15 @@ const applicationDetailReadErrorNotice = '投递详情暂时没有同步成功�
 const interviewDetailReadErrorNotice = '面试详情暂时没有同步成功，请稍后重试。';
 
 function getReadErrorNotice(error: unknown, defaultNotice: string) {
+  if (error instanceof MiniappRequestError) {
+    if (error.kind === 'unauthenticated') {
+      return '登录状态已失效，请重新登录后查看投递和面试记录。';
+    }
+    if (error.kind === 'forbidden') {
+      return '当前账号暂无权限查看投递和面试记录。';
+    }
+  }
+
   return error instanceof Error ? error.message : defaultNotice;
 }
 

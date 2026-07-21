@@ -4,6 +4,7 @@ import {
   resetMiniappPasswordByApi,
   sendMiniappSmsCodeByApi
 } from './miniapp-auth-client';
+import { createMiniappUnauthenticatedError } from './mp-request-error';
 
 const MINIAPP_SESSION_STORAGE_KEY = 'nuanyi-miniapp-session';
 
@@ -35,7 +36,7 @@ export function getMiniappSessionContext(): MiniappSessionContext {
   const stored = uni.getStorageSync(MINIAPP_SESSION_STORAGE_KEY) as Partial<MiniappSessionContext> | undefined;
 
   if (!stored?.token) {
-    throw new Error('请先登录');
+    throw createMiniappUnauthenticatedError();
   }
 
   return {

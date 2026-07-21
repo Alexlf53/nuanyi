@@ -1,5 +1,5 @@
 import { MP_API_BASE_URL, MP_API_TIMEOUT_MS } from './mp-config';
-import { MP_REQUEST_DEFAULT_ERROR_TITLE, resolveMpRequestErrorTitle } from './mp-request-error';
+import { createMiniappRequestError, MP_REQUEST_DEFAULT_ERROR_TITLE, resolveMpRequestErrorTitle } from './mp-request-error';
 
 type MpRequestPayload = string | ArrayBuffer | object;
 type MpRequestHeaders = Record<string, string>;
@@ -61,12 +61,12 @@ export function mpRequest<T>(options: MpRequestOptions): Promise<T> {
           ? resolveResponseErrorTitle(response.data, fallbackTitle)
           : fallbackTitle;
         showRequestError(errorTitle);
-        reject(new Error(errorTitle));
+        reject(createMiniappRequestError(errorTitle, response.statusCode));
       },
       fail: () => {
         const errorTitle = resolveMpRequestErrorTitle(options.errorTitle);
         showRequestError(errorTitle);
-        reject(new Error(errorTitle));
+        reject(createMiniappRequestError(errorTitle));
       }
     });
   });
