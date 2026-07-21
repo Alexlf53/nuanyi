@@ -25,6 +25,7 @@ export function CompanyOnboardingSteps({
   licenseUploaded,
   showStatusTag = true,
   auditFlags,
+  canEdit,
   onApprovedEdit,
 }: {
   mode: CompanyOnboardingUiMode;
@@ -32,6 +33,7 @@ export function CompanyOnboardingSteps({
   licenseUploaded: boolean;
   showStatusTag?: boolean;
   auditFlags: CompanyOnboardingAuditFlags;
+  canEdit: boolean;
   onApprovedEdit: () => void;
 }) {
   const stepItems = getCompanyOnboardingStepItems(auditFlags);
@@ -47,7 +49,7 @@ export function CompanyOnboardingSteps({
         {showStatusTag || mode === 'reviewing' || mode === 'approved' ? (
           <Space align="center" wrap className="enterprise-steps-actions">
             {showStatusTag ? <CompanyAuthStatusTag mode={mode} review={review} /> : null}
-            {mode === 'approved' ? (
+            {mode === 'approved' && canEdit ? (
               <Button type="primary" icon={<EditOutlined />} onClick={onApprovedEdit}>
                 编辑资料
               </Button>

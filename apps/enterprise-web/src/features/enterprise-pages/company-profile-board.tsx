@@ -1,7 +1,7 @@
 'use client';
 
 import { AuditOutlined } from '@ant-design/icons';
-import type { EnterpriseSession } from '@nuanyi/shared-kernel';
+import { EnterprisePermissionCode, type EnterpriseSession } from '@nuanyi/shared-kernel';
 import { Alert, Button, Col, Form, Modal, Row, Space, Spin } from 'antd';
 
 import { AssetInfoCard } from './company/asset-info-card';
@@ -18,6 +18,7 @@ import { useCompanyOnboardingFlow } from './company/use-company-onboarding-flow'
 
 export function CompanyProfileBoard({ session }: { session: EnterpriseSession }) {
   const [form] = Form.useForm<CompanyOnboardingFormValues>();
+  const canEdit = session.permissions.includes(EnterprisePermissionCode.CompanyEdit);
   const {
     auditFlags,
     displayValues,
@@ -30,7 +31,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
     handleReloadCurrentOnboarding,
     handleSubmit,
     handleSubmitFailed,
-    isReadOnly,
+    isReadOnly: isProfileReadOnly,
     isSubmitSuccess,
     licenseUploaded,
     loadError,
@@ -42,6 +43,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
     uiMode,
     visibleReview,
   } = useCompanyOnboardingFlow({ form, session });
+  const isReadOnly = isProfileReadOnly || !canEdit;
   const shouldShowWizard = true;
 
   function handleApprovedEdit() {
@@ -75,9 +77,9 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
       ) : null}
       {loadError ? (
         <Alert
-          type="warning"
+          type="error"
           showIcon
-          title="企业认证状态暂不可用"
+          title="公司资料加载失败"
           description={loadError}
           action={<Button size="small" onClick={handleReloadCurrentOnboarding}>重新加载</Button>}
         />
@@ -90,24 +92,25 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
           description={submitError}
         />
       ) : null}
-      {shouldShowWizard || isSubmitSuccess ? (
+      {!loading && !loadError && (shouldShowWizard || isSubmitSuccess) ? (
         <CompanyOnboardingSteps
           mode={uiMode}
           review={visibleReview}
           licenseUploaded={licenseUploaded}
           showStatusTag={!isSubmitSuccess}
           auditFlags={auditFlags}
+          canEdit={canEdit}
           onApprovedEdit={handleApprovedEdit}
         />
       ) : null}
-      {isReadOnly ? <CompanyAuthResultAlert mode={uiMode} review={visibleReview} /> : null}
+      {!loading && !loadError && isReadOnly ? <CompanyAuthResultAlert mode={uiMode} review={visibleReview} /> : null}
 
-      <Form
+      {!loading && !loadError ? <Form
         className="enterprise-company-profile-form"
         form={form}
         layout="vertical"
         initialValues={displayValues}
-        onFinish={handleSubmit}
+        onFinish={canEdit && !isReadOnly ? handleSubmit : undefined}
         onFinishFailed={handleSubmitFailed}
       >
         {isReadOnly ? (
@@ -160,7 +163,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
             </div>
           </>
         )}
-      </Form>
+      </Form> : null}
     </Space>
   );
 }

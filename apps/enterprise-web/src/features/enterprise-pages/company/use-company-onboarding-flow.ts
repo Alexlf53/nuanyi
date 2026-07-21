@@ -98,7 +98,6 @@ export function useCompanyOnboardingFlow({
         if (ignore) {
           return;
         }
-        resetToNotSubmitted();
         setLoadError(toSafeCompanyOnboardingLoadError());
       } finally {
         if (!ignore) {

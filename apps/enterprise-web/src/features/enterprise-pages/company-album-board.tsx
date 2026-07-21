@@ -11,7 +11,11 @@ const maxItems = 12;
 const maxFileSizeBytes = 10 * 1024 * 1024;
 const allowedMimeTypes = ['image/png', 'image/jpeg', 'image/webp'];
 
-export function CompanyAlbumBoard() {
+interface CompanyAlbumBoardProps {
+  canEdit: boolean;
+}
+
+export function CompanyAlbumBoard({ canEdit }: CompanyAlbumBoardProps) {
   const [messageApi, holder] = message.useMessage();
   const [items, setItems] = useState<CompanyAlbumItemDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,6 +49,7 @@ export function CompanyAlbumBoard() {
   }, [items]);
 
   async function upload(file: File) {
+    if (!canEdit) return Upload.LIST_IGNORE;
     if (!allowedMimeTypes.includes(file.type) || file.size > maxFileSizeBytes) { messageApi.error('请选择 png、jpeg 或 webp 图片，且单张不超过 10MB。'); return Upload.LIST_IGNORE; }
     if (items.length >= maxItems) { messageApi.error('公司相册最多上传 12 张图片。'); return Upload.LIST_IGNORE; }
     setUploading(true); setUploadProgress(0);
@@ -61,7 +66,7 @@ export function CompanyAlbumBoard() {
     event.preventDefault();
     const sourceId = event.dataTransfer.getData('text/plain') || draggingId;
     setDraggingId(undefined);
-    if (!sourceId || sourceId === targetId || mutatingId) return;
+    if (!canEdit || !sourceId || sourceId === targetId || mutatingId) return;
 
     const previous = items;
     const sourceIndex = previous.findIndex((item) => item.albumItemId === sourceId);
@@ -84,13 +89,14 @@ export function CompanyAlbumBoard() {
     }
   }
   return <Space className="enterprise-page-stack" direction="vertical" size={16} style={{ width: '100%' }}>{holder}
-    <Card title="公司相册" extra={<Upload accept="image/png,image/jpeg,image/webp" showUploadList={false} beforeUpload={upload} disabled={uploading || items.length >= maxItems}><Button type="primary" icon={<UploadOutlined />} loading={uploading}>上传图片</Button></Upload>}>
+    <Card title="公司相册" extra={canEdit ? <Upload accept="image/png,image/jpeg,image/webp" showUploadList={false} beforeUpload={upload} disabled={uploading || items.length >= maxItems}><Button type="primary" icon={<UploadOutlined />} loading={uploading}>上传图片</Button></Upload> : null}>
       <Space direction="vertical" style={{ width: '100%' }} size={16}>{uploading ? <Progress percent={uploadProgress} status="active" /> : null}
+        {!canEdit ? <Alert type="info" showIcon message="当前账号仅可查看公司相册" /> : null}
         {error ? <Alert type="error" showIcon message={error} action={<Button size="small" icon={<ReloadOutlined />} onClick={() => void load()}>重试</Button>} /> : null}
         {loading ? <Spin tip="正在加载公司相册..." /> : null}
         {previewError ? <Alert type="error" showIcon message={previewError} action={<Button size="small" onClick={() => void load()}>重试</Button>} /> : null}
         {!loading && !error && !items.length ? <Empty description="暂无公司相册图片" /> : null}
-        {!loading && !error && items.length ? <div className="enterprise-company-album-grid">{items.map((item) => <div key={item.albumItemId} className={`enterprise-company-album-item${draggingId === item.albumItemId ? ' is-dragging' : ''}`} draggable={!mutatingId} onDragStart={(event) => handleDragStart(event, item.albumItemId)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => void handleDrop(event, item.albumItemId)} onDragEnd={() => setDraggingId(undefined)}><Card size="small" loading={!previewUrls[item.albumItemId]} cover={previewUrls[item.albumItemId] ? <Image alt={item.fileName} src={previewUrls[item.albumItemId]} preview /> : undefined}><Space direction="vertical" style={{ width: '100%' }}><Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}><span>{item.fileName}</span><DragOutlined aria-label="拖拽排序" /></Space><Button size="small" danger icon={<DeleteOutlined />} loading={mutatingId === item.albumItemId} onClick={() => void remove(item)}>删除</Button></Space></Card></div>)}</div> : null}
+        {!loading && !error && items.length ? <div className="enterprise-company-album-grid">{items.map((item) => <div key={item.albumItemId} className={`enterprise-company-album-item${draggingId === item.albumItemId ? ' is-dragging' : ''}`} draggable={canEdit && !mutatingId} onDragStart={(event) => handleDragStart(event, item.albumItemId)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => void handleDrop(event, item.albumItemId)} onDragEnd={() => setDraggingId(undefined)}><Card size="small" loading={!previewUrls[item.albumItemId]} cover={previewUrls[item.albumItemId] ? <Image alt={item.fileName} src={previewUrls[item.albumItemId]} preview /> : undefined}><Space direction="vertical" style={{ width: '100%' }}><Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}><span>{item.fileName}</span>{canEdit ? <DragOutlined aria-label="拖拽排序" /> : null}</Space>{canEdit ? <Button size="small" danger icon={<DeleteOutlined />} loading={mutatingId === item.albumItemId} onClick={() => void remove(item)}>删除</Button> : null}</Space></Card></div>)}</div> : null}
       </Space>
     </Card>
   </Space>;

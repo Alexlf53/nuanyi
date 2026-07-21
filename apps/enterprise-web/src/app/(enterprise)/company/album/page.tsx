@@ -6,7 +6,11 @@ import { ProtectedEnterprisePage } from '../../../../features/enterprise-shell/p
 export default function CompanyAlbumPage() {
   return (
     <ProtectedEnterprisePage requiredPermission={EnterprisePermissionCode.CompanyView}>
-      <CompanyAlbumBoard />
+      {(session) => (
+        <CompanyAlbumBoard
+          canEdit={session.permissions.includes(EnterprisePermissionCode.CompanyEdit)}
+        />
+      )}
     </ProtectedEnterprisePage>
   );
 }
