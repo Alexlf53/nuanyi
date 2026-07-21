@@ -56,6 +56,15 @@
       }
     },
     {
+      "path": "pages/company/detail",
+      "style": {
+        "navigationBarTitleText": "公司资料",
+        "navigationBarBackgroundColor": "#FFFFFF",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F4F5F5"
+      }
+    },
+    {
       "path": "pages/applications/check",
       "style": {
         "navigationBarTitleText": "投递校验",

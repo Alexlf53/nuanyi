@@ -75,6 +75,11 @@ function goJobs() {
   uni.switchTab({ url: '/pages/jobs/index' });
 }
 
+function openCompanyDetail() {
+  if (!job.value?.companyId || job.value.companyId === 'company-id-pending') return;
+  uni.navigateTo({ url: `/pages/company/detail?companyId=${encodeURIComponent(job.value.companyId)}&companyName=${encodeURIComponent(job.value.companyName)}` });
+}
+
 function handleRuntimeAction() {
   if (runtimeActionKind.value === 'retry') {
     void refreshJobDetail();
@@ -152,6 +157,7 @@ function handleRuntimeAction() {
           </view>
         </view>
         <text class="job-detail__body">{{ jobDetail.companyDescription }}</text>
+        <button v-if="jobDetail.companyId !== 'company-id-pending'" class="ny-plain-button job-detail__company-link" aria-label="查看公司公开资料" @tap="openCompanyDetail">查看公司公开资料</button>
       </view>
 
       <view class="job-detail__section ny-card" role="region" aria-label="工作地址">
@@ -280,6 +286,8 @@ function handleRuntimeAction() {
   font-weight: 800;
   line-height: var(--ny-font-body-line);
 }
+
+.job-detail__company-link { align-self: flex-start; }
 
 .job-detail__map {
   position: relative;
