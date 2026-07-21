@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
+import type { ResumeRecord } from '../../../domain/applications/resume-lead.contracts';
 import { MiniappJobExpectationDomainService } from '../../../domain/applications/miniapp-job-expectation.domain-service';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
 import { PrismaService } from '../../../foundation/database/prisma.service';
@@ -174,13 +175,19 @@ export class MiniappResumeApplicationService {
       mimeType: uploadSession.mimeType,
       fileSize: uploadSession.fileSize,
     });
-    const resume = await this.domainService.saveCurrentResumeAttachment(scope, {
-      fileName,
-      fileType,
-      fileSize,
-      fileUrl: upload.fileUrl,
-      uploadToken,
-    });
+    let resume: ResumeRecord;
+    try {
+      resume = await this.domainService.saveCurrentResumeAttachment(scope, {
+        fileName,
+        fileType,
+        fileSize,
+        fileUrl: upload.fileUrl,
+        uploadToken,
+      });
+    } catch (error) {
+      this.materialAccessService.releaseConsumedDevMaterial(uploadToken);
+      throw error;
+    }
     const attachment = resume.attachments[0];
     if (!attachment) {
       throw new BadRequestException('简历附件上传失败');
@@ -208,13 +215,24 @@ export class MiniappResumeApplicationService {
       select: { id: true, uploadToken: true },
     });
     if (!attachment) throw new ForbiddenException({ success: false, error: { code: 'MINIAPP_RESUME_ATTACHMENT_SCOPE_DENIED', message: '无权操作当前附件' } });
-    if (attachment.uploadToken) {
-      this.materialAccessService.deleteDevUpload(attachment.uploadToken);
+    if (!attachment.uploadToken) {
+      await this.prisma.$transaction([
+        this.prisma.resumeAttachment.delete({ where: { id: attachment.id } }),
+        this.prisma.file.deleteMany({ where: { id: attachment.id } }),
+      ]);
+      return;
     }
-    await this.prisma.$transaction([
-      this.prisma.resumeAttachment.delete({ where: { id: attachment.id } }),
-      this.prisma.file.deleteMany({ where: { id: attachment.id } }),
-    ]);
+    this.materialAccessService.stageDevUploadDeletion(attachment.uploadToken);
+    try {
+      await this.prisma.$transaction([
+        this.prisma.resumeAttachment.delete({ where: { id: attachment.id } }),
+        this.prisma.file.deleteMany({ where: { id: attachment.id } }),
+      ]);
+    } catch (error) {
+      this.materialAccessService.rollbackDevUploadDeletion(attachment.uploadToken);
+      throw error;
+    }
+    this.materialAccessService.finalizeDevUploadDeletion(attachment.uploadToken);
   }
 }
 

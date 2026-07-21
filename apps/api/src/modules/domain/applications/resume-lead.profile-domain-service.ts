@@ -136,20 +136,26 @@ export class ResumeLeadProfileDomainService {
 
   async saveCurrentResumeAttachment(scope: CandidateScope, input: SaveResumeAttachmentInput): Promise<ResumeRecord> {
     const userId = this.requireUserScope(scope);
+    const previous = this.repository.getResumeByUserId(userId);
     const resume = this.repository.saveResumeAttachment(userId, input);
     const attachment = resume.attachments[0];
-    if (attachment && this.writeRepository?.saveResumeAttachment) {
-      await this.writeRepository.saveResumeAttachment({
-        attachmentId: attachment.attachmentId,
-        resumeId: resume.resumeId,
-        userId,
-        fileName: attachment.fileName,
-        fileType: attachment.fileType,
-        fileSize: attachment.fileSize,
-        fileUrl: input.fileUrl,
-        uploadToken: input.uploadToken,
-        uploadedAt: attachment.uploadedAt,
-      });
+    try {
+      if (attachment && this.writeRepository?.saveResumeAttachment) {
+        await this.writeRepository.saveResumeAttachment({
+          attachmentId: attachment.attachmentId,
+          resumeId: resume.resumeId,
+          userId,
+          fileName: attachment.fileName,
+          fileType: attachment.fileType,
+          fileSize: attachment.fileSize,
+          fileUrl: input.fileUrl,
+          uploadToken: input.uploadToken,
+          uploadedAt: attachment.uploadedAt,
+        });
+      }
+    } catch (error) {
+      if (previous) this.repository.saveResume(previous);
+      throw error;
     }
     return resume;
   }

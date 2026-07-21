@@ -85,6 +85,17 @@ async function countAttachments(prisma: PrismaService): Promise<{ attachments: n
   return { attachments, files };
 }
 
+function failNextTransactions(prisma: PrismaService): () => void {
+  const target = prisma as unknown as { $transaction: unknown };
+  const original = target.$transaction;
+  target.$transaction = async () => {
+    throw new Error('injected attachment transaction failure');
+  };
+  return () => {
+    target.$transaction = original;
+  };
+}
+
 async function main() {
   assert.ok(DATABASE_URL, 'DATABASE_URL is required');
   const storageDirectory = mkdtempSync(join(tmpdir(), 'nuanyi-resume-attachment-token-'));
@@ -124,6 +135,14 @@ async function main() {
     assert.equal((await submit(first.url, uploaded, other)).status, 403);
     assert.deepEqual(await countAttachments(first.prisma), before);
 
+    const restoreWriteTransaction = failNextTransactions(first.prisma);
+    try {
+      assert.equal((await submit(first.url, uploaded)).status, 500);
+    } finally {
+      restoreWriteTransaction();
+    }
+    assert.deepEqual(await countAttachments(first.prisma), before);
+
     const created = await submit(first.url, uploaded);
     assert.equal(created.status, 201, await created.clone().text());
     const createdBody = await created.json() as ApiResponse<{ attachmentId: string; downloadUrl: string }>;
@@ -145,6 +164,17 @@ async function main() {
     const afterRestart = await fetch(`${second.url}/api/v1/materials/${attachmentId}/miniapp`, { headers: headers(owner) });
     assert.equal(afterRestart.status, 200);
     assert.deepEqual(Buffer.from(await afterRestart.arrayBuffer()), bytes);
+
+    const restoreDeleteTransaction = failNextTransactions(second.prisma);
+    try {
+      assert.equal((await fetch(`${second.url}/api/v1/miniapp/resume/attachments/${attachmentId}`, { method: 'DELETE', headers: headers(owner) })).status, 500);
+    } finally {
+      restoreDeleteTransaction();
+    }
+    const afterFailedDelete = await fetch(`${second.url}/api/v1/materials/${attachmentId}/miniapp`, { headers: headers(owner) });
+    assert.equal(afterFailedDelete.status, 200);
+    assert.deepEqual(Buffer.from(await afterFailedDelete.arrayBuffer()), bytes);
+    assert.deepEqual(await countAttachments(second.prisma), { attachments: before.attachments + 1, files: before.files + 1 });
 
     const deleted = await fetch(`${second.url}/api/v1/miniapp/resume/attachments/${attachmentId}`, { method: 'DELETE', headers: headers(owner) });
     assert.equal(deleted.status, 200);
