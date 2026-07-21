@@ -1,7 +1,12 @@
 import {
-  createMiniappResumeAttachment,
+  deleteMiniappResumeAttachment,
+  downloadMiniappResumeAttachment,
   fetchMiniappCurrentResume,
+  listMiniappResumeAttachments,
+  prepareMiniappResumeAttachmentUpload,
+  registerMiniappResumeAttachment,
   saveMiniappCurrentResume,
+  uploadPreparedMiniappResumeAttachment,
   type CreateResumeAttachmentRequestDto,
   type SaveMiniappResumeRequestDto
 } from './miniapp-resume-api';
@@ -72,6 +77,12 @@ export async function saveCurrentResume(data: SaveMiniappResumeRequestDto) {
   return saveMiniappCurrentResume(data);
 }
 
-export async function createResumeAttachment(data: CreateResumeAttachmentRequestDto) {
-  return createMiniappResumeAttachment(data);
+export async function uploadResumeAttachment(data: CreateResumeAttachmentRequestDto & { filePath: string }, onProgress?: (progress: number) => void) {
+  const { filePath, ...request } = data;
+  const prepared = await prepareMiniappResumeAttachmentUpload(request);
+  await uploadPreparedMiniappResumeAttachment(prepared, filePath, onProgress);
+  return registerMiniappResumeAttachment({ ...request, uploadToken: prepared.uploadToken, fileId: prepared.fileId });
 }
+export async function listResumeAttachments() { return listMiniappResumeAttachments(); }
+export async function deleteResumeAttachment(id: string) { await deleteMiniappResumeAttachment(id); }
+export async function downloadResumeAttachment(id: string) { return downloadMiniappResumeAttachment(id); }

@@ -14,6 +14,9 @@ import type {
 } from '@/adapters/miniapp-resume-mapper';
 import { createResumeExperienceEditor } from './edit-experience';
 import {
+  loadResumeAttachments,
+  openResumeAttachment,
+  removeResumeAttachment,
   createFailedAttachmentDraft,
   selectResumeAttachment,
   toAttachmentDraft,
@@ -38,6 +41,10 @@ const loading = ref(false);
 const saving = ref(false);
 const saveSucceeded = ref(false);
 const attachmentDraft = ref<AttachmentDraft | undefined>();
+const attachmentItems = ref<Array<{ attachmentId: string; fileName: string; fileSizeText: string; uploadedAt: string }>>([]);
+const attachmentLoading = ref(false);
+const attachmentError = ref('');
+const attachmentProgress = ref(0);
 const {
   experienceMode,
   editingIndex,
@@ -133,6 +140,7 @@ onLoad((query) => {
   returnJobId.value = typeof query?.jobId === 'string' ? query.jobId : '';
   uni.setNavigationBarTitle({ title: pageTitle.value });
   void loadResume();
+  if (section.value === 'attachment') void loadAttachments();
 });
 
 function hydrateForms(currentResume: ResumeCenterViewModel | undefined) {
@@ -396,6 +404,9 @@ async function handleDeleteExperience(target: 'work' | 'education', index: numbe
   educationExperiences.splice(index, 1);
   await submitSave({ educationExperiences }, '已删除');
 }
+function attachmentErrorMessage(error: unknown, fallback: string) { return error instanceof Error && error.message ? error.message : fallback; }
+async function loadAttachments() { attachmentLoading.value = true; attachmentError.value = ''; try { attachmentItems.value = await loadResumeAttachments(); return true; } catch (error) { attachmentItems.value = []; attachmentError.value = attachmentErrorMessage(error, '附件列表加载失败，请稍后重试'); return false; } finally { attachmentLoading.value = false; } }
+function retryLoadAttachments() { void loadAttachments(); }
 
 async function handleSelectAttachment() {
   let selected;
@@ -410,8 +421,10 @@ async function handleSelectAttachment() {
   }
 
   saving.value = true;
+  attachmentError.value = ''; attachmentProgress.value = 0;
   try {
-    const attachment = await uploadResumeAttachment(selected.file, selected.fileType);
+    const attachment = await uploadResumeAttachment(selected.file, selected.fileType, (progress) => attachmentProgress.value = progress);
+    if (!await loadAttachments()) return;
     saveSucceeded.value = true;
     attachmentDraft.value = toAttachmentDraft(attachment);
     uni.showToast({ title: '附件信息已上传', icon: 'none' });
@@ -424,6 +437,8 @@ async function handleSelectAttachment() {
     saving.value = false;
   }
 }
+async function handleDeleteAttachment(id: string) { saving.value = true; attachmentError.value = ''; try { await removeResumeAttachment(id); await loadAttachments(); } catch (error) { attachmentError.value = attachmentErrorMessage(error, '附件删除失败，请重试'); } finally { saving.value = false; } }
+async function handleOpenAttachment(id: string) { saving.value = true; attachmentError.value = ''; try { await openResumeAttachment(id); } catch (error) { attachmentError.value = attachmentErrorMessage(error, '附件打开失败，请重试'); } finally { saving.value = false; } }
 </script>
 
 <template>
@@ -554,11 +569,21 @@ async function handleSelectAttachment() {
 
       <view v-else-if="section === 'attachment'" class="resume-edit-page__card resume-edit-page__form-card">
         <text class="resume-edit-page__body">先选择附件简历文件；上传成功后会同步回简历首页和投递校验。</text>
-        <view class="resume-edit-page__attachment-box">
+        <view v-if="attachmentLoading" class="resume-edit-page__attachment-box" role="status"><text>正在读取附件简历。</text></view>
+        <view v-else-if="attachmentError" class="resume-edit-page__attachment-box" role="alert"><text>{{ attachmentError }}</text><button class="resume-edit-page__mini-button" aria-label="重试加载附件简历" @tap="retryLoadAttachments">重试</button></view>
+        <view v-else-if="!attachmentItems.length" class="resume-edit-page__attachment-box" role="status"><text>暂未上传附件简历。</text></view>
+        <view v-else v-for="attachment in attachmentItems" :key="attachment.attachmentId" class="resume-edit-page__attachment-box" role="listitem">
+          <text class="resume-edit-page__experience-title">{{ attachment.fileName }}</text>
+          <text class="resume-edit-page__hint">{{ attachment.fileSizeText }} · {{ attachment.uploadedAt }}</text>
+          <button class="resume-edit-page__mini-button" :aria-label="`查看或下载附件 ${attachment.fileName}`" @tap="handleOpenAttachment(attachment.attachmentId)">查看/下载</button>
+          <button class="resume-edit-page__mini-button is-danger" :aria-label="`删除附件 ${attachment.fileName}`" @tap="handleDeleteAttachment(attachment.attachmentId)">删除</button>
+        </view>
+        <view v-if="!attachmentLoading && !attachmentError && !attachmentItems.length" class="resume-edit-page__attachment-box">
           <text class="resume-edit-page__experience-title">{{ attachmentDraft?.name || '未选择附件简历' }}</text>
           <text class="resume-edit-page__hint">{{ attachmentDraft?.sizeText || '支持 pdf / doc / docx，大小不超过 10MB' }}</text>
           <text v-if="attachmentDraft" class="resume-edit-page__body">{{ attachmentDraft.statusText }}</text>
         </view>
+        <text v-if="saving && attachmentProgress" class="resume-edit-page__hint" role="status">正在上传：{{ attachmentProgress }}%</text>
       </view>
     </template>
 
