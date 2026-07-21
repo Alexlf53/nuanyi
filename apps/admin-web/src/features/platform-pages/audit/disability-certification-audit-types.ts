@@ -64,15 +64,23 @@ export type DisabilityCertificationAuditListQuery = {
   disabilityCategory?: string;
   disabilityLevel?: string;
   dateRange?: [string, string] | null;
+  page: number;
+  pageSize: number;
 };
 
 export type DisabilityCertificationAuditListResult = {
   rows: DisabilityCertificationAuditRow[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
   tabCounts: AdminTabCountMap<DisabilityCertificationAuditTabKey>;
 };
 
 export type DisabilityCertificationAuditAdapter = {
-  list(query?: DisabilityCertificationAuditListQuery): Promise<DisabilityCertificationAuditListResult>;
+  list(query: DisabilityCertificationAuditListQuery): Promise<DisabilityCertificationAuditListResult>;
   detail(certificationId: string): Promise<DisabilityCertificationAuditDetail>;
   approve(certificationId: string): Promise<DisabilityCertificationAuditDetail>;
   reject(certificationId: string, rejectReason: string): Promise<DisabilityCertificationAuditDetail>;

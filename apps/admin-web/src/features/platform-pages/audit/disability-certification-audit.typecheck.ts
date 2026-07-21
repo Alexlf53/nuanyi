@@ -552,7 +552,7 @@ if (
   throw new Error('Disability certification tab counts must map API statusCounts into tab counts.');
 }
 
-const pendingResult = await disabilityCertificationAuditApi.list({ status: 'pending' });
+const pendingResult = await disabilityCertificationAuditApi.list({ status: 'pending', page: 1, pageSize: 20 });
 const rows = pendingResult.rows;
 if (!rows.length || !rows.every((row) => row.status === 'pending_review')) {
   throw new Error('Disability certification pending tab must return pending review rows through API or dev fallback.');
@@ -573,7 +573,7 @@ if (canReviewDisabilityCertificationAudit(approvedPolicyDetail)) {
   throw new Error('Disability certification approved task must not stay reviewable after real API action refresh.');
 }
 
-const rejectedRows = (await disabilityCertificationAuditApi.list({ status: 'rejected' })).rows;
+const rejectedRows = (await disabilityCertificationAuditApi.list({ status: 'rejected', page: 1, pageSize: 20 })).rows;
 const rejectedActionState = getDisabilityCertificationReviewActionState(rejectedRows[0], null);
 if (!rejectedActionState.disabled || rejectedActionState.loading) {
   throw new Error('Disability certification rejected rows must not expose enabled review actions.');
@@ -583,17 +583,17 @@ if (!isPendingDisabilityCertificationAuditStatus('pending_review')) {
   throw new Error('Disability certification pending status policy must recognize pending_review.');
 }
 
-const physicalRows = (await disabilityCertificationAuditApi.list({ status: 'all', disabilityCategory: '肢体残疾' })).rows;
+const physicalRows = (await disabilityCertificationAuditApi.list({ status: 'all', disabilityCategory: '肢体残疾', page: 1, pageSize: 20 })).rows;
 if (!physicalRows.length || !physicalRows.every((row) => row.disabilityCategory === '肢体残疾')) {
   throw new Error('Disability certification category dropdown must filter rows through adapter query.');
 }
 
-const levelThreeRows = (await disabilityCertificationAuditApi.list({ status: 'all', disabilityLevel: '三级' })).rows;
+const levelThreeRows = (await disabilityCertificationAuditApi.list({ status: 'all', disabilityLevel: '三级', page: 1, pageSize: 20 })).rows;
 if (!levelThreeRows.length || !levelThreeRows.every((row) => row.disabilityLevel === '三级')) {
   throw new Error('Disability certification level dropdown must filter rows through adapter query.');
 }
 
-const approvedRows = (await disabilityCertificationAuditApi.list({ status: 'approved' })).rows;
+const approvedRows = (await disabilityCertificationAuditApi.list({ status: 'approved', page: 1, pageSize: 20 })).rows;
 const tabCounts = buildDisabilityCertificationAuditTabCounts([
   ...rows,
   ...approvedRows,

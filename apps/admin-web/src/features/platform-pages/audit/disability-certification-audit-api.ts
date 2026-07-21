@@ -61,7 +61,7 @@ export const DISABILITY_CERTIFICATION_AUDIT_REAL_API_CONTRACT = {
 } as const;
 export const DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT = DISABILITY_CERTIFICATION_AUDIT_REAL_API_CONTRACT;
 
-function buildListPath(query: DisabilityCertificationAuditListQuery = {}) {
+function buildListPath(query: DisabilityCertificationAuditListQuery) {
   const params = new URLSearchParams();
   const status = toApiStatus(query.status);
 
@@ -86,8 +86,8 @@ function buildListPath(query: DisabilityCertificationAuditListQuery = {}) {
     params.set('submittedTo', query.dateRange[1]);
   }
 
-  params.set('page', '1');
-  params.set('pageSize', '50');
+  params.set('page', String(query.page));
+  params.set('pageSize', String(query.pageSize));
 
   const queryString = params.toString();
 
@@ -95,12 +95,13 @@ function buildListPath(query: DisabilityCertificationAuditListQuery = {}) {
 }
 
 const realDisabilityCertificationAuditReadApi: DisabilityCertificationAuditReadAdapter = {
-  async list(query = {}) {
+  async list(query) {
     const page = await disabilityCertificationAuditClient.list(buildListPath(query));
     const rows = page.items.map(mapListItemForDisplay);
 
     return {
       rows,
+      pagination: page.pagination,
       tabCounts: mapStatusCountsForTabs(page.statusCounts),
     };
   },
@@ -129,7 +130,7 @@ export function getSafeDisabilityCertificationAuditErrorMessage(
 }
 
 export const disabilityCertificationAuditApi: DisabilityCertificationAuditAdapter = {
-  async list(query = {}) {
+  async list(query) {
     return realDisabilityCertificationAuditReadApi.list(query);
   },
 

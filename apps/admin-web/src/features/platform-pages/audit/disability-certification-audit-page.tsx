@@ -1,12 +1,12 @@
 'use client';
 
 import { Button, Card, Drawer, Empty, Form, Input, Modal, Select, Space, Table, Typography, message } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
-import { useEffect, useState } from 'react';
+import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
+import { useEffect, useRef, useState } from 'react';
 import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AuditReviewFooter } from '../shared/audit-review-footer';
-import { AdminCountedTabs, type AdminTabCountMap } from '../shared/admin-tabs';
+import { AdminCountedTabs } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import { SearchCard } from '../shared/filter-card';
 import { ReviewDetailSections } from '../shared/review-detail-display';
@@ -24,6 +24,7 @@ import {
   getSafeDisabilityCertificationAuditErrorMessage,
   getDisabilityCertificationReviewActionState,
   type DisabilityCertificationAuditDetail,
+  type DisabilityCertificationAuditListResult,
   type DisabilityCertificationAuditListQuery,
   type DisabilityCertificationAuditReviewAction,
   type DisabilityCertificationAuditRow,
@@ -53,13 +54,26 @@ function toListQuery(values: DisabilityCertificationFilterValues): DisabilityCer
     disabilityCategory: values.disabilityCategory,
     disabilityLevel: values.disabilityLevel,
     dateRange,
+    page: 1,
+    pageSize: 20,
   };
 }
 
+const defaultListQuery: DisabilityCertificationAuditListQuery = {
+  status: 'pending',
+  page: 1,
+  pageSize: 20,
+};
+
+const defaultListResult: DisabilityCertificationAuditListResult = {
+  rows: [],
+  pagination: { page: 1, pageSize: 20, totalItems: 0, totalPages: 0 },
+  tabCounts: {},
+};
+
 export function DisabilityCertificationAuditPage() {
-  const [rows, setRows] = useState<DisabilityCertificationAuditRow[]>([]);
+  const [listResult, setListResult] = useState<DisabilityCertificationAuditListResult>(defaultListResult);
   const [activeTabKey, setActiveTabKey] = useState<DisabilityCertificationAuditTabKey>('pending');
-  const [tabCounts, setTabCounts] = useState<AdminTabCountMap<DisabilityCertificationAuditTabKey>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [detail, setDetail] = useState<DisabilityCertificationAuditDetail | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
@@ -70,29 +84,47 @@ export function DisabilityCertificationAuditPage() {
   const [isLogOpen, setIsLogOpen] = useState(false);
   const [isLogLoading, setIsLogLoading] = useState(false);
   const [logErrorMessage, setLogErrorMessage] = useState<string | null>(null);
-  const [submittedQuery, setSubmittedQuery] = useState<DisabilityCertificationAuditListQuery>({ status: 'pending' });
+  const [submittedQuery, setSubmittedQuery] = useState<DisabilityCertificationAuditListQuery>(defaultListQuery);
   const [form] = Form.useForm<DisabilityCertificationFilterValues>();
   const [rejectForm] = Form.useForm<RejectFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
   const [modalApi, modalContextHolder] = Modal.useModal();
+  const latestListRequestIdRef = useRef(0);
 
-  const loadRows = async (query: DisabilityCertificationAuditListQuery = submittedQuery) => {
+  const loadRows = async (query: DisabilityCertificationAuditListQuery) => {
+    const requestId = latestListRequestIdRef.current + 1;
+    latestListRequestIdRef.current = requestId;
     setIsLoading(true);
     try {
       const result = await disabilityCertificationAuditApi.list(query);
-      setRows(result.rows);
-      setTabCounts(result.tabCounts);
+      if (requestId !== latestListRequestIdRef.current) {
+        return false;
+      }
+
+      setListResult(result);
+      return true;
     } catch (error) {
-      setRows([]);
+      if (requestId !== latestListRequestIdRef.current) {
+        return false;
+      }
+
+      setListResult({
+        rows: [],
+        pagination: { page: query.page, pageSize: query.pageSize, totalItems: 0, totalPages: 0 },
+        tabCounts: {},
+      });
       messageApi.error(getSafeDisabilityCertificationAuditErrorMessage(error));
+      return true;
     } finally {
-      setIsLoading(false);
+      if (requestId === latestListRequestIdRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void loadRows();
+      void loadRows(defaultListQuery);
     }, 0);
 
     return () => window.clearTimeout(timer);
@@ -102,7 +134,7 @@ export function DisabilityCertificationAuditPage() {
 
   const handleTabChange = (key: string) => {
     const nextTab = key as DisabilityCertificationAuditTabKey;
-    const nextQuery = { ...submittedQuery, status: nextTab };
+    const nextQuery = { ...submittedQuery, status: nextTab, page: 1 };
 
     setActiveTabKey(nextTab);
     setSubmittedQuery(nextQuery);
@@ -118,11 +150,22 @@ export function DisabilityCertificationAuditPage() {
   };
 
   const handleReset = () => {
-    const nextQuery: DisabilityCertificationAuditListQuery = { status: 'pending' };
+    const nextQuery: DisabilityCertificationAuditListQuery = defaultListQuery;
 
     form.resetFields();
     form.setFieldsValue({ dateRange: null });
     setActiveTabKey('pending');
+    setSubmittedQuery(nextQuery);
+    void loadRows(nextQuery);
+  };
+
+  const handleTableChange = (pagination: TablePaginationConfig) => {
+    const nextQuery = {
+      ...submittedQuery,
+      page: pagination.current ?? submittedQuery.page,
+      pageSize: pagination.pageSize ?? submittedQuery.pageSize,
+    };
+
     setSubmittedQuery(nextQuery);
     void loadRows(nextQuery);
   };
@@ -350,19 +393,27 @@ export function DisabilityCertificationAuditPage() {
         <div className="admin-list-toolbar">
           <AdminCountedTabs
             activeKey={activeTabKey}
-            counts={tabCounts}
+            counts={listResult.tabCounts}
             items={disabilityCertificationAuditTabs}
             onChange={handleTabChange}
           />
+          <Button loading={isLoading} onClick={() => void loadRows(submittedQuery)}>重新拉取</Button>
         </div>
         <Table
           columns={columns}
-          dataSource={rows}
+          dataSource={listResult.rows}
           loading={isLoading}
           locale={{
             emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无残疾人认证审核记录" />,
           }}
-          pagination={{ pageSize: 10, showSizeChanger: false }}
+          pagination={{
+            current: listResult.pagination.page,
+            pageSize: listResult.pagination.pageSize,
+            total: listResult.pagination.totalItems,
+            showSizeChanger: true,
+            showTotal: (total) => `共 ${total} 条`,
+          }}
+          onChange={handleTableChange}
           rowKey="key"
           scroll={{ x: DISABILITY_CERTIFICATION_AUDIT_TABLE_SCROLL_X }}
           size="middle"
