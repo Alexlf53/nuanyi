@@ -75,6 +75,17 @@ if (!source.pageSection.includes('<h1 className="sr-only">{title}</h1>')) {
   violations.push('page-section.tsx must keep an sr-only h1 for accessibility.');
 }
 
+for (const [name, content, leaf] of [
+  ['applications route', source.applicationsPage, "requiredPermission={EnterprisePermissionCode.ApplicationView}"],
+  ['interviews route', source.interviewsPage, "requiredPermission={EnterprisePermissionCode.InterviewView}"],
+  ['accounts route', source.settingsAccountsPage, "requiredPermission={EnterprisePermissionCode.RbacManage}"],
+  ['roles route', source.settingsRolesPage, "requiredPermission={EnterprisePermissionCode.RbacManage}"],
+  ['jobs create route', source.jobsNewPage, 'mode="create"'],
+  ['jobs edit route', source.jobsEditPage, 'mode="edit"'],
+]) {
+  if (!content.includes(leaf)) violations.push(`${name} must keep its route-group child-page boundary "${leaf}".`);
+}
+
 if (source.dashboardBoard.includes('breadcrumb={')) {
   violations.push('dashboard-workbench-board.tsx must not pass breadcrumb props after shell breadcrumb standardization.');
 }

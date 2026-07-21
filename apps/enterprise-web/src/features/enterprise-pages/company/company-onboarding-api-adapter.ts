@@ -219,16 +219,20 @@ function formatRegisteredAddress(region: string[] | undefined, detailAddress: st
   return `${regionText}${detailAddress}`.trim();
 }
 
-function parseRegisteredRegion(value: string | undefined): string[] {
+export function parseRegisteredRegion(value: string | undefined): string[] {
   if (!value) {
     return [];
   }
 
-  const matched = value.match(/^(.+?(?:省|自治区|特别行政区|市))(.+?(?:市|州|盟))(.+?(?:区|县|市))/);
+  const municipality = value.match(/^(北京市|天津市|上海市|重庆市)(.+?(?:区|县|市))/);
+  if (municipality) {
+    return [municipality[1], municipality[1], municipality[2]];
+  }
+  const matched = value.match(/^(.+?(?:省|自治区|特别行政区))(.+?(?:市|自治州|州|盟))(.+?(?:区|县|市))/);
   return matched ? [matched[1], matched[2], matched[3]] : [];
 }
 
-function parseDetailedAddress(value: string | undefined): string {
+export function parseDetailedAddress(value: string | undefined): string {
   if (!value) {
     return '';
   }

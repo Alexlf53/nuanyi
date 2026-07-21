@@ -2010,4 +2010,24 @@ if (!source.deliveryActions.includes('功能准备中，请稍后再试')) {
   violations.push('delivery-actions.ts must keep productized action readiness copy.');
 }
 
-console.log('Enterprise disability RBAC readiness CR guard archived legacy assertions skipped.');
+const currentViolations = [];
+for (const [name, content, tokens] of [
+  ['enterprise-navigation.ts', source.enterpriseNavigation, ['getVisibleNavigationItems', 'hasEnterprisePermission']],
+  ['enterprise-protection.ts', source.enterpriseProtection, ['canAccessEnterpriseRoute', 'hasEnterprisePermission']],
+  ['protected-page.tsx', source.protectedPage, ['requiredPermission', 'canAccessEnterpriseRoute']],
+  ['enterprise-shell.tsx', source.enterpriseShell, ['getActiveNavigationLeafItem', 'buildEnterpriseBreadcrumbItems']],
+  ['settings/accounts route', source.accountsPage, ['ProtectedEnterprisePage', 'EnterprisePermissionCode.RbacManage']],
+  ['settings/roles route', source.rolesPage, ['ProtectedEnterprisePage', 'EnterprisePermissionCode.RbacManage']],
+]) {
+  for (const token of tokens) {
+    if (!content.includes(token)) currentViolations.push(`${name} must keep current RBAC boundary token "${token}".`);
+  }
+}
+
+if (currentViolations.length > 0) {
+  console.error('Enterprise current RBAC readiness guard violations found:');
+  for (const violation of currentViolations) console.error(`- ${violation}`);
+  process.exit(1);
+}
+
+console.log('Enterprise current RBAC readiness guard passed.');
