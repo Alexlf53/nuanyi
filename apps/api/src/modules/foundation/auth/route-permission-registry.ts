@@ -29,6 +29,15 @@ export type AdminRbacP0RouteKey =
   | 'admin.applicationLeads.assign'
   | 'admin.applicationLeads.follow'
   | 'admin.applicationLeads.complete'
+  | 'admin.marketingContactLeads.list'
+  | 'admin.marketingContactLeads.detail'
+  | 'admin.marketingContactLeads.assign'
+  | 'admin.marketingContactLeads.follow'
+  | 'admin.marketingContactLeads.complete'
+  | 'admin.entities.list'
+  | 'admin.entities.detail'
+  | 'admin.interviews.list'
+  | 'admin.interviews.detail'
   | 'admin.settings.accounts.write'
   | 'admin.settings.roles.read'
   | 'admin.settings.roles.write'
@@ -153,6 +162,15 @@ export const ADMIN_RBAC_P0_ROUTE_PERMISSIONS = {
   'admin.applicationLeads.assign': [PlatformPermissionCode.LeadAssign],
   'admin.applicationLeads.follow': [PlatformPermissionCode.LeadFollow],
   'admin.applicationLeads.complete': [PlatformPermissionCode.LeadFollow],
+  'admin.marketingContactLeads.list': [PlatformPermissionCode.LeadRead],
+  'admin.marketingContactLeads.detail': [PlatformPermissionCode.LeadRead],
+  'admin.marketingContactLeads.assign': [PlatformPermissionCode.LeadAssign],
+  'admin.marketingContactLeads.follow': [PlatformPermissionCode.LeadFollow],
+  'admin.marketingContactLeads.complete': [PlatformPermissionCode.LeadFollow],
+  'admin.entities.list': [PlatformPermissionCode.LeadRead],
+  'admin.entities.detail': [PlatformPermissionCode.LeadRead],
+  'admin.interviews.list': [PlatformPermissionCode.LeadRead],
+  'admin.interviews.detail': [PlatformPermissionCode.LeadRead],
   'admin.settings.accounts.write': [PlatformPermissionCode.AccountWrite],
   'admin.settings.roles.read': [PlatformPermissionCode.RoleWrite],
   'admin.settings.roles.write': [PlatformPermissionCode.RoleWrite],

@@ -93,7 +93,7 @@ async function runAdminInterviewContract() {
   });
   const interviewId = invited.interview?.interviewId as string;
 
-  const pendingList = await adminController.list('admin-demo-1', {
+  const pendingList = await adminController.list(adminRequest, {
     status: InterviewStatus.PendingConfirmation,
     page: 1,
     pageSize: 10,
@@ -104,7 +104,7 @@ async function runAdminInterviewContract() {
   assert.equal(pendingList.data.items[0]?.job.title, '客服专员');
   assert.equal(pendingList.data.items[0]?.candidate.name, '林小暖');
 
-  const detail = await adminController.get(interviewId, 'admin-demo-1');
+  const detail = await adminController.get(interviewId, adminRequest);
   assert.equal(detail.data.interviewId, interviewId);
   assert.equal(detail.data.status, InterviewStatus.PendingConfirmation);
   assert.equal(detail.data.followRecords.length, 0);
@@ -121,12 +121,12 @@ async function runAdminInterviewContract() {
   assert.equal(followed.data.status, InterviewStatus.PendingConfirmation);
 
   await miniappInterviewController.accept(interviewId, 'user-demo-1', { remark: '接受邀约' });
-  const acceptedDetail = await adminController.get(interviewId, 'admin-demo-1');
+  const acceptedDetail = await adminController.get(interviewId, adminRequest);
   assert.equal(acceptedDetail.data.status, InterviewStatus.PendingInterview);
 
   const passed = await adminController.markPassed(interviewId, adminRequest, { remark: '平台记录通过' });
   assert.equal(passed.data.interview.status, InterviewStatus.Passed);
-  const passedDetail = await adminController.get(interviewId, 'admin-demo-1');
+  const passedDetail = await adminController.get(interviewId, adminRequest);
   assert.equal(passedDetail.data.status, InterviewStatus.Passed);
 
   const rejectDomain = createDomain();
@@ -236,7 +236,8 @@ async function runAdminInterviewContract() {
   );
   assert.equal(cancelled.data.interview.status, InterviewStatus.Cancelled);
 
-  const cancelledList = await cancelledAdminController.list('admin-demo-1', {
+  const cancelledRequest = { requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]) };
+  const cancelledList = await cancelledAdminController.list(cancelledRequest, {
     status: InterviewStatus.Cancelled,
     page: 1,
     pageSize: 10,
@@ -244,7 +245,7 @@ async function runAdminInterviewContract() {
   assert.equal(cancelledList.data.items.length, 1);
   assert.equal(cancelledList.data.items[0]?.interviewId, cancelledInterviewId);
 
-  const cancelledDetail = await cancelledAdminController.get(cancelledInterviewId, 'admin-demo-1');
+  const cancelledDetail = await cancelledAdminController.get(cancelledInterviewId, cancelledRequest);
   assert.equal(cancelledDetail.data.status, InterviewStatus.Cancelled);
 
   const platformRejectDomain = createDomain();
@@ -294,7 +295,7 @@ async function runAdminInterviewContract() {
   assert.equal(miniappRejectedByPlatform.data.status, InterviewStatus.Rejected);
   assert.equal(miniappRejectedByPlatform.data.statusHistory.at(-1)?.sourceType, 'platform');
 
-  const rejectedList = await platformRejectAdminController.list('admin-demo-1', {
+  const rejectedList = await platformRejectAdminController.list({ requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]) }, {
     status: InterviewStatus.Rejected,
     page: 1,
     pageSize: 10,

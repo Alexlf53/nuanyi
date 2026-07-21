@@ -21,8 +21,8 @@ import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain
 import { JobPostingRecord } from '../../../domain/jobs/job-posting.contracts';
 import { ApplicationLeadRecord } from '../../../domain/applications/resume-lead.contracts';
 import { maskMobile } from '../../resume-lead.mapper';
-
-const ADMIN_ENTITY_SCOPE = { accountId: 'admin-entity-aggregation' };
+import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
+import { RequestContext } from '../../../foundation/auth/request-context';
 
 @Injectable()
 export class AdminEntityAggregationApplicationService {
@@ -31,12 +31,13 @@ export class AdminEntityAggregationApplicationService {
     private readonly companyOnboardingDomain: CompanyOnboardingDomainService,
     private readonly disabilityDomain: DisabilityCertificationDomainService,
     private readonly jobDomain: JobPostingDomainService,
+    private readonly adminSession: AdminSessionService,
   ) {}
 
-  async listDisabledPersons(query: AdminEntityAggregationQueryDto): Promise<PageResponseDto<AdminDisabledPersonEntityListItemDto>> {
+  async listDisabledPersons(query: AdminEntityAggregationQueryDto, requestContext: RequestContext): Promise<PageResponseDto<AdminDisabledPersonEntityListItemDto>> {
     const { page, pageSize } = normalizePage(query);
     const keyword = normalizeKeyword(query.keyword);
-    const leads = this.listLeads();
+    const leads = this.listLeads(requestContext);
     const tasks = await this.disabilityDomain.list({
       keyword,
       status: query.status,
@@ -48,12 +49,12 @@ export class AdminEntityAggregationApplicationService {
     return toPageResponse(items, page, pageSize);
   }
 
-  async getDisabledPerson(userId: string): Promise<AdminDisabledPersonEntityDetailDto> {
+  async getDisabledPerson(userId: string, requestContext: RequestContext): Promise<AdminDisabledPersonEntityDetailDto> {
     const task = await this.disabilityDomain.getCurrentByUserId(userId);
     if (!task) {
       throw new NotFoundException('残疾人档案不存在');
     }
-    const leads = this.listLeads().filter((lead) => lead.userId === task.applicant.userId);
+    const leads = this.listLeads(requestContext).filter((lead) => lead.userId === task.applicant.userId);
 
     return {
       ...this.toDisabledPersonListItem(task, leads),
@@ -80,10 +81,10 @@ export class AdminEntityAggregationApplicationService {
     };
   }
 
-  async listCompanies(query: AdminEntityAggregationQueryDto): Promise<PageResponseDto<AdminCompanyEntityListItemDto>> {
+  async listCompanies(query: AdminEntityAggregationQueryDto, requestContext: RequestContext): Promise<PageResponseDto<AdminCompanyEntityListItemDto>> {
     const { page, pageSize } = normalizePage(query);
     const keyword = normalizeKeyword(query.keyword);
-    const leadCounts = await this.resumeLeadDomain.countAdminLeadsByCompany(ADMIN_ENTITY_SCOPE);
+    const leadCounts = await this.resumeLeadDomain.countAdminLeadsByCompany(this.scope(requestContext));
     const jobs = this.listJobsForAdmin();
     const tasks = this.companyOnboardingDomain
       .list(query.status)
@@ -99,12 +100,12 @@ export class AdminEntityAggregationApplicationService {
     return toPageResponse(tasks, page, pageSize);
   }
 
-  getCompany(companyId: string): AdminCompanyEntityDetailDto {
+  getCompany(companyId: string, requestContext: RequestContext): AdminCompanyEntityDetailDto {
     const task = this.companyOnboardingDomain.getLatestByCompanyId(companyId);
     if (!task) {
       throw new NotFoundException('企业档案不存在');
     }
-    const leads = this.listLeads();
+    const leads = this.listLeads(requestContext);
     const jobs = this.listJobsForAdmin().filter((job) => job.companyId === task.company.companyId);
 
     return {
@@ -132,11 +133,11 @@ export class AdminEntityAggregationApplicationService {
     };
   }
 
-  async listJobs(query: AdminEntityAggregationQueryDto): Promise<PageResponseDto<AdminJobEntityListItemDto>> {
+  async listJobs(query: AdminEntityAggregationQueryDto, requestContext: RequestContext): Promise<PageResponseDto<AdminJobEntityListItemDto>> {
     const { page, pageSize } = normalizePage(query);
     const keyword = normalizeKeyword(query.keyword);
     const status = query.status as JobStatus | undefined;
-    const leadCounts = await this.resumeLeadDomain.countAdminLeadsByJob(ADMIN_ENTITY_SCOPE);
+    const leadCounts = await this.resumeLeadDomain.countAdminLeadsByJob(this.scope(requestContext));
     const jobs = this.listJobsForAdmin()
       .filter((job) => !status || job.status === status)
       .filter((job) => matchesKeyword(keyword, [job.jobId, job.title, job.companyId, job.companyName, job.city]))
@@ -145,9 +146,9 @@ export class AdminEntityAggregationApplicationService {
     return toPageResponse(jobs, page, pageSize);
   }
 
-  getJob(jobId: string): AdminJobEntityDetailDto {
+  getJob(jobId: string, requestContext: RequestContext): AdminJobEntityDetailDto {
     const job = this.jobDomain.getById(jobId);
-    const leads = this.listLeads().filter((lead) => lead.jobId === job.jobId);
+    const leads = this.listLeads(requestContext).filter((lead) => lead.jobId === job.jobId);
 
     return {
       ...this.toJobListItem(job, countLeads(leads, 'jobId')),
@@ -223,9 +224,10 @@ export class AdminEntityAggregationApplicationService {
     };
   }
 
-  private listLeads(): ApplicationLeadRecord[] {
-    return this.resumeLeadDomain.listAdminLeads(ADMIN_ENTITY_SCOPE, { page: 1, pageSize: 200 }).items;
+  private listLeads(requestContext: RequestContext): ApplicationLeadRecord[] {
+    return this.resumeLeadDomain.listAdminLeads(this.scope(requestContext), { page: 1, pageSize: 200 }).items;
   }
+  private scope(requestContext: RequestContext) { return { accountId: this.adminSession.fromRequestContext(requestContext).accountId }; }
 
   private listJobsForAdmin(): JobPostingRecord[] {
     return this.jobDomain.listAuditTasks({}).items.map((item) => this.jobDomain.getById(item.jobId));

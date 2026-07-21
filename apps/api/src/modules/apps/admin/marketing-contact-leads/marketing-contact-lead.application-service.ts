@@ -1,6 +1,8 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { DeliveryLeadStatus } from '@nuanyi/shared-kernel';
 import { MarketingContactLeadDomainService } from '../../../domain/marketing-contact-leads/marketing-contact-lead.domain-service';
+import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
+import { RequestContext } from '../../../foundation/auth/request-context';
 import type {
   AdminMarketingContactLeadDetailDto,
   AdminMarketingContactLeadListItemDto,
@@ -14,6 +16,7 @@ export class AdminMarketingContactLeadApplicationService {
   constructor(
     @Inject(MarketingContactLeadDomainService)
     private readonly domainService: MarketingContactLeadDomainService,
+    @Inject(AdminSessionService) private readonly adminSession: AdminSessionService,
   ) {}
 
   async list(query: { identity?: 'enterprise' | 'jobseeker'; status?: AdminMarketingContactLeadListItemDto['status'] }) {
@@ -53,7 +56,7 @@ export class AdminMarketingContactLeadApplicationService {
   async follow(
     leadId: string,
     body: FollowMarketingContactLeadRequestDto,
-    accountId: string | undefined,
+    requestContext: RequestContext,
   ): Promise<AdminMarketingContactLeadDetailDto> {
     try {
       if (body.contactTarget !== 'enterprise' && body.contactTarget !== 'jobseeker') {
@@ -61,7 +64,7 @@ export class AdminMarketingContactLeadApplicationService {
       }
       return toDetail(
         await this.domainService.follow(normalizeLeadId(leadId), {
-          operatorId: requireText(accountId, '管理员账号不能为空'),
+          operatorId: this.adminSession.fromRequestContext(requestContext).accountId,
           contactTarget: body.contactTarget,
           note: body.note?.trim() || undefined,
           nextFollowAt: body.nextFollowAt,

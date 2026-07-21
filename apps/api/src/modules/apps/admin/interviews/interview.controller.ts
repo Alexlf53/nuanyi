@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Inject, Param, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { InterviewStatus } from '@nuanyi/shared-kernel';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
@@ -21,19 +21,21 @@ export class AdminInterviewController {
   ) {}
 
   @Get()
+  @RequireRoutePermission('admin.interviews.list')
   async list(
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Query() query: AdminInterviewQueryDto,
   ): Promise<ApiResponseDto<PageResponseDto<AdminInterviewListItemDto>>> {
-    return ok(await this.interviewService.list({ accountId }, query));
+    return ok(await this.interviewService.list(request.requestContext, query));
   }
 
   @Get(':interviewId')
+  @RequireRoutePermission('admin.interviews.detail')
   async get(
     @Param('interviewId') interviewId: string,
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<AdminInterviewDetailDto>> {
-    return ok(await this.interviewService.getDetail({ accountId }, interviewId));
+    return ok(await this.interviewService.getDetail(request.requestContext, interviewId));
   }
 
   @Post(':interviewId/follow-records')

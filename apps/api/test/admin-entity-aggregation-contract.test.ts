@@ -9,6 +9,9 @@ import { DisabilityCertificationDomainService } from '../src/modules/domain/disa
 import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
 import { JobPostingDomainService } from '../src/modules/domain/jobs/job-posting.domain-service';
 import { JobPostingRepository } from '../src/modules/domain/jobs/job-posting.repository';
+import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
+import { createRequestContext } from '../src/modules/foundation/auth/request-context';
+import { PlatformPermissionCode, PlatformRoleCode } from '@nuanyi/shared-kernel';
 
 async function runAdminEntityAggregationContract() {
   const resumeLeadDomain = new ResumeLeadDomainService(new ResumeLeadRepository());
@@ -20,7 +23,9 @@ async function runAdminEntityAggregationContract() {
     companyOnboardingDomain,
     disabilityDomain,
     jobDomain,
+    new AdminSessionService(),
   );
+  const context = createRequestContext({ source: 'admin', actor: { accountId: 'admin-entity-test' }, roles: [PlatformRoleCode.PlatformAdmin], permissions: [PlatformPermissionCode.LeadRead] });
 
   const companyTask = await companyOnboardingDomain.submit({
     companyId: 'company-entity-1',
@@ -74,32 +79,32 @@ async function runAdminEntityAggregationContract() {
     materials: [{ fileName: 'cert.png', fileUrl: '/materials/dev/cert.png' }],
   });
 
-  const disabledPeople = await service.listDisabledPersons({ page: 1, pageSize: 10 });
+  const disabledPeople = await service.listDisabledPersons({ page: 1, pageSize: 10 }, context);
   assert.equal(disabledPeople.items[0]?.userId, 'user-demo-1');
   assert.equal(disabledPeople.items[0]?.certificationStatus, AuditStatus.PlatformPending);
   assert.equal(disabledPeople.items[0]?.applicationCount >= 1, true);
 
-  const disabledDetail = await service.getDisabledPerson('user-demo-1');
+  const disabledDetail = await service.getDisabledPerson('user-demo-1', context);
   assert.equal(disabledDetail.userId, 'user-demo-1');
   assert.equal(disabledDetail.latestCertification.auditTaskId, linkedCertification.auditTaskId);
   assert.equal(disabledDetail.applications.some((item) => item.applicationId === 'application-demo-1'), true);
 
-  const companies = await service.listCompanies({ keyword: '实体聚合', page: 1, pageSize: 10 });
+  const companies = await service.listCompanies({ keyword: '实体聚合', page: 1, pageSize: 10 }, context);
   assert.equal(companies.items[0]?.companyId, 'company-entity-1');
   assert.equal(companies.items[0]?.authStatus, 'platform_pending');
   assert.equal(companies.items[0]?.jobCount, 1);
 
-  const companyDetail = service.getCompany(companyTask.company.companyId);
+  const companyDetail = service.getCompany(companyTask.company.companyId, context);
   assert.equal(companyDetail.companyName, '实体聚合企业');
   assert.equal(companyDetail.latestAudit.auditTaskId, companyTask.auditTaskId);
   assert.equal(companyDetail.jobs[0]?.jobId, pendingJob.jobId);
 
-  const jobs = await service.listJobs({ keyword: '实体聚合岗位', page: 1, pageSize: 10 });
+  const jobs = await service.listJobs({ keyword: '实体聚合岗位', page: 1, pageSize: 10 }, context);
   assert.equal(jobs.items[0]?.jobId, pendingJob.jobId);
   assert.equal(jobs.items[0]?.status, JobStatus.PendingAudit);
   assert.equal(jobs.items[0]?.applicationCount, 0);
 
-  const jobDetail = service.getJob(pendingJob.jobId);
+  const jobDetail = service.getJob(pendingJob.jobId, context);
   assert.equal(jobDetail.jobId, pendingJob.jobId);
   assert.equal(jobDetail.latestAudit.auditTaskId, pendingJob.auditTaskId);
   assert.equal(jobDetail.company.companyId, 'company-entity-1');

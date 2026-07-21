@@ -27,11 +27,11 @@ export class AdminInterviewApplicationService {
   ) {}
 
   async list(
-    scope: { accountId: string | undefined },
+    requestContext: RequestContext,
     query: AdminInterviewQueryDto,
   ): Promise<PageResponseDto<AdminInterviewListItemDto>> {
     try {
-      const page = await this.domainService.listAdminInterviews(scope, query);
+      const page = await this.domainService.listAdminInterviews(toAdminLeadScope(requestContext), query);
       return {
         items: page.items.map(toAdminInterviewListItem),
         pagination: page.pagination,
@@ -41,9 +41,9 @@ export class AdminInterviewApplicationService {
     }
   }
 
-  async getDetail(scope: { accountId: string | undefined }, interviewId: string): Promise<AdminInterviewDetailDto> {
+  async getDetail(requestContext: RequestContext, interviewId: string): Promise<AdminInterviewDetailDto> {
     try {
-      return toAdminInterviewDetail(await this.domainService.getAdminInterview(scope, interviewId));
+      return toAdminInterviewDetail(await this.domainService.getAdminInterview(toAdminLeadScope(requestContext), interviewId));
     } catch (error) {
       mapAdminInterviewError(error);
     }
