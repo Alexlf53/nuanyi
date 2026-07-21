@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { CompanyProfileContent, Prisma } from '@prisma/client';
-import { CompanyProfileContentDto, CompanyProfileContentSection, CompanyWorkScheduleDto, UpdateCompanyProfileContentRequestDto, UpdateCompanyWorkScheduleRequestDto } from '@nuanyi/shared-kernel';
+import { CompanyProfileContentDto, CompanyProfileContentSection, CompanyWorkScheduleDto, UpdateCompanyProfileContentRequestDto, UpdateCompanyWorkScheduleRequestDto, companyBenefitDisplayMeta } from '@nuanyi/shared-kernel';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { CompanyProfileContentRepository } from './company-profile-content.repository';
@@ -48,8 +48,9 @@ function normalizeSection(value: CompanyProfileContentSection | null): CompanyPr
   return value;
 }
 function normalizeCodes(value: string[]): string[] {
-  if (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || !item.trim())) throw new BadRequestException('福利内容格式无效');
-  return value.map((item) => item.trim());
+  const order = new Map<string, number>(companyBenefitDisplayMeta.groups.flatMap((group) => group.items).map((item, index) => [item.code, index]));
+  if (!Array.isArray(value) || value.length > companyBenefitDisplayMeta.maxSelectedItems || value.some((item) => typeof item !== 'string' || !order.has(item)) || new Set(value).size !== value.length) throw new BadRequestException('福利内容无效');
+  return [...value].sort((left, right) => order.get(left)! - order.get(right)!);
 }
 function toSection(value: Prisma.JsonValue | null | undefined): CompanyProfileContentSection | null {
   if (value === null || value === undefined) return null;
