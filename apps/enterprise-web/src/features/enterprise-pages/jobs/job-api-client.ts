@@ -48,7 +48,7 @@ export async function listEnterpriseJobsFromApi(
 ): Promise<EnterpriseJobListResult> {
   const queryParams = buildEnterpriseJobApiListQuery(query);
 
-  const data = await requestEnterpriseJobApi<EnterpriseJobApiListData | EnterpriseJobApiRecord[]>(
+  const data = await requestEnterpriseJobApi<EnterpriseJobApiListData>(
     `/enterprise/jobs?${queryParams.toString()}`,
     {
       method: 'GET',
@@ -57,12 +57,14 @@ export async function listEnterpriseJobsFromApi(
     },
   );
 
-  const items = Array.isArray(data) ? data : data.items ?? [];
+  if (!data.items || data.total === undefined || data.page === undefined || data.pageSize === undefined) {
+    throw new Error('职位列表接口分页数据不完整');
+  }
   return {
-    items: items.map(fromEnterpriseJobApiRecord),
-    total: Array.isArray(data) ? data.length : data.total ?? items.length,
-    page: Array.isArray(data) ? query.page : data.page ?? query.page,
-    pageSize: Array.isArray(data) ? query.pageSize : data.pageSize ?? query.pageSize,
+    items: data.items.map(fromEnterpriseJobApiRecord),
+    total: data.total,
+    page: data.page,
+    pageSize: data.pageSize,
     apiReady: true,
   };
 }

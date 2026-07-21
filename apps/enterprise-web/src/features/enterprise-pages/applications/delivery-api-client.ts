@@ -25,7 +25,6 @@ interface DeliveryApiListData {
     page?: number;
     pageSize?: number;
   };
-  total?: number;
 }
 
 export function ensureEnterpriseDeliverySessionContext(
@@ -42,7 +41,7 @@ export async function listEnterpriseDeliveriesFromApi(
 ): Promise<DeliveryListResult> {
   const queryParams = buildEnterpriseDeliveryApiListQuery(query);
 
-  const data = await requestEnterpriseDeliveryApi<DeliveryApiListData | DeliveryApiListItemDto[]>(
+  const data = await requestEnterpriseDeliveryApi<DeliveryApiListData>(
     `/enterprise/applications?${queryParams.toString()}`,
     {
       method: 'GET',
@@ -51,12 +50,14 @@ export async function listEnterpriseDeliveriesFromApi(
     },
   );
 
-  const items = Array.isArray(data) ? data : data.items ?? [];
+  if (!data.items || !data.pagination || data.pagination.totalItems === undefined || data.pagination.page === undefined || data.pagination.pageSize === undefined) {
+    throw new Error('简历列表接口分页数据不完整');
+  }
   return {
-    items: items.map(fromEnterpriseApplicationListItemDto),
-    total: Array.isArray(data) ? data.length : data.pagination?.totalItems ?? data.total ?? items.length,
-    page: Array.isArray(data) ? query.page ?? 1 : data.pagination?.page ?? query.page ?? 1,
-    pageSize: Array.isArray(data) ? query.pageSize ?? 50 : data.pagination?.pageSize ?? query.pageSize ?? 50,
+    items: data.items.map(fromEnterpriseApplicationListItemDto),
+    total: data.pagination.totalItems,
+    page: data.pagination.page,
+    pageSize: data.pagination.pageSize,
   };
 }
 
