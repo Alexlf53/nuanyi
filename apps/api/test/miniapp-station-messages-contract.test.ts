@@ -102,13 +102,20 @@ async function runStationMessageContract() {
   } = createMessageHarness();
 
   const seededList = await miniappMessageController.list('user-demo-1');
-  assert.equal(seededList.data.some((item) => item.title === '企业已查看您的简历'), true);
+  assert.equal(seededList.data.items.some((item) => item.title === '企业已查看您的简历'), true);
+  assert.deepEqual(seededList.data.pagination, {
+    page: 1,
+    pageSize: 20,
+    totalItems: 2,
+    totalPages: 1,
+    hasMore: false,
+  });
   assert.equal((await miniappMessageController.unreadCount('user-demo-1')).data.unreadCount, 2);
 
   const created = await miniappApplicationService.create({ userId: 'user-apply-ready' }, { jobId: 'job-demo-1' });
   const afterApply = await miniappMessageController.list('user-apply-ready');
-  assert.equal(afterApply.data[0]?.title, '投递成功');
-  assert.equal(afterApply.data[0]?.relatedId, created.applicationId);
+  assert.equal(afterApply.data.items[0]?.title, '投递成功');
+  assert.equal(afterApply.data.items[0]?.relatedId, created.applicationId);
 
   await enterpriseApplicationService.markSuitable(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
@@ -116,7 +123,7 @@ async function runStationMessageContract() {
     { remark: '进入面试' },
   );
   let candidateMessages = await miniappMessageController.list('user-apply-ready');
-  assert.equal(candidateMessages.data.some((item) => item.summary === '企业认为您的简历与岗位较匹配，可能会继续邀约面试。'), true);
+  assert.equal(candidateMessages.data.items.some((item) => item.summary === '企业认为您的简历与岗位较匹配，可能会继续邀约面试。'), true);
 
   const invited = await enterpriseApplicationService.inviteInterview(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
@@ -125,11 +132,11 @@ async function runStationMessageContract() {
   );
   assert.ok(invited.interview?.interviewId);
   candidateMessages = await miniappMessageController.list('user-apply-ready');
-  assert.equal(candidateMessages.data.some((item) => item.title === '面试邀请'), true);
+  assert.equal(candidateMessages.data.items.some((item) => item.title === '面试邀请'), true);
 
   await miniappInterviewController.accept(invited.interview!.interviewId, 'user-apply-ready', { remark: '接受面试' });
   candidateMessages = await miniappMessageController.list('user-apply-ready');
-  assert.equal(candidateMessages.data.some((item) => item.title === '投递成功'), true);
+  assert.equal(candidateMessages.data.items.some((item) => item.title === '投递成功'), true);
 
   await enterpriseInterviewController.markPassed(
     invited.interview!.interviewId,
@@ -145,7 +152,7 @@ async function runStationMessageContract() {
     { result: 'rejected', rejectReason: '证件照片不清晰' },
   );
   let certificationMessages = await miniappMessageController.list('user-message-cert-1');
-  assert.equal(certificationMessages.data.some((item) => item.title === '残疾证审核未通过'), true);
+  assert.equal(certificationMessages.data.items.some((item) => item.title === '残疾证审核未通过'), true);
 
   const approvedSubmission = await miniappDisabilityService.submit(miniappContext('user-message-cert-2'), validCertificationSubmission());
   await adminDisabilityService.review(
@@ -154,11 +161,11 @@ async function runStationMessageContract() {
     { result: 'approved' },
   );
   certificationMessages = await miniappMessageController.list('user-message-cert-2');
-  assert.equal(certificationMessages.data.some((item) => item.title === '残疾证审核已通过'), true);
+  assert.equal(certificationMessages.data.items.some((item) => item.title === '残疾证审核已通过'), true);
 
   const unreadBefore = await miniappMessageController.unreadCount('user-apply-ready');
   assert.equal(unreadBefore.data.unreadCount >= 1, true);
-  const readOne = await miniappMessageController.markRead('user-apply-ready', candidateMessages.data[0]!.messageId);
+  const readOne = await miniappMessageController.markRead('user-apply-ready', candidateMessages.data.items[0]!.messageId);
   assert.equal(typeof readOne.data.readAt, 'string');
   const markAll = await miniappMessageController.markAllRead('user-apply-ready');
   assert.equal(markAll.data.updatedCount >= 0, true);

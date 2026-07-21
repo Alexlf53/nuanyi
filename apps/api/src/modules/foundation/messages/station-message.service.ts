@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { StationMessageRepositoryPort, StationMessageType } from './station-message.contracts';
+import type {
+  StationMessagePageRequest,
+  StationMessageRepositoryPort,
+  StationMessageType,
+} from './station-message.contracts';
 
 @Injectable()
 export class StationMessageService {
@@ -7,6 +11,10 @@ export class StationMessageService {
 
   async list(userId: string) {
     return await this.repository.list(userId);
+  }
+
+  async listPage(userId: string, request: StationMessagePageRequest) {
+    return await this.repository.listPage(userId, request);
   }
 
   async unreadCount(userId: string) {
