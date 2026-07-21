@@ -141,6 +141,38 @@ async function main() {
       ]), beforeRejected);
     }
 
+    const uploadedPreparation = await requestJson<ApiSuccess<{ fileId: string; fileName: string; fileUrl: string; mimeType: string; fileSize: number; uploadToken: string; uploadUrl: string; headers: Record<string, string> }>>(
+      firstRuntime.baseUrl,
+      '/api/v1/enterprise/company/album/prepare',
+      { method: 'POST', headers: { ...companyHeaders(companyId), 'content-type': 'application/json' }, body: JSON.stringify({ fileName: 'validated.png', mimeType: 'image/png', fileSize: 1024 }) },
+    );
+    const uploaded = uploadedPreparation.body.data;
+    const rawUpload = await fetch(`${firstRuntime.baseUrl}${uploaded.uploadUrl}`, {
+      method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-upload-token': uploaded.headers['x-upload-token'] }, body: Buffer.alloc(1024),
+    });
+    assert.equal(rawUpload.status, 201);
+    for (const body of [
+      { ...uploaded, fileUrl: `/materials/dev/${encodeURIComponent(companyId)}/wrong.png` },
+      { ...uploaded, fileName: 'wrong.png' },
+    ]) {
+      const rejected = await requestJson<ApiError>(firstRuntime.baseUrl, '/api/v1/enterprise/company/album', {
+        method: 'POST', headers: { ...companyHeaders(companyId), 'content-type': 'application/json' }, body: JSON.stringify(body),
+      });
+      assert.equal([400, 403].includes(rejected.status), true);
+      assert.deepEqual(await Promise.all([
+        firstRuntime.prisma.companyAlbumItem.count({ where: { companyId } }),
+        firstRuntime.prisma.file.count({ where: { ownerId: companyId, purpose: 'company_album' } }),
+      ]), beforeRejected);
+    }
+    const acceptedUploaded = await requestJson<ApiSuccess<CompanyAlbumItem>>(firstRuntime.baseUrl, '/api/v1/enterprise/company/album', {
+      method: 'POST', headers: { ...companyHeaders(companyId), 'content-type': 'application/json' }, body: JSON.stringify(uploaded),
+    });
+    assert.equal(acceptedUploaded.status, 201);
+    const cleanupAccepted = await fetch(`${firstRuntime.baseUrl}/api/v1/enterprise/company/album/${acceptedUploaded.body.data.albumItemId}`, {
+      method: 'DELETE', headers: companyHeaders(companyId),
+    });
+    assert.equal(cleanupAccepted.status, 200);
+
     const first = await prepareAndSubmit(firstRuntime.baseUrl, companyId, 'first.png');
     assert.equal(first.readUrl, `/api/v1/enterprise/company/album/${first.albumItemId}/file`);
     const firstFile = await fetch(`${firstRuntime.baseUrl}${first.readUrl}`, { headers: companyHeaders(companyId) });
