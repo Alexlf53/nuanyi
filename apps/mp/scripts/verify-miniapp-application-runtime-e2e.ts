@@ -200,13 +200,13 @@ async function scenario(baseUrl: string, enterprise: Session, label: string, ind
 }
 
 async function main() {
-  const initialSeed = seedScenario('blocked');
+  const initialSeed = seedScenario('precheck');
   const { app, baseUrl } = await createApp();
   try {
-    const blocked = await login(baseUrl, initialSeed.NUNYI_D06_CANDIDATE_PHONE, initialSeed.NUNYI_D06_PASSWORD);
-    const blockedPrecheck = await precheck(baseUrl, blocked, initialSeed.NUNYI_D06_JOB_ID);
-    assert.equal(blockedPrecheck.canApply, false);
-    assert.ok(blockedPrecheck.blockReasons.includes('resume_incomplete'));
+    const precheckCandidate = await login(baseUrl, initialSeed.NUNYI_D06_CANDIDATE_PHONE, initialSeed.NUNYI_D06_PASSWORD);
+    const readyPrecheck = await precheck(baseUrl, precheckCandidate, initialSeed.NUNYI_D06_JOB_ID);
+    assert.equal(readyPrecheck.canApply, true);
+    assert.deepEqual(readyPrecheck.blockReasons, []);
     const enterprise = await loginEnterprise(baseUrl, initialSeed.NUNYI_D06_ENTERPRISE_PHONE, initialSeed.NUNYI_D06_PASSWORD);
     await scenario(baseUrl, enterprise, 'cancel', 1);
     await scenario(baseUrl, enterprise, 'accept', 2, 'accept');
