@@ -29,11 +29,19 @@ const sources = {
   'companyOnboardingApi.list(query)',
   'pagination: { page: 1, pageSize: 20, totalItems: 0, totalPages: 0 }',
   'await reloadRows()',
+  'const latestListRequestIdRef = useRef(0)',
+  'const requestId = latestListRequestIdRef.current + 1',
+  'if (requestId !== latestListRequestIdRef.current) {',
+  'return false;',
 ].forEach((requiredToken) => {
   if (!sources.hook.includes(requiredToken)) {
     throw new Error(`Company onboarding hook must keep current-query readback: ${requiredToken}`);
   }
 });
+
+if (!sources.page.includes('const applied = await loadRows(listQuery)') || !sources.page.includes('if (!applied) {')) {
+  throw new Error('Company onboarding page must ignore stale list completion before updating its error state.');
+}
 
 [
   "type: 'company_onboarding'",

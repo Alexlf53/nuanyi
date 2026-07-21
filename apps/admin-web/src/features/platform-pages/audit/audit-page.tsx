@@ -88,7 +88,10 @@ export function AuditPage() {
   const refreshRows = useCallback(async (showMessage = true) => {
     setListErrorMessage(null);
     try {
-      await loadRows(listQuery);
+      const applied = await loadRows(listQuery);
+      if (!applied) {
+        return;
+      }
     } catch (error: unknown) {
       const errorMessage = getListErrorMessage(error);
 

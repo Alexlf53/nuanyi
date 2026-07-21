@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { Key } from 'react';
 import {
   canApproveCompany,
@@ -40,11 +40,20 @@ export function useCompanyOnboardingAudit() {
   const [isLogDrawerOpen, setIsLogDrawerOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isLogLoading, setIsLogLoading] = useState(false);
+  const latestListRequestIdRef = useRef(0);
 
   const loadRows = useCallback(async (query: CompanyOnboardingListQuery) => {
+    const requestId = latestListRequestIdRef.current + 1;
+    latestListRequestIdRef.current = requestId;
     setIsLoading(true);
+
     try {
       const nextListData = await companyOnboardingApi.list(query);
+
+      if (requestId !== latestListRequestIdRef.current) {
+        return false;
+      }
+
       const hasRow = (key: string) => nextListData.items.some((row) => row.key === key);
 
       setLastListQuery(query);
@@ -55,8 +64,17 @@ export function useCompanyOnboardingAudit() {
       // 列表刷新后若详情/驳回对象已不在最新任务集合里，说明该 auditTaskId 已过期，直接清空避免继续请求旧详情。
       setRejectingCompany((current) => (current && hasRow(current.key) ? current : null));
       setSelectedLogDetail((current) => (current && hasRow(current.auditTaskId) ? current : null));
+      return true;
+    } catch (error) {
+      if (requestId !== latestListRequestIdRef.current) {
+        return false;
+      }
+
+      throw error;
     } finally {
-      setIsLoading(false);
+      if (requestId === latestListRequestIdRef.current) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
