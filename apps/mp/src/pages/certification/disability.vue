@@ -8,6 +8,7 @@ import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import {
   getDisabilityCertificationStateActionFeedback,
+  getDisabilityCertificationReadFailureView,
   getDisabilityCertificationPendingView,
   loadDisabilityCertificationView,
 } from '@/adapters/disability-certification-adapter';
@@ -21,8 +22,13 @@ const { materialPreview, unavailableNotice, resubmitNotice } = useDisabilityCert
 
 async function refreshCertificationView() {
   loading.value = true;
-  view.value = await loadDisabilityCertificationView();
-  loading.value = false;
+  try {
+    view.value = await loadDisabilityCertificationView();
+  } catch {
+    view.value = getDisabilityCertificationReadFailureView();
+  } finally {
+    loading.value = false;
+  }
 }
 
 onLoad(async () => {

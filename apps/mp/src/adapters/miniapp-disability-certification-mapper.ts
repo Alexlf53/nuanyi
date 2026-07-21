@@ -1,5 +1,8 @@
 import type { ApplicationStatusTone, DisabilityCertificationPendingViewModel } from '@/types/models';
-import { createSafeDisabilityCertificationMaterialViews } from './disability-certification-upload-adapter';
+import {
+  createPendingDisabilityCertificationMaterialViews,
+  createSafeDisabilityCertificationMaterialViews,
+} from './disability-certification-upload-adapter';
 import { AuditStatus } from '@nuanyi/shared-kernel';
 import type {
   MiniappDisabilityCertificationCurrentDto,
@@ -96,13 +99,17 @@ const statePanelOrder: Array<{
   }
 ];
 
-function unwrapCurrentResponse(response: MiniappDisabilityCertificationResponse): MiniappDisabilityCertificationCurrentDto | undefined {
+function unwrapCurrentResponse(response: MiniappDisabilityCertificationResponse): MiniappDisabilityCertificationCurrentDto {
   if ('success' in response && response.success === false) {
-    return undefined;
+    throw new Error('认证信息加载失败');
   }
 
   if ('data' in response && response.data) {
     return response.data;
+  }
+
+  if ('data' in response) {
+    throw new Error('认证信息加载失败');
   }
 
   return response as MiniappDisabilityCertificationCurrentDto;
@@ -120,17 +127,7 @@ function toTone(tone: MiniappDisabilityCertificationStatusMetaDto['tone']): Appl
   return tone;
 }
 
-function mapStatus(dto: MiniappDisabilityCertificationCurrentDto | undefined): StatusView {
-  if (!dto) {
-    return {
-      key: 'not_submitted',
-      label: '暂未同步',
-      tone: 'warning',
-      description: '当前网络或账号状态无法读取认证信息，请稍后重试。',
-      sourceText: '暂未同步'
-    };
-  }
-
+function mapStatus(dto: MiniappDisabilityCertificationCurrentDto): StatusView {
   return {
     key: dto.status,
     label: dto.statusMeta.label,
@@ -140,9 +137,44 @@ function mapStatus(dto: MiniappDisabilityCertificationCurrentDto | undefined): S
   };
 }
 
+export function createDisabilityCertificationReadLoadingView(): DisabilityCertificationPendingViewModel {
+  return {
+    title: '残疾人认证',
+    description: '正在读取认证资料和审核状态。',
+    valueText: '正在同步认证资料。',
+    materialHint: '正在同步已上传材料。',
+    privacyHint: '认证资料仅用于身份核验。',
+    status: { key: 'not_submitted', label: '同步中', tone: 'info', description: '正在读取认证状态。', sourceText: '同步中' },
+    statePanels: statePanelOrder.map((panel) => ({
+      id: panel.id,
+      title: panel.title,
+      label: panel.label,
+      description: panel.fallbackDescription,
+      tone: panel.tone,
+      active: false,
+      primaryActionText: panel.primaryActionText,
+      secondaryActionText: panel.secondaryActionText,
+    })),
+    pendingNotice: { state: 'loading', title: '正在加载认证资料', description: '正在同步认证资料和审核状态。' },
+    requiredMaterials: createPendingDisabilityCertificationMaterialViews(),
+    resubmit: { available: false, message: '' },
+    contractGaps: ['材料上传提交'],
+    actionText: '暂不可提交',
+    actionDisabled: true,
+    submitUnavailableText: '暂不可提交',
+  };
+}
+
+export function createDisabilityCertificationReadFailureView(): DisabilityCertificationPendingViewModel {
+  return {
+    ...createDisabilityCertificationReadLoadingView(),
+    status: { key: 'not_submitted', label: '读取失败', tone: 'error', description: '认证资料暂时没有同步成功，请稍后重试。', sourceText: '读取失败' },
+    pendingNotice: { state: 'error', title: '认证资料暂时没有同步成功', description: '请检查网络或稍后再试。', actionText: '重试' },
+  };
+}
+
 export function mapMiniappDisabilityCertificationResponse(
   response: MiniappDisabilityCertificationResponse,
-  fallback: DisabilityCertificationPendingViewModel
 ): DisabilityCertificationPendingViewModel {
   const dto = unwrapCurrentResponse(response);
   const status = mapStatus(dto);
@@ -151,7 +183,7 @@ export function mapMiniappDisabilityCertificationResponse(
   const resubmitMessage = dto?.resubmitMessage?.trim() || '认证未通过时，可按页面提示补充材料后重新提交。';
 
   return {
-    ...fallback,
+    ...createDisabilityCertificationReadLoadingView(),
     description:
       status.key === 'not_submitted'
         ? '认证资料待提交。'
@@ -189,18 +221,7 @@ export function mapMiniappDisabilityCertificationResponse(
     },
     contractGaps: ['材料上传', '材料查看', '重新提交', '状态同步'],
     actionDisabled: status.key !== 'not_submitted' && !canResubmit,
-    actionText: canResubmit ? '重新提交认证资料' : fallback.actionText,
+    actionText: canResubmit ? '暂不可重新提交' : '暂不可提交',
     submitUnavailableText: canResubmit ? '待补齐材料' : hasSubmittedMaterials ? '等待平台同步' : '待上传材料'
   };
-}
-
-export function mapMiniappDisabilityCertificationSubmissionResponse(
-  response: MiniappDisabilityCertificationSubmissionResponse,
-  fallback: DisabilityCertificationPendingViewModel
-): DisabilityCertificationPendingViewModel {
-  const dto = 'data' in response && response.data
-    ? response.data.certification
-    : (response as MiniappDisabilityCertificationSubmissionResultDto).certification;
-
-  return mapMiniappDisabilityCertificationResponse(dto, fallback);
 }

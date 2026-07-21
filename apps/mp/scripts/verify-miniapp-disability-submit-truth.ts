@@ -1,21 +1,22 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
-const readSource = (path: string) => readFileSync(join(root, path), 'utf8');
+const root = join(import.meta.dirname, '..');
+const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
-const page = readSource('src/pages/certification/disability.vue');
-const adapter = readSource('src/adapters/disability-certification-adapter.ts');
-const uploadFlow = readSource('src/adapters/disability-certification-upload-flow.ts');
-const apiClient = readSource('src/adapters/miniapp-disability-certification-api.ts');
+const page = read('src/pages/certification/disability.vue');
+const adapter = read('src/adapters/disability-certification-adapter.ts');
+const api = read('src/adapters/miniapp-disability-certification-api.ts');
+const upload = read('src/adapters/disability-certification-upload-adapter.ts');
 
-assert.doesNotMatch(page, /holderName|disabilityType:\s*holderName|submitDisabilityCertification|handleDisabilityCertificationMaterialAction|uni\.chooseImage/, 'certification page must not submit unsupported holder or material fields');
-assert.match(page, /当前认证资料暂不可提交/, 'certification page must show an honest unavailable state');
-assert.doesNotMatch(adapter, /submitMiniappDisabilityCertification|prepareDisabilityCertificationMaterialUpload/, 'certification adapter must not invoke unsupported submit or upload flows');
-assert.match(adapter, /认证资料暂不可提交，请稍后再试/, 'certification adapter must return a readable unavailable state');
-assert.doesNotMatch(uploadFlow, /defaultUploadCandidate|disability-certificate\.png|uploadPreparedDisabilityCertificationMaterial/, 'upload flow must not fabricate a material candidate or upload result');
-assert.doesNotMatch(apiClient, /DevDisabilityMaterialUploadResponse|uploadPreparedDisabilityCertificationMaterial|uploadPreparedDisabilityCertificationFile/, 'API client must not expose a fake upload-success path');
+assert.match(api, /MINIAPP_DISABILITY_CERTIFICATION_CURRENT_PATH[\s\S]*fetchMiniappDisabilityCertification/, 'certification read must consume the formal current API');
+assert.doesNotMatch(api, /SUBMISSIONS_PATH|submitMiniappDisabilityCertification|createDisabilityCertificationSubmitUnavailableResult|catch \{/, 'certification API client must not expose an unverified submit path or swallow read failures');
+assert.match(adapter, /fetchMiniappDisabilityCertification[\s\S]*getDisabilityCertificationReadFailureView/, 'certification adapter must expose API read and explicit error view seams');
+assert.doesNotMatch(adapter, /mp-fixture|submitDisabilityCertification|prepareDisabilityCertificationMaterialUpload/, 'certification adapter must not depend on fixture or unsupported submit/upload flows');
+assert.match(page, /try \{[\s\S]*await loadDisabilityCertificationView\(\)[\s\S]*catch \{[\s\S]*getDisabilityCertificationReadFailureView/, 'certification page must expose a retryable read error state');
+assert.doesNotMatch(page, /submitDisabilityCertification|uni\.chooseImage|holderName/, 'certification page must not fabricate material selection or submission');
+assert.doesNotMatch(upload, /mp-fixture|hasSubmittableDisabilityCertificationMaterials/, 'material stop line must not derive a local submittable state');
+assert.match(upload, /actionDisabled: true[\s\S]*actionKind: 'unavailable'/, 'material stop line must remain visibly disabled without a commit contract');
 
 console.info('miniapp disability submit truth verification passed');
