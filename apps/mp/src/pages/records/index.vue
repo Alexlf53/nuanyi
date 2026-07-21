@@ -1,9 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { onReachBottom, onShow } from '@dcloudio/uni-app';
-import ContactQrModal from '@/components/ContactQrModal.vue';
-import MessageFab from '@/components/MessageFab.vue';
-import MessagePanel from '@/components/MessagePanel.vue';
 import RecordCard from '@/components/records/RecordCard.vue';
 import RecordDateFilter from '@/components/records/RecordDateFilter.vue';
 import RecordNotice from '@/components/records/RecordNotice.vue';
@@ -11,8 +8,6 @@ import RecordTabs from '@/components/records/RecordTabs.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { getRecordData } from '@/adapters/application-adapter';
-import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
-import { navigateMessage } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 import { getApplicationDetailUrl, recordTabs, type RecordTab } from './record-view';
@@ -20,14 +15,9 @@ import { useRecordCenterController } from './useRecordCenterController';
 
 const activeTab = ref<RecordTab>('投递');
 const tabs = recordTabs;
-const contactOpen = ref(false);
-const messageOpen = ref(false);
-const messageData = ref(getMessages());
-const messageNotice = ref('');
 const { largeTextEnabled } = useLargeText();
 const {
   recordData,
-  recordNotice,
   dateRange,
   recordLoading,
   applicationLoadingMore,
@@ -43,14 +33,12 @@ const {
   loadMoreApplicationRecords,
   loadMoreInterviewRecords,
 } = useRecordCenterController(activeTab);
-const unreadCount = computed(() => messageData.value.items.filter((item) => item.unread).length);
 const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(recordData.value.applicationScene.runtimeCopy, {
   getEmpty: () => activeScene.value.items.length === 0
 });
 
 onShow(async () => {
   recordData.value = getRecordData();
-  await refreshMessages();
   await refreshRecords();
 });
 
@@ -87,28 +75,6 @@ async function applyDateRange(range: { startDate?: string; endDate?: string }) {
   setRuntimeState(result.source === 'api' ? 'ready' : 'error');
 }
 
-async function refreshMessages() {
-  messageNotice.value = '';
-  const messageResult = await loadMessagesWithState();
-  if (messageResult.source === 'api') {
-    messageData.value = messageResult.data;
-  } else {
-    messageNotice.value = messageResult.notice ?? '消息暂时加载失败，请稍后重试。';
-  }
-}
-
-async function openStationMessage(item: (typeof messageData.value.items)[number]) {
-  const nextState = await readMessage(item.id, messageData.value);
-  if (nextState) messageData.value = { ...messageData.value, ...nextState };
-
-  messageOpen.value = false;
-  navigateMessage(item);
-}
-
-async function markAllRead() {
-  const nextState = await readAllMessages(messageData.value);
-  if (nextState) messageData.value = { ...messageData.value, ...nextState };
-}
 </script>
 
 <template>
@@ -119,23 +85,9 @@ async function markAllRead() {
     <RuntimeMockPanel class="records-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="记录列表" @change="setRuntimeState" />
 
     <RecordNotice
-      v-if="messageNotice"
-      action-text="重试消息"
-      :lines="[messageNotice, '消息暂未同步成功，请稍后重试。']"
-      @action="refreshMessages"
-    />
-
-    <RecordNotice
       v-if="recordLoading"
       :lines="['正在同步投递和面试进展，请稍候。', '同步完成后会更新投递记录和面试 tab。']"
     />
-    <RecordNotice
-      v-else-if="recordNotice"
-      action-text="重试刷新"
-      :lines="[recordNotice, '请稍后重试刷新。']"
-      @action="refreshRecords"
-    />
-
     <RuntimeState v-if="runtimeCopy" class="records-page__state" :copy="runtimeCopy" @action="handleRuntimeAction" />
 
     <view v-else-if="activeTab === '全部'" class="records-page__group" role="list" aria-label="全部记录">
@@ -183,10 +135,6 @@ async function markAllRead() {
       <button v-else-if="interviewLoadMoreFailed" class="ny-plain-button" aria-label="重新加载更多面试记录" @tap="loadMoreInterviewRecords">重新加载更多面试记录</button>
       <text v-else-if="!interviewPagination.hasMore">已加载全部面试记录</text>
     </view>
-
-    <MessageFab :unread-count="unreadCount" @tap="messageOpen = true" />
-    <MessagePanel :open="messageOpen" :messages="messageData.items" @close="messageOpen = false" @mark-all-read="markAllRead" @open-message="openStationMessage" />
-    <ContactQrModal :open="contactOpen" @close="contactOpen = false" />
   </view>
 </template>
 

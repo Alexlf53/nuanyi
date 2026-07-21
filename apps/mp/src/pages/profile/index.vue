@@ -1,9 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
-import ContactQrModal from '@/components/ContactQrModal.vue';
-import MessageFab from '@/components/MessageFab.vue';
-import MessagePanel from '@/components/MessagePanel.vue';
 import ProfileActionGrid from '@/components/profile/ProfileActionGrid.vue';
 import ProfileAccountCard from '@/components/profile/ProfileAccountCard.vue';
 import ProfileCertificationEntry from '@/components/profile/ProfileCertificationEntry.vue';
@@ -12,20 +9,18 @@ import ProfileResumeCard from '@/components/profile/ProfileResumeCard.vue';
 import ProfileSettingsList from '@/components/profile/ProfileSettingsList.vue';
 import ProfileTodoSummary from '@/components/profile/ProfileTodoSummary.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
-import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
 import { loadProfileTodoSummary } from '@/adapters/me-overview-adapter';
 import { clearMiniappSession } from '@/adapters/miniapp-session';
 import { loadProfileOverviewWithCertificationStatus } from '@/adapters/profile-adapter';
-import { navigateMessage, runMockNavigation } from '@/adapters/mp-navigation';
+import { runMockNavigation } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import type { ProfileAction, ProfileOverview, ProfileTodoSummary as ProfileTodoSummaryViewModel, RuntimeStateCopy } from '@/types/models';
 
 const profile = ref<ProfileOverview>();
-const messageData = ref(getMessages());
 const todoSummary = ref<ProfileTodoSummaryViewModel>();
 const commonActions: ProfileAction[] = [];
 const settings: ProfileAction[] = [
-  { id: 'large-text', label: '大字模式', target: { type: 'messages' } },
+  { id: 'large-text', label: '大字模式', target: { type: 'toast', title: '' } },
   { id: 'logout', label: '退出登录', target: { type: 'login' } }
 ];
 const profileRuntimeCopy = ref<RuntimeStateCopy | undefined>({
@@ -33,10 +28,7 @@ const profileRuntimeCopy = ref<RuntimeStateCopy | undefined>({
   title: '正在加载个人资料',
   description: '正在同步个人资料和求职概览，请稍候。'
 });
-const contactOpen = ref(false);
-const messageOpen = ref(false);
 const { largeTextEnabled, toggleLargeText } = useLargeText();
-const unreadCount = computed(() => messageData.value.items.filter((item) => item.unread).length);
 
 onLoad(() => {
   void refreshProfileRuntime();
@@ -50,14 +42,8 @@ async function refreshProfileRuntime() {
   };
   try {
     const nextProfile = await loadProfileOverviewWithCertificationStatus();
-    const [nextMessages, nextTodoSummary] = await Promise.all([
-      loadMessagesWithState(),
-      loadProfileTodoSummary(nextProfile)
-    ]);
+    const nextTodoSummary = await loadProfileTodoSummary(nextProfile);
     profile.value = nextProfile;
-    if (nextMessages.source === 'api') {
-      messageData.value = nextMessages.data;
-    }
     todoSummary.value = nextTodoSummary;
     profileRuntimeCopy.value = undefined;
   } catch {
@@ -91,18 +77,6 @@ function handleSettingTap(item: (typeof settings)[number]) {
   }
 }
 
-async function openMessage(item: (typeof messageData.value.items)[number]) {
-  const nextState = await readMessage(item.id, messageData.value);
-  if (nextState) messageData.value = { ...messageData.value, ...nextState };
-
-  messageOpen.value = false;
-  navigateMessage(item);
-}
-
-async function markAllRead() {
-  const nextState = await readAllMessages(messageData.value);
-  if (nextState) messageData.value = { ...messageData.value, ...nextState };
-}
 </script>
 
 <template>
@@ -118,7 +92,7 @@ async function markAllRead() {
         @action-tap="runMockNavigation"
         @certification-tap="runMockNavigation(profile.disabilityCertificationEntry.target)"
         @todo-tap="(item) => runMockNavigation(item.target)"
-        @large-text-tap="handleSettingTap({ id: 'large-text', label: '大字模式', target: { type: 'messages' } })"
+        @large-text-tap="handleSettingTap({ id: 'large-text', label: '大字模式', target: { type: 'toast', title: '' } })"
         @toggle-large-text="toggleLargeTextMode"
       />
     </template>
@@ -163,10 +137,6 @@ async function markAllRead() {
         />
       </view>
     </template>
-
-    <MessageFab :unread-count="unreadCount" @tap="messageOpen = true" />
-    <MessagePanel :open="messageOpen" :messages="messageData.items" @close="messageOpen = false" @mark-all-read="markAllRead" @open-message="openMessage" />
-    <ContactQrModal :open="contactOpen" @close="contactOpen = false" />
   </view>
 </template>
 

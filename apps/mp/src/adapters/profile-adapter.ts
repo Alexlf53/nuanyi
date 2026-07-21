@@ -38,10 +38,8 @@ function mergeCertificationStatus(
     disabilityAuthStatusTone: certificationTone,
     disabilityCertificationEntry: {
       ...profile.disabilityCertificationEntry,
-      description: certification.status.description,
-      pendingCopy: certification.pendingNotice.state === 'error'
-        ? '认证状态暂未同步，可进入认证页查看'
-        : certification.status.description,
+      description: certification.pendingNotice.state === 'error' ? '' : certification.status.description,
+      pendingCopy: certification.pendingNotice.state === 'error' ? '' : certification.status.description,
       actionText: certification.status.key === 'not_submitted' ? '去认证' : '查看认证',
       statusTone: certificationTone
     }

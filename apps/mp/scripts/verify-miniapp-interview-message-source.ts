@@ -10,7 +10,6 @@ function readSource(path: string) {
 }
 
 const messagesPageSource = readSource('src/pages/messages/index.vue');
-const messagePanelSource = readSource('src/components/MessagePanel.vue');
 const fixtureSource = readSource('src/adapters/fixtures/messages.fixture.ts');
 const modelSource = readSource('src/types/models.ts');
 const adapterSource = [
@@ -23,12 +22,10 @@ assert.match(modelSource, /interviewStatusView\?:\s*InterviewStatusView/, 'messa
 assert.match(fixtureSource, /getInterviewStatusView/, 'message fixtures must derive interview display through adapter helper');
 assert.match(fixtureSource, /interviewStatus:\s*['"]pending_confirmation['"]/, 'message fixtures must include pending confirmation interview status');
 assert.match(messagesPageSource, /item\.interviewStatusView\.label/, 'messages page must render interview status label from view model');
-assert.match(messagePanelSource, /item\.interviewStatusView\.label/, 'message panel must render interview status label from view model');
 assert.match(fixtureSource, /focus:\s*['"]interview['"]/, 'interview notification must carry focused detail navigation');
 assert.match(messagesPageSource, /点开查看面试安排/, 'messages page must explain interview notification destination');
-assert.match(messagePanelSource, /点开查看面试安排/, 'message panel must explain interview notification destination');
-assert.doesNotMatch(`${messagesPageSource}\n${messagePanelSource}`, /uni\.request/, 'message UI must not call uni.request directly');
-assert.doesNotMatch(`${messagesPageSource}\n${messagePanelSource}\n${fixtureSource}\n${adapterSource}`, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'message UI must not expose platform lead pool states');
-assert.doesNotMatch(`${messagesPageSource}\n${messagePanelSource}\n${fixtureSource}`, /面试待确认|no_show|爽约|已爽约/, 'interview messages must not expose legacy or no-show wording');
+assert.doesNotMatch(messagesPageSource, /uni\.request/, 'message UI must not call uni.request directly');
+assert.doesNotMatch(`${messagesPageSource}\n${fixtureSource}\n${adapterSource}`, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'message UI must not expose platform lead pool states');
+assert.doesNotMatch(`${messagesPageSource}\n${fixtureSource}`, /面试待确认|no_show|爽约|已爽约/, 'interview messages must not expose legacy or no-show wording');
 
 console.info('miniapp interview message source verification passed');
