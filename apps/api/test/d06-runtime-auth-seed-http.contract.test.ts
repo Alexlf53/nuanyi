@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -26,6 +27,7 @@ async function main() {
   await app.listen(0, '127.0.0.1');
   try {
     const url = await app.getUrl();
+    const prisma = app.get(PrismaService);
     const candidate = await request<{ token: string }>(url, '/api/v1/miniapp/auth/login/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: firstSeed.NUNYI_D06_CANDIDATE_PHONE, password: firstSeed.NUNYI_D06_PASSWORD }) });
     const enterprise = await request<{ token: string }>(url, '/api/v1/enterprise/auth/login/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: firstSeed.NUNYI_D06_ENTERPRISE_PHONE, password: firstSeed.NUNYI_D06_PASSWORD }) });
     const admin = await request<{ token: string }>(url, '/api/v1/admin/auth/login/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ credential: firstSeed.NUNYI_D06_ADMIN_PHONE, password: firstSeed.NUNYI_D06_PASSWORD }) });
@@ -34,6 +36,14 @@ async function main() {
     assert.equal(enterpriseJob.status, 200); assert.equal(enterpriseJob.body.data.jobId, firstSeed.NUNYI_D06_JOB_ID);
     const publicJob = await request<{ success: true; data: { jobId: string } }>(url, `/api/v1/miniapp/jobs/${firstSeed.NUNYI_D06_JOB_ID}`, { headers: { authorization: `Bearer ${candidate.body.token}` } });
     assert.equal(publicJob.status, 200); assert.equal(publicJob.body.data.jobId, firstSeed.NUNYI_D06_JOB_ID);
+    const precheck = await request<{ success: true; data: { blockReasons: string[]; jobId: string } }>(url, '/api/v1/miniapp/applications/precheck', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${candidate.body.token}` }, body: JSON.stringify({ jobId: firstSeed.NUNYI_D06_JOB_ID }) });
+    assert.equal(precheck.status, 201); assert.equal(precheck.body.data.jobId, firstSeed.NUNYI_D06_JOB_ID); assert.equal(precheck.body.data.blockReasons.includes('job_not_found'), false);
+    await prisma.job.update({ where: { id: firstSeed.NUNYI_D06_JOB_ID }, data: { status: 'draft' } });
+    const unpublished = await request<{ success: true; data: { blockReasons: string[] } }>(url, '/api/v1/miniapp/applications/precheck', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${candidate.body.token}` }, body: JSON.stringify({ jobId: firstSeed.NUNYI_D06_JOB_ID }) });
+    assert.equal(unpublished.status, 201); assert.equal(unpublished.body.data.blockReasons.includes('job_not_found'), true);
+    await prisma.job.update({ where: { id: firstSeed.NUNYI_D06_JOB_ID }, data: { status: 'published' } });
+    const missing = await request<{ success: true; data: { blockReasons: string[] } }>(url, '/api/v1/miniapp/applications/precheck', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${candidate.body.token}` }, body: JSON.stringify({ jobId: 'd06-job-missing' }) });
+    assert.equal(missing.status, 201); assert.equal(missing.body.data.blockReasons.includes('job_not_found'), true);
   } finally { await app.close(); }
 }
 
