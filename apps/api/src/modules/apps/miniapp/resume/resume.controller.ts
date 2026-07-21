@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, ForbiddenException, Get, Headers, Inject, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, Headers, Inject, Param, Post, Put, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { MiniappResumeApplicationService } from './resume.application-service';
 import {
@@ -12,6 +12,7 @@ import {
   SaveMiniappResumeRequestDto,
 } from './resume.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
+import { RequestContext } from '../../../foundation/auth/request-context';
 
 @Controller('miniapp/resume')
 export class MiniappResumeController {
@@ -55,38 +56,38 @@ export class MiniappResumeController {
   @Post('attachments/prepare')
   @RequireRoutePermission('miniapp.resume.attachments.write')
   prepareUploadAttachment(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: PrepareMiniappResumeAttachmentRequestDto,
   ): ApiResponseDto<PrepareMiniappResumeAttachmentUploadResultDto> {
-    return ok(this.applicationService.prepareUploadAttachment({ userId }, body));
+    return ok(this.applicationService.prepareUploadAttachment(request.requestContext, body));
   }
 
   @Post('attachments')
   @RequireRoutePermission('miniapp.resume.attachments.write')
   async uploadAttachment(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: CreateMiniappResumeAttachmentRequestDto,
   ): Promise<ApiResponseDto<MiniappResumeAttachmentUploadResultDto>> {
-    return ok(await this.applicationService.uploadAttachment({ userId }, body));
+    return ok(await this.applicationService.uploadAttachment(request.requestContext, body));
   }
 
   @Get('attachments')
   @RequireRoutePermission('miniapp.resume.attachments.read')
-  listAttachments(@Headers('x-miniapp-session-user-id') userId: string | undefined): Promise<ApiResponseDto<MiniappResumeAttachmentDto[]>> {
-    return this.applicationService.listAttachments({ userId }).then(ok);
+  listAttachments(@Req() request: { requestContext: RequestContext }): Promise<ApiResponseDto<MiniappResumeAttachmentDto[]>> {
+    return this.applicationService.listAttachments(request.requestContext).then(ok);
   }
 
   @Delete('attachments/:attachmentId')
   @RequireRoutePermission('miniapp.resume.attachments.write')
-  async deleteAttachment(@Headers('x-miniapp-session-user-id') userId: string | undefined, @Param('attachmentId') attachmentId: string): Promise<ApiResponseDto<{ deleted: true }>> {
-    await this.applicationService.deleteAttachment({ userId }, attachmentId);
+  async deleteAttachment(@Req() request: { requestContext: RequestContext }, @Param('attachmentId') attachmentId: string): Promise<ApiResponseDto<{ deleted: true }>> {
+    await this.applicationService.deleteAttachment(request.requestContext, attachmentId);
     return ok({ deleted: true });
   }
 
   @Get('attachments/:attachmentId/download')
   @RequireRoutePermission('miniapp.resume.attachments.read')
-  async downloadAttachment(@Headers('x-miniapp-session-user-id') userId: string | undefined, @Param('attachmentId') attachmentId: string): Promise<ApiResponseDto<{ downloadUrl: string }>> {
-    const attachments = await this.applicationService.listAttachments({ userId });
+  async downloadAttachment(@Req() request: { requestContext: RequestContext }, @Param('attachmentId') attachmentId: string): Promise<ApiResponseDto<{ downloadUrl: string }>> {
+    const attachments = await this.applicationService.listAttachments(request.requestContext);
     const attachment = attachments.find((item) => item.attachmentId === attachmentId);
     if (!attachment) throw new ForbiddenException({ success: false, error: { code: 'MINIAPP_RESUME_ATTACHMENT_SCOPE_DENIED', message: '无权访问当前附件' } });
     return ok({ downloadUrl: attachment.downloadUrl });

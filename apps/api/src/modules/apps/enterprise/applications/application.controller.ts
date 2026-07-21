@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { EnterpriseApplicationQuery } from '../../../domain/applications/resume-lead.domain-service';
@@ -15,6 +15,7 @@ import {
   MarkEnterpriseApplicationSuitableRequestDto,
 } from './application.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
+import { RequestContext } from '../../../foundation/auth/request-context';
 
 @Controller('enterprise/applications')
 export class EnterpriseApplicationController {
@@ -26,31 +27,28 @@ export class EnterpriseApplicationController {
   @Get()
   @RequireRoutePermission('enterprise.applications.list')
   async list(
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Query() query: EnterpriseApplicationQuery,
   ): Promise<ApiResponseDto<PageResponseDto<EnterpriseApplicationListItemDto>>> {
-    return ok(await this.applicationService.list({ companyId, accountId }, query));
+    return ok(await this.applicationService.listForRequestContext(request.requestContext, query));
   }
 
   @Get(':applicationId')
   @RequireRoutePermission('enterprise.applications.detail')
   async get(
     @Param('applicationId') applicationId: string,
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<EnterpriseApplicationDetailDto>> {
-    return ok(await this.applicationService.getDetail({ companyId, accountId }, applicationId));
+    return ok(await this.applicationService.getDetailForRequestContext(request.requestContext, applicationId));
   }
 
   @Get('attachments/:attachmentId/download')
   @RequireRoutePermission('enterprise.applications.downloadAttachment')
   async downloadAttachment(
     @Param('attachmentId') attachmentId: string,
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<EnterpriseApplicationAttachmentDownloadDto>> {
-    return ok(await this.applicationService.getResumeAttachmentDownloadUrl({ companyId, accountId }, attachmentId));
+    return ok(await this.applicationService.getResumeAttachmentDownloadUrlForRequestContext(request.requestContext, attachmentId));
   }
 
   @Post(':applicationId/actions/mark-suitable')

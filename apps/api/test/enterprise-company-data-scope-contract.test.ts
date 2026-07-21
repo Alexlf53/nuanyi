@@ -38,6 +38,7 @@ const enterpriseJobsSource = readFileSync(
 );
 
 async function createApp(): Promise<{ app: INestApplication; baseUrl: string }> {
+  process.env.NUNYI_API_SESSION_SOURCE_MODE = 'header';
   process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
   process.env.NUNYI_API_JOB_POSTING_STORE_FILE = join(
     mkdtempSync(join(tmpdir(), 'nuanyi-enterprise-company-scope-')),

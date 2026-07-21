@@ -7,6 +7,7 @@ import { DisabilityCertificationDomainService } from '../src/modules/domain/disa
 import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
+import { createRequestContext } from '../src/modules/foundation/auth/request-context';
 import { HeaderSessionAdapter } from '../src/modules/foundation/auth/session-adapter';
 import { MaterialAccessController } from '../src/modules/foundation/files/material-access.controller';
 import { MaterialAccessPolicyService } from '../src/modules/foundation/files/material-access.policy';
@@ -19,6 +20,13 @@ function createService() {
     new MiniappSessionService(new HeaderSessionAdapter()),
     new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
   );
+}
+
+function miniappContext(userId: string) {
+  return createRequestContext({
+    source: 'miniapp',
+    actor: { actorId: userId, actorType: 'miniapp_user', userId },
+  });
 }
 
 function createServiceWithDomain() {
@@ -97,7 +105,7 @@ function assertPublicMaterialMetadata(material: unknown) {
 async function runCurrentContract() {
   const service = createService();
 
-  const unsubmitted = await service.getCurrent({ userId: 'user-without-certification' });
+  const unsubmitted = await service.getCurrent(miniappContext('user-without-certification'));
   assert.equal(unsubmitted.status, 'not_submitted');
   assert.equal(unsubmitted.statusMeta.label, '未提交');
   assert.equal(unsubmitted.canResubmit, false);
@@ -105,7 +113,7 @@ async function runCurrentContract() {
   assert.equal(unsubmitted.materials.length, 0);
   assert.equal(unsubmitted.statusHistory.length, 0);
 
-  const pending = await service.getCurrent({ userId: 'user-disability-1' });
+  const pending = await service.getCurrent(miniappContext('user-disability-1'));
   assert.equal(pending.status, AuditStatus.PlatformPending);
   assert.equal(pending.statusMeta.label, '待审核');
   assert.equal(pending.canResubmit, false);
@@ -113,7 +121,7 @@ async function runCurrentContract() {
   assert.equal(pending.materials.length, 1);
   assertNoSensitiveLeak(pending);
 
-  const approved = await service.getCurrent({ userId: 'user-disability-2' });
+  const approved = await service.getCurrent(miniappContext('user-disability-2'));
   assert.equal(approved.status, AuditStatus.Approved);
   assert.equal(approved.statusMeta.label, '审核通过');
   assert.equal(approved.canResubmit, false);
@@ -124,7 +132,7 @@ async function runSubmitAndResubmitContract() {
   const service = createService();
 
   const submitted = await service.submit(
-    { userId: 'user-new-certification' },
+    miniappContext('user-new-certification'),
     validSubmission(),
   );
   assert.equal(submitted.certification.status, AuditStatus.PlatformPending);
@@ -133,12 +141,12 @@ async function runSubmitAndResubmitContract() {
   assertNoSensitiveLeak(submitted);
 
   await assert.rejects(
-    () => service.submit({ userId: 'user-new-certification' }, validSubmission()),
+    () => service.submit(miniappContext('user-new-certification'), validSubmission()),
     ConflictException,
   );
 
   const { domain, service: rejectedService } = createServiceWithDomain();
-  await rejectedService.submit({ userId: 'user-resubmit' }, validSubmission());
+  await rejectedService.submit(miniappContext('user-resubmit'), validSubmission());
   const pendingTask = await domain.getCurrentByUserId('user-resubmit');
   assert.ok(pendingTask);
   const rejectedTask = await domain.review({
@@ -150,7 +158,7 @@ async function runSubmitAndResubmitContract() {
   assert.equal(rejectedTask.status, AuditStatus.Rejected);
 
   const resubmitted = await rejectedService.submit(
-    { userId: 'user-resubmit' },
+    miniappContext('user-resubmit'),
     validSubmission({ certificateNumber: '330106199009099999' }),
   );
   assert.equal(resubmitted.certification.status, AuditStatus.PlatformPending);
@@ -165,7 +173,7 @@ async function runPrepareUploadContract() {
   const service = createService();
 
   const prepared = await service.prepareUpload(
-    { userId: 'user-upload-1' },
+    miniappContext('user-upload-1'),
     {
       fileName: 'disability-certificate.png',
       mimeType: 'image/png',
@@ -215,7 +223,7 @@ async function runPrepareUploadContract() {
   await assert.rejects(
     () =>
       service.prepareUpload(
-        { userId: 'user-upload-2' },
+        miniappContext('user-upload-2'),
         {
           fileName: '   ',
         },
@@ -228,21 +236,21 @@ async function runValidationContract() {
   const service = createService();
 
   await assert.rejects(
-    () => service.submit({ userId: 'user-invalid-1' }, validSubmission({ disabilityType: '' })),
+    () => service.submit(miniappContext('user-invalid-1'), validSubmission({ disabilityType: '' })),
     BadRequestException,
   );
   await assert.rejects(
-    () => service.submit({ userId: 'user-invalid-2' }, validSubmission({ certificateNumber: '' })),
+    () => service.submit(miniappContext('user-invalid-2'), validSubmission({ certificateNumber: '' })),
     BadRequestException,
   );
   await assert.rejects(
-    () => service.submit({ userId: 'user-invalid-3' }, validSubmission({ materials: [] })),
+    () => service.submit(miniappContext('user-invalid-3'), validSubmission({ materials: [] })),
     BadRequestException,
   );
   await assert.rejects(
     () =>
       service.submit(
-        { userId: 'user-invalid-4' },
+        miniappContext('user-invalid-4'),
         validSubmission({
           materials: [
             {
@@ -257,7 +265,7 @@ async function runValidationContract() {
   await assert.rejects(
     () =>
       service.submit(
-        { userId: 'user-invalid-4b' },
+        miniappContext('user-invalid-4b'),
         validSubmission({
           materials: [
             {
@@ -272,7 +280,7 @@ async function runValidationContract() {
 
   try {
     await service.submit(
-      { userId: 'user-invalid-5' },
+      miniappContext('user-invalid-5'),
       validSubmission({
         certificateNumber: '330106199001011234',
         materials: [{ fileName: 'x.png', fileUrl: 'oss://private-bucket/object-key' }],
@@ -287,15 +295,15 @@ async function runValidationContract() {
 async function runControllerContract() {
   const controller = new MiniappDisabilityCertificationController(createService());
 
-  const current = await controller.getCurrent('user-without-certification');
+  const current = await controller.getCurrent({ requestContext: miniappContext('user-without-certification') });
   assert.equal(current.success, true);
   assert.equal(current.data.status, 'not_submitted');
 
-  const submitted = await controller.submit('user-controller-1', validSubmission());
+  const submitted = await controller.submit({ requestContext: miniappContext('user-controller-1') }, validSubmission());
   assert.equal(submitted.data.certification.status, AuditStatus.PlatformPending);
   assertNoSensitiveLeak(submitted);
 
-  const prepared = await controller.prepareUpload('user-controller-2', {
+  const prepared = await controller.prepareUpload({ requestContext: miniappContext('user-controller-2') }, {
     fileName: 'certificate.pdf',
     mimeType: 'application/pdf',
     fileSize: 2048,

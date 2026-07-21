@@ -14,6 +14,7 @@ import {
 } from '../../../domain/company-onboarding/company-onboarding.prisma-repository';
 import { CompanyOnboardingDomainError, CompanyOnboardingErrorCode } from '../../../domain/company-onboarding/company-onboarding.errors';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
+import { RequestContext } from '../../../foundation/auth/request-context';
 import { AppConfigService } from '../../../foundation/config/config.service';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
@@ -45,11 +46,11 @@ export class EnterpriseCompanyOnboardingApplicationService {
   ) {}
 
   async submit(
-    sessionHeaders: { companyId?: string; accountId?: string },
+    requestContext: RequestContext,
     input: SubmitCompanyOnboardingRequestDto
   ): Promise<EnterpriseCompanyOnboardingDto> {
     try {
-      const session = this.enterpriseSessionService.resolve(sessionHeaders);
+      const session = this.enterpriseSessionService.fromRequestContext(requestContext);
       this.enterpriseSessionService.assertCompanyScope(session, input.companyId);
 
       const saved = await this.domainService.submit(this.toDomainInput(session.companyId, session.accountId ?? '', input), {
@@ -70,9 +71,9 @@ export class EnterpriseCompanyOnboardingApplicationService {
     }
   }
 
-  async getCurrent(sessionHeaders: { companyId?: string; accountId?: string }): Promise<EnterpriseCompanyOnboardingDto> {
+  async getCurrent(requestContext: RequestContext): Promise<EnterpriseCompanyOnboardingDto> {
     try {
-      const session = this.enterpriseSessionService.resolve(sessionHeaders);
+      const session = this.enterpriseSessionService.fromRequestContext(requestContext);
       const task = this.prismaRepository
         ? await this.prismaRepository.findLatestByCompanyIdWithFiles(session.companyId)
         : this.domainService.getLatestByCompanyId(session.companyId);
@@ -88,16 +89,16 @@ export class EnterpriseCompanyOnboardingApplicationService {
     }
   }
 
-  getCompanyProfile(sessionHeaders: { companyId?: string; accountId?: string }): Promise<EnterpriseCompanyOnboardingDto> {
-    return this.getCurrent(sessionHeaders);
+  getCompanyProfile(requestContext: RequestContext): Promise<EnterpriseCompanyOnboardingDto> {
+    return this.getCurrent(requestContext);
   }
 
   async saveCompanyProfile(
-    sessionHeaders: { companyId?: string; accountId?: string },
+    requestContext: RequestContext,
     input: SaveEnterpriseCompanyProfileRequestDto,
   ): Promise<EnterpriseCompanyOnboardingDto> {
     try {
-      const session = this.enterpriseSessionService.resolve(sessionHeaders);
+      const session = this.enterpriseSessionService.fromRequestContext(requestContext);
       const latest = this.prismaRepository
         ? await this.prismaRepository.findLatestByCompanyIdWithFiles(session.companyId)
         : this.domainService.getLatestByCompanyId(session.companyId);
@@ -117,17 +118,17 @@ export class EnterpriseCompanyOnboardingApplicationService {
   }
 
   prepareLogoUpload(
-    sessionHeaders: { companyId?: string; accountId?: string },
+    requestContext: RequestContext,
     input: PrepareEnterpriseCompanyFileUploadRequestDto,
   ): PrepareEnterpriseCompanyFileUploadResultDto {
-    return this.prepareCompanyFileUpload(sessionHeaders, input, 'company_logo');
+    return this.prepareCompanyFileUpload(requestContext, input, 'company_logo');
   }
 
   prepareLicenseUpload(
-    sessionHeaders: { companyId?: string; accountId?: string },
+    requestContext: RequestContext,
     input: PrepareEnterpriseCompanyFileUploadRequestDto,
   ): PrepareEnterpriseCompanyFileUploadResultDto {
-    return this.prepareCompanyFileUpload(sessionHeaders, input, 'business_license');
+    return this.prepareCompanyFileUpload(requestContext, input, 'business_license');
   }
 
   private toDomainInput(
@@ -225,11 +226,11 @@ export class EnterpriseCompanyOnboardingApplicationService {
   }
 
   private prepareCompanyFileUpload(
-    sessionHeaders: { companyId?: string; accountId?: string },
+    requestContext: RequestContext,
     input: PrepareEnterpriseCompanyFileUploadRequestDto,
     purpose: 'company_logo' | 'business_license',
   ): PrepareEnterpriseCompanyFileUploadResultDto {
-    const session = this.enterpriseSessionService.resolve(sessionHeaders);
+    const session = this.enterpriseSessionService.fromRequestContext(requestContext);
     const fileName = normalizeEnterpriseCompanyFileName(input.fileName);
     const mimeType = normalizeEnterpriseCompanyFileMimeType(input.mimeType, purpose);
     const fileSize = normalizeEnterpriseCompanyFileSize(input.fileSize);

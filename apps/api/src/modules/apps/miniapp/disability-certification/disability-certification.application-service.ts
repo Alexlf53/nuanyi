@@ -9,6 +9,7 @@ import { mapDisabilityCertificationDomainError } from '../../disability-certific
 import { DisabilityCertificationAuditTask } from '../../../domain/disability-certification/disability-certification.contracts';
 import { DisabilityCertificationDomainService } from '../../../domain/disability-certification/disability-certification.domain-service';
 import { MiniappSessionService } from '../../../foundation/auth/miniapp-session.service';
+import { RequestContext } from '../../../foundation/auth/request-context';
 import {
   DisabilityCertificationDomainError,
   DisabilityCertificationErrorCode,
@@ -33,9 +34,9 @@ export class MiniappDisabilityCertificationApplicationService {
     private readonly materialAccessService: MaterialAccessService,
   ) {}
 
-  async getCurrent(scope: { userId: string | undefined }): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
+  async getCurrent(requestContext: RequestContext): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
     try {
-      const session = this.miniappSessionService.resolve(scope);
+      const session = this.miniappSessionService.fromRequestContext(requestContext);
       const task = await this.domainService.getCurrentByUserId(session.userId);
 
       return task ? await this.toCurrent(task) : createNotSubmittedCurrent();
@@ -45,11 +46,11 @@ export class MiniappDisabilityCertificationApplicationService {
   }
 
   async submit(
-    scope: { userId: string | undefined },
+    requestContext: RequestContext,
     body: SubmitMiniappDisabilityCertificationDto,
   ): Promise<MiniappDisabilityCertificationSubmissionResponseDto> {
     try {
-      const session = this.miniappSessionService.resolve(scope);
+      const session = this.miniappSessionService.fromRequestContext(requestContext);
 
       return {
         certification: await this.toCurrent(
@@ -65,11 +66,11 @@ export class MiniappDisabilityCertificationApplicationService {
   }
 
   async prepareUpload(
-    scope: { userId: string | undefined },
+    requestContext: RequestContext,
     body: PrepareMiniappDisabilityCertificationUploadDto,
   ): Promise<MiniappDisabilityCertificationUploadPreparationResponseDto> {
     try {
-      const session = this.miniappSessionService.resolve(scope);
+      const session = this.miniappSessionService.fromRequestContext(requestContext);
       const fileName = body.fileName?.trim();
 
       if (!fileName) {

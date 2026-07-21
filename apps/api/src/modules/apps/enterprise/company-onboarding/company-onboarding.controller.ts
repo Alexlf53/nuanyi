@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Inject, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Post, Put, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { EnterpriseCompanyOnboardingApplicationService } from './company-onboarding.application-service';
 import {
@@ -10,6 +10,7 @@ import {
   SubmitCompanyOnboardingRequestDto
 } from './company-onboarding.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
+import { RequestContext } from '../../../foundation/auth/request-context';
 
 @Controller('enterprise')
 export class EnterpriseCompanyOnboardingController {
@@ -21,75 +22,69 @@ export class EnterpriseCompanyOnboardingController {
   @Post('company-onboarding-submissions')
   @RequireRoutePermission('enterprise.companyOnboarding.submit')
   async submit(
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: SubmitCompanyOnboardingRequestDto
   ): Promise<ApiResponseDto<EnterpriseCompanyOnboardingDto>> {
-    return ok(await this.applicationService.submit({ companyId, accountId }, body));
+    return ok(await this.applicationService.submit(request.requestContext, body));
   }
 
   @Put('company/onboarding')
   @RequireRoutePermission('enterprise.companyOnboarding.submit')
   async upsertCompanyOnboarding(
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: SubmitCompanyOnboardingRequestDto
   ): Promise<ApiResponseDto<EnterpriseCompanyOnboardingDto>> {
-    return ok(await this.applicationService.submit({ companyId, accountId }, body));
+    return ok(await this.applicationService.submit(request.requestContext, body));
   }
 
   @Get('company-onboarding')
   @RequireRoutePermission('enterprise.companyOnboarding.current')
   async getCurrent(
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<EnterpriseCompanyOnboardingDto>> {
-    return ok(await this.applicationService.getCurrent({ companyId, accountId }));
+    return ok(await this.applicationService.getCurrent(request.requestContext));
   }
 
   @Get('company/onboarding')
   @RequireRoutePermission('enterprise.companyOnboarding.current')
   async getCurrentCompanyOnboarding(
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<EnterpriseCompanyOnboardingDto>> {
-    return ok(await this.applicationService.getCurrent({ companyId, accountId }));
+    return ok(await this.applicationService.getCurrent(request.requestContext));
   }
 
   @Get('company/profile')
   @RequireRoutePermission('enterprise.companyProfile.read')
   async getCompanyProfile(
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<EnterpriseCompanyProfileDto>> {
-    return ok(await this.applicationService.getCompanyProfile({ companyId, accountId }));
+    return ok(await this.applicationService.getCompanyProfile(request.requestContext));
   }
 
   @Put('company/profile')
   @RequireRoutePermission('enterprise.companyProfile.update')
   async saveCompanyProfile(
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: SaveEnterpriseCompanyProfileRequestDto
   ): Promise<ApiResponseDto<EnterpriseCompanyProfileDto>> {
-    return ok(await this.applicationService.saveCompanyProfile({ companyId, accountId }, body));
+    return ok(await this.applicationService.saveCompanyProfile(request.requestContext, body));
   }
 
   @Post('company/files/logo/prepare')
+  @RequireRoutePermission('enterprise.companyProfile.update')
   prepareLogoUpload(
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: PrepareEnterpriseCompanyFileUploadRequestDto,
   ): ApiResponseDto<PrepareEnterpriseCompanyFileUploadResultDto> {
-    return ok(this.applicationService.prepareLogoUpload({ companyId, accountId }, body));
+    return ok(this.applicationService.prepareLogoUpload(request.requestContext, body));
   }
 
   @Post('company/files/license/prepare')
+  @RequireRoutePermission('enterprise.companyProfile.update')
   prepareLicenseUpload(
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: PrepareEnterpriseCompanyFileUploadRequestDto,
   ): ApiResponseDto<PrepareEnterpriseCompanyFileUploadResultDto> {
-    return ok(this.applicationService.prepareLicenseUpload({ companyId, accountId }, body));
+    return ok(this.applicationService.prepareLicenseUpload(request.requestContext, body));
   }
 }

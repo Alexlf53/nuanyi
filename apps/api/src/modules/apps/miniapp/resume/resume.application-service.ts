@@ -3,6 +3,8 @@ import { ResumeLeadDomainService } from '../../../domain/applications/resume-lea
 import type { ResumeRecord } from '../../../domain/applications/resume-lead.contracts';
 import { MiniappJobExpectationDomainService } from '../../../domain/applications/miniapp-job-expectation.domain-service';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
+import { MiniappSessionService } from '../../../foundation/auth/miniapp-session.service';
+import { RequestContext } from '../../../foundation/auth/request-context';
 import { PrismaService } from '../../../foundation/database/prisma.service';
 import { toPublicResume } from '../../resume-lead.mapper';
 import {
@@ -28,6 +30,8 @@ export class MiniappResumeApplicationService {
     private readonly domainService: ResumeLeadDomainService,
     @Inject(MaterialAccessService)
     private readonly materialAccessService: MaterialAccessService,
+    @Inject(MiniappSessionService)
+    private readonly miniappSessionService: MiniappSessionService = new MiniappSessionService(),
     @Inject(PrismaService)
     private readonly prisma: PrismaService,
     @Inject(MiniappJobExpectationDomainService)
@@ -132,10 +136,10 @@ export class MiniappResumeApplicationService {
   }
 
   prepareUploadAttachment(
-    scope: { userId: string | undefined },
+    requestContext: RequestContext,
     body: PrepareMiniappResumeAttachmentRequestDto,
   ): PrepareMiniappResumeAttachmentUploadResultDto {
-    const userId = requireUserId(scope.userId);
+    const userId = this.miniappSessionService.fromRequestContext(requestContext).userId;
     const fileName = normalizeAttachmentFileName(body.fileName);
     const fileType = normalizeAttachmentMimeType(body.fileType);
     const fileSize = normalizeAttachmentFileSize(body.fileSize);
@@ -151,16 +155,16 @@ export class MiniappResumeApplicationService {
   }
 
   async uploadAttachment(
-    scope: { userId: string | undefined },
+    requestContext: RequestContext,
     body: CreateMiniappResumeAttachmentRequestDto,
   ): Promise<MiniappResumeAttachmentUploadResultDto> {
-    const userId = requireUserId(scope.userId);
+    const userId = this.miniappSessionService.fromRequestContext(requestContext).userId;
     const fileName = normalizeAttachmentFileName(body.fileName);
     const fileType = normalizeAttachmentMimeType(body.fileType);
     const fileSize = normalizeAttachmentFileSize(body.fileSize);
     const fileId = requireAttachmentFileId(body.fileId);
     const uploadToken = requireAttachmentUploadToken(body.uploadToken);
-    this.domainService.getCurrentResume(scope);
+    this.domainService.getCurrentResume({ userId });
     const uploadSession = this.materialAccessService.consumeUploadedDevMaterial({
       uploadToken,
       userId,
@@ -177,7 +181,7 @@ export class MiniappResumeApplicationService {
     });
     let resume: ResumeRecord;
     try {
-      resume = await this.domainService.saveCurrentResumeAttachment(scope, {
+      resume = await this.domainService.saveCurrentResumeAttachment({ userId }, {
         fileName,
         fileType,
         fileSize,
@@ -202,14 +206,14 @@ export class MiniappResumeApplicationService {
     };
   }
 
-  async listAttachments(scope: { userId: string | undefined }): Promise<MiniappResumeAttachmentDto[]> {
-    const userId = requireUserId(scope.userId);
+  async listAttachments(requestContext: RequestContext): Promise<MiniappResumeAttachmentDto[]> {
+    const userId = this.miniappSessionService.fromRequestContext(requestContext).userId;
     const rows = await this.prisma.resumeAttachment.findMany({ where: { userId, applicationId: null }, orderBy: { uploadedAt: 'desc' } });
     return rows.map((row) => ({ attachmentId: row.id, fileName: row.fileName, fileType: row.fileType, fileSize: row.fileSize, uploadedAt: row.uploadedAt.toISOString(), downloadUrl: `/api/v1/materials/${encodeURIComponent(row.id)}/miniapp` }));
   }
 
-  async deleteAttachment(scope: { userId: string | undefined }, attachmentId: string): Promise<void> {
-    const userId = requireUserId(scope.userId);
+  async deleteAttachment(requestContext: RequestContext, attachmentId: string): Promise<void> {
+    const userId = this.miniappSessionService.fromRequestContext(requestContext).userId;
     const attachment = await this.prisma.resumeAttachment.findFirst({
       where: { id: attachmentId, userId, applicationId: null },
       select: { id: true, uploadToken: true },

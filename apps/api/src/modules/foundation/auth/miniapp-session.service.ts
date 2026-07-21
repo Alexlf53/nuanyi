@@ -32,6 +32,13 @@ export class MiniappSessionService {
     return session;
   }
 
+  fromRequestContext(requestContext: RequestContext): MiniappSessionScope {
+    if (requestContext.source !== 'miniapp' || !requestContext.actor.userId) {
+      throw createAuthHttpException(401, 'AUTH_MINIAPP_SESSION_REQUIRED', '小程序登录状态必填');
+    }
+    return { userId: requestContext.actor.userId, actor: requestContext.actor, requestContext };
+  }
+
   async resolveAsync(headers: SessionHeaderInput): Promise<MiniappSessionScope> {
     if ((headers.authorization?.trim() || headers.cookie?.trim()) && this.sessionAdapter.resolveMiniappAsync) {
       const session = await this.sessionAdapter.resolveMiniappAsync(headers);
