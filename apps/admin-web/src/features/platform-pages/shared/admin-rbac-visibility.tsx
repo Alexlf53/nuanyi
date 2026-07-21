@@ -30,6 +30,7 @@ const routePermissionRequirements: Record<string, PlatformPermissionCode> = {
   'member-disability': PlatformPermissionCode.AccountWrite,
   roles: PlatformPermissionCode.RoleWrite,
   logs: PlatformPermissionCode.OperationLogRead,
+  accounts: PlatformPermissionCode.AccountWrite,
 };
 
 const AdminRbacVisibilityContext = createContext<AdminRbacVisibility | null>(null);

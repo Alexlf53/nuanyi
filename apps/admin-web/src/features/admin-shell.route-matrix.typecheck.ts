@@ -14,6 +14,7 @@ const requiredAdminRoutes = [
   '/interviews',
   '/settings/roles',
   '/settings/logs',
+  '/settings/accounts',
 ] as const;
 
 const requiredAdminMenuRoutes = [
@@ -27,6 +28,7 @@ const requiredAdminMenuRoutes = [
   '/leads/interviews',
   '/settings/roles',
   '/settings/logs',
+  '/settings/accounts',
 ] as const;
 
 type RequiredAdminRoute = (typeof requiredAdminRoutes)[number];
@@ -76,6 +78,7 @@ const clickableParentBreadcrumbRoutes = [
   '/leads/company-onboarding',
   '/leads/disability-registration',
   '/settings/logs',
+  '/settings/accounts',
 ] as const;
 
 clickableParentBreadcrumbRoutes.forEach((route) => {
@@ -96,6 +99,7 @@ const expectedBreadcrumbChains = {
   '/leads/interviews': ['线索管理', '面试记录池'],
   '/settings/roles': ['系统设置', '角色权限'],
   '/settings/logs': ['系统设置', '操作日志'],
+  '/settings/accounts': ['系统设置', '账号管理'],
 } as const;
 
 Object.entries(expectedBreadcrumbChains).forEach(([route, expectedChain]) => {

@@ -160,6 +160,14 @@ export const adminRouteMatrix = [
     breadcrumbRule: 'section-page',
     menu: { section: 'settings', label: '操作日志' },
   },
+  {
+    path: '/settings/accounts',
+    key: 'accounts',
+    title: '账号管理',
+    breadcrumb: [{ title: '系统设置', path: '/settings/roles' }, { title: '账号管理' }],
+    breadcrumbRule: 'section-page',
+    menu: { section: 'settings', label: '账号管理' },
+  },
 ] as const;
 
 type AdminRoute = (typeof adminRouteMatrix)[number];
@@ -271,7 +279,7 @@ function getOpenKeys(route: AdminRouteMeta) {
     return ['members'];
   }
 
-  return route.key === 'roles' || route.key === 'logs'
+  return route.key === 'roles' || route.key === 'logs' || route.key === 'accounts'
     ? ['settings']
     : [];
 }

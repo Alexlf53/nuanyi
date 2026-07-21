@@ -13,6 +13,7 @@ const primaryPageFiles = [
   'features/platform-pages/leads/leads-page.tsx',
   'features/platform-pages/settings/roles-page.tsx',
   'features/platform-pages/settings/logs-page.tsx',
+  'features/platform-pages/settings/accounts-page.tsx',
 ] as const;
 
 const forbiddenPageTitleTokens = [
@@ -77,6 +78,7 @@ const requiredFullBreadcrumbChains = {
   '/leads': ['线索管理', '简历匹配线索'],
   '/settings/roles': ['系统设置', '角色权限'],
   '/settings/logs': ['系统设置', '操作日志'],
+  '/settings/accounts': ['系统设置', '账号管理'],
 } as const;
 
 Object.entries(requiredFullBreadcrumbChains).forEach(([route, expectedChain]) => {
@@ -111,6 +113,7 @@ const routesWithClickableParent = [
   '/leads/interviews',
   '/leads',
   '/settings/logs',
+  '/settings/accounts',
 ] as const;
 
 routesWithClickableParent.forEach((route) => {

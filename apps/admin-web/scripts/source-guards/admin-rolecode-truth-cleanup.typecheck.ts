@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const projectRoot = process.cwd();
@@ -8,6 +8,7 @@ const sources = {
   visibility: readFileSync(join(projectRoot, 'src/features/platform-pages/shared/admin-rbac-visibility.tsx'), 'utf8'),
   rolesPage: readFileSync(join(projectRoot, 'src/features/platform-pages/settings/roles-page.tsx'), 'utf8'),
   rbacClient: readFileSync(join(projectRoot, 'src/features/platform-pages/settings/admin-rbac-client.ts'), 'utf8'),
+  accountClient: readFileSync(join(projectRoot, 'src/features/platform-pages/settings/admin-account-client.ts'), 'utf8'),
 } as const;
 
 [
@@ -22,15 +23,13 @@ const sources = {
   }
 });
 
-if (existsSync(join(projectRoot, 'src/features/platform-pages/settings/admin-account-client.ts'))) {
-  throw new Error('Account client must stay unavailable until its list API has a pagination contract.');
-}
-
 [
   ['visibility permissions truth', sources.visibility, 'session.permissions'],
   ['visibility route gate', sources.visibility, 'permissionCodes.includes(requiredPermission)'],
   ['roles page visibility hook', sources.rolesPage, 'useAdminRbacVisibility'],
   ['roles page role write gate', sources.rolesPage, 'canAccess(PlatformPermissionCode.RoleWrite)'],
+  ['account pagination request', sources.accountClient, "params.set('page'"],
+  ['account pagination response', sources.accountClient, 'totalItems'],
 ].forEach(([label, source, token]) => {
   if (!(source as string).includes(token as string)) {
     throw new Error(`${label} missing token: ${token}`);
