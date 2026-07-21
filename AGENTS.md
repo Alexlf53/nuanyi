@@ -187,3 +187,9 @@ Rules:
 3. Do not create frequent merge-only packages for docs, guard, typecheck, or assertion changes unless they directly support a runtime change in the same slice.
 4. Avoid splitting one narrow topic into separate docs-only, guard-only, typecheck-only, and tiny runtime merges unless there is a real integration reason.
 5. If a change does not clearly move the mainline forward, it usually should not become its own merge.
+
+## 8. 合并后续派工
+
+组长 CR 通过并合入某端提交后，必须立即读取该端在 `MVP-process-docs` 的当前任务与相关任务清单，派发下一项无依赖阻塞的任务；不要发送“已合并、保持 idle”之类无效通知。
+
+只有在该端没有剩余任务，或所有剩余任务确实依赖未完成的其他端/API 合同时，才说明其空闲或等待原因。
