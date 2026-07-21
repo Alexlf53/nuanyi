@@ -25,6 +25,8 @@ async function main() {
   const a = `company-content-${randomUUID()}`; const b = `company-content-${randomUUID()}`;
   const allBenefits = companyBenefitDisplayMeta.groups.flatMap((group) => group.items.map((item) => item.code));
   const selectedBenefits = allBenefits.slice(0, 20);
+  assert.equal(allBenefits.length, 29);
+  assert.equal(allBenefits.at(-1), 'transportation_allowance');
   let first = await boot(); let second: Awaited<ReturnType<typeof boot>> | undefined;
   try {
     const sessionA = await enterpriseToken(first.prisma, first.url, a); const sessionB = await enterpriseToken(first.prisma, first.url, b);
