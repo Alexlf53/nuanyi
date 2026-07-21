@@ -1611,18 +1611,20 @@ export function hasEnterprisePermission(
   return session.permissions.includes(permission);
 }
 
+export type CompanyProfileContentSection = Record<string, string | number | boolean | null>;
+
 export interface CompanyProfileContentDto {
   companyId: string;
-  workSchedule: Record<string, unknown> | null;
+  workSchedule: CompanyProfileContentSection | null;
   benefitCodes: string[];
-  introduction: Record<string, unknown> | null;
-  talentDevelopment: Record<string, unknown> | null;
+  introduction: CompanyProfileContentSection | null;
+  talentDevelopment: CompanyProfileContentSection | null;
   updatedAt: string | null;
 }
 
 export interface UpdateCompanyProfileContentRequestDto {
-  workSchedule?: Record<string, unknown> | null;
+  workSchedule?: CompanyProfileContentSection | null;
   benefitCodes?: string[];
-  introduction?: Record<string, unknown> | null;
-  talentDevelopment?: Record<string, unknown> | null;
+  introduction?: CompanyProfileContentSection | null;
+  talentDevelopment?: CompanyProfileContentSection | null;
 }
