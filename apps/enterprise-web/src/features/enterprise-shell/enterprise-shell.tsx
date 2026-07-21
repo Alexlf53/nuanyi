@@ -287,5 +287,6 @@ const enterprisePageTitleMap: Record<string, string> = {
   '/company/profile': '公司基本信息',
   '/company/work-schedule': '工作时间',
   '/company/benefits': '福利待遇',
+  '/company/introduction': '公司介绍',
   '/company/album': '公司相册',
 };
