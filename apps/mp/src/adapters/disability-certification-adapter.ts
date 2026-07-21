@@ -1,12 +1,14 @@
-import { disabilityCertificationPendingView } from './mp-fixture';
 import {
   createMaterialAccessRequest,
   type SafeDisabilityCertificationMaterialView
 } from './disability-certification-upload-adapter';
 import {
-  createDisabilityCertificationSubmitUnavailableResult,
   fetchMiniappDisabilityCertification,
 } from './miniapp-disability-certification-api';
+import {
+  createDisabilityCertificationReadFailureView,
+  createDisabilityCertificationReadLoadingView,
+} from './miniapp-disability-certification-mapper';
 import type { DisabilityCertificationPendingViewModel } from '@/types/models';
 
 export type DisabilityCertificationStateActionFeedback =
@@ -25,33 +27,21 @@ const secondaryStateActionToastById: Record<string, string> = {
 };
 
 export function getDisabilityCertificationPendingView() {
-  return disabilityCertificationPendingView;
-}
-
-export function getDisabilityCertificationSubmissionFailureView(
-  view: DisabilityCertificationPendingViewModel
-): DisabilityCertificationPendingViewModel {
-  return {
-    ...view,
-    pendingNotice: {
-      state: 'error',
-      title: '认证资料提交失败',
-      description: '当前网络或服务状态不稳定，认证资料暂未提交，请稍后重试。',
-      actionText: '重试'
-    },
-    actionDisabled: true,
-    submitUnavailableText: '暂不可提交'
-  };
+  return createDisabilityCertificationReadLoadingView();
 }
 
 export async function loadDisabilityCertificationView() {
-  return fetchMiniappDisabilityCertification(disabilityCertificationPendingView);
+  return fetchMiniappDisabilityCertification();
+}
+
+export function getDisabilityCertificationReadFailureView() {
+  return createDisabilityCertificationReadFailureView();
 }
 
 export function getDisabilityCertificationStateActionFeedback(
   stateId: string,
   action: 'primary' | 'secondary',
-  view = disabilityCertificationPendingView
+  view = createDisabilityCertificationReadLoadingView()
 ): DisabilityCertificationStateActionFeedback {
   if (action === 'secondary') {
     return { type: 'toast', title: secondaryStateActionToastById[stateId] ?? '认证状态以平台同步为准' };
@@ -81,8 +71,4 @@ export async function handleDisabilityCertificationMaterialAction(
   }
 
   return { type: 'toast', title: '认证资料暂不可提交，请稍后再试。' };
-}
-
-export async function submitDisabilityCertification() {
-  return createDisabilityCertificationSubmitUnavailableResult();
 }
