@@ -17,13 +17,13 @@ for (const path of ['MINIAPP_MESSAGES_PATH', 'unread-count', '/read', 'read-all'
 if (!/fetchMiniappMessagePage[\s\S]*fetchMiniappMessageUnreadCount\(\)/.test(store)) {
   throw new Error('message readback must load list and unread count together');
 }
-if (!/markMiniappMessageRead[\s\S]*loadNotificationCenterWithState/.test(store)) {
-  throw new Error('single read must refresh durable message readback');
+if (!/markMiniappMessageRead[\s\S]*return current \? applyReadState/.test(store)) {
+  throw new Error('single read must update the loaded API page without resetting it');
 }
-if (!/markAllMiniappMessagesRead[\s\S]*loadNotificationCenterWithState/.test(store)) {
-  throw new Error('read all must refresh durable message readback');
+if (!/markAllMiniappMessagesRead[\s\S]*return current \? applyReadState/.test(store)) {
+  throw new Error('read all must update the loaded API pages without resetting them');
 }
-if (!/return \(await loadNotificationCenterWithState\(\)\)\.data;/.test(store)) {
-  throw new Error('read actions must return full durable message state including unread count');
+if (/loadNotificationCenterWithState\(\)\)\.data/.test(store)) {
+  throw new Error('read actions must not reset to a first-page fetch');
 }
 console.info('miniapp durable message readback source verification passed');

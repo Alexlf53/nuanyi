@@ -111,11 +111,11 @@ export async function loadProfileTodoSummary(profile: ProfileOverview): Promise<
   const records = recordResult.status === 'fulfilled' && recordResult.value.source === 'api'
     ? recordResult.value.data.applicationScene.items
     : [];
-  const unreadCount = messageResult.status === 'fulfilled'
+  const unreadCount = messageResult.status === 'fulfilled' && messageResult.value.source === 'api'
     ? messageResult.value.data.items.filter((item) => item.unread).length
     : 0;
   const notice = [recordResult, messageResult, resumeResult]
-    .some((item) => item.status === 'rejected')
+    .some((item) => item.status === 'rejected') || (messageResult.status === 'fulfilled' && messageResult.value.source === 'error')
     ? '部分信息暂时没有同步成功，可稍后刷新。'
     : undefined;
 

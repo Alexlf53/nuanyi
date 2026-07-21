@@ -55,7 +55,9 @@ async function refreshProfileRuntime() {
       loadProfileTodoSummary(nextProfile)
     ]);
     profile.value = nextProfile;
-    messageData.value = nextMessages.data;
+    if (nextMessages.source === 'api') {
+      messageData.value = nextMessages.data;
+    }
     todoSummary.value = nextTodoSummary;
     profileRuntimeCopy.value = undefined;
   } catch {
@@ -90,14 +92,16 @@ function handleSettingTap(item: (typeof settings)[number]) {
 }
 
 async function openMessage(item: (typeof messageData.value.items)[number]) {
-  messageData.value = await readMessage(item.id);
+  const nextState = await readMessage(item.id, messageData.value);
+  if (nextState) messageData.value = { ...messageData.value, ...nextState };
 
   messageOpen.value = false;
   navigateMessage(item);
 }
 
 async function markAllRead() {
-  messageData.value = await readAllMessages();
+  const nextState = await readAllMessages(messageData.value);
+  if (nextState) messageData.value = { ...messageData.value, ...nextState };
 }
 </script>
 
