@@ -285,9 +285,5 @@ const enterpriseMenuIconMap: Record<string, ReactNode> = {
 const enterprisePageTitleMap: Record<string, string> = {
   '/company': '公司主页',
   '/company/profile': '公司基本信息',
-  '/company/benefits': '公司福利',
-  '/company/introduction': '公司介绍',
-  '/company/business': '主营业务',
   '/company/album': '公司相册',
-  '/company/talent-development': '人才发展',
 };
