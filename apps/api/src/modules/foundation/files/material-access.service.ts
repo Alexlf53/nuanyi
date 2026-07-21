@@ -1,4 +1,5 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { createAuthHttpException } from '../auth/auth-error-response';
 import {
   DevMaterialUploadRequest,
@@ -81,16 +82,17 @@ export class MaterialAccessService {
   createDevUploadPreparation(request: DevMaterialUploadRequest): DevMaterialUploadPreparation {
     const upload = this.createDevUploadResult(request);
     const now = Date.now();
+    const uploadToken = randomUUID();
     const preparation: DevMaterialUploadPreparation = {
       ...upload,
       fileId: `file-${request.userId}-${now}`,
-      uploadToken: `upload-${request.userId}-${now}`,
+      uploadToken,
       uploadMethod: 'POST',
       uploadUrl: `/api/v1/materials/uploads/dev/${encodeURIComponent(request.userId)}/${encodeURIComponent(request.fileName.trim())}`,
       expiresAt: new Date(now + 15 * 60 * 1000).toISOString(),
       headers: {
         'x-upload-mode': 'dev',
-        'x-upload-token': `upload-${request.userId}-${now}`,
+        'x-upload-token': uploadToken,
       },
       maxFileSizeBytes: 10 * 1024 * 1024,
       allowedMimeTypes: request.mimeType ? [request.mimeType] : [],

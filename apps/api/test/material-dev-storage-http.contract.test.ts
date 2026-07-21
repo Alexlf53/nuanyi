@@ -45,6 +45,8 @@ async function main() {
     assert.equal(preparedResponse.status, 201);
     const prepared = await preparedResponse.json() as { success: true; data: { uploadUrl: string; uploadToken: string; headers: Record<string, string> } };
     assert.equal(prepared.data.headers['x-upload-token'], prepared.data.uploadToken);
+    assert.match(prepared.data.uploadToken, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+    assert.equal(prepared.data.uploadToken.includes(userId), false);
 
     const missingToken = await fetch(`${first.baseUrl}${prepared.data.uploadUrl}`, {
       method: 'POST',
@@ -78,6 +80,17 @@ async function main() {
       body: bytes,
     });
     assert.equal(uploadedResponse.status, 201);
+
+    const replayedUpload = await fetch(`${first.baseUrl}${prepared.data.uploadUrl}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/octet-stream', 'x-upload-token': prepared.data.uploadToken },
+      body: Buffer.from('overwritten-material-bytes'),
+    });
+    assert.equal(replayedUpload.status, 403);
+    assert.deepEqual(await replayedUpload.json(), {
+      success: false,
+      error: { code: 'MATERIAL_UPLOAD_DEV_TOKEN_USED', message: '开发态上传凭证已使用' },
+    });
 
     await first.prisma.disabilityCertificationApplication.create({
       data: {
@@ -144,6 +157,13 @@ async function main() {
     });
     assert.equal(afterRestart.status, 200);
     assert.deepEqual(Buffer.from(await afterRestart.arrayBuffer()), bytes);
+
+    const replayedAfterRestart = await fetch(`${second.baseUrl}${prepared.data.uploadUrl}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/octet-stream', 'x-upload-token': prepared.data.uploadToken },
+      body: Buffer.from('overwritten-material-bytes'),
+    });
+    assert.equal(replayedAfterRestart.status, 403);
 
     const deleted = await fetch(`${second.baseUrl}/api/v1/materials/uploads/dev`, {
       method: 'DELETE',

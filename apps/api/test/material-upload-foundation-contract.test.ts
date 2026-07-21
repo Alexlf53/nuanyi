@@ -16,7 +16,8 @@ function runMaterialUploadFoundationContract() {
   assert.equal(prepared.fileId.startsWith('file-user-foundation-1-'), true);
   assert.equal(prepared.fileName, 'resume.pdf');
   assert.equal(prepared.fileUrl, '/materials/dev/user-foundation-1/resume.pdf');
-  assert.equal(prepared.uploadToken.startsWith('upload-user-foundation-1-'), true);
+  assert.match(prepared.uploadToken, /^[0-9a-f-]{36}$/i);
+  assert.equal(prepared.uploadToken.includes('user-foundation-1'), false);
   assert.equal(prepared.uploadMethod, 'POST');
   assert.equal(prepared.uploadUrl.includes('/api/v1/materials/uploads/dev/user-foundation-1/resume.pdf'), true);
   assert.equal(typeof prepared.expiresAt, 'string');

@@ -12,6 +12,7 @@ interface DevUploadSession {
   mimeType?: string;
   fileSize?: number;
   expiresAt: string;
+  uploaded: boolean;
 }
 
 @Injectable()
@@ -20,10 +21,10 @@ export class DevMaterialStorageService {
     process.env.NUNYI_API_DEV_MATERIAL_STORAGE_DIR?.trim() || join(tmpdir(), 'nuanyi-api-dev-materials'),
   );
 
-  createUploadSession(uploadToken: string, session: DevUploadSession): void {
+  createUploadSession(uploadToken: string, session: Omit<DevUploadSession, 'uploaded'>): void {
     this.assertPathInput(session.userId, session.fileName);
     mkdirSync(this.sessionDirectory(), { recursive: true });
-    writeFileSync(this.sessionPath(uploadToken), JSON.stringify(session), 'utf8');
+    writeFileSync(this.sessionPath(uploadToken), JSON.stringify({ ...session, uploaded: false }), 'utf8');
   }
 
   store(uploadToken: string, userId: string, fileName: string, bytes: Buffer): DevUploadSession {
@@ -34,6 +35,9 @@ export class DevMaterialStorageService {
     }
     if (new Date(session.expiresAt).getTime() < Date.now()) {
       throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_TOKEN_EXPIRED', '开发态上传凭证已过期');
+    }
+    if (session.uploaded) {
+      throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_TOKEN_USED', '开发态上传凭证已使用');
     }
     if (session.fileSize !== undefined && bytes.length !== session.fileSize) {
       throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_SIZE_MISMATCH', '开发态上传文件大小不匹配');
@@ -47,6 +51,7 @@ export class DevMaterialStorageService {
     const deletedPath = `${filePath}.deleted`;
     if (existsSync(deletedPath)) unlinkSync(deletedPath);
     writeFileSync(this.metadataPath(session.userId, session.fileName), JSON.stringify({ mimeType: session.mimeType }), 'utf8');
+    writeFileSync(this.sessionPath(uploadToken), JSON.stringify({ ...session, uploaded: true }), 'utf8');
     return session;
   }
 
