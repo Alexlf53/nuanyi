@@ -1,14 +1,16 @@
 const apiBaseUrl = (process.env.ADMIN_JOB_AUDIT_API_BASE_URL ?? 'http://127.0.0.1:3014').replace(/\/$/, '');
-const accountId = process.env.ADMIN_JOB_AUDIT_ACCOUNT_ID ?? 'platform-rbac-e2e';
-const roleCode = process.env.ADMIN_JOB_AUDIT_ROLE_CODE ?? 'platform_admin';
+const adminToken = process.env.ADMIN_JOB_AUDIT_TOKEN ?? '';
+
+if (!adminToken) {
+  throw new Error('ADMIN_JOB_AUDIT_TOKEN is required for Bearer-authenticated job audit acceptance.');
+}
 
 async function readPage(page, pageSize) {
   const response = await fetch(
     `${apiBaseUrl}/api/v1/admin/job-posting-audit-tasks?status=pending_audit&page=${page}&pageSize=${pageSize}`,
     {
       headers: {
-        'x-admin-session-account-id': accountId,
-        'x-admin-session-role-code': roleCode,
+        Authorization: `Bearer ${adminToken}`,
       },
     },
   );

@@ -1,9 +1,13 @@
 const apiBaseUrl = (process.env.ADMIN_LEAD_READBACK_API_BASE_URL ?? 'http://127.0.0.1:3001').replace(/\/$/, '');
-const sessionAccountId = process.env.NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID ?? 'platform-auditor-demo';
+const adminToken = process.env.ADMIN_LEAD_READBACK_TOKEN ?? '';
+
+if (!adminToken) {
+  throw new Error('ADMIN_LEAD_READBACK_TOKEN is required for Bearer-authenticated lead readback.');
+}
 
 async function requestApi(path) {
   const response = await fetch(`${apiBaseUrl}${path}`, {
-    headers: { 'x-admin-session-account-id': sessionAccountId },
+    headers: { Authorization: `Bearer ${adminToken}` },
   });
   const body = await response.json();
 

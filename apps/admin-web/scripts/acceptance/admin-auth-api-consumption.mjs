@@ -71,7 +71,6 @@ const resetSession = await loginByPassword(resetPassword);
 
 const rbacHeaders = {
   Authorization: `Bearer ${resetSession.token}`,
-  'x-admin-session-account-id': resetSession.accountId,
 };
 const roles = await request('/api/v1/admin/settings/roles', { method: 'GET', headers: rbacHeaders });
 if (roles?.success !== true || !roles?.data?.items) {
