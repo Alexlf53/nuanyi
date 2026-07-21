@@ -20,6 +20,17 @@ type Preparation = {
   headers: Record<string, string>;
 };
 
+type AttachmentRead = {
+  attachmentId: string;
+  fileName: string;
+  fileType: string;
+  fileSize: number;
+  uploadedAt: string;
+  downloadUrl: string;
+  uploadToken?: string;
+  uploadUrl?: string;
+};
+
 type ApiResponse<T> = { success: boolean; data?: T; error?: { code: string } };
 
 const DATABASE_URL = process.env.DATABASE_URL?.trim();
@@ -50,7 +61,15 @@ async function prepare(url: string, userId = owner): Promise<Preparation> {
   assert.equal(body.success, true);
   assert.equal(body.data?.headers['x-upload-token'], body.data?.uploadToken);
   assert.ok(body.data);
+  assert.equal(typeof body.data.fileId, 'string');
+  assert.equal(typeof body.data.uploadToken, 'string');
+  assert.equal(typeof body.data.uploadUrl, 'string');
   return body.data;
+}
+
+function assertReadDoesNotExposeUploadCredentials(attachment: AttachmentRead): void {
+  assert.equal('uploadToken' in attachment, false);
+  assert.equal('uploadUrl' in attachment, false);
 }
 
 async function upload(url: string, preparation: Preparation): Promise<void> {
@@ -145,11 +164,18 @@ async function main() {
 
     const created = await submit(first.url, uploaded);
     assert.equal(created.status, 201, await created.clone().text());
-    const createdBody = await created.json() as ApiResponse<{ attachmentId: string; downloadUrl: string }>;
+    const createdBody = await created.json() as ApiResponse<AttachmentRead>;
     attachmentId = createdBody.data?.attachmentId;
     assert.ok(attachmentId);
     assert.equal(createdBody.data?.downloadUrl, `/api/v1/materials/${encodeURIComponent(attachmentId)}/miniapp`);
+    assertReadDoesNotExposeUploadCredentials(createdBody.data!);
     assert.deepEqual(await countAttachments(first.prisma), { attachments: before.attachments + 1, files: before.files + 1 });
+
+    const listed = await fetch(`${first.url}/api/v1/miniapp/resume/attachments`, { headers: headers(owner) });
+    assert.equal(listed.status, 200);
+    const listedBody = await listed.json() as ApiResponse<AttachmentRead[]>;
+    assert.ok(listedBody.data?.[0]);
+    assertReadDoesNotExposeUploadCredentials(listedBody.data[0]);
 
     assert.equal((await submit(first.url, uploaded)).status, 403);
     assert.deepEqual(await countAttachments(first.prisma), { attachments: before.attachments + 1, files: before.files + 1 });

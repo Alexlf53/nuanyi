@@ -1,6 +1,8 @@
-import type { FileAssetPatchDto } from '@nuanyi/shared-kernel';
-import { FileAssetDto } from '../../../domain/company-onboarding/company-onboarding.contracts';
-import { DevMaterialUploadPreparation } from '../../../foundation/files/material-access';
+import type {
+  DevMaterialUploadPreparationDto,
+  FileAssetPatchDto,
+  FileReadDto,
+} from '@nuanyi/shared-kernel';
 
 export interface SubmitCompanyOnboardingRequestDto {
   companyId?: string;
@@ -21,15 +23,15 @@ export interface SubmitCompanyOnboardingRequestDto {
   companyIntroduction?: string;
   mainBusiness?: string;
   talentDevelopment?: string;
-  logoFile?: FileAssetDto | null;
-  businessLicenseFile: FileAssetDto | null;
+  logoFile?: FileReadDto | null;
+  businessLicenseFile: FileReadDto | null;
 }
 
 export type SaveEnterpriseCompanyProfileRequestDto = Partial<
   Omit<SubmitCompanyOnboardingRequestDto, 'logoFile' | 'businessLicenseFile'>
 > & {
-  logoFile?: FileAssetDto;
-  businessLicenseFile?: FileAssetDto;
+  logoFile?: FileReadDto;
+  businessLicenseFile?: FileReadDto;
   logoFilePatch?: FileAssetPatchDto;
   businessLicenseFilePatch?: FileAssetPatchDto;
 };
@@ -61,8 +63,8 @@ export interface EnterpriseCompanyOnboardingDto {
     companyIntroduction: string | null;
     mainBusiness: string | null;
     talentDevelopment: string | null;
-    logoFile: FileAssetDto | null;
-    businessLicenseFile: FileAssetDto | null;
+    logoFile: FileReadDto | null;
+    businessLicenseFile: FileReadDto | null;
   };
 }
 
@@ -74,4 +76,4 @@ export interface PrepareEnterpriseCompanyFileUploadRequestDto {
   fileSize?: number;
 }
 
-export type PrepareEnterpriseCompanyFileUploadResultDto = DevMaterialUploadPreparation;
+export type PrepareEnterpriseCompanyFileUploadResultDto = DevMaterialUploadPreparationDto;
