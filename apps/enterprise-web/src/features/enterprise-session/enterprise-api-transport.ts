@@ -95,16 +95,17 @@ export function buildEnterpriseApiHeaders(
     'content-type': 'application/json',
     ...toHeaderRecord(inputHeaders),
   };
-  const token = sessionContext?.token ?? readEnterpriseBrowserToken();
+  const browserSession = sessionContext ? undefined : readEnterpriseBrowserSession();
+  const token = sessionContext?.token ?? browserSession?.token;
+  const companyId = sessionContext?.companyId ?? browserSession?.companyId;
+  const accountId = sessionContext?.accountId ?? browserSession?.accountId;
 
-  if (token) {
-    return {
-      ...headers,
-      ...getEnterpriseBearerHeaders({ token }),
-    };
-  }
-
-  return headers;
+  return {
+    ...headers,
+    ...(token ? getEnterpriseBearerHeaders({ token }) : {}),
+    ...(companyId ? { 'x-enterprise-session-company-id': companyId } : {}),
+    ...(accountId ? { 'x-enterprise-session-account-id': accountId } : {}),
+  };
 }
 
 export function resolveEnterpriseApiBaseUrl(value: string | undefined): string {
@@ -128,13 +129,13 @@ export function resolveEnterpriseApiUrl(path: string): string {
   return enterpriseApiBaseUrl ? `${enterpriseApiBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
 }
 
-function readEnterpriseBrowserToken(): string | undefined {
+function readEnterpriseBrowserSession() {
   if (typeof document === 'undefined') {
     return undefined;
   }
 
   try {
-    return getEnterpriseAuthSessionFromBrowser().token;
+    return getEnterpriseAuthSessionFromBrowser();
   } catch {
     return undefined;
   }
