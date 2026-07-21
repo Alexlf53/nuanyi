@@ -33,6 +33,7 @@ export class MiniappProfileController {
   }
 
   @Get('address')
+  @RequireRoutePermission('miniapp.resume.current')
   getCurrentAddressProfile(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
   ): ApiResponseDto<MiniappAddressProfileDto> {
@@ -40,6 +41,7 @@ export class MiniappProfileController {
   }
 
   @Put('address')
+  @RequireRoutePermission('miniapp.resume.save')
   async saveCurrentAddressProfile(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Body() body: MiniappAddressProfileDto,
