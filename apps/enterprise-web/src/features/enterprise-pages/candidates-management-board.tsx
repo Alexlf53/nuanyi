@@ -19,6 +19,7 @@ import {
   renderCandidateDetailContent,
   type CandidateQueryFormValues,
 } from './candidates-management-board.config';
+import { useEnterpriseListRequestSequence } from './list-request-sequence';
 
 export function CandidatesManagementBoard({ session }: { session: EnterpriseSession }) {
   const [messageApi, messageContextHolder] = message.useMessage();
@@ -40,6 +41,7 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
   const [listErrorMessage, setListErrorMessage] = useState<string>();
   const [detailErrorMessage, setDetailErrorMessage] = useState<string>();
   const [activeCandidateId, setActiveCandidateId] = useState<string>();
+  const { beginRequest, isLatestRequest } = useEnterpriseListRequestSequence();
 
   function updateSubmittedFilters(filters: CandidateQueryFormValues) {
     submittedFiltersRef.current = filters;
@@ -47,11 +49,13 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
   }
 
   async function loadCandidates(query: CandidateListQuery = initialCandidateQuery) {
+    const requestId = beginRequest();
     updateSubmittedFilters(query);
     setLoading(true);
     setListErrorMessage(undefined);
     try {
       const result = await listEnterpriseCandidates(query, sessionContext);
+      if (!isLatestRequest(requestId)) return;
       setCandidates(result.items);
       setPageInfo({
         page: result.page,
@@ -60,13 +64,14 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
         totalPages: result.totalPages,
       });
     } catch (error) {
+      if (!isLatestRequest(requestId)) return;
       const readableError = getReadableCandidateBoardError(error, '人才列表暂不可用，请稍后重试');
       setCandidates([]);
       setPageInfo((current) => ({ ...current, total: 0, totalPages: 0 }));
       setListErrorMessage(readableError);
       messageApi.error(readableError);
     } finally {
-      setLoading(false);
+      if (isLatestRequest(requestId)) setLoading(false);
     }
   }
 

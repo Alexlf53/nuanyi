@@ -54,6 +54,7 @@ import {
 import {
   JobDetailDrawerContent,
 } from './jobs-management-board.dialogs';
+import { useEnterpriseListRequestSequence } from './list-request-sequence';
 
 export function JobsManagementBoard({ session }: { session: EnterpriseSession }) {
   const router = useRouter();
@@ -72,22 +73,26 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   const [runningActionKey, setRunningActionKey] = useState<string>();
   const [canManageJobs, setCanManageJobs] = useState(false);
   const [certificationGateLoading, setCertificationGateLoading] = useState(true);
+  const { beginRequest, isLatestRequest } = useEnterpriseListRequestSequence();
 
 
   async function loadJobs(
     query: JobQueryFormValues = initialQuery,
     options: { showErrorMessage?: boolean } = {},
   ): Promise<boolean> {
+    const requestId = beginRequest();
     setSubmittedFilters(query);
     setLoading(true);
     setListErrorMessage(undefined);
     try {
       const result = await listEnterpriseJobs(normalizeJobQuery(query), sessionContext);
+      if (!isLatestRequest(requestId)) return false;
       setJobs(result.items);
       setPageInfo({ page: result.page, pageSize: result.pageSize, total: result.total });
       setApiReady(result.apiReady);
       return true;
     } catch (error) {
+      if (!isLatestRequest(requestId)) return false;
       const readableError = getReadableJobsBoardError(error, '职位列表暂不可用，请稍后重试');
       setJobs([]);
       setPageInfo((current) => ({ ...current, total: 0 }));
@@ -98,43 +103,12 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       }
       return false;
     } finally {
-      setLoading(false);
+      if (isLatestRequest(requestId)) setLoading(false);
     }
   }
 
   useEffect(() => {
-    let ignore = false;
-
-    void listEnterpriseJobs(initialQuery, sessionContext)
-      .then((result) => {
-        if (ignore) {
-          return;
-        }
-        setJobs(result.items);
-        setPageInfo({ page: result.page, pageSize: result.pageSize, total: result.total });
-        setApiReady(result.apiReady);
-        setListErrorMessage(undefined);
-      })
-      .catch((error) => {
-        if (ignore) {
-          return;
-        }
-        const readableError = getReadableJobsBoardError(error, '职位列表暂不可用，请稍后重试');
-        setJobs([]);
-        setPageInfo((current) => ({ ...current, total: 0 }));
-        setApiReady(false);
-        setListErrorMessage(readableError);
-        messageApi.error({ key: 'jobs-load-error', content: readableError });
-      })
-      .finally(() => {
-        if (!ignore) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      ignore = true;
-    };
+    queueMicrotask(() => void loadJobs(initialQuery));
   }, [messageApi, sessionContext]);
 
   useEffect(() => {

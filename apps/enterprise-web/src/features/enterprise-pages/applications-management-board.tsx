@@ -40,6 +40,7 @@ import {
   getDeliveryActionRefreshWarningMessage,
   getDeliveryActionSuccessMessage,
 } from './applications/delivery-management-adapter';
+import { useEnterpriseListRequestSequence } from './list-request-sequence';
 
 export function ApplicationsManagementBoard({ session }: { session: EnterpriseSession }) {
   const [messageApi, messageContextHolder] = message.useMessage();
@@ -60,20 +61,24 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [inviteTarget, setInviteTarget] = useState<DeliveryRecord>();
   const [downloadingAttachmentId, setDownloadingAttachmentId] = useState<string>();
+  const { beginRequest, isLatestRequest } = useEnterpriseListRequestSequence();
 
   async function loadDeliveries(
     query: DeliveryQueryFormValues = initialDeliveryQuery,
     options: { showErrorMessage?: boolean; throwOnError?: boolean } = {},
   ) {
+    const requestId = beginRequest();
     const showErrorMessage = options.showErrorMessage ?? true;
     setSubmittedFilters(query);
     setLoading(true);
     setListErrorMessage(undefined);
     try {
       const result = await listEnterpriseDeliveries(query, sessionContext);
+      if (!isLatestRequest(requestId)) return;
       setDeliveries(result.items);
       setPageInfo({ page: result.page, pageSize: result.pageSize, total: result.total });
     } catch (error) {
+      if (!isLatestRequest(requestId)) return;
       const readableError = getReadableBoardError(error, '简历列表暂不可用，请稍后重试');
       setDeliveries([]);
       setPageInfo((current) => ({ ...current, total: 0 }));
@@ -85,41 +90,12 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
         throw error;
       }
     } finally {
-      setLoading(false);
+      if (isLatestRequest(requestId)) setLoading(false);
     }
   }
 
   useEffect(() => {
-    let ignore = false;
-
-    void listEnterpriseDeliveries(initialDeliveryQuery, sessionContext)
-      .then((result) => {
-        if (ignore) {
-          return;
-        }
-        setSubmittedFilters(initialDeliveryQuery);
-        setListErrorMessage(undefined);
-        setDeliveries(result.items);
-        setPageInfo({ page: result.page, pageSize: result.pageSize, total: result.total });
-      })
-      .catch((error) => {
-        if (ignore) {
-          return;
-        }
-        const readableError = getReadableBoardError(error, '简历列表暂不可用，请稍后重试');
-        setDeliveries([]);
-        setPageInfo((current) => ({ ...current, total: 0 }));
-        setListErrorMessage(readableError);
-        messageApi.error(readableError);
-      })
-      .finally(() => {
-        if (!ignore) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      ignore = true;
-    };
+    queueMicrotask(() => void loadDeliveries(initialDeliveryQuery));
   }, [messageApi, sessionContext]);
 
   async function openDetailDrawerById(deliveryId: string) {

@@ -46,6 +46,7 @@ import { InterviewDetailSections } from './interviews/interview-detail-sections'
 import { InterviewDetailStateShell } from './interviews/interview-detail-state-shell';
 import { InterviewStatusPanel } from './interviews/interview-status-panel';
 import { normalizeEnterpriseListFilter, resetEnterpriseListFilter } from './filters/enterprise-list-filter-adapter';
+import { useEnterpriseListRequestSequence } from './list-request-sequence';
 import { interviewStatusLabelMap, interviewStatusMeta } from '@nuanyi/shared-kernel';
 
 function getReadableBoardError(error: unknown, defaultMessage: string) {
@@ -127,6 +128,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
     interviewId: string;
     action: InterviewActionDescriptor;
   }>();
+  const { beginRequest, isLatestRequest } = useEnterpriseListRequestSequence();
   const interviewSummaries = useMemo(() => getInterviewSummaryMetrics(interviewRows), [interviewRows]);
 
   const interviewColumns = createInterviewColumns({
@@ -136,53 +138,28 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   });
 
   async function loadInterviews(query: InterviewListQuery = interviewInitialQuery) {
+    const requestId = beginRequest();
     setLoading(true);
     setSubmittedQuery(query);
     setListErrorMessage(undefined);
     try {
       const result = await listInterviewRecords(query, sessionContext);
+      if (!isLatestRequest(requestId)) return;
       setInterviewRows(result.items);
       setPageInfo({ page: result.page, pageSize: result.pageSize, total: result.total });
     } catch (error) {
+      if (!isLatestRequest(requestId)) return;
       const readableError = getReadableBoardError(error, '面试列表暂不可用，请稍后重试');
       setInterviewRows([]);
       setListErrorMessage(readableError);
       messageApi.error(readableError);
     } finally {
-      setLoading(false);
+      if (isLatestRequest(requestId)) setLoading(false);
     }
   }
 
   useEffect(() => {
-    let ignore = false;
-
-    void listInterviewRecords(interviewInitialQuery, sessionContext)
-      .then((result) => {
-        if (ignore) {
-          return;
-        }
-        setListErrorMessage(undefined);
-        setInterviewRows(result.items);
-        setPageInfo({ page: result.page, pageSize: result.pageSize, total: result.total });
-      })
-      .catch((error) => {
-        if (ignore) {
-          return;
-        }
-        const readableError = getReadableBoardError(error, '面试列表暂不可用，请稍后重试');
-        setInterviewRows([]);
-        setListErrorMessage(readableError);
-        messageApi.error(readableError);
-      })
-      .finally(() => {
-        if (!ignore) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      ignore = true;
-    };
+    queueMicrotask(() => void loadInterviews(interviewInitialQuery));
   }, [messageApi, sessionContext]);
 
   async function openDetailDrawer(interviewId: string) {
