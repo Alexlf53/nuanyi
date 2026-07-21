@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import {
   JobStatus,
   PublicJobSearchQueryDto,
@@ -19,12 +19,32 @@ export class MiniappJobPostingApplicationService {
   ) {}
 
   async list(query: MiniappJobPostingQueryDto): Promise<PageResponseDto<MiniappJobPostingDto>> {
+    const input = this.toPublicSearchQuery(query);
+
+    try {
+      return this.toPageResponse(await this.readPublishedJobs(input), input);
+    } catch (error) {
+      return mapJobPostingDomainError(error);
+    }
+  }
+
+  async get(jobId: string): Promise<MiniappJobPostingDto> {
+    try {
+      const job = await this.domainService.getPublishedJob(jobId);
+
+      return this.toPublicDto(job);
+    } catch (error) {
+      return mapJobPostingDomainError(error);
+    }
+  }
+
+  private toPublicSearchQuery(query: MiniappJobPostingQueryDto): PublicJobSearchQueryDto {
     const page = this.toPositiveInt(query.page, 1, 'page');
     const pageSize = this.toPositiveInt(query.pageSize, 20, 'pageSize', 100);
     this.normalizeExperienceRequirement(query.experienceRequirement);
     this.normalizeEducationRequirement(query.educationRequirement);
 
-    const input: PublicJobSearchQueryDto = {
+    return {
       page,
       pageSize,
       ...(query.keyword?.trim() ? { keyword: query.keyword.trim() } : {}),
@@ -36,35 +56,20 @@ export class MiniappJobPostingApplicationService {
         ? { educationRequirement: query.educationRequirement.trim() }
         : {}),
     };
-
-    try {
-      const result = await this.domainService.listPublishedPageRuntime(input);
-
-      return {
-        items: result.items.map((job) => this.toPublicDto(job)),
-        pagination: toPageMeta(page, pageSize, result.total),
-      };
-    } catch (error) {
-      return mapJobPostingDomainError(error);
-    }
   }
 
-  get(jobId: string): MiniappJobPostingDto | Promise<MiniappJobPostingDto> {
-    try {
-      const toVisibleDto = (job: JobPostingRecord) => {
-        if (![JobStatus.Approved, JobStatus.Published].includes(job.status)) {
-          throw new NotFoundException('职位不存在');
-        }
+  private readPublishedJobs(input: PublicJobSearchQueryDto) {
+    return this.domainService.listPublishedPage(input);
+  }
 
-        return this.toPublicDto(job);
-      };
-
-      return this.domainService.usesPrismaRuntime()
-        ? this.domainService.getByIdRuntime(jobId).then(toVisibleDto).catch((error) => mapJobPostingDomainError(error))
-        : toVisibleDto(this.domainService.getById(jobId));
-    } catch (error) {
-      mapJobPostingDomainError(error);
-    }
+  private toPageResponse(
+    result: { items: JobPostingRecord[]; total: number },
+    input: Pick<PublicJobSearchQueryDto, 'page' | 'pageSize'>,
+  ): PageResponseDto<MiniappJobPostingDto> {
+    return {
+      items: result.items.map((job) => this.toPublicDto(job)),
+      pagination: toPageMeta(input.page, input.pageSize, result.total),
+    };
   }
 
   private toPublicDto(job: JobPostingRecord): MiniappJobPostingDto {

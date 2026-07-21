@@ -189,6 +189,12 @@ export class RecordingReadRepository implements ResumeLeadPrismaReadRepositoryPo
     return leadId === 'missing-lead' ? null : this.fixtures.leadModel;
   }
 
+  async getAdminInterviewReadModel(interviewId: string): Promise<InterviewReadModel | null> {
+    this.calls.push(`getAdminInterviewReadModel:${interviewId}`);
+
+    return interviewId === 'missing-interview' ? null : this.fixtures.interviewModel;
+  }
+
   async getEnterpriseResumeAttachment(companyId: string, attachmentId: string) {
     this.calls.push(`getEnterpriseResumeAttachment:${companyId}:${attachmentId}`);
 

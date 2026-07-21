@@ -9,14 +9,16 @@ const repository = readFileSync(resolve(import.meta.dirname, '../src/modules/dom
 const dto = readFileSync(resolve(import.meta.dirname, '../src/modules/apps/miniapp/jobs/job-posting.dto.ts'), 'utf8');
 
 assert.match(dto, /MiniappJobPostingQueryDto/);
-assert.match(application, /listPublishedPageRuntime/);
+assert.match(application, /toPublicSearchQuery/);
+assert.match(application, /readPublishedJobs/);
+assert.match(application, /toPageResponse/);
 assert.match(application, /query\.keyword/);
 assert.match(application, /query\.city/);
 assert.match(application, /query\.experienceRequirement/);
 assert.match(application, /query\.educationRequirement/);
 assert.match(application, /PublicJobSearchQueryDto/);
 assert.equal(application.includes('matchesQuery'), false);
-assert.match(application, /listPublishedPageRuntime\(input\)/);
+assert.match(application, /listPublishedPage\(input\)/);
 assert.match(repository, /status: \{ in: \[JobStatus\.Approved, JobStatus\.Published\] \}/);
 assert.match(repository, /city: input\.city/);
 assert.match(repository, /experienceRequirement: input\.experienceRequirement/);

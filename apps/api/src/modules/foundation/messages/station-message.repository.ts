@@ -30,14 +30,14 @@ export class StationMessageRepository implements StationMessageRepositoryPort {
     ],
   ]);
 
-  list(userId: string): StationMessageRecord[] {
+  async list(userId: string): Promise<StationMessageRecord[]> {
     return [...this.messages.values()]
       .filter((item) => item.userId === userId)
       .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
   }
 
-  unreadCount(userId: string): number {
-    return this.list(userId).filter((item) => !item.readAt).length;
+  async unreadCount(userId: string): Promise<number> {
+    return (await this.list(userId)).filter((item) => !item.readAt).length;
   }
 
   markRead(userId: string, messageId: string): StationMessageRecord {
@@ -53,8 +53,8 @@ export class StationMessageRepository implements StationMessageRepositoryPort {
     return next;
   }
 
-  markAllRead(userId: string): number {
-    const ids = this.list(userId).filter((item) => !item.readAt).map((item) => item.messageId);
+  async markAllRead(userId: string): Promise<number> {
+    const ids = (await this.list(userId)).filter((item) => !item.readAt).map((item) => item.messageId);
     for (const id of ids) {
       this.markRead(userId, id);
     }

@@ -61,6 +61,7 @@ import { createSafeMaterialUrlProvider } from '../src/modules/foundation/files/m
 import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
 import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
 import { createRequestContext } from '../src/modules/foundation/auth/request-context';
+import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
 
 import {
   assertModelContains,
@@ -197,7 +198,13 @@ async function runEnterpriseAttachmentDownloadContract() {
 async function runEnterpriseApplicationActionsContract() {
   const domain = createDomain();
   const messageService = new StationMessageService(new StationMessageRepository());
-  const service = new EnterpriseApplicationApplicationService(domain, null, undefined, messageService);
+  const service = new EnterpriseApplicationApplicationService(
+    domain,
+    null,
+    undefined,
+    new EnterpriseSessionService(),
+    messageService,
+  );
   const miniappService = new MiniappApplicationApplicationService(domain, messageService);
   const adminService = new AdminApplicationLeadApplicationService(domain);
   const interviewController = new EnterpriseInterviewController(new EnterpriseInterviewApplicationService(domain, messageService));
@@ -286,7 +293,7 @@ async function runEnterpriseApplicationActionsContract() {
   const listAfterResult = await service.list(scope, { page: 1, pageSize: 10 });
   const resultItem = listAfterResult.items.find((item) => item.applicationId === 'application-demo-2');
   assert.equal(listAfterResult.items.length, 3);
-  assert.equal(latestInterviewReadCount, 1);
+  assert.equal(latestInterviewReadCount, 0, 'enterprise application read must not invoke the interview pagination seam');
   assert.equal(resultItem?.interviewResultSummary?.status, InterviewStatus.NotPassed);
 
   await assert.rejects(

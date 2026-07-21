@@ -334,7 +334,7 @@ async function runMiniappApplicationCreateContract() {
 
   const failingDomain = createDomain();
   const failingMessageService = new StationMessageService({
-    list: () => [],
+    list: async () => [],
     unreadCount: () => 0,
     markRead: () => {
       throw new Error('not used');

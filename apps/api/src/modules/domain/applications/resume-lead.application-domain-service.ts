@@ -104,7 +104,8 @@ export class ResumeLeadApplicationDomainService {
     const all = this.repository
       .listApplications()
       .filter((application) => application.companyId === companyId)
-      .filter((application) => matchesEnterpriseApplicationQuery(application, query));
+      .filter((application) => matchesEnterpriseApplicationQuery(application, query))
+      .map((application) => this.withLatestInterview(application));
 
     return {
       items: pageItems(all, page, pageSize),
@@ -137,7 +138,7 @@ export class ResumeLeadApplicationDomainService {
       throw new Error('Application not found');
     }
 
-    return application;
+    return this.withLatestInterview(application);
   }
 
   async getEnterpriseApplicationRead(scope: EnterpriseApplicationScope, applicationId: string): Promise<ApplicationRecord> {
@@ -218,6 +219,14 @@ export class ResumeLeadApplicationDomainService {
     }
 
     return this.getCandidateApplication(scope, applicationId);
+  }
+
+  private withLatestInterview(application: ApplicationRecord): ApplicationRecord {
+    const latestInterview = this.repository
+      .listInterviewsByApplicationId(application.applicationId)
+      .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))[0];
+
+    return latestInterview ? { ...application, latestInterview } : application;
   }
 
   async cancelCandidateApplication(

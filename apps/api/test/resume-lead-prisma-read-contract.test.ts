@@ -420,6 +420,7 @@ function runPersistenceModeGuardContract() {
     applicationLead: {
       findMany: async () => [],
       findFirst: async () => null,
+      groupBy: async () => [],
     },
   };
   const writeClient = {
@@ -690,6 +691,7 @@ async function runInterviewPrismaReadAdapterContract() {
         calls.push({ delegate: 'applicationLead', method: 'findFirst', args });
         return args.where && (args.where as { id?: string }).id === 'missing-lead' ? null : leadRow;
       },
+      groupBy: async () => [],
     },
   };
   const repository = new ResumeLeadPrismaReadRepository(prisma);
@@ -948,7 +950,15 @@ async function runInterviewPrismaReadAdapterContract() {
     followRecords: true,
   });
   assert.deepEqual(applicationLeadReadPrismaOrderBy, { updatedAt: 'desc' });
-  assert.deepEqual(applicationReadPrismaInclude, { resumeAttachments: true, statusHistory: true });
+  assert.deepEqual(applicationReadPrismaInclude, {
+    resumeAttachments: true,
+    statusHistory: true,
+    interviews: {
+      take: 1,
+      orderBy: { updatedAt: 'desc' },
+      include: { statusHistory: true },
+    },
+  });
   assert.deepEqual(applicationReadPrismaOrderBy, { updatedAt: 'desc' });
   assert.deepEqual(createResumeLeadReadPaginationPlan({ page: 3, pageSize: 20 }), {
     skip: 40,
@@ -982,7 +992,7 @@ async function runInterviewPrismaReadAdapterContract() {
   assert.equal(resolveResumeLeadPersistenceMode({ NUNYI_API_PERSISTENCE_MODE: 'memory' }), 'memory');
   assert.throws(
     () => resolveResumeLeadPersistenceMode({ NUNYI_API_PERSISTENCE_MODE: 'postgres' }),
-    /Invalid resume lead persistence mode/,
+    /Unsupported NUNYI_API_PERSISTENCE_MODE: postgres/,
   );
   assert.equal(typeof RESUME_LEAD_PRISMA_READ_REPOSITORY, 'symbol');
 }
