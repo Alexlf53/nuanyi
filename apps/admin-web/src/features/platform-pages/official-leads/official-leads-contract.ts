@@ -61,6 +61,19 @@ export type OfficialLeadListQuery = {
   keyword?: string;
   leadStatus?: OfficialLeadStatus | 'all';
   dateRange?: [string, string] | null;
+  page: number;
+  pageSize: number;
+};
+
+export type OfficialLeadListResult<TListRow> = {
+  rows: TListRow[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+  statusCounts: Record<OfficialLeadStatus, number>;
 };
 
 export type OfficialLeadAssignPayload = {
@@ -81,7 +94,7 @@ export type OfficialLeadCompletePayload = {
 };
 
 export type OfficialLeadApi<TListRow, TDetail extends TListRow> = {
-  list(query?: OfficialLeadListQuery): Promise<TListRow[]>;
+  list(query: OfficialLeadListQuery): Promise<OfficialLeadListResult<TListRow>>;
   detail(leadId: string): Promise<TDetail>;
   assign(payload: OfficialLeadAssignPayload): Promise<TDetail>;
   followup(payload: OfficialLeadFollowupPayload): Promise<TDetail>;

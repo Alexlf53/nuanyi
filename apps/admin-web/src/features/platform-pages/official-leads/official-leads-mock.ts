@@ -110,7 +110,7 @@ function inDateRange(value: string, dateRange?: [string, string] | null) {
 
 function filterRows<T extends { leadStatus: string; submittedAt: string; contactName: string; maskedMobile: string; latestRemark: string }>(
   rows: T[],
-  query: OfficialLeadListQuery = {},
+  query: OfficialLeadListQuery = { page: 1, pageSize: 20 },
 ) {
   return rows.filter((row) =>
     matchesKeyword([row.contactName, row.maskedMobile, row.latestRemark], query.keyword) &&
@@ -134,7 +134,7 @@ function updateCommonFields<T extends { leadId: string; currentStaff: string; le
 }
 
 export const officialCompanyLeadMockApi = {
-  async list(query: OfficialLeadListQuery = {}): Promise<CompanyOnboardingOfficialLeadRow[]> {
+  async list(query: OfficialLeadListQuery = { page: 1, pageSize: 20 }): Promise<CompanyOnboardingOfficialLeadRow[]> {
     return filterRows(companyLeads, query);
   },
   async detail(leadId: string): Promise<CompanyOnboardingOfficialLeadDetail> {
@@ -174,7 +174,7 @@ export const officialCompanyLeadMockApi = {
 };
 
 export const officialDisabilityLeadMockApi = {
-  async list(query: OfficialLeadListQuery = {}): Promise<DisabilityRegistrationOfficialLeadRow[]> {
+  async list(query: OfficialLeadListQuery = { page: 1, pageSize: 20 }): Promise<DisabilityRegistrationOfficialLeadRow[]> {
     return filterRows(disabilityLeads, query);
   },
   async detail(leadId: string): Promise<DisabilityRegistrationOfficialLeadDetail> {

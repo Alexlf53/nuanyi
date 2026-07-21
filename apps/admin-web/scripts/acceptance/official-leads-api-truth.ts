@@ -66,20 +66,27 @@ async function expectRejected(operation: () => Promise<unknown>, label: string) 
 }
 
 async function main() {
+  const listQuery = { leadStatus: 'all' as const, page: 1, pageSize: 20 };
   useFetch((path) => {
-    if (path.includes('identity=enterprise')) return respond({ items: [companyLead] });
-    if (path.includes('identity=jobseeker')) return respond({ items: [disabilityLead] });
+    const item = path.includes('identity=enterprise') ? companyLead : path.includes('identity=jobseeker') ? disabilityLead : null;
+    if (item) {
+      return respond({
+        items: [item],
+        pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 },
+        statusCounts: { pending_assignment: 1, pending_follow: 0, following: 0, completed: 0 },
+      });
+    }
     throw new Error(`Unexpected list request: ${path}`);
   });
 
-  const companyRows = await companyOnboardingOfficialLeadsApi.list();
-  const disabilityRows = await disabilityRegistrationOfficialLeadsApi.list();
-  if (companyRows[0]?.leadId !== companyLead.leadId || disabilityRows[0]?.leadId !== disabilityLead.leadId) {
+  const companyRows = await companyOnboardingOfficialLeadsApi.list(listQuery);
+  const disabilityRows = await disabilityRegistrationOfficialLeadsApi.list(listQuery);
+  if (companyRows.rows[0]?.leadId !== companyLead.leadId || disabilityRows.rows[0]?.leadId !== disabilityLead.leadId) {
     throw new Error('默认官网线索列表未消费 API 响应');
   }
 
   useFetch(() => respond({ message: 'API unavailable' }, 503));
-  await expectRejected(() => companyOnboardingOfficialLeadsApi.list(), '官网线索读取失败');
+  await expectRejected(() => companyOnboardingOfficialLeadsApi.list(listQuery), '官网线索读取失败');
 
   useFetch((path) => {
     if (path.endsWith('/assign')) return respond({ ...companyLead, followRecords: [] });

@@ -2,9 +2,9 @@
 
 import { Button, Card, Descriptions, Empty, Form, Input, Space, Table, Tabs, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
-import { buildCountedAdminTabItems, type AdminTabCountMap } from '../shared/admin-tabs';
+import { buildCountedAdminTabItems } from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import { SearchCard } from '../shared/filter-card';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
@@ -40,7 +40,7 @@ type OfficialLeadsPageProps = {
   api: OfficialLeadApi<OfficialLeadRow, OfficialLeadDetail>;
 };
 
-function toListQuery(values: FilterValues, leadStatus: OfficialLeadStatus | 'all'): OfficialLeadListQuery {
+function toListQuery(values: FilterValues, leadStatus: OfficialLeadStatus | 'all', page = 1, pageSize = 20): OfficialLeadListQuery {
   const dateRange = values.dateRange
     ? [values.dateRange[0].format('YYYY-MM-DD'), values.dateRange[1].format('YYYY-MM-DD')] as [string, string]
     : null;
@@ -49,6 +49,8 @@ function toListQuery(values: FilterValues, leadStatus: OfficialLeadStatus | 'all
     keyword: values.keyword,
     leadStatus,
     dateRange,
+    page,
+    pageSize,
   };
 }
 
@@ -103,7 +105,6 @@ export function OfficialLeadsPage({
   kind,
   api,
 }: OfficialLeadsPageProps) {
-  const [rows, setRows] = useState<OfficialLeadRow[]>([]);
   const [detail, setDetail] = useState<OfficialLeadDetail | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
@@ -114,32 +115,58 @@ export function OfficialLeadsPage({
   const [isFollowupOpen, setIsFollowupOpen] = useState(false);
   const [isCompleteOpen, setIsCompleteOpen] = useState(false);
   const [activeStatusTab, setActiveStatusTab] = useState<OfficialLeadStatus | 'all'>('all');
-  const [submittedQuery, setSubmittedQuery] = useState<OfficialLeadListQuery>({ leadStatus: 'all' });
+  const [submittedQuery, setSubmittedQuery] = useState<OfficialLeadListQuery>({ leadStatus: 'all', page: 1, pageSize: 20 });
+  const [listResult, setListResult] = useState<Awaited<ReturnType<typeof api.list>>>(() => ({
+    rows: [],
+    pagination: { page: 1, pageSize: 20, totalItems: 0, totalPages: 0 },
+    statusCounts: {
+      pending_assignment: 0,
+      pending_follow: 0,
+      following: 0,
+      completed: 0,
+    },
+  }));
   const [form] = Form.useForm<FilterValues>();
   const [messageApi, contextHolder] = message.useMessage();
-
-  const tabCounts = useMemo<AdminTabCountMap<OfficialLeadStatus | 'all'>>(() => {
-    const counts: AdminTabCountMap<OfficialLeadStatus | 'all'> = { all: rows.length };
-    rows.forEach((row) => {
-      counts[row.leadStatus] = (counts[row.leadStatus] ?? 0) + 1;
-    });
-    return counts;
-  }, [rows]);
+  const latestListRequestIdRef = useRef(0);
 
   const loadRows = useCallback(async (query: OfficialLeadListQuery) => {
+    const requestId = latestListRequestIdRef.current + 1;
+    latestListRequestIdRef.current = requestId;
     setIsLoading(true);
     try {
-      setRows(await api.list(query));
-    } catch {
-      setRows([]);
+      const result = await api.list(query);
+      if (requestId !== latestListRequestIdRef.current) {
+        return false;
+      }
+      setListResult(result);
+      return true;
+    } catch (error) {
+      if (requestId !== latestListRequestIdRef.current) {
+        return false;
+      }
+      setListResult((current) => ({
+        ...current,
+        rows: [],
+        pagination: { page: query.page, pageSize: query.pageSize, totalItems: 0, totalPages: 0 },
+        statusCounts: {
+          pending_assignment: 0,
+          pending_follow: 0,
+          following: 0,
+          completed: 0,
+        },
+      }));
       messageApi.error('官网线索加载失败，请稍后重试');
+      return true;
     } finally {
-      setIsLoading(false);
+      if (requestId === latestListRequestIdRef.current) {
+        setIsLoading(false);
+      }
     }
   }, [api, messageApi]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => void loadRows({ leadStatus: 'all' }), 0);
+    const timer = window.setTimeout(() => void loadRows({ leadStatus: 'all', page: 1, pageSize: 20 }), 0);
     return () => window.clearTimeout(timer);
   }, [loadRows]);
 
@@ -289,7 +316,7 @@ export function OfficialLeadsPage({
       <SearchCard formProps={{ form }}>
         <Form.Item label="关键词" name="keyword">
           <Input allowClear className="admin-list-search" placeholder={keywordPlaceholder} onPressEnter={() => {
-            const nextQuery = toListQuery(form.getFieldsValue(), activeStatusTab);
+            const nextQuery = toListQuery(form.getFieldsValue(), activeStatusTab, 1, submittedQuery.pageSize);
             setSubmittedQuery(nextQuery);
             void loadRows(nextQuery);
           }} />
@@ -299,7 +326,7 @@ export function OfficialLeadsPage({
         </Form.Item>
         <Space.Compact className="admin-filter-actions">
           <Button type="primary" onClick={() => {
-            const nextQuery = toListQuery(form.getFieldsValue(), activeStatusTab);
+            const nextQuery = toListQuery(form.getFieldsValue(), activeStatusTab, 1, submittedQuery.pageSize);
             setSubmittedQuery(nextQuery);
             void loadRows(nextQuery);
           }}>
@@ -308,7 +335,7 @@ export function OfficialLeadsPage({
           <Button onClick={() => {
             form.resetFields();
             setActiveStatusTab('all');
-            const nextQuery = { leadStatus: 'all' as const };
+            const nextQuery = { leadStatus: 'all' as const, page: 1, pageSize: submittedQuery.pageSize };
             setSubmittedQuery(nextQuery);
             void loadRows(nextQuery);
           }}>
@@ -320,22 +347,44 @@ export function OfficialLeadsPage({
         <div className="admin-list-toolbar">
           <Tabs
             activeKey={activeStatusTab}
-            items={buildCountedAdminTabItems([{ key: 'all', label: '全部' }, ...officialLeadStatuses.map((status) => ({ key: status, label: officialLeadStatusLabelMap[status] }))], tabCounts)}
+            items={buildCountedAdminTabItems(
+              [{ key: 'all', label: '全部' }, ...officialLeadStatuses.map((status) => ({ key: status, label: officialLeadStatusLabelMap[status] }))],
+              {
+                all: Object.values(listResult.statusCounts).reduce((total, count) => total + count, 0),
+                ...listResult.statusCounts,
+              },
+            )}
             onChange={(key) => {
               const nextStatus = key as OfficialLeadStatus | 'all';
               setActiveStatusTab(nextStatus);
-              const nextQuery = toListQuery(form.getFieldsValue(), nextStatus);
+              const nextQuery = toListQuery(form.getFieldsValue(), nextStatus, 1, submittedQuery.pageSize);
               setSubmittedQuery(nextQuery);
               void loadRows(nextQuery);
             }}
           />
+          <Button loading={isLoading} onClick={() => void loadRows(submittedQuery)}>重新拉取</Button>
         </div>
         <Table
           columns={columns}
-          dataSource={rows}
+          dataSource={listResult.rows}
           loading={isLoading}
           locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} /> }}
-          pagination={{ pageSize: 10, showSizeChanger: false }}
+          pagination={{
+            current: listResult.pagination.page,
+            pageSize: listResult.pagination.pageSize,
+            total: listResult.pagination.totalItems,
+            showSizeChanger: true,
+            showTotal: (total) => `共 ${total} 条`,
+          }}
+          onChange={(pagination) => {
+            const nextQuery = {
+              ...submittedQuery,
+              page: pagination.current ?? submittedQuery.page,
+              pageSize: pagination.pageSize ?? submittedQuery.pageSize,
+            };
+            setSubmittedQuery(nextQuery);
+            void loadRows(nextQuery);
+          }}
           rowKey="leadId"
           scroll={{ x: title.includes('公司') ? 1180 : 1320 }}
           size="middle"

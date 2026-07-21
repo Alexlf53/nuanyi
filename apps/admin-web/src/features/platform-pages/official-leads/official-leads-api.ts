@@ -9,6 +9,8 @@ import type {
   DisabilityRegistrationOfficialLeadRow,
   OfficialLeadApi,
   OfficialLeadKind,
+  OfficialLeadListQuery,
+  OfficialLeadListResult,
 } from './official-leads-contract';
 import { officialLeadsApiClient } from './official-leads-api-client';
 import {
@@ -37,9 +39,13 @@ function createOfficialLeadsApi<TListRow, TDetail extends TListRow>(
   kind: OfficialLeadKind,
 ): OfficialLeadApi<TListRow, TDetail> {
   return {
-    async list(query = {}) {
+    async list(query: OfficialLeadListQuery): Promise<OfficialLeadListResult<TListRow>> {
       const page = await officialLeadsApiClient.list(kind, query);
-      return page.items.map((item) => mapListRow(kind, item) as TListRow);
+      return {
+        rows: page.items.map((item) => mapListRow(kind, item) as TListRow),
+        pagination: page.pagination,
+        statusCounts: page.statusCounts,
+      };
     },
     async detail(leadId) {
       return readDetail<TDetail>(kind, leadId);
