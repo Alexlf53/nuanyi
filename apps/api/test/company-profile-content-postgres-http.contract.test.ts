@@ -5,7 +5,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
-import { companyBenefitDisplayMeta } from '@nuanyi/shared-kernel';
+import { companyBenefitDisplayMeta, companyTalentDevelopmentDisplayMeta } from '@nuanyi/shared-kernel';
 
 const headers = (token: string) => ({ 'content-type': 'application/json', authorization: `Bearer ${token}` });
 async function boot() { const app = await NestFactory.create(AppModule, { logger: false }); app.setGlobalPrefix('api/v1'); await app.listen(0, '127.0.0.1'); return { app, url: await app.getUrl(), prisma: app.get(PrismaService) }; }
@@ -27,6 +27,8 @@ async function main() {
   const selectedBenefits = allBenefits.slice(0, 20);
   assert.equal(allBenefits.length, 29);
   assert.equal(allBenefits.at(-1), 'transportation_allowance');
+  const [promotion, incentive, training] = companyTalentDevelopmentDisplayMeta.groups;
+  assert.deepEqual(companyTalentDevelopmentDisplayMeta.groups.map((group) => group.items.length), [3, 9, 10]);
   let first = await boot(); let second: Awaited<ReturnType<typeof boot>> | undefined;
   try {
     const sessionA = await enterpriseToken(first.prisma, first.url, a); const sessionB = await enterpriseToken(first.prisma, first.url, b);
@@ -36,6 +38,16 @@ async function main() {
     assert.equal(saved.status, 200); assert.equal(saved.body.data.introduction.overview, '立即公开');
     assert.deepEqual(saved.body.data.benefitCodes, selectedBenefits);
     assert.deepEqual(saved.body.data.workSchedule, { workStartTime: '09:00', overtimePolicy: 'no_overtime' });
+    const talentSaved = await json<{ success: true; data: { talentDevelopment: { promotionCodes: string[]; incentiveCodes: string[]; trainingCodes: string[]; moreInfo?: string } | null } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ talentDevelopment: { promotionCodes: [...promotion.items.map((item) => item.code)].reverse(), incentiveCodes: incentive.items.map((item) => item.code), trainingCodes: training.items.map((item) => item.code), moreInfo: '可换行\n更多信息' } }) });
+    assert.equal(talentSaved.status, 200); assert.deepEqual(talentSaved.body.data.talentDevelopment?.promotionCodes, promotion.items.map((item) => item.code)); assert.equal(talentSaved.body.data.talentDevelopment?.moreInfo, '可换行\n更多信息');
+    const talentMerged = await json<{ success: true; data: { talentDevelopment: { promotionCodes: string[]; incentiveCodes: string[]; trainingCodes: string[]; moreInfo?: string } } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ talentDevelopment: { promotionCodes: null, moreInfo: null } }) });
+    assert.deepEqual(talentMerged.body.data.talentDevelopment.promotionCodes, []); assert.deepEqual(talentMerged.body.data.talentDevelopment.incentiveCodes, incentive.items.map((item) => item.code)); assert.equal('moreInfo' in talentMerged.body.data.talentDevelopment, false);
+    for (const talentDevelopment of [{ incentiveCodes: [promotion.items[0].code] }, { trainingCodes: ['unknown'] }, { moreInfo: '超'.repeat(501) }, { moreInfo: 1 }, { moreInfo: { nested: true } }]) {
+      const invalid = await json<{ success: false }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ talentDevelopment }) });
+      assert.equal(invalid.status, 400, JSON.stringify(invalid.body));
+      const unchanged = await json<{ success: true; data: { talentDevelopment: { promotionCodes: string[]; incentiveCodes: string[]; trainingCodes: string[] } | null; workSchedule: unknown } }>(first.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionA.token) });
+      assert.deepEqual(unchanged.body.data.talentDevelopment?.promotionCodes, []); assert.deepEqual(unchanged.body.data.talentDevelopment?.incentiveCodes, incentive.items.map((item) => item.code)); assert.deepEqual(unchanged.body.data.workSchedule, { workStartTime: '09:00', overtimePolicy: 'no_overtime' });
+    }
     const introduction = { tagline: '标'.repeat(20), overview: '概'.repeat(1000), history: '历'.repeat(800), honors: '誉'.repeat(500), culture: '文'.repeat(500) };
     const introductionSaved = await json<{ success: true; data: { introduction: typeof introduction } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ introduction }) });
     assert.equal(introductionSaved.status, 200); assert.deepEqual(introductionSaved.body.data.introduction, introduction); assert.equal('mainBusiness' in introductionSaved.body.data, false); assert.equal('companyIntroduction' in introductionSaved.body.data, false);

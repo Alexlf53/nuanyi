@@ -11,7 +11,7 @@ import {
   RiskScenario,
   RiskStatus,
 } from '../status';
-import type { CompanyAlbumDisplayMetaDto, CompanyBenefitDisplayMetaDto } from '../contracts';
+import type { CompanyAlbumDisplayMetaDto, CompanyBenefitDisplayMetaDto, CompanyTalentDevelopmentDisplayMetaDto } from '../contracts';
 
 export type StatusDomain =
   | 'audit'
@@ -571,6 +571,14 @@ export const companyBenefitDisplayMeta: CompanyBenefitDisplayMetaDto = {
     { code: 'compensation', label: '薪资期权', items: [{ code: 'year_end_bonus', label: '年终奖' }, { code: 'performance_bonus', label: '绩效奖金' }, { code: 'guaranteed_salary', label: '保底工资' }, { code: 'base_salary_commission', label: '底薪加提成' }, { code: 'stock_options', label: '股票期权' }, { code: 'enterprise_annuity', label: '企业年金' }, { code: 'overtime_allowance', label: '加班补助' }, { code: 'night_shift_allowance', label: '夜班补助' }, { code: 'holiday_overtime_pay', label: '节假日加班费' }, { code: 'triple_holiday_pay', label: '法定节假日三薪' }] },
     { code: 'leave', label: '度假休假', items: [{ code: 'paid_annual_leave', label: '带薪年假' }, { code: 'employee_trip', label: '员工旅游' }] },
     { code: 'living', label: '生活补贴', items: [{ code: 'meals_provided', label: '包吃' }, { code: 'meal_allowance', label: '餐补' }, { code: 'snacks', label: '零食下午茶' }, { code: 'team_building', label: '团建聚餐' }, { code: 'accommodation_provided', label: '包住' }, { code: 'housing_allowance', label: '住房补贴' }, { code: 'work_uniform', label: '免费工装' }, { code: 'shuttle_bus', label: '免费班车' }, { code: 'communication_allowance', label: '通讯补贴' }, { code: 'heat_allowance', label: '高温补贴' }, { code: 'holiday_benefits', label: '节日福利' }, { code: 'birthday_benefits', label: '生日福利' }, { code: 'transportation_allowance', label: '交通补助' }] },
+  ],
+} as const;
+
+export const companyTalentDevelopmentDisplayMeta: CompanyTalentDevelopmentDisplayMetaDto = {
+  groups: [
+    { code: 'promotion', label: '晋升制度', items: [{ code: 'assessment_promotion', label: '考核晋升' }, { code: 'regular_promotion', label: '定期晋升' }, { code: 'career_path', label: '完善的晋升机制' }] },
+    { code: 'incentive', label: '人才激励', items: [{ code: 'regular_salary_adjustment', label: '定期普调' }, { code: 'performance_salary_adjustment', label: '定期绩效调薪' }, { code: 'promotion_salary_increase', label: '晋级涨薪' }, { code: 'project_bonus', label: '项目奖金' }, { code: 'team_bonus', label: '团队奖金' }, { code: 'individual_bonus', label: '个人奖金' }, { code: 'performance_commission', label: '绩效提成' }, { code: 'stock_options', label: '股票期权' }, { code: 'talent_subsidy', label: '人才补贴' }] },
+    { code: 'training', label: '能力培养', items: [{ code: 'senior_junior_mentoring', label: '老员工带新' }, { code: 'one_to_one_mentor', label: '导师一对一' }, { code: 'paid_pre_job_training', label: '岗前带薪培训' }, { code: 'regular_internal_training', label: '内部定期培训' }, { code: 'professional_skills_training', label: '专业技能培训' }, { code: 'internal_course_resources', label: '内部课程资源' }, { code: 'expert_led_team', label: '大牛带队' }, { code: 'networking', label: '人脉积累' }, { code: 'domestic_overseas_study', label: '国内外进修' }, { code: 'campus_training', label: '校招培养' }] },
   ],
 } as const;
 

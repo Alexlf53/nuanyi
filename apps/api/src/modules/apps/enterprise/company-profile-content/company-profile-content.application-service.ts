@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { CompanyProfileContent, Prisma } from '@prisma/client';
-import { CompanyIntroductionDto, CompanyProfileContentDto, CompanyProfileContentSection, CompanyWorkScheduleDto, UpdateCompanyIntroductionRequestDto, UpdateCompanyProfileContentRequestDto, UpdateCompanyWorkScheduleRequestDto, companyBenefitDisplayMeta } from '@nuanyi/shared-kernel';
+import { CompanyIntroductionDto, CompanyProfileContentDto, CompanyProfileContentSection, CompanyTalentDevelopmentDto, CompanyWorkScheduleDto, UpdateCompanyIntroductionRequestDto, UpdateCompanyProfileContentRequestDto, UpdateCompanyTalentDevelopmentRequestDto, UpdateCompanyWorkScheduleRequestDto, companyBenefitDisplayMeta, companyTalentDevelopmentDisplayMeta } from '@nuanyi/shared-kernel';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { CompanyProfileContentRepository } from './company-profile-content.repository';
@@ -19,15 +19,31 @@ export class EnterpriseCompanyProfileContentApplicationService {
     return this.toDto(companyId, saved);
   }
   private toDto(companyId: string, value: CompanyProfileContent | null): CompanyProfileContentDto {
-    return { companyId, workSchedule: toWorkSchedule(value?.workSchedule), benefitCodes: value?.benefitCodes ?? [], introduction: toIntroduction(value?.introduction), talentDevelopment: toSection(value?.talentDevelopment), updatedAt: value?.updatedAt?.toISOString() ?? null };
+    return { companyId, workSchedule: toWorkSchedule(value?.workSchedule), benefitCodes: value?.benefitCodes ?? [], introduction: toIntroduction(value?.introduction), talentDevelopment: toTalentDevelopment(value?.talentDevelopment), updatedAt: value?.updatedAt?.toISOString() ?? null };
   }
 }
 
-type PersistedProfileContentUpdate = Omit<UpdateCompanyProfileContentRequestDto, 'workSchedule' | 'introduction'> & { workSchedule?: CompanyWorkScheduleDto | null; introduction?: CompanyIntroductionDto | null };
+type PersistedProfileContentUpdate = Omit<UpdateCompanyProfileContentRequestDto, 'workSchedule' | 'introduction' | 'talentDevelopment'> & { workSchedule?: CompanyWorkScheduleDto | null; introduction?: CompanyIntroductionDto | null; talentDevelopment?: CompanyTalentDevelopmentDto | null };
 
 function normalizeInput(input: UpdateCompanyProfileContentRequestDto, current: CompanyProfileContent | null): PersistedProfileContentUpdate {
-  const { workSchedule, introduction, ...rest } = input;
-  return { ...rest, ...(workSchedule !== undefined ? { workSchedule: mergeWorkSchedule(toWorkSchedule(current?.workSchedule), workSchedule) } : {}), ...(introduction !== undefined ? { introduction: mergeIntroduction(toIntroduction(current?.introduction), introduction) } : {}), ...(input.talentDevelopment !== undefined ? { talentDevelopment: normalizeSection(input.talentDevelopment) } : {}), ...(input.benefitCodes !== undefined ? { benefitCodes: normalizeCodes(input.benefitCodes) } : {}) };
+  const { workSchedule, introduction, talentDevelopment, ...rest } = input;
+  return { ...rest, ...(workSchedule !== undefined ? { workSchedule: mergeWorkSchedule(toWorkSchedule(current?.workSchedule), workSchedule) } : {}), ...(introduction !== undefined ? { introduction: mergeIntroduction(toIntroduction(current?.introduction), introduction) } : {}), ...(talentDevelopment !== undefined ? { talentDevelopment: mergeTalentDevelopment(toTalentDevelopment(current?.talentDevelopment), talentDevelopment) } : {}), ...(input.benefitCodes !== undefined ? { benefitCodes: normalizeCodes(input.benefitCodes) } : {}) };
+}
+function mergeTalentDevelopment(current: CompanyTalentDevelopmentDto | null, input: UpdateCompanyTalentDevelopmentRequestDto | null): CompanyTalentDevelopmentDto | null {
+  if (input === null) return null;
+  const keys = ['promotionCodes', 'incentiveCodes', 'trainingCodes', 'moreInfo'];
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some((key) => !keys.includes(key))) throw new BadRequestException('人才发展格式无效');
+  const next: CompanyTalentDevelopmentDto = { promotionCodes: current?.promotionCodes ?? [], incentiveCodes: current?.incentiveCodes ?? [], trainingCodes: current?.trainingCodes ?? [], ...(current?.moreInfo ? { moreInfo: current.moreInfo } : {}) };
+  if ('promotionCodes' in input) next.promotionCodes = input.promotionCodes === null ? [] : normalizeTalentCodes('promotion', input.promotionCodes ?? [] ) as CompanyTalentDevelopmentDto['promotionCodes'];
+  if ('incentiveCodes' in input) next.incentiveCodes = input.incentiveCodes === null ? [] : normalizeTalentCodes('incentive', input.incentiveCodes ?? []) as CompanyTalentDevelopmentDto['incentiveCodes'];
+  if ('trainingCodes' in input) next.trainingCodes = input.trainingCodes === null ? [] : normalizeTalentCodes('training', input.trainingCodes ?? []) as CompanyTalentDevelopmentDto['trainingCodes'];
+  if ('moreInfo' in input) { const value = input.moreInfo; if (value === null) delete next.moreInfo; else if (typeof value === 'string' && value.length <= 500) next.moreInfo = value; else throw new BadRequestException('人才发展更多信息无效'); }
+  return next;
+}
+function normalizeTalentCodes(group: 'promotion' | 'incentive' | 'training', value: string[]): string[] {
+  const order = new Map<string, number>(companyTalentDevelopmentDisplayMeta.groups.find((item) => item.code === group)!.items.map((item, index) => [item.code, index]));
+  if (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || !order.has(item)) || new Set(value).size !== value.length) throw new BadRequestException('人才发展标签无效');
+  return [...value].sort((left, right) => order.get(left)! - order.get(right)!);
 }
 function mergeIntroduction(current: CompanyIntroductionDto | null, input: UpdateCompanyIntroductionRequestDto | null): CompanyIntroductionDto | null {
   if (input === null) return null;
@@ -60,11 +76,6 @@ function normalizeCodes(value: string[]): string[] {
   if (!Array.isArray(value) || value.length > companyBenefitDisplayMeta.maxSelectedItems || value.some((item) => typeof item !== 'string' || !order.has(item)) || new Set(value).size !== value.length) throw new BadRequestException('福利内容无效');
   return [...value].sort((left, right) => order.get(left)! - order.get(right)!);
 }
-function toSection(value: Prisma.JsonValue | null | undefined): CompanyProfileContentSection | null {
-  if (value === null || value === undefined) return null;
-  if (Array.isArray(value) || typeof value !== 'object' || Object.values(value).some((item) => item !== null && !['string', 'number', 'boolean'].includes(typeof item))) throw new Error('公司内容持久化格式无效');
-  return value as CompanyProfileContentSection;
-}
 function toWorkSchedule(value: Prisma.JsonValue | null | undefined): CompanyWorkScheduleDto | null {
   if (value === null || value === undefined) return null;
   return mergeWorkSchedule(null, value as UpdateCompanyWorkScheduleRequestDto);
@@ -72,4 +83,8 @@ function toWorkSchedule(value: Prisma.JsonValue | null | undefined): CompanyWork
 function toIntroduction(value: Prisma.JsonValue | null | undefined): CompanyIntroductionDto | null {
   if (value === null || value === undefined) return null;
   return mergeIntroduction(null, value as UpdateCompanyIntroductionRequestDto);
+}
+function toTalentDevelopment(value: Prisma.JsonValue | null | undefined): CompanyTalentDevelopmentDto | null {
+  if (value === null || value === undefined) return null;
+  return mergeTalentDevelopment(null, value as UpdateCompanyTalentDevelopmentRequestDto);
 }

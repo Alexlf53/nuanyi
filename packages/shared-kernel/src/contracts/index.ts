@@ -1671,12 +1671,34 @@ export interface UpdateCompanyIntroductionRequestDto {
   culture?: string | null;
 }
 
+export type CompanyPromotionCode = 'assessment_promotion' | 'regular_promotion' | 'career_path';
+export type CompanyIncentiveCode = 'regular_salary_adjustment' | 'performance_salary_adjustment' | 'promotion_salary_increase' | 'project_bonus' | 'team_bonus' | 'individual_bonus' | 'performance_commission' | 'stock_options' | 'talent_subsidy';
+export type CompanyTrainingCode = 'senior_junior_mentoring' | 'one_to_one_mentor' | 'paid_pre_job_training' | 'regular_internal_training' | 'professional_skills_training' | 'internal_course_resources' | 'expert_led_team' | 'networking' | 'domestic_overseas_study' | 'campus_training';
+
+export interface CompanyTalentDevelopmentDto {
+  promotionCodes: CompanyPromotionCode[];
+  incentiveCodes: CompanyIncentiveCode[];
+  trainingCodes: CompanyTrainingCode[];
+  moreInfo?: string;
+}
+
+export interface UpdateCompanyTalentDevelopmentRequestDto {
+  promotionCodes?: CompanyPromotionCode[] | null;
+  incentiveCodes?: CompanyIncentiveCode[] | null;
+  trainingCodes?: CompanyTrainingCode[] | null;
+  moreInfo?: string | null;
+}
+
+export interface CompanyTalentDevelopmentDisplayMetaDto {
+  groups: ReadonlyArray<{ code: 'promotion' | 'incentive' | 'training'; label: string; items: ReadonlyArray<{ code: string; label: string }> }>;
+}
+
 export interface CompanyProfileContentDto {
   companyId: string;
   workSchedule: CompanyWorkScheduleDto | null;
   benefitCodes: string[];
   introduction: CompanyIntroductionDto | null;
-  talentDevelopment: CompanyProfileContentSection | null;
+  talentDevelopment: CompanyTalentDevelopmentDto | null;
   updatedAt: string | null;
 }
 
@@ -1684,5 +1706,5 @@ export interface UpdateCompanyProfileContentRequestDto {
   workSchedule?: UpdateCompanyWorkScheduleRequestDto | null;
   benefitCodes?: string[];
   introduction?: UpdateCompanyIntroductionRequestDto | null;
-  talentDevelopment?: CompanyProfileContentSection | null;
+  talentDevelopment?: UpdateCompanyTalentDevelopmentRequestDto | null;
 }
