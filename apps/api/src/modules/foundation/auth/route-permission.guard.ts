@@ -49,6 +49,7 @@ export class RoutePermissionGuard implements CanActivate {
       }
 
       request.requestContext = session.requestContext;
+      // 后续 controller 仍读取 session header；Bearer 解析结果必须回填，避免同一请求在 guard 通过后又退回不可信 header。
       this.syncResolvedSessionHeaders(metadata.surface, request.headers ?? {}, session);
     }
 

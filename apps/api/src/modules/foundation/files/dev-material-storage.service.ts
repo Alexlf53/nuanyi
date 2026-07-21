@@ -52,6 +52,7 @@ export class DevMaterialStorageService {
     const deletedPath = `${filePath}.deleted`;
     if (existsSync(deletedPath)) unlinkSync(deletedPath);
     writeFileSync(this.metadataPath(session.userId, session.fileName), JSON.stringify({ mimeType: session.mimeType }), 'utf8');
+    // 上传状态与字节同目录持久化，重启后仍需拒绝同 token 覆盖已写入的材料。
     writeFileSync(this.sessionPath(uploadToken), JSON.stringify({ ...session, uploaded: true }), 'utf8');
     return session;
   }
