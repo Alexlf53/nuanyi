@@ -57,6 +57,13 @@ export async function requestEnterpriseApiData<T>(
   return payload.data;
 }
 
+export async function requestEnterpriseApiFile(path: string, init: RequestInit & { fallbackMessage: string; sessionContext?: EnterpriseApiSessionContext }): Promise<Blob> {
+  const { fallbackMessage, sessionContext, ...requestInit } = init;
+  const response = await fetch(resolveEnterpriseApiUrl(path), { ...requestInit, headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext) });
+  if (!response.ok) throw await resolveEnterpriseApiError(response, fallbackMessage);
+  return response.blob();
+}
+
 export function buildEnterpriseApiHeaders(
   inputHeaders: HeadersInit | undefined,
   sessionContext?: EnterpriseApiSessionContext,

@@ -7,6 +7,7 @@ import type {
 
 import {
   buildEnterpriseApiHeaders,
+  requestEnterpriseApiFile,
   requestEnterpriseApiData,
   resolveEnterpriseApiUrl,
 } from '../../enterprise-session/enterprise-api-transport';
@@ -15,6 +16,10 @@ const fallbackMessage = '公司相册暂不可用，请稍后重试。';
 
 export function listCompanyAlbum() {
   return requestEnterpriseApiData<CompanyAlbumListDto>('/enterprise/company/album', { method: 'GET', cache: 'no-store', fallbackMessage });
+}
+
+export function readCompanyAlbumPreview(readUrl: string) {
+  return requestEnterpriseApiFile(readUrl, { method: 'GET', cache: 'no-store', fallbackMessage });
 }
 
 export function deleteCompanyAlbumItem(albumItemId: string) {
