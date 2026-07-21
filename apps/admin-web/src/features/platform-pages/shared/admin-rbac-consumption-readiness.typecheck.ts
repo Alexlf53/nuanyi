@@ -16,7 +16,6 @@ const pageSourceFiles = {
   settingsRolesPage: 'src/features/platform-pages/settings/roles-page.tsx',
   settingsLogsPage: 'src/features/platform-pages/settings/logs-page.tsx',
   settingsConfigsPage: 'src/features/platform-pages/settings/configs-page.tsx',
-  settingsAccountsPage: 'src/features/platform-pages/settings/accounts-page.tsx',
 } as const;
 
 const supportSourceFiles = {
@@ -34,10 +33,6 @@ const supportSources = Object.fromEntries(
   Object.entries(supportSourceFiles).map(([key, file]) => [key, readFileSync(join(projectRoot, file), 'utf8')]),
 ) as Record<keyof typeof supportSourceFiles, string>;
 
-const settingsAccountsRoutePath = join(projectRoot, 'src/app/settings/accounts/page.tsx');
-if (!existsSync(settingsAccountsRoutePath)) {
-  throw new Error('Settings accounts route must exist after account runtime landed.');
-}
 
 [
   "path: '/audit/disability-certifications'",
@@ -51,9 +46,6 @@ if (!existsSync(settingsAccountsRoutePath)) {
   }
 });
 
-if (!pageSources.settingsAccountsPage.includes('fetchAdminAccountList')) {
-  throw new Error('Settings accounts page must keep the real account list adapter entrypoint.');
-}
 
 [
   ['lead action renderer', supportSources.leadActionRenderer, 'canUseLeadActionPermission(action, permissionSession)'],

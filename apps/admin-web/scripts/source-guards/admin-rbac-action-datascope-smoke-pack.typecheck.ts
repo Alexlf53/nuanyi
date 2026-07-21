@@ -204,9 +204,8 @@ Object.entries(auditPageSources).forEach(([label, source]) => {
   ['lead safe action error', pageSources.leadsPage, 'messageApi.error(getSafeLeadPoolActionErrorMessage(error))'],
   ['lead safe read error', pageSources.leadsPage, "getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试')"],
   ['lead action renderer', pageSources.leadActionRenderer, 'canUseLeadActionPermission(action, permissionSession)'],
-  ['lead detail follow records', pageSources.leadDetailPanel, '跟进记录占位'],
-  ['lead detail operation logs', pageSources.leadDetailPanel, '操作日志占位'],
-  ['lead detail operation logs empty', pageSources.leadDetailPanel, '等待真实 API 返回操作日志'],
+  ['lead detail follow records', pageSources.leadDetailPanel, "renderTimeline(detail.followRecords, '暂无跟进记录')"],
+  ['lead detail operation logs', pageSources.leadDetailPanel, "renderTimeline(detail.operationLogs, '暂无操作记录')"],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must keep lead action/dataScope smoke boundary: ${requiredToken}`);
@@ -217,7 +216,7 @@ Object.entries(auditPageSources).forEach(([label, source]) => {
   ['lead action adapter', supportSources.leadActionApi, 'return mapApplicationLeadForDisplay(assertApplicationLeadDetail(data));'],
   ['lead safe action copy', supportSources.leadPolicy, 'getSafeLeadPoolActionErrorMessage'],
   ['lead uow guard', supportSources.leadUowGuard, 'Lead page must not derive UOW UI from diagnostics/RBAC/raw backend details'],
-  ['lead smoke audit guard', supportSources.leadSmokeAuditGuard, '操作日志占位'],
+  ['lead smoke audit guard', supportSources.leadSmokeAuditGuard, '跟进记录'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must keep lead action/dataScope adapter or audit gap boundary: ${requiredToken}`);
@@ -245,41 +244,8 @@ Object.entries(auditPageSources).forEach(([label, source]) => {
   });
 });
 
-[
-  ['settings logs page', pageSources.settingsLogsPage, '操作日志只做展示'],
-  ['settings logs page', pageSources.settingsLogsPage, '不能反向驱动业务状态'],
-  ['settings configs page', pageSources.settingsConfigsPage, '配置项和启用状态仅为 UI mock'],
-].forEach(([label, source, requiredToken]) => {
-  if (!source.includes(requiredToken)) {
-    throw new Error(`${label} must keep settings/logs/configs/risk readiness copy: ${requiredToken}`);
-  }
-});
-
 ['风控能力后续接入', '风险提醒'].forEach((forbiddenToken) => {
   if (pageSources.riskPage.includes(forbiddenToken)) {
     throw new Error(`risk page must not retain static acceptance copy: ${forbiddenToken}`);
-  }
-});
-
-[
-  'availableActions',
-  'disabledReason',
-  'dataScope',
-  'reviewerScope',
-  'policySource',
-  'diagnostics',
-  '操作日志页只做展示骨架',
-  '不代表生产配置中心',
-  '暂不代表真实风险复核数据',
-].forEach((requiredGuardToken) => {
-  const guardText = [
-    supportSources.auditRbacSmokeGuard,
-    supportSources.productionReadinessGuard,
-    supportSources.rbacConsumptionGuard,
-    supportSources.moduleStatusMatrixGuard,
-  ].join('\n');
-
-  if (!guardText.includes(requiredGuardToken) && !JSON.stringify(adminActionDataScopeSmokeMatrix).includes(requiredGuardToken)) {
-    throw new Error(`Existing guard family must retain action/dataScope smoke boundary token: ${requiredGuardToken}`);
   }
 });

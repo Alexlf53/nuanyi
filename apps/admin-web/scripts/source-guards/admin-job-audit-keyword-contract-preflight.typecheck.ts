@@ -22,8 +22,8 @@ if (page.includes('rows.filter(') || page.includes('const visibleRows =')) {
   throw new Error('Job audit keyword preflight must not allow local rows.filter fallback.');
 }
 
-if (/keyword\?:\s*string/u.test(apiController)) {
-  throw new Error('API keyword contract has landed; update this preflight before claiming a stop line.');
+if (!/keyword\?:\s*string/u.test(apiController)) {
+  throw new Error('Job audit API must keep the keyword query contract consumed by the admin adapter.');
 }
 
-console.log('admin job audit keyword contract preflight passed:透传已锁定，API keyword 契约仍为 stop line');
+console.log('admin job audit keyword contract readback passed');
