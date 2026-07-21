@@ -4,6 +4,7 @@ import { Avatar, Empty, Space, Table, Typography } from 'antd';
 import type { Key } from 'react';
 import type { ReactNode } from 'react';
 import type { ColumnsType } from 'antd/es/table';
+import type { TablePaginationConfig } from 'antd/es/table';
 import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
 import {
@@ -29,6 +30,8 @@ type CompanyAuditTableProps = {
   onLog: (company: CompanyOnboardingReviewRow) => void;
   onApprove: (company: CompanyOnboardingReviewRow) => void;
   onReject: (companyKey: string) => void;
+  pagination: TablePaginationConfig;
+  onPageChange: (pagination: TablePaginationConfig) => void;
   emptyText?: ReactNode;
 };
 
@@ -40,6 +43,8 @@ export function CompanyAuditTable({
   onLog,
   onApprove,
   onReject,
+  pagination,
+  onPageChange,
   emptyText,
 }: CompanyAuditTableProps) {
   const renderStatus = (status: CompanyOnboardingReviewStatus) => (
@@ -152,10 +157,8 @@ export function CompanyAuditTable({
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无公司入驻审核任务" />
         ),
       }}
-      pagination={{
-        pageSize: 10,
-        showSizeChanger: false,
-      }}
+      pagination={pagination}
+      onChange={onPageChange}
       rowKey="key"
       scroll={{ x: COMPANY_AUDIT_TABLE_SCROLL_X }}
       size="middle"

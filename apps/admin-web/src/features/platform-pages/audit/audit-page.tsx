@@ -1,57 +1,37 @@
 'use client';
 
 import { SafetyCertificateOutlined } from '@ant-design/icons';
+import { AuditStatus } from '@nuanyi/shared-kernel';
 import { Button, Card, Empty, Form, Input, message, Modal, Space, Typography } from 'antd';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { TablePaginationConfig } from 'antd/es/table';
+import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AdminStatusTabs } from '../shared/admin-tabs';
-import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
-import { SearchCard } from '../shared/filter-card';
 import { CompanyAuditLogDrawer } from './company-audit-log-drawer';
 import { CompanyAuditTable } from './company-audit-table';
 import {
   companyOnboardingTabs,
-  filterCompanyOnboardingRows,
-  searchCompanyOnboardingRows,
 } from './audit.model';
 import type { CompanyOnboardingReviewRow, CompanyOnboardingTabKey } from './audit.model';
-import { CompanyOnboardingApiError } from './company-onboarding-api';
+import { CompanyOnboardingApiError, type CompanyOnboardingListQuery } from './company-onboarding-api';
 import { useCompanyOnboardingAudit } from './use-company-onboarding-audit';
 
 type RejectFormValues = {
   reason: string;
 };
 
-type CompanyOnboardingFilterDraft = {
-  company: string;
-  creditCode: string;
-  contact: string;
-  contactMethod: string;
-};
-
 const { Text } = Typography;
 
-const emptyCompanyOnboardingFilterDraft: CompanyOnboardingFilterDraft = {
-  company: '',
-  creditCode: '',
-  contact: '',
-  contactMethod: '',
+const initialListQuery: CompanyOnboardingListQuery = {
+  status: AuditStatus.PlatformPending,
+  page: 1,
+  pageSize: 20,
 };
 
-function buildCompanyOnboardingKeyword(draft: CompanyOnboardingFilterDraft) {
-  return [draft.company, draft.creditCode, draft.contact, draft.contactMethod]
-    .map((value) => value.trim())
-    .filter(Boolean)
-    .join(' ');
-}
-
 export function AuditPage() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const [modalApi, modalContextHolder] = Modal.useModal();
   const {
-    rows,
+    listData,
     selectedRowKeys,
     setSelectedRowKeys,
     rejectingCompany,
@@ -70,79 +50,12 @@ export function AuditPage() {
     batchApproveCompanies,
     rejectCompany,
   } = useCompanyOnboardingAudit();
-  const tabParam = searchParams.get('tab');
-  const keywordParam = searchParams.get('keyword') ?? '';
-  const startDateParam = searchParams.get('startDate');
-  const endDateParam = searchParams.get('endDate');
-  const activeTabKey: CompanyOnboardingTabKey = tabParam === 'all' ? 'all' : 'pending';
-  const submittedDateRange = useMemo(
-    () => (startDateParam && endDateParam ? [startDateParam, endDateParam] as [string, string] : null),
-    [endDateParam, startDateParam],
-  );
-  const [draftFilters, setDraftFilters] = useState<CompanyOnboardingFilterDraft>({
-    ...emptyCompanyOnboardingFilterDraft,
-    company: keywordParam,
-  });
-  const [draftSubmittedDateRange, setDraftSubmittedDateRange] = useState<[string, string] | null>(submittedDateRange);
-  const [dateRangePickerKey, setDateRangePickerKey] = useState(0);
+  const [listQuery, setListQuery] = useState<CompanyOnboardingListQuery>(initialListQuery);
   const [listErrorMessage, setListErrorMessage] = useState<string | null>(null);
   const [rejectForm] = Form.useForm<RejectFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
 
-  const tabFilteredRows = useMemo(
-    () => filterCompanyOnboardingRows(rows, activeTabKey),
-    [activeTabKey, rows],
-  );
-  const companyOnboardingTabItems = useMemo(
-    () =>
-      companyOnboardingTabs.map((tab) => ({
-        ...tab,
-        count: filterCompanyOnboardingRows(rows, tab.key).length,
-      })),
-    [rows],
-  );
-  const visibleRows = useMemo(
-    () => searchCompanyOnboardingRows(tabFilteredRows, keywordParam, submittedDateRange),
-    [keywordParam, submittedDateRange, tabFilteredRows],
-  );
-  const pendingCount = useMemo(
-    () => filterCompanyOnboardingRows(rows, 'pending').length,
-    [rows],
-  );
-
-  const replaceListQuery = useCallback(
-    (nextQuery: {
-      tab?: CompanyOnboardingTabKey;
-      keyword?: string;
-      submittedDateRange?: [string, string] | null;
-    }) => {
-      const params = new URLSearchParams(searchParams.toString());
-      const nextTab = nextQuery.tab ?? activeTabKey;
-      const nextKeyword = nextQuery.keyword ?? keywordParam;
-      const nextDateRange = nextQuery.submittedDateRange === undefined
-        ? submittedDateRange
-        : nextQuery.submittedDateRange;
-
-      params.set('tab', nextTab);
-
-      if (nextKeyword.trim()) {
-        params.set('keyword', nextKeyword.trim());
-      } else {
-        params.delete('keyword');
-      }
-
-      if (nextDateRange) {
-        params.set('startDate', nextDateRange[0]);
-        params.set('endDate', nextDateRange[1]);
-      } else {
-        params.delete('startDate');
-        params.delete('endDate');
-      }
-
-      router.replace(`/audit/company-onboarding?${params.toString()}`, { scroll: false });
-    },
-    [activeTabKey, keywordParam, router, searchParams, submittedDateRange],
-  );
+  const activeTabKey: CompanyOnboardingTabKey = listQuery.status === AuditStatus.PlatformPending ? 'pending' : 'all';
 
   const getListErrorMessage = useCallback((error: unknown) => {
     if (error instanceof CompanyOnboardingApiError) {
@@ -175,7 +88,7 @@ export function AuditPage() {
   const refreshRows = useCallback(async (showMessage = true) => {
     setListErrorMessage(null);
     try {
-      await loadRows();
+      await loadRows(listQuery);
     } catch (error: unknown) {
       const errorMessage = getListErrorMessage(error);
 
@@ -184,7 +97,7 @@ export function AuditPage() {
         messageApi.error(errorMessage);
       }
     }
-  }, [getListErrorMessage, loadRows, messageApi]);
+  }, [getListErrorMessage, listQuery, loadRows, messageApi]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -238,7 +151,7 @@ export function AuditPage() {
       }
     } catch (error) {
       messageApi.error(getReviewErrorMessage(error));
-      void loadRows();
+      void refreshRows(false);
     }
   };
 
@@ -277,126 +190,53 @@ export function AuditPage() {
       });
   };
 
-  const handleSearch = () => {
-    replaceListQuery({ keyword: buildCompanyOnboardingKeyword(draftFilters), submittedDateRange: draftSubmittedDateRange });
-    setSelectedRowKeys([]);
-  };
-
-  const handleResetSearch = () => {
-    setDraftFilters(emptyCompanyOnboardingFilterDraft);
-    setDraftSubmittedDateRange(null);
-    replaceListQuery({ keyword: '', submittedDateRange: null });
-    setDateRangePickerKey((key) => key + 1);
-    setSelectedRowKeys([]);
-  };
-
   const handleTabChange = (key: string) => {
-    replaceListQuery({ tab: key as CompanyOnboardingTabKey });
+    setListQuery((current) => ({
+      ...current,
+      status: key === 'pending' ? AuditStatus.PlatformPending : undefined,
+      page: 1,
+    }));
     setSelectedRowKeys([]);
-    void refreshRows();
+  };
+
+  const handleTableChange = (pagination: TablePaginationConfig) => {
+    setListQuery((current) => ({
+      ...current,
+      page: pagination.current ?? current.page,
+      pageSize: pagination.pageSize ?? current.pageSize,
+    }));
+    setSelectedRowKeys([]);
   };
 
   return (
     <AdminPageShell>
       {contextHolder}
       {modalContextHolder}
-      <SearchCard rowClassName="admin-list-filter-row admin-company-onboarding-filter-row">
-        <Form.Item label="公司名称/简称" className="admin-company-onboarding-filter-item">
-          <Input
-            allowClear
-            className="admin-list-search admin-company-onboarding-filter-input"
-            placeholder="输入公司名称或简称"
-            value={draftFilters.company}
-            onPressEnter={handleSearch}
-            onChange={(event) => {
-              setDraftFilters((draft) => ({ ...draft, company: event.target.value }));
-              setSelectedRowKeys([]);
-            }}
-          />
-        </Form.Item>
-        <Form.Item label="统一社会信用代码" className="admin-company-onboarding-filter-item">
-          <Input
-            allowClear
-            className="admin-list-search admin-company-onboarding-filter-input"
-            placeholder="输入统一社会信用代码"
-            value={draftFilters.creditCode}
-            onPressEnter={handleSearch}
-            onChange={(event) => {
-              setDraftFilters((draft) => ({ ...draft, creditCode: event.target.value }));
-              setSelectedRowKeys([]);
-            }}
-          />
-        </Form.Item>
-        <Form.Item label="招聘联系人" className="admin-company-onboarding-filter-item">
-          <Input
-            allowClear
-            className="admin-list-search admin-company-onboarding-filter-input"
-            placeholder="输入联系人姓名"
-            value={draftFilters.contact}
-            onPressEnter={handleSearch}
-            onChange={(event) => {
-              setDraftFilters((draft) => ({ ...draft, contact: event.target.value }));
-              setSelectedRowKeys([]);
-            }}
-          />
-        </Form.Item>
-        <Form.Item label="手机号/微信/邮箱" className="admin-company-onboarding-filter-item">
-          <Input
-            allowClear
-            className="admin-list-search admin-company-onboarding-filter-input"
-            placeholder="输入手机号、微信或邮箱"
-            value={draftFilters.contactMethod}
-            onPressEnter={handleSearch}
-            onChange={(event) => {
-              setDraftFilters((draft) => ({ ...draft, contactMethod: event.target.value }));
-              setSelectedRowKeys([]);
-            }}
-          />
-        </Form.Item>
-        <Form.Item label="提交时间" className="admin-company-onboarding-filter-item admin-company-onboarding-filter-date">
-          <AdminTimeRangeFilter
-            key={dateRangePickerKey}
-            onChange={(_, dateStrings) => {
-              const [startDate, endDate] = dateStrings;
-              setDraftSubmittedDateRange(startDate && endDate ? [startDate, endDate] : null);
-              setSelectedRowKeys([]);
-            }}
-          />
-        </Form.Item>
-        <Space.Compact className="admin-filter-actions">
-          <Button type="primary" onClick={handleSearch}>
-            查询
-          </Button>
-          <Button onClick={handleResetSearch}>重置</Button>
-        </Space.Compact>
-      </SearchCard>
-      <Card size="small" className="admin-page-fill">
-        <Text type="secondary">
-          当前展示 {visibleRows.length} 条公司入驻审核记录，待审核 {pendingCount} 条。
-        </Text>
-      </Card>
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
           <div className="admin-list-toolbar-top">
             <AdminStatusTabs
               activeKey={activeTabKey}
               ariaLabel="公司入驻审核状态"
-              items={companyOnboardingTabItems}
+              items={companyOnboardingTabs}
               onChange={handleTabChange}
               action={(
-                <Button
-                  icon={<SafetyCertificateOutlined />}
-                  disabled={selectedApprovableCount === 0}
-                  onClick={openBatchApproveConfirm}
-                >
-                  批量通过{selectedApprovableCount ? `（${selectedApprovableCount}）` : ''}
-                </Button>
+                <Space>
+                  <Button loading={isLoading} onClick={() => void refreshRows()}>重新拉取</Button>
+                  <Button
+                    icon={<SafetyCertificateOutlined />}
+                    disabled={selectedApprovableCount === 0}
+                    onClick={openBatchApproveConfirm}
+                  >
+                    批量通过{selectedApprovableCount ? `（${selectedApprovableCount}）` : ''}
+                  </Button>
+                </Space>
               )}
             />
           </div>
         </div>
         <CompanyAuditTable
-          rows={visibleRows}
+          rows={listData.items}
           loading={isLoading}
           selectedRowKeys={selectedRowKeys}
           onSelectRows={setSelectedRowKeys}
@@ -406,8 +246,16 @@ export function AuditPage() {
           onApprove={openApproveConfirm}
           onReject={(companyKey) => {
             rejectForm.resetFields();
-            setRejectingCompany(rows.find((row) => row.key === companyKey) ?? null);
+            setRejectingCompany(listData.items.find((row) => row.key === companyKey) ?? null);
           }}
+          pagination={{
+            current: listData.pagination.page,
+            pageSize: listData.pagination.pageSize,
+            total: listData.pagination.totalItems,
+            showSizeChanger: true,
+            showTotal: (total) => `共 ${total} 条`,
+          }}
+          onPageChange={handleTableChange}
           emptyText={
             listErrorMessage ? (
               <Empty
@@ -420,7 +268,7 @@ export function AuditPage() {
                 }
               />
             ) : (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="当前筛选下暂无公司入驻审核任务，可调整关键词或日期后重试。" />
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="当前状态下暂无公司入驻审核任务。" />
             )
           }
         />

@@ -10,9 +10,18 @@ import {
   companyOnboardingApi,
   getSafeCompanyOnboardingAuditErrorMessage,
 } from './company-onboarding-api';
-import type { CompanyOnboardingAuditLogDetail } from './company-onboarding-api';
+import type {
+  CompanyOnboardingAuditLogDetail,
+  CompanyOnboardingListQuery,
+  CompanyOnboardingListViewModel,
+} from './company-onboarding-api';
 
 const BATCH_APPROVE_CONCURRENCY = 3;
+
+const defaultListData: CompanyOnboardingListViewModel = {
+  items: [],
+  pagination: { page: 1, pageSize: 20, totalItems: 0, totalPages: 0 },
+};
 
 type BatchApproveCompanyResult =
   | { company: CompanyOnboardingReviewRow; status: 'approved' }
@@ -21,7 +30,8 @@ type BatchApproveCompanyResult =
 // 真实接口 hook 只通过 company-onboarding-api.ts 访问后端；
 // 页面不得再绕过 adapter 读取旧 mock rows 或 dev fixture。
 export function useCompanyOnboardingAudit() {
-  const [rows, setRows] = useState<CompanyOnboardingReviewRow[]>([]);
+  const [listData, setListData] = useState<CompanyOnboardingListViewModel>(defaultListData);
+  const [lastListQuery, setLastListQuery] = useState<CompanyOnboardingListQuery>({ page: 1, pageSize: 20 });
   const [selectedRowKeys, setSelectedRowKeys] = useState<Key[]>([]);
   const [rejectingCompany, setRejectingCompany] = useState<CompanyOnboardingReviewRow | null>(null);
   const [selectedLogDetail, setSelectedLogDetail] = useState<CompanyOnboardingAuditLogDetail | null>(null);
@@ -31,15 +41,16 @@ export function useCompanyOnboardingAudit() {
   const [isLoading, setIsLoading] = useState(false);
   const [isLogLoading, setIsLogLoading] = useState(false);
 
-  const loadRows = useCallback(async () => {
+  const loadRows = useCallback(async (query: CompanyOnboardingListQuery) => {
     setIsLoading(true);
     try {
-      const nextRows = await companyOnboardingApi.list({ tab: 'all' });
-      const hasRow = (key: string) => nextRows.some((row) => row.key === key);
+      const nextListData = await companyOnboardingApi.list(query);
+      const hasRow = (key: string) => nextListData.items.some((row) => row.key === key);
 
-      setRows(nextRows);
+      setLastListQuery(query);
+      setListData(nextListData);
       setSelectedRowKeys((keys) =>
-        keys.filter((key) => nextRows.some((row) => row.key === key && canApproveCompany(row.status))),
+        keys.filter((key) => nextListData.items.some((row) => row.key === key && canApproveCompany(row.status))),
       );
       // 列表刷新后若详情/驳回对象已不在最新任务集合里，说明该 auditTaskId 已过期，直接清空避免继续请求旧详情。
       setRejectingCompany((current) => (current && hasRow(current.key) ? current : null));
@@ -49,11 +60,13 @@ export function useCompanyOnboardingAudit() {
     }
   }, []);
 
+  const reloadRows = useCallback(() => loadRows(lastListQuery), [lastListQuery, loadRows]);
+
   const selectedApprovableCount = useMemo(
     () =>
-      rows.filter((row) => selectedRowKeys.includes(row.key) && canApproveCompany(row.status))
+      listData.items.filter((row) => selectedRowKeys.includes(row.key) && canApproveCompany(row.status))
         .length,
-    [rows, selectedRowKeys],
+    [listData.items, selectedRowKeys],
   );
 
   const viewCompanyLogs = async (companyKey: string) => {
@@ -99,7 +112,7 @@ export function useCompanyOnboardingAudit() {
 
   const approveCompany = async (company: CompanyOnboardingReviewRow) => {
     const result = await companyOnboardingApi.approve({ reviewId: company.key });
-    await loadRows();
+    await reloadRows();
     setRejectingCompany(null);
     setSelectedRowKeys((keys) => keys.filter((key) => key !== company.key));
 
@@ -107,7 +120,7 @@ export function useCompanyOnboardingAudit() {
   };
 
   const batchApproveCompanies = async () => {
-    const approvableCompanies = rows.filter(
+    const approvableCompanies = listData.items.filter(
       (row) => selectedRowKeys.includes(row.key) && canApproveCompany(row.status),
     );
     const results: BatchApproveCompanyResult[] = [];
@@ -139,7 +152,7 @@ export function useCompanyOnboardingAudit() {
     );
 
     setSelectedRowKeys([]);
-    await loadRows();
+    await reloadRows();
 
     return results;
   };
@@ -154,7 +167,7 @@ export function useCompanyOnboardingAudit() {
       reason,
     });
 
-    await loadRows();
+    await reloadRows();
     setSelectedRowKeys((keys) => keys.filter((key) => key !== rejectingCompany.key));
     setRejectingCompany(null);
 
@@ -162,7 +175,7 @@ export function useCompanyOnboardingAudit() {
   };
 
   return {
-    rows,
+    listData,
     selectedRowKeys,
     setSelectedRowKeys,
     rejectingCompany,
@@ -174,6 +187,7 @@ export function useCompanyOnboardingAudit() {
     isLoading,
     isLogLoading,
     loadRows,
+    reloadRows,
     viewCompanyLogs,
     changeLogPage,
     closeLogDrawer,

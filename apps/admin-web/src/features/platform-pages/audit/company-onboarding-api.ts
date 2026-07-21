@@ -12,7 +12,6 @@ import type {
   CompanyNature,
   CompanyOnboardingAuditPolicy,
   CompanyOnboardingReviewRow,
-  CompanyOnboardingTabKey,
 } from './audit.model';
 import {
   accessibilityTagValues,
@@ -92,7 +91,7 @@ type PageResponseDto<TItem> = {
   pagination: {
     page: number;
     pageSize: number;
-    total: number;
+    totalItems: number;
     totalPages?: number;
   };
 };
@@ -116,9 +115,9 @@ export const companyOnboardingApiEndpoints = {
 } as const;
 
 export type CompanyOnboardingListQuery = {
-  tab: CompanyOnboardingTabKey;
-  keyword?: string;
-  submittedDateRange?: [string, string] | null;
+  status?: CompanyOnboardingAuditStatus;
+  page: number;
+  pageSize: number;
 };
 
 export type CompanyOnboardingListItem = Pick<
@@ -135,6 +134,16 @@ export type CompanyOnboardingListItem = Pick<
 >;
 
 export type CompanyOnboardingDetail = CompanyOnboardingReviewRow;
+
+export type CompanyOnboardingListViewModel = {
+  items: CompanyOnboardingDetail[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+};
 
 export type CompanyOnboardingApprovePayload = {
   reviewId: string;
@@ -194,7 +203,7 @@ type CompanyOnboardingAuditLogDetailDto = {
 };
 
 export type CompanyOnboardingApiAdapter = {
-  list(query: CompanyOnboardingListQuery): Promise<CompanyOnboardingDetail[]>;
+  list(query: CompanyOnboardingListQuery): Promise<CompanyOnboardingListViewModel>;
   detail(reviewId: string): Promise<CompanyOnboardingDetail>;
   approve(payload: CompanyOnboardingApprovePayload): Promise<CompanyOnboardingMutationResult>;
   reject(payload: CompanyOnboardingRejectPayload): Promise<CompanyOnboardingMutationResult>;
@@ -460,7 +469,7 @@ function toCompanyOnboardingAuditLogDetail(
     pagination: {
       page: detail.pagination?.page ?? query.page,
       pageSize: detail.pagination?.pageSize ?? query.pageSize,
-      total: detail.pagination?.total ?? detail.logs.length,
+      total: detail.pagination?.totalItems ?? detail.logs.length,
     },
   };
 }
@@ -478,12 +487,30 @@ function buildReviewRequestInit(payload: ReviewCompanyOnboardingRequestDto): Req
 }
 
 export const companyOnboardingApi: CompanyOnboardingApiAdapter = {
-  async list() {
+  async list(query) {
+    const params = new URLSearchParams({
+      type: 'company_onboarding',
+      page: String(query.page),
+      pageSize: String(query.pageSize),
+    });
+
+    if (query.status) {
+      params.set('status', query.status);
+    }
+
     const page = await requestJson<PageResponseDto<CompanyOnboardingAuditTaskDto>>(
-      '/api/v1/admin/audit-tasks?type=company_onboarding',
+      `/api/v1/admin/audit-tasks?${params.toString()}`,
     );
 
-    return page.items.map(toCompanyOnboardingRow);
+    return {
+      items: page.items.map(toCompanyOnboardingRow),
+      pagination: {
+        page: page.pagination.page,
+        pageSize: page.pagination.pageSize,
+        totalItems: page.pagination.totalItems,
+        totalPages: page.pagination.totalPages ?? Math.ceil(page.pagination.totalItems / page.pagination.pageSize),
+      },
+    };
   },
 
   async detail(reviewId) {
