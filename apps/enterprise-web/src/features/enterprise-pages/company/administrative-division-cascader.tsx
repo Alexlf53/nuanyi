@@ -1,7 +1,7 @@
 'use client';
 
-import { Cascader, type CascaderProps } from 'antd';
-import { useEffect, useState } from 'react';
+import { Alert, Cascader, Space, type CascaderProps } from 'antd';
+import { useEffect, useRef, useState } from 'react';
 
 import { getAdministrativeDivisions } from './administrative-division-api-adapter';
 
@@ -10,11 +10,27 @@ interface DivisionOption { value: string; label: string; isLeaf: boolean; childr
 export function AdministrativeDivisionCascader({ value, onChange, disabled }: { value?: string[]; onChange?: (value: string[]) => void; disabled?: boolean }) {
   const [options, setOptions] = useState<DivisionOption[]>([]);
   const [codePath, setCodePath] = useState<string[]>();
+  const [resolveError, setResolveError] = useState<string>();
+  const resolveRequestId = useRef(0);
 
-  useEffect(() => { void getAdministrativeDivisions().then(({ items }) => setOptions(items.map((item) => ({ value: item.code, label: item.name, isLeaf: item.level >= 3 })))); }, []);
+  useEffect(() => {
+    void getAdministrativeDivisions()
+      .then(({ items }) => setOptions(items.map((item) => ({ value: item.code, label: item.name, isLeaf: item.level >= 3 }))))
+      .catch(() => setResolveError('行政区划加载失败，请稍后重试。'));
+  }, []);
   useEffect(() => {
     if (!value?.length || !options.length) return;
-    void resolveNames(value, options).then(setCodePath).catch(() => setCodePath(undefined));
+    const requestId = ++resolveRequestId.current;
+    void resolveNames(value, options)
+      .then((resolved) => {
+        if (requestId !== resolveRequestId.current) return;
+        setCodePath(resolved);
+        setResolveError(undefined);
+      })
+      .catch(() => {
+        if (requestId !== resolveRequestId.current) return;
+        setResolveError(`当前注册地址无法通过行政区划字典解析：${value.join(' / ')}。请重新选择后保存。`);
+      });
   }, [options, value]);
 
   const loadData: CascaderProps<DivisionOption>['loadData'] = async (selected) => {
@@ -25,10 +41,19 @@ export function AdministrativeDivisionCascader({ value, onChange, disabled }: { 
     setOptions([...options]);
   };
 
-  return <Cascader<DivisionOption> options={options} value={codePath} loadData={loadData} disabled={disabled} placeholder="请选择省 / 市 / 区" onChange={(codes, selected) => {
-    setCodePath(codes as string[]);
-    onChange?.((selected as DivisionOption[]).map((item) => item.label));
-  }} />;
+  return (
+    <Space direction="vertical" size={8} style={{ width: '100%' }}>
+      <Cascader<DivisionOption> options={options} value={codePath} loadData={loadData} disabled={disabled} placeholder="请选择省 / 市 / 区" onChange={(codes, selected) => {
+        const names = (selected as DivisionOption[]).map((item) => item.label);
+        if (names.length !== 3) return;
+        resolveRequestId.current += 1;
+        setCodePath(codes as string[]);
+        setResolveError(undefined);
+        onChange?.(names);
+      }} />
+      {resolveError ? <Alert type="error" showIcon message={resolveError} /> : null}
+    </Space>
+  );
 }
 
 async function resolveNames(names: string[], roots: DivisionOption[]) {
