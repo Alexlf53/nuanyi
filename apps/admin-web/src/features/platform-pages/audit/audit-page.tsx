@@ -189,7 +189,6 @@ export function AuditPage() {
           messageApi.error(getReviewErrorMessage(error));
           void refreshRows();
         }
-        // 表单校验失败由 AntD 展示字段错误；这里吞掉 Promise reject，避免浏览器 console 误报。
       });
   };
 

@@ -102,7 +102,6 @@ export const adminRouteMatrix = [
     breadcrumbRule: 'section-page',
     menu: { section: 'leads', label: '简历匹配线索' },
   },
-  // ponytail: keep /interviews route alive for old bookmarks while product moves it under 线索管理.
   {
     path: '/interviews',
     key: 'interviews',

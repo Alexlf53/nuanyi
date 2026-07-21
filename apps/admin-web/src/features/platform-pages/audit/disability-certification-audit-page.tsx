@@ -241,9 +241,7 @@ export function DisabilityCertificationAuditPage() {
 
         await runReviewAction(rejectingRow, 'reject', values.reason);
       })
-      .catch(() => {
-        // 表单校验失败由 AntD 展示。
-      });
+      .catch(() => undefined);
   };
 
   const openDetail = async (row: DisabilityCertificationAuditRow) => {

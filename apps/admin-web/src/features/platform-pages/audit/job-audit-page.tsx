@@ -418,9 +418,7 @@ export function JobAuditPage() {
           setReviewingJobAuditTaskId(null);
         }
       })
-      .catch(() => {
-        // 表单校验失败由 AntD 展示字段错误；API 失败才进入上方提示和刷新逻辑。
-      });
+      .catch(() => undefined);
   };
 
   return (

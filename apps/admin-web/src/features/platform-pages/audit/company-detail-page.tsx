@@ -233,9 +233,7 @@ export function CompanyDetailPage() {
           setIsSubmitting(false);
         }
       })
-      .catch(() => {
-        // 表单校验错误由 AntD 展示。
-      });
+      .catch(() => undefined);
   };
 
   return (
