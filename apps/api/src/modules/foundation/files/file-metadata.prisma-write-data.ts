@@ -6,7 +6,7 @@ export interface FileMetadataWriteInput {
   publicUrl: string;
   ownerType: 'company' | 'user' | 'platform';
   ownerId: string;
-  purpose: 'business_license' | 'company_logo' | 'disability_certificate' | 'resume_attachment';
+  purpose: 'business_license' | 'company_logo' | 'company_album' | 'disability_certificate' | 'resume_attachment';
 }
 
 export function toFileCreateData(input: FileMetadataWriteInput): Record<string, unknown> {

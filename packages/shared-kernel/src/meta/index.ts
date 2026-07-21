@@ -11,6 +11,7 @@ import {
   RiskScenario,
   RiskStatus,
 } from '../status';
+import type { CompanyAlbumDisplayMetaDto } from '../contracts';
 
 export type StatusDomain =
   | 'audit'
@@ -556,6 +557,12 @@ export const riskScenarioMeta: Record<RiskScenario, Pick<StatusMeta, 'label' | '
   [RiskScenario.BlacklistHit]: { label: '黑名单命中', tone: 'danger', description: '对象命中黑名单规则。' },
   [RiskScenario.ManualReport]: { label: '人工上报', tone: 'warning', description: '由人工提交风险线索。' },
 };
+
+export const companyAlbumDisplayMeta: CompanyAlbumDisplayMetaDto = {
+  maxItems: 12,
+  maxFileSizeBytes: 10 * 1024 * 1024,
+  allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
+} as const;
 
 export type StatusValueByDomain = {
   audit: AuditStatus;

@@ -98,6 +98,7 @@ export class MaterialAccessService {
       allowedMimeTypes: request.mimeType ? [request.mimeType] : [],
     };
     this.devStorage.createUploadSession(preparation.uploadToken, {
+      fileId: preparation.fileId,
       userId: request.userId.trim(),
       fileName: upload.fileName,
       mimeType: request.mimeType,
@@ -114,5 +115,15 @@ export class MaterialAccessService {
 
   deleteDevUpload(uploadToken: string): void {
     this.devStorage.delete(uploadToken);
+  }
+
+  requireUploadedDevMaterial(input: { uploadToken: string; userId: string; fileId: string; fileName: string; mimeType: string; fileSize: number }) {
+    return this.devStorage.requireUploaded(input.uploadToken, input.userId, input.fileId, input.fileName, input.mimeType, input.fileSize);
+  }
+
+  readDevMaterial(fileUrl: string) {
+    const material = this.devStorage.readByPublicUrl(fileUrl);
+    if (!material) throw new NotFoundException({ success: false, error: { code: 'MATERIAL_DEV_FILE_NOT_FOUND', message: '开发态材料不存在' } });
+    return material;
   }
 }
