@@ -49,6 +49,12 @@ export type EnterpriseRbacP0RouteKey =
   | 'enterprise.companyOnboarding.submit'
   | 'enterprise.companyProfile.read'
   | 'enterprise.companyProfile.update'
+  | 'enterprise.companyAlbum.list'
+  | 'enterprise.companyAlbum.get'
+  | 'enterprise.companyAlbum.prepare'
+  | 'enterprise.companyAlbum.submit'
+  | 'enterprise.companyAlbum.delete'
+  | 'enterprise.companyAlbum.reorder'
   | 'enterprise.jobs.list'
   | 'enterprise.jobs.detail'
   | 'enterprise.jobs.saveDraft'
@@ -167,6 +173,12 @@ export const ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS = {
   'enterprise.companyOnboarding.submit': [EnterprisePermissionCode.CompanyEdit],
   'enterprise.companyProfile.read': [EnterprisePermissionCode.CompanyView],
   'enterprise.companyProfile.update': [EnterprisePermissionCode.CompanyEdit],
+  'enterprise.companyAlbum.list': [EnterprisePermissionCode.CompanyView],
+  'enterprise.companyAlbum.get': [EnterprisePermissionCode.CompanyView],
+  'enterprise.companyAlbum.prepare': [EnterprisePermissionCode.CompanyEdit],
+  'enterprise.companyAlbum.submit': [EnterprisePermissionCode.CompanyEdit],
+  'enterprise.companyAlbum.delete': [EnterprisePermissionCode.CompanyEdit],
+  'enterprise.companyAlbum.reorder': [EnterprisePermissionCode.CompanyEdit],
   'enterprise.jobs.list': [EnterprisePermissionCode.JobView],
   'enterprise.jobs.detail': [EnterprisePermissionCode.JobView],
   'enterprise.jobs.saveDraft': [EnterprisePermissionCode.JobCreate],
@@ -278,6 +290,10 @@ const WRITE_ACTION_ROUTE_KEYS = [
   'admin.settings.systemConfigs.update',
   'enterprise.companyOnboarding.submit',
   'enterprise.companyProfile.update',
+  'enterprise.companyAlbum.prepare',
+  'enterprise.companyAlbum.submit',
+  'enterprise.companyAlbum.delete',
+  'enterprise.companyAlbum.reorder',
   'enterprise.jobs.saveDraft',
   'enterprise.jobs.submit',
   'enterprise.jobs.publish',

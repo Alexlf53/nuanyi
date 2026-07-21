@@ -138,6 +138,66 @@ export interface FileAssetDto {
   createdAt?: string;
 }
 
+export interface CompanyAlbumItemDto {
+  albumItemId: string;
+  fileId: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType: string;
+  fileSize: number;
+  sortOrder: number;
+  createdAt: string;
+}
+
+export interface CompanyAlbumListDto {
+  items: CompanyAlbumItemDto[];
+}
+
+export interface CompanyAlbumDisplayMetaDto {
+  maxItems: number;
+  maxFileSizeBytes: number;
+  allowedMimeTypes: readonly string[];
+}
+
+export interface PrepareCompanyAlbumUploadRequestDto {
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+}
+
+export interface PrepareCompanyAlbumUploadResultDto {
+  mode: 'dev';
+  fileId: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType: string;
+  fileSize: number;
+  uploadToken: string;
+  uploadMethod: 'POST';
+  uploadUrl: string;
+  expiresAt: string;
+  headers: Record<string, string>;
+  maxFileSizeBytes: number;
+  allowedMimeTypes: string[];
+  note: string;
+}
+
+export interface CommitCompanyAlbumUploadRequestDto {
+  fileId: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType: string;
+  fileSize: number;
+}
+
+export interface CompanyAlbumDeleteResultDto {
+  albumItemId: string;
+}
+
+export interface CompanyAlbumReorderRequestDto {
+  albumItemIds: string[];
+}
+
 export type FileAssetPatchDto =
   | { action: 'clear' }
   | { action: 'replace'; file: FileAssetDto };

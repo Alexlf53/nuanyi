@@ -352,6 +352,7 @@ enum FileOwnerType {
 enum FilePurpose {
   business_license
   company_logo
+  company_album
   disability_certificate
   resume_attachment
 }
@@ -367,9 +368,24 @@ model File {
   purpose   FilePurpose
   createdAt DateTime      @default(now())
 
+  companyAlbumItem CompanyAlbumItem?
+
   @@index([ownerType, ownerId, createdAt(sort: Desc)])
   @@index([purpose, createdAt(sort: Desc)])
   @@map("files")
+}
+
+model CompanyAlbumItem {
+  id           String   @id @default(cuid())
+  companyId    String
+  fileId       String   @unique
+  displayOrder Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  file         File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, displayOrder])
+  @@map("company_album_items")
 }
 
 model CompanyOnboardingAuditTask {

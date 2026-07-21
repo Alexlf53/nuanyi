@@ -1,0 +1,208 @@
+import 'reflect-metadata';
+
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { INestApplication } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
+
+import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/modules/foundation/database/prisma.service';
+
+interface ApiSuccess<T> {
+  success: true;
+  data: T;
+}
+
+interface ApiError {
+  success: false;
+  error: {
+    code: string;
+    message: string;
+  };
+}
+
+interface CompanyAlbumItem {
+  albumItemId: string;
+  fileId: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType: string;
+  fileSize: number;
+  sortOrder: number;
+  createdAt: string;
+}
+
+function companyHeaders(companyId: string) {
+  return {
+    'x-enterprise-session-company-id': companyId,
+    'x-enterprise-session-account-id': `account-${companyId}`,
+    'x-enterprise-session-role-code': EnterpriseRoleCode.EnterpriseAdmin,
+  };
+}
+
+async function createApp(): Promise<{ app: INestApplication; baseUrl: string; prisma: PrismaService }> {
+  const app = await NestFactory.create(AppModule, { logger: false });
+  app.setGlobalPrefix('api/v1');
+  await app.listen(0, '127.0.0.1');
+  return { app, baseUrl: await app.getUrl(), prisma: app.get(PrismaService) };
+}
+
+async function requestJson<T>(baseUrl: string, path: string, init?: RequestInit): Promise<{ status: number; body: T }> {
+  const response = await fetch(`${baseUrl}${path}`, init);
+  return { status: response.status, body: await response.json() as T };
+}
+
+async function prepareAndSubmit(
+  baseUrl: string,
+  companyId: string,
+  fileName: string,
+): Promise<CompanyAlbumItem> {
+  const prepared = await requestJson<ApiSuccess<{
+    fileId: string;
+    fileName: string;
+    fileUrl: string;
+    mimeType: string;
+    fileSize: number;
+  }>>(
+    baseUrl,
+    '/api/v1/enterprise/company/album/prepare',
+    {
+      method: 'POST',
+      headers: { ...companyHeaders(companyId), 'content-type': 'application/json' },
+      body: JSON.stringify({ fileName, mimeType: 'image/png', fileSize: 1024 }),
+    },
+  );
+  assert.equal(prepared.status, 201);
+
+  const submitted = await requestJson<ApiSuccess<CompanyAlbumItem>>(
+    baseUrl,
+    '/api/v1/enterprise/company/album',
+    {
+      method: 'POST',
+      headers: { ...companyHeaders(companyId), 'content-type': 'application/json' },
+      body: JSON.stringify(prepared.body.data),
+    },
+  );
+  assert.equal(submitted.status, 201);
+  return submitted.body.data;
+}
+
+async function main() {
+  assert.ok(process.env.DATABASE_URL, 'DATABASE_URL is required');
+  const companyId = `company-album-${randomUUID()}`;
+  const otherCompanyId = `company-album-other-${randomUUID()}`;
+  const originalMode = process.env.NUNYI_API_SESSION_SOURCE_MODE;
+  const originalSeedFlag = process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED;
+  process.env.NUNYI_API_SESSION_SOURCE_MODE = 'header';
+  process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
+
+  const firstRuntime = await createApp();
+  let secondRuntime: Awaited<ReturnType<typeof createApp>> | null = null;
+  try {
+    const initial = await requestJson<ApiSuccess<{ items: CompanyAlbumItem[] }>>(
+      firstRuntime.baseUrl,
+      '/api/v1/enterprise/company/album',
+      { headers: companyHeaders(companyId) },
+    );
+    assert.equal(initial.status, 200);
+    assert.deepEqual(initial.body.data.items, []);
+
+    const first = await prepareAndSubmit(firstRuntime.baseUrl, companyId, 'first.png');
+    const second = await prepareAndSubmit(firstRuntime.baseUrl, companyId, 'second.png');
+
+    const listed = await requestJson<ApiSuccess<{ items: CompanyAlbumItem[] }>>(
+      firstRuntime.baseUrl,
+      '/api/v1/enterprise/company/album',
+      { headers: companyHeaders(companyId) },
+    );
+    assert.deepEqual(listed.body.data.items.map((item) => item.albumItemId), [first.albumItemId, second.albumItemId]);
+
+    const detail = await requestJson<ApiSuccess<CompanyAlbumItem>>(
+      firstRuntime.baseUrl,
+      `/api/v1/enterprise/company/album/${encodeURIComponent(first.albumItemId)}`,
+      { headers: companyHeaders(companyId) },
+    );
+    assert.equal(detail.status, 200);
+    assert.equal(detail.body.data.fileId, first.fileId);
+
+    const forbiddenRequests = [
+      requestJson<ApiError>(
+        firstRuntime.baseUrl,
+        `/api/v1/enterprise/company/album/${encodeURIComponent(first.albumItemId)}`,
+        { headers: companyHeaders(otherCompanyId) },
+      ),
+      requestJson<ApiError>(
+        firstRuntime.baseUrl,
+        `/api/v1/enterprise/company/album/${encodeURIComponent(first.albumItemId)}`,
+        { method: 'DELETE', headers: companyHeaders(otherCompanyId) },
+      ),
+      requestJson<ApiError>(
+        firstRuntime.baseUrl,
+        '/api/v1/enterprise/company/album/order',
+        {
+          method: 'PUT',
+          headers: { ...companyHeaders(otherCompanyId), 'content-type': 'application/json' },
+          body: JSON.stringify({ albumItemIds: [first.albumItemId, second.albumItemId] }),
+        },
+      ),
+    ];
+    for (const result of await Promise.all(forbiddenRequests)) {
+      assert.equal(result.status, 403);
+      assert.deepEqual(result.body, {
+        success: false,
+        error: { code: 'COMPANY_ALBUM_FORBIDDEN', message: '无权操作该企业相册图片' },
+      });
+    }
+
+    const reordered = await requestJson<ApiSuccess<{ items: CompanyAlbumItem[] }>>(
+      firstRuntime.baseUrl,
+      '/api/v1/enterprise/company/album/order',
+      {
+        method: 'PUT',
+        headers: { ...companyHeaders(companyId), 'content-type': 'application/json' },
+        body: JSON.stringify({ albumItemIds: [second.albumItemId, first.albumItemId] }),
+      },
+    );
+    assert.equal(reordered.status, 200);
+    assert.deepEqual(reordered.body.data.items.map((item) => item.albumItemId), [second.albumItemId, first.albumItemId]);
+
+    const deleted = await requestJson<ApiSuccess<{ albumItemId: string }>>(
+      firstRuntime.baseUrl,
+      `/api/v1/enterprise/company/album/${encodeURIComponent(first.albumItemId)}`,
+      { method: 'DELETE', headers: companyHeaders(companyId) },
+    );
+    assert.equal(deleted.status, 200);
+    assert.equal(deleted.body.data.albumItemId, first.albumItemId);
+
+    const afterDelete = await requestJson<ApiSuccess<{ items: CompanyAlbumItem[] }>>(
+      firstRuntime.baseUrl,
+      '/api/v1/enterprise/company/album',
+      { headers: companyHeaders(companyId) },
+    );
+    assert.deepEqual(afterDelete.body.data.items.map((item) => item.albumItemId), [second.albumItemId]);
+
+    await firstRuntime.app.close();
+    secondRuntime = await createApp();
+    const afterRestart = await requestJson<ApiSuccess<{ items: CompanyAlbumItem[] }>>(
+      secondRuntime.baseUrl,
+      '/api/v1/enterprise/company/album',
+      { headers: companyHeaders(companyId) },
+    );
+    assert.deepEqual(afterRestart.body.data.items.map((item) => item.albumItemId), [second.albumItemId]);
+  } finally {
+    await secondRuntime?.prisma.companyAlbumItem.deleteMany({ where: { companyId } });
+    await secondRuntime?.prisma.file.deleteMany({ where: { ownerId: companyId, purpose: 'company_album' } });
+    await secondRuntime?.app.close();
+    await firstRuntime.app.close();
+    process.env.NUNYI_API_SESSION_SOURCE_MODE = originalMode;
+    process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = originalSeedFlag;
+  }
+}
+
+void main().then(() => {
+  console.log('company album postgres http contract passed');
+}).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

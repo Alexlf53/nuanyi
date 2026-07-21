@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 
 import { EnterpriseCompanyOnboardingApplicationService } from '../enterprise/company-onboarding/company-onboarding.application-service';
 import { EnterpriseCompanyOnboardingController } from '../enterprise/company-onboarding/company-onboarding.controller';
+import { EnterpriseCompanyAlbumApplicationService } from '../enterprise/company-album/company-album.application-service';
+import { EnterpriseCompanyAlbumController } from '../enterprise/company-album/company-album.controller';
+import { CompanyAlbumPrismaRepository } from '../../foundation/files/company-album.prisma-repository';
 import { EnterpriseMemberGradeApplicationService } from '../enterprise/member-grade/member-grade.application-service';
 import { EnterpriseMemberGradeController } from '../enterprise/member-grade/member-grade.controller';
 import { EnterpriseApplicationApplicationService } from '../enterprise/applications/application.application-service';
@@ -42,6 +45,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
   ],
   controllers: [
     EnterpriseCompanyOnboardingController,
+    EnterpriseCompanyAlbumController,
     EnterpriseMemberGradeController,
     EnterpriseJobPostingController,
     EnterpriseApplicationController,
@@ -54,6 +58,8 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
   ],
   providers: [
     EnterpriseCompanyOnboardingApplicationService,
+    EnterpriseCompanyAlbumApplicationService,
+    CompanyAlbumPrismaRepository,
     EnterpriseMemberGradeApplicationService,
     EnterpriseJobPostingApplicationService,
     EnterpriseApplicationApplicationService,
