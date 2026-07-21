@@ -264,7 +264,7 @@ const miniappDisabilityUploadPreparation: MiniappDisabilityCertificationUploadPr
   fileUrl: '/materials/dev/user-1/disability-certificate.png',
   mimeType: 'image/png',
   fileSize: 1024,
-  uploadToken: 'disability-upload-user-1-1800000000000',
+  uploadToken: 'ef12773e-586b-4a83-bf1a-1e9db37d28e4',
   uploadMethod: 'POST',
   uploadUrl: '/api/v1/materials/uploads/dev/user-1/disability-certificate.png',
   expiresAt: '2026-07-05T10:15:00.000Z',

@@ -3,6 +3,7 @@ import { EnterpriseCompanyOnboardingApplicationService } from '../src/modules/ap
 import { CompanyOnboardingDomainService } from '../src/modules/domain/company-onboarding/company-onboarding.domain-service';
 import { CompanyOnboardingRepository } from '../src/modules/domain/company-onboarding/company-onboarding.repository';
 import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
+import { HeaderSessionAdapter } from '../src/modules/foundation/auth/session-adapter';
 import { AppConfigService } from '../src/modules/foundation/config/config.service';
 import { MaterialAccessPolicyService } from '../src/modules/foundation/files/material-access.policy';
 import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
@@ -11,7 +12,7 @@ import { createSafeMaterialUrlProvider } from '../src/modules/foundation/files/m
 function createService() {
   return new EnterpriseCompanyOnboardingApplicationService(
     new CompanyOnboardingDomainService(new CompanyOnboardingRepository()),
-    new EnterpriseSessionService(),
+    new EnterpriseSessionService(new HeaderSessionAdapter()),
     new AppConfigService(),
     new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
   );
@@ -28,7 +29,9 @@ function runEnterpriseCompanyFilePrepareContract() {
   assert.equal(logo.fileId.startsWith('file-company-prepare-1-'), true);
   assert.equal(logo.fileName, 'logo.png');
   assert.equal(logo.fileUrl, '/materials/dev/company-prepare-1/logo.png');
-  assert.equal(logo.uploadToken.startsWith('upload-company-prepare-1-'), true);
+  assert.match(logo.uploadToken, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.equal(logo.uploadToken.includes('company-prepare-1'), false);
+  assert.equal(logo.headers['x-upload-token'], logo.uploadToken);
   assert.equal(logo.uploadUrl.includes('/api/v1/materials/uploads/dev/company-prepare-1/logo.png'), true);
 
   const license = service.prepareLicenseUpload(
@@ -39,7 +42,9 @@ function runEnterpriseCompanyFilePrepareContract() {
   assert.equal(license.fileId.startsWith('file-company-prepare-1-'), true);
   assert.equal(license.fileName, 'license.pdf');
   assert.equal(license.fileUrl, '/materials/dev/company-prepare-1/license.pdf');
-  assert.equal(license.uploadToken.startsWith('upload-company-prepare-1-'), true);
+  assert.match(license.uploadToken, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.equal(license.uploadToken.includes('company-prepare-1'), false);
+  assert.equal(license.headers['x-upload-token'], license.uploadToken);
   assert.equal(license.uploadUrl.includes('/api/v1/materials/uploads/dev/company-prepare-1/license.pdf'), true);
 }
 

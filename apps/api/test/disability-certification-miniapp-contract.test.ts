@@ -7,6 +7,7 @@ import { DisabilityCertificationDomainService } from '../src/modules/domain/disa
 import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
+import { HeaderSessionAdapter } from '../src/modules/foundation/auth/session-adapter';
 import { MaterialAccessController } from '../src/modules/foundation/files/material-access.controller';
 import { MaterialAccessPolicyService } from '../src/modules/foundation/files/material-access.policy';
 import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
@@ -15,7 +16,7 @@ import { createSafeMaterialUrlProvider } from '../src/modules/foundation/files/m
 function createService() {
   return new MiniappDisabilityCertificationApplicationService(
     new DisabilityCertificationDomainService(new DisabilityCertificationRepository()),
-    new MiniappSessionService(),
+    new MiniappSessionService(new HeaderSessionAdapter()),
     new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
   );
 }
@@ -27,7 +28,7 @@ function createServiceWithDomain() {
     domain,
     service: new MiniappDisabilityCertificationApplicationService(
       domain,
-      new MiniappSessionService(),
+      new MiniappSessionService(new HeaderSessionAdapter()),
       new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
     ),
   };
@@ -174,7 +175,9 @@ async function runPrepareUploadContract() {
 
   assert.equal(prepared.mode, 'dev');
   assert.equal(prepared.fileId.startsWith('file-user-upload-1-'), true);
-  assert.equal(prepared.uploadToken.startsWith('upload-user-upload-1-'), true);
+  assert.match(prepared.uploadToken, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.equal(prepared.uploadToken.includes('user-upload-1'), false);
+  assert.equal(prepared.headers['x-upload-token'], prepared.uploadToken);
   assert.equal(prepared.uploadMethod, 'POST');
   assert.equal(prepared.fileUrl, '/materials/dev/user-upload-1/disability-certificate.png');
   assert.equal(prepared.uploadUrl.includes('/api/v1/materials/uploads/dev/user-upload-1/disability-certificate.png'), true);
@@ -200,6 +203,8 @@ async function runPrepareUploadContract() {
       mimeType: 'image/png',
       fileSize: 1024,
     },
+    prepared.uploadToken,
+    (async function* () { yield Buffer.alloc(1024); })(),
   );
   assert.equal(uploadResponse.success, true);
   assert.equal(uploadResponse.data.mode, 'dev');
