@@ -6,6 +6,16 @@ import { Button, Card, Space, Typography } from 'antd';
 export function CompanyHomepageBoard() {
   return (
     <div className="enterprise-page-stack">
+      <Card title="工作时间">
+        <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+          <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+            设置上下班时间、加班情况与休息安排。
+          </Typography.Paragraph>
+          <Button href="/company/work-schedule" type="primary" icon={<EditOutlined />}>
+            管理工作时间
+          </Button>
+        </Space>
+      </Card>
       <Card title="公司相册">
         <Space orientation="vertical" size={20} style={{ width: '100%' }}>
           <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
