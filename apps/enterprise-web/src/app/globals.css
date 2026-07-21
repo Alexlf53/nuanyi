@@ -1099,6 +1099,19 @@ nextjs-portal,
   gap: 16px;
 }
 
+.enterprise-company-album-item {
+  cursor: grab;
+}
+
+.enterprise-company-album-item.is-dragging {
+  cursor: grabbing;
+  opacity: 0.56;
+}
+
+.enterprise-company-album-item .ant-card {
+  height: 100%;
+}
+
 .enterprise-company-album-grid .ant-image,
 .enterprise-company-album-grid .ant-image img {
   display: block;
