@@ -84,6 +84,10 @@ export class EnterpriseCompanyAlbumApplicationService {
       mimeType: input.mimeType,
       fileSize: input.fileSize,
     });
+    const expectedFileUrl = `/materials/dev/${encodeURIComponent(session.companyId)}/${encodeURIComponent(input.fileName)}`;
+    if (input.fileUrl !== expectedFileUrl) {
+      throw createCompanyAlbumInvalidRequestError('企业相册文件地址无效');
+    }
 
     const created = await this.repository.create(session.companyId, {
       uploadToken: input.uploadToken,

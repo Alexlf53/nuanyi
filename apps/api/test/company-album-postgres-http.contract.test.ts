@@ -27,6 +27,7 @@ interface CompanyAlbumItem {
   fileId: string;
   fileName: string;
   fileUrl: string;
+  readUrl: string;
   mimeType: string;
   fileSize: number;
   sortOrder: number;
@@ -118,6 +119,11 @@ async function main() {
     assert.deepEqual(initial.body.data.items, []);
 
     const first = await prepareAndSubmit(firstRuntime.baseUrl, companyId, 'first.png');
+    assert.equal(first.readUrl, `/api/v1/enterprise/company/album/${first.albumItemId}/file`);
+    const firstFile = await fetch(`${firstRuntime.baseUrl}${first.readUrl}`, { headers: companyHeaders(companyId) });
+    assert.equal(firstFile.status, 200);
+    assert.equal(firstFile.headers.get('content-type'), 'image/png');
+    assert.deepEqual(Buffer.from(await firstFile.arrayBuffer()), Buffer.alloc(1024));
     const second = await prepareAndSubmit(firstRuntime.baseUrl, companyId, 'second.png');
 
     const listed = await requestJson<ApiSuccess<{ items: CompanyAlbumItem[] }>>(
@@ -141,6 +147,7 @@ async function main() {
         `/api/v1/enterprise/company/album/${encodeURIComponent(first.albumItemId)}`,
         { headers: companyHeaders(otherCompanyId) },
       ),
+      requestJson<ApiError>(firstRuntime.baseUrl, first.readUrl, { headers: companyHeaders(otherCompanyId) }),
       requestJson<ApiError>(
         firstRuntime.baseUrl,
         `/api/v1/enterprise/company/album/${encodeURIComponent(first.albumItemId)}`,
@@ -183,6 +190,8 @@ async function main() {
     );
     assert.equal(deleted.status, 200);
     assert.equal(deleted.body.data.albumItemId, first.albumItemId);
+    const deletedFile = await fetch(`${firstRuntime.baseUrl}${first.readUrl}`, { headers: companyHeaders(companyId) });
+    assert.equal(deletedFile.status, 404);
 
     const afterDelete = await requestJson<ApiSuccess<{ items: CompanyAlbumItem[] }>>(
       firstRuntime.baseUrl,
