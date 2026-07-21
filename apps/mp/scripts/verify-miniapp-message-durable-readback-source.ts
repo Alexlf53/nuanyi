@@ -6,7 +6,6 @@ const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
 const store = read('src/adapters/notification-store.ts');
 const api = read('src/adapters/miniapp-message-api.ts');
-const adapter = read('src/adapters/message-adapter.ts');
 
 if (/messages\.fixture|uni\.getStorageSync|uni\.setStorageSync|mockTarget/.test(store)) {
   throw new Error('notification store must not use local fixture/storage success data');

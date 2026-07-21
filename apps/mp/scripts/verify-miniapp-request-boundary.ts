@@ -113,18 +113,6 @@ const displaySources = [
   messagesPageSource,
 ].join('\n');
 const displayUserCopy = collectVisibleCopy(displaySources);
-const adapterUserCopy = [
-  requestErrorSource,
-  resumeApiSource,
-  applicationApiSource,
-  interviewApiSource,
-  certificationApiSource,
-  applicationAdapterSource,
-  interviewAdapterSource,
-  messageAdapterSource,
-  profileAdapterSource,
-  disabilityCertificationMapperSource,
-].map(collectVisibleCopy).join('\n');
 const authErrorVisibleCopy = [
   requestErrorSource,
   resumeApiSource,

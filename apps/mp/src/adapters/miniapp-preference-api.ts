@@ -1,8 +1,4 @@
-import type {
-  MiniappJobExpectationDto,
-  MiniappJobExpectationsDto,
-  MiniappJobExpectationWriteDto,
-} from '@nuanyi/shared-kernel';
+import type { MiniappJobExpectationsDto, MiniappJobExpectationWriteDto } from '@nuanyi/shared-kernel';
 import { createMiniappSessionHeader } from './miniapp-session';
 import { mpRequest } from './mp-request';
 

@@ -9,7 +9,6 @@ import {
   createDisabilityCertificationReadFailureView,
   createDisabilityCertificationReadLoadingView,
 } from './miniapp-disability-certification-mapper';
-import type { DisabilityCertificationPendingViewModel } from '@/types/models';
 
 export type DisabilityCertificationStateActionFeedback =
   | { type: 'refresh' }
