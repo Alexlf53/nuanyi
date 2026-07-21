@@ -88,6 +88,19 @@ export type AdminInterviewApiDetailDto = AdminInterviewApiListItemDto;
 
 export type AdminInterviewListPageDto = {
   items: AdminInterviewApiListItemDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+};
+
+export type AdminInterviewListQuery = {
+  keyword?: string;
+  status?: string;
+  page: number;
+  pageSize: number;
 };
 
 export type AdminInterviewActionResultDto = {
@@ -126,8 +139,19 @@ function requestInterviewJson<T>(path: string, init?: RequestInit) {
   });
 }
 
-export async function requestAdminInterviewList() {
-  return requestInterviewJson<AdminInterviewListPageDto>(interviewAdminApiEndpoints.list);
+export async function requestAdminInterviewList(query: AdminInterviewListQuery) {
+  const params = new URLSearchParams();
+  if (query.keyword?.trim()) {
+    params.set('keyword', query.keyword.trim());
+  }
+  if (query.status && query.status !== 'all') {
+    params.set('status', query.status);
+  }
+  params.set('page', String(query.page));
+  params.set('pageSize', String(query.pageSize));
+  const queryString = params.toString();
+  const path = queryString ? `${interviewAdminApiEndpoints.list}?${queryString}` : interviewAdminApiEndpoints.list;
+  return requestInterviewJson<AdminInterviewListPageDto>(path);
 }
 
 export async function requestAdminInterviewDetail(interviewId: string) {

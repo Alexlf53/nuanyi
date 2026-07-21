@@ -235,6 +235,7 @@ export function toInterviewRowViewModel(detail: AdminInterviewDetailViewModel): 
 
 export function buildInterviewListViewModel(
   details: AdminInterviewDetailViewModel[],
+  pagination: { page: number; pageSize: number; totalItems: number; totalPages: number },
   readinessMessage = INTERVIEW_READINESS_MESSAGE,
   includeDetails = true,
 ): AdminInterviewListViewModel {
@@ -242,15 +243,20 @@ export function buildInterviewListViewModel(
 
   return {
     rows: details.map(toInterviewRowViewModel),
+    pagination,
     detailsById,
     filterOptions: {
       statuses: [
         { value: 'all', label: '全部状态' },
-        { value: 'pending_confirmation', label: '待确认' },
-        { value: 'pending_interview', label: '待面试' },
-        { value: 'passed', label: '通过' },
-        { value: 'not_passed', label: '未通过' },
-        { value: 'exception', label: '异常' },
+        { value: InterviewStatus.PendingConfirmation, label: '待确认' },
+        { value: InterviewStatus.Accepted, label: '已接受' },
+        { value: InterviewStatus.PendingInterview, label: '待面试' },
+        { value: InterviewStatus.Completed, label: '已完成待记录结果' },
+        { value: InterviewStatus.Passed, label: '通过' },
+        { value: InterviewStatus.NotPassed, label: '未通过' },
+        { value: InterviewStatus.Rejected, label: '已拒绝' },
+        { value: InterviewStatus.Cancelled, label: '已取消' },
+        { value: InterviewStatus.Expired, label: '已超时' },
       ],
       companies: Array.from(new Set(details.map((row) => row.companyName))).map((label) => ({ value: label, label })),
       jobs: Array.from(new Set(details.map((row) => row.jobTitle))).map((label) => ({ value: label, label })),
@@ -258,38 +264,6 @@ export function buildInterviewListViewModel(
       handlers: Array.from(new Set(details.map((row) => row.handlerName))).map((label) => ({ value: label, label })),
       sources: Array.from(new Set(details.map((row) => row.sourceLabel))).map((label) => ({ value: label, label })),
     },
-    groupSummary: [
-      {
-        key: 'pendingConfirmation',
-        label: interviewDisplayStatusLabelMap.pending_confirmation,
-        count: details.filter((row) => row.displayStatus === 'pending_confirmation').length,
-        description: '等待求职者确认的面试记录。',
-      },
-      {
-        key: 'pendingInterview',
-        label: interviewDisplayStatusLabelMap.pending_interview,
-        count: details.filter((row) => row.displayStatus === 'pending_interview').length,
-        description: '已接受、待面试、待记录结果统一归到待面试。',
-      },
-      {
-        key: 'passed',
-        label: interviewDisplayStatusLabelMap.passed,
-        count: details.filter((row) => row.displayStatus === 'passed').length,
-        description: '已记录通过结果的面试记录。',
-      },
-      {
-        key: 'notPassed',
-        label: interviewDisplayStatusLabelMap.not_passed,
-        count: details.filter((row) => row.displayStatus === 'not_passed').length,
-        description: '已记录未通过结果的面试记录。',
-      },
-      {
-        key: 'exception',
-        label: interviewDisplayStatusLabelMap.exception,
-        count: details.filter((row) => row.displayStatus === 'exception').length,
-        description: '已拒绝、已取消、已超时统一归为异常。',
-      },
-    ],
     readinessMessage,
   };
 }

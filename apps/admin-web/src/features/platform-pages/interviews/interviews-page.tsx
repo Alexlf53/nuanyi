@@ -1,15 +1,15 @@
 'use client';
 
 import { SearchOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Col, Descriptions, Drawer, Form, Input, Modal, Row, Select, Space, Table, Tabs, Tag, Timeline, Typography, message } from 'antd';
+import { Alert, Button, Card, Descriptions, Drawer, Form, Input, Modal, Select, Space, Table, Tabs, Tag, Timeline, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
 import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import { FilterCard } from '../shared/filter-card';
 import { getAdminInterviewDetail, listAdminInterviews, recordAdminInterviewFollowup, recordAdminInterviewResult, recordAdminInterviewStatus } from './interview-module-api';
-import type { AdminInterviewDetailViewModel, AdminInterviewDisplayTab, AdminInterviewRowViewModel } from './interview-module-api';
+import type { AdminInterviewDetailViewModel, AdminInterviewListQuery, AdminInterviewRowViewModel } from './interview-module-api';
 import { InterviewStatus } from '@nuanyi/shared-kernel';
 
 const { Text } = Typography;
@@ -84,6 +84,7 @@ function getInterviewDetailValue(
 
 export function InterviewsPage() {
   const [rows, setRows] = useState<AdminInterviewRowViewModel[]>([]);
+  const [pagination, setPagination] = useState({ page: 1, pageSize: 20, totalItems: 0, totalPages: 0 });
   const [detailsById, setDetailsById] = useState<Record<string, AdminInterviewDetailViewModel>>({});
   const [filterOptions, setFilterOptions] = useState<Awaited<ReturnType<typeof listAdminInterviews>>['filterOptions']>({
     statuses: [{ value: 'all', label: '全部状态' }],
@@ -93,11 +94,12 @@ export function InterviewsPage() {
     handlers: [],
     sources: [],
   });
-  const [groupSummary, setGroupSummary] = useState<Awaited<ReturnType<typeof listAdminInterviews>>['groupSummary']>([]);
   const [readError, setReadError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [selectedInterviewId, setSelectedInterviewId] = useState<string | null>(null);
-  const [activeStatusTab, setActiveStatusTab] = useState<AdminInterviewDisplayTab | 'all'>('pending_confirmation');
+  const [activeStatusTab, setActiveStatusTab] = useState<InterviewStatus | 'all'>('all');
+  const [keyword, setKeyword] = useState('');
+  const [submittedQuery, setSubmittedQuery] = useState<AdminInterviewListQuery>({ status: 'all', page: 1, pageSize: 20 });
   const [isResultModalOpen, setIsResultModalOpen] = useState(false);
   const [isFollowupModalOpen, setIsFollowupModalOpen] = useState(false);
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
@@ -106,18 +108,46 @@ export function InterviewsPage() {
   const [followupForm] = Form.useForm<InterviewFollowupFormValues>();
   const [statusForm] = Form.useForm<InterviewStatusFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
+  const latestListRequestIdRef = useRef(0);
+
+  const loadViewModel = useCallback(async (query: AdminInterviewListQuery, selectedId?: string | null, selectedDetail?: AdminInterviewDetailViewModel) => {
+    const requestId = latestListRequestIdRef.current + 1;
+    latestListRequestIdRef.current = requestId;
+    setIsLoading(true);
+    try {
+      const viewModel = await listAdminInterviews(query);
+      if (requestId !== latestListRequestIdRef.current) {
+        return;
+      }
+      setRows(viewModel.rows);
+      setFilterOptions(viewModel.filterOptions);
+      const detail = selectedId ? selectedDetail ?? await getAdminInterviewDetail(selectedId) : null;
+      if (requestId !== latestListRequestIdRef.current) {
+        return;
+      }
+      setDetailsById(detail ? { [detail.interviewId]: detail } : {});
+      setReadError('');
+      if (selectedId) {
+        setSelectedInterviewId(selectedId);
+      }
+      setPagination(viewModel.pagination);
+    } catch (error) {
+      if (requestId !== latestListRequestIdRef.current) {
+        return;
+      }
+      setRows([]);
+      setDetailsById({});
+      setPagination({ page: query.page, pageSize: query.pageSize, totalItems: 0, totalPages: 0 });
+      setReadError(error instanceof Error ? error.message : '面试记录读取失败，请稍后重试');
+    } finally {
+      if (requestId === latestListRequestIdRef.current) {
+        setIsLoading(false);
+      }
+    }
+  }, []);
 
   const refreshViewModel = async (selectedId?: string | null, selectedDetail?: AdminInterviewDetailViewModel) => {
-    const viewModel = await listAdminInterviews();
-    setRows(viewModel.rows);
-    const detail = selectedId ? selectedDetail ?? await getAdminInterviewDetail(selectedId) : null;
-    setDetailsById(detail ? { [detail.interviewId]: detail } : {});
-    setFilterOptions(viewModel.filterOptions);
-    setGroupSummary(viewModel.groupSummary);
-    setReadError('');
-    if (selectedId) {
-      setSelectedInterviewId(selectedId);
-    }
+    await loadViewModel(submittedQuery, selectedId, selectedDetail);
   };
 
   const selectInterview = async (interviewId: string) => {
@@ -132,33 +162,13 @@ export function InterviewsPage() {
     }
   };
 
-  const loadViewModel = async () => {
-    setIsLoading(true);
-    try {
-      await refreshViewModel(selectedInterviewId);
-    } catch (error) {
-      setRows([]);
-      setDetailsById({});
-      setReadError(error instanceof Error ? error.message : '面试记录读取失败，请稍后重试');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void loadViewModel();
-    }, 0);
+    const timer = window.setTimeout(() => void loadViewModel(submittedQuery), 0);
 
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [loadViewModel, submittedQuery]);
 
   const selectedDetail = selectedInterviewId ? detailsById[selectedInterviewId] : null;
-  const visibleRows = useMemo(
-    () => rows.filter((row) => activeStatusTab === 'all' || row.displayStatus === activeStatusTab),
-    [activeStatusTab, rows],
-  );
-
   const columns = useMemo<ColumnsType<AdminInterviewRowViewModel>>(
     () => [
       {
@@ -262,57 +272,69 @@ export function InterviewsPage() {
           showIcon
           message="面试记录读取失败"
           description={readError}
-          action={<Button size="small" onClick={() => void loadViewModel()}>重试</Button>}
+          action={<Button size="small" onClick={() => void loadViewModel(submittedQuery)}>重试</Button>}
         />
       ) : null}
       <FilterCard>
+        <Form.Item label="关键词">
+          <Input
+            value={keyword}
+            allowClear
+            placeholder="求职者、公司、职位"
+            onChange={(event) => setKeyword(event.target.value)}
+            onPressEnter={() => setSubmittedQuery({ keyword, status: activeStatusTab, page: 1, pageSize: submittedQuery.pageSize })}
+          />
+        </Form.Item>
         <Form.Item label="面试状态">
           <Select
             value={activeStatusTab}
             options={filterOptions.statuses}
-            onChange={(value) => setActiveStatusTab(value as AdminInterviewDisplayTab | 'all')}
+            onChange={(value) => {
+              setActiveStatusTab(value as InterviewStatus | 'all');
+              setSubmittedQuery({ keyword, status: value as InterviewStatus | 'all', page: 1, pageSize: submittedQuery.pageSize });
+            }}
           />
         </Form.Item>
         <Form.Item className="admin-filter-actions">
-          <Button type="primary" icon={<SearchOutlined />} onClick={() => void loadViewModel()}>刷新</Button>
+          <Button type="primary" icon={<SearchOutlined />} onClick={() => setSubmittedQuery({ keyword, status: activeStatusTab, page: 1, pageSize: submittedQuery.pageSize })}>查询</Button>
+          <Button loading={isLoading} onClick={() => void loadViewModel(submittedQuery)}>刷新</Button>
         </Form.Item>
       </FilterCard>
-      <Row gutter={[16, 16]}>
-        {groupSummary.map((item) => (
-          <Col xs={24} md={8} key={item.key}>
-            <Card size="small">
-              <Space orientation="vertical" size={0}>
-                <Text type="secondary">{item.label}</Text>
-                <Text strong className="admin-stat-value">{item.count}</Text>
-                <Text type="secondary">{item.description}</Text>
-              </Space>
-            </Card>
-          </Col>
-        ))}
-      </Row>
-      <Row gutter={[16, 16]} className="admin-page-fill">
-        <Col xs={24}>
-          <Card title="面试列表" className="admin-fill-card">
+      <Card title="面试列表" className="admin-fill-card admin-page-fill">
             <Tabs
               activeKey={activeStatusTab}
-              items={filterOptions.statuses.filter((item) => item.value !== 'all').map((item) => ({
+              items={filterOptions.statuses.map((item) => ({
                 key: item.value,
                 label: item.label,
               }))}
-              onChange={(key) => setActiveStatusTab(key as AdminInterviewDisplayTab)}
+              onChange={(key) => {
+                setActiveStatusTab(key as InterviewStatus | 'all');
+                setSubmittedQuery({ keyword, status: key as InterviewStatus | 'all', page: 1, pageSize: submittedQuery.pageSize });
+              }}
             />
             <Table
               columns={columns}
-              dataSource={visibleRows}
+              dataSource={rows}
               loading={isLoading}
               locale={{ emptyText: '当前筛选条件下暂无面试记录' }}
-              pagination={false}
+              pagination={{
+                current: pagination.page,
+                pageSize: pagination.pageSize,
+                total: pagination.totalItems,
+                showSizeChanger: true,
+                showTotal: (total) => `共 ${total} 条`,
+              }}
+              onChange={(tablePagination) => {
+                setSubmittedQuery({
+                  ...submittedQuery,
+                  page: tablePagination.current ?? pagination.page,
+                  pageSize: tablePagination.pageSize ?? pagination.pageSize,
+                });
+              }}
               scroll={{ x: 1080 }}
               size="middle"
             />
-          </Card>
-        </Col>
-      </Row>
+      </Card>
       <Drawer
         title="面试详情"
         open={Boolean(selectedDetail)}
@@ -360,9 +382,6 @@ export function InterviewsPage() {
                 >
                   记录跟进
                 </Button>
-                <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>改期</Button>
-                <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>标记到面</Button>
-                <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>完成</Button>
                 <Button
                   type="primary"
                   disabled={!selectedDetail.actionViewModel.canRecordResult || isSubmittingResult}
@@ -381,7 +400,6 @@ export function InterviewsPage() {
                 >
                   代录状态
                 </Button>
-                <Button disabled title={selectedDetail.actionViewModel.disabledReason ?? undefined}>再次邀约</Button>
               </Space>
             </Card>
             <Card title="跟进记录" size="small">

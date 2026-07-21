@@ -1,5 +1,6 @@
 import type {
   AdminInterviewListViewModel,
+  AdminInterviewListQuery,
   AdminInterviewRecordResultPayload,
   AdminInterviewFollowupPayload,
   AdminInterviewSetStatusPayload,
@@ -18,9 +19,9 @@ export async function getAdminInterviewDetailFromDataSource(interviewId: string)
   return toInterviewDetailViewModel(await requestAdminInterviewDetail(interviewId));
 }
 
-export async function listAdminInterviewsFromDataSource(): Promise<AdminInterviewListViewModel> {
-  const page = await requestAdminInterviewList();
-  return buildInterviewListViewModel(page.items.map(toInterviewDetailViewModel), undefined, false);
+export async function listAdminInterviewsFromDataSource(query: AdminInterviewListQuery): Promise<AdminInterviewListViewModel> {
+  const page = await requestAdminInterviewList(query);
+  return buildInterviewListViewModel(page.items.map(toInterviewDetailViewModel), page.pagination, undefined, false);
 }
 
 export async function recordAdminInterviewFollowupFromDataSource(payload: AdminInterviewFollowupPayload) {

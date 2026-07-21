@@ -19,12 +19,12 @@ if (existsSync(join(interviewsRoot, 'interview-admin-fallback.ts'))) {
 });
 
 [
-  'listAdminInterviewsFromDataSource()',
+  'listAdminInterviewsFromDataSource(query)',
   'getAdminInterviewDetailFromDataSource(interviewId)',
   'recordAdminInterviewFollowupFromDataSource(payload)',
   'recordAdminInterviewResultFromDataSource(payload)',
   'recordAdminInterviewStatusFromDataSource(payload)',
-  'requestAdminInterviewList()',
+  'requestAdminInterviewList(query)',
   'requestAdminInterviewDetail(interviewId)',
 ].forEach((requiredToken) => {
   if (!moduleApiSource.includes(requiredToken) && !adapterSource.includes(requiredToken)) {
@@ -36,7 +36,7 @@ if (existsSync(join(interviewsRoot, 'interview-admin-fallback.ts'))) {
   'listAdminInterviews',
   'getAdminInterviewDetail',
   'setReadError(error instanceof Error ? error.message',
-  'onClick={() => void loadViewModel()}',
+  'onClick={() => void loadViewModel(submittedQuery)}',
 ].forEach((requiredToken) => {
   if (!pageSource.includes(requiredToken)) {
     throw new Error(`Admin interview page must preserve formal error/retry state: ${requiredToken}`);

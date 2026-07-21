@@ -9,6 +9,7 @@ import {
 import type {
   AdminInterviewDetailViewModel,
   AdminInterviewListViewModel,
+  AdminInterviewListQuery,
   AdminInterviewRecordResultPayload,
   AdminInterviewFollowupPayload,
   AdminInterviewSetStatusPayload,
@@ -20,6 +21,7 @@ export type {
   AdminInterviewDetailViewModel,
   AdminInterviewDisplayTab,
   AdminInterviewListViewModel,
+  AdminInterviewListQuery,
   AdminInterviewRecordResultPayload,
   AdminInterviewFollowupPayload,
   AdminInterviewSetStatusPayload,
@@ -38,8 +40,8 @@ export { type AdminInterviewApiListItemDto, type AdminInterviewApiDetailDto } fr
 
 export type InterviewResultFormStatus = InterviewStatus.Passed | InterviewStatus.NotPassed;
 
-export async function listAdminInterviews(): Promise<AdminInterviewListViewModel> {
-  return listAdminInterviewsFromDataSource();
+export async function listAdminInterviews(query: AdminInterviewListQuery): Promise<AdminInterviewListViewModel> {
+  return listAdminInterviewsFromDataSource(query);
 }
 
 export async function getAdminInterviewDetail(interviewId: string): Promise<AdminInterviewDetailViewModel> {

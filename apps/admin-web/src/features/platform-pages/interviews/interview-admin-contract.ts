@@ -77,22 +77,29 @@ export type AdminInterviewDetailViewModel = AdminInterviewRowViewModel & {
 
 export type AdminInterviewListViewModel = {
   rows: AdminInterviewRowViewModel[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
   detailsById: Record<string, AdminInterviewDetailViewModel>;
   filterOptions: {
-    statuses: Array<{ value: AdminInterviewDisplayTab | 'all'; label: string }>;
+    statuses: Array<{ value: InterviewStatus | 'all'; label: string }>;
     companies: Array<{ value: string; label: string }>;
     jobs: Array<{ value: string; label: string }>;
     cities: Array<{ value: string; label: string }>;
     handlers: Array<{ value: string; label: string }>;
     sources: Array<{ value: string; label: string }>;
   };
-  groupSummary: Array<{
-    key: string;
-    label: string;
-    count: number;
-    description: string;
-  }>;
   readinessMessage: string;
+};
+
+export type AdminInterviewListQuery = {
+  keyword?: string;
+  status?: InterviewStatus | 'all';
+  page: number;
+  pageSize: number;
 };
 
 export type AdminInterviewRecordResultPayload = {
