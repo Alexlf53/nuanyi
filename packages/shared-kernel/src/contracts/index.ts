@@ -1642,11 +1642,27 @@ export interface UpdateCompanyWorkScheduleRequestDto {
   restSchedule?: CompanyRestSchedule | null;
 }
 
+export interface CompanyIntroductionDto {
+  tagline?: string;
+  overview?: string;
+  history?: string;
+  honors?: string;
+  culture?: string;
+}
+
+export interface UpdateCompanyIntroductionRequestDto {
+  tagline?: string | null;
+  overview?: string | null;
+  history?: string | null;
+  honors?: string | null;
+  culture?: string | null;
+}
+
 export interface CompanyProfileContentDto {
   companyId: string;
   workSchedule: CompanyWorkScheduleDto | null;
   benefitCodes: string[];
-  introduction: CompanyProfileContentSection | null;
+  introduction: CompanyIntroductionDto | null;
   talentDevelopment: CompanyProfileContentSection | null;
   updatedAt: string | null;
 }
@@ -1654,6 +1670,6 @@ export interface CompanyProfileContentDto {
 export interface UpdateCompanyProfileContentRequestDto {
   workSchedule?: UpdateCompanyWorkScheduleRequestDto | null;
   benefitCodes?: string[];
-  introduction?: CompanyProfileContentSection | null;
+  introduction?: UpdateCompanyIntroductionRequestDto | null;
   talentDevelopment?: CompanyProfileContentSection | null;
 }

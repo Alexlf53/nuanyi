@@ -36,6 +36,17 @@ async function main() {
     assert.equal(saved.status, 200); assert.equal(saved.body.data.introduction.overview, '立即公开');
     assert.deepEqual(saved.body.data.benefitCodes, selectedBenefits);
     assert.deepEqual(saved.body.data.workSchedule, { workStartTime: '09:00', overtimePolicy: 'no_overtime' });
+    const introduction = { tagline: '标'.repeat(20), overview: '概'.repeat(1000), history: '历'.repeat(800), honors: '誉'.repeat(500), culture: '文'.repeat(500) };
+    const introductionSaved = await json<{ success: true; data: { introduction: typeof introduction } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ introduction }) });
+    assert.equal(introductionSaved.status, 200); assert.deepEqual(introductionSaved.body.data.introduction, introduction); assert.equal('mainBusiness' in introductionSaved.body.data, false); assert.equal('companyIntroduction' in introductionSaved.body.data, false);
+    const introductionMerged = await json<{ success: true; data: { introduction: typeof introduction } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ introduction: { overview: '更新简介', honors: null } }) });
+    assert.equal(introductionMerged.status, 200); assert.equal(introductionMerged.body.data.introduction.overview, '更新简介'); assert.equal('honors' in introductionMerged.body.data.introduction, false); assert.equal(introductionMerged.body.data.introduction.tagline, introduction.tagline);
+    for (const introductionInput of [{ tagline: '超'.repeat(21) }, { overview: '超'.repeat(1001) }, { history: '超'.repeat(801) }, { honors: '超'.repeat(501) }, { culture: '超'.repeat(501) }, { tagline: 1 }, { tagline: { nested: true } }]) {
+      const invalid = await json<{ success: false }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ introduction: introductionInput }) });
+      assert.equal(invalid.status, 400, JSON.stringify(invalid.body));
+      const unchanged = await json<{ success: true; data: { introduction: { overview?: string; tagline?: string; honors?: string } | null } }>(first.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionA.token) });
+      assert.equal(unchanged.body.data.introduction?.overview, '更新简介'); assert.equal(unchanged.body.data.introduction?.tagline, introduction.tagline); assert.equal('honors' in (unchanged.body.data.introduction ?? {}), false);
+    }
     const merged = await json<{ success: true; data: { workSchedule: { workStartTime?: string; workEndTime?: string; overtimePolicy?: string; restSchedule?: string } | null } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ workSchedule: { workEndTime: '18:05', restSchedule: 'weekends_off', overtimePolicy: null } }) });
     assert.equal(merged.status, 200); assert.deepEqual(merged.body.data.workSchedule, { workStartTime: '09:00', workEndTime: '18:05', restSchedule: 'weekends_off' });
     for (const workSchedule of [{ workStartTime: '09:03' }, { workEndTime: '25:00' }, { overtimePolicy: 'unknown' }, { restSchedule: 'unknown' }]) {
@@ -53,13 +64,13 @@ async function main() {
       const invalid = await json<{ success: false; error: { code: string } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ introduction, benefitCodes: [1] }) });
       assert.equal(invalid.status, 400, JSON.stringify(invalid.body));
       const unchanged = await json<{ success: true; data: { introduction: { overview?: string } | null } }>(first.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionA.token) });
-      assert.equal(unchanged.status, 200); assert.equal(unchanged.body.data.introduction?.overview, '立即公开');
+      assert.equal(unchanged.status, 200); assert.equal(unchanged.body.data.introduction?.overview, '更新简介');
     }
     for (const benefitCodes of [[selectedBenefits[0], selectedBenefits[0]], ['unknown-benefit'], [...selectedBenefits, allBenefits[20]], ['自定义福利']]) {
       const invalid = await json<{ success: false }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ benefitCodes }) });
       assert.equal(invalid.status, 400, JSON.stringify(invalid.body));
       const unchanged = await json<{ success: true; data: { benefitCodes: string[]; workSchedule: unknown; introduction: { overview?: string } | null } }>(first.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionA.token) });
-      assert.deepEqual(unchanged.body.data.benefitCodes, selectedBenefits); assert.deepEqual(unchanged.body.data.workSchedule, { workStartTime: '09:00', workEndTime: '18:05' }); assert.equal(unchanged.body.data.introduction?.overview, '立即公开');
+      assert.deepEqual(unchanged.body.data.benefitCodes, selectedBenefits); assert.deepEqual(unchanged.body.data.workSchedule, { workStartTime: '09:00', workEndTime: '18:05' }); assert.equal(unchanged.body.data.introduction?.overview, '更新简介');
     }
     assert.equal(await first.prisma.companyProfileContent.count({ where: { companyId: a } }), 1);
     assert.equal(await first.prisma.companyOnboardingAuditTask.count({ where: { companyId: a } }), 0);
@@ -67,7 +78,7 @@ async function main() {
     assert.equal(isolated.status, 200); assert.deepEqual(isolated.body.data.benefitCodes, []);
     await first.app.close(); second = await boot();
     const reread = await json<{ success: true; data: { benefitCodes: string[]; introduction: { overview?: string } | null } }>(second.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionA.token) });
-    assert.equal(reread.status, 200); assert.deepEqual(reread.body.data.benefitCodes, selectedBenefits); assert.equal(reread.body.data.introduction.overview, '立即公开');
+    assert.equal(reread.status, 200); assert.deepEqual(reread.body.data.benefitCodes, selectedBenefits); assert.equal(reread.body.data.introduction.overview, '更新简介');
   } finally { const prisma = second?.prisma ?? first.prisma; await prisma.companyProfileContent.deleteMany({ where: { companyId: { in: [a, b] } } }); await prisma.authSession.deleteMany({ where: { companyId: { in: [a, b] } } }); const accounts = await prisma.authAccount.findMany({ where: { companyId: { in: [a, b] } }, select: { id: true } }); await prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accounts.map((item) => item.id) } } }); await prisma.authAccount.deleteMany({ where: { companyId: { in: [a, b] } } }); await second?.app.close(); await first.app.close().catch(() => undefined); }
 }
 void main().then(() => console.log('company profile content postgres http contract passed')).catch((error) => { console.error(error); process.exitCode = 1; });
