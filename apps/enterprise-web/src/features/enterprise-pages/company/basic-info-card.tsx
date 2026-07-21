@@ -3,7 +3,7 @@ import {
   InboxOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
-import { Button, Card, Cascader, Col, Flex, Form, Input, Row, Select, Space, Tag, Typography } from 'antd';
+import { Button, Card, Col, Flex, Form, Input, Row, Select, Space, Tag, Typography } from 'antd';
 import { useRef } from 'react';
 
 import {
@@ -12,8 +12,8 @@ import {
   companyNatureOptions,
   creditCodePattern,
   formatRegionPath,
-  regionCascaderOptions,
 } from './company-onboarding-constants';
+import { AdministrativeDivisionCascader } from './administrative-division-cascader';
 import type {
   CompanyOnboardingFormValues,
 } from './company-onboarding-model';
@@ -157,11 +157,7 @@ export function CompanyInfoCard({
             help="由营业执照 OCR 自动填入，可重新上传营业执照更新"
             rules={[{ required: true, message: '请先上传营业执照识别注册地址' }]}
           >
-            <Cascader
-              disabled={!values.licenseUploaded}
-              options={[...regionCascaderOptions]}
-              placeholder="请选择省 / 市 / 区"
-            />
+            <AdministrativeDivisionCascader disabled={!values.licenseUploaded} />
           </Form.Item>
         </Col>
         <Col xs={24} lg={12}>

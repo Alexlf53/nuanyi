@@ -9,13 +9,10 @@ import {
   Row,
   Space,
   Typography,
-  Cascader,
   type FormInstance,
 } from 'antd';
 
-import {
-  regionCascaderOptions,
-} from './company/company-onboarding-constants';
+import { AdministrativeDivisionCascader } from './company/administrative-division-cascader';
 import type {
   EnterpriseJobAddressCreateValues,
   EnterpriseJobAddressOption,
@@ -110,7 +107,7 @@ export function JobAddressCreateModal(input: {
           name="regionPath"
           rules={[{ required: true, message: '请选择所在地区' }]}
         >
-          <Cascader options={[...regionCascaderOptions]} placeholder="请选择省 / 市 / 区" />
+          <AdministrativeDivisionCascader />
         </Form.Item>
         <Form.Item
           label="详细地址"

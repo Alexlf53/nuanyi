@@ -45,33 +45,6 @@ export const companyIndustryOptions = [
 ] as const;
 export type CompanyIndustry = (typeof companyIndustryOptions)[number]['value'];
 
-// Local region options support MVP form validation until dictionary data lands.
-export const regionCascaderOptions = [
-  {
-    label: '浙江省',
-    value: '浙江省',
-    children: [
-      { label: '杭州市', value: '杭州市', children: [{ label: '西湖区', value: '西湖区' }] },
-      { label: '宁波市', value: '宁波市', children: [{ label: '鄞州区', value: '鄞州区' }] },
-    ],
-  },
-  {
-    label: '江苏省',
-    value: '江苏省',
-    children: [
-      { label: '苏州市', value: '苏州市', children: [{ label: '工业园区', value: '工业园区' }] },
-      { label: '南京市', value: '南京市', children: [{ label: '建邺区', value: '建邺区' }] },
-    ],
-  },
-  {
-    label: '上海市',
-    value: '上海市',
-    children: [
-      { label: '上海市', value: '上海市', children: [{ label: '徐汇区', value: '徐汇区' }] },
-    ],
-  },
-];
-
 export const defaultRegisteredRegion = ['浙江省', '杭州市', '西湖区'];
 export const defaultRegisteredAddress = '暖益路 88 号';
 
