@@ -77,6 +77,19 @@ export class ResumeLeadApplicationDomainService {
     };
   }
 
+  async precheckMiniappApplicationRuntime(
+    scope: CandidateScope,
+    input: { jobId: string },
+    readPublishedJob: (jobId: string) => Promise<ApplicationJobRecord | null>,
+  ) {
+    const result = this.precheckMiniappApplication(scope, input);
+    if (result.job) return result;
+    const job = await readPublishedJob(input.jobId);
+    if (!job) return result;
+    const blockReasons = result.blockReasons.filter((reason) => reason !== 'job_not_found');
+    return { ...result, job, blockReasons, canApply: blockReasons.length === 0 };
+  }
+
   async createMiniappApplication(
     scope: CandidateScope,
     input: { jobId: string },

@@ -3,6 +3,7 @@ import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { ApplicationStatus, DeliveryLeadStatus, MiniappRecordDateQueryDto } from '@nuanyi/shared-kernel';
 import { parseMiniappRecordDateRange } from '../record-date-filter';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
+import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
 import { ApplicationInterviewRecord } from '../../../domain/applications/resume-lead.contracts';
 import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
 import { assertMiniappSelfScope } from '../../../foundation/auth/data-scope-policy';
@@ -24,16 +25,25 @@ export class MiniappApplicationApplicationService {
   constructor(
     @Inject(ResumeLeadDomainService)
     private readonly domainService: ResumeLeadDomainService,
+    @Inject(JobPostingDomainService)
+    private readonly jobDomainService: JobPostingDomainService,
     @Inject(StationMessageService)
     private readonly stationMessageService: StationMessageService,
   ) {}
 
-  precheck(
+  async precheck(
     scope: { userId: string | undefined },
     body: MiniappApplicationPrecheckRequestDto,
-  ): MiniappApplicationPrecheckResultDto {
+  ): Promise<MiniappApplicationPrecheckResultDto> {
     const jobId = this.normalizeJobId(body.jobId);
-    const result = this.domainService.precheckMiniappApplication(scope, body);
+    const result = await this.domainService.precheckMiniappApplicationRuntime(scope, body, async (publishedJobId) => {
+      try {
+        const job = await this.jobDomainService.getPublishedJob(publishedJobId);
+        return { jobId: job.jobId, jobGroupId: job.jobGroupId, companyId: job.companyId, companyName: job.companyName, title: job.title, status: job.status };
+      } catch {
+        return null;
+      }
+    });
 
     return {
       canApply: result.canApply,

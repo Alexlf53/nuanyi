@@ -23,11 +23,11 @@ export class MiniappApplicationController {
 
   @Post('precheck')
   @RequireRoutePermission('miniapp.applications.precheck')
-  precheck(
+  async precheck(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
     @Body() body: MiniappApplicationPrecheckRequestDto,
-  ): ApiResponseDto<MiniappApplicationPrecheckResultDto> {
-    return ok(this.applicationService.precheck({ userId }, body));
+  ): Promise<ApiResponseDto<MiniappApplicationPrecheckResultDto>> {
+    return ok(await this.applicationService.precheck({ userId }, body));
   }
 
   @Get()

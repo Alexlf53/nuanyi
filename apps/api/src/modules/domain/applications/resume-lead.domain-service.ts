@@ -145,6 +145,14 @@ export class ResumeLeadDomainService {
     return this.applicationService.precheckMiniappApplication(scope, input);
   }
 
+  precheckMiniappApplicationRuntime(
+    scope: CandidateScope,
+    input: { jobId: string },
+    readPublishedJob: Parameters<ResumeLeadApplicationDomainService['precheckMiniappApplicationRuntime']>[2],
+  ) {
+    return this.applicationService.precheckMiniappApplicationRuntime(scope, input, readPublishedJob);
+  }
+
   createMiniappApplication(
     scope: CandidateScope,
     input: { jobId: string },
