@@ -112,7 +112,7 @@ const runtimeActionSmokeMatrix = [
   ['company hook reject adapter', supportSources.companyHook, 'companyOnboardingApi.reject({'],
   ['company hook log adapter', supportSources.companyHook, 'companyOnboardingApi.logDetail'],
   ['company log drawer shared runtime', pageSources.companyAuditLogDrawer, 'ReviewLogDrawer'],
-  ['company material runtime field', pageSources.companyDetailDrawer, 'businessLicenseFileUrl'],
+  ['company material runtime field', pageSources.companyDetailDrawer, 'businessLicenseMaterialId'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must keep audit runtime action smoke path: ${requiredToken}`);
@@ -122,15 +122,14 @@ const runtimeActionSmokeMatrix = [
 [
   ['job approve runtime path', pageSources.jobAuditPage, 'await jobAuditApi.approve(job.auditTaskId)'],
   ['job approve safe success', pageSources.jobAuditPage, 'messageApi.success(`${job.jobTitle} 已通过`)'],
-  ['job approve rows refresh', pageSources.jobAuditPage, 'void refreshRows(false)'],
-  ['job approve counts refresh', pageSources.jobAuditPage, 'void refreshTabCounts()'],
+  ['job approve refresh', pageSources.jobAuditPage, 'await refreshAuditState()'],
   ['job reject runtime path', pageSources.jobAuditPage, 'await jobAuditApi.reject(rejectingJob.auditTaskId, values.reason)'],
   ['job reject safe success', pageSources.jobAuditPage, 'messageApi.warning(`${rejectingJob.jobTitle} 已驳回`)'],
   ['job reject failure safe copy', pageSources.jobAuditPage, 'messageApi.error(getReviewErrorMessage(error))'],
   ['job log runtime path', pageSources.jobAuditPage, 'jobAuditApi.logDetail'],
-  ['job log failure safe copy', pageSources.jobAuditPage, 'messageApi.error(\'加载失败\')'],
+  ['job log failure safe copy', pageSources.jobAuditPage, 'messageApi.error(getLogErrorMessage(error))'],
   ['job log drawer shared runtime', pageSources.jobAuditLogDrawer, 'ReviewLogDrawer'],
-  ['job API safe review message', supportSources.jobApi, 'getReviewErrorMessage'],
+  ['job API safe review message', pageSources.jobAuditPage, 'getReviewErrorMessage'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must keep job audit runtime smoke path: ${requiredToken}`);
@@ -139,16 +138,16 @@ const runtimeActionSmokeMatrix = [
 
 [
   ['disability approve runtime path', pageSources.disabilityAuditPage, "runReviewAction(row, 'approve')"],
-  ['disability reject runtime path', pageSources.disabilityAuditPage, "runReviewAction(row, 'reject')"],
+  ['disability reject runtime path', pageSources.disabilityAuditPage, "runReviewAction(rejectingRow, 'reject', values.reason)"],
   ['disability adapter approve', pageSources.disabilityAuditPage, 'await disabilityCertificationAuditApi.approve(row.key)'],
-  ['disability adapter reject', pageSources.disabilityAuditPage, 'await disabilityCertificationAuditApi.reject(row.key)'],
-  ['disability safe success', pageSources.disabilityAuditPage, "messageApi.success(action === 'approve' ? '已通过' : '已驳回')"],
+  ['disability adapter reject', pageSources.disabilityAuditPage, "await disabilityCertificationAuditApi.reject(row.key, rejectReason ?? '')"],
+  ['disability safe success', pageSources.disabilityAuditPage, "messageApi.success(action === 'approve' ? '已通过，可回列表继续处理下一条' : '已驳回，可回列表继续处理下一条')"],
   ['disability refresh after review', pageSources.disabilityAuditPage, 'await refreshAfterReview(updatedDetail)'],
   ['disability safe review failure', pageSources.disabilityAuditPage, "getSafeDisabilityCertificationAuditErrorMessage(error, '审核操作失败，请稍后重试')"],
   ['disability log refresh after review', pageSources.disabilityAuditPage, 'disabilityCertificationAuditApi.logDetail(updatedDetail.key)'],
   ['disability log failure safe state', pageSources.disabilityAuditPage, "setLogErrorMessage('审核日志刷新失败，请稍后重试')"],
   ['disability material shared preview', pageSources.disabilityDisplay, 'AdminSafeMaterialPreview'],
-  ['disability material open route', supportSources.materialPreview, 'buildAdminMaterialAccessHref(materialId)'],
+  ['disability material open route', supportSources.materialPreview, 'buildAdminMaterialAccessHref(normalizedMaterialId)'],
   ['disability material open route', supportSources.materialPreview, '/api/admin/materials/'],
   ['disability policy state gate', supportSources.disabilityPolicy, 'getDisabilityCertificationReviewActionState('],
 ].forEach(([label, source, requiredToken]) => {
@@ -173,8 +172,8 @@ const runtimeActionSmokeMatrix = [
   ['lead refresh failure safe copy', pageSources.leadsPage, "getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试')"],
   ['lead action adapter mapper', supportSources.leadActionApi, 'return mapApplicationLeadForDisplay(assertApplicationLeadDetail(data));'],
   ['lead safe policy error', supportSources.leadPolicy, 'getSafeLeadPoolActionErrorMessage'],
-  ['lead operation logs placeholder', pageSources.leadDetailPanel, '操作日志占位'],
-  ['lead operation logs empty', pageSources.leadDetailPanel, '等待真实 API 返回操作日志'],
+  ['lead operation logs display', pageSources.leadDetailPanel, '操作记录'],
+  ['lead operation logs empty', pageSources.leadDetailPanel, '暂无操作记录'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must keep lead runtime smoke path: ${requiredToken}`);
@@ -225,7 +224,7 @@ const runtimePageSources = {
 });
 
 [
-  'messageApi.error(error',
+  'messageApi.error(error)',
   'messageApi.error(String(',
   'messageApi.error(error?.message',
   'messageApi.error(raw',
@@ -240,10 +239,8 @@ const runtimePageSources = {
 });
 
 [
-  '不等于真实审计日志生产闭环',
-  '写动作 smoke 不等于真实审计日志生产闭环',
   'operationLogs',
-  '等待真实 API 返回操作日志',
+  '暂无操作记录',
 ].forEach((requiredToken) => {
   const guardText = [
     supportSources.leadSmokeAuditGuard,
@@ -252,7 +249,7 @@ const runtimePageSources = {
   ].join('\n');
 
   if (!guardText.includes(requiredToken)) {
-    throw new Error(`Runtime action smoke must keep audit-log production gap: ${requiredToken}`);
+    throw new Error(`Runtime action smoke must keep operation-log detail coverage: ${requiredToken}`);
   }
 });
 
@@ -277,8 +274,8 @@ const runtimePageSources = {
 });
 
 [
-  ['settings logs page', pageSources.settingsLogsPage, '操作日志只做展示'],
-  ['settings logs page', pageSources.settingsLogsPage, '不能反向驱动业务状态'],
+  ['settings logs API read', pageSources.settingsLogsPage, 'fetchOperationLogs(query)'],
+  ['settings logs server pagination', pageSources.settingsLogsPage, 'pagination.totalItems'],
   ['module matrix logs', supportSources.moduleMatrixGuard, '/settings/logs'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {

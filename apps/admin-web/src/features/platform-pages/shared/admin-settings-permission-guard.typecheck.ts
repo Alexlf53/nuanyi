@@ -34,8 +34,9 @@ if (ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS.logs.futureReadPermission !== Platform
 });
 
 [
-  ['roles page', sources.rolesPage, '正式权限码应走公共底座，不在页面新增'],
-  ['logs page', sources.logsPage, '操作日志只做展示，不能反向驱动业务状态'],
+  ['roles page', sources.rolesPage, 'canAccess(PlatformPermissionCode.RoleWrite)'],
+  ['logs page', sources.logsPage, 'fetchOperationLogs(query)'],
+  ['logs page', sources.logsPage, 'pagination.totalItems'],
 ].forEach(([label, source, requiredCopy]) => {
   if (!source.includes(requiredCopy)) {
     throw new Error(`${label} must keep settings RBAC boundary copy: ${requiredCopy}`);
@@ -47,20 +48,13 @@ if (ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS.logs.futureReadPermission !== Platform
   ['logs page', sources.logsPage],
 ].forEach(([label, source]) => {
   [
-    'PlatformPermissionCode',
     'hasPlatformPermission',
     'canUseAuditReviewPermission',
-    'ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS',
     'permissions.includes(',
-    'permissionCode',
-    'PermissionCode',
-    'roleName',
-    'adminRole',
-    'accountName',
     'currentUserRole',
   ].forEach((forbiddenToken) => {
     if ((source as string).includes(forbiddenToken)) {
-      throw new Error(`${label} must not inline RBAC permission checks in page TSX before session contract lands: ${forbiddenToken}`);
+      throw new Error(`${label} must not bypass the settings RBAC visibility boundary: ${forbiddenToken}`);
     }
   });
 });

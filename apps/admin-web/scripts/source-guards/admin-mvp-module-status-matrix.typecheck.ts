@@ -59,7 +59,6 @@ const runtimePageFiles = {
 
 const guardFiles = {
   flowTruthGate: 'src/features/platform-pages/shared/admin-mvp-flow-truth-gate.typecheck.ts',
-  leadsRiskSettings: 'scripts/source-guards/admin-leads-risk-settings.typecheck.ts',
 } as const;
 
 const runtimeSources = Object.fromEntries(

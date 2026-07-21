@@ -44,7 +44,6 @@ const supportSourceFiles = {
   leadPolicy: 'src/features/platform-pages/leads/lead-pool-policy.ts',
   leadSmokeAuditGuard: 'src/features/platform-pages/leads/lead-uow-smoke-audit-gap.typecheck.ts',
   moduleStatusMatrixGuard: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
-  leadsRiskSettingsGuard: 'scripts/source-guards/admin-leads-risk-settings.typecheck.ts',
 } as const;
 
 const pageSources = Object.fromEntries(
@@ -160,13 +159,13 @@ if (!leadProductionDeltaMatrix.some((item) => item.route === '/leads')) {
   ['company log runtime', supportSources.companyHook, 'companyOnboardingApi.logDetail'],
   ['company policy approve', supportSources.companyPolicy, 'canApproveCompany('],
   ['company policy reject', supportSources.companyPolicy, 'canRejectCompany('],
-  ['company material runtime', pageSources.companyDetailDrawer, 'businessLicenseFileUrl'],
+  ['company material runtime', pageSources.companyDetailDrawer, 'businessLicenseMaterialId'],
   ['job approve runtime', pageSources.jobAuditPage, 'await jobAuditApi.approve(job.auditTaskId)'],
   ['job reject runtime', pageSources.jobAuditPage, 'await jobAuditApi.reject(rejectingJob.auditTaskId, values.reason)'],
   ['job log runtime', pageSources.jobAuditPage, 'jobAuditApi.logDetail'],
-  ['job safe review copy', supportSources.jobApi, 'getReviewErrorMessage'],
+  ['job safe review copy', pageSources.jobAuditPage, 'getReviewErrorMessage'],
   ['disability approve runtime', pageSources.disabilityAuditPage, 'await disabilityCertificationAuditApi.approve(row.key)'],
-  ['disability reject runtime', pageSources.disabilityAuditPage, 'await disabilityCertificationAuditApi.reject(row.key)'],
+  ['disability reject runtime', pageSources.disabilityAuditPage, "await disabilityCertificationAuditApi.reject(row.key, rejectReason ?? '')"],
   ['disability log runtime', pageSources.disabilityAuditPage, 'disabilityCertificationAuditApi.logDetail'],
   ['disability material controlled entry', pageSources.disabilityDisplay, 'AdminSafeMaterialPreview'],
   ['disability material open route', supportSources.materialPreview, '/api/admin/materials/'],
@@ -190,8 +189,8 @@ if (!leadProductionDeltaMatrix.some((item) => item.route === '/leads')) {
   ['lead refresh failure safe copy', pageSources.leadsPage, "getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试')"],
   ['lead adapter mapper', supportSources.leadActionApi, 'return mapApplicationLeadForDisplay(assertApplicationLeadDetail(data));'],
   ['lead safe action policy', supportSources.leadPolicy, 'getSafeLeadPoolActionErrorMessage'],
-  ['lead operation logs placeholder', pageSources.leadDetailPanel, '操作日志占位'],
-  ['lead operation logs missing API copy', pageSources.leadDetailPanel, '等待真实 API 返回操作日志'],
+  ['lead operation logs display', pageSources.leadDetailPanel, '操作记录'],
+  ['lead operation logs empty copy', pageSources.leadDetailPanel, '暂无操作记录'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must stay in lead production delta matrix: ${requiredToken}`);
@@ -262,10 +261,8 @@ const protectedPageSources = {
 });
 
 [
-  '不等于真实审计日志生产闭环',
-  '写动作 smoke 不等于真实审计日志生产闭环',
   'operationLogs',
-  '等待真实 API 返回操作日志',
+  '暂无操作记录',
 ].forEach((requiredToken) => {
   const guardText = [
     supportSources.leadSmokeAuditGuard,
@@ -274,7 +271,7 @@ const protectedPageSources = {
   ].join('\n');
 
   if (!guardText.includes(requiredToken)) {
-    throw new Error(`Lead production delta must preserve audit-log gap: ${requiredToken}`);
+    throw new Error(`Lead production delta must preserve operation-log detail coverage: ${requiredToken}`);
   }
 });
 
@@ -299,10 +296,9 @@ const protectedPageSources = {
 });
 
 [
-  ['settings logs page', pageSources.settingsLogsPage, '操作日志只做展示'],
-  ['settings logs page', pageSources.settingsLogsPage, '不能反向驱动业务状态'],
+  ['settings logs API read', pageSources.settingsLogsPage, 'fetchOperationLogs(query)'],
+  ['settings logs server pagination', pageSources.settingsLogsPage, 'pagination.totalItems'],
   ['module matrix logs', supportSources.moduleStatusMatrixGuard, '/settings/logs'],
-  ['logs guard boundary', supportSources.leadsRiskSettingsGuard, '操作日志只做展示'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must keep production readiness delta boundary: ${requiredToken}`);

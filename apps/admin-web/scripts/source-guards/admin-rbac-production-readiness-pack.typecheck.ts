@@ -21,7 +21,6 @@ const supportSourceFiles = {
   leadPolicy: 'src/features/platform-pages/leads/lead-pool-policy.ts',
   leadUowReadinessGuard: 'src/features/platform-pages/leads/lead-uow-consumption-readiness.typecheck.ts',
   leadSmokeAuditGuard: 'src/features/platform-pages/leads/lead-uow-smoke-audit-gap.typecheck.ts',
-  leadsRiskSettingsGuard: 'scripts/source-guards/admin-leads-risk-settings.typecheck.ts',
 } as const;
 
 const pageSources = Object.fromEntries(

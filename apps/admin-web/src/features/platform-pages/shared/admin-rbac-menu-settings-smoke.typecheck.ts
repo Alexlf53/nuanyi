@@ -7,6 +7,8 @@ const projectRoot = process.cwd();
 
 const sourceFiles = {
   adminShell: 'src/features/admin-shell.tsx',
+  adminAppFrame: 'src/features/admin-app-frame.tsx',
+  rootLayout: 'src/app/layout.tsx',
   dashboardRoute: 'src/app/dashboard/page.tsx',
   companyAuditRoute: 'src/app/audit/company-onboarding/page.tsx',
   jobAuditRoute: 'src/app/audit/job-postings/page.tsx',
@@ -33,14 +35,23 @@ if (PlatformPermissionCode.AuditRead !== 'platform:audit:read') {
   throw new Error('Admin RBAC menu readiness must use existing shared-kernel platform permission codes.');
 }
 
+['AdminShell', "pathname === '/login' ? children : <AdminShell>{children}</AdminShell>"].forEach((requiredToken) => {
+  if (!sources.adminAppFrame.includes(requiredToken)) {
+    throw new Error(`Admin app frame must keep the shared shell boundary: ${requiredToken}`);
+  }
+});
+
+if (!sources.rootLayout.includes('<AdminAppFrame>{children}</AdminAppFrame>')) {
+  throw new Error('Root layout must render all non-login routes through AdminAppFrame.');
+}
+
 [
   'export const adminRouteMatrix',
   'adminMenuRouteItems',
   'menu: { section:',
-  'const primaryMenuItems = adminMenuRouteItems',
-  'const auditMenuItems = adminMenuRouteItems',
-  'const leadMenuItems = adminMenuRouteItems',
-  'const settingsMenuItems = adminMenuRouteItems',
+  'export function buildVisibleAdminMenuItems',
+  'routesBySection',
+  "group('settings', '系统设置'",
 ].forEach((requiredToken) => {
   if (!sources.adminShell.includes(requiredToken)) {
     throw new Error(`Admin menu permission readiness must keep route-matrix/menu single source: ${requiredToken}`);
@@ -74,8 +85,8 @@ if (PlatformPermissionCode.AuditRead !== 'platform:audit:read') {
   ['settings roles route', sources.settingsRolesRoute, 'RolesPage'],
   ['settings logs route', sources.settingsLogsRoute, 'LogsPage'],
 ].forEach(([label, source, pageToken]) => {
-  if (!source.includes('AdminShell') || !source.includes(pageToken)) {
-    throw new Error(`${label} must stay covered by AdminShell and its page component for platform smoke.`);
+  if (!source.includes(pageToken)) {
+    throw new Error(`${label} must keep its page component beneath the shared app frame.`);
   }
 });
 
@@ -83,24 +94,15 @@ if (PlatformPermissionCode.AuditRead !== 'platform:audit:read') {
   ['roles page', sources.rolesPage],
   ['logs page', sources.logsPage],
 ].forEach(([label, source]) => {
-  if (!source.includes('FilterCard')) {
-    throw new Error(`${label} must keep shared settings search/filter shell before RBAC adoption.`);
-  }
-
-  if (!source.includes('AdminTableActionRow') || !source.includes('AdminTableActionButton')) {
-    throw new Error(`${label} must keep shared settings action shell before RBAC adoption.`);
-  }
-
   if (!source.includes('locale={{ emptyText:')) {
     throw new Error(`${label} must keep a Chinese empty state for acceptance smoke.`);
   }
 });
 
 [
-  ['roles page', sources.rolesPage, '真实权限码、角色预设和数据范围不得在页面内新增'],
-  ['roles page', sources.rolesPage, '正式权限码应走公共底座，不在页面新增'],
-  ['logs page', sources.logsPage, '操作日志只做展示'],
-  ['logs page', sources.logsPage, '不能反向驱动业务状态'],
+  ['roles page', sources.rolesPage, 'canAccess(PlatformPermissionCode.RoleWrite)'],
+  ['logs page', sources.logsPage, 'fetchOperationLogs(query)'],
+  ['logs page', sources.logsPage, 'pagination.totalItems'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must keep RBAC/settings boundary copy: ${requiredToken}`);
@@ -121,20 +123,14 @@ const guardedActionSources = {
 } as const;
 
 [
-  /role\s*[!=]==/u,
-  /roleName\s*[!=]==/u,
-  /adminRole\s*[!=]==/u,
-  /accountName\s*[!=]==/u,
   /currentRole/u,
   /currentUserRole/u,
   /hasPermission\s*\(/u,
   /permissions\.includes/u,
-  /permissionCode/u,
-  /PermissionCode/u,
 ].forEach((forbiddenPattern) => {
   Object.entries(guardedActionSources).forEach(([key, source]) => {
     if (forbiddenPattern.test(source)) {
-      throw new Error(`${key} must not hard-code role/account/permission checks in page code before RBAC wiring: ${forbiddenPattern}`);
+      throw new Error(`${key} must not bypass the shared RBAC visibility boundary: ${forbiddenPattern}`);
     }
   });
 });

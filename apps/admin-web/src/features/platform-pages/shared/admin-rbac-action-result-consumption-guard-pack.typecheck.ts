@@ -129,19 +129,19 @@ actionResultConsumptionMatrix.forEach(({ route, stableFields }) => {
   ['company audit table actions', pageSources.companyAuditTable, 'onApprove'],
   ['company audit table actions', pageSources.companyAuditTable, 'onReject'],
   ['company log drawer', pageSources.companyAuditLogDrawer, 'ReviewLogDrawer'],
-  ['company material view', pageSources.companyDetailDrawer, 'businessLicenseFileUrl'],
+  ['company material view', pageSources.companyDetailDrawer, 'businessLicenseMaterialId'],
   ['job approve action', pageSources.jobAuditPage, 'await jobAuditApi.approve(job.auditTaskId)'],
   ['job reject action', pageSources.jobAuditPage, 'await jobAuditApi.reject(rejectingJob.auditTaskId, values.reason)'],
   ['job log refresh', pageSources.jobAuditPage, 'jobAuditApi.logDetail'],
   ['job log drawer', pageSources.jobAuditLogDrawer, 'ReviewLogDrawer'],
-  ['job safe API error', supportSources.jobApi, 'getReviewErrorMessage'],
+  ['job safe API error', pageSources.jobAuditPage, 'getReviewErrorMessage'],
   ['disability approve action', pageSources.disabilityAuditPage, "runReviewAction(row, 'approve')"],
-  ['disability reject action', pageSources.disabilityAuditPage, "runReviewAction(row, 'reject')"],
+  ['disability reject action', pageSources.disabilityAuditPage, "runReviewAction(rejectingRow, 'reject', values.reason)"],
   ['disability safe action error', pageSources.disabilityAuditPage, 'getSafeDisabilityCertificationAuditErrorMessage(error'],
   ['disability log refresh', pageSources.disabilityAuditPage, 'disabilityCertificationAuditApi.logDetail'],
   ['disability action policy', supportSources.disabilityPolicy, 'getDisabilityCertificationReviewActionState('],
   ['disability material shared preview', pageSources.disabilityDisplay, 'AdminSafeMaterialPreview'],
-  ['material shared open route', supportSources.materialPreview, 'buildAdminMaterialAccessHref(materialId)'],
+  ['material shared open route', supportSources.materialPreview, 'buildAdminMaterialAccessHref(normalizedMaterialId)'],
   ['material shared open route', supportSources.materialPreview, '/api/admin/materials/'],
   ['review log shared drawer', supportSources.reviewLogDrawer, 'ReviewLogDrawerDetail'],
 ].forEach(([label, source, requiredToken]) => {
@@ -162,9 +162,9 @@ actionResultConsumptionMatrix.forEach(({ route, stableFields }) => {
   ['lead safe refresh error', pageSources.leadsPage, "getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试')"],
   ['lead action adapter mapper', supportSources.leadActionApi, 'return mapApplicationLeadForDisplay(assertApplicationLeadDetail(data));'],
   ['lead safe action policy', supportSources.leadPolicy, 'getSafeLeadPoolActionErrorMessage'],
-  ['lead follow records placeholder', pageSources.leadDetailPanel, '跟进记录占位'],
-  ['lead operation logs placeholder', pageSources.leadDetailPanel, '操作日志占位'],
-  ['lead operation logs empty copy', pageSources.leadDetailPanel, '等待真实 API 返回操作日志'],
+  ['lead follow records display', pageSources.leadDetailPanel, '跟进记录'],
+  ['lead operation logs display', pageSources.leadDetailPanel, '操作记录'],
+  ['lead operation logs empty copy', pageSources.leadDetailPanel, '暂无操作记录'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must keep lead action result consumption boundary: ${requiredToken}`);
@@ -215,7 +215,7 @@ const actionPageSources = {
 });
 
 [
-  'messageApi.error(error',
+  'messageApi.error(error)',
   'messageApi.error(String(',
   'messageApi.error(error?.message',
   'messageApi.error(raw',
@@ -230,10 +230,8 @@ const actionPageSources = {
 });
 
 [
-  '不等于真实审计日志生产闭环',
-  '写动作 smoke 不等于真实审计日志生产闭环',
   'operationLogs',
-  '等待真实 API 返回操作日志',
+  '暂无操作记录',
 ].forEach((requiredToken) => {
   const guardText = [
     supportSources.leadWriteActionGuard,
@@ -242,7 +240,7 @@ const actionPageSources = {
   ].join('\n');
 
   if (!guardText.includes(requiredToken)) {
-    throw new Error(`Action result consumption guard must preserve audit-log production gap: ${requiredToken}`);
+    throw new Error(`Action result consumption guard must preserve operation-log detail coverage: ${requiredToken}`);
   }
 });
 
@@ -267,8 +265,8 @@ const actionPageSources = {
 });
 
 [
-  ['settings logs page', pageSources.settingsLogsPage, '操作日志只做展示'],
-  ['settings logs page', pageSources.settingsLogsPage, '不能反向驱动业务状态'],
+  ['settings logs API read', pageSources.settingsLogsPage, 'fetchOperationLogs(query)'],
+  ['settings logs server pagination', pageSources.settingsLogsPage, 'pagination.totalItems'],
   ['module matrix guard', supportSources.moduleStatusMatrixGuard, '/settings/logs'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {

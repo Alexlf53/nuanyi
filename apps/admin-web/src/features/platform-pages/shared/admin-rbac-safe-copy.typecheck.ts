@@ -39,13 +39,18 @@ const auditAndLeadPageSources = {
   leadActionRenderer: pageSources.leadActionRenderer,
 } as const;
 
+const pageRbacInternalSources = {
+  ...auditAndLeadPageSources,
+  logsPage: pageSources.logsPage,
+} as const;
+
 const supportSources = Object.fromEntries(
   Object.entries(supportSourceFiles).map(([key, file]) => [key, readFileSync(join(projectRoot, file), 'utf8')]),
 ) as Record<keyof typeof supportSourceFiles, string>;
 
 // Keep this guard page-scoped: i18n/product copy may change, but page TSX must never expose backend/RBAC internals.
 const rawErrorToastTokens = [
-  'messageApi.error(error',
+  'messageApi.error(error)',
   'messageApi.error(String(',
   'messageApi.error(error?.message',
   'messageApi.error((error',
@@ -73,7 +78,6 @@ const pageRbacInternalTokens = [
   'rawError',
   'platform:',
   'permissionCode',
-  'PermissionCode',
   'roleName',
   'adminRole',
   'currentUserRole',
@@ -123,7 +127,7 @@ rawErrorToastTokens.forEach((forbiddenToken) => {
 });
 
 pageRbacInternalTokens.forEach((forbiddenToken) => {
-  Object.entries(pageSources).forEach(([label, source]) => {
+  Object.entries(pageRbacInternalSources).forEach(([label, source]) => {
     if (source.includes(forbiddenToken)) {
       throw new Error(`${label} must not expose or inline RBAC internals in page TSX: ${forbiddenToken}`);
     }

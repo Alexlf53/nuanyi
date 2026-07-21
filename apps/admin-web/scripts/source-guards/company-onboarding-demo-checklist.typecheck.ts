@@ -20,7 +20,7 @@ const logDrawerSource = readFileSync(join(adminSrcRoot, 'features/platform-pages
   ['company audit detail page approve success redirect', detailPageSource, "router.push('/audit/company-onboarding')"],
   ['company audit detail page reject success redirect', detailPageSource, "router.push('/audit/company-onboarding')"],
   ['company audit list error empty state copy', auditPageSource, '<Text type="secondary">审核任务加载失败，可重新拉取后再看公司审核主链路。</Text>'],
-  ['company audit empty state copy', auditPageSource, '当前筛选下暂无公司入驻审核任务，可调整关键词或日期后重试。'],
+  ['company audit empty state copy', auditPageSource, '当前状态下暂无公司入驻审核任务。'],
   ['company log hook safe fallback helper', hookSource, "getSafeCompanyOnboardingAuditErrorMessage(error, '审核日志加载失败，请稍后重试')"],
   ['company log safe error toast', auditPageSource, 'messageApi.error(logErrorMessage)'],
   ['company API safe error helper', apiSource, 'export function getSafeCompanyOnboardingAuditErrorMessage('],

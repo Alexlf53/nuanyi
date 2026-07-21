@@ -21,7 +21,6 @@ const sourceFiles = {
   writeActionGuard: 'src/features/platform-pages/leads/lead-write-action-consumption.typecheck.ts',
   uowGuard: 'src/features/platform-pages/leads/lead-uow-consumption-readiness.typecheck.ts',
   moduleMatrixGuard: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
-  leadsRiskSettingsGuard: 'scripts/source-guards/admin-leads-risk-settings.typecheck.ts',
 } as const;
 
 const sources = Object.fromEntries(
@@ -94,7 +93,7 @@ adminLeadWriteActionSmokeChecklist.forEach(({ action, endpoint, pageToken, adapt
 });
 
 [
-  'messageApi.error(error',
+  'messageApi.error(error)',
   'messageApi.error(String(',
   'messageApi.error(error?.message',
   'messageApi.error(raw',
@@ -102,8 +101,9 @@ adminLeadWriteActionSmokeChecklist.forEach(({ action, endpoint, pageToken, adapt
   'statusCode',
   'diagnostics',
   'runtimeEnforced',
-  'permissions',
-  'roles',
+  'permissions.includes',
+  'session.permissions',
+  'session.roles',
   'dataScope',
   'availableActions',
   'disabledReason',
@@ -175,9 +175,9 @@ if (leadPoolWorkflowStatuses.length !== 4) {
 
 [
   '跟进记录',
-  '操作日志占位',
-  '等待真实 API 返回跟进记录',
-  '等待真实 API 返回操作日志',
+  '操作记录',
+  '暂无跟进记录',
+  '暂无操作记录',
   'operationLogs',
 ].forEach((requiredToken) => {
   if (!sources.detailPanel.includes(requiredToken) && !sources.contract.includes(requiredToken) && !sources.mapper.includes(requiredToken)) {
@@ -186,25 +186,11 @@ if (leadPoolWorkflowStatuses.length !== 4) {
 });
 
 [
-  '操作日志页只做展示骨架',
-  '不承载业务判断或真实审计查询',
+  '操作日志页消费服务端分页查询，不承载业务判断。',
   '/settings/logs',
-  '页面壳/占位',
-  '不代表生产配置中心',
-  '暂不代表真实风险复核数据',
 ].forEach((requiredToken) => {
   if (!sources.moduleMatrixGuard.includes(requiredToken)) {
     throw new Error(`Lead smoke guard must keep settings/risk audit gap boundary: ${requiredToken}`);
-  }
-});
-
-[
-  '操作日志只做展示',
-  '不能反向驱动业务状态',
-  '日志驱动',
-].forEach((requiredToken) => {
-  if (!sources.leadsRiskSettingsGuard.includes(requiredToken)) {
-    throw new Error(`Lead smoke guard must keep logs page from becoming a production audit loop: ${requiredToken}`);
   }
 });
 

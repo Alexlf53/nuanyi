@@ -114,18 +114,18 @@ const adminActionResultConsumptionMatrix = [
   ['company log hook', supportSources.companyHook, 'companyOnboardingApi.logDetail'],
   ['company API approve', supportSources.companyApi, 'approve(payload: CompanyOnboardingApprovePayload): Promise<CompanyOnboardingMutationResult>'],
   ['company API reject', supportSources.companyApi, 'reject(payload: CompanyOnboardingRejectPayload): Promise<CompanyOnboardingMutationResult>'],
-  ['company material view', pageSources.companyDetailDrawer, 'businessLicenseFileUrl'],
+  ['company material view', pageSources.companyDetailDrawer, 'businessLicenseMaterialId'],
   ['job approve page', pageSources.jobAuditPage, 'await jobAuditApi.approve(job.auditTaskId)'],
   ['job reject page', pageSources.jobAuditPage, 'await jobAuditApi.reject(rejectingJob.auditTaskId, values.reason)'],
   ['job log page', pageSources.jobAuditPage, 'jobAuditApi.logDetail'],
   ['job API approve', supportSources.jobApi, 'async approve(auditTaskId: string)'],
   ['job API reject', supportSources.jobApi, 'async reject(auditTaskId: string, rejectReason: string)'],
   ['disability approve page', pageSources.disabilityAuditPage, "runReviewAction(row, 'approve')"],
-  ['disability reject page', pageSources.disabilityAuditPage, "runReviewAction(row, 'reject')"],
+  ['disability reject page', pageSources.disabilityAuditPage, "runReviewAction(rejectingRow, 'reject', values.reason)"],
   ['disability safe error page', pageSources.disabilityAuditPage, 'getSafeDisabilityCertificationAuditErrorMessage(error'],
   ['disability material display', pageSources.disabilityDisplay, 'AdminSafeMaterialPreview'],
   ['disability API approve', supportSources.disabilityApi, 'async approve(certificationId)'],
-  ['disability API reject', supportSources.disabilityApi, 'async reject(certificationId)'],
+  ['disability API reject', supportSources.disabilityApi, 'async reject(certificationId, rejectReason)'],
   ['disability policy', supportSources.disabilityPolicy, 'getDisabilityCertificationReviewActionState('],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
@@ -144,10 +144,10 @@ const adminActionResultConsumptionMatrix = [
   ['lead safe refresh error', pageSources.leadsPage, "getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试')"],
   ['lead adapter mapper', supportSources.leadActionApi, 'return mapApplicationLeadForDisplay(assertApplicationLeadDetail(data));'],
   ['lead safe action copy', supportSources.leadPolicy, 'getSafeLeadPoolActionErrorMessage'],
-  ['lead follow records placeholder', pageSources.leadDetailPanel, '跟进记录占位'],
-  ['lead operation logs placeholder', pageSources.leadDetailPanel, '操作日志占位'],
-  ['lead follow records empty', pageSources.leadDetailPanel, '等待真实 API 返回跟进记录'],
-  ['lead operation logs empty', pageSources.leadDetailPanel, '等待真实 API 返回操作日志'],
+  ['lead follow records display', pageSources.leadDetailPanel, '跟进记录'],
+  ['lead operation logs display', pageSources.leadDetailPanel, '操作记录'],
+  ['lead follow records empty', pageSources.leadDetailPanel, '暂无跟进记录'],
+  ['lead operation logs empty', pageSources.leadDetailPanel, '暂无操作记录'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must keep lead action result consumption boundary: ${requiredToken}`);
@@ -189,10 +189,8 @@ const guardedPageSources = {
 });
 
 [
-  '写动作 smoke 不等于真实审计日志生产闭环',
-  '不等于真实审计日志生产闭环',
   'operationLogs',
-  '等待真实 API 返回操作日志',
+  '暂无操作记录',
 ].forEach((requiredToken) => {
   const guardText = [
     supportSources.leadSmokeAuditGuard,
@@ -200,7 +198,7 @@ const guardedPageSources = {
   ].join('\n');
 
   if (!guardText.includes(requiredToken)) {
-    throw new Error(`Action result guard must preserve audit-log production gap: ${requiredToken}`);
+    throw new Error(`Action result guard must preserve operation-log detail coverage: ${requiredToken}`);
   }
 });
 

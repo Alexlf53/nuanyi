@@ -39,7 +39,6 @@ const supportSourceFiles = {
   leadPolicy: 'src/features/platform-pages/leads/lead-pool-policy.ts',
   leadSmokeAuditGuard: 'src/features/platform-pages/leads/lead-uow-smoke-audit-gap.typecheck.ts',
   moduleStatusMatrixGuard: 'scripts/source-guards/admin-mvp-module-status-matrix.typecheck.ts',
-  leadsRiskSettingsGuard: 'scripts/source-guards/admin-leads-risk-settings.typecheck.ts',
 } as const;
 
 const pageSources = Object.fromEntries(
@@ -134,24 +133,23 @@ const realActionRuntimeSmokeMatrix = [
   ['company hook log adapter', supportSources.companyHook, 'companyOnboardingApi.logDetail'],
   ['company safe error helper', supportSources.companyApi, 'getSafeCompanyOnboardingAuditErrorMessage'],
   ['company review log drawer', pageSources.companyAuditLogDrawer, 'ReviewLogDrawer'],
-  ['company material display boundary', pageSources.companyDetailDrawer, 'businessLicenseFileUrl'],
+  ['company material display boundary', pageSources.companyDetailDrawer, 'businessLicenseMaterialId'],
   ['job approve adapter result', pageSources.jobAuditPage, 'await jobAuditApi.approve(job.auditTaskId)'],
   ['job reject adapter result', pageSources.jobAuditPage, 'await jobAuditApi.reject(rejectingJob.auditTaskId, values.reason)'],
-  ['job rows refresh after success', pageSources.jobAuditPage, 'void refreshRows(false)'],
-  ['job tab refresh after success', pageSources.jobAuditPage, 'void refreshTabCounts()'],
+  ['job audit refresh after success', pageSources.jobAuditPage, 'await refreshAuditState()'],
   ['job safe review failure', pageSources.jobAuditPage, 'messageApi.error(getReviewErrorMessage(error))'],
-  ['job safe log failure', pageSources.jobAuditPage, 'messageApi.error(\'加载失败\')'],
-  ['job safe error helper', supportSources.jobApi, 'getReviewErrorMessage'],
+  ['job safe log failure', pageSources.jobAuditPage, 'messageApi.error(getLogErrorMessage(error))'],
+  ['job safe error helper', pageSources.jobAuditPage, 'getReviewErrorMessage'],
   ['job review log drawer', pageSources.jobAuditLogDrawer, 'ReviewLogDrawer'],
   ['disability approve action', pageSources.disabilityAuditPage, "runReviewAction(row, 'approve')"],
-  ['disability reject action', pageSources.disabilityAuditPage, "runReviewAction(row, 'reject')"],
+  ['disability reject action', pageSources.disabilityAuditPage, "runReviewAction(rejectingRow, 'reject', values.reason)"],
   ['disability approve adapter result', pageSources.disabilityAuditPage, 'await disabilityCertificationAuditApi.approve(row.key)'],
-  ['disability reject adapter result', pageSources.disabilityAuditPage, 'await disabilityCertificationAuditApi.reject(row.key)'],
+  ['disability reject adapter result', pageSources.disabilityAuditPage, "await disabilityCertificationAuditApi.reject(row.key, rejectReason ?? '')"],
   ['disability refresh after success', pageSources.disabilityAuditPage, 'await refreshAfterReview(updatedDetail)'],
   ['disability safe review failure', pageSources.disabilityAuditPage, "getSafeDisabilityCertificationAuditErrorMessage(error, '审核操作失败，请稍后重试')"],
   ['disability safe log failure', pageSources.disabilityAuditPage, "setLogErrorMessage('审核日志刷新失败，请稍后重试')"],
   ['disability material shared preview', pageSources.disabilityDisplay, 'AdminSafeMaterialPreview'],
-  ['disability material open route', supportSources.materialPreview, 'buildAdminMaterialAccessHref(materialId)'],
+  ['disability material open route', supportSources.materialPreview, 'buildAdminMaterialAccessHref(normalizedMaterialId)'],
   ['disability policy state gate', supportSources.disabilityPolicy, 'getDisabilityCertificationReviewActionState('],
   ['shared review log safe detail', supportSources.reviewLogDrawer, 'ReviewLogDrawerDetail'],
 ].forEach(([label, source, requiredToken]) => {
@@ -172,8 +170,8 @@ const realActionRuntimeSmokeMatrix = [
   ['lead refresh failure safe copy', pageSources.leadsPage, "getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试')"],
   ['lead action adapter mapper', supportSources.leadActionApi, 'return mapApplicationLeadForDisplay(assertApplicationLeadDetail(data));'],
   ['lead safe policy', supportSources.leadPolicy, 'getSafeLeadPoolActionErrorMessage'],
-  ['lead operation logs placeholder', pageSources.leadDetailPanel, '操作日志占位'],
-  ['lead operation logs gap copy', pageSources.leadDetailPanel, '等待真实 API 返回操作日志'],
+  ['lead operation logs display', pageSources.leadDetailPanel, '操作记录'],
+  ['lead operation logs empty copy', pageSources.leadDetailPanel, '暂无操作记录'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must keep lead real action smoke boundary: ${requiredToken}`);
@@ -223,7 +221,7 @@ const protectedPageSources = {
 });
 
 [
-  'messageApi.error(error',
+  'messageApi.error(error)',
   'messageApi.error(String(',
   'messageApi.error(error?.message',
   'messageApi.error(raw',
@@ -264,10 +262,8 @@ const protectedPageSources = {
 });
 
 [
-  '不等于真实审计日志生产闭环',
-  '写动作 smoke 不等于真实审计日志生产闭环',
   'operationLogs',
-  '等待真实 API 返回操作日志',
+  '暂无操作记录',
 ].forEach((requiredToken) => {
   const guardText = [
     supportSources.leadSmokeAuditGuard,
@@ -277,7 +273,7 @@ const protectedPageSources = {
   ].join('\n');
 
   if (!guardText.includes(requiredToken)) {
-    throw new Error(`Real action smoke must keep audit-log production gap: ${requiredToken}`);
+    throw new Error(`Real action smoke must keep operation-log detail coverage: ${requiredToken}`);
   }
 });
 
@@ -303,10 +299,9 @@ const protectedPageSources = {
 });
 
 [
-  ['settings logs page', pageSources.settingsLogsPage, '操作日志只做展示'],
-  ['settings logs page', pageSources.settingsLogsPage, '不能反向驱动业务状态'],
+  ['settings logs API read', pageSources.settingsLogsPage, 'fetchOperationLogs(query)'],
+  ['settings logs server pagination', pageSources.settingsLogsPage, 'pagination.totalItems'],
   ['module matrix logs', supportSources.moduleStatusMatrixGuard, '/settings/logs'],
-  ['logs guard boundary', supportSources.leadsRiskSettingsGuard, '操作日志只做展示'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`${label} must keep audit evidence summary safe rendering boundary: ${requiredToken}`);

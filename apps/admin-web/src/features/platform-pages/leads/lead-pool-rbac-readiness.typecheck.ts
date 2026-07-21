@@ -66,15 +66,15 @@ if (
 }
 
 [
-  ['assign default', canUseLeadActionPermission('assign')],
-  ['reassign default', canUseLeadActionPermission('reassign')],
-  ['followup default', canUseLeadActionPermission('followup')],
-  ['complete default', canUseLeadActionPermission('complete')],
-  ['overrideStatus default', canUseLeadActionPermission('overrideStatus')],
-  ['view default', canUseLeadActionPermission('view')],
+  ['assign without session', canUseLeadActionPermission('assign')],
+  ['reassign without session', canUseLeadActionPermission('reassign')],
+  ['followup without session', canUseLeadActionPermission('followup')],
+  ['complete without session', canUseLeadActionPermission('complete')],
+  ['overrideStatus without session', canUseLeadActionPermission('overrideStatus')],
+  ['view without session', canUseLeadActionPermission('view')],
 ].forEach(([label, allowed]) => {
-  if (!allowed) {
-    throw new Error(`${label} must keep current behavior when session permissions are absent.`);
+  if (allowed) {
+    throw new Error(`${label} must fail closed when session permissions are absent.`);
   }
 });
 
@@ -158,7 +158,7 @@ if (!sources.actionRenderer.includes("if (action === 'overrideStatus')")) {
 });
 
 [
-  'messageApi.error(error',
+  'messageApi.error(error)',
   'messageApi.error(String(',
   'messageApi.error(error?.message',
   'messageApi.error((error',
@@ -170,24 +170,32 @@ if (!sources.actionRenderer.includes("if (action === 'overrideStatus')")) {
 });
 
 [
+  'useAdminRbacVisibility',
+  'Object.values(PlatformPermissionCode).filter(canAccess)',
+  'permissionSession={permissionSession}',
+].forEach((requiredToken) => {
+  if (!sources.leadsPage.includes(requiredToken)) {
+    throw new Error(`Lead page must derive action permissions from the RBAC visibility source: ${requiredToken}`);
+  }
+});
+
+[
   ['leads page', sources.leadsPage],
   ['lead action renderer', sources.actionRenderer],
   ['lead action dialogs', sources.actionDialogs],
 ].forEach(([label, source]) => {
   [
-    'PlatformPermissionCode',
     'hasPlatformPermission',
     'permissions.includes',
     'session.permissions',
     'permissionCode',
-    'PermissionCode',
     'roleName',
     'adminRole',
     'accountName',
     'currentUserRole',
   ].forEach((forbiddenToken) => {
     if ((source as string).includes(forbiddenToken)) {
-      throw new Error(`${label} must not inline lead RBAC checks before session contract lands: ${forbiddenToken}`);
+      throw new Error(`${label} must not bypass the lead permission facade: ${forbiddenToken}`);
     }
   });
 });
