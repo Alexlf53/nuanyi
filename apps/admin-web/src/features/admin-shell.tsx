@@ -6,7 +6,6 @@ import {
   CrownOutlined,
   DashboardOutlined,
   LogoutOutlined,
-  ScheduleOutlined,
   SettingOutlined,
   TeamOutlined,
   UserOutlined,
@@ -348,13 +347,16 @@ function AdminShellContent({ children }: PropsWithChildren) {
     : getOpenKeys(activeRoute);
 
   useEffect(() => {
-    setPendingRouteKey(null);
+    const timer = window.setTimeout(() => setPendingRouteKey(null), 0);
+    return () => window.clearTimeout(timer);
   }, [pathname]);
 
   useEffect(() => {
     if (pendingRouteKey && !isRouteTransitionPending && pendingRouteKey !== activeRoute.key) {
-      setPendingRouteKey(null);
+      const timer = window.setTimeout(() => setPendingRouteKey(null), 0);
+      return () => window.clearTimeout(timer);
     }
+    return undefined;
   }, [activeRoute.key, isRouteTransitionPending, pendingRouteKey]);
 
   useEffect(() => {

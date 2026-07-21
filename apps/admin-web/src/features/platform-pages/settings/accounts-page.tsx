@@ -56,7 +56,8 @@ export function AccountsPage() {
   }, []);
 
   useEffect(() => {
-    void loadAccounts(initialPagination);
+    const timer = window.setTimeout(() => void loadAccounts(initialPagination), 0);
+    return () => window.clearTimeout(timer);
   }, [loadAccounts]);
 
   const refresh = () => void loadAccounts({ page: pagination.page, pageSize: pagination.pageSize });

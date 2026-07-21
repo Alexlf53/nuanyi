@@ -177,7 +177,8 @@ export function CompanyMembersPage() {
   }, [messageApi]);
 
   useEffect(() => {
-    void loadCompanyMembers(defaultList.pagination.page, defaultList.pagination.pageSize);
+    const timer = window.setTimeout(() => void loadCompanyMembers(defaultList.pagination.page, defaultList.pagination.pageSize), 0);
+    return () => window.clearTimeout(timer);
   }, [loadCompanyMembers]);
 
   const loadTierChangeLogs = useCallback(async (company: CompanyMemberListItem, page = 1, pageSize = 10) => {

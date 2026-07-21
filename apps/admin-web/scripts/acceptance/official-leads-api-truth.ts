@@ -47,7 +47,7 @@ function respond(data: unknown, status = 200) {
   return Response.json({ success: status < 400, data }, { status });
 }
 
-function useFetch(handler: (path: string) => Response) {
+function installFetch(handler: (path: string) => Response) {
   requests.length = 0;
   globalThis.fetch = async (input) => {
     const path = typeof input === 'string' ? input : input.toString();
@@ -67,7 +67,7 @@ async function expectRejected(operation: () => Promise<unknown>, label: string) 
 
 async function main() {
   const listQuery = { leadStatus: 'all' as const, page: 1, pageSize: 20 };
-  useFetch((path) => {
+  installFetch((path) => {
     const item = path.includes('identity=enterprise') ? companyLead : path.includes('identity=jobseeker') ? disabilityLead : null;
     if (item) {
       return respond({
@@ -85,10 +85,10 @@ async function main() {
     throw new Error('默认官网线索列表未消费 API 响应');
   }
 
-  useFetch(() => respond({ message: 'API unavailable' }, 503));
+  installFetch(() => respond({ message: 'API unavailable' }, 503));
   await expectRejected(() => companyOnboardingOfficialLeadsApi.list(listQuery), '官网线索读取失败');
 
-  useFetch((path) => {
+  installFetch((path) => {
     if (path.endsWith('/assign')) return respond({ ...companyLead, followRecords: [] });
     if (path.endsWith(`/${companyLead.leadId}`)) {
       return respond({ ...companyLead, assignedTo: 'api-staff', followRecords: [] });
@@ -104,7 +104,7 @@ async function main() {
     throw new Error('官网线索写成功后必须真实读回详情');
   }
 
-  useFetch(() => respond({ message: 'API unavailable' }, 503));
+  installFetch(() => respond({ message: 'API unavailable' }, 503));
   await expectRejected(
     () => companyOnboardingOfficialLeadsApi.complete({ leadId: companyLead.leadId, reason: 'other' }),
     '官网线索写入失败',

@@ -163,7 +163,8 @@ export function DisabledMembersPage() {
   }, [messageApi]);
 
   useEffect(() => {
-    void loadMembers(defaultList.pagination.page, defaultList.pagination.pageSize);
+    const timer = window.setTimeout(() => void loadMembers(defaultList.pagination.page, defaultList.pagination.pageSize), 0);
+    return () => window.clearTimeout(timer);
   }, [loadMembers]);
 
   const loadLogs = useCallback(async (member: DisabledMemberListItem, page = 1, pageSize = 10) => {

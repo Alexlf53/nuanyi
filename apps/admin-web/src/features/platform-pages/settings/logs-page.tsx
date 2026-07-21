@@ -90,7 +90,8 @@ export function LogsPage() {
   }, [messageApi]);
 
   useEffect(() => {
-    void loadLogs(defaultPagination);
+    const timer = window.setTimeout(() => void loadLogs(defaultPagination), 0);
+    return () => window.clearTimeout(timer);
   }, [loadLogs]);
 
   const handleSearch = (values: OperationLogQuery) => {

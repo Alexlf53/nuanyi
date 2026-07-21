@@ -59,7 +59,8 @@ export function AdminRbacVisibilityProvider({ children }: React.PropsWithChildre
   }, [permissionCodes, status]);
 
   useEffect(() => {
-    void refresh();
+    const timer = window.setTimeout(() => void refresh(), 0);
+    return () => window.clearTimeout(timer);
   }, [refresh]);
 
   const value = useMemo<AdminRbacVisibility>(() => {

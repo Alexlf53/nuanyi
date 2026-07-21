@@ -96,7 +96,8 @@ export function RolesPage() {
   }, [messageApi]);
 
   useEffect(() => {
-    void loadRoles();
+    const timer = window.setTimeout(() => void loadRoles(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadRoles]);
 
   const visibleRows = useMemo(() => {

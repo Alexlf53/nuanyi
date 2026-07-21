@@ -165,7 +165,8 @@ export function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    void loadSummary();
+    const timer = window.setTimeout(() => void loadSummary(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadSummary]);
 
   return (
