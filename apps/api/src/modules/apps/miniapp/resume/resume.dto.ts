@@ -8,7 +8,9 @@ import { BadRequestException } from '@nestjs/common';
 import type { MiniappJobExpectationWriteDto } from '@nuanyi/shared-kernel';
 import type {
   CommitMiniappResumeAttachmentUploadRequestDto,
+  DevMaterialUploadPreparationDto,
   PrepareMiniappResumeAttachmentUploadRequestDto,
+  ResumeAttachmentReadDto,
 } from '@nuanyi/shared-kernel';
 
 export type { MiniappJobExpectationsDto, MiniappJobExpectationWriteDto } from '@nuanyi/shared-kernel';
@@ -82,29 +84,11 @@ export interface MiniappAddressProfileDto extends MiniappAddressDto {
 export type CreateMiniappResumeAttachmentRequestDto = CommitMiniappResumeAttachmentUploadRequestDto;
 export type PrepareMiniappResumeAttachmentRequestDto = PrepareMiniappResumeAttachmentUploadRequestDto;
 
-export interface PrepareMiniappResumeAttachmentUploadResultDto {
-  mode: 'dev';
-  fileId: string;
-  fileName: string;
-  fileUrl: string;
-  mimeType?: string;
-  fileSize?: number;
-  uploadToken: string;
-  uploadMethod: 'POST';
-  uploadUrl: string;
-  expiresAt: string;
-  headers: Record<string, string>;
-  maxFileSizeBytes: number;
+export interface PrepareMiniappResumeAttachmentUploadResultDto extends DevMaterialUploadPreparationDto {
   allowedMimeTypes: string[];
-  note: string;
 }
 
-export interface MiniappResumeAttachmentUploadResultDto {
-  attachmentId: string;
-  fileName: string;
-  fileType: string;
-  fileSize: number;
-  uploadedAt: string;
+export interface MiniappResumeAttachmentUploadResultDto extends ResumeAttachmentReadDto {
   downloadUrl: string;
 }
 

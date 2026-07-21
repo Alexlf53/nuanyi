@@ -129,7 +129,7 @@ export const accessibilityTagOptions = [
 
 export type AccessibilityTag = (typeof accessibilityTagOptions)[number];
 
-export interface FileAssetDto {
+export interface FileReadDto {
   fileId: string;
   fileName: string;
   fileUrl: string;
@@ -137,6 +137,9 @@ export interface FileAssetDto {
   fileSize?: number;
   createdAt?: string;
 }
+
+/** @deprecated Use FileReadDto for API read responses. */
+export type FileAssetDto = FileReadDto;
 
 export interface CompanyAlbumItemDto {
   albumItemId: string;
@@ -538,7 +541,7 @@ export interface PrepareMiniappDisabilityCertificationUploadRequestDto {
   fileSize?: number;
 }
 
-export interface DevMaterialUploadPreparationDto {
+export interface FileUploadPreparationDto {
   mode: 'dev';
   fileId: string;
   fileName: string;
@@ -554,6 +557,8 @@ export interface DevMaterialUploadPreparationDto {
   allowedMimeTypes: string[];
   note: string;
 }
+
+export type DevMaterialUploadPreparationDto = FileUploadPreparationDto;
 
 export type MiniappDisabilityCertificationUploadPreparationDto = DevMaterialUploadPreparationDto;
 
@@ -761,7 +766,7 @@ export interface ResumeExperienceSummaryDto {
   skills: string[];
 }
 
-export interface ResumeAttachmentViewDto {
+export interface ResumeAttachmentReadDto {
   attachmentId: string;
   fileName: string;
   fileType: string;
@@ -769,6 +774,8 @@ export interface ResumeAttachmentViewDto {
   uploadedAt: string;
   downloadUrl?: string;
 }
+
+export type ResumeAttachmentViewDto = ResumeAttachmentReadDto;
 
 export interface PrepareMiniappResumeAttachmentUploadRequestDto {
   fileName: string;

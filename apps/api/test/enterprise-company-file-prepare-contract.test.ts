@@ -3,6 +3,7 @@ import { EnterpriseCompanyOnboardingApplicationService } from '../src/modules/ap
 import { CompanyOnboardingDomainService } from '../src/modules/domain/company-onboarding/company-onboarding.domain-service';
 import { CompanyOnboardingRepository } from '../src/modules/domain/company-onboarding/company-onboarding.repository';
 import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
+import { createRequestContext } from '../src/modules/foundation/auth/request-context';
 import { HeaderSessionAdapter } from '../src/modules/foundation/auth/session-adapter';
 import { AppConfigService } from '../src/modules/foundation/config/config.service';
 import { MaterialAccessPolicyService } from '../src/modules/foundation/files/material-access.policy';
@@ -20,9 +21,18 @@ function createService() {
 
 function runEnterpriseCompanyFilePrepareContract() {
   const service = createService();
+  const requestContext = createRequestContext({
+    source: 'enterprise',
+    actor: {
+      actorId: 'account-1',
+      actorType: 'enterprise_account',
+      accountId: 'account-1',
+      companyId: 'company-prepare-1',
+    },
+  });
 
   const logo = service.prepareLogoUpload(
-    { companyId: 'company-prepare-1', accountId: 'account-1' },
+    requestContext,
     { fileName: 'logo.png', mimeType: 'image/png', fileSize: 1024 },
   );
   assert.equal(logo.mode, 'dev');
@@ -35,7 +45,7 @@ function runEnterpriseCompanyFilePrepareContract() {
   assert.equal(logo.uploadUrl.includes('/api/v1/materials/uploads/dev/company-prepare-1/logo.png'), true);
 
   const license = service.prepareLicenseUpload(
-    { companyId: 'company-prepare-1', accountId: 'account-1' },
+    requestContext,
     { fileName: 'license.pdf', mimeType: 'application/pdf', fileSize: 2048 },
   );
   assert.equal(license.mode, 'dev');
