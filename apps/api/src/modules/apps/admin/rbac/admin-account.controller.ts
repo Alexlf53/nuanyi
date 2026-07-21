@@ -1,8 +1,13 @@
-import { Body, Controller, Get, Inject, Param, Patch, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Patch, Post, Put, Query, Req } from '@nestjs/common';
 import { ok } from '../../../../common/dto/api-response.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { AdminRbacApplicationService } from './rbac.application-service';
-import type { AdminAccountCreateDto, AdminAccountRoleReplaceDto, AdminAccountStatusUpdateDto } from './rbac.dto';
+import type {
+  AdminAccountCreateDto,
+  AdminAccountListQueryDto,
+  AdminAccountRoleReplaceDto,
+  AdminAccountStatusUpdateDto,
+} from './rbac.dto';
 import { RequestContext } from '../../../foundation/auth/request-context';
 
 @Controller('admin/settings/accounts')
@@ -14,8 +19,11 @@ export class AdminAccountController {
 
   @Get()
   @RequireRoutePermission('admin.settings.accounts.write')
-  async list(@Req() request: { requestContext: RequestContext }) {
-    return ok(await this.applicationService.listAccounts(request.requestContext));
+  async list(
+    @Req() request: { requestContext: RequestContext },
+    @Query() query: AdminAccountListQueryDto,
+  ) {
+    return ok(await this.applicationService.listAccounts(request.requestContext, query));
   }
 
   @Get(':accountId/roles')
