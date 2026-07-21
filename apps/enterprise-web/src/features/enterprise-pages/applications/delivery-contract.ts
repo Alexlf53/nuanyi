@@ -70,7 +70,7 @@ export interface DeliveryRecord {
   educationSummary: string;
   workSummary: string;
   attachmentResumeName?: string;
-  attachmentResumeUrl?: string;
+  attachmentResumeId?: string;
   contactVisibilityNote: string;
   latestNote: string;
   statusNote?: string;

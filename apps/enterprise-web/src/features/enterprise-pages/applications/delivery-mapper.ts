@@ -175,7 +175,7 @@ export function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): D
     educationSummary,
     workSummary,
     attachmentResumeName: snapshot?.attachments?.[0]?.fileName ?? record.attachmentResumeName,
-    attachmentResumeUrl: snapshot?.attachments?.[0]?.downloadUrl,
+    attachmentResumeId: snapshot?.attachments?.[0]?.attachmentId,
     contactVisibilityNote: '联系方式按授权脱敏展示；敏感证件信息不进入企业端展示模型。',
     latestNote: latestHistory?.remark ?? '暂无最新备注。',
     latestInterviewRemark: dto.interviewStatus ? latestHistory?.remark : undefined,

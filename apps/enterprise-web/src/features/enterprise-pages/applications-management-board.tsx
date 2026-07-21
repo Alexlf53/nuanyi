@@ -23,6 +23,7 @@ import {
   type DeliveryActionType,
   type DeliveryRecord,
 } from './applications/delivery-management-adapter';
+import { downloadEnterpriseDeliveryAttachment } from './applications/delivery-api-client';
 import {
   buildDeliveryActionKey,
   createApplicationsColumns,
@@ -58,6 +59,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   const [runningActionKey, setRunningActionKey] = useState<string>();
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [inviteTarget, setInviteTarget] = useState<DeliveryRecord>();
+  const [downloadingAttachmentId, setDownloadingAttachmentId] = useState<string>();
 
   async function loadDeliveries(
     query: DeliveryQueryFormValues = initialDeliveryQuery,
@@ -140,6 +142,20 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
 
   async function openDetailDrawer(record: DeliveryRecord) {
     await openDetailDrawerById(record.deliveryId);
+  }
+
+  async function handleDownloadAttachment(attachmentId: string) {
+    setDownloadingAttachmentId(attachmentId);
+    try {
+      const blob = await downloadEnterpriseDeliveryAttachment(attachmentId, sessionContext);
+      const objectUrl = URL.createObjectURL(blob);
+      window.open(objectUrl, '_blank', 'noopener,noreferrer');
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+    } catch (error) {
+      messageApi.error(getReadableBoardError(error, '附件下载暂不可用，请稍后重试'));
+    } finally {
+      setDownloadingAttachmentId(undefined);
+    }
   }
 
   async function handleDeliveryAction(record: DeliveryRecord, actionType: DeliveryActionType) {
@@ -293,6 +309,8 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
         activeDeliveryId,
         runningActionKey,
         onReloadDetail: openDetailDrawerById,
+        downloadingAttachmentId,
+        onDownloadAttachment: handleDownloadAttachment,
         onClose: () => setDetailOpen(false),
         onAction: handleDeliveryAction,
       })}

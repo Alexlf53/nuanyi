@@ -3,6 +3,8 @@ import type { DeliveryApiDetailDto, DeliveryApiListItemDto } from './delivery-ma
 import { fromEnterpriseApplicationDetailDto, fromEnterpriseApplicationListItemDto } from './delivery-mapper';
 import {
   buildEnterpriseApiHeaders,
+  requestEnterpriseApiFile,
+  requestEnterpriseApiData,
   resolveEnterpriseApiUrl,
 } from '../../enterprise-session/enterprise-api-transport';
 
@@ -74,6 +76,28 @@ export async function getEnterpriseDeliveryFromApi(
     sessionContext,
   });
   return fromEnterpriseApplicationDetailDto(detail);
+}
+
+export async function downloadEnterpriseDeliveryAttachment(
+  attachmentId: string,
+  sessionContext: EnterpriseDeliverySessionContext,
+): Promise<Blob> {
+  const data = await requestEnterpriseApiData<{ attachmentId: string; downloadUrl: string }>(
+    `/enterprise/applications/attachments/${encodeURIComponent(attachmentId)}/download`,
+    {
+      method: 'GET',
+      cache: 'no-store',
+      fallbackMessage: '附件下载暂不可用，请稍后重试。',
+      sessionContext,
+    },
+  );
+
+  return requestEnterpriseApiFile(data.downloadUrl, {
+    method: 'GET',
+    cache: 'no-store',
+    fallbackMessage: '附件下载暂不可用，请稍后重试。',
+    sessionContext,
+  });
 }
 
 export function buildEnterpriseDeliveryApiListQuery(query: DeliveryListQuery): URLSearchParams {
