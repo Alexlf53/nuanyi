@@ -1,4 +1,4 @@
-import { createResumeAttachment } from '@/adapters/resume-adapter';
+import { deleteResumeAttachment, downloadResumeAttachment, listResumeAttachments, uploadResumeAttachment as uploadResumeAttachmentApi } from '@/adapters/resume-adapter';
 import type { ResumeAttachmentViewModel } from '@/adapters/miniapp-resume-mapper';
 
 export interface AttachmentDraft {
@@ -12,6 +12,7 @@ export interface AttachmentDraft {
 interface ResumeAttachmentFile {
   name: string;
   size: number;
+  path: string;
 }
 
 async function chooseResumeAttachmentFile() {
@@ -19,7 +20,7 @@ async function chooseResumeAttachmentFile() {
     count: number;
     type: 'file';
     extension: string[];
-    success: (result: { tempFiles: Array<{ name: string; size: number }> }) => void;
+    success: (result: { tempFiles: Array<ResumeAttachmentFile> }) => void;
     fail?: () => void;
   }) => void);
 
@@ -40,10 +41,10 @@ async function chooseResumeAttachmentFile() {
 
 function normalizeAttachmentFileType(file: ResumeAttachmentFile) {
   const extension = file.name.split('.').pop()?.toLowerCase();
-  if (!extension || !['pdf', 'doc', 'docx'].includes(extension)) {
-    throw new Error('附件仅支持 pdf、doc、docx');
-  }
-  return extension;
+  if (extension === 'pdf') return 'application/pdf';
+  if (extension === 'doc') return 'application/msword';
+  if (extension === 'docx') return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  throw new Error('附件仅支持 pdf、doc、docx');
 }
 
 function validateAttachmentFileSize(file: ResumeAttachmentFile) {
@@ -65,13 +66,17 @@ export async function selectResumeAttachment() {
   };
 }
 
-export async function uploadResumeAttachment(file: ResumeAttachmentFile, fileType: string) {
-  return createResumeAttachment({
+export async function uploadResumeAttachment(file: ResumeAttachmentFile, fileType: string, onProgress?: (progress: number) => void) {
+  return uploadResumeAttachmentApi({
     fileName: file.name,
     fileType,
     fileSize: file.size,
-  });
+    filePath: file.path,
+  }, onProgress);
 }
+export async function loadResumeAttachments() { return listResumeAttachments(); }
+export async function removeResumeAttachment(id: string) { await deleteResumeAttachment(id); }
+export async function openResumeAttachment(id: string) { const filePath = await downloadResumeAttachment(id); return new Promise<void>((resolve, reject) => uni.openDocument({ filePath, showMenu: true, success: () => resolve(), fail: () => reject(new Error('附件打开失败')) })); }
 
 export function toAttachmentDraft(attachment: ResumeAttachmentViewModel): AttachmentDraft {
   return {
