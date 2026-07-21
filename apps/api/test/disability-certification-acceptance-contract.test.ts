@@ -7,6 +7,7 @@ import { DisabilityCertificationDomainService } from '../src/modules/domain/disa
 import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
+import { HeaderSessionAdapter } from '../src/modules/foundation/auth/session-adapter';
 import { MaterialAccessController } from '../src/modules/foundation/files/material-access.controller';
 import { MaterialAccessPolicyService } from '../src/modules/foundation/files/material-access.policy';
 import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
@@ -19,10 +20,14 @@ function createHarness() {
   const messageService = new StationMessageService(new StationMessageRepository());
 
   return {
-    admin: new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService(), messageService),
+    admin: new AdminDisabilityCertificationApplicationService(
+      domain,
+      new AdminSessionService(new HeaderSessionAdapter()),
+      messageService,
+    ),
     miniapp: new MiniappDisabilityCertificationApplicationService(
       domain,
-      new MiniappSessionService(),
+      new MiniappSessionService(new HeaderSessionAdapter()),
       new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
     ),
   };
@@ -239,6 +244,9 @@ async function runErrorAcceptanceContract() {
   );
   assert.equal(uploadPreparation.mode, 'dev');
   assert.equal(uploadPreparation.fileId.startsWith('file-user-upload-acceptance-'), true);
+  assert.match(uploadPreparation.uploadToken, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.equal(uploadPreparation.uploadToken.includes('user-upload-acceptance'), false);
+  assert.equal(uploadPreparation.headers['x-upload-token'], uploadPreparation.uploadToken);
   assert.equal(uploadPreparation.uploadMethod, 'POST');
   assert.equal(uploadPreparation.fileName, 'disability-certificate.png');
   assert.equal(uploadPreparation.fileUrl, '/materials/dev/user-upload-acceptance/disability-certificate.png');
@@ -252,7 +260,7 @@ async function runErrorAcceptanceContract() {
   const materialController = new MaterialAccessController(
     new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
     new AdminSessionService(),
-    new MiniappSessionService(),
+    new MiniappSessionService(new HeaderSessionAdapter()),
   );
   const uploaded = await materialController.uploadDevMaterial(
     decodeURIComponent(pathMatch[1]),
@@ -261,6 +269,8 @@ async function runErrorAcceptanceContract() {
       mimeType: 'image/png',
       fileSize: 1024,
     },
+    uploadPreparation.uploadToken,
+    (async function* () { yield Buffer.alloc(1024); })(),
   );
   assert.equal(uploaded.success, true);
   assert.equal(uploaded.data.fileUrl, '/materials/dev/user-upload-acceptance/disability-certificate.png');

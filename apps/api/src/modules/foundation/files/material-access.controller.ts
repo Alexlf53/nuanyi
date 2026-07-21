@@ -1,13 +1,16 @@
-import { Body, Controller, Get, Headers, Inject, Param, Post, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Inject, Param, Post, Req, Res } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../common/dto/api-response.dto';
 import { AdminSessionService } from '../auth/admin-session.service';
 import { EnterpriseSessionService } from '../auth/enterprise-session.service';
 import { MiniappSessionService } from '../auth/miniapp-session.service';
 import { DevMaterialUploadBody, DevMaterialUploadResult } from './material-access';
 import { MaterialAccessService } from './material-access.service';
+import { createAuthHttpException } from '../auth/auth-error-response';
 
 interface RedirectResponse {
   redirect(status: number, url: string): void;
+  setHeader?(name: string, value: string | number): void;
+  send?(body: Buffer): void;
 }
 
 @Controller('materials')
@@ -39,7 +42,7 @@ export class MaterialAccessController {
       source: 'admin',
     });
 
-    response.redirect(302, resolved.url);
+    this.writeResolvedMaterial(response, resolved);
   }
 
   @Get(':materialId/miniapp')
@@ -58,7 +61,7 @@ export class MaterialAccessController {
       source: 'miniapp',
     });
 
-    response.redirect(302, resolved.url);
+    this.writeResolvedMaterial(response, resolved);
   }
 
   @Get(':materialId/enterprise')
@@ -84,7 +87,7 @@ export class MaterialAccessController {
       companyId: session.companyId,
     });
 
-    response.redirect(302, resolved.url);
+    this.writeResolvedMaterial(response, resolved);
   }
 
   @Post('uploads/dev/:userId/:fileName')
@@ -92,12 +95,37 @@ export class MaterialAccessController {
     @Param('userId') userId: string,
     @Param('fileName') fileName: string,
     @Body() body: DevMaterialUploadBody = {},
+    @Headers('x-upload-token') uploadToken?: string,
+    @Req() request?: AsyncIterable<Buffer | string>,
   ): Promise<ApiResponseDto<DevMaterialUploadResult>> {
-    return ok(this.materialAccessService.createDevUploadResult({
-      userId,
-      fileName,
-      mimeType: body.mimeType,
-      fileSize: body.fileSize,
-    }));
+    if (!uploadToken) {
+      throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_TOKEN_INVALID', '开发态上传凭证无效');
+    }
+    return ok(this.materialAccessService.storeDevUpload(uploadToken, userId, fileName, await readRequestBytes(request)));
   }
+
+  @Delete('uploads/dev')
+  deleteDevMaterial(@Headers('x-upload-token') uploadToken: string | undefined): ApiResponseDto<{ deleted: true }> {
+    this.materialAccessService.deleteDevUpload(uploadToken ?? '');
+    return ok({ deleted: true });
+  }
+
+  private writeResolvedMaterial(response: RedirectResponse, resolved: Awaited<ReturnType<MaterialAccessService['resolveControlledRoute']>>): void {
+    if (resolved.mode === 'redirect') {
+      response.redirect(302, resolved.url);
+      return;
+    }
+    response.setHeader?.('content-type', resolved.mimeType);
+    response.setHeader?.('content-length', resolved.bytes.length);
+    response.send?.(resolved.bytes);
+  }
+}
+
+async function readRequestBytes(request: AsyncIterable<Buffer | string> | undefined): Promise<Buffer> {
+  if (!request) {
+    throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_REQUEST_REQUIRED', '开发态上传请求无效');
+  }
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  return Buffer.concat(chunks);
 }
