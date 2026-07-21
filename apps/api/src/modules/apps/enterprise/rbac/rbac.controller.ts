@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Req } from '@nestjs/common';
 import { ok } from '../../../../common/dto/api-response.dto';
 import { EnterpriseRbacApplicationService } from './rbac.application-service';
 import type {
@@ -46,7 +46,7 @@ export class EnterpriseRbacController {
     @Param('accountId') accountId: string,
     @Body() body: EnterpriseAccountRoleReplaceDto,
   ) {
-    return ok(await this.applicationService.replaceAccountRoles(accountId, body.roleIds ?? [], request.requestContext));
+    return ok(await this.applicationService.replaceAccountRoles(accountId, requireRoleIds(body), request.requestContext));
   }
 
   @Get('roles')
@@ -61,7 +61,7 @@ export class EnterpriseRbacController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: EnterpriseRoleCreateDto,
   ) {
-    return ok(await this.applicationService.createRole(body, request.requestContext));
+    return ok(await this.applicationService.createRole(requireBody(body), request.requestContext));
   }
 
   @Put('roles/:roleId')
@@ -71,7 +71,7 @@ export class EnterpriseRbacController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: EnterpriseRoleSaveDto,
   ) {
-    return ok(await this.applicationService.saveRole(roleId, body.permissionCodes ?? [], request.requestContext));
+    return ok(await this.applicationService.saveRole(roleId, requirePermissionCodes(body), request.requestContext));
   }
 
   @Patch('roles/:roleId/status')
@@ -81,7 +81,7 @@ export class EnterpriseRbacController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: EnterpriseRoleStatusUpdateDto,
   ) {
-    return ok(await this.applicationService.updateRoleStatus(roleId, body.roleStatus, request.requestContext));
+    return ok(await this.applicationService.updateRoleStatus(roleId, requireRoleStatus(body), request.requestContext));
   }
 
   @Delete('roles/:roleId')
@@ -93,3 +93,9 @@ export class EnterpriseRbacController {
     return ok(await this.applicationService.deleteRole(roleId, request.requestContext));
   }
 }
+
+function requireBody<T>(body: T | undefined | null): T { if (!body || typeof body !== 'object') throw invalidRbacBody(); return body; }
+function requireRoleIds(body: EnterpriseAccountRoleReplaceDto | undefined | null): string[] { if (!body || !Array.isArray(body.roleIds)) throw invalidRbacBody(); return body.roleIds; }
+function requirePermissionCodes(body: EnterpriseRoleSaveDto | undefined | null): EnterpriseRoleSaveDto['permissionCodes'] { if (!body || !Array.isArray(body.permissionCodes)) throw invalidRbacBody(); return body.permissionCodes; }
+function requireRoleStatus(body: EnterpriseRoleStatusUpdateDto | undefined | null): EnterpriseRoleStatusUpdateDto['roleStatus'] { if (!body?.roleStatus) throw invalidRbacBody(); return body.roleStatus; }
+function invalidRbacBody(): BadRequestException { return new BadRequestException({ success: false, error: { code: 'ENTERPRISE_RBAC_INVALID_BODY', message: '角色请求体无效' } }); }

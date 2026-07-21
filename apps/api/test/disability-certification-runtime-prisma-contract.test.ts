@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { ConflictException } from '@nestjs/common';
-import { AuditStatus } from '@nuanyi/shared-kernel';
+import { AuditStatus, PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import { AdminDisabilityCertificationApplicationService } from '../src/modules/apps/admin/disability-certifications/disability-certification.application-service';
 import { MiniappDisabilityCertificationApplicationService } from '../src/modules/apps/miniapp/disability-certification/disability-certification.application-service';
 import { DisabilityCertificationDomainService } from '../src/modules/domain/disability-certification/disability-certification.domain-service';
@@ -15,6 +15,7 @@ import {
 } from '../src/modules/domain/disability-certification/disability-certification.prisma-repository';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
+import { createRequestContext } from '../src/modules/foundation/auth/request-context';
 
 function validSubmission(overrides = {}) {
   return {
@@ -34,6 +35,9 @@ function validSubmission(overrides = {}) {
     ...overrides,
   };
 }
+
+function miniappContext(userId: string) { return createRequestContext({ source: 'miniapp', actor: { actorId: userId, actorType: 'miniapp_user', userId } }); }
+function adminContext(accountId: string) { return createRequestContext({ source: 'admin', actor: { actorId: accountId, actorType: 'platform_admin', accountId }, permissions: [PlatformPermissionCode.AuditRead, PlatformPermissionCode.AuditReview] }); }
 
 function assertNoPublicMaterialUrlLeak(value: unknown) {
   const text = JSON.stringify(value);
@@ -92,26 +96,26 @@ async function runRuntimePrismaSmokeContract() {
   });
   const domain = new DisabilityCertificationDomainService(provider.repository);
   const miniapp = new MiniappDisabilityCertificationApplicationService(domain, new MiniappSessionService());
-  const admin = new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService());
+  const admin = new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService(), { push: async () => undefined } as never);
 
-  const emptyCurrent = await miniapp.getCurrent({ userId: 'user-runtime-1' });
+  const emptyCurrent = await miniapp.getCurrent(miniappContext('user-runtime-1'));
   assert.equal(emptyCurrent.status, 'not_submitted');
 
-  const submitted = await miniapp.submit({ userId: 'user-runtime-1' }, validSubmission());
+  const submitted = await miniapp.submit(miniappContext('user-runtime-1'), validSubmission());
   assert.equal(submitted.certification.status, AuditStatus.PlatformPending);
   assert.equal(submitted.certification.statusHistory.at(-1)?.toStatus, AuditStatus.PlatformPending);
 
-  const current = await miniapp.getCurrent({ userId: 'user-runtime-1' });
+  const current = await miniapp.getCurrent(miniappContext('user-runtime-1'));
   assert.equal(current.status, AuditStatus.PlatformPending);
   assertPublicMaterialMetadata(current.materials[0]);
   assertNoPublicMaterialUrlLeak(current);
 
-  const taskList = await admin.list({ page: 1, pageSize: 20 }, { accountId: 'admin-prisma-runtime-1' });
+  const taskList = await admin.list({ page: 1, pageSize: 20 }, adminContext('admin-prisma-runtime-1'));
   assert.equal(taskList.items.some((item) => item.userId === 'user-runtime-1'), true);
 
   const reviewed = await admin.review(
     submitted.certification.auditTaskId ?? '',
-    { accountId: 'admin-runtime-1' },
+    adminContext('admin-runtime-1'),
     { result: 'approved' },
   );
   assert.equal(reviewed.auditTask.status, AuditStatus.Approved);
@@ -120,7 +124,7 @@ async function runRuntimePrismaSmokeContract() {
     () =>
       admin.review(
         submitted.certification.auditTaskId ?? '',
-        { accountId: 'admin-runtime-1' },
+        adminContext('admin-runtime-1'),
         { result: 'rejected', rejectReason: '重复审核' },
       ),
     ConflictException,
@@ -129,7 +133,7 @@ async function runRuntimePrismaSmokeContract() {
   const logs = await admin.getLogs(
     submitted.certification.auditTaskId ?? '',
     { page: 1, pageSize: 10 },
-    { accountId: 'admin-runtime-1' },
+    adminContext('admin-runtime-1'),
   );
   assert.equal(logs.logs.some((entry) => entry.operation === '平台审核通过'), true);
   assert.equal(JSON.stringify(logs).includes('330106199001011234'), false);
@@ -159,18 +163,18 @@ async function runDevSeedSmokeContract() {
 
   const domain = new DisabilityCertificationDomainService(provider.repository);
   const miniapp = new MiniappDisabilityCertificationApplicationService(domain, new MiniappSessionService());
-  const admin = new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService());
+  const admin = new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService(), { push: async () => undefined } as never);
 
-  const pendingCurrent = await miniapp.getCurrent({ userId: 'user-disability-dev-pending' });
+  const pendingCurrent = await miniapp.getCurrent(miniappContext('user-disability-dev-pending'));
   assert.equal(pendingCurrent.status, AuditStatus.PlatformPending);
   assert.equal(pendingCurrent.auditTaskId, 'disability-certification-audit-dev-pending');
 
-  const tasks = await admin.list({ page: 1, pageSize: 20 }, { accountId: 'admin-prisma-seed-1' });
+  const tasks = await admin.list({ page: 1, pageSize: 20 }, adminContext('admin-prisma-seed-1'));
   assert.equal(tasks.items.some((task) => task.auditTaskId === 'disability-certification-audit-dev-pending'), true);
 
   const reviewed = await admin.review(
     'disability-certification-audit-dev-pending',
-    { accountId: 'admin-disability-dev' },
+    adminContext('admin-disability-dev'),
     { result: 'approved' },
   );
   assert.equal(reviewed.auditTask.status, AuditStatus.Approved);
@@ -253,6 +257,7 @@ function createPrismaDouble() {
         return null;
       },
     },
+    file: { upsert: async () => ({}) },
     disabilityCertificationStatusHistory: {
       create: async (args: Record<string, unknown>) => {
         const data = args.data as Record<string, unknown>;
@@ -267,6 +272,7 @@ function createPrismaDouble() {
         logs.set(applicationId, [...(logs.get(applicationId) ?? []), data]);
       },
     },
+    disabledMemberProfile: { upsert: async () => ({}) },
   };
 
   return {
@@ -313,9 +319,14 @@ function matchesWhere(application: Record<string, unknown>, where: Record<string
     if (key === 'OR') {
       return (value as Array<Record<string, Record<string, string>>>).some((condition) =>
         Object.entries(condition).some(([field, matcher]) =>
-          String(application[field] ?? '').includes(matcher.contains),
+          matcher === null
+            ? application[field] === null || application[field] === undefined
+            : String(application[field] ?? '').includes((matcher as { contains: string }).contains),
         ),
       );
+    }
+    if (key === 'AND') {
+      return (value as Array<Record<string, unknown>>).every((condition) => matchesWhere(application, condition));
     }
     if (key === 'submittedAt') {
       const submittedAt = new Date(application.submittedAt as string | Date).getTime();

@@ -26,6 +26,7 @@ import { ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY } from './app.diagn
 import { DefaultDevAcceptanceSeedService } from './modules/dev/default-dev-acceptance-seed';
 import { MinimalAuthDomainModule } from './modules/domain/auth/auth.module';
 import { RoutePermissionGuard } from './modules/foundation/auth/route-permission.guard';
+import { JsonBodyParserErrorMiddleware } from './common/http/json-body-parser-error-middleware';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { RoutePermissionGuard } from './modules/foundation/auth/route-permission
     AppMaterialAccessLookup,
     DisabilityCertificationMaterialAccessLookup,
     { provide: APP_GUARD, useExisting: RoutePermissionGuard },
+    JsonBodyParserErrorMiddleware,
   ]
 })
 export class AppModule {}
