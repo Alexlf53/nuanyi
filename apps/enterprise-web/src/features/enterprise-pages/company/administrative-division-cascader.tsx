@@ -1,6 +1,6 @@
 'use client';
 
-import { Alert, Cascader, Space, type CascaderProps } from 'antd';
+import { Alert, Cascader, Space, Typography, type CascaderProps } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 
 import { getAdministrativeDivisions } from './administrative-division-api-adapter';
@@ -52,6 +52,7 @@ export function AdministrativeDivisionCascader({ value, onChange, disabled }: { 
         onChange?.(names);
       }} />
       {resolveError ? <Alert type="error" showIcon message={resolveError} /> : null}
+      {resolveError && value?.length ? <Typography.Text type="secondary">当前注册地址：{value.join(' / ')}</Typography.Text> : null}
     </Space>
   );
 }

@@ -18,6 +18,7 @@ assert.match(cascader, /resolveNames/);
 assert.match(cascader, /resolveRequestId/);
 assert.match(cascader, /requestId !== resolveRequestId\.current/);
 assert.match(cascader, /当前注册地址无法通过行政区划字典解析/);
+assert.match(cascader, /当前注册地址：\{value\.join\(' \/ '\)\}/);
 assert.match(cascader, /if \(names\.length !== 3\) return/);
 assert.doesNotMatch(cascader, /catch\(\(\) => setCodePath\(undefined\)\)/);
 assert.match(cascader, /map\(\(item\) => item\.label\)/);
