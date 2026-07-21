@@ -7,13 +7,13 @@ export interface MiniappApiResponse<T> {
 }
 
 export interface MiniappPageResponse<T> {
-  items?: T[];
-  list?: T[];
-  pagination?: {
+  items: T[];
+  pagination: {
     page: number;
     pageSize: number;
     totalItems: number;
     totalPages: number;
+    hasMore: boolean;
   };
 }
 
@@ -87,12 +87,7 @@ export interface MiniappJobDto {
 
 export type MiniappJobListResponse =
   | MiniappApiResponse<MiniappPageResponse<MiniappJobDto>>
-  | MiniappPageResponse<MiniappJobDto>
-  | {
-      data?: MiniappJobDto[];
-      items?: MiniappJobDto[];
-      list?: MiniappJobDto[];
-    };
+  | MiniappPageResponse<MiniappJobDto>;
 
 export type MiniappJobDetailResponse =
   | MiniappApiResponse<MiniappJobDto>
@@ -100,11 +95,6 @@ export type MiniappJobDetailResponse =
       data?: MiniappJobDto;
     }
   | MiniappJobDto;
-
-interface MiniappJobListResult {
-  items?: MiniappJobDto[];
-  list?: MiniappJobDto[];
-}
 
 export interface MiniappJobListPaginationViewModel {
   page: number;
@@ -213,43 +203,24 @@ function isPublished(dto: MiniappJobDto) {
   return !state || state.toLowerCase() === 'published' || state === '已发布';
 }
 
-function extractItems(response: MiniappJobListResponse) {
+function extractPage(response: MiniappJobListResponse): MiniappPageResponse<MiniappJobDto> {
   if ('success' in response && response.success === false) {
-    return [];
+    throw new Error('职位分页响应格式无效');
   }
 
-  const payload = ('data' in response && response.data ? response.data : response) as MiniappJobDto[] | MiniappJobListResult;
+  const payload = ('data' in response ? response.data : response) as MiniappPageResponse<MiniappJobDto> | undefined;
 
-  if (Array.isArray(payload)) {
-    return payload;
+  if (!payload
+    || !Array.isArray(payload.items)
+    || !Number.isInteger(payload.pagination?.page)
+    || !Number.isInteger(payload.pagination.pageSize)
+    || !Number.isInteger(payload.pagination.totalItems)
+    || !Number.isInteger(payload.pagination.totalPages)
+    || typeof payload.pagination.hasMore !== 'boolean') {
+    throw new Error('职位分页响应格式无效');
   }
 
-  if (Array.isArray(payload.items)) {
-    return payload.items;
-  }
-
-  if (Array.isArray(payload.list)) {
-    return payload.list;
-  }
-
-  return [];
-}
-
-function extractPagination(response: MiniappJobListResponse, itemCount: number): MiniappJobListPaginationViewModel {
-  const payload = ('data' in response && response.data ? response.data : response) as MiniappPageResponse<MiniappJobDto> | MiniappJobDto[] | MiniappJobListResult;
-  const pagination = !Array.isArray(payload) && 'pagination' in payload ? payload.pagination : undefined;
-  const page = pagination?.page ?? 1;
-  const pageSize = pagination?.pageSize ?? itemCount;
-  const totalItems = pagination?.totalItems ?? itemCount;
-  const totalPages = pagination?.totalPages ?? 1;
-
-  return {
-    page,
-    pageSize,
-    totalItems,
-    totalPages,
-    hasMore: page < totalPages
-  };
+  return payload;
 }
 
 export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
@@ -294,15 +265,15 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
 }
 
 export function mapMiniappJobListResponse(response: MiniappJobListResponse) {
-  return extractItems(response).filter(isPublished).map(mapMiniappJob);
+  return extractPage(response).items.filter(isPublished).map(mapMiniappJob);
 }
 
 export function mapMiniappJobListPageResponse(response: MiniappJobListResponse): MiniappJobListPageViewModel {
-  const items = mapMiniappJobListResponse(response);
+  const page = extractPage(response);
 
   return {
-    items,
-    pagination: extractPagination(response, items.length)
+    items: page.items.filter(isPublished).map(mapMiniappJob),
+    pagination: page.pagination,
   };
 }
 
