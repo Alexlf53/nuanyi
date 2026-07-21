@@ -16,6 +16,16 @@ export function CompanyHomepageBoard() {
           </Button>
         </Space>
       </Card>
+      <Card title="福利待遇">
+        <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+          <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+            选择对求职者公开的福利待遇。
+          </Typography.Paragraph>
+          <Button href="/company/benefits" type="primary" icon={<EditOutlined />}>
+            管理福利待遇
+          </Button>
+        </Space>
+      </Card>
       <Card title="公司相册">
         <Space orientation="vertical" size={20} style={{ width: '100%' }}>
           <Typography.Paragraph type="secondary" style={{ margin: 0 }}>

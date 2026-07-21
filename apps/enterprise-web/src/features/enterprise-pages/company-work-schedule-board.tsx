@@ -92,7 +92,10 @@ export function CompanyWorkScheduleBoard({ canEdit }: CompanyWorkScheduleBoardPr
     setSaving(true);
     setSaveError(undefined);
     try {
-      const content = await updateCompanyProfileContent({ workSchedule: isBlank ? null : workSchedule });
+      const content = await updateCompanyProfileContent(
+        { workSchedule: isBlank ? null : workSchedule },
+        '保存工作时间失败，请检查填写内容后重试。',
+      );
       applySchedule(content.workSchedule);
     } catch (error) {
       setSaveError(toEnterpriseApiErrorMessage(error, '保存工作时间失败，请检查填写内容后重试。'));

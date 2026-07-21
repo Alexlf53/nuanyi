@@ -16,10 +16,13 @@ export function getCompanyProfileContent() {
   });
 }
 
-export function updateCompanyProfileContent(input: UpdateCompanyProfileContentRequestDto) {
+export function updateCompanyProfileContent(
+  input: UpdateCompanyProfileContentRequestDto,
+  fallbackMessage = '保存公司内容失败，请检查填写内容后重试。',
+) {
   return requestEnterpriseApiData<CompanyProfileContentDto>(endpoint, {
     method: 'PATCH',
     body: JSON.stringify(input),
-    fallbackMessage: '保存工作时间失败，请检查填写内容后重试。',
+    fallbackMessage,
   });
 }

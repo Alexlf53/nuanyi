@@ -14,7 +14,8 @@ assert.match(navigation, /label: '企业资料',\s+href: '\/company'/);
 assert.match(homepage, /CompanyHomepageBoard/);
 assert.equal(existsSync(join(root, 'src/app/(enterprise)/company/profile/page.tsx')), true);
 assert.match(shell, /href="\/company\/album"/);
-assert.doesNotMatch(shell, /福利待遇|公司介绍|主营业务|人才发展|\/company\/(benefits|introduction|business|talent-development)|准备状态/);
+assert.match(shell, /href="\/company\/benefits"/);
+assert.doesNotMatch(shell, /公司介绍|主营业务|人才发展|\/company\/(introduction|business|talent-development)|准备状态/);
 
 assert.doesNotMatch(shell, /公司基本信息/);
 assert.doesNotMatch(shell, /href: '\/company\/profile'/);

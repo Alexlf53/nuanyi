@@ -19,7 +19,7 @@ assert.match(board, /companyWorkScheduleMinuteStep/);
 assert.match(board, /isFiveMinuteTime/);
 assert.match(board, /workStartTime: values\.workStartTime \|\| null/);
 assert.match(board, /workEndTime: values\.workEndTime \|\| null/);
-assert.match(board, /updateCompanyProfileContent\(\{ workSchedule:/);
+assert.match(board, /updateCompanyProfileContent\(\s*\{ workSchedule:/);
 assert.match(board, /setFieldsValue/);
 assert.doesNotMatch(board, /company-onboarding|mock|saveCompanyBenefits|saveCompanyIntroduction/);
 assert.match(homepage, /href="\/company\/work-schedule"/);
