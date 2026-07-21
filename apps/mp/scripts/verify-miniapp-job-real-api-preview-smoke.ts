@@ -5,6 +5,7 @@ import {
   type MiniappJobDetailResponse,
   type MiniappJobListResponse,
 } from '../src/adapters/miniapp-job-mapper.ts';
+import { requireRunningApi } from './miniapp-verification-preflight.ts';
 
 interface ApiSuccess<T> {
   success: true;
@@ -83,9 +84,7 @@ function createJobPayload(uniqueTitle: string) {
 }
 
 async function main() {
-  const health = await requestJson<{ ok?: boolean; service?: string }>('/api/v1/health');
-  assert.equal(health.status, 200, 'api health must return HTTP 200 before preview smoke');
-  assert.equal(health.body.ok, true, 'api health must report ok=true before preview smoke');
+  await requireRunningApi(API_BASE_URL, '小程序职位预览 smoke');
 
   const uniqueTitle = `小程序预览联调职位 ${Date.now()}`;
 

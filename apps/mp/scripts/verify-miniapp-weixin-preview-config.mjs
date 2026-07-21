@@ -8,9 +8,9 @@ const appJsonPath = join(projectRoot, 'dist/build/mp-weixin/app.json');
 const projectConfigPath = join(projectRoot, 'dist/build/mp-weixin/project.config.json');
 const projectPrivateConfigPath = join(projectRoot, 'dist/build/mp-weixin/project.private.config.json');
 
-assert.equal(existsSync(appJsonPath), true, 'mp-weixin app.json must exist after build');
-assert.equal(existsSync(projectConfigPath), true, 'mp-weixin project.config.json must exist after build');
-assert.equal(existsSync(projectPrivateConfigPath), true, 'mp-weixin project.private.config.json must exist after build');
+assert.equal(existsSync(appJsonPath), true, '验证环境未准备：请先运行 pnpm --filter @nuanyi/mp build:mp-weixin，再校验 mp-weixin app.json');
+assert.equal(existsSync(projectConfigPath), true, '验证环境未准备：请先运行 pnpm --filter @nuanyi/mp build:mp-weixin，再校验 mp-weixin project.config.json');
+assert.equal(existsSync(projectPrivateConfigPath), true, '验证环境未准备：请先运行 pnpm --filter @nuanyi/mp build:mp-weixin，再校验 mp-weixin project.private.config.json');
 
 const appJson = JSON.parse(readFileSync(appJsonPath, 'utf8'));
 
