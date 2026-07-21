@@ -777,6 +777,34 @@ export interface ResumeAttachmentReadDto {
 
 export type ResumeAttachmentViewDto = ResumeAttachmentReadDto;
 
+export interface MiniappStationMessageDto {
+  messageId: string;
+  userId: string;
+  type: 'delivery_progress' | 'interview' | 'system';
+  title: string;
+  summary: string;
+  relatedType: string;
+  relatedId: string;
+  readAt?: string;
+  createdAt: string;
+}
+
+export interface MiniappStationMessagePageQueryDto {
+  page?: string;
+  pageSize?: string;
+}
+
+export interface MiniappStationMessagePageDto {
+  items: MiniappStationMessageDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+    hasMore: boolean;
+  };
+}
+
 export interface PrepareMiniappResumeAttachmentUploadRequestDto {
   fileName: string;
   fileType: string;

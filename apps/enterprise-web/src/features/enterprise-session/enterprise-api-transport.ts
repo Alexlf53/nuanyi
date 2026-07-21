@@ -57,6 +57,19 @@ export async function requestEnterpriseApiData<T>(
   return payload.data;
 }
 
+export async function requestEnterpriseApiDataWithError<T>(
+  path: string,
+  init: RequestInit & { fallbackMessage: string; sessionContext?: EnterpriseApiSessionContext; mapError: (message: string) => string },
+): Promise<T> {
+  const { mapError, ...requestInit } = init;
+  try {
+    return await requestEnterpriseApiData<T>(path, requestInit);
+  } catch (error) {
+    if (error instanceof Error) throw new Error(mapError(error.message));
+    throw error;
+  }
+}
+
 export async function requestEnterpriseApiFile(
   path: string,
   init: RequestInit & { fallbackMessage: string; sessionContext?: EnterpriseApiSessionContext },

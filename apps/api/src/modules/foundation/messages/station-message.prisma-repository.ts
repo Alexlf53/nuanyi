@@ -1,14 +1,33 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
-import type { StationMessageRecord, StationMessageRepositoryPort } from './station-message.contracts';
+import type {
+  StationMessagePage,
+  StationMessagePageRequest,
+  StationMessageRecord,
+  StationMessageRepositoryPort,
+} from './station-message.contracts';
 
 @Injectable()
 export class StationMessagePrismaRepository implements StationMessageRepositoryPort {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async list(userId: string) {
-    const rows = await this.prisma.stationMessage.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } });
+    const rows = await this.prisma.stationMessage.findMany({ where: { userId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
     return rows.map(toRecord);
+  }
+
+  async listPage(userId: string, request: StationMessagePageRequest): Promise<StationMessagePage> {
+    const [rows, total] = await Promise.all([
+      this.prisma.stationMessage.findMany({
+        where: { userId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (request.page - 1) * request.pageSize,
+        take: request.pageSize,
+      }),
+      this.prisma.stationMessage.count({ where: { userId } }),
+    ]);
+
+    return { items: rows.map(toRecord), total };
   }
 
   unreadCount(userId: string) {

@@ -2,21 +2,10 @@ import type { EnterpriseDeliverySessionContext, DeliveryListQuery, DeliveryListR
 import type { DeliveryApiDetailDto, DeliveryApiListItemDto } from './delivery-mapper';
 import { fromEnterpriseApplicationDetailDto, fromEnterpriseApplicationListItemDto } from './delivery-mapper';
 import {
-  buildEnterpriseApiHeaders,
   requestEnterpriseApiFile,
   requestEnterpriseApiData,
-  resolveEnterpriseApiUrl,
+  requestEnterpriseApiDataWithError,
 } from '../../enterprise-session/enterprise-api-transport';
-
-interface DeliveryApiResponse<T> {
-  success: boolean;
-  data?: T;
-  error?: {
-    code?: string;
-    message?: string;
-    details?: unknown;
-  };
-}
 
 interface DeliveryApiListData {
   items?: DeliveryApiListItemDto[];
@@ -25,7 +14,6 @@ interface DeliveryApiListData {
     page?: number;
     pageSize?: number;
   };
-  total?: number;
 }
 
 export function ensureEnterpriseDeliverySessionContext(
@@ -42,7 +30,7 @@ export async function listEnterpriseDeliveriesFromApi(
 ): Promise<DeliveryListResult> {
   const queryParams = buildEnterpriseDeliveryApiListQuery(query);
 
-  const data = await requestEnterpriseDeliveryApi<DeliveryApiListData | DeliveryApiListItemDto[]>(
+  const data = await requestEnterpriseDeliveryApi<DeliveryApiListData>(
     `/enterprise/applications?${queryParams.toString()}`,
     {
       method: 'GET',
@@ -51,12 +39,14 @@ export async function listEnterpriseDeliveriesFromApi(
     },
   );
 
-  const items = Array.isArray(data) ? data : data.items ?? [];
+  if (!data.items || !data.pagination || data.pagination.totalItems === undefined || data.pagination.page === undefined || data.pagination.pageSize === undefined) {
+    throw new Error('简历列表接口分页数据不完整');
+  }
   return {
-    items: items.map(fromEnterpriseApplicationListItemDto),
-    total: Array.isArray(data) ? data.length : data.pagination?.totalItems ?? data.total ?? items.length,
-    page: Array.isArray(data) ? query.page ?? 1 : data.pagination?.page ?? query.page ?? 1,
-    pageSize: Array.isArray(data) ? query.pageSize ?? 50 : data.pagination?.pageSize ?? query.pageSize ?? 50,
+    items: data.items.map(fromEnterpriseApplicationListItemDto),
+    total: data.pagination.totalItems,
+    page: data.pagination.page,
+    pageSize: data.pagination.pageSize,
   };
 }
 
@@ -121,25 +111,7 @@ export async function requestEnterpriseDeliveryApi<T>(
   path: string,
   init: RequestInit & { sessionContext: EnterpriseDeliverySessionContext },
 ): Promise<T> {
-  const { sessionContext, ...requestInit } = init;
-  const response = await fetch(resolveEnterpriseApiUrl(path), {
-    ...requestInit,
-    headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext),
-  });
-
-  if (!response.ok) {
-    throw new Error(await resolveEnterpriseDeliveryApiErrorMessage(response));
-  }
-
-  const payload = await response.json() as DeliveryApiResponse<T>;
-  if (!payload.success) {
-    throw new Error(toReadableEnterpriseDeliveryApiError(payload.error?.message ?? '投递接口返回失败'));
-  }
-  if (payload.data === undefined) {
-    throw new Error('投递接口缺少 data 字段');
-  }
-
-  return payload.data;
+  return requestEnterpriseApiDataWithError<T>(path, { ...init, fallbackMessage: '投递接口暂不可用，请稍后重试。', mapError: toReadableEnterpriseDeliveryApiError });
 }
 
 export function toReadableEnterpriseDeliveryApiError(message: string): string {
@@ -188,15 +160,4 @@ function appendSelectQueryParam(
 
   queryParams.set(key, value);
   return true;
-}
-
-async function resolveEnterpriseDeliveryApiErrorMessage(response: Response): Promise<string> {
-  try {
-    const payload = await response.json() as { message?: string; error?: { message?: string } };
-    return toReadableEnterpriseDeliveryApiError(
-      payload.error?.message ?? payload.message ?? `投递接口请求失败：${response.status}`,
-    );
-  } catch {
-    return `投递接口请求失败：${response.status}`;
-  }
 }

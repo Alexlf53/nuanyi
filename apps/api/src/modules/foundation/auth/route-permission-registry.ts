@@ -101,6 +101,7 @@ export type MiniappRbacP0RouteKey =
   | 'miniapp.interviews.detail'
   | 'miniapp.interviews.accept'
   | 'miniapp.interviews.reject'
+  | 'miniapp.messages.list'
   | 'miniapp.disabilityCertification.current'
   | 'miniapp.disabilityCertification.submit';
 
@@ -232,6 +233,7 @@ export const MINIAPP_RBAC_P0_ROUTE_PERMISSIONS = {
   'miniapp.interviews.detail': [],
   'miniapp.interviews.accept': [],
   'miniapp.interviews.reject': [],
+  'miniapp.messages.list': [],
   'miniapp.disabilityCertification.current': [],
   'miniapp.disabilityCertification.submit': [],
 } as const satisfies Record<MiniappRbacP0RouteKey, readonly never[]>;

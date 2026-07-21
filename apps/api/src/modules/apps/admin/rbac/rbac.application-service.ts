@@ -11,6 +11,7 @@ import { RequestContext } from '../../../foundation/auth/request-context';
 import type {
   AdminAccountDto,
   AdminAccountListDto,
+  AdminAccountListQueryDto,
   AdminAccountRoleListDto,
   AdminRoleDto,
   AdminRoleListDto,
@@ -30,11 +31,23 @@ export class AdminRbacApplicationService {
     private readonly accountRepository: AdminAccountPrismaRepository | null = null,
   ) {}
 
-  async listAccounts(requestContext: RequestContext): Promise<AdminAccountListDto> {
+  async listAccounts(requestContext: RequestContext, query: AdminAccountListQueryDto = {}): Promise<AdminAccountListDto> {
     const session = this.adminSessionService.fromRequestContext(requestContext);
     this.adminSessionService.assertPermission(session, PlatformPermissionCode.AccountWrite);
     if (!this.accountRepository) throw new Error('Admin account Prisma repository is not configured');
-    return { items: await this.accountRepository.list() };
+    const page = normalizePositiveInteger(query.page, 1, 'page');
+    const pageSize = normalizePositiveInteger(query.pageSize, 20, 'pageSize', 100);
+    const result = await this.accountRepository.listPage({ page, pageSize });
+
+    return {
+      items: result.items,
+      pagination: {
+        page,
+        pageSize,
+        totalItems: result.total,
+        totalPages: Math.ceil(result.total / pageSize),
+      },
+    };
   }
 
   async createAccount(
@@ -364,4 +377,17 @@ export class AdminRbacApplicationService {
     }
     return [...new Set(roleIds.map((roleId) => this.normalizeRoleId(roleId)))];
   }
+}
+
+function normalizePositiveInteger(value: string | undefined, fallback: number, field: 'page' | 'pageSize', max?: number): number {
+  if (value === undefined) {
+    return fallback;
+  }
+
+  const parsed = Number(value);
+  if (Number.isInteger(parsed) && parsed > 0 && (!max || parsed <= max)) {
+    return parsed;
+  }
+
+  throw new BadRequestException(`平台账号分页参数 ${field} 不合法`);
 }

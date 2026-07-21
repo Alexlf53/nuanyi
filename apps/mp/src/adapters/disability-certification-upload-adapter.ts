@@ -1,4 +1,4 @@
-import { disabilityCertificationPendingView } from './mp-fixture';
+import { disabilityCertificationMaterialRequirements } from './disability-certification-material-schema';
 import {
   createMiniappMaterialAccessRequest,
   mapSyncedMaterialToCertificateMaterialView,
@@ -7,48 +7,21 @@ import {
 } from './disability-certification-material-view';
 import { getMiniappSessionContext } from './miniapp-session';
 import { MP_API_BASE_URL } from './mp-config';
-import type {
-  MiniappDisabilityCertificationMaterialDto,
-  SubmitMiniappDisabilityCertificationMaterialDto,
-  SubmitMiniappDisabilityCertificationRequestDto
-} from './miniapp-disability-certification-api';
+import type { MiniappDisabilityCertificationMaterialDto } from './miniapp-disability-certification-api';
 
 export type SafeDisabilityCertificationMaterialView = MiniappSafeMaterialView;
 
 const uploadUnavailableText = '认证资料暂不可提交，请稍后再试。';
-const uploadPendingAvailabilityText = '暂不可上传';
-const uploadPendingFutureText = '当前无法提交新的认证材料';
-
-export function isDisabilityCertificationMaterialUploadEnabled() {
-  return false;
-}
-
-function createUploadActionState() {
-  return {
-    availabilityText: uploadPendingAvailabilityText,
-    futureText: uploadPendingFutureText,
-    actionText: '暂不可上传',
-    actionDisabled: !isDisabilityCertificationMaterialUploadEnabled(),
-    actionUnavailableText: uploadUnavailableText,
-    actionKind: 'prepare_upload' as const
-  };
-}
-
-function hasVisibleMaterialIdentity(material: SubmitMiniappDisabilityCertificationMaterialDto) {
-  return Boolean(material.fileName && material.fileUrl);
-}
-
-export function hasSubmittableDisabilityCertificationMaterials(
-  data: SubmitMiniappDisabilityCertificationRequestDto | undefined
-): data is SubmitMiniappDisabilityCertificationRequestDto {
-  return (data?.materials ?? []).some(hasVisibleMaterialIdentity);
-}
-
 export function createPendingDisabilityCertificationMaterialViews(): SafeDisabilityCertificationMaterialView[] {
-  return disabilityCertificationPendingView.requiredMaterials.map((item) => ({
+  return disabilityCertificationMaterialRequirements.map((item) => ({
     ...item,
     stateText: '待上传',
-    ...createUploadActionState()
+    availabilityText: '暂不可上传',
+    futureText: '当前没有可提交的材料上传契约',
+    actionText: '暂不可上传',
+    actionDisabled: true,
+    actionUnavailableText: uploadUnavailableText,
+    actionKind: 'unavailable' as const,
   }));
 }
 
@@ -56,7 +29,7 @@ export function createSafeDisabilityCertificationMaterialViews(
   materials: MiniappDisabilityCertificationMaterialDto[] | undefined
 ): SafeDisabilityCertificationMaterialView[] {
   return mapSyncedMaterialToCertificateMaterialView(
-    disabilityCertificationPendingView.requiredMaterials,
+    disabilityCertificationMaterialRequirements,
     materials,
   );
 }

@@ -26,9 +26,7 @@ const visibleMessages = computed<MessageItem[]>(() => {
   return messageData.value.items.filter((item) => item.type === activeTab.value);
 });
 const canLoadMoreMessages = computed(() => (
-  messageData.value.pagination.supported
-  && messageData.value.pagination.hasMore
-  && Boolean(messageData.value.pagination.nextCursor || messageData.value.pagination.nextPage)
+  messageData.value.pagination.hasMore
 ));
 const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(messageData.value.runtimeCopy, {
   getEmpty: () => visibleMessages.value.length === 0
@@ -51,7 +49,6 @@ function selectTab(tab: (typeof tabs)[number]) {
 
 function handleRuntimeAction() {
   showLoading();
-  showMockToast('正在重新加载消息');
   void refreshMessages();
 }
 
@@ -59,20 +56,20 @@ async function refreshMessages() {
   messageLoading.value = true;
   messageLoadMoreNotice.value = '';
   showLoading();
-  const result = await loadMessagesWithState({ limit: messageData.value.pagination.limit });
-  messageData.value = result.data;
-  messageNotice.value = result.notice ?? '';
-  setRuntimeState(result.notice ? 'error' : 'ready');
+  const result = await loadMessagesWithState({ page: 1, pageSize: messageData.value.pagination.pageSize });
+  if (result.source === 'api') {
+    messageData.value = result.data;
+    messageNotice.value = '';
+    setRuntimeState('ready');
+  } else {
+    messageNotice.value = result.notice ?? '消息暂时加载失败，请稍后重试。';
+    setRuntimeState('error');
+  }
   messageLoading.value = false;
 }
 
 async function loadMoreMessages() {
   if (messageLoadingMore.value || messageLoading.value) {
-    return;
-  }
-
-  if (!messageData.value.pagination.supported) {
-    messageLoadMoreNotice.value = '更多消息暂不可加载。';
     return;
   }
 
@@ -83,20 +80,22 @@ async function loadMoreMessages() {
   messageLoadingMore.value = true;
   messageLoadMoreNotice.value = '';
   const result = await loadMessagesWithState({
-    cursor: messageData.value.pagination.nextCursor,
-    page: messageData.value.pagination.nextCursor ? undefined : messageData.value.pagination.nextPage,
-    limit: messageData.value.pagination.limit,
-    pageSize: messageData.value.pagination.pageSize ?? messageData.value.pagination.limit,
+    page: messageData.value.pagination.page + 1,
+    pageSize: messageData.value.pagination.pageSize,
     appendItems: messageData.value.items,
   });
-  messageData.value = result.data;
-  messageLoadMoreNotice.value = result.notice ?? '';
+  if (result.source === 'api') {
+    messageData.value = result.data;
+  } else {
+    messageLoadMoreNotice.value = result.notice ?? '更多消息加载失败，请稍后重试。';
+  }
   messageLoadingMore.value = false;
 }
 
 async function openMessage(item: MessageItem) {
   try {
-    messageData.value = await readMessage(item.id, messageData.value);
+    const nextState = await readMessage(item.id, messageData.value);
+    if (nextState) messageData.value = { ...messageData.value, ...nextState };
   } catch (error) {
     showMockToast(error instanceof Error ? error.message : '消息状态更新失败');
   }
@@ -106,7 +105,8 @@ async function openMessage(item: MessageItem) {
 
 async function markAllRead() {
   try {
-    messageData.value = await readAllMessages(messageData.value);
+    const nextState = await readAllMessages(messageData.value);
+    if (nextState) messageData.value = { ...messageData.value, ...nextState };
     uni.showToast({ title: '已全部标记为已读', icon: 'none' });
   } catch (error) {
     uni.showToast({ title: error instanceof Error ? error.message : '消息状态更新失败', icon: 'none' });
@@ -150,8 +150,9 @@ async function markAllRead() {
     <button v-if="canLoadMoreMessages" class="messages-page__load-more ny-plain-button" aria-label="继续加载消息" :disabled="messageLoadingMore" @tap="loadMoreMessages">
       {{ messageLoadingMore ? '正在加载' : '继续加载消息' }}
     </button>
-    <view v-else-if="messageLoadMoreNotice" class="messages-page__notice ny-card">
+    <view v-if="messageLoadMoreNotice" class="messages-page__notice ny-card" role="alert">
       <text>{{ messageLoadMoreNotice }}</text>
+      <button class="ny-plain-button messages-page__notice-action" aria-label="重试加载更多消息" @tap="loadMoreMessages">重试加载</button>
     </view>
     <button class="messages-page__read ny-plain-button" aria-label="全部标记为已读" @tap="markAllRead">全部已读</button>
   </view>

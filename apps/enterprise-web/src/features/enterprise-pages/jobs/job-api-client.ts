@@ -13,21 +13,7 @@ import type {
   EnterpriseJobApiStatus,
 } from './job-mapper';
 import { fromEnterpriseJobApiRecord } from './job-mapper';
-import { resolveEnterpriseApiError } from '../../enterprise-session/enterprise-api-error';
-import {
-  buildEnterpriseApiHeaders,
-  resolveEnterpriseApiUrl,
-} from '../../enterprise-session/enterprise-api-transport';
-
-interface JobApiResponse<T> {
-  success: boolean;
-  data?: T;
-  error?: {
-    code?: string;
-    message?: string;
-    details?: unknown;
-  };
-}
+import { requestEnterpriseApiDataWithError } from '../../enterprise-session/enterprise-api-transport';
 
 export function ensureEnterpriseJobSessionContext(
   sessionContext: EnterpriseJobSessionContext,
@@ -48,7 +34,7 @@ export async function listEnterpriseJobsFromApi(
 ): Promise<EnterpriseJobListResult> {
   const queryParams = buildEnterpriseJobApiListQuery(query);
 
-  const data = await requestEnterpriseJobApi<EnterpriseJobApiListData | EnterpriseJobApiRecord[]>(
+  const data = await requestEnterpriseJobApi<EnterpriseJobApiListData>(
     `/enterprise/jobs?${queryParams.toString()}`,
     {
       method: 'GET',
@@ -57,12 +43,14 @@ export async function listEnterpriseJobsFromApi(
     },
   );
 
-  const items = Array.isArray(data) ? data : data.items ?? [];
+  if (!data.items || data.total === undefined || data.page === undefined || data.pageSize === undefined) {
+    throw new Error('职位列表接口分页数据不完整');
+  }
   return {
-    items: items.map(fromEnterpriseJobApiRecord),
-    total: Array.isArray(data) ? data.length : data.total ?? items.length,
-    page: Array.isArray(data) ? query.page : data.page ?? query.page,
-    pageSize: Array.isArray(data) ? query.pageSize : data.pageSize ?? query.pageSize,
+    items: data.items.map(fromEnterpriseJobApiRecord),
+    total: data.total,
+    page: data.page,
+    pageSize: data.pageSize,
     apiReady: true,
   };
 }
@@ -123,25 +111,7 @@ export async function requestEnterpriseJobApi<T>(
   path: string,
   init: RequestInit & { sessionContext: EnterpriseJobSessionContext },
 ): Promise<T> {
-  const { sessionContext, ...requestInit } = init;
-  const response = await fetch(resolveEnterpriseApiUrl(path), {
-    ...requestInit,
-    headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext),
-  });
-
-  if (!response.ok) {
-    throw await resolveEnterpriseApiError(response, '职位操作暂不可用，请稍后重试。');
-  }
-
-  const payload = await response.json() as JobApiResponse<T>;
-  if (!payload.success) {
-    throw new Error(toReadableEnterpriseJobApiError(payload.error?.message ?? '职位接口返回失败'));
-  }
-  if (payload.data === undefined) {
-    throw new Error('职位接口缺少 data 字段');
-  }
-
-  return payload.data;
+  return requestEnterpriseApiDataWithError<T>(path, { ...init, fallbackMessage: '职位操作暂不可用，请稍后重试。', mapError: toReadableEnterpriseJobApiError });
 }
 
 export function toReadableEnterpriseJobApiError(message: string): string {

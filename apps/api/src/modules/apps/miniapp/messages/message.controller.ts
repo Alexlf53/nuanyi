@@ -1,11 +1,14 @@
-import { Controller, Get, Headers, Inject, Param, Post } from '@nestjs/common';
+import { Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { MiniappMessageApplicationService } from './message.application-service';
 import {
   MiniappStationMessageDto,
+  MiniappStationMessagePageDto,
+  MiniappStationMessagePageQueryDto,
   MiniappStationMessageReadAllDto,
   MiniappStationMessageUnreadCountDto,
 } from './message.dto';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('miniapp/messages')
 export class MiniappMessageController {
@@ -15,10 +18,12 @@ export class MiniappMessageController {
   ) {}
 
   @Get()
+  @RequireRoutePermission('miniapp.messages.list')
   list(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): Promise<ApiResponseDto<MiniappStationMessageDto[]>> {
-    return this.applicationService.list({ userId }).then(ok);
+    @Query() query: MiniappStationMessagePageQueryDto,
+  ): Promise<ApiResponseDto<MiniappStationMessagePageDto>> {
+    return this.applicationService.list({ userId }, query).then(ok);
   }
 
   @Get('unread-count')

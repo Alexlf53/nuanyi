@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const jobs = readFileSync(join(root, 'src/features/enterprise-pages/jobs/job-api-client.ts'), 'utf8');
+const deliveries = readFileSync(join(root, 'src/features/enterprise-pages/applications/delivery-api-client.ts'), 'utf8');
+for (const source of [jobs, deliveries]) assert.doesNotMatch(source, /Array\.isArray\(data\)/);
+assert.match(jobs, /职位列表接口分页数据不完整/);
+assert.match(jobs, /total: data\.total/);
+assert.match(deliveries, /简历列表接口分页数据不完整/);
+assert.match(deliveries, /total: data\.pagination\.totalItems/);
+console.log('enterprise pagination contract truth verification passed');
