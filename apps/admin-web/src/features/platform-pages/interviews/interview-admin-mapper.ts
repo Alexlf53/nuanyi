@@ -8,11 +8,10 @@ import type {
   AdminInterviewListViewModel,
   AdminInterviewRowViewModel,
 } from './interview-admin-contract';
-import type { AdminInterviewApiDetailDto, AdminInterviewApiListItemDto } from './interview-admin-client';
+import type { AdminInterviewApiDetailDto } from './interview-admin-client';
 import {
   INTERVIEW_ACTION_DISABLED_REASON,
   INTERVIEW_API_PENDING_PREFIX,
-  INTERVIEW_FIXTURE_SOURCE_LABEL,
   INTERVIEW_READINESS_MESSAGE,
 } from './interview-admin-policy';
 
@@ -292,44 +291,5 @@ export function buildInterviewListViewModel(
       },
     ],
     readinessMessage,
-  };
-}
-
-export function buildFallbackInterviewApiRow(detail: Partial<AdminInterviewApiListItemDto> = {}): AdminInterviewApiDetailDto {
-  return {
-    interviewId: detail.interviewId ?? 'interview-dev-1',
-    deliveryId: detail.deliveryId ?? 'delivery-dev-1',
-    candidateName: detail.candidateName ?? '张小雨',
-    candidateSummary: detail.candidateSummary ?? '简历、联系方式与材料信息未提供',
-    jobTitle: detail.jobTitle ?? '前端运营助理',
-    companyName: detail.companyName ?? '云舟科技',
-    cityLabel: detail.cityLabel ?? '杭州',
-    handlerName: detail.handlerName ?? `运营客服${INTERVIEW_API_PENDING_PREFIX}`,
-    sourceLabel: detail.sourceLabel ?? INTERVIEW_FIXTURE_SOURCE_LABEL,
-    scheduledAt: detail.scheduledAt ?? buildPendingApiLabel('面试时间'),
-    interviewModeLabel: detail.interviewModeLabel ?? buildPendingApiLabel('面试方式'),
-    locationLabel: detail.locationLabel ?? buildPendingApiLabel('地点或会议链接'),
-    contactName: detail.contactName ?? buildPendingApiLabel('联系人'),
-    contactMobile: detail.contactMobile ?? buildPendingApiLabel('联系电话'),
-    status: detail.status ?? InterviewStatus.Completed,
-    roundLabel: detail.roundLabel ?? '第 1 轮',
-    latestRemark: detail.latestRemark ?? '暂无最新备注',
-    latestFollowupSummary: detail.latestFollowupSummary ?? null,
-    auditEvidenceSummary: detail.auditEvidenceSummary ?? null,
-    deliverySummary: detail.deliverySummary,
-    candidateMaterialSummary: detail.candidateMaterialSummary,
-    accessibilitySummary: detail.accessibilitySummary,
-    timeline: detail.timeline ?? [
-      {
-        time: '2026-07-09 09:00',
-        title: '进入待记录结果',
-        summary: '本轮面试已结束，等待平台记录结果并回到列表继续处理。',
-      },
-      {
-        time: '2026-07-08 15:30',
-        title: '完成面试',
-        summary: '公司反馈候选人沟通顺畅，等待记录最终结果。',
-      },
-    ],
   };
 }

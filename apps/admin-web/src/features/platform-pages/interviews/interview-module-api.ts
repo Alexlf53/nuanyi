@@ -29,12 +29,10 @@ export {
   INTERVIEW_ACTION_DISABLED_REASON,
   INTERVIEW_EXCEPTION_ACTION_PENDING_REASON,
   INTERVIEW_API_PENDING_PREFIX,
-  INTERVIEW_FIXTURE_SOURCE_LABEL,
   INTERVIEW_READINESS_MESSAGE,
   interviewAdminActionEndpoints,
   interviewAdminApiBasePath,
   interviewAdminApiEndpoints,
-  interviewApiSource,
 } from './interview-admin-policy';
 export { type AdminInterviewApiListItemDto, type AdminInterviewApiDetailDto } from './interview-admin-client';
 
