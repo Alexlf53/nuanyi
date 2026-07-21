@@ -70,11 +70,11 @@ const jobAuditPageSource = readFileSync(
   });
 });
 
-if (!leadPoolClientSource.includes('includeAdminSessionHeader: true')) {
+if (!leadPoolClientSource.includes('requireAdminBearer: true')) {
   throw new Error('Lead pool API client must keep admin session header via shared client option.');
 }
 
-if (!disabilityClientSource.includes('includeAdminSessionHeader: true')) {
+if (!disabilityClientSource.includes('requireAdminBearer: true')) {
   throw new Error('Disability certification audit client must keep admin session header via shared client option.');
 }
 

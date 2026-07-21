@@ -121,7 +121,7 @@ function mapDashboardSummary(dto: AdminWorkbenchSummaryDto): DashboardSummary {
 export async function fetchDashboardSummary() {
   const summary = await requestAdminJson<AdminWorkbenchSummaryDto>(ADMIN_WORKBENCH_SUMMARY_ENDPOINT, {
     basePath: ADMIN_WORKBENCH_API_BASE_PATH,
-    includeAdminSessionHeader: true,
+    requireAdminBearer: true,
     invalidEnvelopeMessage: '工作台数据格式异常',
     createError: (message, status) => new DashboardSummaryApiError(message, status),
   });

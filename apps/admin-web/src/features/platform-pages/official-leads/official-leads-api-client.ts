@@ -41,7 +41,7 @@ function buildListPath(kind: OfficialLeadKind, query: OfficialLeadListQuery = {}
 function requestJson<T>(path: string, init?: RequestInit) {
   return requestAdminJson<T>(path, {
     init,
-    includeAdminSessionHeader: true,
+    requireAdminBearer: true,
     invalidEnvelopeMessage: '官网线索接口响应格式错误',
     createError: (message, status) => new OfficialLeadsApiError(message, status),
   });

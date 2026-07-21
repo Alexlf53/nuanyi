@@ -19,7 +19,7 @@ if (!sources.transport.includes('Authorization: `Bearer ${session.token}`')) {
   ['entity management', sources.entities, 'EntityManagementApiError'],
   ['interviews', sources.interviews, 'AdminInterviewApiError'],
 ].forEach(([name, source, errorType]) => {
-  if (!(source as string).includes('requestAdminJson') || !(source as string).includes(errorType as string)) {
+  if (!(source as string).includes('requireAdminBearer: true') || !(source as string).includes('requestAdminJson') || !(source as string).includes(errorType as string)) {
     throw new Error(`${name} must use shared transport and a structured API error.`);
   }
 });

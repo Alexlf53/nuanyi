@@ -116,7 +116,7 @@ export async function fetchOperationLogs(query: OperationLogQuery = {}): Promise
   };
   const data = await requestAdminJson<OperationLogListResponseDto>(buildOperationLogListPath(normalizedQuery), {
     basePath: OPERATION_LOG_API_BASE_PATH,
-    includeAdminSessionHeader: true,
+    requireAdminBearer: true,
     invalidEnvelopeMessage: '操作日志数据格式异常',
     createError: (message, status) => new OperationLogApiError(message, status),
   });

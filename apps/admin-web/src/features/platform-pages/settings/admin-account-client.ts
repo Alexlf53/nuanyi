@@ -52,7 +52,7 @@ const endpoint = '/api/v1/admin/settings/accounts';
 function requestAccountJson<T>(path: string, init?: RequestInit, invalidEnvelopeMessage = '平台账号接口响应格式错误') {
   return requestAdminJson<T>(path, {
     init,
-    includeAdminSessionHeader: true,
+    requireAdminBearer: true,
     invalidEnvelopeMessage,
     createError: (message, status) => new AdminAccountApiError(message, status),
   });

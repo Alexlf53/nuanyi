@@ -114,7 +114,7 @@ function requestDisabledMemberJson<T>(
         ...init?.headers,
       },
     },
-    includeAdminSessionHeader: true,
+    requireAdminBearer: true,
     invalidEnvelopeMessage,
     createError: (message, status) => new AdminDisabledMemberApiError(message, status),
   });

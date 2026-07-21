@@ -64,7 +64,7 @@ export async function requestJson<T>(path: string, init?: RequestInit): Promise<
   return requestAdminJson<T>(path, {
     basePath: LEAD_POOL_API_BASE_PATH,
     init,
-    includeAdminSessionHeader: true,
+    requireAdminBearer: true,
     invalidEnvelopeMessage: '接口响应格式错误',
     createError: (message, status) => new LeadPoolApiError(message, status),
   });

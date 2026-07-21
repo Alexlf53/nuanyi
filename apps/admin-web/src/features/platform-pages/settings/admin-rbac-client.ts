@@ -127,7 +127,7 @@ function requestJson<T>(path: string, init?: RequestInit) {
         ...init?.headers,
       },
     },
-    includeAdminSessionHeader: true,
+    requireAdminBearer: true,
     invalidEnvelopeMessage: '角色权限接口响应格式错误',
     createError: (message, status) => new AdminRbacApiError(message, status),
   });

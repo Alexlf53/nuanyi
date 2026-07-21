@@ -19,7 +19,7 @@ type AdminApiErrorFactory = (message: string, status: number) => Error;
 export type AdminRequestJsonOptions = {
   basePath?: string;
   init?: RequestInit;
-  includeAdminSessionHeader?: boolean;
+  requireAdminBearer?: boolean;
   invalidEnvelopeMessage?: string;
   createError: AdminApiErrorFactory;
 };
@@ -155,12 +155,12 @@ export async function requestAdminJson<T>(
   {
     basePath = '',
     init,
-    includeAdminSessionHeader = false,
+    requireAdminBearer = false,
     invalidEnvelopeMessage = '接口响应格式错误：缺少 success/data 包裹',
     createError,
   }: AdminRequestJsonOptions,
 ): Promise<T> {
-  const session = includeAdminSessionHeader ? getAdminSession() : null;
+  const session = requireAdminBearer ? getAdminSession() : null;
   const response = await fetch(buildAdminApiUrl(path, basePath), {
     ...init,
     headers: {

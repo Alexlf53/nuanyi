@@ -120,7 +120,7 @@ export class AdminInterviewApiError extends Error {
 function requestInterviewJson<T>(path: string, init?: RequestInit) {
   return requestAdminJson<T>(path, {
     basePath: interviewAdminApiBasePath,
-    includeAdminSessionHeader: true,
+    requireAdminBearer: true,
     init,
     createError: (message, status) => new AdminInterviewApiError(message, status),
   });

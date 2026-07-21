@@ -250,7 +250,7 @@ function buildListPath(kind: EntityKind, query: EntityListQuery) {
 function requestJson<T>(path: string) {
   return requestAdminJson<T>(path, {
     basePath: ENTITY_API_BASE_PATH,
-    includeAdminSessionHeader: true,
+    requireAdminBearer: true,
     invalidEnvelopeMessage: '对象数据格式异常',
     createError: (message, status) => new EntityManagementApiError(message, status),
   });

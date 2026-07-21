@@ -112,7 +112,7 @@ function requestCompanyMemberJson<T>(
         ...init?.headers,
       },
     },
-    includeAdminSessionHeader: true,
+    requireAdminBearer: true,
     invalidEnvelopeMessage,
     createError: (message, status) => new AdminCompanyMemberApiError(message, status),
   });
