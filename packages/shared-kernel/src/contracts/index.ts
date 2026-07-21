@@ -29,6 +29,7 @@ export { companyIndustryOptions, companyNatureOptions } from '../enums';
 export { standardJobCatalogItems } from '../enums';
 export type { StandardJobCatalogItemDto, StandardJobCatalogListDto } from '../enums';
 export * from './system-config';
+export * from './administrative-division';
 export {
   companyMemberTierOptions,
   disabledMemberTierOptions,

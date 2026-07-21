@@ -20,3 +20,4 @@ export enum DataScope {
 export * from './resume';
 export * from './company';
 export * from './standard-job-catalog';
+export * from './administrative-division';

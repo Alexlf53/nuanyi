@@ -15,7 +15,10 @@
     "smoke:member-integration": "tsx test/admin-company-member-contract.test.ts && tsx test/admin-disabled-member-contract.test.ts",
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
-    "prisma:generate": "prisma generate --schema ../../prisma/schema.prisma"
+    "prisma:generate": "prisma generate --schema ../../prisma/schema.prisma",
+    "administrative-divisions:sync": "tsx scripts/sync-administrative-divisions.ts",
+    "test:administrative-divisions": "tsx test/administrative-divisions-contract.test.ts",
+    "test:http:administrative-divisions": "tsx test/administrative-divisions-http.contract.test.ts"
   },
   "dependencies": {
     "@nuanyi/shared-kernel": "workspace:*",

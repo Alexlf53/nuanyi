@@ -17,6 +17,7 @@ import { AuditLogModule } from './modules/foundation/audit-log/audit-log.module'
 import { AuthModule } from './modules/foundation/auth/auth.module';
 import { DatabaseModule } from './modules/foundation/database/database.module';
 import { DiagnosticsModule } from './modules/foundation/diagnostics';
+import { DictionariesModule } from './modules/foundation/dictionaries/dictionaries.module';
 import { MaterialAccessModule } from './modules/foundation/files/material-access.module';
 import { MATERIAL_ACCESS_LOOKUP } from './modules/foundation/files/material-access.policy';
 import { DisabilityCertificationMaterialAccessLookup } from './modules/domain/disability-certification/disability-certification.material-access-lookup';
@@ -38,6 +39,7 @@ import { JsonBodyParserErrorMiddleware } from './common/http/json-body-parser-er
       useClass: AppMaterialAccessLookup,
     }, [DisabilityCertificationDomainModule, ApplicationsDomainModule]),
     DatabaseModule,
+    DictionariesModule,
     DiagnosticsModule,
     CompanyOnboardingDomainModule,
     MinimalAuthDomainModule,
