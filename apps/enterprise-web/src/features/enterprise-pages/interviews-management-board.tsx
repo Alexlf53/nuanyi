@@ -128,7 +128,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
     interviewId: string;
     action: InterviewActionDescriptor;
   }>();
-  const { beginRequest, isLatestRequest } = useEnterpriseListRequestSequence();
+  const { beginRequest, invalidate, isLatestRequest } = useEnterpriseListRequestSequence();
   const interviewSummaries = useMemo(() => getInterviewSummaryMetrics(interviewRows), [interviewRows]);
 
   const interviewColumns = createInterviewColumns({
@@ -159,7 +159,9 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   }
 
   useEffect(() => {
-    queueMicrotask(() => void loadInterviews(interviewInitialQuery));
+    let active = true;
+    queueMicrotask(() => { if (active) void loadInterviews(interviewInitialQuery); });
+    return () => { active = false; invalidate(); };
   }, [messageApi, sessionContext]);
 
   async function openDetailDrawer(interviewId: string) {

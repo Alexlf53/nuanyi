@@ -41,7 +41,7 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
   const [listErrorMessage, setListErrorMessage] = useState<string>();
   const [detailErrorMessage, setDetailErrorMessage] = useState<string>();
   const [activeCandidateId, setActiveCandidateId] = useState<string>();
-  const { beginRequest, isLatestRequest } = useEnterpriseListRequestSequence();
+  const { beginRequest, invalidate, isLatestRequest } = useEnterpriseListRequestSequence();
 
   function updateSubmittedFilters(filters: CandidateQueryFormValues) {
     submittedFiltersRef.current = filters;
@@ -76,9 +76,11 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
   }
 
   useEffect(() => {
+    let active = true;
     queueMicrotask(() => {
-      void loadCandidates(initialCandidateQuery);
+      if (active) void loadCandidates(initialCandidateQuery);
     });
+    return () => { active = false; invalidate(); };
   }, [sessionContext]);
 
   async function openDetailDrawer(candidate: CandidateRecord) {

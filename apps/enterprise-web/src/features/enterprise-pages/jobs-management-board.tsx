@@ -73,7 +73,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   const [runningActionKey, setRunningActionKey] = useState<string>();
   const [canManageJobs, setCanManageJobs] = useState(false);
   const [certificationGateLoading, setCertificationGateLoading] = useState(true);
-  const { beginRequest, isLatestRequest } = useEnterpriseListRequestSequence();
+  const { beginRequest, invalidate, isLatestRequest } = useEnterpriseListRequestSequence();
 
 
   async function loadJobs(
@@ -108,7 +108,9 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   }
 
   useEffect(() => {
-    queueMicrotask(() => void loadJobs(initialQuery));
+    let active = true;
+    queueMicrotask(() => { if (active) void loadJobs(initialQuery); });
+    return () => { active = false; invalidate(); };
   }, [messageApi, sessionContext]);
 
   useEffect(() => {

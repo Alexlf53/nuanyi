@@ -61,7 +61,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [inviteTarget, setInviteTarget] = useState<DeliveryRecord>();
   const [downloadingAttachmentId, setDownloadingAttachmentId] = useState<string>();
-  const { beginRequest, isLatestRequest } = useEnterpriseListRequestSequence();
+  const { beginRequest, invalidate, isLatestRequest } = useEnterpriseListRequestSequence();
 
   async function loadDeliveries(
     query: DeliveryQueryFormValues = initialDeliveryQuery,
@@ -95,7 +95,9 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   }
 
   useEffect(() => {
-    queueMicrotask(() => void loadDeliveries(initialDeliveryQuery));
+    let active = true;
+    queueMicrotask(() => { if (active) void loadDeliveries(initialDeliveryQuery); });
+    return () => { active = false; invalidate(); };
   }, [messageApi, sessionContext]);
 
   async function openDetailDrawerById(deliveryId: string) {
