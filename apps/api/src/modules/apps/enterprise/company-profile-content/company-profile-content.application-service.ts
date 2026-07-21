@@ -33,7 +33,7 @@ function mergeTalentDevelopment(current: CompanyTalentDevelopmentDto | null, inp
   if (input === null) return null;
   const keys = ['promotionCodes', 'incentiveCodes', 'trainingCodes', 'moreInfo'];
   if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some((key) => !keys.includes(key))) throw new BadRequestException('人才发展格式无效');
-  const next: CompanyTalentDevelopmentDto = { promotionCodes: current?.promotionCodes ?? [], incentiveCodes: current?.incentiveCodes ?? [], trainingCodes: current?.trainingCodes ?? [], ...(current?.moreInfo ? { moreInfo: current.moreInfo } : {}) };
+  const next: CompanyTalentDevelopmentDto = { promotionCodes: current?.promotionCodes ?? [], incentiveCodes: current?.incentiveCodes ?? [], trainingCodes: current?.trainingCodes ?? [], ...(current && 'moreInfo' in current ? { moreInfo: current.moreInfo } : {}) };
   if ('promotionCodes' in input) next.promotionCodes = input.promotionCodes === null ? [] : normalizeTalentCodes('promotion', input.promotionCodes ?? [] ) as CompanyTalentDevelopmentDto['promotionCodes'];
   if ('incentiveCodes' in input) next.incentiveCodes = input.incentiveCodes === null ? [] : normalizeTalentCodes('incentive', input.incentiveCodes ?? []) as CompanyTalentDevelopmentDto['incentiveCodes'];
   if ('trainingCodes' in input) next.trainingCodes = input.trainingCodes === null ? [] : normalizeTalentCodes('training', input.trainingCodes ?? []) as CompanyTalentDevelopmentDto['trainingCodes'];

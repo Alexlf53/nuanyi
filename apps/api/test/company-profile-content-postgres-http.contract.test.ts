@@ -42,6 +42,10 @@ async function main() {
     assert.equal(talentSaved.status, 200); assert.deepEqual(talentSaved.body.data.talentDevelopment?.promotionCodes, promotion.items.map((item) => item.code)); assert.equal(talentSaved.body.data.talentDevelopment?.moreInfo, '可换行\n更多信息');
     const talentMerged = await json<{ success: true; data: { talentDevelopment: { promotionCodes: string[]; incentiveCodes: string[]; trainingCodes: string[]; moreInfo?: string } } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ talentDevelopment: { promotionCodes: null, moreInfo: null } }) });
     assert.deepEqual(talentMerged.body.data.talentDevelopment.promotionCodes, []); assert.deepEqual(talentMerged.body.data.talentDevelopment.incentiveCodes, incentive.items.map((item) => item.code)); assert.equal('moreInfo' in talentMerged.body.data.talentDevelopment, false);
+    const emptyMoreInfo = await json<{ success: true }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ talentDevelopment: { moreInfo: '' } }) });
+    assert.equal(emptyMoreInfo.status, 200);
+    const preservedEmptyMoreInfo = await json<{ success: true; data: { talentDevelopment: { trainingCodes: string[]; moreInfo?: string } } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ talentDevelopment: { trainingCodes: [training.items[0].code] } }) });
+    assert.deepEqual(preservedEmptyMoreInfo.body.data.talentDevelopment.trainingCodes, [training.items[0].code]); assert.equal(preservedEmptyMoreInfo.body.data.talentDevelopment.moreInfo, '');
     for (const talentDevelopment of [{ incentiveCodes: [promotion.items[0].code] }, { trainingCodes: ['unknown'] }, { moreInfo: '超'.repeat(501) }, { moreInfo: 1 }, { moreInfo: { nested: true } }]) {
       const invalid = await json<{ success: false }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ talentDevelopment }) });
       assert.equal(invalid.status, 400, JSON.stringify(invalid.body));
@@ -86,11 +90,11 @@ async function main() {
     }
     assert.equal(await first.prisma.companyProfileContent.count({ where: { companyId: a } }), 1);
     assert.equal(await first.prisma.companyOnboardingAuditTask.count({ where: { companyId: a } }), 0);
-    const isolated = await json<{ success: true; data: { benefitCodes: string[] } }>(first.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionB.token) });
-    assert.equal(isolated.status, 200); assert.deepEqual(isolated.body.data.benefitCodes, []);
+    const isolated = await json<{ success: true; data: { benefitCodes: string[]; talentDevelopment: unknown } }>(first.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionB.token) });
+    assert.equal(isolated.status, 200); assert.deepEqual(isolated.body.data.benefitCodes, []); assert.equal(isolated.body.data.talentDevelopment, null);
     await first.app.close(); second = await boot();
-    const reread = await json<{ success: true; data: { benefitCodes: string[]; introduction: { overview?: string } | null } }>(second.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionA.token) });
-    assert.equal(reread.status, 200); assert.deepEqual(reread.body.data.benefitCodes, selectedBenefits); assert.equal(reread.body.data.introduction.overview, '更新简介');
+    const reread = await json<{ success: true; data: { benefitCodes: string[]; introduction: { overview?: string } | null; talentDevelopment: { promotionCodes: string[]; incentiveCodes: string[]; trainingCodes: string[]; moreInfo?: string } } }>(second.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionA.token) });
+    assert.equal(reread.status, 200); assert.deepEqual(reread.body.data.benefitCodes, selectedBenefits); assert.equal(reread.body.data.introduction.overview, '更新简介'); assert.deepEqual(reread.body.data.talentDevelopment.promotionCodes, []); assert.deepEqual(reread.body.data.talentDevelopment.incentiveCodes, incentive.items.map((item) => item.code)); assert.deepEqual(reread.body.data.talentDevelopment.trainingCodes, [training.items[0].code]); assert.equal(reread.body.data.talentDevelopment.moreInfo, '');
   } finally { const prisma = second?.prisma ?? first.prisma; await prisma.companyProfileContent.deleteMany({ where: { companyId: { in: [a, b] } } }); await prisma.authSession.deleteMany({ where: { companyId: { in: [a, b] } } }); const accounts = await prisma.authAccount.findMany({ where: { companyId: { in: [a, b] } }, select: { id: true } }); await prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accounts.map((item) => item.id) } } }); await prisma.authAccount.deleteMany({ where: { companyId: { in: [a, b] } } }); await second?.app.close(); await first.app.close().catch(() => undefined); }
 }
 void main().then(() => console.log('company profile content postgres http contract passed')).catch((error) => { console.error(error); process.exitCode = 1; });
