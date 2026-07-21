@@ -1,4 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import type { MiniappStationMessagePageDto, MiniappStationMessagePageQueryDto } from '@nuanyi/shared-kernel';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import type { StationMessageRecord } from '../../../foundation/messages/station-message.contracts';
 
@@ -9,8 +10,24 @@ export class MiniappMessageApplicationService {
     private readonly stationMessageService: StationMessageService,
   ) {}
 
-  async list(scope: { userId: string | undefined }) {
-    return (await this.stationMessageService.list(this.requireUserId(scope.userId))).map(toDto);
+  async list(
+    scope: { userId: string | undefined },
+    query: MiniappStationMessagePageQueryDto = {},
+  ): Promise<MiniappStationMessagePageDto> {
+    const page = normalizePositiveInteger(query.page, 1, 'page');
+    const pageSize = normalizePositiveInteger(query.pageSize, 20, 'pageSize', 100);
+    const result = await this.stationMessageService.listPage(this.requireUserId(scope.userId), { page, pageSize });
+
+    return {
+      items: result.items.map(toDto),
+      pagination: {
+        page,
+        pageSize,
+        totalItems: result.total,
+        totalPages: Math.ceil(result.total / pageSize),
+        hasMore: page * pageSize < result.total,
+      },
+    };
   }
 
   async unreadCount(scope: { userId: string | undefined }) {
@@ -54,6 +71,19 @@ export class MiniappMessageApplicationService {
     }
     return normalized;
   }
+}
+
+function normalizePositiveInteger(value: string | undefined, fallback: number, field: 'page' | 'pageSize', max?: number): number {
+  if (value === undefined) {
+    return fallback;
+  }
+
+  const parsed = Number(value);
+  if (Number.isInteger(parsed) && parsed > 0 && (!max || parsed <= max)) {
+    return parsed;
+  }
+
+  throw new BadRequestException(`站内消息分页参数 ${field} 不合法`);
 }
 
 function toDto(message: StationMessageRecord) {

@@ -1,4 +1,9 @@
-import type { StationMessageRecord, StationMessageRepositoryPort } from './station-message.contracts';
+import type {
+  StationMessagePage,
+  StationMessagePageRequest,
+  StationMessageRecord,
+  StationMessageRepositoryPort,
+} from './station-message.contracts';
 
 export class StationMessageRepository implements StationMessageRepositoryPort {
   private readonly messages = new Map<string, StationMessageRecord>([
@@ -33,7 +38,17 @@ export class StationMessageRepository implements StationMessageRepositoryPort {
   async list(userId: string): Promise<StationMessageRecord[]> {
     return [...this.messages.values()]
       .filter((item) => item.userId === userId)
-      .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+      .sort(compareStationMessages);
+  }
+
+  async listPage(userId: string, request: StationMessagePageRequest): Promise<StationMessagePage> {
+    const messages = await this.list(userId);
+    const start = (request.page - 1) * request.pageSize;
+
+    return {
+      items: messages.slice(start, start + request.pageSize),
+      total: messages.length,
+    };
   }
 
   async unreadCount(userId: string): Promise<number> {
@@ -70,4 +85,9 @@ export class StationMessageRepository implements StationMessageRepositoryPort {
     this.messages.set(created.messageId, created);
     return created;
   }
+}
+
+function compareStationMessages(left: StationMessageRecord, right: StationMessageRecord): number {
+  const createdAtOrder = right.createdAt.localeCompare(left.createdAt);
+  return createdAtOrder === 0 ? right.messageId.localeCompare(left.messageId) : createdAtOrder;
 }
