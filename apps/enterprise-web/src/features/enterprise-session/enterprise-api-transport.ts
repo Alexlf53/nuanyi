@@ -92,6 +92,9 @@ export function resolveEnterpriseApiBaseUrl(value: string | undefined): string {
 
 export function resolveEnterpriseApiUrl(path: string): string {
   const apiPath = path.startsWith('/') ? path : `/${path}`;
+  if (apiPath.startsWith('/api/v1/')) {
+    return enterpriseApiBaseUrl ? `${enterpriseApiBaseUrl}${apiPath.slice('/api/v1'.length)}` : apiPath;
+  }
   return enterpriseApiBaseUrl ? `${enterpriseApiBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
 }
 
