@@ -366,6 +366,8 @@ export function renderDeliveryDetailContent(input: {
   activeDeliveryId?: string;
   runningActionKey?: string;
   onReloadDetail: (deliveryId: string) => Promise<void>;
+  downloadingAttachmentId?: string;
+  onDownloadAttachment: (attachmentId: string) => Promise<void>;
   onClose: () => void;
   onAction: (record: DeliveryRecord, actionType: DeliveryActionType) => Promise<void>;
 }) {
@@ -392,6 +394,8 @@ export function renderDeliveryDetailContent(input: {
   if (!detailDelivery) {
     return <Empty description="暂无简历详情" image={Empty.PRESENTED_IMAGE_SIMPLE} />;
   }
+
+  const attachmentResumeId = detailDelivery.attachmentResumeId;
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
@@ -456,15 +460,15 @@ export function renderDeliveryDetailContent(input: {
             <FileDoneOutlined />
             <Typography.Text>{detailDelivery.attachmentResumeName ?? '暂无附件简历'}</Typography.Text>
           </Space>
-          <Button
-            disabled={!detailDelivery.attachmentResumeUrl}
-            href={detailDelivery.attachmentResumeUrl}
-            target="_blank"
-            rel="noreferrer"
-            icon={<EyeOutlined />}
-          >
-            {detailDelivery.attachmentResumeUrl ? '下载附件简历' : '暂无可下载附件'}
-          </Button>
+          {attachmentResumeId ? (
+            <Button
+              loading={input.downloadingAttachmentId === attachmentResumeId}
+              onClick={() => void input.onDownloadAttachment(attachmentResumeId)}
+              icon={<EyeOutlined />}
+            >
+              下载附件简历
+            </Button>
+          ) : null}
         </Flex>
       </DeliveryDetailSection>
 
@@ -532,6 +536,8 @@ export function renderApplicationsDetailDrawer(input: {
   activeDeliveryId?: string;
   runningActionKey?: string;
   onReloadDetail: (deliveryId: string) => Promise<void>;
+  downloadingAttachmentId?: string;
+  onDownloadAttachment: (attachmentId: string) => Promise<void>;
   onClose: () => void;
   onAction: (record: DeliveryRecord, actionType: DeliveryActionType) => Promise<void>;
 }) {

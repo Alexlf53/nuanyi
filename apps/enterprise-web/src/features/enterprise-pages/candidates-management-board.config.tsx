@@ -170,20 +170,9 @@ export function renderCandidateDetailContent(input: {
       </DeliveryDetailSection>
 
       <DeliveryDetailSection title="附件简历">
-        <Space direction="vertical" size={12} style={{ width: '100%' }}>
-          <Space>
-            <FileDoneOutlined />
-            <Typography.Text>{detailCandidate.attachmentResumeName ?? '暂无附件简历'}</Typography.Text>
-          </Space>
-          <Button
-            disabled={!detailCandidate.attachmentResumeUrl}
-            href={detailCandidate.attachmentResumeUrl}
-            target="_blank"
-            rel="noreferrer"
-            icon={<EyeOutlined />}
-          >
-            {detailCandidate.attachmentResumeUrl ? '下载附件简历' : '等待 API 下载地址'}
-          </Button>
+        <Space>
+          <FileDoneOutlined />
+          <Typography.Text>{detailCandidate.attachmentResumeName ?? '暂无附件简历'}</Typography.Text>
         </Space>
       </DeliveryDetailSection>
     </Space>
