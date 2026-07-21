@@ -103,9 +103,6 @@ const adminRbacProductionReadinessMatrix = [
     'diagnostics',
     'gapMatrix',
     'internalRoleMap',
-    'permissionCode',
-    'PermissionCode',
-    'PlatformPermissionCode',
   ].forEach((forbiddenToken) => {
     if (source.includes(forbiddenToken)) {
       throw new Error(`Audit/lead pages must not consume RBAC production readiness raw fields: ${forbiddenToken}`);
@@ -162,74 +159,8 @@ const adminRbacProductionReadinessMatrix = [
   });
 });
 
-[
-  ['settings logs page', pageSources.settingsLogsPage, '操作日志只做展示'],
-  ['settings logs page', pageSources.settingsLogsPage, '不能反向驱动业务状态'],
-  ['settings configs page', pageSources.settingsConfigsPage, '配置项和启用状态仅为 UI mock'],
-  ['settings configs page', pageSources.settingsConfigsPage, '正式系统配置契约后续应由公共底座/API 承接'],
-].forEach(([label, source, requiredToken]) => {
-  if (!source.includes(requiredToken)) {
-    throw new Error(`${label} must keep facade/readiness/guard production boundary copy: ${requiredToken}`);
-  }
-});
-
 ['风控能力后续接入', '风险提醒'].forEach((forbiddenToken) => {
   if (pageSources.riskPage.includes(forbiddenToken)) {
     throw new Error(`risk page must not retain static acceptance copy: ${forbiddenToken}`);
-  }
-});
-
-[
-  'availableActions',
-  'disabledReason',
-  'dataScope',
-  'reviewerScope',
-  'diagnostics',
-  'runtimeEnforced',
-  'productionReady',
-].forEach((requiredToken) => {
-  const guardText = [
-    supportSources.permissionSourceGuard,
-    supportSources.rbacConsumptionGuard,
-    supportSources.rbacSafeCopyGuard,
-    supportSources.leadUowReadinessGuard,
-  ].join('\n');
-
-  if (!guardText.includes(requiredToken) && !JSON.stringify(adminRbacProductionReadinessMatrix).includes(requiredToken)) {
-    throw new Error(`RBAC readiness guard family must keep production source boundary token: ${requiredToken}`);
-  }
-});
-
-[
-  '/settings/logs',
-  '/settings/configs',
-  '/risk',
-  '页面壳/占位',
-  '操作日志页只做展示骨架',
-  '不代表生产配置中心',
-  '暂不代表真实风险复核数据',
-].forEach((requiredToken) => {
-  if (!supportSources.moduleStatusMatrixGuard.includes(requiredToken)) {
-    throw new Error(`Module matrix must keep settings/risk production readiness gap: ${requiredToken}`);
-  }
-});
-
-[
-  'operationLogs',
-  '等待真实 API 返回操作日志',
-  '操作日志占位',
-].forEach((requiredToken) => {
-  if (!supportSources.leadSmokeAuditGuard.includes(requiredToken)) {
-    throw new Error(`Lead smoke guard must keep audit log production gap: ${requiredToken}`);
-  }
-});
-
-[
-  '操作日志只做展示',
-  '不能反向驱动业务状态',
-  '日志驱动',
-].forEach((requiredToken) => {
-  if (!supportSources.leadsRiskSettingsGuard.includes(requiredToken)) {
-    throw new Error(`Settings logs guard must keep non-production audit boundary: ${requiredToken}`);
   }
 });

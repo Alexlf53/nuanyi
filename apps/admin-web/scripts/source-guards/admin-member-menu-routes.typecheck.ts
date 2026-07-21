@@ -4,7 +4,6 @@ import { join } from 'node:path';
 const projectRoot = process.cwd();
 const sourceFiles = {
   shell: 'src/features/admin-shell.tsx',
-  memberShellPage: 'src/features/platform-pages/members/member-shell-page.tsx',
   companyRoute: 'src/app/members/company/page.tsx',
   disabilityRoute: 'src/app/members/disability/page.tsx',
   membersRootRoute: 'src/app/members/page.tsx',
@@ -38,38 +37,14 @@ const sources = Object.fromEntries(
 });
 
 [
-  ['company route', sources.companyRoute],
-  ['disability route', sources.disabilityRoute],
-].forEach(([label, source]) => {
-  if (!source.includes('AdminShell') || !source.includes('MemberShellPage')) {
-    throw new Error(`${label} must stay wrapped by AdminShell and the shared member shell page.`);
+  ['company route', sources.companyRoute, 'CompanyMembersPage'],
+  ['disability route', sources.disabilityRoute, 'DisabledMembersPage'],
+].forEach(([label, source, component]) => {
+  if (!(source as string).includes(component as string)) {
+    throw new Error(`${label} must consume its real member runtime page.`);
   }
 });
 
 if (!sources.membersRootRoute.includes("redirect('/members/company')")) {
   throw new Error('Members root route must redirect to the company member shell.');
 }
-
-[
-  '等待 API 契约/数据接入',
-  '不使用本地 mock 会员列表、等级配置或变更记录',
-  '会员管理页面先对齐平台菜单和路由',
-].forEach((requiredCopy) => {
-  if (!sources.memberShellPage.includes(requiredCopy)) {
-    throw new Error(`Member shell page copy drifted: ${requiredCopy}`);
-  }
-});
-
-[
-  'requestAdminJson',
-  'fetch(',
-  'mockLeadPoolApi',
-  '会员列表样例',
-  '黄金会员',
-  '钻石会员',
-  'svip',
-].forEach((forbiddenToken) => {
-  if (sources.memberShellPage.includes(forbiddenToken)) {
-    throw new Error(`Member shell page must not fake member runtime data: ${forbiddenToken}`);
-  }
-});

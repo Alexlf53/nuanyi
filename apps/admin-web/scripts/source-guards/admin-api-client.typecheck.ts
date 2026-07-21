@@ -34,13 +34,14 @@ const jobAuditPageSource = readFileSync(
   'export function getAdminApiBaseUrl',
   'export function buildAdminApiUrl',
   'export function getAdminSessionAccountId',
+  'export function getAdminSession',
   'export async function readAdminApiErrorMessage',
   'export function isAdminApiResponseEnvelope',
   'export async function requestAdminJson',
   'fetch(buildAdminApiUrl(path, basePath)',
   'NEXT_PUBLIC_API_BASE_URL',
-  'NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID',
-  'ADMIN_SESSION_ACCOUNT_HEADER',
+  'nuanyi.admin.session',
+  'Authorization: `Bearer ${session.token}`',
 ].forEach((requiredToken) => {
   if (!sharedClientSource.includes(requiredToken)) {
     throw new Error(`Shared admin API client boundary is missing: ${requiredToken}`);

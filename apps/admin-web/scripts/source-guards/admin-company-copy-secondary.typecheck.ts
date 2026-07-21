@@ -6,7 +6,6 @@ const projectRoot = process.cwd();
 const sourceFiles = {
   loginPage: 'src/app/login/page.tsx',
   dashboardApi: 'src/features/platform-pages/dashboard/dashboard-api.ts',
-  riskPage: 'src/features/platform-pages/risk/risk-page.tsx',
   candidatesPage: 'src/features/platform-pages/candidates/candidates-page.tsx',
   candidatePoolApi: 'src/features/platform-pages/candidates/candidate-pool-api.ts',
   interviewsPage: 'src/features/platform-pages/interviews/interviews-page.tsx',
@@ -28,7 +27,6 @@ const sources = Object.fromEntries(
   ['login highlights', sources.loginPage, '公司入驻审核'],
   ['dashboard summary title', sources.dashboardApi, "title: '公司入驻审核'"],
   ['dashboard summary description', sources.dashboardApi, "description: '待处理公司入驻审核'"],
-  ['risk tab label', sources.riskPage, "label: '公司资质'"],
   ['candidates company tab', sources.candidatesPage, "label: '公司'"],
   ['candidate detail labels', sources.candidatePoolApi, "label: '公司名称'"],
   ['interview company label', sources.interviewsPage, "['公司', 'companyName']"],
@@ -48,7 +46,6 @@ const sources = Object.fromEntries(
 [
   ['login generic enterprise copy', sources.loginPage, /企业入驻审核/u],
   ['dashboard generic enterprise copy', sources.dashboardApi, /企业入驻审核/u],
-  ['risk generic enterprise copy', sources.riskPage, /企业资质/u],
   ['candidates generic enterprise copy', sources.candidatesPage, /企业(?!已查看|反馈不匹配|邀约)/u],
   ['candidate api generic enterprise copy', sources.candidatePoolApi, /企业(?!已查看|反馈不匹配|邀约)/u],
   ['interviews generic enterprise copy', sources.interviewsPage, /企业(?!已查看|反馈不匹配|邀约)/u],

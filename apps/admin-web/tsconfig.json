@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "target": "ES2017",
+    "baseUrl": ".",
     "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
     "skipLibCheck": true,
@@ -21,7 +22,7 @@
     ],
     "paths": {
       "@/*": ["./src/*"],
-      "@nuanyi/shared-kernel": ["packages/shared-kernel/src/index.ts"]
+      "@nuanyi/shared-kernel": ["../../packages/shared-kernel/src/index.ts"]
     }
   },
   "include": [

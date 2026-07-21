@@ -20,7 +20,7 @@ if (guardFiles.length === 0) {
 
 for (const file of guardFiles) {
   const guardPath = join(guardDir, file);
-  execFileSync('node', ['--experimental-strip-types', guardPath], {
+  execFileSync('pnpm', ['--filter', '@nuanyi/admin-web', 'exec', 'tsx', guardPath], {
     stdio: 'inherit',
     cwd: process.cwd(),
   });

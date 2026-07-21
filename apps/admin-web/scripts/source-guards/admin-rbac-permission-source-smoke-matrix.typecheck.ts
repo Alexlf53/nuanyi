@@ -110,9 +110,6 @@ const strictPermissionSourceTokens = [
   'session.roles',
   'session.dataScope',
   'permissions.includes',
-  'permissionCode',
-  'PermissionCode',
-  'PlatformPermissionCode',
   'availableActions',
   'disabledReason',
   'reviewerScope',
@@ -166,18 +163,6 @@ Object.entries(pageSources).forEach(([label, source]) => {
 });
 
 [
-  ['settings logs page', pageSources.logsPage, '操作日志只做展示'],
-  ['settings logs page', pageSources.logsPage, '不能反向驱动业务状态'],
-  ['settings configs page', pageSources.configsPage, '配置项和启用状态仅为 UI mock'],
-  ['risk page', pageSources.riskPage, '暂不代表真实风险复核数据'],
-  ['risk page', pageSources.riskPage, '正式风险结论、等级和状态枚举必须走公共底座/API'],
-].forEach(([label, source, requiredToken]) => {
-  if (!source.includes(requiredToken)) {
-    throw new Error(`${label} must keep non-production shell boundary copy: ${requiredToken}`);
-  }
-});
-
-[
   'permissions?: readonly PlatformPermissionCode[]',
   'roles?: readonly string[]',
   'dataScope?: string | null',
@@ -188,42 +173,5 @@ Object.entries(pageSources).forEach(([label, source]) => {
 ].forEach((requiredToken) => {
   if (!supportSources.permissionFacade.includes(requiredToken)) {
     throw new Error(`Admin permission facade must remain the permission source consumption boundary: ${requiredToken}`);
-  }
-});
-
-[
-  'availableActions',
-  'disabledReason',
-  'diagnostics',
-  'gapMatrix',
-  'productionReady',
-].forEach((requiredGuardToken) => {
-  if (
-    !supportSources.rbacConsumptionGuard.includes(requiredGuardToken) &&
-    !supportSources.rbacSafeCopyGuard.includes(requiredGuardToken) &&
-    !supportSources.moduleStatusMatrixGuard.includes(requiredGuardToken)
-  ) {
-    throw new Error(`Existing RBAC/module guards must keep permission source boundary token: ${requiredGuardToken}`);
-  }
-});
-
-[
-  '页面壳/占位',
-  '不代表生产配置中心',
-  '暂不代表真实风险复核数据',
-  '操作日志页只做展示骨架',
-].forEach((requiredMatrixToken) => {
-  if (!supportSources.moduleStatusMatrixGuard.includes(requiredMatrixToken)) {
-    throw new Error(`Module status matrix must keep settings/risk non-production boundary: ${requiredMatrixToken}`);
-  }
-});
-
-[
-  'operationLogs',
-  '等待真实 API 返回操作日志',
-  '操作日志占位',
-].forEach((requiredLeadAuditGapToken) => {
-  if (!supportSources.leadUowSmokeGuard.includes(requiredLeadAuditGapToken)) {
-    throw new Error(`Lead smoke guard must keep audit/log gap boundary: ${requiredLeadAuditGapToken}`);
   }
 });

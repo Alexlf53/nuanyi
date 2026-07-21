@@ -26,7 +26,6 @@ if (!sources.sharedLoading.includes('AdminInlineLoadingState') || !sources.share
 [
   ['shell', 'AdminInlineLoadingState'],
   ['dashboard', 'AdminCardLoadingSkeleton'],
-  ['dashboard', 'AdminPanelLoadingCard'],
   ['leads', 'AdminInlineLoadingState'],
   ['leadDetail', 'AdminCardLoadingSkeleton'],
   ['roles', 'AdminInlineLoadingState'],

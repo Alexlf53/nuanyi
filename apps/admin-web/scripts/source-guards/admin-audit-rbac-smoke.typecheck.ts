@@ -95,14 +95,14 @@ assertIncludes('job posting policy', sources.jobPolicy, 'canUseAuditReviewPermis
 assertActionRow('disability certification audit table', sources.disabilityAuditPage, [
   'openLog(row)',
   'getDisabilityCertificationReviewActionState(row, reviewingCertificationId)',
-  'runReviewAction(row, \'approve\')',
-  'runReviewAction(row, \'reject\')',
+  'openApproveConfirm(row)',
+  'setRejectingRow(row)',
 ]);
 assertDrawerFooter('disability certification detail drawer', sources.disabilityAuditPage, [
   'disabled: detailActionState.disabled',
   'loading: detailActionState.loading',
-  'runReviewAction(detail, \'approve\')',
-  'runReviewAction(detail, \'reject\')',
+  'openApproveConfirm(detail)',
+  'setRejectingRow(detail)',
 ]);
 assertIncludes('disability certification audit page', sources.disabilityAuditPage, '<ReviewLogDrawer');
 assertIncludes('disability certification audit page', sources.disabilityAuditPage, 'disabilityCertificationAuditApi.logDetail');
