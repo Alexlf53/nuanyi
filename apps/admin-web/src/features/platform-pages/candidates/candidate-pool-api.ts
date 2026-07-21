@@ -8,6 +8,8 @@ export type EntityKind = 'candidate' | 'company' | 'job';
 
 export type EntityListQuery = {
   keyword?: string;
+  page: number;
+  pageSize: number;
 };
 
 export type EntityStatusViewModel = {
@@ -80,10 +82,22 @@ export type EntityDetailMap = {
 
 export type EntityListResult<TKind extends EntityKind> = {
   rows: EntityRowMap[TKind][];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
 };
 
 type PageResponseDto<TItem> = {
   items: TItem[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
 };
 
 type AdminDisabledPersonEntityListItemDto = {
@@ -240,6 +254,8 @@ function buildListPath(kind: EntityKind, query: EntityListQuery) {
   if (keyword) {
     params.set('keyword', keyword);
   }
+  params.set('page', String(query.page));
+  params.set('pageSize', String(query.pageSize));
 
   const queryString = params.toString();
   const path = entityEndpoints[kind].list;
@@ -425,12 +441,13 @@ function mapDetail<TKind extends EntityKind>(kind: TKind, dto: EntityDetailDtoMa
 
 export async function listEntityRows<TKind extends EntityKind>(
   kind: TKind,
-  query: EntityListQuery = {},
+  query: EntityListQuery,
 ): Promise<EntityListResult<TKind>> {
   const data = await requestJson<PageResponseDto<EntityListDtoMap[TKind]>>(buildListPath(kind, query));
 
   return {
     rows: mapRows(kind, data.items),
+    pagination: data.pagination,
   };
 }
 

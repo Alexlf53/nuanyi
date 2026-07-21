@@ -2,7 +2,7 @@
 
 import { Button, Card, Descriptions, Drawer, Empty, Form, Input, Space, Spin, Table, Tabs, Tag, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { SearchCard } from '../shared/filter-card';
 import {
@@ -54,6 +54,11 @@ export function CandidatesPage() {
     company: CompanyEntityRow[];
     job: JobEntityRow[];
   }>({ candidate: [], company: [], job: [] });
+  const [paginationByKind, setPaginationByKind] = useState({
+    candidate: { page: 1, pageSize: 20, totalItems: 0, totalPages: 0 },
+    company: { page: 1, pageSize: 20, totalItems: 0, totalPages: 0 },
+    job: { page: 1, pageSize: 20, totalItems: 0, totalPages: 0 },
+  });
   const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null);
   const [selectedKind, setSelectedKind] = useState<EntityKind | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<EntityDetailMap[EntityKind] | null>(null);
@@ -61,31 +66,47 @@ export function CandidatesPage() {
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [readError, setReadError] = useState('');
   const [detailError, setDetailError] = useState('');
-  const [submittedQuery, setSubmittedQuery] = useState<EntityListQuery>({});
+  const [submittedQuery, setSubmittedQuery] = useState<EntityListQuery>({ page: 1, pageSize: 20 });
   const [form] = Form.useForm<EntityFilterValues>();
   const [messageApi, contextHolder] = message.useMessage();
+  const latestListRequestIdRef = useRef(0);
 
-  const loadRows = useCallback(async (kind: EntityKind, query: EntityListQuery = submittedQuery) => {
+  const loadRows = useCallback(async (kind: EntityKind, query: EntityListQuery) => {
+    const requestId = latestListRequestIdRef.current + 1;
+    latestListRequestIdRef.current = requestId;
     setIsLoading(true);
     try {
       const result = await listEntityRows(kind, query);
+      if (requestId !== latestListRequestIdRef.current) {
+        return;
+      }
       setRowsByKind((current) => ({
         ...current,
         [kind]: result.rows,
       }));
+      setPaginationByKind((current) => ({ ...current, [kind]: result.pagination }));
       setReadError('');
     } catch (error) {
+      if (requestId !== latestListRequestIdRef.current) {
+        return;
+      }
       setRowsByKind((current) => ({
         ...current,
         [kind]: [],
+      }));
+      setPaginationByKind((current) => ({
+        ...current,
+        [kind]: { page: query.page, pageSize: query.pageSize, totalItems: 0, totalPages: 0 },
       }));
       const messageText = getSafeEntityManagementErrorMessage(error);
       setReadError(messageText);
       messageApi.error(messageText);
     } finally {
-      setIsLoading(false);
+      if (requestId === latestListRequestIdRef.current) {
+        setIsLoading(false);
+      }
     }
-  }, [messageApi, submittedQuery]);
+  }, [messageApi]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -198,16 +219,24 @@ export function CandidatesPage() {
   const activeEmptyText = entityTabs.find((tab) => tab.key === activeKind)?.emptyText ?? '暂无记录';
 
   const handleSearch = () => {
-    const nextQuery = { keyword: form.getFieldValue('keyword') };
+    const nextQuery = { keyword: form.getFieldValue('keyword'), page: 1, pageSize: submittedQuery.pageSize };
 
     setSubmittedQuery(nextQuery);
-    void loadRows(activeKind, nextQuery);
   };
 
   const handleReset = () => {
     form.resetFields();
-    setSubmittedQuery({});
-    void loadRows(activeKind, {});
+    setSubmittedQuery({ page: 1, pageSize: submittedQuery.pageSize });
+  };
+
+  const handleKindChange = (kind: EntityKind) => {
+    setActiveKind(kind);
+    setSubmittedQuery((current) => ({ ...current, page: 1 }));
+    setReadError('');
+  };
+
+  const handlePageChange = (page: number, pageSize: number) => {
+    setSubmittedQuery((current) => ({ ...current, page, pageSize }));
   };
 
   return (
@@ -222,13 +251,14 @@ export function CandidatesPage() {
             查询
           </Button>
           <Button onClick={handleReset}>重置</Button>
+          <Button loading={isLoading} onClick={() => void loadRows(activeKind, submittedQuery)}>刷新</Button>
         </Space.Compact>
       </SearchCard>
       {readError ? <Card><Text type="danger">{readError}</Text></Card> : null}
       <Card title="对象管理" className="admin-page-fill">
         <Tabs
           activeKey={activeKind}
-          onChange={(key) => setActiveKind(key as EntityKind)}
+          onChange={(key) => handleKindChange(key as EntityKind)}
           items={entityTabs.map((tab) => ({ key: tab.key, label: tab.label }))}
         />
         {activeKind === 'candidate' ? (
@@ -237,7 +267,8 @@ export function CandidatesPage() {
             dataSource={rowsByKind.candidate}
             loading={isLoading}
             rowKey="entityId"
-            pagination={{ pageSize: 10, showSizeChanger: false }}
+            pagination={{ ...paginationByKind.candidate, showSizeChanger: true, showTotal: (total) => `共 ${total} 条` }}
+            onChange={(pagination) => handlePageChange(pagination.current ?? 1, pagination.pageSize ?? paginationByKind.candidate.pageSize)}
             locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={activeEmptyText} /> }}
             scroll={{ x: 1160 }}
           />
@@ -248,7 +279,8 @@ export function CandidatesPage() {
             dataSource={rowsByKind.company}
             loading={isLoading}
             rowKey="entityId"
-            pagination={{ pageSize: 10, showSizeChanger: false }}
+            pagination={{ ...paginationByKind.company, showSizeChanger: true, showTotal: (total) => `共 ${total} 条` }}
+            onChange={(pagination) => handlePageChange(pagination.current ?? 1, pagination.pageSize ?? paginationByKind.company.pageSize)}
             locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={activeEmptyText} /> }}
             scroll={{ x: 1350 }}
           />
@@ -259,7 +291,8 @@ export function CandidatesPage() {
             dataSource={rowsByKind.job}
             loading={isLoading}
             rowKey="entityId"
-            pagination={{ pageSize: 10, showSizeChanger: false }}
+            pagination={{ ...paginationByKind.job, showSizeChanger: true, showTotal: (total) => `共 ${total} 条` }}
+            onChange={(pagination) => handlePageChange(pagination.current ?? 1, pagination.pageSize ?? paginationByKind.job.pageSize)}
             locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={activeEmptyText} /> }}
             scroll={{ x: 1080 }}
           />
