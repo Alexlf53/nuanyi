@@ -42,8 +42,8 @@ assert.match(recordsSource, /同步完成后会更新投递记录和面试 tab/,
 assert.match(recordsSource, /同步完成后会更新投递记录和面试 tab/, 'records page must explain refresh scope while loading');
 assert.match(recordsSource, /暂未收到面试安排[\s\S]*会展示面试状态与安排/, 'records page must keep clear Chinese interview empty state');
 assert.match(detailSource, /正在同步面试进展[\s\S]*正在读取这次投递关联的面试安排/, 'application detail must keep clear Chinese loading copy');
-assert.match(detailSource, /面试详情暂时没有同步成功[\s\S]*稍后重试刷新/, 'application detail must keep clear Chinese error copy');
-assert.match(detailSource, /refreshApplicationDetail\(apiNotice = ['"]['"]\)[\s\S]*result\.source === ['"]api['"] \? apiNotice : result\.notice[\s\S]*result\.source === ['"]fallback['"] \? result\.notice/, 'application detail refresh must separate API success notice from safe fallback error copy');
+assert.match(detailSource, /投递详情暂时没有同步成功[\s\S]*请检查网络后重试同步最新投递和面试进展/, 'application detail must keep clear Chinese error copy');
+assert.match(detailSource, /refreshApplicationDetail\(apiNotice = ['"]['"]\)[\s\S]*result\.source === ['"]api['"] \? apiNotice : result\.notice[\s\S]*result\.source === ['"]error['"] \? result\.notice/, 'application detail refresh must separate API success notice from API read error copy');
 assert.match(mapperSource, /resumeSnapshotCompletion/, 'record mapper must keep resume snapshot completion');
 assert.match(storeSource, /upsertApplicationRecordFromApi[\s\S]*apiApplicationRecords\.unshift/, 'record store must add API-created applications through the API store');
 assert.match(storeSource, /\.\.\.apiApplicationRecords[\s\S]*\.\.\.apiInterviewRecords/, 'record store must merge API application and interview records without fixture records');
@@ -57,7 +57,7 @@ assert.match(applicationAdapterSource, /from ['"]\.\/application-read-facade['"]
 assert.match(applicationCommandFacadeSource, /export async function createApplication\(jobId: string\)[\s\S]*createMiniappApplication\(\{ jobId \}\)/, 'application create success must only come from the API create result');
 assert.match(applicationCommandFacadeSource, /loadApplicationCheckData[\s\S]*loadJobDetail[\s\S]*precheckApplication[\s\S]*precheckMiniappApplication[\s\S]*createApplication[\s\S]*createMiniappApplication/, 'application UOW smoke checklist must keep precheck and create behind the command facade/API seam');
 assert.match(applicationReadFacadeSource, /loadApplicationDetailWithState[\s\S]*fetchMiniappInterviewDetail/, 'application read facade must own application detail read chain');
-assert.match(applicationReadFacadeSource, /interviewDetailReadFallbackNotice[\s\S]*面试详情暂时没有同步成功[\s\S]*loadApplicationDetailWithState[\s\S]*source:\s*['"]api['"][\s\S]*catch[\s\S]*source:\s*['"]fallback['"]/, 'application detail smoke checklist must keep API refresh and safe fallback branches explicit');
+assert.match(applicationReadFacadeSource, /loadApplicationDetailWithState[\s\S]*fetchMiniappApplicationRecordDetail[\s\S]*fetchMiniappInterviewDetail[\s\S]*source:\s*['"]api['"][\s\S]*catch[\s\S]*data:\s*undefined[\s\S]*source:\s*['"]error['"]/, 'application detail must use the API read seam and return an error without cached data when it fails');
 assert.match(interviewAdapterSource, /acceptInterviewInvitation[\s\S]*rejectInterviewInvitation/, 'interview adapter must own accept/reject action facade');
 assert.match(recordCardSource, /item\.interview\.statusView\.description/, 'records application list must show adapter-mapped interview progress summary');
 assert.match(recordCardSource, /interview\.statusView\.label/, 'records interview tab must render adapter-mapped interview status label');
@@ -77,13 +77,15 @@ assert.match(applicationInterviewSectionSource, /暂未收到面试安排[\s\S]*
 assert.match(detailSource, /const interview = application\.value\?\.interview[\s\S]*actionSubmitting\.value \|\| interview\?\.status !== ['"]pending_confirmation['"]/, 'application detail must prevent non-pending or duplicate interview actions');
 assert.match(detailSource, /detailNotice\.value = result\.source === ['"]api['"][\s\S]*result\.notice/, 'application detail must only show submitted interview feedback copy for API action results');
 assert.match(detailSource, /await refreshApplicationDetail\([^)]*已同步最新面试进展/, 'application detail must refresh read data after interview action success');
-assert.match(detailSource, /if \(result\.source === ['"]api['"]\)[\s\S]*await refreshApplicationDetail\([^)]+\)[\s\S]*return;[\s\S]*showMockToast\(result\.message\)/, 'interview action fallback must not reuse the API refresh success notice');
+assert.match(detailSource, /if \(result\.source === ['"]api['"]\)[\s\S]*await refreshApplicationDetail\([^)]+\)[\s\S]*return;[\s\S]*showMockToast\(result\.message\)/, 'interview action error must not reuse the API refresh success notice');
 assert.match(detailSource, /submitInterviewAction[\s\S]*result\.source === ['"]api['"][\s\S]*refreshApplicationDetail[\s\S]*showMockToast\(result\.message\)/, 'application detail smoke checklist must keep action success tied to API branch and refresh');
 assert.match(fixtureSource, /pending_confirmation/, 'fixtures must cover pending confirmation interview status');
 assert.match(fixtureSource, /pending_interview/, 'fixtures must cover pending interview status');
 assert.match(fixtureSource, /passed|not_passed/, 'fixtures must cover terminal interview result status');
-assert.match(applicationReadFacadeSource, /source:\s*['"]api['"][\s\S]*source:\s*['"]fallback['"]/, 'application read facade must keep explicit api and fallback data source boundaries');
-assert.match(interviewAdapterSource, /source:\s*['"]api['"][\s\S]*source:\s*['"]fallback['"]/, 'interview adapter must keep explicit api and fallback data source boundaries');
+assert.match(applicationReadFacadeSource, /source:\s*['"]api['"][\s\S]*source:\s*['"]error['"]/, 'application read facade must keep explicit API and error source boundaries');
+assert.match(interviewAdapterSource, /source:\s*['"]api['"][\s\S]*source:\s*['"]error['"]/, 'interview adapter must keep explicit API and error source boundaries');
+assert.doesNotMatch(`${applicationReadFacadeSource}\n${interviewAdapterSource}`, /source:\s*['"]fallback['"]/, 'application and interview runtime paths must not label cached data as API fallback success');
+assert.doesNotMatch(detailSource, /getApplicationDetail\(/, 'application detail page must not render cached details before the API read seam succeeds');
 assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}`, /uni\.request/, 'application pages must not call uni.request directly');
 assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}`, /\/api\/v1|actions\/accept|actions\/reject|API|DTO/, 'application pages and presentation components must not compose API paths or expose engineering wording directly');
 assert.doesNotMatch(`${recordsSource}\n${recordCardSource}`, /面试待确认/, 'records page must not hardcode interview pending-confirmation copy');

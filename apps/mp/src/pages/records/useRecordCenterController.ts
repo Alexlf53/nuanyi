@@ -68,11 +68,13 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
       pageSize: APPLICATION_RECORD_PAGE_SIZE,
       append: false,
     });
-    recordNotice.value = result.notice ?? '';
     if (result.source === 'api') {
       recordData.value = result.data;
       applicationPagination.value = result.pagination;
       interviewPagination.value = result.interviewPagination;
+      recordNotice.value = '';
+    } else {
+      recordNotice.value = result.notice;
     }
     recordLoading.value = false;
     return result;

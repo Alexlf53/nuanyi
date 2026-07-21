@@ -60,10 +60,5 @@ export async function getProfileOverview(): Promise<ProfileOverview> {
 
 export async function loadProfileOverviewWithCertificationStatus(): Promise<ProfileOverview> {
   const profile = await getProfileOverview();
-
-  try {
-    return mergeCertificationStatus(profile, await loadDisabilityCertificationView());
-  } catch {
-    return profile;
-  }
+  return mergeCertificationStatus(profile, await loadDisabilityCertificationView());
 }

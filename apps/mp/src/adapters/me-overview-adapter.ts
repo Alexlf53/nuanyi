@@ -108,7 +108,9 @@ export async function loadProfileTodoSummary(profile: ProfileOverview): Promise<
     loadMessagesWithState(),
     loadCurrentResume()
   ]);
-  const records = recordResult.status === 'fulfilled' ? recordResult.value.data.applicationScene.items : [];
+  const records = recordResult.status === 'fulfilled' && recordResult.value.source === 'api'
+    ? recordResult.value.data.applicationScene.items
+    : [];
   const unreadCount = messageResult.status === 'fulfilled'
     ? messageResult.value.data.items.filter((item) => item.unread).length
     : 0;
