@@ -21,6 +21,9 @@ function runMaterialUploadFoundationContract() {
   assert.equal(prepared.uploadUrl.includes('/api/v1/materials/uploads/dev/user-foundation-1/resume.pdf'), true);
   assert.equal(typeof prepared.expiresAt, 'string');
   assert.equal(prepared.headers['x-upload-mode'], 'dev');
+  assert.equal(prepared.headers['x-upload-token'], prepared.uploadToken);
+  assert.throws(() => service.createDevUploadResult({ userId: '..', fileName: 'resume.pdf' }));
+  assert.throws(() => service.createDevUploadResult({ userId: 'user-foundation-1', fileName: '..' }));
 }
 
 runMaterialUploadFoundationContract();

@@ -116,7 +116,7 @@ export class DevMaterialStorageService {
   }
 
   private assertPathInput(userId: string, fileName: string): void {
-    if (!userId?.trim() || userId.includes('/') || userId.includes('\\') || !fileName?.trim() || fileName.includes('/') || fileName.includes('\\') || fileName === '.' || fileName === '..') {
+    if (!userId?.trim() || userId === '.' || userId === '..' || userId.includes('/') || userId.includes('\\') || !fileName?.trim() || fileName.includes('/') || fileName.includes('\\') || fileName === '.' || fileName === '..') {
       throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_INVALID_REQUEST', '开发态材料上传请求无效');
     }
   }

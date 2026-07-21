@@ -99,10 +99,7 @@ export class MaterialAccessController {
     @Req() request?: AsyncIterable<Buffer | string>,
   ): Promise<ApiResponseDto<DevMaterialUploadResult>> {
     if (!uploadToken) {
-      if (request) {
-        throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_TOKEN_INVALID', '开发态上传凭证无效');
-      }
-      return ok(this.materialAccessService.createDevUploadResult({ userId, fileName, mimeType: body.mimeType, fileSize: body.fileSize }));
+      throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_TOKEN_INVALID', '开发态上传凭证无效');
     }
     return ok(this.materialAccessService.storeDevUpload(uploadToken, userId, fileName, await readRequestBytes(request)));
   }
@@ -125,7 +122,9 @@ export class MaterialAccessController {
 }
 
 async function readRequestBytes(request: AsyncIterable<Buffer | string> | undefined): Promise<Buffer> {
-  if (!request) return Buffer.alloc(0);
+  if (!request) {
+    throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_REQUEST_REQUIRED', '开发态上传请求无效');
+  }
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
   return Buffer.concat(chunks);

@@ -10,6 +10,7 @@ import { NestFactory } from '@nestjs/core';
 
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
+import { MaterialAccessController } from '../src/modules/foundation/files/material-access.controller';
 
 async function createApp(): Promise<{ app: INestApplication; baseUrl: string; prisma: PrismaService }> {
   const app = await NestFactory.create(AppModule, { logger: false });
@@ -42,7 +43,34 @@ async function main() {
       body: JSON.stringify({ fileName: 'certificate.png', mimeType: 'image/png', fileSize: bytes.length }),
     });
     assert.equal(preparedResponse.status, 201);
-    const prepared = await preparedResponse.json() as { success: true; data: { uploadUrl: string; uploadToken: string } };
+    const prepared = await preparedResponse.json() as { success: true; data: { uploadUrl: string; uploadToken: string; headers: Record<string, string> } };
+    assert.equal(prepared.data.headers['x-upload-token'], prepared.data.uploadToken);
+
+    const missingToken = await fetch(`${first.baseUrl}${prepared.data.uploadUrl}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/octet-stream' },
+      body: bytes,
+    });
+    assert.equal(missingToken.status, 403);
+    assert.deepEqual(await missingToken.json(), {
+      success: false,
+      error: { code: 'MATERIAL_UPLOAD_DEV_TOKEN_INVALID', message: '开发态上传凭证无效' },
+    });
+
+    await assert.rejects(
+      () => first.app.get(MaterialAccessController).uploadDevMaterial(userId, 'certificate.png', {}, prepared.data.uploadToken),
+      (error: unknown) => (error as { getStatus?: () => number }).getStatus?.() === 403,
+    );
+    await assert.rejects(
+      () => first.app.get(MaterialAccessController).uploadDevMaterial(
+        userId,
+        '..',
+        {},
+        prepared.data.uploadToken,
+        (async function* () { yield bytes; })(),
+      ),
+      (error: unknown) => (error as { getStatus?: () => number }).getStatus?.() === 403,
+    );
 
     const uploadedResponse = await fetch(`${first.baseUrl}${prepared.data.uploadUrl}`, {
       method: 'POST',

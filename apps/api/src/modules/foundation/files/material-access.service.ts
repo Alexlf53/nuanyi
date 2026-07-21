@@ -60,7 +60,7 @@ export class MaterialAccessService {
     const userId = request.userId.trim();
     const fileName = request.fileName.trim();
 
-    if (!userId || !fileName || fileName.includes('/') || fileName.includes('\\')) {
+    if (!userId || userId === '.' || userId === '..' || !fileName || fileName === '.' || fileName === '..' || fileName.includes('/') || fileName.includes('\\')) {
       throw createAuthHttpException(
         403,
         'MATERIAL_UPLOAD_DEV_INVALID_REQUEST',
@@ -90,6 +90,7 @@ export class MaterialAccessService {
       expiresAt: new Date(now + 15 * 60 * 1000).toISOString(),
       headers: {
         'x-upload-mode': 'dev',
+        'x-upload-token': `upload-${request.userId}-${now}`,
       },
       maxFileSizeBytes: 10 * 1024 * 1024,
       allowedMimeTypes: request.mimeType ? [request.mimeType] : [],
