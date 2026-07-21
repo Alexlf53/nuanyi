@@ -157,6 +157,23 @@ export interface CompanyAlbumListDto {
   items: CompanyAlbumItemDto[];
 }
 
+export interface PublicCompanyAlbumItemDto {
+  albumItemId: string;
+  readUrl: string;
+  mimeType: string;
+  fileSize: number;
+  sortOrder: number;
+}
+
+export interface PublicCompanyDetailContentDto {
+  companyId: string;
+  workSchedule: CompanyWorkScheduleDto | null;
+  benefitCodes: CompanyBenefitCode[];
+  introduction: CompanyIntroductionDto | null;
+  talentDevelopment: CompanyTalentDevelopmentDto | null;
+  albumItems: PublicCompanyAlbumItemDto[];
+}
+
 export interface CompanyAlbumDisplayMetaDto {
   maxItems: number;
   maxFileSizeBytes: number;

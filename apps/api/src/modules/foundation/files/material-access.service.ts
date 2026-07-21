@@ -7,6 +7,7 @@ import {
   DevMaterialUploadPreparation,
   MaterialAccessResolvedRoute,
   MaterialAccessRouteRequest,
+  isSafePublicMaterialUrl,
 } from './material-access';
 import { MaterialAccessPolicyService } from './material-access.policy';
 import { DevMaterialStorageService } from './dev-material-storage.service';
@@ -54,6 +55,27 @@ export class MaterialAccessService {
         materialId: decision.material.materialId,
         publicUrl: decision.material.fileUrl,
       }),
+    };
+  }
+
+  resolvePublishedCompanyAlbumFile(input: { albumItemId: string; fileUrl: string }): MaterialAccessResolvedRoute {
+    if (!isSafePublicMaterialUrl(input.fileUrl)) {
+      throw createAuthHttpException(403, 'MATERIAL_PUBLIC_ALBUM_INVALID', '公开企业相册材料无效');
+    }
+
+    const stored = this.devStorage.readByPublicUrl(input.fileUrl);
+    if (stored) {
+      return { mode: 'content', bytes: stored.bytes, mimeType: stored.mimeType };
+    }
+    if (this.devStorage.wasDeleted(input.fileUrl)) {
+      throw new NotFoundException({
+        success: false,
+        error: { code: 'MATERIAL_DEV_FILE_NOT_FOUND', message: '开发态材料不存在' },
+      });
+    }
+    return {
+      mode: 'redirect',
+      url: this.safeUrlProvider.createSafeUrl({ materialId: input.albumItemId, publicUrl: input.fileUrl }),
     };
   }
 
