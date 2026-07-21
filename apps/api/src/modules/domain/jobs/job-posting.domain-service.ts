@@ -427,10 +427,28 @@ export class JobPostingDomainService {
     return this.prismaRepository ? this.prismaRepository.listPublished() : this.listPublished();
   }
 
-  async listPublishedPageRuntime(input: PublicJobSearchQueryDto) {
+  async listPublishedPage(input: PublicJobSearchQueryDto) {
     return this.prismaRepository
-      ? this.prismaRepository.listPublishedPage(input)
-      : this.repository.listPublishedPage(input);
+      ? this.listPublishedPageFromPrisma(input)
+      : this.listPublishedPageFromMemory(input);
+  }
+
+  private listPublishedPageFromPrisma(input: PublicJobSearchQueryDto) {
+    return this.prismaRepository!.listPublishedPage(input);
+  }
+
+  private listPublishedPageFromMemory(input: PublicJobSearchQueryDto) {
+    return this.repository.listPublishedPage(input);
+  }
+
+  async getPublishedJob(jobId: string): Promise<JobPostingRecord> {
+    const job = await this.getByIdRuntime(jobId);
+
+    if (![JobStatus.Approved, JobStatus.Published].includes(job.status)) {
+      throw new JobPostingDomainError(JobPostingErrorCode.JobNotFound, '职位不存在');
+    }
+
+    return job;
   }
 
   getById(jobId: string): JobPostingRecord {

@@ -67,7 +67,7 @@ async function main() {
   }));
 
   const domain = new JobPostingDomainService(repository);
-  const directDomainPage = await domain.listPublishedPageRuntime({
+  const directDomainPage = await domain.listPublishedPage({
     keyword: '数据标注',
     city: '杭州市',
     experienceRequirement: '1-3年',

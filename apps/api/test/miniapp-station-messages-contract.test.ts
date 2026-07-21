@@ -7,6 +7,7 @@ import { ResumeLeadRepository } from '../src/modules/domain/applications/resume-
 import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
 import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
 import { EnterpriseApplicationApplicationService } from '../src/modules/apps/enterprise/applications/application.application-service';
+import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
 import { EnterpriseInterviewApplicationService } from '../src/modules/apps/enterprise/interviews/interview.application-service';
 import { EnterpriseInterviewController } from '../src/modules/apps/enterprise/interviews/interview.controller';
 import { MiniappInterviewApplicationService } from '../src/modules/apps/miniapp/interviews/interview.application-service';
@@ -17,6 +18,8 @@ import { DisabilityCertificationDomainService } from '../src/modules/domain/disa
 import { DisabilityCertificationRepository } from '../src/modules/domain/disability-certification/disability-certification.repository';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
+import { createRequestContext } from '../src/modules/foundation/auth/request-context';
+import { HeaderSessionAdapter } from '../src/modules/foundation/auth/session-adapter';
 import { MaterialAccessPolicyService } from '../src/modules/foundation/files/material-access.policy';
 import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
 import { createSafeMaterialUrlProvider } from '../src/modules/foundation/files/material-safe-url.provider';
@@ -25,7 +28,13 @@ function createMessageHarness() {
   const messageService = new StationMessageService(new StationMessageRepository());
   const resumeLeadDomain = new ResumeLeadDomainService(new ResumeLeadRepository());
   const miniappApplicationService = new MiniappApplicationApplicationService(resumeLeadDomain, messageService);
-  const enterpriseApplicationService = new EnterpriseApplicationApplicationService(resumeLeadDomain, null, undefined, messageService);
+  const enterpriseApplicationService = new EnterpriseApplicationApplicationService(
+    resumeLeadDomain,
+    null,
+    undefined,
+    new EnterpriseSessionService(),
+    messageService,
+  );
   const miniappInterviewController = new MiniappInterviewController(
     new MiniappInterviewApplicationService(resumeLeadDomain, messageService),
   );
@@ -35,12 +44,12 @@ function createMessageHarness() {
   const disabilityDomain = new DisabilityCertificationDomainService(new DisabilityCertificationRepository());
   const miniappDisabilityService = new MiniappDisabilityCertificationApplicationService(
     disabilityDomain,
-    new MiniappSessionService(),
+    new MiniappSessionService(new HeaderSessionAdapter()),
     new MaterialAccessService(new MaterialAccessPolicyService(), createSafeMaterialUrlProvider()),
   );
   const adminDisabilityService = new AdminDisabilityCertificationApplicationService(
     disabilityDomain,
-    new AdminSessionService(),
+    new AdminSessionService(new HeaderSessionAdapter()),
     messageService,
   );
   const miniappMessageController = new MiniappMessageController(new MiniappMessageApplicationService(messageService));
@@ -54,6 +63,13 @@ function createMessageHarness() {
     adminDisabilityService,
     miniappMessageController,
   };
+}
+
+function miniappContext(userId: string) {
+  return createRequestContext({
+    source: 'miniapp',
+    actor: { actorId: userId, actorType: 'miniapp_user', userId },
+  });
 }
 
 function validCertificationSubmission() {
@@ -122,7 +138,7 @@ async function runStationMessageContract() {
     { remark: '面试通过' },
   );
 
-  const rejectedSubmission = await miniappDisabilityService.submit({ userId: 'user-message-cert-1' }, validCertificationSubmission());
+  const rejectedSubmission = await miniappDisabilityService.submit(miniappContext('user-message-cert-1'), validCertificationSubmission());
   await adminDisabilityService.review(
     rejectedSubmission.certification.auditTaskId!,
     { accountId: 'admin-message-1' },
@@ -131,7 +147,7 @@ async function runStationMessageContract() {
   let certificationMessages = await miniappMessageController.list('user-message-cert-1');
   assert.equal(certificationMessages.data.some((item) => item.title === '残疾证审核未通过'), true);
 
-  const approvedSubmission = await miniappDisabilityService.submit({ userId: 'user-message-cert-2' }, validCertificationSubmission());
+  const approvedSubmission = await miniappDisabilityService.submit(miniappContext('user-message-cert-2'), validCertificationSubmission());
   await adminDisabilityService.review(
     approvedSubmission.certification.auditTaskId!,
     { accountId: 'admin-message-1' },

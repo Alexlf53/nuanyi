@@ -9,6 +9,7 @@ import type {
 } from '@nuanyi/shared-kernel';
 import type {
   ApplicationRecord,
+  ApplicationInterviewRecord,
   ApplicationLeadRecord,
   ApplicationStatusHistoryRecord,
   InterviewReadFilter,
@@ -66,6 +67,7 @@ export interface PrismaApplicationReadRowLike {
     fileUrl: string;
     uploadedAt: PrismaDateLike;
   }>;
+  interviews?: Array<Omit<PrismaInterviewReadRowLike, 'application'>>;
 }
 
 export interface PrismaInterviewReadRowLike {
@@ -151,6 +153,11 @@ export const applicationLeadReadPrismaOrderBy = { updatedAt: 'desc' } as const;
 export const applicationReadPrismaInclude = {
   resumeAttachments: true,
   statusHistory: true,
+  interviews: {
+    take: 1,
+    orderBy: { updatedAt: 'desc' },
+    include: { statusHistory: true },
+  },
 };
 
 export const applicationReadPrismaOrderBy = { updatedAt: 'desc' } as const;
@@ -552,6 +559,24 @@ function mapApplicationReadRow(row: PrismaApplicationReadRowLike): ApplicationRe
     viewedAt: toIsoStringOrUndefined(row.viewedAt),
     updatedAt: toIsoString(row.updatedAt),
     statusHistory: row.statusHistory.map(mapApplicationStatusHistoryRow),
+    ...(row.interviews?.[0] ? { latestInterview: mapApplicationInterviewReadRow(row.interviews[0]) } : {}),
+  };
+}
+
+function mapApplicationInterviewReadRow(row: Omit<PrismaInterviewReadRowLike, 'application'>): ApplicationInterviewRecord {
+  return {
+    interviewId: row.id,
+    applicationId: row.applicationId,
+    status: row.status as InterviewStatus,
+    interviewTime: toIsoStringOrUndefined(row.interviewTime),
+    interviewMethod: row.interviewMethod ?? undefined,
+    interviewAddress: row.interviewAddress ?? undefined,
+    contactName: row.contactName ?? undefined,
+    contactMobile: row.contactMobile ?? undefined,
+    remark: row.remark ?? undefined,
+    statusHistory: row.statusHistory.map(mapInterviewStatusHistoryRow),
+    createdAt: toIsoString(row.createdAt),
+    updatedAt: toIsoString(row.updatedAt),
   };
 }
 
