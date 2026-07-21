@@ -46,6 +46,8 @@ const pageSource = readFileSync(join(projectRoot, 'src/features/platform-pages/l
   'rows.forEach((row) =>',
   'all: rows.length',
   'applyLeadPoolClientFilters',
+  '仅过滤本页结果',
+  '服务端总数与翻页仍以接口分页返回为准',
 ].forEach((token) => {
   if (pageSource.includes(token)) {
     throw new Error(`lead page must not derive stable tab counts from current rows: ${token}`);

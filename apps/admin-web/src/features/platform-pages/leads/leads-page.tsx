@@ -404,14 +404,6 @@ export function LeadsPage() {
           action={<Button size="small" onClick={retryListRead}>重试</Button>}
         />
       ) : null}
-      {submittedQuery.slaStatus === 'overdue' ? (
-        <Alert
-          className="admin-page-alert"
-          message="SLA 提醒当前仅过滤本页结果；服务端总数与翻页仍以接口分页返回为准。"
-          type="info"
-          showIcon
-        />
-      ) : null}
       <Card className="admin-page-fill">
         <Tabs
           activeKey={activeStatusTab}
