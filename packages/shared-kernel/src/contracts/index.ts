@@ -1623,6 +1623,18 @@ export interface CompanyWorkScheduleDto {
   restSchedule?: CompanyRestSchedule;
 }
 
+export type CompanyBenefitGroupCode = 'insurance' | 'compensation' | 'leave' | 'living';
+export type CompanyBenefitCode =
+  | 'social_insurance_housing_fund' | 'supplemental_medical' | 'accident_insurance' | 'health_check'
+  | 'year_end_bonus' | 'performance_bonus' | 'guaranteed_salary' | 'base_salary_commission' | 'stock_options' | 'enterprise_annuity' | 'overtime_allowance' | 'night_shift_allowance' | 'holiday_overtime_pay' | 'triple_holiday_pay'
+  | 'paid_annual_leave' | 'employee_trip'
+  | 'meals_provided' | 'meal_allowance' | 'snacks' | 'team_building' | 'accommodation_provided' | 'housing_allowance' | 'work_uniform' | 'shuttle_bus' | 'communication_allowance' | 'heat_allowance' | 'holiday_benefits' | 'birthday_benefits' | 'transportation_allowance';
+
+export interface CompanyBenefitDisplayMetaDto {
+  maxSelectedItems: number;
+  groups: ReadonlyArray<{ code: CompanyBenefitGroupCode; label: string; items: ReadonlyArray<{ code: CompanyBenefitCode; label: string }> }>;
+}
+
 export interface UpdateCompanyWorkScheduleRequestDto {
   workStartTime?: string | null;
   workEndTime?: string | null;
