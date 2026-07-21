@@ -1,104 +1,24 @@
 import assert from 'node:assert/strict';
-import { __addressStorageTestSeams } from '../src/adapters/address-adapter.ts';
+import { __addressStorageTestSeams, readPrimaryAddressWithState } from '../src/adapters/address-adapter.ts';
 
-type StorageValue = string | Record<string, unknown> | undefined;
-
-const storage = new Map<string, StorageValue>();
-
+const storage = new Map<string, unknown>();
 globalThis.uni = {
-  getStorageSync(key: string) {
-    return storage.get(key);
-  },
-  setStorageSync(key: string, value: StorageValue) {
-    storage.set(key, value);
-  },
-  removeStorageSync(key: string) {
-    storage.delete(key);
-  }
+  getStorageSync(key: string) { return storage.get(key); },
+  setStorageSync(key: string, value: unknown) { storage.set(key, value); },
+  removeStorageSync(key: string) { storage.delete(key); }
 } as typeof uni;
 
-const MINIAPP_SESSION_STORAGE_KEY = 'nuanyi-miniapp-session';
+const candidateA = 'candidate-a';
+const candidateB = 'candidate-b';
+const addressA = { province: '浙江省', city: '杭州市', district: '西湖区', detailAddress: '文三路 1 号', summaryAddress: '浙江省杭州市西湖区文三路 1 号', longitude: '120.1', latitude: '30.2' };
+const addressB = { province: '上海市', city: '上海市', district: '徐汇区', detailAddress: '漕溪路 1 号', summaryAddress: '上海市上海市徐汇区漕溪路 1 号', longitude: '121.3', latitude: '31.4' };
 
-function setSession(userId?: string) {
-  if (!userId) {
-    storage.delete(MINIAPP_SESSION_STORAGE_KEY);
-    return;
-  }
-
-  storage.set(MINIAPP_SESSION_STORAGE_KEY, {
-    userId,
-    token: `${userId}-token`
-  });
-}
-
-setSession('candidate-a');
-assert.equal(
-  __addressStorageTestSeams.getAddressStorageKey(),
-  'ny-miniapp-primary-address:candidate-a',
-  'address fallback key must include the active candidate subject'
-);
-__addressStorageTestSeams.writeLocalAddress({
-  addressText: 'A 用户住址',
-  longitude: '120.1',
-  latitude: '30.2'
-});
-
-setSession('candidate-b');
-assert.equal(
-  __addressStorageTestSeams.getAddressStorageKey(),
-  'ny-miniapp-primary-address:candidate-b',
-  'address fallback key must change with the active candidate subject'
-);
-assert.deepEqual(
-  __addressStorageTestSeams.loadPrimaryAddress(),
-  {
-    addressText: '',
-    longitude: '',
-    latitude: ''
-  },
-  'candidate B must not read candidate A local fallback data'
-);
-__addressStorageTestSeams.writeLocalAddress({
-  addressText: 'B 用户住址',
-  longitude: '121.3',
-  latitude: '31.4'
-});
-
-setSession('candidate-a');
-assert.deepEqual(
-  __addressStorageTestSeams.loadPrimaryAddress(),
-  {
-    addressText: 'A 用户住址',
-    longitude: '120.1',
-    latitude: '30.2'
-  },
-  'candidate A must read only its own local fallback data after B writes another address'
-);
-
-setSession();
-assert.equal(
-  __addressStorageTestSeams.getAddressStorageKey(),
-  undefined,
-  'address fallback key must fail closed when the current candidate subject is missing'
-);
-__addressStorageTestSeams.writeLocalAddress({
-  addressText: '无会话住址',
-  longitude: '0',
-  latitude: '0'
-});
-assert.equal(
-  storage.has('ny-miniapp-primary-address'),
-  false,
-  'address fallback must not write a global storage key when the candidate subject is missing'
-);
-assert.deepEqual(
-  __addressStorageTestSeams.loadPrimaryAddress(),
-  {
-    addressText: '',
-    longitude: '',
-    latitude: ''
-  },
-  'address fallback must return an empty state instead of reading a global key when the candidate subject is missing'
-);
+assert.equal(__addressStorageTestSeams.getAddressStorageKey(candidateA), 'ny-miniapp-primary-address:candidate-a');
+__addressStorageTestSeams.writeStructuredAddressCache(candidateA, addressA);
+assert.equal(__addressStorageTestSeams.readStructuredAddressCache(candidateB), undefined, 'candidate B must not read A cache');
+__addressStorageTestSeams.writeStructuredAddressCache(candidateB, addressB);
+assert.deepEqual(__addressStorageTestSeams.readStructuredAddressCache(candidateA), addressA, 'candidate A must only read A cache');
+assert.equal(storage.has('ny-miniapp-primary-address'), false, 'cache writes require an explicit subject');
+assert.deepEqual(await readPrimaryAddressWithState(), { source: 'error', runtimeCopy: { state: 'error', title: '登录状态已失效', description: '请重新登录后再读取或保存住址。', actionText: '重试' } }, 'missing session must fail closed instead of returning an empty address');
 
 console.info('miniapp address session isolation verification passed');
