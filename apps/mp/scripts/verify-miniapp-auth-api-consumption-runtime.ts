@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { NestFactory } from '../../api/node_modules/@nestjs/core/index.js';
 
 import { AppModule } from '../../api/src/app.module.ts';
+import { requireAvailableLocalPort } from './miniapp-verification-preflight.ts';
 
 interface INestApplication {
   setGlobalPrefix(prefix: string): void;
@@ -58,6 +59,7 @@ async function createApp(): Promise<INestApplication> {
 }
 
 async function main(): Promise<void> {
+  await requireAvailableLocalPort(3001, '小程序认证 runtime smoke');
   const app = await createApp();
 
   try {

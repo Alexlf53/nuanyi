@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { NestFactory } from '../../api/node_modules/@nestjs/core/index.js';
 
 import { AppModule } from '../../api/src/app.module';
+import { requireDatabaseUrl } from './miniapp-verification-preflight.ts';
 
 interface INestApplication {
   setGlobalPrefix(prefix: string): void;
@@ -75,11 +76,10 @@ interface PageResponse<T> {
   pagination: { totalItems: number };
 }
 
-const DATABASE_URL = process.env.DATABASE_URL?.trim();
 const JOB_ID = process.env.NUNYI_MP_APPLICATION_RUNTIME_JOB_ID?.trim() || 'job-demo-1';
 
 async function createApp(): Promise<{ app: INestApplication; baseUrl: string }> {
-  assert.ok(DATABASE_URL, 'DATABASE_URL is required for miniapp application runtime e2e');
+  requireDatabaseUrl('小程序投递 runtime e2e');
 
   process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
   process.env.NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION = '0';

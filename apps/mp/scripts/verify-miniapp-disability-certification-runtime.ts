@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { requireRunningApi } from './miniapp-verification-preflight.ts';
 
 const API_BASE_URL = process.env.NUNYI_MP_CERT_RUNTIME_API_BASE_URL ?? 'http://127.0.0.1:3001';
 const RUN_ID = process.env.NUNYI_MP_CERT_RUNTIME_RUN_ID ?? `mp-cert-runtime-${Date.now()}`;
@@ -134,9 +135,7 @@ function assertNoPrivateFields(value: unknown) {
 }
 
 async function main() {
-  const health = await request('GET', '/health');
-  assert.equal(health?.ok, true, 'local API health should be ok');
-  assert.match(JSON.stringify(health.diagnostics), /prisma/i, 'runtime must point at local API with Prisma diagnostics');
+  await requireRunningApi(API_BASE_URL, '小程序残疾证 runtime smoke', { requirePrismaDiagnostics: true });
 
   const notSubmitted = await getCurrent(`${RUN_ID}-not-submitted`);
   assert.equal(notSubmitted.status, 'not_submitted');
