@@ -1,0 +1,47 @@
+import 'reflect-metadata';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/modules/foundation/database/prisma.service';
+import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
+
+const headers = (token: string) => ({ 'content-type': 'application/json', authorization: `Bearer ${token}` });
+async function boot() { const app = await NestFactory.create(AppModule, { logger: false }); app.setGlobalPrefix('api/v1'); await app.listen(0, '127.0.0.1'); return { app, url: await app.getUrl(), prisma: app.get(PrismaService) }; }
+async function json<T>(url: string, path: string, init?: RequestInit) { const response = await fetch(`${url}${path}`, init); return { status: response.status, body: await response.json() as T }; }
+async function enterpriseToken(prisma: PrismaService, url: string, companyId: string) {
+  const phone = `1${String(Date.now() + Math.floor(Math.random() * 999)).slice(-10)}`; const password = createPasswordHash('123456');
+  const role = await prisma.rbacRole.findFirstOrThrow({ where: { surface: 'enterprise', code: 'enterprise_admin' } });
+  const account = await prisma.authAccount.create({ data: { surface: 'enterprise', accountKey: `company-content-${companyId}`, phone, passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active', companyId } });
+  await prisma.rbacAccountRole.create({ data: { accountId: account.id, roleId: role.id } });
+  const login = await json<{ token: string }>(url, '/api/v1/enterprise/auth/login/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, password: '123456' }) });
+  assert.equal(login.status, 201, JSON.stringify(login.body)); return { token: login.body.token, accountId: account.id };
+}
+
+async function main() {
+  assert.ok(process.env.DATABASE_URL, 'DATABASE_URL is required');
+  process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real'; process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
+  const a = `company-content-${randomUUID()}`; const b = `company-content-${randomUUID()}`;
+  let first = await boot(); let second: Awaited<ReturnType<typeof boot>> | undefined;
+  try {
+    const sessionA = await enterpriseToken(first.prisma, first.url, a); const sessionB = await enterpriseToken(first.prisma, first.url, b);
+    const initial = await json<{ success: true; data: { companyId: string; benefitCodes: string[]; introduction: { overview?: string } | null } }>(first.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionA.token) });
+    assert.equal(initial.status, 200, JSON.stringify(initial.body)); assert.deepEqual(initial.body.data.benefitCodes, []); assert.equal(initial.body.data.companyId, a);
+    const saved = await json<{ success: true; data: { introduction: { overview?: string } | null } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ benefitCodes: ['future-code'], introduction: { overview: '立即公开' }, workSchedule: { start: '09:00' } }) });
+    assert.equal(saved.status, 200); assert.equal(saved.body.data.introduction.overview, '立即公开');
+    for (const introduction of [{ nested: { bypass: true } }, 'x', 1, true]) {
+      const invalid = await json<{ success: false; error: { code: string } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ introduction, benefitCodes: [1] }) });
+      assert.equal(invalid.status, 400, JSON.stringify(invalid.body));
+      const unchanged = await json<{ success: true; data: { introduction: { overview?: string } | null } }>(first.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionA.token) });
+      assert.equal(unchanged.status, 200); assert.equal(unchanged.body.data.introduction?.overview, '立即公开');
+    }
+    assert.equal(await first.prisma.companyProfileContent.count({ where: { companyId: a } }), 1);
+    assert.equal(await first.prisma.companyOnboardingAuditTask.count({ where: { companyId: a } }), 0);
+    const isolated = await json<{ success: true; data: { benefitCodes: string[] } }>(first.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionB.token) });
+    assert.equal(isolated.status, 200); assert.deepEqual(isolated.body.data.benefitCodes, []);
+    await first.app.close(); second = await boot();
+    const reread = await json<{ success: true; data: { benefitCodes: string[]; introduction: { overview?: string } | null } }>(second.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionA.token) });
+    assert.equal(reread.status, 200); assert.deepEqual(reread.body.data.benefitCodes, ['future-code']); assert.equal(reread.body.data.introduction.overview, '立即公开');
+  } finally { const prisma = second?.prisma ?? first.prisma; await prisma.companyProfileContent.deleteMany({ where: { companyId: { in: [a, b] } } }); await prisma.authSession.deleteMany({ where: { companyId: { in: [a, b] } } }); const accounts = await prisma.authAccount.findMany({ where: { companyId: { in: [a, b] } }, select: { id: true } }); await prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accounts.map((item) => item.id) } } }); await prisma.authAccount.deleteMany({ where: { companyId: { in: [a, b] } } }); await second?.app.close(); await first.app.close().catch(() => undefined); }
+}
+void main().then(() => console.log('company profile content postgres http contract passed')).catch((error) => { console.error(error); process.exitCode = 1; });

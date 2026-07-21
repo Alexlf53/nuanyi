@@ -1610,3 +1610,21 @@ export function hasEnterprisePermission(
 ): boolean {
   return session.permissions.includes(permission);
 }
+
+export type CompanyProfileContentSection = Record<string, string | number | boolean | null>;
+
+export interface CompanyProfileContentDto {
+  companyId: string;
+  workSchedule: CompanyProfileContentSection | null;
+  benefitCodes: string[];
+  introduction: CompanyProfileContentSection | null;
+  talentDevelopment: CompanyProfileContentSection | null;
+  updatedAt: string | null;
+}
+
+export interface UpdateCompanyProfileContentRequestDto {
+  workSchedule?: CompanyProfileContentSection | null;
+  benefitCodes?: string[];
+  introduction?: CompanyProfileContentSection | null;
+  talentDevelopment?: CompanyProfileContentSection | null;
+}

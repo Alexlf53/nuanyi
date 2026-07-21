@@ -429,6 +429,18 @@ model CompanyOnboardingAuditTask {
   @@map("company_onboarding_audit_tasks")
 }
 
+model CompanyProfileContent {
+  companyId         String   @id
+  workSchedule      Json?
+  benefitCodes      String[] @default([])
+  introduction      Json?
+  talentDevelopment Json?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("company_profile_contents")
+}
+
 model CompanyOnboardingAuditHistory {
   id          String   @id @default(cuid())
   auditTaskId String
