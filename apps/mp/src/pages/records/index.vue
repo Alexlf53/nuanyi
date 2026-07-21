@@ -75,17 +75,28 @@ function openJob(jobId: string) {
 
 function refreshRecords() {
   if (refreshPromise) return refreshPromise;
-  refreshPromise = refreshRecordData().then(() => undefined).finally(() => {
-    refreshPromise = undefined;
-  });
-  return refreshPromise;
+  return trackRefreshPromise(() => refreshRecordData());
 }
 
 function applyDateRange(range: { startDate?: string; endDate?: string }) {
   if (refreshPromise) return;
-  refreshPromise = updateDateRange(range).then(() => undefined).finally(() => {
+  trackRefreshPromise(() => updateDateRange(range));
+}
+
+function trackRefreshPromise(operation: () => Promise<unknown>) {
+  const promise = operation().then(() => undefined);
+  refreshPromise = promise;
+  void promise.then(
+    () => clearRefreshPromise(promise),
+    () => clearRefreshPromise(promise),
+  );
+  return promise;
+}
+
+function clearRefreshPromise(promise: Promise<void>) {
+  if (refreshPromise === promise) {
     refreshPromise = undefined;
-  });
+  }
 }
 
 </script>

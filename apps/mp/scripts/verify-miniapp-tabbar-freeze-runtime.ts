@@ -14,6 +14,10 @@ assert.match(recordsPage, /onShow\(\(\) => \{[\s\S]*void refreshRecords\(\);/,
   'records tab must not await network work from onShow');
 assert.match(recordsPage, /onHide\(\(\) => \{[\s\S]*invalidateRecordRequests\(\);/,
   'records tab must invalidate requests when hidden');
+assert.match(recordsPage, /refreshPromise = undefined;/,
+  'records tab must release the hidden page refresh lock');
+assert.match(recordsPage, /function clearRefreshPromise\(promise: Promise<void>\)[\s\S]*refreshPromise === promise/,
+  'late refresh completion must not clear a newer refresh lock');
 assert.doesNotMatch(recordsPage, /onShow\(async/, 'records onShow must not be async');
 assert.match(recordsController, /const requestVersion = ref\(0\)/,
   'records controller must own a request version');
