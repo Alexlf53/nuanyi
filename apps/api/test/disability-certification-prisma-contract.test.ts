@@ -216,6 +216,7 @@ async function runRepositoryContract() {
       'application.upsert',
       'material.deleteMany',
       'material.createMany',
+      'file.upsert',
       'statusHistory.create',
       'operationLog.create',
       '$transaction.commit',
@@ -229,8 +230,8 @@ async function runRepositoryContract() {
     Object.hasOwn((operations[3]?.args.data as Array<Record<string, unknown>>)[0] ?? {}, 'storageRef'),
     false,
   );
-  assert.equal((operations[4]?.args.data as Record<string, unknown>).toStatus, AuditStatus.PlatformPending);
-  assert.equal((operations[5]?.args.data as Record<string, unknown>).operation, DisabilityCertificationLogOperations.Submit);
+  assert.equal((operations[5]?.args.data as Record<string, unknown>).toStatus, AuditStatus.PlatformPending);
+  assert.equal((operations[6]?.args.data as Record<string, unknown>).operation, DisabilityCertificationLogOperations.Submit);
 
   operations.length = 0;
   const approvedTask = {
@@ -273,6 +274,7 @@ async function runRepositoryContract() {
       'application.update',
       'statusHistory.create',
       'operationLog.create',
+      'disabledMemberProfile.upsert',
       '$transaction.commit',
     ],
   );
@@ -326,6 +328,11 @@ function createRecordingTransaction(operations: Array<{ delegate: string; args: 
         };
       },
     },
+    file: {
+      upsert: async (args: Record<string, unknown>) => {
+        operations.push({ delegate: 'file.upsert', args });
+      },
+    },
     disabilityCertificationStatusHistory: {
       create: async (args: Record<string, unknown>) => {
         operations.push({ delegate: 'statusHistory.create', args });
@@ -334,6 +341,11 @@ function createRecordingTransaction(operations: Array<{ delegate: string; args: 
     disabilityCertificationOperationLog: {
       create: async (args: Record<string, unknown>) => {
         operations.push({ delegate: 'operationLog.create', args });
+      },
+    },
+    disabledMemberProfile: {
+      upsert: async (args: Record<string, unknown>) => {
+        operations.push({ delegate: 'disabledMemberProfile.upsert', args });
       },
     },
   };

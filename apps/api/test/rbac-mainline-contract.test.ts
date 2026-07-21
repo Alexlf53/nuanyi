@@ -12,9 +12,7 @@ import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterpr
 async function runRbacMainlineContract() {
   const auditLog = new InProcessAuditLogWriter();
   const admin = new AdminRbacController(new AdminRbacApplicationService(auditLog, new AdminSessionService()));
-  const enterprise = new EnterpriseRbacController(
-    new EnterpriseRbacApplicationService(auditLog, new EnterpriseSessionService()),
-  );
+  const enterprise = new EnterpriseRbacController(new EnterpriseRbacApplicationService(auditLog));
 
   const adminList = await admin.list();
   assert.equal(adminList.success, true);
@@ -24,9 +22,6 @@ async function runRbacMainlineContract() {
     requestContext: createRequestContext({ source: 'admin', actor: { actorId: 'admin-rbac-1', actorType: 'platform_admin', accountId: 'admin-rbac-1' }, permissions: [PlatformPermissionCode.RoleWrite] }),
   }, { permissionCodes: [PlatformPermissionCode.DashboardRead] });
   assert.deepEqual(saved.data.permissionCodes, [PlatformPermissionCode.DashboardRead]);
-
-  const enterpriseAccounts = enterprise.listAccounts();
-  assert.equal(enterpriseAccounts.data.items[0]?.phone, '13800000000');
 
   const enterpriseRoles = await enterprise.listRoles();
   assert.equal(enterpriseRoles.data.items.some((role) => role.roleId === 'enterprise_admin'), true);
