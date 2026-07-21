@@ -53,4 +53,8 @@ export const ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS = {
     route: '/settings/logs',
     futureReadPermission: PlatformPermissionCode.OperationLogRead,
   },
+  accounts: {
+    route: '/settings/accounts',
+    futureWritePermission: PlatformPermissionCode.AccountWrite,
+  },
 } as const;

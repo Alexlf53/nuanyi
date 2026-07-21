@@ -8,3 +8,4 @@ export { LeadsPage } from './leads/leads-page';
 export { LeadPlaceholderPage } from './leads/lead-placeholder-page';
 export { LogsPage } from './settings/logs-page';
 export { RolesPage } from './settings/roles-page';
+export { AccountsPage } from './settings/accounts-page';

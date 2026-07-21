@@ -4,8 +4,21 @@ import { join } from 'node:path';
 const projectRoot = process.cwd();
 const settingsRoot = join(projectRoot, 'src/features/platform-pages/settings');
 
-if (existsSync(join(settingsRoot, 'accounts-page.tsx')) || existsSync(join(settingsRoot, 'admin-account-client.ts'))) {
-  throw new Error('Account management must not be exposed before a formal account API contract exists.');
+const accountFiles = ['accounts-page.tsx', 'admin-account-client.ts'];
+accountFiles.forEach((file) => {
+  if (!existsSync(join(settingsRoot, file))) {
+    throw new Error(`Account management runtime file is missing: ${file}`);
+  }
+});
+
+const accountSource = accountFiles
+  .map((file) => readFileSync(join(settingsRoot, file), 'utf8'))
+  .join('\n');
+
+for (const required of ['/api/v1/admin/settings/accounts', 'pagination.totalItems', 'totalItems']) {
+  if (!accountSource.includes(required)) {
+    throw new Error(`Account management must consume the formal API pagination contract: ${required}`);
+  }
 }
 
 const settingsSources = ['roles-page.tsx', 'logs-page.tsx']
@@ -18,4 +31,4 @@ for (const forbidden of ['/api/v1/admin/accounts', 'accountRows', 'account mock'
   }
 }
 
-console.log('admin account management readback stop line passed: formal account API contract is absent');
+console.log('admin account management readback passed: formal account API contract is consumed');
