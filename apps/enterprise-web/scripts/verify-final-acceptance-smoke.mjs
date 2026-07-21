@@ -55,7 +55,7 @@ for (const requiredToken of [
   '收到的简历',
   '面试管理',
   '面试邀请',
-  '账号与管理',
+  '账号管理',
   '账号列表',
   '角色列表',
   'buildEnterpriseBreadcrumbItems',

@@ -77,7 +77,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
         <Alert
           type="warning"
           showIcon
-          title="公司认证状态暂不可用"
+          title="企业认证状态暂不可用"
           description={loadError}
           action={<Button size="small" onClick={handleReloadCurrentOnboarding}>重新加载</Button>}
         />

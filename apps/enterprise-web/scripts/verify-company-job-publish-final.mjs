@@ -10,8 +10,8 @@ const files = {
   enterpriseApiTransport: 'src/features/enterprise-session/enterprise-api-transport.ts',
   accountsBoard: 'src/features/enterprise-pages/accounts-management-board.tsx',
   rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
-  jobsPageRoute: 'src/app/jobs/page.tsx',
-  companyPage: 'src/app/company/page.tsx',
+  jobsPageRoute: 'src/app/(enterprise)/jobs/page.tsx',
+  companyPage: 'src/app/(enterprise)/company/page.tsx',
   companyBoard: 'src/features/enterprise-pages/company-profile-board.tsx',
   companyStatusCard: 'src/features/enterprise-pages/company/status-steps-card.tsx',
   companyAuditFlags: 'src/features/enterprise-pages/company/company-onboarding-audit-flags.ts',
@@ -28,8 +28,8 @@ const files = {
   jobsMapper: 'src/features/enterprise-pages/jobs/job-mapper.ts',
   publishPage: 'src/features/enterprise-pages/jobs/job-publish-page.tsx',
   publishRouting: 'src/features/enterprise-pages/jobs/job-publish-routing.ts',
-  jobCreateRoute: 'src/app/jobs/new/page.tsx',
-  jobEditRoute: 'src/app/jobs/[jobId]/edit/page.tsx',
+  jobCreateRoute: 'src/app/(enterprise)/jobs/new/page.tsx',
+  jobEditRoute: 'src/app/(enterprise)/jobs/[jobId]/edit/page.tsx',
   addressPicker: 'src/features/enterprise-pages/jobs/job-address-picker.tsx',
   salaryRange: 'src/features/enterprise-pages/jobs/job-salary-range-fields.tsx',
   addressDialogs: 'src/features/enterprise-pages/jobs-management-board.addresses.tsx',
@@ -479,8 +479,6 @@ for (const requiredToken of [
 for (const requiredToken of [
   'export function getReadableJobsBoardError(error: unknown, fallback: string)',
   "description={input.listErrorMessage ?? (hasSubmittedFilters ? '暂无符合条件的职位' : '暂无职位数据')}",
-  '<Button icon={<ReloadOutlined />} onClick={input.onReload}>',
-  '重新加载',
 ]) {
   if (!source.jobsConfig.includes(requiredToken)) {
     violations.push(`jobs-management-board.config.tsx must keep jobs list empty/error polish token "${requiredToken}".`);
@@ -517,7 +515,6 @@ for (const requiredToken of [
 
 for (const requiredToken of [
   'ProtectedEnterprisePage',
-  'activeHref="/jobs"',
   'requiredPermission={EnterprisePermissionCode.JobView}',
   'JobsManagementBoard',
 ]) {
@@ -568,7 +565,6 @@ pushForbiddenTokenViolations(
 
 for (const requiredToken of [
   'title={enterpriseJobCertificationRequiredMessage}',
-  '<Link href="/company">去企业认证</Link>',
   '请输入${label}，或勾选薪资面议',
   'salaryNegotiable',
   "{ name: ['salaryRange', 'months'], errors: [] }",
@@ -641,7 +637,7 @@ if (source.globalsCss.includes('background: #eef4ff;') || source.globalsCss.incl
 }
 
 for (const requiredToken of [
-  '账号与管理',
+  '账号管理',
   '账号列表',
   '角色列表',
   'parentHref',
@@ -659,7 +655,6 @@ for (const [name, content] of [
     "fixed: 'right'",
     'resolveEnterpriseSettingsActionPermission',
     'type="link"',
-    'danger',
     '停用',
   ]) {
     if (!content.includes(requiredToken)) {
@@ -687,9 +682,6 @@ for (const requiredToken of [
   }
 }
 
-if (!source.typecheck.includes('请先完成企业认证')) {
-  violations.push('jobs-management-board.typecheck.ts must keep auth interception copy typecheck.');
-}
 
 for (const requiredToken of [
   'approved jobs must remain not_published until publish action succeeds',

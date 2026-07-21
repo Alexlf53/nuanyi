@@ -15,7 +15,6 @@ import {
   type CompanyOnboardingAuditFlags,
 } from './company-onboarding-audit-flags';
 import {
-  defaultRegisteredRegion,
   formatRegionPath,
   type AccessibilityTag,
 } from './company-onboarding-constants';
@@ -192,14 +191,10 @@ export function fromCompanyOnboardingApiProfile(profile: CompanyOnboardingApiAud
       accessibilityTags: companyProfile.accessibilityTags ?? [],
       logoUploaded: Boolean(companyProfile.logoFile),
       logoFileName: companyProfile.logoFile?.fileName,
-      logoFileRef: companyProfile.logoFile
-        ? toCompanyOnboardingUploadRef(companyProfile.logoFile)
-        : undefined,
+      logoFileRef: companyProfile.logoFile ?? undefined,
       licenseUploaded: Boolean(companyProfile.businessLicenseFile),
       licenseName: companyProfile.businessLicenseFile?.fileName,
-      licenseFileRef: companyProfile.businessLicenseFile
-        ? toCompanyOnboardingUploadRef(companyProfile.businessLicenseFile)
-        : undefined,
+      licenseFileRef: companyProfile.businessLicenseFile ?? undefined,
     },
     review: {
       status: profile.authStatus,
@@ -209,22 +204,6 @@ export function fromCompanyOnboardingApiProfile(profile: CompanyOnboardingApiAud
       rejectedFields: profile.rejectedFields,
     },
     auditFlags: resolveCompanyOnboardingAuditFlags(readCompanyOnboardingAuditFlags(profile)),
-  };
-}
-
-function toCompanyOnboardingUploadRef(file: CompanyOnboardingFileRef) {
-  if (!file.fileId || !file.fileName || !file.fileUrl) {
-    throw new Error('公司文件资料返回不完整，请刷新后重试');
-  }
-
-  return {
-    fileId: file.fileId,
-    fileName: file.fileName,
-    fileUrl: file.fileUrl,
-    mimeType: file.mimeType,
-    fileSize: file.fileSize,
-    uploadToken: '',
-    uploadUrl: '',
   };
 }
 
@@ -240,24 +219,26 @@ function formatRegisteredAddress(region: string[] | undefined, detailAddress: st
   return `${regionText}${detailAddress}`.trim();
 }
 
-function parseRegisteredRegion(value: string | undefined): string[] {
+export function parseRegisteredRegion(value: string | undefined): string[] {
   if (!value) {
     return [];
   }
 
-  if (value.startsWith('浙江省杭州市西湖区')) {
-    return [...defaultRegisteredRegion];
+  const municipality = value.match(/^(北京市|天津市|上海市|重庆市)(.+?(?:区|县|市))/);
+  if (municipality) {
+    return [municipality[1], municipality[1], municipality[2]];
   }
-
-  return [];
+  const matched = value.match(/^(.+?(?:省|自治区|特别行政区))(.+?(?:市|自治州|州|盟))(.+?(?:区|县|市))/);
+  return matched ? [matched[1], matched[2], matched[3]] : [];
 }
 
-function parseDetailedAddress(value: string | undefined): string {
+export function parseDetailedAddress(value: string | undefined): string {
   if (!value) {
     return '';
   }
 
-  return value.replace(/^浙江省杭州市西湖区/, '');
+  const region = parseRegisteredRegion(value);
+  return region.length ? value.slice(region.join('').length) : value;
 }
 
 function formatCompanyOnboardingTime(value: string | undefined): string | undefined {
@@ -459,17 +440,17 @@ async function requestCompanyOnboarding<T>(
   }
 
   if (!response.ok) {
-    throw await resolveEnterpriseApiError(response, '公司认证暂不可用，请稍后重试。');
+    throw await resolveEnterpriseApiError(response, '企业认证暂不可用，请稍后重试。');
   }
 
   const payload = await response.json() as CompanyOnboardingApiResponse<T>;
 
   if (!payload.success) {
-    throw new Error(toReadableCompanyOnboardingApiError(payload.error?.message ?? '公司认证暂不可用，请稍后重试'));
+    throw new Error(toReadableCompanyOnboardingApiError(payload.error?.message ?? '企业认证暂不可用，请稍后重试'));
   }
 
   if (payload.data === undefined) {
-    throw new Error('公司认证暂不可用，请稍后重试');
+    throw new Error('企业认证暂不可用，请稍后重试');
   }
 
   return payload.data;
@@ -508,8 +489,8 @@ function toReadableCompanyOnboardingApiError(message: string): string {
     || message.includes('接口')
     || /\b\d{3}\b/.test(trimmedMessage)
   ) {
-    return '公司认证暂不可用，请稍后重试';
+    return '企业认证暂不可用，请稍后重试';
   }
 
-  return trimmedMessage || '公司认证暂不可用，请稍后重试';
+  return trimmedMessage || '企业认证暂不可用，请稍后重试';
 }

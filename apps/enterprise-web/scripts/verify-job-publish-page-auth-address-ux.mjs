@@ -13,8 +13,8 @@ const files = {
   addressBook: 'src/features/enterprise-pages/jobs/job-publish-address-book.ts',
   addressDialogs: 'src/features/enterprise-pages/jobs-management-board.addresses.tsx',
   routing: 'src/features/enterprise-pages/jobs/job-publish-routing.ts',
-  createRoute: 'src/app/jobs/new/page.tsx',
-  editRoute: 'src/app/jobs/[jobId]/edit/page.tsx',
+  createRoute: 'src/app/(enterprise)/jobs/new/page.tsx',
+  editRoute: 'src/app/(enterprise)/jobs/[jobId]/edit/page.tsx',
   globalsCss: 'src/app/globals.css',
   typecheck: 'src/features/enterprise-pages/jobs-management-board.typecheck.ts',
 };

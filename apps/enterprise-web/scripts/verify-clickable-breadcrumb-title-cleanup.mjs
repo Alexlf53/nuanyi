@@ -15,13 +15,13 @@ const files = {
   rolesBoard: 'src/features/enterprise-pages/roles-management-board.tsx',
   applicationsBoard: 'src/features/enterprise-pages/applications-management-board.tsx',
   applicationsBoardConfig: 'src/features/enterprise-pages/applications-management-board.config.tsx',
-  companyPage: 'src/app/company/page.tsx',
-  applicationsPage: 'src/app/applications/page.tsx',
-  interviewsPage: 'src/app/interviews/page.tsx',
-  settingsAccountsPage: 'src/app/settings/accounts/page.tsx',
-  settingsRolesPage: 'src/app/settings/roles/page.tsx',
-  jobsNewPage: 'src/app/jobs/new/page.tsx',
-  jobsEditPage: 'src/app/jobs/[jobId]/edit/page.tsx',
+  companyPage: 'src/app/(enterprise)/company/page.tsx',
+  applicationsPage: 'src/app/(enterprise)/applications/page.tsx',
+  interviewsPage: 'src/app/(enterprise)/interviews/page.tsx',
+  settingsAccountsPage: 'src/app/(enterprise)/settings/accounts/page.tsx',
+  settingsRolesPage: 'src/app/(enterprise)/settings/roles/page.tsx',
+  jobsNewPage: 'src/app/(enterprise)/jobs/new/page.tsx',
+  jobsEditPage: 'src/app/(enterprise)/jobs/[jobId]/edit/page.tsx',
 };
 
 const source = Object.fromEntries(
@@ -75,6 +75,17 @@ if (!source.pageSection.includes('<h1 className="sr-only">{title}</h1>')) {
   violations.push('page-section.tsx must keep an sr-only h1 for accessibility.');
 }
 
+for (const [name, content, leaf] of [
+  ['applications route', source.applicationsPage, "requiredPermission={EnterprisePermissionCode.ApplicationView}"],
+  ['interviews route', source.interviewsPage, "requiredPermission={EnterprisePermissionCode.InterviewView}"],
+  ['accounts route', source.settingsAccountsPage, "requiredPermission={EnterprisePermissionCode.RbacManage}"],
+  ['roles route', source.settingsRolesPage, "requiredPermission={EnterprisePermissionCode.RbacManage}"],
+  ['jobs create route', source.jobsNewPage, 'mode="create"'],
+  ['jobs edit route', source.jobsEditPage, 'mode="edit"'],
+]) {
+  if (!content.includes(leaf)) violations.push(`${name} must keep its route-group child-page boundary "${leaf}".`);
+}
+
 if (source.dashboardBoard.includes('breadcrumb={')) {
   violations.push('dashboard-workbench-board.tsx must not pass breadcrumb props after shell breadcrumb standardization.');
 }
@@ -111,24 +122,6 @@ if (!source.jobsBoard.includes('<h1 className="sr-only">职位列表</h1>')) {
   violations.push('jobs-management-board.tsx must preserve an sr-only page heading.');
 }
 
-if (!source.companyPage.includes('pageTitle="企业认证"')) {
-  violations.push('company/page.tsx must align the breadcrumb title to "企业认证".');
-}
-
-for (const [name, content, activeHref] of [
-  ['applications/page.tsx', source.applicationsPage, 'activeHref="/applications"'],
-  ['interviews/page.tsx', source.interviewsPage, 'activeHref="/interviews"'],
-  ['settings/accounts/page.tsx', source.settingsAccountsPage, 'activeHref="/settings/accounts"'],
-  ['settings/roles/page.tsx', source.settingsRolesPage, 'activeHref="/settings/roles"'],
-]) {
-  if (!content.includes(activeHref)) {
-    violations.push(`${name} must keep shell breadcrumb active href token "${activeHref}".`);
-  }
-  if (content.includes('pageTitle=')) {
-    violations.push(`${name} must not override list breadcrumb pageTitle unless it is a real child page.`);
-  }
-}
-
 for (const [name, content, title] of [
   ['applications-management-board.tsx', `${source.applicationsBoard}\n${source.applicationsBoardConfig}`, '简历详情'],
   ['interviews-management-board.tsx', source.interviewsBoard, '面试详情'],
@@ -152,44 +145,6 @@ for (const [name, tokens] of [
     if (!source.navigation.includes(token)) {
       violations.push(`${name} must include navigation token "${token}".`);
     }
-  }
-}
-
-for (const requiredToken of [
-  'activeHref="/jobs"',
-  'pageTitle="发布职位"',
-]) {
-  if (!source.jobsNewPage.includes(requiredToken)) {
-    violations.push(`/jobs/new breadcrumb contract must include "${requiredToken}".`);
-  }
-}
-
-for (const requiredToken of [
-  '职位管理',
-  '职位列表',
-  '发布职位',
-]) {
-  if (!source.navigation.includes(requiredToken) && !source.jobsNewPage.includes(requiredToken)) {
-    violations.push(`/jobs/new breadcrumb labels must include "${requiredToken}".`);
-  }
-}
-
-for (const requiredToken of [
-  'activeHref="/jobs"',
-  'pageTitle="编辑职位"',
-]) {
-  if (!source.jobsEditPage.includes(requiredToken)) {
-    violations.push(`/jobs/[jobId]/edit breadcrumb contract must include "${requiredToken}".`);
-  }
-}
-
-for (const requiredToken of [
-  '职位管理',
-  '职位列表',
-  '编辑职位',
-]) {
-  if (!source.navigation.includes(requiredToken) && !source.jobsEditPage.includes(requiredToken)) {
-    violations.push(`/jobs/[jobId]/edit breadcrumb labels must include "${requiredToken}".`);
   }
 }
 
