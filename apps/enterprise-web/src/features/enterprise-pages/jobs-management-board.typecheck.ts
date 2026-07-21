@@ -17,7 +17,7 @@ import {
   canManageEnterpriseJobsFromOnboardingState,
   enterpriseJobCertificationRequiredMessage,
 } from './jobs/job-management-auth';
-import { buildEnterpriseJobApiListQuery } from './jobs/job-api-client';
+import { buildEnterpriseJobApiListQuery, toReadableEnterpriseJobApiError } from './jobs/job-api-client';
 import { emptyCompanyOnboardingFormValues } from './company/company-onboarding-constants';
 import {
   buildEnterpriseJobEditRoute,
@@ -26,8 +26,6 @@ import {
 import {
   resolveJobActionViewModel,
 } from './jobs-management-board.config';
-import { getDeliveryApiSource } from './applications/delivery-api-client';
-import { getJobApiSource, toReadableEnterpriseJobApiError } from './jobs/job-api-client';
 
 if (JOB_DESCRIPTION_MAX_LENGTH !== 5000) {
   throw new Error('Enterprise job description max length must stay aligned to 5000.');
@@ -201,14 +199,6 @@ const pendingGate = createCompanyOnboardingGate(CompanyAuthStatus.PlatformPendin
 
 if (pendingGate.canManageJobs || canManageEnterpriseJobsFromOnboardingState(null).canManageJobs) {
   throw new Error('Unapproved or missing onboarding review must be blocked from job publishing.');
-}
-
-if (getJobApiSource() !== 'api') {
-  throw new Error('Enterprise jobs runtime must default to api source unless explicitly switched to mock.');
-}
-
-if (getDeliveryApiSource() !== 'api') {
-  throw new Error('Enterprise deliveries runtime must default to api source unless explicitly switched to mock.');
 }
 
 if (toReadableEnterpriseJobApiError('Internal Server Error') !== '系统错误') {

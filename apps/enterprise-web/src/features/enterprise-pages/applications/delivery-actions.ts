@@ -10,12 +10,10 @@ import type {
   DeliveryRecord,
   EnterpriseDeliverySessionContext,
 } from './delivery-contract';
-import { inviteMockDeliveryToInterview, waitForMockLatency } from './delivery-mock';
 import { fromEnterpriseApplicationActionResultDto } from './delivery-mapper';
 import { getDeliveryActionAvailability } from './delivery-policy';
 import {
   ensureEnterpriseDeliverySessionContext,
-  getDeliveryApiSource,
   requestEnterpriseDeliveryApi,
   toReadableEnterpriseDeliveryApiError,
 } from './delivery-api-client';
@@ -33,22 +31,6 @@ const deliveryActionEndpointMap: Record<DeliveryActionType, string> = {
   invite_interview: 'invite-interview',
 };
 
-const deliveryActionPrepareOnlyMessageMap: Record<DeliveryActionType, string> = {
-  mark_viewed: '当前暂不能标记为已查看，请稍后再试。',
-  mark_suitable: '当前暂不能标记为合适，请稍后再试。',
-  mark_not_suitable: '当前暂不能标记为不合适，请稍后再试。',
-  cancel: '当前暂不能取消该投递，请稍后再试。',
-  invite_interview: '当前暂不能发起面试邀约，请稍后再试。',
-};
-
-const deliveryActionRuntimeUnavailableMessageMap: Record<DeliveryActionType, string> = {
-  mark_viewed: '当前暂不能标记为已查看，请稍后再试。',
-  mark_suitable: '当前暂不能标记为合适，请稍后再试。',
-  mark_not_suitable: '当前暂不能标记为不合适，请稍后再试。',
-  cancel: '当前暂不能取消该投递，请稍后再试。',
-  invite_interview: '当前暂不能发起面试邀约，请稍后再试。',
-};
-
 const deliveryActionSuccessMessageMap: Record<DeliveryActionType, string> = {
   mark_viewed: '已标记为企业已查看。',
   mark_suitable: '已标记为合适，请继续跟进后续安排。',
@@ -64,8 +46,6 @@ const deliveryActionRefreshWarningMessageMap: Record<DeliveryActionType, string>
   cancel: '已取消该投递，但列表刷新失败，请稍后重试',
   invite_interview: '已发起面试邀约，但列表刷新失败，请稍后重试',
 };
-
-export const deliveryActionEnabledEnvKey = 'NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED';
 
 export const deliveryActionReadinessCopy = {
   cancel: '当前暂不能取消该投递',
@@ -102,23 +82,6 @@ export function buildDeliveryActionRequest(
   };
 }
 
-export function getDeliveryActionExecutionReadiness(): {
-  apiMode: boolean;
-  actionApiEnabled: boolean;
-  canExecute: boolean;
-  envKey: string;
-} {
-  const apiMode = getDeliveryApiSource() === 'api';
-  const actionApiEnabled = process.env.NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED === 'true';
-
-  return {
-    apiMode,
-    actionApiEnabled,
-    canExecute: apiMode && actionApiEnabled,
-    envKey: deliveryActionEnabledEnvKey,
-  };
-}
-
 export async function prepareEnterpriseDeliveryAction(
   delivery: Pick<DeliveryRecord, 'deliveryId' | 'status' | 'availableActions'>,
   actionType: DeliveryActionType,
@@ -132,20 +95,6 @@ export async function prepareEnterpriseDeliveryAction(
       ok: false,
       message: actionState.reason ?? '当前状态暂不可执行该操作',
       actionExecuted: false,
-    };
-  }
-
-  if (getDeliveryApiSource() !== 'api') {
-    await waitForMockLatency();
-    return buildMockDeliveryActionFeedback(delivery, actionType, formValues);
-  }
-
-  if (process.env.NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED !== 'true') {
-    return {
-      actionType,
-      ok: false,
-      actionExecuted: false,
-      message: deliveryActionRuntimeUnavailableMessageMap[actionType],
     };
   }
 
@@ -210,34 +159,4 @@ function buildInviteInterviewRequestBody(
     contactMobile: formValues.contactMobile?.trim() || undefined,
     remark: formValues.remark?.trim() || undefined,
   };
-}
-
-function buildMockDeliveryActionFeedback(
-  delivery: Pick<DeliveryRecord, 'deliveryId' | 'status' | 'availableActions'>,
-  actionType: DeliveryActionType,
-  formValues: DeliveryInterviewInviteFormValues | undefined,
-): Promise<DeliveryActionFeedback> {
-  if (actionType !== 'invite_interview') {
-    return Promise.resolve({
-      actionType,
-      ok: false,
-      actionExecuted: false,
-      message: deliveryActionPrepareOnlyMessageMap[actionType],
-    });
-  }
-
-  const inviteRequest = buildInviteInterviewRequestBody(formValues);
-  return inviteMockDeliveryToInterview(delivery.deliveryId, {
-    interviewTime: inviteRequest.interviewTime ?? '',
-    interviewMethod: (inviteRequest.interviewMethod as DeliveryInterviewInviteFormValues['interviewMethod']) ?? 'online',
-    interviewAddress: inviteRequest.interviewAddress ?? '',
-    remark: inviteRequest.remark,
-  })
-    .then((detail) => ({
-      actionType,
-      ok: true,
-      actionExecuted: true,
-      message: deliveryActionSuccessMessageMap[actionType],
-      detail,
-    }));
 }

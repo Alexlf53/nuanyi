@@ -14,10 +14,6 @@ const adapterFilePath = path.join(
   workspaceRoot,
   'src/features/enterprise-pages/interviews/interview-management-adapter.ts',
 );
-const apiClientFilePath = path.join(
-  workspaceRoot,
-  'src/features/enterprise-pages/interviews/interview-api-client.ts',
-);
 const actionsFilePath = path.join(
   workspaceRoot,
   'src/features/enterprise-pages/interviews/interview-actions.ts',
@@ -38,7 +34,6 @@ const mapperFilePath = path.join(
 const boardFileContent = fs.readFileSync(boardFilePath, 'utf8');
 const boardConfigFileContent = fs.readFileSync(boardConfigFilePath, 'utf8');
 const adapterFileContent = fs.readFileSync(adapterFilePath, 'utf8');
-const apiClientFileContent = fs.readFileSync(apiClientFilePath, 'utf8');
 const actionsFileContent = fs.readFileSync(actionsFilePath, 'utf8');
 const mockFileContent = fs.readFileSync(mockFilePath, 'utf8');
 const policyFileContent = fs.readFileSync(policyFilePath, 'utf8');
@@ -144,9 +139,10 @@ if (
 
 if (
   !adapterFileContent.includes("from './interview-actions'")
-  || !actionsFileContent.includes('NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED')
+  || actionsFileContent.includes('NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED')
+  || actionsFileContent.includes('interview-mock')
 ) {
-  violations.push('src/features/enterprise-pages/interviews/interview adapter/actions must keep the documented interview action env gate.');
+  violations.push('src/features/enterprise-pages/interviews/interview actions must use the real API without runtime env gates or mock writes.');
 }
 
 if (
@@ -163,27 +159,12 @@ if (
   violations.push('src/features/enterprise-pages/interviews/interview adapter/actions must own interview action request paths.');
 }
 
-if (
-  !adapterFileContent.includes("from './interview-api-client'")
-  || !apiClientFileContent.includes('export function getInterviewReadSource')
-) {
-  violations.push('src/features/enterprise-pages/interviews/interview adapter/api-client must own read source and API client boundary.');
+if (!adapterFileContent.includes("from './interview-api-client'")) {
+  violations.push('src/features/enterprise-pages/interviews/interview adapter must own the API client boundary.');
 }
 
-if (!mapperFileContent.includes("findMockInterviewDetail(interviewId)")) {
-  violations.push('src/features/enterprise-pages/interviews/interview-mapper.ts: mock detail fallback must stay inside mapper for API field gaps.');
-}
-
-const mockFixtureCount = (mockFileContent.match(/interviewId:\s*'interview-/g) ?? []).length;
-if (mockFixtureCount < 2 || mockFixtureCount > 3) {
-  violations.push('src/features/enterprise-pages/interviews/interview-mock.ts: mock shell must stay within 2-3 representative fixtures.');
-}
-
-if (
-  !mockFileContent.includes('Exit path: once enterprise interview list/detail API stabilizes owner/round/location/latest-note')
-  || !mockFileContent.includes('interview-mapper.ts only.')
-) {
-  violations.push('src/features/enterprise-pages/interviews/interview-mock.ts: mock file must record the runtime exit path back to real API plus mapper-only fallback.');
+if (mapperFileContent.includes('interview-mock') || mapperFileContent.includes('findMockInterviewDetail')) {
+  violations.push('src/features/enterprise-pages/interviews/interview-mapper.ts: runtime mapper must not read mock interview data.');
 }
 
 if (violations.length > 0) {

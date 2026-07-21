@@ -14,7 +14,6 @@ import type {
   InterviewRecord,
   InterviewTimelineItem,
 } from './interview-contract';
-import { findMockInterviewDetail } from './interview-mock';
 import {
   getInterviewApiFieldGapPolicy,
   isExceptionInterviewStatus,
@@ -31,21 +30,20 @@ export function fromEnterpriseInterviewListItemDto(dto: EnterpriseInterviewListI
     throw new Error('面试接口缺少 interviewId');
   }
 
-  const detail = findMockInterviewDetail(interviewId);
   const fieldGapPolicy = getInterviewApiFieldGapPolicy();
   const latestHistory = dto.statusHistory.at(-1);
   return {
     interviewId,
-    candidateName: dto.candidate?.name ?? detail?.candidateName ?? '未命名求职者',
-    jobTitle: dto.job?.title ?? detail?.jobTitle ?? '未命名职位',
-    method: normalizeInterviewMethod(dto.contactMethod ?? detail?.method),
-    scheduledAt: formatInterviewDateTime(dto.scheduledAt ?? detail?.scheduledAt),
-    locationSummary: dto.addressOrLink ?? detail?.locationLabel ?? fieldGapPolicy.locationLabelFallback,
+    candidateName: dto.candidate?.name ?? '未命名求职者',
+    jobTitle: dto.job?.title ?? '未命名职位',
+    method: normalizeInterviewMethod(dto.contactMethod),
+    scheduledAt: formatInterviewDateTime(dto.scheduledAt),
+    locationSummary: dto.addressOrLink ?? fieldGapPolicy.locationLabelFallback,
     status: dto.status,
     statusSource: formatInterviewStatusSource(latestHistory?.sourceType),
-    latestActionSummary: resolveInterviewLatestActionSummary(dto.status, latestHistory?.remark ?? detail?.latestNote),
-    owner: detail?.owner ?? fieldGapPolicy.ownerLabelFallback,
-    round: detail?.round ?? fieldGapPolicy.roundLabelFallback,
+    latestActionSummary: resolveInterviewLatestActionSummary(dto.status, latestHistory?.remark),
+    owner: fieldGapPolicy.ownerLabelFallback,
+    round: fieldGapPolicy.roundLabelFallback,
   };
 }
 
@@ -55,37 +53,32 @@ export function fromEnterpriseInterviewDetailDto(dto: EnterpriseInterviewDetailD
     throw new Error('面试详情接口缺少 interviewId');
   }
 
-  const detail = findMockInterviewDetail(interviewId);
   const latestHistory = dto.statusHistory.at(-1);
   const fieldGapPolicy = getInterviewApiFieldGapPolicy();
 
   return {
     interviewId,
-    candidateName: dto.candidate?.name ?? detail?.candidateName ?? '未命名求职者',
-    jobTitle: dto.job?.title ?? detail?.jobTitle ?? '未命名职位',
-    companyName: dto.company?.companyName ?? detail?.companyName ?? fieldGapPolicy.companyLabelFallback,
-    owner: detail?.owner ?? fieldGapPolicy.ownerLabelFallback,
+    candidateName: dto.candidate?.name ?? '未命名求职者',
+    jobTitle: dto.job?.title ?? '未命名职位',
+    companyName: dto.company?.companyName ?? fieldGapPolicy.companyLabelFallback,
+    owner: fieldGapPolicy.ownerLabelFallback,
     interviewerName: dto.contactName
-      ?? detail?.interviewerName
-      ?? detail?.contactName
       ?? fieldGapPolicy.interviewerLabelFallback,
     interviewerMobile: dto.contactPhone
-      ?? detail?.interviewerMobile
-      ?? detail?.contactPhone
       ?? fieldGapPolicy.interviewerPhoneFallback,
-    method: normalizeInterviewMethod(dto.contactMethod ?? detail?.method),
-    scheduledAt: formatInterviewDateTime(dto.scheduledAt ?? detail?.scheduledAt),
+    method: normalizeInterviewMethod(dto.contactMethod),
+    scheduledAt: formatInterviewDateTime(dto.scheduledAt),
     status: dto.status,
-    round: detail?.round ?? fieldGapPolicy.roundLabelFallback,
-    locationLabel: dto.addressOrLink ?? detail?.locationLabel ?? fieldGapPolicy.locationLabelFallback,
-    contactName: dto.contactName ?? detail?.contactName ?? fieldGapPolicy.contactLabelFallback,
-    contactPhone: dto.contactPhone ?? detail?.contactPhone ?? fieldGapPolicy.contactPhoneFallback,
-    remark: dto.remark ?? detail?.remark ?? '暂无备注',
+    round: fieldGapPolicy.roundLabelFallback,
+    locationLabel: dto.addressOrLink ?? fieldGapPolicy.locationLabelFallback,
+    contactName: dto.contactName ?? fieldGapPolicy.contactLabelFallback,
+    contactPhone: dto.contactPhone ?? fieldGapPolicy.contactPhoneFallback,
+    remark: dto.remark ?? '暂无备注',
     statusDescription: interviewStatusMeta[dto.status].description,
-    latestNote: latestHistory?.remark ?? detail?.latestNote ?? '暂无最近动态',
+    latestNote: latestHistory?.remark ?? '暂无最近动态',
     history: dto.statusHistory?.length
       ? dto.statusHistory.map(fromInterviewStatusHistoryDto)
-      : (detail?.history ?? []),
+      : [],
   };
 }
 

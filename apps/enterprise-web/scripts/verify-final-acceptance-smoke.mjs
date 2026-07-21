@@ -150,14 +150,16 @@ if (!source.jobsConfig.includes('danger') || !source.jobsConfig.includes('删除
 }
 
 for (const requiredToken of [
-  "if (getJobApiSource() === 'api')",
   'return listEnterpriseJobsFromApi(query, sessionContext);',
   'return getEnterpriseJobFromApi(jobId, sessionContext);',
-  'return listMockEnterpriseJobs(query);',
 ]) {
   if (!source.jobsAdapter.includes(requiredToken)) {
-    violations.push(`job-management-adapter.ts must keep the explicit API/mock source boundary "${requiredToken}".`);
+    violations.push(`job-management-adapter.ts must delegate to the real API "${requiredToken}".`);
   }
+}
+
+if (source.jobsAdapter.includes('mockJobs') || source.jobsAdapter.includes('listMockEnterpriseJobs')) {
+  violations.push('job-management-adapter.ts must not retain runtime mock jobs.');
 }
 
 for (const forbiddenToken of [
@@ -289,7 +291,6 @@ for (const requiredToken of [
 
 for (const requiredToken of [
   'executeEnterpriseInterviewAction',
-  'getInterviewActionExecutionReadiness',
   'setRunningActionKey(actionStateKey)',
   'refreshInterviewsAndDetail',
 ]) {

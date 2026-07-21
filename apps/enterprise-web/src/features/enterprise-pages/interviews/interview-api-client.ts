@@ -9,7 +9,6 @@ import type {
   InterviewDetail,
   InterviewListQuery,
   InterviewListResult,
-  InterviewRecord,
 } from './interview-contract';
 import {
   fromEnterpriseInterviewDetailDto,
@@ -28,10 +27,6 @@ interface InterviewApiResponse<T> {
     message?: string;
     details?: unknown;
   };
-}
-
-export function getInterviewReadSource(): 'api' | 'mock' {
-  return process.env.NEXT_PUBLIC_ENTERPRISE_INTERVIEW_API_SOURCE === 'mock' ? 'mock' : 'api';
 }
 
 export function ensureEnterpriseInterviewSessionContext(

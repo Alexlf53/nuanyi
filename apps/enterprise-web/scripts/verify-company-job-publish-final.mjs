@@ -309,16 +309,12 @@ for (const forbiddenToken of [
 }
 
 for (const requiredToken of [
-  "auditStatus: 'platform_pending',",
-  "publishStatus: 'not_published',",
-  "if (mockJobs[jobIndex].auditStatus !== 'approved') {",
-  "publishStatus: 'published',",
   'companyId: session.company.id',
   'accountId: session.account.id',
   'companyAuthStatus: session.company.authStatus',
 ]) {
   if (!source.jobsAdapter.includes(requiredToken)) {
-    violations.push(`job-management-adapter.ts must keep explicit mock source behavior "${requiredToken}".`);
+    violations.push(`job-management-adapter.ts must keep session context "${requiredToken}".`);
   }
 }
 
@@ -346,7 +342,6 @@ for (const forbiddenToken of [
 }
 
 for (const requiredToken of [
-  "if (getJobApiSource() === 'api') {",
   'return listEnterpriseJobsFromApi(query, sessionContext);',
   'return getEnterpriseJobFromApi(jobId, sessionContext);',
   'return saveEnterpriseJobDraftFromApi(input, sessionContext);',
@@ -408,15 +403,8 @@ for (const requiredToken of [
   }
 }
 
-for (const requiredToken of [
-  "auditStatus: 'rejected'",
-  "availableActions: ['view', 'edit', 'submit_for_review']",
-  "rejectReason: '请补充详细工作地址和无障碍办公支持说明。'",
-  'rejectReason: undefined',
-]) {
-  if (!source.jobsAdapter.includes(requiredToken)) {
-    violations.push(`job-management-adapter.ts must keep reject/edit/resubmit demo token "${requiredToken}".`);
-  }
+if (source.jobsAdapter.includes('mockJobs') || source.jobsAdapter.includes('rejectReason: undefined')) {
+  violations.push('job-management-adapter.ts must not retain local reject/edit/resubmit demo state.');
 }
 
 for (const requiredToken of [

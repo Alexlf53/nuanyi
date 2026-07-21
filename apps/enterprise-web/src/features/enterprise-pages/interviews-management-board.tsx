@@ -20,7 +20,6 @@ import {
   createEnterpriseInterviewSessionContext,
   executeEnterpriseInterviewAction,
   getInterviewApiFieldGapPolicy,
-  getInterviewActionExecutionReadiness,
   getInterviewActionRefreshWarningMessage,
   getInterviewActionSuccessMessage,
   getInterviewDetail,
@@ -128,8 +127,6 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
     interviewId: string;
     action: InterviewActionDescriptor;
   }>();
-  const actionExecutionReadiness = useMemo(() => getInterviewActionExecutionReadiness(), []);
-
   const interviewSummaries = useMemo(() => getInterviewSummaryMetrics(interviewRows), [interviewRows]);
 
   const interviewColumns = createInterviewColumns({

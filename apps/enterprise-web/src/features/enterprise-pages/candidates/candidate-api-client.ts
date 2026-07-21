@@ -8,8 +8,6 @@ import type { CandidateApiDetailDto, CandidateApiListItemDto } from './candidate
 import { fromCandidateDetailDto, fromCandidateListItemDto } from './candidate-mapper';
 import { requestEnterpriseApi } from '../../enterprise-session/enterprise-api-transport';
 
-type CandidateApiSource = 'mock' | 'api';
-
 interface CandidateApiListData {
   items: CandidateApiListItemDto[];
   pagination: {
@@ -18,10 +16,6 @@ interface CandidateApiListData {
     totalItems: number;
     totalPages: number;
   };
-}
-
-export function getCandidateApiSource(): CandidateApiSource {
-  return process.env.NEXT_PUBLIC_ENTERPRISE_CANDIDATE_API_SOURCE === 'mock' ? 'mock' : 'api';
 }
 
 export function ensureEnterpriseCandidateSessionContext(

@@ -7,12 +7,7 @@ import type {
   EnterpriseDeliverySessionContext,
 } from './delivery-contract';
 import {
-  getMockDeliveryRecord,
-  listMockDeliveries,
-} from './delivery-mock';
-import {
   ensureEnterpriseDeliverySessionContext,
-  getDeliveryApiSource,
   getEnterpriseDeliveryFromApi,
   listEnterpriseDeliveriesFromApi,
 } from './delivery-api-client';
@@ -53,9 +48,7 @@ export {
 } from './delivery-api-client';
 export {
   buildDeliveryActionRequest,
-  deliveryActionEnabledEnvKey,
   deliveryActionReadinessCopy,
-  getDeliveryActionExecutionReadiness,
   getDeliveryActionRefreshWarningMessage,
   getDeliveryActionRequestPath,
   getDeliveryActionSuccessMessage,
@@ -73,22 +66,14 @@ export async function listEnterpriseDeliveries(
   query: DeliveryListQuery = {},
   sessionContext?: EnterpriseDeliverySessionContext,
 ): Promise<DeliveryListResult> {
-  if (getDeliveryApiSource() === 'api') {
-    ensureEnterpriseDeliverySessionContext(sessionContext);
-    return listEnterpriseDeliveriesFromApi(query, sessionContext);
-  }
-
-  return listMockDeliveries(query);
+  ensureEnterpriseDeliverySessionContext(sessionContext);
+  return listEnterpriseDeliveriesFromApi(query, sessionContext);
 }
 
 export async function getEnterpriseDelivery(
   deliveryId: string,
   sessionContext?: EnterpriseDeliverySessionContext,
 ): Promise<DeliveryRecord> {
-  if (getDeliveryApiSource() === 'api') {
-    ensureEnterpriseDeliverySessionContext(sessionContext);
-    return getEnterpriseDeliveryFromApi(deliveryId, sessionContext);
-  }
-
-  return getMockDeliveryRecord(deliveryId);
+  ensureEnterpriseDeliverySessionContext(sessionContext);
+  return getEnterpriseDeliveryFromApi(deliveryId, sessionContext);
 }

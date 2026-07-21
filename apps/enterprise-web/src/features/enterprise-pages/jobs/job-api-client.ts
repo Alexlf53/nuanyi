@@ -19,8 +19,6 @@ import {
   resolveEnterpriseApiUrl,
 } from '../../enterprise-session/enterprise-api-transport';
 
-export type JobApiSource = 'mock' | 'api';
-
 interface JobApiResponse<T> {
   success: boolean;
   data?: T;
@@ -29,10 +27,6 @@ interface JobApiResponse<T> {
     message?: string;
     details?: unknown;
   };
-}
-
-export function getJobApiSource(): JobApiSource {
-  return process.env.NEXT_PUBLIC_ENTERPRISE_JOB_API_SOURCE === 'mock' ? 'mock' : 'api';
 }
 
 export function ensureEnterpriseJobSessionContext(

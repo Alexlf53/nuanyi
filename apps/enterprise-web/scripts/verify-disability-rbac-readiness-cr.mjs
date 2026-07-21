@@ -443,7 +443,6 @@ const adapterFacadePreflightContracts = [
     tokens: [
       'disabledReason',
       'getInterviewActionDescriptors',
-      'getInterviewActionExecutionReadiness',
       'actionDescriptor.disabledReason',
     ],
   },
@@ -630,9 +629,6 @@ const writeActionConsumptionBoundaryContracts = [
     content: source.deliveryActions,
     owner: 'delivery-actions.ts',
     tokens: [
-      'getDeliveryActionExecutionReadiness',
-      'getDeliveryApiSource() !== \'api\'',
-      'process.env.NEXT_PUBLIC_ENTERPRISE_APPLICATION_ACTIONS_ENABLED !== \'true\'',
       'ensureEnterpriseDeliverySessionContext(sessionContext)',
       'buildDeliveryActionRequest(delivery.deliveryId, actionType)',
       'actionExecuted: true',
@@ -644,9 +640,6 @@ const writeActionConsumptionBoundaryContracts = [
     content: source.interviewActions,
     owner: 'interview-actions.ts',
     tokens: [
-      'getInterviewActionExecutionReadiness',
-      'getInterviewReadSource() !== \'api\'',
-      'process.env.NEXT_PUBLIC_ENTERPRISE_INTERVIEW_ACTIONS_ENABLED !== \'true\'',
       'ensureEnterpriseInterviewSessionContext(sessionContext)',
       'buildInterviewActionRequest(interview.interviewId, actionKey)',
       'resolveInterviewActionResult(result)',
