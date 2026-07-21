@@ -198,7 +198,7 @@ export class DisabilityCertificationPrismaRepository implements DisabilityCertif
         ),
       });
       for (const material of taskWithLatestRecords.materials) {
-        await tx.file?.upsert({
+        await tx.file.upsert({
           where: { id: material.materialId },
           create: toFileCreateData({
             id: material.materialId,

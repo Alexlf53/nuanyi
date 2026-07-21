@@ -23,7 +23,7 @@ export interface DisabilityCertificationPrismaTransaction {
       };
     } | null>;
   };
-  file?: {
+  file: {
     upsert(args: Record<string, unknown>): Promise<unknown>;
   };
   disabilityCertificationStatusHistory: {

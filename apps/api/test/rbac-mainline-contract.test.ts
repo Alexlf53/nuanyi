@@ -4,6 +4,7 @@ import { AdminRbacApplicationService } from '../src/modules/apps/admin/rbac/rbac
 import { AdminRbacController } from '../src/modules/apps/admin/rbac/rbac.controller';
 import { EnterpriseRbacApplicationService } from '../src/modules/apps/enterprise/rbac/rbac.application-service';
 import { EnterpriseRbacController } from '../src/modules/apps/enterprise/rbac/rbac.controller';
+import { createRequestContext } from '../src/modules/foundation/auth/request-context';
 import { InProcessAuditLogWriter } from '../src/modules/foundation/audit-log/audit-log-writer';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
 import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
@@ -19,9 +20,9 @@ async function runRbacMainlineContract() {
   assert.equal(adminList.success, true);
   assert.equal(adminList.data.items.some((role) => role.roleId === PlatformRoleCode.PlatformAdmin), true);
 
-  const saved = await admin.save(PlatformRoleCode.ServiceStaff, 'admin-rbac-1', undefined, {
-    permissionCodes: [PlatformPermissionCode.DashboardRead],
-  });
+  const saved = await admin.save(PlatformRoleCode.ServiceStaff, {
+    requestContext: createRequestContext({ source: 'admin', actor: { actorId: 'admin-rbac-1', actorType: 'platform_admin', accountId: 'admin-rbac-1' }, permissions: [PlatformPermissionCode.RoleWrite] }),
+  }, { permissionCodes: [PlatformPermissionCode.DashboardRead] });
   assert.deepEqual(saved.data.permissionCodes, [PlatformPermissionCode.DashboardRead]);
 
   const enterpriseAccounts = enterprise.listAccounts();

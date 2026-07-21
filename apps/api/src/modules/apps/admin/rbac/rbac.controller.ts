@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Req } from '@nestjs/common';
 import { ok } from '../../../../common/dto/api-response.dto';
 import { AdminRbacApplicationService } from './rbac.application-service';
 import type { AdminRoleCreateDto, AdminRoleSaveDto, AdminRoleStatusUpdateDto } from './rbac.dto';
@@ -31,7 +31,7 @@ export class AdminRbacController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: AdminRoleSaveDto,
   ) {
-    return ok(await this.applicationService.saveRole(roleId, body.permissionCodes ?? [], request.requestContext));
+    return ok(await this.applicationService.saveRole(roleId, requirePermissionCodes(body), request.requestContext));
   }
 
   @Post()
@@ -40,7 +40,7 @@ export class AdminRbacController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: AdminRoleCreateDto,
   ) {
-    return ok(await this.applicationService.createRole(body, request.requestContext));
+    return ok(await this.applicationService.createRole(requireBody(body), request.requestContext));
   }
 
   @Patch(':roleId/status')
@@ -50,7 +50,7 @@ export class AdminRbacController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: AdminRoleStatusUpdateDto,
   ) {
-    return ok(await this.applicationService.updateRoleStatus(roleId, body.roleStatus, request.requestContext));
+    return ok(await this.applicationService.updateRoleStatus(roleId, requireRoleStatus(body), request.requestContext));
   }
 
   @Delete(':roleId')
@@ -61,4 +61,23 @@ export class AdminRbacController {
   ) {
     return ok(await this.applicationService.deleteRole(roleId, request.requestContext));
   }
+}
+
+function requireBody<T>(body: T | undefined | null): T {
+  if (!body || typeof body !== 'object') throw invalidRbacBody();
+  return body;
+}
+
+function requirePermissionCodes(body: AdminRoleSaveDto | undefined | null): AdminRoleSaveDto['permissionCodes'] {
+  if (!body || !Array.isArray(body.permissionCodes)) throw invalidRbacBody();
+  return body.permissionCodes;
+}
+
+function requireRoleStatus(body: AdminRoleStatusUpdateDto | undefined | null): AdminRoleStatusUpdateDto['roleStatus'] {
+  if (!body?.roleStatus) throw invalidRbacBody();
+  return body.roleStatus;
+}
+
+function invalidRbacBody(): BadRequestException {
+  return new BadRequestException({ success: false, error: { code: 'ADMIN_RBAC_INVALID_BODY', message: '角色请求体无效' } });
 }
