@@ -150,7 +150,7 @@ export function CompanyMembersPage() {
   const [logErrorMessage, setLogErrorMessage] = useState<string | null>(null);
   const [logData, setLogData] = useState<CompanyMemberTierChangeLogList>(defaultLogs);
 
-  const loadCompanyMembers = useCallback(async (page = listData.pagination.page, pageSize = listData.pagination.pageSize) => {
+  const loadCompanyMembers = useCallback(async (page: number, pageSize: number) => {
     setLoading(true);
     setErrorMessage(null);
 
@@ -174,7 +174,7 @@ export function CompanyMembersPage() {
     } finally {
       setLoading(false);
     }
-  }, [listData.pagination.page, listData.pagination.pageSize, messageApi]);
+  }, [messageApi]);
 
   useEffect(() => {
     void loadCompanyMembers(defaultList.pagination.page, defaultList.pagination.pageSize);

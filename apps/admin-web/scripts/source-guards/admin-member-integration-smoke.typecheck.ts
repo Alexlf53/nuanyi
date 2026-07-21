@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 const guards = [
   'scripts/source-guards/admin-company-member-page-runtime.typecheck.ts',
   'scripts/source-guards/admin-disabled-member-page-runtime.typecheck.ts',
+  'scripts/source-guards/admin-member-pagination-effect.typecheck.ts',
 ] as const;
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');

@@ -143,7 +143,7 @@ export function DisabledMembersPage() {
   const [logErrorMessage, setLogErrorMessage] = useState<string | null>(null);
   const [logData, setLogData] = useState<DisabledMemberTierChangeLogList>(defaultLogs);
 
-  const loadMembers = useCallback(async (page = listData.pagination.page, pageSize = listData.pagination.pageSize) => {
+  const loadMembers = useCallback(async (page: number, pageSize: number) => {
     setLoading(true);
     setErrorMessage(null);
 
@@ -160,7 +160,7 @@ export function DisabledMembersPage() {
     } finally {
       setLoading(false);
     }
-  }, [listData.pagination.page, listData.pagination.pageSize, messageApi]);
+  }, [messageApi]);
 
   useEffect(() => {
     void loadMembers(defaultList.pagination.page, defaultList.pagination.pageSize);
