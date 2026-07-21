@@ -1,4 +1,8 @@
 import type { ResumeCenterViewModel, ResumeEditForm } from '@/types/models';
+import type {
+  PrepareMiniappResumeAttachmentUploadRequestDto,
+  ResumeAttachmentReadDto,
+} from '@nuanyi/shared-kernel';
 
 export interface MiniappApiResponse<T> {
   success?: boolean;
@@ -42,20 +46,8 @@ export interface ResumeExperienceSummaryDto {
   skills: string[];
 }
 
-export interface ResumeAttachmentViewDto {
-  attachmentId: string;
-  fileName: string;
-  fileType: string;
-  fileSize: number;
-  uploadedAt: string;
-  downloadUrl?: string;
-}
-
-export interface CreateResumeAttachmentRequestDto {
-  fileName: string;
-  fileType: string;
-  fileSize: number;
-}
+export type ResumeAttachmentViewDto = ResumeAttachmentReadDto;
+export type CreateResumeAttachmentRequestDto = PrepareMiniappResumeAttachmentUploadRequestDto;
 
 export interface MiniappResumeDto {
   resumeId: string;

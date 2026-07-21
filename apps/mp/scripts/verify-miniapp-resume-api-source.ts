@@ -29,7 +29,7 @@ assert.doesNotMatch(resumeEditSource, /uni\.request/, 'resume edit page must not
 assert.doesNotMatch(profilePageSource, /uni\.request/, 'profile page must not call uni.request directly');
 assert.doesNotMatch(resumePageSource, /pending_assignment|pending_follow|following|completed|待分配|待跟进|跟进中|已完单/, 'resume page must not display platform lead pool states');
 assert.doesNotMatch(resumeApiSource, /leadStatus/, 'resume adapter must not couple current resume to platform lead pool status');
-assert.doesNotMatch(resumePageSource, /resume-page__progress|保存基础信息|求职期望|附件简历|隐私说明/, 'resume overview must stay card-driven and decoupled from expectation/attachment editing');
+assert.doesNotMatch(resumePageSource, /uploadToken|uploadUrl|uni\.request|mpRequest/, 'resume overview must stay decoupled from attachment upload transport');
 assert.match(resumePageSource, /个人优势[\s\S]*工作经历[\s\S]*教育经历[\s\S]*技能/, 'resume overview must expose the approved card sections');
 assert.match(resumePageSource, /openResumeEditor\('work', 'add'\)/, 'work experience card must expose add action');
 assert.match(resumePageSource, /openResumeEditor\('education', 'add'\)/, 'education experience card must expose add action');
