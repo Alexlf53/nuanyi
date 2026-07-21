@@ -16,7 +16,8 @@ assert.equal(existsSync(join(root, 'src/app/(enterprise)/company/profile/page.ts
 assert.match(shell, /href="\/company\/album"/);
 assert.match(shell, /href="\/company\/benefits"/);
 assert.match(shell, /href="\/company\/introduction"/);
-assert.doesNotMatch(shell, /主营业务|人才发展|\/company\/(business|talent-development)|准备状态/);
+assert.match(shell, /href="\/company\/talent-development"/);
+assert.doesNotMatch(shell, /主营业务|\/company\/business|准备状态/);
 
 assert.doesNotMatch(shell, /公司基本信息/);
 assert.doesNotMatch(shell, /href: '\/company\/profile'/);

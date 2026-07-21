@@ -8,7 +8,6 @@ const shell = readFileSync(join(root, 'src/features/enterprise-pages/company-hom
 
 const stoppedRoutes = [
   'business',
-  'talent-development',
 ];
 
 for (const route of stoppedRoutes) {
@@ -20,6 +19,7 @@ for (const route of stoppedRoutes) {
 assert.match(shell, /href="\/company\/album"/);
 assert.match(shell, /href="\/company\/benefits"/);
 assert.match(shell, /href="\/company\/introduction"/);
-assert.doesNotMatch(shell, /\/company\/(business|talent-development)/);
+assert.match(shell, /href="\/company\/talent-development"/);
+assert.doesNotMatch(shell, /\/company\/business/);
 
 console.log('enterprise company homepage content readiness verification passed');
