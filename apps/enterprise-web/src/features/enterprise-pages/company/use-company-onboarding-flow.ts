@@ -311,5 +311,5 @@ function resolveUiModeFromStatus(status: CompanyAuthStatus): CompanyOnboardingUi
 }
 
 function toSafeCompanyOnboardingLoadError(): string {
-  return '当前未能确认公司认证状态，页面已按待提交资料展示，请稍后刷新重试。';
+  return '当前未能确认企业认证状态，页面已按待提交资料展示，请稍后刷新重试。';
 }

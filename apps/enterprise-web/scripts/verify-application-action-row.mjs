@@ -70,7 +70,7 @@ for (const requiredToken of [
   'runningActionKey',
   'setRunningActionKey(actionKey)',
   'setRunningActionKey(undefined)',
-  'if (feedback.actionExecuted)',
+  'if (!feedback.ok)',
 ]) {
   if (!source.applicationsBoard.includes(requiredToken)) {
     violations.push(`applications-management-board.tsx must keep action freeze/execution token "${requiredToken}".`);
