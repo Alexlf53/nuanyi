@@ -370,8 +370,8 @@ for (const requiredToken of [
 }
 
 for (const requiredToken of [
-  'buildEnterpriseApiHeaders',
-  'headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext)',
+  'requestEnterpriseApiDataWithError<T>',
+  "fallbackMessage: '职位操作暂不可用，请稍后重试。'",
 ]) {
   if (!source.jobsApiClient.includes(requiredToken)) {
     violations.push(`job-api-client.ts must keep unified API transport token "${requiredToken}".`);

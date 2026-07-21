@@ -175,8 +175,8 @@ for (const forbiddenToken of [
 }
 
 for (const requiredToken of [
-  'if (!response.ok) {',
-  "throw await resolveEnterpriseApiError(response, '职位操作暂不可用，请稍后重试。');",
+  'requestEnterpriseApiDataWithError<T>',
+  "fallbackMessage: '职位操作暂不可用，请稍后重试。'",
 ]) {
   if (!source.jobsApiClient.includes(requiredToken)) {
     violations.push(`job-api-client.ts must surface failed API responses "${requiredToken}".`);
@@ -208,8 +208,11 @@ for (const [name, content] of [
   ['job-api-client.ts', source.jobsApiClient],
   ['company-onboarding-api-adapter.ts', source.companyApiClient],
 ]) {
-  if (!content.includes('if (!response.ok)')) {
-    violations.push(`${name} must throw on non-2xx responses.`);
+  const ownsResponseBoundary = content.includes('if (!response.ok)');
+  const usesSharedResponseBoundary = content.includes('requestEnterpriseApiDataWithError')
+    || content.includes('requestEnterpriseApi');
+  if (!ownsResponseBoundary && !usesSharedResponseBoundary) {
+    violations.push(`${name} must own or reuse the non-2xx response boundary.`);
   }
   if (!content.includes('throw new Error')) {
     violations.push(`${name} must preserve explicit API error throws.`);

@@ -160,8 +160,8 @@ for (const forbiddenToken of [
 }
 
 for (const requiredToken of [
-  'if (!response.ok) {',
-  "throw await resolveEnterpriseApiError(response, '职位操作暂不可用，请稍后重试。');",
+  'requestEnterpriseApiDataWithError<T>',
+  "fallbackMessage: '职位操作暂不可用，请稍后重试。'",
 ]) {
   if (!source.jobsApiClient.includes(requiredToken)) {
     violations.push(`job-api-client.ts must surface failed API responses "${requiredToken}".`);

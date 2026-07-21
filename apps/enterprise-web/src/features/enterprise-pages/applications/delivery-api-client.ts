@@ -2,21 +2,10 @@ import type { EnterpriseDeliverySessionContext, DeliveryListQuery, DeliveryListR
 import type { DeliveryApiDetailDto, DeliveryApiListItemDto } from './delivery-mapper';
 import { fromEnterpriseApplicationDetailDto, fromEnterpriseApplicationListItemDto } from './delivery-mapper';
 import {
-  buildEnterpriseApiHeaders,
   requestEnterpriseApiFile,
   requestEnterpriseApiData,
-  resolveEnterpriseApiUrl,
+  requestEnterpriseApiDataWithError,
 } from '../../enterprise-session/enterprise-api-transport';
-
-interface DeliveryApiResponse<T> {
-  success: boolean;
-  data?: T;
-  error?: {
-    code?: string;
-    message?: string;
-    details?: unknown;
-  };
-}
 
 interface DeliveryApiListData {
   items?: DeliveryApiListItemDto[];
@@ -122,25 +111,7 @@ export async function requestEnterpriseDeliveryApi<T>(
   path: string,
   init: RequestInit & { sessionContext: EnterpriseDeliverySessionContext },
 ): Promise<T> {
-  const { sessionContext, ...requestInit } = init;
-  const response = await fetch(resolveEnterpriseApiUrl(path), {
-    ...requestInit,
-    headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext),
-  });
-
-  if (!response.ok) {
-    throw new Error(await resolveEnterpriseDeliveryApiErrorMessage(response));
-  }
-
-  const payload = await response.json() as DeliveryApiResponse<T>;
-  if (!payload.success) {
-    throw new Error(toReadableEnterpriseDeliveryApiError(payload.error?.message ?? '投递接口返回失败'));
-  }
-  if (payload.data === undefined) {
-    throw new Error('投递接口缺少 data 字段');
-  }
-
-  return payload.data;
+  return requestEnterpriseApiDataWithError<T>(path, { ...init, fallbackMessage: '投递接口暂不可用，请稍后重试。', mapError: toReadableEnterpriseDeliveryApiError });
 }
 
 export function toReadableEnterpriseDeliveryApiError(message: string): string {
@@ -189,15 +160,4 @@ function appendSelectQueryParam(
 
   queryParams.set(key, value);
   return true;
-}
-
-async function resolveEnterpriseDeliveryApiErrorMessage(response: Response): Promise<string> {
-  try {
-    const payload = await response.json() as { message?: string; error?: { message?: string } };
-    return toReadableEnterpriseDeliveryApiError(
-      payload.error?.message ?? payload.message ?? `投递接口请求失败：${response.status}`,
-    );
-  } catch {
-    return `投递接口请求失败：${response.status}`;
-  }
 }
