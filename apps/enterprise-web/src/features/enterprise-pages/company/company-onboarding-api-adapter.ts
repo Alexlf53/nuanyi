@@ -4,11 +4,10 @@ import type {
   FileAssetPatchDto,
 } from '@nuanyi/shared-kernel';
 
-import { resolveEnterpriseApiError } from '../../enterprise-session/enterprise-api-error';
 import {
-  buildEnterpriseApiHeaders,
-  resolveEnterpriseApiUrl,
+  requestEnterpriseApi,
 } from '../../enterprise-session/enterprise-api-transport';
+import { EnterpriseApiError } from '../../enterprise-session/enterprise-api-error';
 
 import {
   resolveCompanyOnboardingAuditFlags,
@@ -430,20 +429,19 @@ async function requestCompanyOnboarding<T>(
 ): Promise<T> {
   // Pages must use this adapter boundary instead of issuing onboarding requests directly.
   const { allowNotFound, sessionContext, ...requestInit } = init;
-  const response = await fetch(resolveEnterpriseApiUrl(path), {
-    ...requestInit,
-    headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext),
-  });
-
-  if (allowNotFound && response.status === 404) {
-    return null as T;
+  let payload: CompanyOnboardingApiResponse<T>;
+  try {
+    payload = await requestEnterpriseApi<T>(path, {
+      ...requestInit,
+      sessionContext,
+      fallbackMessage: '企业认证暂不可用，请稍后重试。',
+    });
+  } catch (error) {
+    if (allowNotFound && error instanceof EnterpriseApiError && error.status === 404) {
+      return null as T;
+    }
+    throw error;
   }
-
-  if (!response.ok) {
-    throw await resolveEnterpriseApiError(response, '企业认证暂不可用，请稍后重试。');
-  }
-
-  const payload = await response.json() as CompanyOnboardingApiResponse<T>;
 
   if (!payload.success) {
     throw new Error(toReadableCompanyOnboardingApiError(payload.error?.message ?? '企业认证暂不可用，请稍后重试'));
