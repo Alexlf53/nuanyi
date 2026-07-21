@@ -31,6 +31,5 @@ export const profileSettings: ProfileAction[] = [
   { id: 'large-text', label: '大字模式', target: { type: 'toast', title: '大字模式暂不可用' } },
   { id: 'notifications', label: '通知设置', target: { type: 'messages' } },
   { id: 'privacy', label: '隐私授权', target: { type: 'toast', title: '隐私授权暂不可用' } },
-  { id: 'service', label: '联系客服', target: { type: 'messages' } },
   { id: 'logout', label: '退出登录', target: { type: 'toast', title: '退出登录暂不可用' } }
 ];

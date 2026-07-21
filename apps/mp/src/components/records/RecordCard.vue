@@ -65,9 +65,9 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
       </template>
       <template v-else>
         <text class="record-card__meta">{{ item.job.companyName }} · {{ item.job.workDistrict }}</text>
-        <text class="record-card__summary">当前进度：{{ item.statusText }}</text>
         <text v-if="item.statusSourceText" class="record-card__source">{{ item.statusSourceText }} · {{ item.latestRemark }}</text>
         <RecordStatusSection
+          v-if="!item.interview"
           compact
           :description="item.latestRemark ?? '先看当前进度和投递时间，面试进展会在企业反馈后同步。'"
           :status-text="item.statusText"
@@ -77,8 +77,8 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
         <RecordStatusSection
           v-if="item.interview"
           compact
-          :description="`面试结果摘要：${item.interview.statusView.description}`"
-          :status-text="`面试${item.interview.statusView.label}`"
+          :description="item.interview.statusView.description"
+          :status-text="item.interview.statusView.label"
           :tone="item.interview.statusView.tone"
           :time-label="`面试时间：${item.interview.time}`"
         />
@@ -125,13 +125,6 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
 .record-card__meta {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
-  line-height: var(--ny-font-assist-line);
-}
-
-.record-card__summary {
-  color: var(--ny-color-title);
-  font-size: var(--ny-font-assist-size);
-  font-weight: 800;
   line-height: var(--ny-font-assist-line);
 }
 

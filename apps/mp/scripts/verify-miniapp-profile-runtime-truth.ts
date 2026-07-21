@@ -16,7 +16,7 @@ assert.match(profileAdapter, /fetchMiniappCurrentResume/, 'profile adapter must 
 assert.match(profileAdapter, /loadDisabilityCertificationView/, 'profile adapter must consume certification state through its facade');
 assert.match(profileAdapter, /function mergeCertificationStatus/, 'profile adapter must own certification-to-profile mapping');
 assert.match(profileAdapter, /const resume = await fetchMiniappCurrentResume\(\)/, 'profile API failure must reject instead of returning a local profile');
-assert.match(profileAdapter, /pendingCopy:\s*['"]认证状态暂未同步，可进入认证页查看['"]/, 'profile model must include readable certification entry copy');
+assert.match(profileAdapter, /pendingNotice\.state === ['"]error['"] \? ['"]['"] : certification\.status\.description/, 'profile model must suppress redundant certification error copy while retaining the warning status');
 assert.match(profileAdapter, /const profile = await getProfileOverview\(\);[\s\S]*return mergeCertificationStatus\(profile, await loadDisabilityCertificationView\(\)\);/, 'profile and certification reads must resolve together through the profile facade');
 assert.doesNotMatch(profileAdapter, /catch\s*\{\s*return profile;/, 'certification read failure must not be swallowed as a successful profile response');
 assert.doesNotMatch(certificationApi, /catch\s*\{/, 'certification API failure must reject instead of returning a local success-shaped state');

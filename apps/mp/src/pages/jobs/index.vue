@@ -1,22 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
-import ContactQrModal from '@/components/ContactQrModal.vue';
+import { onBeforeUnmount } from 'vue';
 import JobHomeFilters from '@/components/jobs/JobHomeFilters.vue';
 import JobListSection from '@/components/jobs/JobListSection.vue';
-import MessageFab from '@/components/MessageFab.vue';
-import MessagePanel from '@/components/MessagePanel.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
-import { getMessages, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
-import { navigateMessage } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { useJobsHomeController } from './useJobsHomeController';
 
-const contactOpen = ref(false);
-const messageOpen = ref(false);
-const messageData = ref(getMessages());
 const { largeTextEnabled } = useLargeText();
-const unreadCount = computed(() => messageData.value.items.filter((item) => item.unread).length);
 const {
   homeData,
   activeQuery,
@@ -37,33 +27,10 @@ onBeforeUnmount(() => {
   dispose();
 });
 
-onLoad(() => {
-  void refreshMessages();
-});
-
 function openJob(jobId: string) {
   uni.navigateTo({ url: `/pages/jobs/detail?id=${jobId}` });
 }
 
-async function refreshMessages() {
-  const result = await loadMessagesWithState();
-  if (result.source === 'api') {
-    messageData.value = result.data;
-  }
-}
-
-async function openMessage(item: (typeof messageData.value.items)[number]) {
-  const nextState = await readMessage(item.id, messageData.value);
-  if (nextState) messageData.value = { ...messageData.value, ...nextState };
-
-  messageOpen.value = false;
-  navigateMessage(item);
-}
-
-async function markAllRead() {
-  const nextState = await readAllMessages(messageData.value);
-  if (nextState) messageData.value = { ...messageData.value, ...nextState };
-}
 </script>
 
 <template>
@@ -101,10 +68,6 @@ async function markAllRead() {
       @load-more-retry="retryLoadMoreJobs"
       @runtime-action="handleRuntimeAction"
     />
-
-    <MessageFab :unread-count="unreadCount" @tap="messageOpen = true" />
-    <MessagePanel :open="messageOpen" :messages="messageData.items" @close="messageOpen = false" @mark-all-read="markAllRead" @open-message="openMessage" />
-    <ContactQrModal :open="contactOpen" @close="contactOpen = false" />
   </view>
 </template>
 

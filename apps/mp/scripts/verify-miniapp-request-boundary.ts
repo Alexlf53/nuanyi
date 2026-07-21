@@ -95,7 +95,6 @@ const pageComponentSource = [
   readSource('src/pages/messages/index.vue'),
   readSource('src/components/BottomActionBar.vue'),
   readSource('src/components/JobCard.vue'),
-  readSource('src/components/MessagePanel.vue'),
   readSource('src/components/applications/ApplicationInterviewSection.vue'),
   readSource('src/components/certification/SafeMaterialPreview.vue'),
   readSource('src/components/profile/ProfileCertificationEntry.vue'),

@@ -187,7 +187,7 @@ assert.match(profileActionGridSource, /profile-action-grid__icon--expectations/,
 assert.match(navigationSource, /case ['"]jobExpectations['"]:[\s\S]*uni\.navigateTo\(\{\s*url:\s*['"]\/pages\/jobs\/expectations['"]\s*\}\)/, 'job expectation navigation must stay behind the navigation facade');
 assert.doesNotMatch(jobListPageSource, /jobExpectations|求职期望|管理求职期望|openExpectations|@open-expectations|:expectations=/, 'jobs tab must not render or route to job expectations');
 assert.match(profileAdapterSource, /disabilityAuthStatusTone:\s*certificationTone[\s\S]*statusTone:\s*certificationTone/, 'profile adapter must own disability certification status tone mapping for profile display surfaces');
-assert.match(profileAdapterSource, /catch[\s\S]*disabilityAuthStatusTone:\s*['"]warning['"][\s\S]*认证状态暂未同步，可进入认证页查看[\s\S]*statusTone: ['"]warning['"]/, 'profile certification entry must degrade readably when certification current API fails');
+assert.match(profileAdapterSource, /pendingNotice\.state === ['"]error['"] \? ['"]['"] : certification\.status\.description/, 'profile certification entry must suppress redundant error copy while retaining the warning status');
 assert.match(profileAdapterSource, /actionText: certification\.status\.key === ['"]not_submitted['"] \? ['"]去认证['"] : ['"]查看认证['"]/, 'profile certification entry must keep the same current-status action rule as the certification page');
 
 assert.match(recordsPageSource, /暂未收到面试安排/, 'records page must keep interview empty state title');

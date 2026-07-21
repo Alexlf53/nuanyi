@@ -23,7 +23,6 @@ const recordViewSource = readSource('src/pages/records/record-view.ts');
 const detailPageSource = readSource('src/pages/applications/detail.vue');
 const interviewSectionSource = readSource('src/components/applications/ApplicationInterviewSection.vue');
 const messagesPageSource = readSource('src/pages/messages/index.vue');
-const messagePanelSource = readSource('src/components/MessagePanel.vue');
 
 assert.match(interviewApiSource, /\/api\/v1\/miniapp\/interviews/, 'interview adapter must call miniapp interviews list API');
 assert.match(interviewApiSource, /\/api\/v1\/miniapp\/interviews\/\$\{encodeURIComponent\(interviewId\)\}/, 'interview adapter must call miniapp interview detail API');
@@ -48,10 +47,10 @@ assert.match(detailPageSource, /正在同步面试进展|投递详情暂时没�
 assert.match(recordsPageSource, /暂未收到面试安排|正在同步面试进展/, 'records page must show interview empty/loading copy');
 assert.match(messagesPageSource, /正在同步消息|正在重新加载消息/, 'messages page must show message loading copy without engineering wording');
 assert.doesNotMatch(messagesPageSource, /真实消息 API 尚未接入|端内 mock|mock 状态/, 'messages page must not expose engineering or mock wording');
-assert.doesNotMatch(`${recordsPageSource}\n${recordViewSource}\n${detailPageSource}\n${interviewSectionSource}\n${messagesPageSource}\n${messagePanelSource}`, /uni\.request/, 'pages/components must not call uni.request directly');
+assert.doesNotMatch(`${recordsPageSource}\n${recordViewSource}\n${detailPageSource}\n${interviewSectionSource}\n${messagesPageSource}`, /uni\.request/, 'pages/components must not call uni.request directly');
 assert.doesNotMatch(`${interviewApiSource}\n${interviewMapperSource}\n${adapterSource}\n${recordStoreSource}\n${messagesSource}`, /leadStatus|pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'miniapp interview read path must not expose platform lead pool states');
-assert.doesNotMatch(`${interviewMapperSource}\n${messagesSource}\n${recordsPageSource}\n${recordViewSource}\n${detailPageSource}\n${interviewSectionSource}\n${messagesPageSource}\n${messagePanelSource}`, /no_show|爽约|已爽约/, 'miniapp interview read display must not expose no-show wording');
+assert.doesNotMatch(`${interviewMapperSource}\n${messagesSource}\n${recordsPageSource}\n${recordViewSource}\n${detailPageSource}\n${interviewSectionSource}\n${messagesPageSource}`, /no_show|爽约|已爽约/, 'miniapp interview read display must not expose no-show wording');
 assert.doesNotMatch(`${interviewMapperSource}\n${adapterSource}\n${recordStoreSource}\n${recordsPageSource}\n${recordViewSource}\n${detailPageSource}\n${interviewSectionSource}`, /scopedRead|reviewerScope|reviewerDataScope|availableActions|disabledReason|dataScope/, 'reinvite read path must not consume platform or enterprise scoped RBAC fields');
-assert.doesNotMatch(`${recordsPageSource}\n${recordViewSource}\n${detailPageSource}\n${interviewSectionSource}\n${messagesPageSource}\n${messagePanelSource}`, /再次邀约(?:[\s\S]{0,24})(?:生产闭环|全量闭环|完整闭环)|reinvite(?:[\s\S]{0,24})(?:production|closed)/i, 'reinvite read copy must not claim full interview production closeout');
+assert.doesNotMatch(`${recordsPageSource}\n${recordViewSource}\n${detailPageSource}\n${interviewSectionSource}\n${messagesPageSource}`, /再次邀约(?:[\s\S]{0,24})(?:生产闭环|全量闭环|完整闭环)|reinvite(?:[\s\S]{0,24})(?:production|closed)/i, 'reinvite read copy must not claim full interview production closeout');
 
 console.info('miniapp interview read api source verification passed');

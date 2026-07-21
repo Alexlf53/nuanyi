@@ -17,18 +17,18 @@ defineEmits<{
     class="profile-cert-entry ny-card"
     role="button"
     tabindex="0"
-    :aria-label="`${entry.title}，${entry.pendingCopy}`"
+    :aria-label="`${entry.title}，${statusText}`"
     @tap="$emit('tap')"
   >
     <view class="profile-cert-entry__head">
       <view class="profile-cert-entry__copy">
         <text class="profile-cert-entry__title">{{ entry.title }}</text>
-        <text class="profile-cert-entry__desc">{{ entry.description }}</text>
+        <text v-if="entry.description" class="profile-cert-entry__desc">{{ entry.description }}</text>
       </view>
       <StatusBadge :text="statusText" :tone="entry.statusTone ?? 'warning'" />
     </view>
     <view class="profile-cert-entry__foot">
-      <text class="profile-cert-entry__pending">{{ entry.pendingCopy }}</text>
+      <text v-if="entry.pendingCopy" class="profile-cert-entry__pending">{{ entry.pendingCopy }}</text>
       <text class="profile-cert-entry__action">{{ entry.actionText }}</text>
     </view>
   </view>

@@ -37,7 +37,7 @@ const applicationAndInterviewRuntimeSource = [
 ].join('\n');
 
 assert.match(checkSource, /if \(created\.value\)[\s\S]*uni\.showToast\(\{ title: ['"]投递成功['"][\s\S]*function openCreatedApplicationDetail\(\)[\s\S]*created\.value\?\.applicationId[\s\S]*uni\.navigateTo/, 'application create success must offer detail navigation only from the API-created application id');
-assert.match(recordsSource, /onShow\(async \(\) => \{[\s\S]*recordData\.value = getRecordData\(\)[\s\S]*await refreshRecordData\(\)/, 'records page must refresh application and interview data on show after actions');
+assert.match(recordsSource, /onShow\(async \(\) => \{[\s\S]*recordData\.value = getRecordData\(\)[\s\S]*await refreshRecords\(\)/, 'records page must refresh application and interview data on show after actions');
 assert.match(recordsSource, /同步完成后会更新投递记录和面试 tab/, 'records page must explain refresh scope while loading');
 assert.match(recordsSource, /同步完成后会更新投递记录和面试 tab/, 'records page must explain refresh scope while loading');
 assert.match(recordsSource, /暂未收到面试安排[\s\S]*会展示面试状态与安排/, 'records page must keep clear Chinese interview empty state');

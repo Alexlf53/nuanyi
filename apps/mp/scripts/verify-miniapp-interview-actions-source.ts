@@ -17,7 +17,6 @@ const detailPageSource = readSource('src/pages/applications/detail.vue');
 const detailViewSource = readSource('src/pages/applications/application-detail-view.ts');
 const interviewSectionSource = readSource('src/components/applications/ApplicationInterviewSection.vue');
 const messagesPageSource = readSource('src/pages/messages/index.vue');
-const messagePanelSource = readSource('src/components/MessagePanel.vue');
 
 assert.match(interviewApiSource, /actions\/accept/, 'interview adapter must call accept action API');
 assert.match(interviewApiSource, /actions\/reject/, 'interview adapter must call reject action API');
@@ -50,10 +49,10 @@ assert.doesNotMatch(interviewAdapterSource, /source:\s*['"]fallback['"]/, 'inter
 assert.doesNotMatch(`${detailPageSource}\n${interviewSectionSource}`, /actions\/accept|actions\/reject|uni\.request/, 'detail page must not call or compose action API directly');
 assert.doesNotMatch(`${detailPageSource}\n${interviewSectionSource}`, /已读成功|markRead|readMessage/, 'interview actions must not fake message read state');
 assert.doesNotMatch(`${detailPageSource}\n${interviewSectionSource}\n${interviewAdapterSource}`, /UOW|事务|transaction|生产闭环|全量闭环|dev session|dev header|fixture 成功|fallback 成功|mock 成功/, 'interview action smoke checklist must not expose UOW, dev seam, or fake success wording to runtime source');
-assert.doesNotMatch(`${detailPageSource}\n${interviewSectionSource}\n${interviewAdapterSource}\n${messagesPageSource}\n${messagePanelSource}`, /再次邀约(?:[\s\S]{0,24})(?:生产闭环|全量闭环|完整闭环)|fixture(?:[\s\S]{0,16})成功|fallback(?:[\s\S]{0,16})成功|dev session(?:[\s\S]{0,16})成功/i, 'reinvite action copy must not present UOW, fixture, fallback, or dev session as production success');
+assert.doesNotMatch(`${detailPageSource}\n${interviewSectionSource}\n${interviewAdapterSource}\n${messagesPageSource}`, /再次邀约(?:[\s\S]{0,24})(?:生产闭环|全量闭环|完整闭环)|fixture(?:[\s\S]{0,16})成功|fallback(?:[\s\S]{0,16})成功|dev session(?:[\s\S]{0,16})成功/i, 'reinvite action copy must not present UOW, fixture, fallback, or dev session as production success');
 assert.doesNotMatch(`${interviewApiSource}\n${interviewMapperSource}\n${adapterSource}\n${interviewAdapterSource}\n${detailPageSource}\n${detailViewSource}\n${interviewSectionSource}`, /leadStatus|pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单/, 'interview actions must not expose platform lead pool states');
 assert.doesNotMatch(`${interviewApiSource}\n${interviewMapperSource}\n${adapterSource}\n${interviewAdapterSource}\n${detailPageSource}\n${detailViewSource}\n${interviewSectionSource}`, /no_show|爽约|已爽约/, 'interview actions must not expose no-show wording');
-assert.doesNotMatch(`${detailPageSource}\n${detailViewSource}\n${interviewSectionSource}\n${messagesPageSource}\n${messagePanelSource}`, /面试模块已完成|生产闭环|完整闭环|端内 mock|mock 状态|mock 成功|fallback 成功|兜底成功|模拟成功/, 'interview pages, messages, and components must not present partial action slices as a complete production module or mock/fallback success');
+assert.doesNotMatch(`${detailPageSource}\n${detailViewSource}\n${interviewSectionSource}\n${messagesPageSource}`, /面试模块已完成|生产闭环|完整闭环|端内 mock|mock 状态|mock 成功|fallback 成功|兜底成功|模拟成功/, 'interview pages and messages must not present partial action slices as a complete production module or mock/fallback success');
 assert.doesNotMatch(`${interviewMapperSource}\n${adapterSource}\n${interviewAdapterSource}\n${detailPageSource}\n${detailViewSource}\n${interviewSectionSource}`, /scopedRead|reviewerScope|reviewerDataScope|availableActions|disabledReason|dataScope/, 'interview actions must not consume platform or enterprise scoped RBAC fields');
 
 console.info('miniapp interview actions source verification passed');

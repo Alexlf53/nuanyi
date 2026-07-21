@@ -19,7 +19,6 @@ const applicationInterviewSectionSource = readSource('src/components/application
 const recordsPageSource = readSource('src/pages/records/index.vue');
 const recordCardSource = readSource('src/components/records/RecordCard.vue');
 const messagesPageSource = readSource('src/pages/messages/index.vue');
-const messagePanelSource = readSource('src/components/MessagePanel.vue');
 const applicationAdapterSource = readSource('src/adapters/application-adapter.ts');
 const interviewAdapterSource = readSource('src/adapters/interview-adapter.ts');
 const interviewStatusSource = readSource('src/adapters/miniapp-interview-status.ts');
@@ -35,8 +34,7 @@ const pageAndComponentSource = [
   applicationInterviewSectionSource,
   recordsPageSource,
   recordCardSource,
-  messagesPageSource,
-  messagePanelSource
+  messagesPageSource
 ].join('\n');
 
 const adapterSource = [
