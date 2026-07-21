@@ -7,8 +7,11 @@ const assignedTo = `E2E客服${runId.slice(-6)}`;
 const followNote = `E2E跟进记录${runId}`;
 const completionReason = `E2E完单${runId}`;
 const overrideReason = `E2E代录状态${runId}`;
-const adminAccountId = process.env.NEXT_PUBLIC_ADMIN_SESSION_ACCOUNT_ID ?? 'platform-auditor-demo';
-const adminRoleCode = process.env.NEXT_PUBLIC_ADMIN_SESSION_ROLE_CODE ?? 'platform_admin';
+const adminToken = process.env.ADMIN_LEAD_E2E_ADMIN_TOKEN ?? '';
+
+if (!adminToken) {
+  throw new Error('ADMIN_LEAD_E2E_ADMIN_TOKEN is required for Bearer-authenticated lead action acceptance.');
+}
 
 async function requestApi(path, { method = 'GET', headers = {}, body } = {}) {
   const response = await fetch(`${apiBaseUrl}${path}`, {
@@ -34,8 +37,7 @@ function miniappHeaders() {
 
 function adminHeaders() {
   return {
-    'x-admin-session-account-id': adminAccountId,
-    'x-admin-session-role-code': adminRoleCode,
+    Authorization: `Bearer ${adminToken}`,
   };
 }
 

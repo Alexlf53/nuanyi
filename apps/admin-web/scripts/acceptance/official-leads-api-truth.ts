@@ -9,7 +9,12 @@ Object.assign(globalThis, {
   window: {
     localStorage: {
       getItem: (key: string) => key === 'nuanyi.admin.session'
-        ? JSON.stringify({ accountId: 'admin-api-truth', roleCode: 'platform_admin' })
+        ? JSON.stringify({
+          accountId: 'admin-api-truth',
+          token: 'official-leads-source-test-token',
+          roles: ['platform_admin'],
+          permissions: ['platform:lead:read', 'platform:lead:assign', 'platform:lead:follow'],
+        })
         : null,
       setItem: () => undefined,
     },

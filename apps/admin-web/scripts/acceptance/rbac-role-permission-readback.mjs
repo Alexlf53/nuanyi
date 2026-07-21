@@ -1,5 +1,4 @@
 const apiBaseUrl = (process.env.ADMIN_RBAC_READBACK_API_BASE_URL ?? 'http://127.0.0.1:3010').replace(/\/$/, '');
-const adminAccountId = process.env.ADMIN_RBAC_READBACK_ACCOUNT_ID ?? 'platform-rbac-e2e';
 const adminToken = process.env.ADMIN_RBAC_READBACK_TOKEN ?? '';
 const roleId = process.env.ADMIN_RBAC_READBACK_ROLE_ID ?? 'service_staff';
 const permissionCode = 'platform:dashboard:read';
@@ -14,7 +13,6 @@ async function requestApi(path, { method = 'GET', body } = {}) {
     headers: {
       ...(body ? { 'content-type': 'application/json' } : {}),
       Authorization: `Bearer ${adminToken}`,
-      'x-admin-session-account-id': adminAccountId,
     },
     body: body ? JSON.stringify(body) : undefined,
   });
