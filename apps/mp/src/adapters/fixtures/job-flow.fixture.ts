@@ -7,7 +7,6 @@ export const expectations: JobExpectation[] = [
 ];
 
 export const applicationCheckItems: ApplicationCheckItem[] = [
-  { id: 'real-name', title: '实名认证', statusText: '未完成', actionText: '去认证', complete: false, mockAction: { type: 'toast', title: '实名认证暂不可用' } },
   { id: 'disability-auth', title: '残疾人认证', statusText: '认证资料待完善', actionText: '查看说明', complete: false, mockAction: { type: 'disabilityCertification' } },
   { id: 'resume', title: '在线简历', statusText: '缺少教育或工作经历', actionText: '补简历', complete: false, mockAction: { type: 'toast', title: '在线简历暂不可用' } }
 ];
