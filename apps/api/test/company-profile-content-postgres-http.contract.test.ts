@@ -29,8 +29,12 @@ async function main() {
     assert.equal(initial.status, 200, JSON.stringify(initial.body)); assert.deepEqual(initial.body.data.benefitCodes, []); assert.equal(initial.body.data.companyId, a);
     const saved = await json<{ success: true; data: { introduction: { overview?: string } | null } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ benefitCodes: ['future-code'], introduction: { overview: '立即公开' }, workSchedule: { start: '09:00' } }) });
     assert.equal(saved.status, 200); assert.equal(saved.body.data.introduction.overview, '立即公开');
-    const invalid = await json<{ success: false; error: { code: string } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ introduction: { nested: { bypass: true } }, benefitCodes: [1] }) });
-    assert.equal(invalid.status, 400, JSON.stringify(invalid.body));
+    for (const introduction of [{ nested: { bypass: true } }, 'x', 1, true]) {
+      const invalid = await json<{ success: false; error: { code: string } }>(first.url, '/api/v1/enterprise/company/profile/content', { method: 'PATCH', headers: headers(sessionA.token), body: JSON.stringify({ introduction, benefitCodes: [1] }) });
+      assert.equal(invalid.status, 400, JSON.stringify(invalid.body));
+      const unchanged = await json<{ success: true; data: { introduction: { overview?: string } | null } }>(first.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionA.token) });
+      assert.equal(unchanged.status, 200); assert.equal(unchanged.body.data.introduction?.overview, '立即公开');
+    }
     assert.equal(await first.prisma.companyProfileContent.count({ where: { companyId: a } }), 1);
     assert.equal(await first.prisma.companyOnboardingAuditTask.count({ where: { companyId: a } }), 0);
     const isolated = await json<{ success: true; data: { benefitCodes: string[] } }>(first.url, '/api/v1/enterprise/company/profile/content', { headers: headers(sessionB.token) });

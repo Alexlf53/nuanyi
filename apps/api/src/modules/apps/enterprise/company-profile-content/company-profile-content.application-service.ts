@@ -27,7 +27,7 @@ function normalizeInput(input: UpdateCompanyProfileContentRequestDto): UpdateCom
 }
 function normalizeSection(value: CompanyProfileContentSection | null): CompanyProfileContentSection | null {
   if (value === null) return null;
-  if (!value || Array.isArray(value) || Object.values(value).some((item) => item !== null && !['string', 'number', 'boolean'].includes(typeof item))) throw new BadRequestException('公司内容分区格式无效');
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.values(value).some((item) => item !== null && !['string', 'number', 'boolean'].includes(typeof item))) throw new BadRequestException('公司内容分区格式无效');
   return value;
 }
 function normalizeCodes(value: string[]): string[] {
