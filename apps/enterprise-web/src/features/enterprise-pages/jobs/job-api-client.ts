@@ -43,14 +43,14 @@ export async function listEnterpriseJobsFromApi(
     },
   );
 
-  if (!data.items || data.total === undefined || data.page === undefined || data.pageSize === undefined) {
+  if (!data.items || !data.pagination || data.pagination.totalItems === undefined || data.pagination.page === undefined || data.pagination.pageSize === undefined) {
     throw new Error('职位列表接口分页数据不完整');
   }
   return {
     items: data.items.map(fromEnterpriseJobApiRecord),
-    total: data.total,
-    page: data.page,
-    pageSize: data.pageSize,
+    total: data.pagination.totalItems,
+    page: data.pagination.page,
+    pageSize: data.pagination.pageSize,
     apiReady: true,
   };
 }

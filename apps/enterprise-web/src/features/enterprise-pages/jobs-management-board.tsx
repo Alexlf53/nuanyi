@@ -30,7 +30,6 @@ import {
   type EnterpriseJobAction,
   type EnterpriseJobRecord,
 } from './jobs/job-management-adapter';
-import { EnterpriseCountTabs } from './enterprise-count-tabs';
 import {
   enterpriseJobCertificationRequiredMessage,
   resolveEnterpriseJobCertificationGate,
@@ -42,14 +41,11 @@ import {
 import {
   actionLabelMap,
   buildJobActionKey,
-  buildPublishTabItems,
   createJobColumns,
   getReadableJobsBoardError,
-  getVisibleJobs,
   initialQuery,
   JobAuditStatusText,
   JobPublishStatusText,
-  type JobPublishTabKey,
   type JobQueryFormValues,
   normalizeJobQuery,
   renderJobFilterForm,
@@ -58,10 +54,6 @@ import {
 import {
   JobDetailDrawerContent,
 } from './jobs-management-board.dialogs';
-import {
-  ENTERPRISE_TAB_ACTION_BAR_CLASS_NAME,
-  ENTERPRISE_TAB_ACTION_PRIMARY_CLASS_NAME,
-} from './filters/enterprise-filter-layout';
 
 export function JobsManagementBoard({ session }: { session: EnterpriseSession }) {
   const router = useRouter();
@@ -76,21 +68,11 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailJob, setDetailJob] = useState<EnterpriseJobRecord>();
   const [detailLoading, setDetailLoading] = useState(false);
-  const [activePublishTab, setActivePublishTab] = useState<JobPublishTabKey>('all');
   const [submittedFilters, setSubmittedFilters] = useState<JobQueryFormValues>(initialQuery);
   const [runningActionKey, setRunningActionKey] = useState<string>();
   const [canManageJobs, setCanManageJobs] = useState(false);
   const [certificationGateLoading, setCertificationGateLoading] = useState(true);
 
-  const filteredJobs = useMemo(
-    () => getVisibleJobs(jobs, activePublishTab, submittedFilters),
-    [activePublishTab, jobs, submittedFilters],
-  );
-
-  const publishTabItems = useMemo(
-    () => buildPublishTabItems(jobs, submittedFilters),
-    [jobs, submittedFilters],
-  );
 
   async function loadJobs(
     query: JobQueryFormValues = initialQuery,
@@ -263,7 +245,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
 
   const jobColumns = createJobColumns({ onAction: handleAction, runningActionKey });
   const currentPage = pageInfo.page;
-  const total = activePublishTab === 'all' ? pageInfo.total : filteredJobs.length;
+  const total = pageInfo.total;
 
   return (
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
@@ -278,7 +260,6 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
               },
               onReset: () => {
                 queryForm.resetFields();
-                setActivePublishTab('all');
                 setSubmittedFilters(initialQuery);
                 void loadJobs(initialQuery);
               },
@@ -286,17 +267,8 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
 
             <Card>
               <h1 className="sr-only">职位列表</h1>
-              <div className={ENTERPRISE_TAB_ACTION_BAR_CLASS_NAME}>
-                <EnterpriseCountTabs
-                  activeKey={activePublishTab}
-                  items={publishTabItems}
-                  onChange={(key) => {
-                    setActivePublishTab(key as JobPublishTabKey);
-                    void loadJobs({ ...initialQuery, ...queryForm.getFieldsValue(true) });
-                  }}
-                />
+              <div>
                 <Button
-                  className={ENTERPRISE_TAB_ACTION_PRIMARY_CLASS_NAME}
                   type="primary"
                   icon={<PlusOutlined />}
                   disabled={!apiReady || certificationGateLoading || Boolean(runningActionKey)}
@@ -308,11 +280,11 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
               <Table
                 rowKey="jobId"
                 columns={jobColumns}
-                dataSource={filteredJobs}
+                dataSource={jobs}
                 loading={loading}
                 locale={{
                   emptyText: renderJobsTableEmpty({
-                    activePublishTab,
+                    activePublishTab: 'all',
                     listErrorMessage,
                     submittedFilters,
                   }),
