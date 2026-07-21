@@ -12,7 +12,7 @@ const emit = defineEmits<{
 }>();
 
 const draftQuery = ref<MiniappJobListQuery>({ ...props.query });
-const filtersOpen = ref(false);
+const activePanel = ref<'city' | 'filters' | null>(null);
 const experienceOptions = resumeWorkYearsOptions;
 const educationOptions = resumeEducationOptions;
 
@@ -22,12 +22,36 @@ watch(() => props.query, (query) => {
 
 function applyQuery() {
   emit('apply', { ...draftQuery.value });
-  filtersOpen.value = false;
+  activePanel.value = null;
 }
 
 function resetQuery() {
   draftQuery.value = {};
   applyQuery();
+}
+
+function openCityPanel() {
+  draftQuery.value = { ...props.query };
+  activePanel.value = 'city';
+}
+
+function openFilterPanel() {
+  draftQuery.value = { ...props.query };
+  activePanel.value = 'filters';
+}
+
+function applyCity() {
+  emit('apply', { ...props.query, city: draftQuery.value.city });
+  activePanel.value = null;
+}
+
+function applyFilters() {
+  emit('apply', {
+    ...props.query,
+    experienceRequirement: draftQuery.value.experienceRequirement,
+    educationRequirement: draftQuery.value.educationRequirement,
+  });
+  activePanel.value = null;
 }
 
 function selectExperience(event: { detail: { value: number } }) {
@@ -50,27 +74,36 @@ function selectEducation(event: { detail: { value: number } }) {
         placeholder="搜索职位、公司或关键词"
         @confirm="applyQuery"
       />
-      <button class="job-home-filters__search-submit" aria-label="提交职位搜索" @tap="applyQuery">搜索</button>
+      <button class="job-home-filters__search-submit" aria-label="提交职位搜索" @tap="applyQuery">
+        <view class="job-home-filters__search-icon" aria-hidden="true" />
+      </button>
     </view>
 
     <view class="job-home-filters__actions">
-      <button class="job-home-filters__filter-toggle" aria-label="打开职位筛选" :aria-expanded="filtersOpen" @tap="filtersOpen = !filtersOpen">
-        城市和筛选
+      <button class="job-home-filters__city-chip" aria-label="选择工作城市" :aria-expanded="activePanel === 'city'" @tap="openCityPanel">
+        {{ draftQuery.city || '城市' }}
+      </button>
+      <button class="job-home-filters__filter-chip" aria-label="打开职位筛选" :aria-expanded="activePanel === 'filters'" @tap="openFilterPanel">
+        筛选
       </button>
       <button v-if="query.keyword || query.city || query.experienceRequirement || query.educationRequirement" class="job-home-filters__reset" aria-label="清空职位搜索条件" @tap="resetQuery">
         清空
       </button>
     </view>
 
-    <view v-if="filtersOpen" class="job-home-filters__panel" role="group" aria-label="职位筛选条件">
+    <view v-if="activePanel === 'city'" class="job-home-filters__panel" role="group" aria-label="工作城市">
       <input v-model="draftQuery.city" class="job-home-filters__field" aria-label="工作城市" placeholder="工作城市，如杭州市" />
+      <button class="job-home-filters__apply" aria-label="应用工作城市" @tap="applyCity">应用城市</button>
+    </view>
+
+    <view v-if="activePanel === 'filters'" class="job-home-filters__panel" role="group" aria-label="职位筛选条件">
       <picker class="job-home-filters__picker" :range="experienceOptions" aria-label="经验要求" @change="selectExperience">
         <text>{{ draftQuery.experienceRequirement || '经验不限' }}</text>
       </picker>
       <picker class="job-home-filters__picker" :range="educationOptions" aria-label="学历要求" @change="selectEducation">
         <text>{{ draftQuery.educationRequirement || '学历不限' }}</text>
       </picker>
-      <button class="job-home-filters__apply" aria-label="应用职位筛选条件" @tap="applyQuery">应用筛选</button>
+      <button class="job-home-filters__apply" aria-label="应用职位筛选条件" @tap="applyFilters">应用筛选</button>
     </view>
   </view>
 </template>
@@ -111,7 +144,8 @@ function selectEducation(event: { detail: { value: number } }) {
 }
 
 .job-home-filters__search-submit,
-.job-home-filters__filter-toggle,
+.job-home-filters__city-chip,
+.job-home-filters__filter-chip,
 .job-home-filters__reset,
 .job-home-filters__apply {
   min-height: 64rpx;
@@ -130,15 +164,53 @@ function selectEducation(event: { detail: { value: number } }) {
   padding: 0 24rpx;
 }
 
+.job-home-filters__search-submit {
+  display: flex;
+  width: 76rpx;
+  min-height: 76rpx;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.job-home-filters__search-icon {
+  position: relative;
+  width: 24rpx;
+  height: 24rpx;
+  border: 4rpx solid #fff;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.job-home-filters__search-icon::after {
+  position: absolute;
+  right: -7rpx;
+  bottom: -5rpx;
+  width: 10rpx;
+  height: 4rpx;
+  border-radius: 2rpx;
+  background: #fff;
+  content: '';
+  transform: rotate(45deg);
+  transform-origin: left center;
+}
+
 .job-home-filters__actions {
-  justify-content: space-between;
+  justify-content: flex-start;
   margin-top: 16rpx;
 }
 
-.job-home-filters__filter-toggle,
+.job-home-filters__city-chip,
+.job-home-filters__filter-chip,
 .job-home-filters__reset {
+  background: var(--ny-color-filter-bg);
+  padding: 0 24rpx;
+}
+
+.job-home-filters__reset {
+  margin-left: auto;
   background: transparent;
-  padding: 0;
+  padding: 0 8rpx;
 }
 
 .job-home-filters__panel {
@@ -187,7 +259,8 @@ function selectEducation(event: { detail: { value: number } }) {
 }
 
 :global(.ny-large-text.jobs-page) .job-home-filters__search-submit,
-:global(.ny-large-text.jobs-page) .job-home-filters__filter-toggle,
+:global(.ny-large-text.jobs-page) .job-home-filters__city-chip,
+:global(.ny-large-text.jobs-page) .job-home-filters__filter-chip,
 :global(.ny-large-text.jobs-page) .job-home-filters__reset,
 :global(.ny-large-text.jobs-page) .job-home-filters__apply {
   min-height: 88rpx;
@@ -195,7 +268,8 @@ function selectEducation(event: { detail: { value: number } }) {
   line-height: 48rpx;
 }
 
-:global(.ny-large-text.jobs-page) .job-home-filters__filter-toggle,
+:global(.ny-large-text.jobs-page) .job-home-filters__city-chip,
+:global(.ny-large-text.jobs-page) .job-home-filters__filter-chip,
 :global(.ny-large-text.jobs-page) .job-home-filters__reset {
   text-align: left;
 }
