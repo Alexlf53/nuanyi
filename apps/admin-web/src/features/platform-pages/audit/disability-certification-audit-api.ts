@@ -2,7 +2,6 @@
 
 import { DISABILITY_CERTIFICATION_AUDIT_SOURCE } from './disability-certification-audit-policy';
 import { disabilityCertificationAuditClient, disabilityCertificationAuditApiEndpoints } from './disability-certification-audit-client';
-import { devFallbackDisabilityCertificationAuditReadApi } from './disability-certification-audit-fixture';
 import {
   mapDetailForDisplay,
   mapListItemForDisplay,
@@ -51,8 +50,6 @@ export {
   mapLogDetailForDisplay,
 } from './disability-certification-audit-mapper';
 
-export const DISABILITY_CERTIFICATION_AUDIT_DEV_FALLBACK = 'dev_mock_fixture_when_api_unavailable' as const;
-export const DISABILITY_CERTIFICATION_AUDIT_DEV_FALLBACK_ENV = 'NEXT_PUBLIC_ADMIN_DISABILITY_AUDIT_DEV_FALLBACK' as const;
 export const DISABILITY_CERTIFICATION_AUDIT_REAL_API_CONTRACT = {
   source: DISABILITY_CERTIFICATION_AUDIT_SOURCE,
   auditType: 'shared_kernel_disability_certificate',
@@ -61,29 +58,8 @@ export const DISABILITY_CERTIFICATION_AUDIT_REAL_API_CONTRACT = {
   logsEndpoint: disabilityCertificationAuditApiEndpoints.logs,
   reviewEndpoint: disabilityCertificationAuditApiEndpoints.review,
   statusHistoryEndpoint: disabilityCertificationAuditApiEndpoints.statusHistory,
-  fallback: DISABILITY_CERTIFICATION_AUDIT_DEV_FALLBACK,
-  fallbackEnv: DISABILITY_CERTIFICATION_AUDIT_DEV_FALLBACK_ENV,
 } as const;
 export const DISABILITY_CERTIFICATION_AUDIT_PENDING_CONTRACT = DISABILITY_CERTIFICATION_AUDIT_REAL_API_CONTRACT;
-
-function isDevFallbackEnabled() {
-  return (
-    process.env.NODE_ENV !== 'production' &&
-    process.env.NEXT_PUBLIC_ADMIN_DISABILITY_AUDIT_DEV_FALLBACK === 'true'
-  );
-}
-
-async function withExplicitDevFallback<T>(operation: () => Promise<T>, fallback: () => Promise<T>) {
-  try {
-    return await operation();
-  } catch (error) {
-    if (isDevFallbackEnabled()) {
-      return fallback();
-    }
-
-    throw error;
-  }
-}
 
 function buildListPath(query: DisabilityCertificationAuditListQuery = {}) {
   const params = new URLSearchParams();
@@ -154,17 +130,11 @@ export function getSafeDisabilityCertificationAuditErrorMessage(
 
 export const disabilityCertificationAuditApi: DisabilityCertificationAuditAdapter = {
   async list(query = {}) {
-    return withExplicitDevFallback(
-      () => realDisabilityCertificationAuditReadApi.list(query),
-      () => devFallbackDisabilityCertificationAuditReadApi.list(query),
-    );
+    return realDisabilityCertificationAuditReadApi.list(query);
   },
 
   async detail(certificationId) {
-    return withExplicitDevFallback(
-      () => realDisabilityCertificationAuditReadApi.detail(certificationId),
-      () => devFallbackDisabilityCertificationAuditReadApi.detail(certificationId),
-    );
+    return realDisabilityCertificationAuditReadApi.detail(certificationId);
   },
 
   async approve(certificationId) {
@@ -180,9 +150,6 @@ export const disabilityCertificationAuditApi: DisabilityCertificationAuditAdapte
   },
 
   async logDetail(certificationId, query = {}) {
-    return withExplicitDevFallback(
-      () => realDisabilityCertificationAuditReadApi.logDetail(certificationId, query),
-      () => devFallbackDisabilityCertificationAuditReadApi.logDetail(certificationId, query),
-    );
+    return realDisabilityCertificationAuditReadApi.logDetail(certificationId, query);
   },
 };

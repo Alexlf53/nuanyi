@@ -53,10 +53,6 @@ const disabilityCertificationAuditMapperSource = readFileSync(
   new URL('../audit/disability-certification-audit-mapper.ts', import.meta.url),
   'utf8',
 );
-const disabilityCertificationAuditFixtureSource = readFileSync(
-  new URL('../audit/disability-certification-audit-fixture.ts', import.meta.url),
-  'utf8',
-);
 function assertSharedTableActionRows(label: string, source: string) {
   const actionRows = Array.from(source.matchAll(/<AdminTableActionRow>[\s\S]*?<\/AdminTableActionRow>/g));
 
@@ -281,22 +277,15 @@ if (DISABILITY_CERTIFICATION_AUDIT_SOURCE !== 'api') {
   ['client', disabilityCertificationAuditClientSource, 'requestAdminJson'],
   ['shared-client', adminApiClientSource, 'buildAdminApiUrl'],
   ['mapper', disabilityCertificationAuditMapperSource, 'mapListItemForDisplay'],
-  ['fixture', disabilityCertificationAuditFixtureSource, 'devFallbackDisabilityCertificationAuditReadApi'],
-  ['facade', disabilityCertificationAuditAdapterSource, "process.env.NODE_ENV !== 'production'"],
-  ['facade', disabilityCertificationAuditAdapterSource, "NEXT_PUBLIC_ADMIN_DISABILITY_AUDIT_DEV_FALLBACK === 'true'"],
 ].forEach(([boundary, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {
     throw new Error(`Acceptance guard: disability certification split adapter token is missing ${requiredToken} in ${boundary}.`);
   }
 });
 
-[
-  'requestJson',
-  'fetch(',
-  'review(certificationId',
-].forEach((forbiddenToken) => {
-  if (disabilityCertificationAuditFixtureSource.includes(forbiddenToken)) {
-    throw new Error(`Acceptance guard: disability certification dev fixture must not absorb API/action code: ${forbiddenToken}`);
+['NEXT_PUBLIC_ADMIN_DISABILITY_AUDIT_DEV_FALLBACK', 'withExplicitDevFallback'].forEach((forbiddenToken) => {
+  if (disabilityCertificationAuditAdapterSource.includes(forbiddenToken)) {
+    throw new Error(`Acceptance guard: disability certification runtime must not retain fallback: ${forbiddenToken}`);
   }
 });
 
