@@ -209,7 +209,6 @@ function toCompanyAlbumItemDto(item: {
     albumItemId: item.id,
     fileId: item.file.id,
     fileName: item.file.fileName,
-    fileUrl: item.file.publicUrl,
     readUrl: `/api/v1/enterprise/company/album/${encodeURIComponent(item.id)}/file`,
     mimeType: item.file.mimeType ?? '',
     fileSize: item.file.fileSize ?? 0,

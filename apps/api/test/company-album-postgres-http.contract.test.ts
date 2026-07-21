@@ -26,7 +26,6 @@ interface CompanyAlbumItem {
   albumItemId: string;
   fileId: string;
   fileName: string;
-  fileUrl: string;
   readUrl: string;
   mimeType: string;
   fileSize: number;
@@ -117,6 +116,30 @@ async function main() {
     );
     assert.equal(initial.status, 200);
     assert.deepEqual(initial.body.data.items, []);
+
+    const rejectedPreparation = await requestJson<ApiSuccess<{ fileId: string; fileName: string; fileUrl: string; mimeType: string; fileSize: number; uploadToken: string }>>(
+      firstRuntime.baseUrl,
+      '/api/v1/enterprise/company/album/prepare',
+      { method: 'POST', headers: { ...companyHeaders(companyId), 'content-type': 'application/json' }, body: JSON.stringify({ fileName: 'rejected.png', mimeType: 'image/png', fileSize: 1024 }) },
+    );
+    const beforeRejected = await Promise.all([
+      firstRuntime.prisma.companyAlbumItem.count({ where: { companyId } }),
+      firstRuntime.prisma.file.count({ where: { ownerId: companyId, purpose: 'company_album' } }),
+    ]);
+    for (const body of [
+      rejectedPreparation.body.data,
+      { ...rejectedPreparation.body.data, fileUrl: `/materials/dev/${encodeURIComponent(companyId)}/forged.png` },
+      { ...rejectedPreparation.body.data, fileName: 'forged.png' },
+    ]) {
+      const rejected = await requestJson<ApiError>(firstRuntime.baseUrl, '/api/v1/enterprise/company/album', {
+        method: 'POST', headers: { ...companyHeaders(companyId), 'content-type': 'application/json' }, body: JSON.stringify(body),
+      });
+      assert.equal([400, 403].includes(rejected.status), true);
+      assert.deepEqual(await Promise.all([
+        firstRuntime.prisma.companyAlbumItem.count({ where: { companyId } }),
+        firstRuntime.prisma.file.count({ where: { ownerId: companyId, purpose: 'company_album' } }),
+      ]), beforeRejected);
+    }
 
     const first = await prepareAndSubmit(firstRuntime.baseUrl, companyId, 'first.png');
     assert.equal(first.readUrl, `/api/v1/enterprise/company/album/${first.albumItemId}/file`);

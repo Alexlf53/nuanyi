@@ -142,7 +142,6 @@ export interface CompanyAlbumItemDto {
   albumItemId: string;
   fileId: string;
   fileName: string;
-  fileUrl: string;
   readUrl: string;
   mimeType: string;
   fileSize: number;
