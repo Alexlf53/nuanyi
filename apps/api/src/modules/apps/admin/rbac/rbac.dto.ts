@@ -47,6 +47,17 @@ export interface AdminAccountDto {
 
 export interface AdminAccountListDto {
   items: AdminAccountDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+}
+
+export interface AdminAccountListQueryDto {
+  page?: string;
+  pageSize?: string;
 }
 
 export interface AdminAccountRoleListDto {

@@ -27,20 +27,26 @@ type AdminRoleRow = Prisma.RbacRoleGetPayload<{
 export class AdminAccountPrismaRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  async list(): Promise<AdminAccountDto[]> {
-    const accounts = await this.prisma.authAccount.findMany({
-      where: { surface: 'admin' },
-      include: {
-        roleBindings: {
-          include: {
-            role: true,
+  async listPage(input: { page: number; pageSize: number }): Promise<{ items: AdminAccountDto[]; total: number }> {
+    const where = { surface: 'admin' } as const;
+    const [accounts, total] = await Promise.all([
+      this.prisma.authAccount.findMany({
+        where,
+        include: {
+          roleBindings: {
+            include: {
+              role: true,
+            },
           },
         },
-      },
-      orderBy: { createdAt: 'asc' },
-    });
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (input.page - 1) * input.pageSize,
+        take: input.pageSize,
+      }),
+      this.prisma.authAccount.count({ where }),
+    ]);
 
-    return accounts.map(toAccountDto);
+    return { items: accounts.map(toAccountDto), total };
   }
 
   async create(input: { name: string; phone: string; roleId: string }): Promise<AdminAccountDto> {
