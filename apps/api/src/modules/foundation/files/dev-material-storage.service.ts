@@ -1,0 +1,123 @@
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+
+import { Injectable, NotFoundException } from '@nestjs/common';
+
+import { createAuthHttpException } from '../auth/auth-error-response';
+
+interface DevUploadSession {
+  userId: string;
+  fileName: string;
+  mimeType?: string;
+  fileSize?: number;
+  expiresAt: string;
+}
+
+@Injectable()
+export class DevMaterialStorageService {
+  private readonly rootDirectory = resolve(
+    process.env.NUNYI_API_DEV_MATERIAL_STORAGE_DIR?.trim() || join(tmpdir(), 'nuanyi-api-dev-materials'),
+  );
+
+  createUploadSession(uploadToken: string, session: DevUploadSession): void {
+    this.assertPathInput(session.userId, session.fileName);
+    mkdirSync(this.sessionDirectory(), { recursive: true });
+    writeFileSync(this.sessionPath(uploadToken), JSON.stringify(session), 'utf8');
+  }
+
+  store(uploadToken: string, userId: string, fileName: string, bytes: Buffer): DevUploadSession {
+    const session = this.readUploadSession(uploadToken);
+    this.assertPathInput(userId, fileName);
+    if (session.userId !== userId || session.fileName !== fileName) {
+      throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_SCOPE_MISMATCH', '开发态上传路径无权访问');
+    }
+    if (new Date(session.expiresAt).getTime() < Date.now()) {
+      throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_TOKEN_EXPIRED', '开发态上传凭证已过期');
+    }
+    if (session.fileSize !== undefined && bytes.length !== session.fileSize) {
+      throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_SIZE_MISMATCH', '开发态上传文件大小不匹配');
+    }
+
+    const filePath = this.filePath(session.userId, session.fileName);
+    mkdirSync(resolve(filePath, '..'), { recursive: true });
+    const temporaryPath = `${filePath}.uploading`;
+    writeFileSync(temporaryPath, bytes);
+    renameSync(temporaryPath, filePath);
+    const deletedPath = `${filePath}.deleted`;
+    if (existsSync(deletedPath)) unlinkSync(deletedPath);
+    writeFileSync(this.metadataPath(session.userId, session.fileName), JSON.stringify({ mimeType: session.mimeType }), 'utf8');
+    return session;
+  }
+
+  readByPublicUrl(fileUrl: string): { bytes: Buffer; mimeType: string } | null {
+    const parsed = this.parsePublicUrl(fileUrl);
+    if (!parsed) return null;
+    const filePath = this.filePath(parsed.userId, parsed.fileName);
+    if (!existsSync(filePath)) return null;
+    const metadataPath = this.metadataPath(parsed.userId, parsed.fileName);
+    const metadata = existsSync(metadataPath)
+      ? JSON.parse(readFileSync(metadataPath, 'utf8')) as { mimeType?: string }
+      : {};
+    return { bytes: readFileSync(filePath), mimeType: metadata.mimeType || 'application/octet-stream' };
+  }
+
+  delete(uploadToken: string): void {
+    const session = this.readUploadSession(uploadToken);
+    const filePath = this.filePath(session.userId, session.fileName);
+    if (!existsSync(filePath)) {
+      throw new NotFoundException({ success: false, error: { code: 'MATERIAL_DEV_FILE_NOT_FOUND', message: '开发态材料不存在' } });
+    }
+    unlinkSync(filePath);
+    const metadataPath = this.metadataPath(session.userId, session.fileName);
+    if (existsSync(metadataPath)) unlinkSync(metadataPath);
+    writeFileSync(`${filePath}.deleted`, 'deleted', 'utf8');
+  }
+
+  wasDeleted(fileUrl: string): boolean {
+    const parsed = this.parsePublicUrl(fileUrl);
+    return !!parsed && existsSync(`${this.filePath(parsed.userId, parsed.fileName)}.deleted`);
+  }
+
+  private readUploadSession(uploadToken: string): DevUploadSession {
+    if (!uploadToken?.trim() || !existsSync(this.sessionPath(uploadToken))) {
+      throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_TOKEN_INVALID', '开发态上传凭证无效');
+    }
+    return JSON.parse(readFileSync(this.sessionPath(uploadToken), 'utf8')) as DevUploadSession;
+  }
+
+  private parsePublicUrl(fileUrl: string): { userId: string; fileName: string } | null {
+    const match = fileUrl.match(/^\/materials\/dev\/([^/]+)\/([^/]+)$/);
+    if (!match) return null;
+    const userId = decodeURIComponent(match[1]);
+    const fileName = decodeURIComponent(match[2]);
+    this.assertPathInput(userId, fileName);
+    return { userId, fileName };
+  }
+
+  private filePath(userId: string, fileName: string): string {
+    this.assertPathInput(userId, fileName);
+    return join(this.rootDirectory, encodeURIComponent(userId), encodeURIComponent(fileName));
+  }
+
+  private metadataPath(userId: string, fileName: string): string {
+    return `${this.filePath(userId, fileName)}.metadata.json`;
+  }
+
+  private sessionDirectory(): string {
+    return join(this.rootDirectory, '.upload-sessions');
+  }
+
+  private sessionPath(uploadToken: string): string {
+    if (!uploadToken?.trim() || uploadToken.includes('/') || uploadToken.includes('\\')) {
+      throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_TOKEN_INVALID', '开发态上传凭证无效');
+    }
+    return join(this.sessionDirectory(), encodeURIComponent(uploadToken));
+  }
+
+  private assertPathInput(userId: string, fileName: string): void {
+    if (!userId?.trim() || userId.includes('/') || userId.includes('\\') || !fileName?.trim() || fileName.includes('/') || fileName.includes('\\') || fileName === '.' || fileName === '..') {
+      throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_INVALID_REQUEST', '开发态材料上传请求无效');
+    }
+  }
+}

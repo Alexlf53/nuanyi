@@ -9,10 +9,9 @@ export interface MaterialAccessRouteRequest {
   companyId?: string;
 }
 
-export interface MaterialAccessResolvedRoute {
-  mode: 'redirect';
-  url: string;
-}
+export type MaterialAccessResolvedRoute =
+  | { mode: 'redirect'; url: string }
+  | { mode: 'content'; bytes: Buffer; mimeType: string };
 
 export interface DevMaterialUploadBody {
   mimeType?: string;

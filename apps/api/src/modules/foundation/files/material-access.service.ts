@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { createAuthHttpException } from '../auth/auth-error-response';
 import {
   DevMaterialUploadRequest,
@@ -8,6 +8,7 @@ import {
   MaterialAccessRouteRequest,
 } from './material-access';
 import { MaterialAccessPolicyService } from './material-access.policy';
+import { DevMaterialStorageService } from './dev-material-storage.service';
 import {
   SAFE_MATERIAL_URL_PROVIDER,
   SafeMaterialUrlProviderPort,
@@ -20,6 +21,8 @@ export class MaterialAccessService {
     private readonly policyService: MaterialAccessPolicyService = new MaterialAccessPolicyService(),
     @Inject(SAFE_MATERIAL_URL_PROVIDER)
     private readonly safeUrlProvider: SafeMaterialUrlProviderPort,
+    @Inject(DevMaterialStorageService)
+    private readonly devStorage: DevMaterialStorageService = new DevMaterialStorageService(),
   ) {}
 
   async resolveControlledRoute(request: MaterialAccessRouteRequest): Promise<MaterialAccessResolvedRoute> {
@@ -31,6 +34,17 @@ export class MaterialAccessService {
         'MATERIAL_ACCESS_PROVIDER_UNCONFIGURED',
         '材料安全访问服务尚未配置',
       );
+    }
+
+    const stored = this.devStorage.readByPublicUrl(decision.material.fileUrl);
+    if (stored) {
+      return { mode: 'content', bytes: stored.bytes, mimeType: stored.mimeType };
+    }
+    if (this.devStorage.wasDeleted(decision.material.fileUrl)) {
+      throw new NotFoundException({
+        success: false,
+        error: { code: 'MATERIAL_DEV_FILE_NOT_FOUND', message: '开发态材料不存在' },
+      });
     }
 
     return {
@@ -60,14 +74,14 @@ export class MaterialAccessService {
       fileUrl: `/materials/dev/${encodeURIComponent(userId)}/${encodeURIComponent(fileName)}`,
       mimeType: request.mimeType,
       fileSize: request.fileSize,
-      note: '开发态上传接收口不写入真实存储；返回值仅用于当前 submit 临时 fileUrl 兼容输入。',
+      note: '开发态上传地址仅可通过受控材料路由读取。',
     };
   }
 
   createDevUploadPreparation(request: DevMaterialUploadRequest): DevMaterialUploadPreparation {
     const upload = this.createDevUploadResult(request);
     const now = Date.now();
-    return {
+    const preparation: DevMaterialUploadPreparation = {
       ...upload,
       fileId: `file-${request.userId}-${now}`,
       uploadToken: `upload-${request.userId}-${now}`,
@@ -80,5 +94,22 @@ export class MaterialAccessService {
       maxFileSizeBytes: 10 * 1024 * 1024,
       allowedMimeTypes: request.mimeType ? [request.mimeType] : [],
     };
+    this.devStorage.createUploadSession(preparation.uploadToken, {
+      userId: request.userId.trim(),
+      fileName: upload.fileName,
+      mimeType: request.mimeType,
+      fileSize: request.fileSize,
+      expiresAt: preparation.expiresAt,
+    });
+    return preparation;
+  }
+
+  storeDevUpload(uploadToken: string, userId: string, fileName: string, bytes: Buffer): DevMaterialUploadResult {
+    const session = this.devStorage.store(uploadToken, userId, fileName, bytes);
+    return this.createDevUploadResult(session);
+  }
+
+  deleteDevUpload(uploadToken: string): void {
+    this.devStorage.delete(uploadToken);
   }
 }

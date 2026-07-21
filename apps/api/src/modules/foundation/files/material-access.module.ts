@@ -7,6 +7,7 @@ import {
   UnconfiguredMaterialAccessLookup,
 } from './material-access.policy';
 import { MaterialAccessService } from './material-access.service';
+import { DevMaterialStorageService } from './dev-material-storage.service';
 import {
   SAFE_MATERIAL_URL_PROVIDER,
   createSafeMaterialUrlProvider,
@@ -26,6 +27,7 @@ import {
       inject: [MATERIAL_ACCESS_LOOKUP],
     },
     MaterialAccessService,
+    DevMaterialStorageService,
     {
       provide: SAFE_MATERIAL_URL_PROVIDER,
       useFactory: () => createSafeMaterialUrlProvider(),
@@ -47,6 +49,7 @@ export class MaterialAccessModule {
           inject: [MATERIAL_ACCESS_LOOKUP],
         },
         MaterialAccessService,
+        DevMaterialStorageService,
         {
           provide: SAFE_MATERIAL_URL_PROVIDER,
           useFactory: () => createSafeMaterialUrlProvider(),

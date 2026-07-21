@@ -552,7 +552,7 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
       fileUrl: '/materials/dev/user-rbac-1/disability-certificate.png',
       mimeType: 'image/png',
       fileSize: 1024,
-      note: '开发态上传接收口不写入真实存储；返回值仅用于当前 submit 临时 fileUrl 兼容输入。',
+      note: '开发态上传地址仅可通过受控材料路由读取。',
     },
   });
   assertMaterialAccessErrorHasNoPrivateFields(devUpload);
