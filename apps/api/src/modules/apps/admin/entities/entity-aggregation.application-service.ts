@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   AdminCompanyEntityDetailDto,
   AdminCompanyEntityListItemDto,
@@ -27,11 +27,11 @@ import { RequestContext } from '../../../foundation/auth/request-context';
 @Injectable()
 export class AdminEntityAggregationApplicationService {
   constructor(
-    private readonly resumeLeadDomain: ResumeLeadDomainService,
-    private readonly companyOnboardingDomain: CompanyOnboardingDomainService,
-    private readonly disabilityDomain: DisabilityCertificationDomainService,
-    private readonly jobDomain: JobPostingDomainService,
-    private readonly adminSession: AdminSessionService,
+    @Inject(ResumeLeadDomainService) private readonly resumeLeadDomain: ResumeLeadDomainService,
+    @Inject(CompanyOnboardingDomainService) private readonly companyOnboardingDomain: CompanyOnboardingDomainService,
+    @Inject(DisabilityCertificationDomainService) private readonly disabilityDomain: DisabilityCertificationDomainService,
+    @Inject(JobPostingDomainService) private readonly jobDomain: JobPostingDomainService,
+    @Inject(AdminSessionService) private readonly adminSession: AdminSessionService,
   ) {}
 
   async listDisabledPersons(query: AdminEntityAggregationQueryDto, requestContext: RequestContext): Promise<PageResponseDto<AdminDisabledPersonEntityListItemDto>> {
