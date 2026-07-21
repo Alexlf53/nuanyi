@@ -10,32 +10,10 @@ CREATE TABLE IF NOT EXISTS "rbac_account_roles" (
 CREATE INDEX IF NOT EXISTS "rbac_account_roles_roleId_idx" ON "rbac_account_roles"("roleId");
 
 INSERT INTO "rbac_account_roles" ("accountId", "roleId")
-SELECT
-  account."id",
-  CASE
-    WHEN account."surface" = 'admin' THEN 'platform:' || account."roleCode"
-    WHEN account."surface" = 'enterprise' THEN 'enterprise:' || account."roleCode"
-    ELSE NULL
-  END
+SELECT account."id", role."id"
 FROM "auth_accounts" AS account
+JOIN "rbac_roles" AS role
+  ON role."surface" = CASE WHEN account."surface" = 'admin' THEN 'platform' ELSE account."surface" END
+ AND role."code" = account."roleCode"
 WHERE account."roleCode" IS NOT NULL
-  AND (
-    (
-      account."surface" = 'admin'
-      AND EXISTS (
-        SELECT 1
-        FROM "rbac_roles" AS role
-        WHERE role."id" = 'platform:' || account."roleCode"
-      )
-    )
-    OR
-    (
-      account."surface" = 'enterprise'
-      AND EXISTS (
-        SELECT 1
-        FROM "rbac_roles" AS role
-        WHERE role."id" = 'enterprise:' || account."roleCode"
-      )
-    )
-  )
 ON CONFLICT ("accountId", "roleId") DO NOTHING;
