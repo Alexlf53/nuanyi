@@ -1,7 +1,14 @@
 'use client';
 
 import { SaveOutlined } from '@ant-design/icons';
-import type { CompanyTalentDevelopmentDto, UpdateCompanyTalentDevelopmentRequestDto } from '@nuanyi/shared-kernel';
+import type {
+  CompanyIncentiveCode,
+  CompanyPromotionCode,
+  CompanyTalentDevelopmentDisplayMetaDto,
+  CompanyTalentDevelopmentDto,
+  CompanyTrainingCode,
+  UpdateCompanyTalentDevelopmentRequestDto,
+} from '@nuanyi/shared-kernel';
 import { companyTalentDevelopmentDisplayMeta } from '@nuanyi/shared-kernel';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card, Divider, Empty, Flex, Input, Skeleton, Space, Tag, Typography } from 'antd';
@@ -10,9 +17,8 @@ import { toEnterpriseApiErrorMessage } from '../enterprise-session/enterprise-ap
 import { getCompanyProfileContent, updateCompanyProfileContent } from './company/company-profile-content-api-adapter';
 import { PageSection } from './page-section';
 
-const talentGroupFields = ['promotionCodes', 'incentiveCodes', 'trainingCodes'] as const;
-
-type TalentGroupField = (typeof talentGroupFields)[number];
+type TalentGroup = CompanyTalentDevelopmentDisplayMetaDto['groups'][number];
+type TalentGroupField = TalentGroup['field'];
 
 const emptyTalentDevelopment: CompanyTalentDevelopmentDto = {
   promotionCodes: [],
@@ -22,6 +28,41 @@ const emptyTalentDevelopment: CompanyTalentDevelopmentDto = {
 
 interface CompanyTalentDevelopmentBoardProps {
   canEdit: boolean;
+}
+
+interface TalentGroupSectionProps<TCode extends string> {
+  group: { code: string; label: string; items: ReadonlyArray<{ code: TCode; label: string }> };
+  selectedCodes: TCode[];
+  canEdit: boolean;
+  saving: boolean;
+  onChange: (code: TCode, checked: boolean) => void;
+  onSave: () => void;
+}
+
+function TalentGroupSection<TCode extends string>({ group, selectedCodes, canEdit, saving, onChange, onSave }: TalentGroupSectionProps<TCode>) {
+  const selectedItems = group.items.filter((item) => selectedCodes.includes(item.code));
+  return (
+    <section key={group.code}>
+      <Flex align="flex-start" gap={16} justify="space-between">
+        <Space direction="vertical" size={8} style={{ flex: 1, minWidth: 0 }}>
+          <Typography.Text strong>{group.label}</Typography.Text>
+          {canEdit ? (
+            <Space wrap size={[8, 8]}>
+              {group.items.map((item) => (
+                <Tag.CheckableTag key={item.code} checked={selectedCodes.includes(item.code)} onChange={(checked) => onChange(item.code, checked)}>
+                  {item.label}
+                </Tag.CheckableTag>
+              ))}
+            </Space>
+          ) : selectedItems.length > 0 ? (
+            <Space wrap size={[8, 8]}>{selectedItems.map((item) => <Tag key={item.code}>{item.label}</Tag>)}</Space>
+          ) : <Typography.Text type="secondary">暂未设置</Typography.Text>}
+        </Space>
+        {canEdit ? <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={onSave}>保存</Button> : null}
+      </Flex>
+      <Divider style={{ margin: '16px 0' }} />
+    </section>
+  );
 }
 
 export function CompanyTalentDevelopmentBoard({ canEdit }: CompanyTalentDevelopmentBoardProps) {
@@ -53,16 +94,16 @@ export function CompanyTalentDevelopmentBoard({ canEdit }: CompanyTalentDevelopm
     });
   }, [loadTalentDevelopment]);
 
-  function updateGroup(field: TalentGroupField, code: string, checked: boolean) {
-    setTalentDevelopment((current) => {
-      if (field === 'promotionCodes') {
-        return { ...current, promotionCodes: checked ? [...current.promotionCodes, code as never] : current.promotionCodes.filter((item) => item !== code) };
-      }
-      if (field === 'incentiveCodes') {
-        return { ...current, incentiveCodes: checked ? [...current.incentiveCodes, code as never] : current.incentiveCodes.filter((item) => item !== code) };
-      }
-      return { ...current, trainingCodes: checked ? [...current.trainingCodes, code as never] : current.trainingCodes.filter((item) => item !== code) };
-    });
+  function updatePromotionCodes(code: CompanyPromotionCode, checked: boolean) {
+    setTalentDevelopment((current) => ({ ...current, promotionCodes: checked ? [...current.promotionCodes, code] : current.promotionCodes.filter((item) => item !== code) }));
+  }
+
+  function updateIncentiveCodes(code: CompanyIncentiveCode, checked: boolean) {
+    setTalentDevelopment((current) => ({ ...current, incentiveCodes: checked ? [...current.incentiveCodes, code] : current.incentiveCodes.filter((item) => item !== code) }));
+  }
+
+  function updateTrainingCodes(code: CompanyTrainingCode, checked: boolean) {
+    setTalentDevelopment((current) => ({ ...current, trainingCodes: checked ? [...current.trainingCodes, code] : current.trainingCodes.filter((item) => item !== code) }));
   }
 
   function groupInput(field: TalentGroupField): UpdateCompanyTalentDevelopmentRequestDto {
@@ -111,7 +152,20 @@ export function CompanyTalentDevelopmentBoard({ canEdit }: CompanyTalentDevelopm
     }
   }
 
-  const isEmpty = talentGroupFields.every((field) => talentDevelopment[field].length === 0) && !talentDevelopment.moreInfo;
+  function renderGroup(group: TalentGroup) {
+    if (group.field === 'promotionCodes') {
+      return <TalentGroupSection group={group} selectedCodes={talentDevelopment.promotionCodes} canEdit={canEdit} saving={savingField === group.field} onChange={updatePromotionCodes} onSave={() => void saveGroup(group.field)} />;
+    }
+    if (group.field === 'incentiveCodes') {
+      return <TalentGroupSection group={group} selectedCodes={talentDevelopment.incentiveCodes} canEdit={canEdit} saving={savingField === group.field} onChange={updateIncentiveCodes} onSave={() => void saveGroup(group.field)} />;
+    }
+    return <TalentGroupSection group={group} selectedCodes={talentDevelopment.trainingCodes} canEdit={canEdit} saving={savingField === group.field} onChange={updateTrainingCodes} onSave={() => void saveGroup(group.field)} />;
+  }
+
+  const isEmpty = talentDevelopment.promotionCodes.length === 0
+    && talentDevelopment.incentiveCodes.length === 0
+    && talentDevelopment.trainingCodes.length === 0
+    && !talentDevelopment.moreInfo;
 
   return (
     <Space className="enterprise-page-stack" direction="vertical" size={16} style={{ width: '100%' }}>
@@ -124,39 +178,7 @@ export function CompanyTalentDevelopmentBoard({ canEdit }: CompanyTalentDevelopm
           <Space direction="vertical" size={16} style={{ width: '100%' }}>
             {!canEdit ? <Alert type="info" showIcon message="当前账号仅可查看人才发展" /> : null}
             {isEmpty && !canEdit ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂未设置人才发展" /> : null}
-            {companyTalentDevelopmentDisplayMeta.groups.map((group, index) => {
-              const field = talentGroupFields[index]!;
-              const selectedCodes = talentDevelopment[field] as string[];
-              const selectedItems = group.items.filter((item) => selectedCodes.includes(item.code));
-              return (
-                <section key={group.code}>
-                  <Flex align="flex-start" gap={16} justify="space-between">
-                    <Space direction="vertical" size={8} style={{ flex: 1, minWidth: 0 }}>
-                      <Typography.Text strong>{group.label}</Typography.Text>
-                      {canEdit ? (
-                        <Space wrap size={[8, 8]}>
-                          {group.items.map((item) => (
-                            <Tag.CheckableTag
-                              key={item.code}
-                              checked={selectedCodes.includes(item.code)}
-                              onChange={(checked) => updateGroup(field, item.code, checked)}
-                            >
-                              {item.label}
-                            </Tag.CheckableTag>
-                          ))}
-                        </Space>
-                      ) : selectedItems.length > 0 ? (
-                        <Space wrap size={[8, 8]}>
-                          {selectedItems.map((item) => <Tag key={item.code}>{item.label}</Tag>)}
-                        </Space>
-                      ) : <Typography.Text type="secondary">暂未设置</Typography.Text>}
-                    </Space>
-                    {canEdit ? <Button type="primary" icon={<SaveOutlined />} loading={savingField === field} onClick={() => void saveGroup(field)}>保存</Button> : null}
-                  </Flex>
-                  <Divider style={{ margin: '16px 0' }} />
-                </section>
-              );
-            })}
+            {companyTalentDevelopmentDisplayMeta.groups.map(renderGroup)}
             <section>
               <Flex align="flex-start" gap={16} justify="space-between">
                 <Space direction="vertical" size={8} style={{ flex: 1, minWidth: 0 }}>

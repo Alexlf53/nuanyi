@@ -34,14 +34,14 @@ function mergeTalentDevelopment(current: CompanyTalentDevelopmentDto | null, inp
   const keys = ['promotionCodes', 'incentiveCodes', 'trainingCodes', 'moreInfo'];
   if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some((key) => !keys.includes(key))) throw new BadRequestException('人才发展格式无效');
   const next: CompanyTalentDevelopmentDto = { promotionCodes: current?.promotionCodes ?? [], incentiveCodes: current?.incentiveCodes ?? [], trainingCodes: current?.trainingCodes ?? [], ...(current && 'moreInfo' in current ? { moreInfo: current.moreInfo } : {}) };
-  if ('promotionCodes' in input) next.promotionCodes = input.promotionCodes === null ? [] : normalizeTalentCodes('promotion', input.promotionCodes ?? [] ) as CompanyTalentDevelopmentDto['promotionCodes'];
-  if ('incentiveCodes' in input) next.incentiveCodes = input.incentiveCodes === null ? [] : normalizeTalentCodes('incentive', input.incentiveCodes ?? []) as CompanyTalentDevelopmentDto['incentiveCodes'];
-  if ('trainingCodes' in input) next.trainingCodes = input.trainingCodes === null ? [] : normalizeTalentCodes('training', input.trainingCodes ?? []) as CompanyTalentDevelopmentDto['trainingCodes'];
+  if ('promotionCodes' in input) next.promotionCodes = input.promotionCodes === null ? [] : normalizeTalentCodes('promotionCodes', input.promotionCodes ?? [] ) as CompanyTalentDevelopmentDto['promotionCodes'];
+  if ('incentiveCodes' in input) next.incentiveCodes = input.incentiveCodes === null ? [] : normalizeTalentCodes('incentiveCodes', input.incentiveCodes ?? []) as CompanyTalentDevelopmentDto['incentiveCodes'];
+  if ('trainingCodes' in input) next.trainingCodes = input.trainingCodes === null ? [] : normalizeTalentCodes('trainingCodes', input.trainingCodes ?? []) as CompanyTalentDevelopmentDto['trainingCodes'];
   if ('moreInfo' in input) { const value = input.moreInfo; if (value === null) delete next.moreInfo; else if (typeof value === 'string' && value.length <= 500) next.moreInfo = value; else throw new BadRequestException('人才发展更多信息无效'); }
   return next;
 }
-function normalizeTalentCodes(group: 'promotion' | 'incentive' | 'training', value: string[]): string[] {
-  const order = new Map<string, number>(companyTalentDevelopmentDisplayMeta.groups.find((item) => item.code === group)!.items.map((item, index) => [item.code, index]));
+function normalizeTalentCodes(field: 'promotionCodes' | 'incentiveCodes' | 'trainingCodes', value: string[]): string[] {
+  const order = new Map<string, number>(companyTalentDevelopmentDisplayMeta.groups.find((item) => item.field === field)!.items.map((item, index) => [item.code, index]));
   if (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || !order.has(item)) || new Set(value).size !== value.length) throw new BadRequestException('人才发展标签无效');
   return [...value].sort((left, right) => order.get(left)! - order.get(right)!);
 }

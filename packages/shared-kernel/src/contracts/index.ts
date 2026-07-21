@@ -1689,8 +1689,13 @@ export interface UpdateCompanyTalentDevelopmentRequestDto {
   moreInfo?: string | null;
 }
 
+export type CompanyTalentDevelopmentDisplayGroupDto =
+  | { code: 'promotion'; field: 'promotionCodes'; label: string; items: ReadonlyArray<{ code: CompanyPromotionCode; label: string }> }
+  | { code: 'incentive'; field: 'incentiveCodes'; label: string; items: ReadonlyArray<{ code: CompanyIncentiveCode; label: string }> }
+  | { code: 'training'; field: 'trainingCodes'; label: string; items: ReadonlyArray<{ code: CompanyTrainingCode; label: string }> };
+
 export interface CompanyTalentDevelopmentDisplayMetaDto {
-  groups: ReadonlyArray<{ code: 'promotion' | 'incentive' | 'training'; label: string; items: ReadonlyArray<{ code: string; label: string }> }>;
+  groups: ReadonlyArray<CompanyTalentDevelopmentDisplayGroupDto>;
 }
 
 export interface CompanyProfileContentDto {
