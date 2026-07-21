@@ -1,6 +1,8 @@
 import { DeliveryLeadStatus } from '@nuanyi/shared-kernel';
 
-export const MARKETING_CONTACT_LEAD_REPOSITORY = Symbol('MARKETING_CONTACT_LEAD_REPOSITORY');
+export const MARKETING_CONTACT_LEAD_REPOSITORY = Symbol(
+  'MARKETING_CONTACT_LEAD_REPOSITORY',
+);
 
 export type MarketingContactLeadIdentity = 'enterprise' | 'jobseeker';
 export type MarketingContactLeadStatus =
@@ -45,11 +47,27 @@ export interface MarketingContactLeadRecord {
 export interface MarketingContactLeadListQuery {
   identity?: MarketingContactLeadIdentity;
   status?: MarketingContactLeadStatus;
+  keyword?: string;
+  createdAtFrom?: string;
+  createdAtTo?: string;
+  page: number;
+  pageSize: number;
+}
+
+export interface MarketingContactLeadListResult {
+  items: MarketingContactLeadRecord[];
+  totalItems: number;
+  statusCounts: Record<MarketingContactLeadStatus, number>;
 }
 
 export interface MarketingContactLeadRepositoryPort {
   create(lead: MarketingContactLeadRecord): Promise<MarketingContactLeadRecord>;
-  list(query: MarketingContactLeadListQuery): Promise<MarketingContactLeadRecord[]>;
+  list(
+    query: MarketingContactLeadListQuery,
+  ): Promise<MarketingContactLeadListResult>;
   getById(leadId: string): Promise<MarketingContactLeadRecord | null>;
-  update(lead: MarketingContactLeadRecord, followRecord?: MarketingContactLeadFollowRecord): Promise<MarketingContactLeadRecord>;
+  update(
+    lead: MarketingContactLeadRecord,
+    followRecord?: MarketingContactLeadFollowRecord,
+  ): Promise<MarketingContactLeadRecord>;
 }

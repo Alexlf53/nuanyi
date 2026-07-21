@@ -1,4 +1,11 @@
-import type { DeliveryLeadStatus } from '@nuanyi/shared-kernel';
+import type {
+  AdminMarketingContactLeadListQueryDto,
+  AdminMarketingContactLeadStatusCountsDto,
+  DeliveryLeadStatus,
+} from '@nuanyi/shared-kernel';
+import type { PageResponseDto } from '../../../../common/dto/pagination.dto';
+
+export type { AdminMarketingContactLeadListQueryDto } from '@nuanyi/shared-kernel';
 
 export interface AdminMarketingContactLeadListItemDto {
   leadId: string;
@@ -31,6 +38,13 @@ export interface AdminMarketingContactLeadDetailDto extends AdminMarketingContac
     operatorId: string;
     createdAt: string;
   }>;
+}
+
+export interface AdminMarketingContactLeadListResponseDto extends PageResponseDto<AdminMarketingContactLeadListItemDto> {
+  pagination: PageResponseDto<AdminMarketingContactLeadListItemDto>['pagination'] & {
+    hasMore: boolean;
+  };
+  statusCounts: AdminMarketingContactLeadStatusCountsDto;
 }
 
 export interface AssignMarketingContactLeadRequestDto {

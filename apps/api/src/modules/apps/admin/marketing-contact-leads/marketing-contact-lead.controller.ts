@@ -1,10 +1,19 @@
-import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Inject,
+  Param,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
-import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { AdminMarketingContactLeadApplicationService } from './marketing-contact-lead.application-service';
 import type {
   AdminMarketingContactLeadDetailDto,
-  AdminMarketingContactLeadListItemDto,
+  AdminMarketingContactLeadListQueryDto,
+  AdminMarketingContactLeadListResponseDto,
   AssignMarketingContactLeadRequestDto,
   CompleteMarketingContactLeadRequestDto,
   FollowMarketingContactLeadRequestDto,
@@ -22,14 +31,16 @@ export class AdminMarketingContactLeadController {
   @Get()
   @RequireRoutePermission('admin.marketingContactLeads.list')
   async list(
-    @Query() query: { identity?: 'enterprise' | 'jobseeker'; status?: AdminMarketingContactLeadListItemDto['status'] },
-  ): Promise<ApiResponseDto<PageResponseDto<AdminMarketingContactLeadListItemDto>>> {
+    @Query() query: AdminMarketingContactLeadListQueryDto,
+  ): Promise<ApiResponseDto<AdminMarketingContactLeadListResponseDto>> {
     return ok(await this.applicationService.list(query));
   }
 
   @Get(':leadId')
   @RequireRoutePermission('admin.marketingContactLeads.detail')
-  async getDetail(@Param('leadId') leadId: string): Promise<ApiResponseDto<AdminMarketingContactLeadDetailDto>> {
+  async getDetail(
+    @Param('leadId') leadId: string,
+  ): Promise<ApiResponseDto<AdminMarketingContactLeadDetailDto>> {
     return ok(await this.applicationService.getDetail(leadId));
   }
 
@@ -49,7 +60,13 @@ export class AdminMarketingContactLeadController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: FollowMarketingContactLeadRequestDto,
   ): Promise<ApiResponseDto<AdminMarketingContactLeadDetailDto>> {
-    return ok(await this.applicationService.follow(leadId, body, request.requestContext));
+    return ok(
+      await this.applicationService.follow(
+        leadId,
+        body,
+        request.requestContext,
+      ),
+    );
   }
 
   @Post(':leadId/complete')

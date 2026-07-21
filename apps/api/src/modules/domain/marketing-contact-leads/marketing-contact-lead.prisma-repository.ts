@@ -2,11 +2,15 @@ import { DeliveryLeadStatus } from '@nuanyi/shared-kernel';
 import type {
   MarketingContactLeadFollowRecord,
   MarketingContactLeadListQuery,
+  MarketingContactLeadListResult,
   MarketingContactLeadRecord,
   MarketingContactLeadRepositoryPort,
+  MarketingContactLeadStatus,
 } from './marketing-contact-lead.contracts';
 
-export const MARKETING_CONTACT_LEAD_PRISMA_REPOSITORY = Symbol('MARKETING_CONTACT_LEAD_PRISMA_REPOSITORY');
+export const MARKETING_CONTACT_LEAD_PRISMA_REPOSITORY = Symbol(
+  'MARKETING_CONTACT_LEAD_PRISMA_REPOSITORY',
+);
 
 type PrismaMarketingContactLeadRow = {
   id: string;
@@ -55,8 +59,14 @@ type PrismaMarketingContactLeadClient = {
     create(args: Record<string, unknown>): Promise<unknown>;
     findMany(args: Record<string, unknown>): Promise<unknown[]>;
     findFirst(args: Record<string, unknown>): Promise<unknown | null>;
+    count(args: Record<string, unknown>): Promise<number>;
+    groupBy(
+      args: Record<string, unknown>,
+    ): Promise<Array<{ status: string; _count: { _all: number } }>>;
   };
-  $transaction<T>(callback: (tx: PrismaMarketingContactLeadTransaction) => Promise<T>): Promise<T>;
+  $transaction<T>(
+    callback: (tx: PrismaMarketingContactLeadTransaction) => Promise<T>,
+  ): Promise<T>;
 };
 
 const include = {
@@ -68,7 +78,9 @@ const include = {
 export class MarketingContactLeadPrismaRepository implements MarketingContactLeadRepositoryPort {
   constructor(private readonly prisma: PrismaMarketingContactLeadClient) {}
 
-  create(lead: MarketingContactLeadRecord): Promise<MarketingContactLeadRecord> {
+  create(
+    lead: MarketingContactLeadRecord,
+  ): Promise<MarketingContactLeadRecord> {
     return this.prisma.marketingContactLead
       .create({
         data: toLeadCreateData(lead),
@@ -77,18 +89,34 @@ export class MarketingContactLeadPrismaRepository implements MarketingContactLea
       .then((row) => mapLeadRow(row as PrismaMarketingContactLeadRow));
   }
 
-  list(query: MarketingContactLeadListQuery): Promise<MarketingContactLeadRecord[]> {
-    const where: Record<string, unknown> = {};
-    if (query.identity) where.identity = query.identity;
-    if (query.status) where.status = query.status;
-
-    return this.prisma.marketingContactLead
-      .findMany({
+  async list(
+    query: MarketingContactLeadListQuery,
+  ): Promise<MarketingContactLeadListResult> {
+    const baseWhere = createWhere({ ...query, status: undefined });
+    const where = createWhere(query);
+    const [rows, totalItems, statusRows] = await Promise.all([
+      this.prisma.marketingContactLead.findMany({
         where,
         include,
-        orderBy: [{ createdAt: 'desc' }],
-      })
-      .then((rows) => rows.map((row) => mapLeadRow(row as PrismaMarketingContactLeadRow)));
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }),
+      this.prisma.marketingContactLead.count({ where }),
+      this.prisma.marketingContactLead.groupBy({
+        by: ['status'],
+        where: baseWhere,
+        _count: { _all: true },
+      }),
+    ]);
+
+    return {
+      items: rows.map((row) =>
+        mapLeadRow(row as PrismaMarketingContactLeadRow),
+      ),
+      totalItems,
+      statusCounts: toStatusCounts(statusRows),
+    };
   }
 
   getById(leadId: string): Promise<MarketingContactLeadRecord | null> {
@@ -97,7 +125,9 @@ export class MarketingContactLeadPrismaRepository implements MarketingContactLea
         where: { id: leadId },
         include,
       })
-      .then((row) => (row ? mapLeadRow(row as PrismaMarketingContactLeadRow) : null));
+      .then((row) =>
+        row ? mapLeadRow(row as PrismaMarketingContactLeadRow) : null,
+      );
   }
 
   async update(
@@ -138,7 +168,9 @@ export function createMarketingContactLeadPrismaRepositoryFromUnknown(
   return new MarketingContactLeadPrismaRepository(prisma);
 }
 
-function mapLeadRow(row: PrismaMarketingContactLeadRow): MarketingContactLeadRecord {
+function mapLeadRow(
+  row: PrismaMarketingContactLeadRow,
+): MarketingContactLeadRecord {
   return {
     leadId: row.id,
     identity: row.identity as MarketingContactLeadRecord['identity'],
@@ -161,7 +193,8 @@ function mapLeadRow(row: PrismaMarketingContactLeadRow): MarketingContactLeadRec
     updatedAt: row.updatedAt.toISOString(),
     followRecords: row.followRecords.map((record) => ({
       followId: record.id,
-      contactTarget: record.contactTarget as MarketingContactLeadFollowRecord['contactTarget'],
+      contactTarget:
+        record.contactTarget as MarketingContactLeadFollowRecord['contactTarget'],
       contactResult: record.contactResult,
       note: record.note ?? undefined,
       nextFollowAt: record.nextFollowAt?.toISOString(),
@@ -183,7 +216,9 @@ function normalizeStatus(status: string): MarketingContactLeadRecord['status'] {
   throw new Error('Marketing contact lead status is invalid');
 }
 
-function toLeadCreateData(lead: MarketingContactLeadRecord): Record<string, unknown> {
+function toLeadCreateData(
+  lead: MarketingContactLeadRecord,
+): Record<string, unknown> {
   return {
     id: lead.leadId,
     identity: lead.identity,
@@ -207,7 +242,9 @@ function toLeadCreateData(lead: MarketingContactLeadRecord): Record<string, unkn
   };
 }
 
-function toLeadUpdateData(lead: MarketingContactLeadRecord): Record<string, unknown> {
+function toLeadUpdateData(
+  lead: MarketingContactLeadRecord,
+): Record<string, unknown> {
   return {
     status: lead.status,
     assignedTo: lead.assignedTo ?? null,
@@ -235,15 +272,63 @@ function toFollowRecordCreateData(
   };
 }
 
-function isMarketingContactLeadPrismaClient(prisma: unknown): prisma is PrismaMarketingContactLeadClient {
-  const candidate = prisma as Partial<PrismaMarketingContactLeadClient> | undefined;
+function isMarketingContactLeadPrismaClient(
+  prisma: unknown,
+): prisma is PrismaMarketingContactLeadClient {
+  const candidate = prisma as
+    | Partial<PrismaMarketingContactLeadClient>
+    | undefined;
 
   return Boolean(
     candidate &&
-      typeof candidate.$transaction === 'function' &&
-      candidate.marketingContactLead &&
-      typeof candidate.marketingContactLead.create === 'function' &&
-      typeof candidate.marketingContactLead.findMany === 'function' &&
-      typeof candidate.marketingContactLead.findFirst === 'function',
+    typeof candidate.$transaction === 'function' &&
+    candidate.marketingContactLead &&
+    typeof candidate.marketingContactLead.create === 'function' &&
+    typeof candidate.marketingContactLead.findMany === 'function' &&
+    typeof candidate.marketingContactLead.findFirst === 'function' &&
+    typeof candidate.marketingContactLead.count === 'function' &&
+    typeof candidate.marketingContactLead.groupBy === 'function',
   );
+}
+
+function createWhere(
+  query: MarketingContactLeadListQuery,
+): Record<string, unknown> {
+  const where: Record<string, unknown> = {};
+  if (query.identity) where.identity = query.identity;
+  if (query.status) where.status = query.status;
+  if (query.createdAtFrom || query.createdAtTo) {
+    where.createdAt = {
+      ...(query.createdAtFrom ? { gte: new Date(query.createdAtFrom) } : {}),
+      ...(query.createdAtTo ? { lte: new Date(query.createdAtTo) } : {}),
+    };
+  }
+  if (query.keyword) {
+    where.OR = [
+      { phone: { contains: query.keyword, mode: 'insensitive' } },
+      { companyName: { contains: query.keyword, mode: 'insensitive' } },
+      { contactName: { contains: query.keyword, mode: 'insensitive' } },
+      { position: { contains: query.keyword, mode: 'insensitive' } },
+      { jobseekerName: { contains: query.keyword, mode: 'insensitive' } },
+      { selfJobSeeking: { contains: query.keyword, mode: 'insensitive' } },
+    ];
+  }
+  return where;
+}
+
+function toStatusCounts(
+  rows: Array<{ status: string; _count: { _all: number } }>,
+): MarketingContactLeadListResult['statusCounts'] {
+  const counts: MarketingContactLeadListResult['statusCounts'] = {
+    pending_assignment: 0,
+    pending_follow: 0,
+    following: 0,
+    completed: 0,
+  };
+  for (const row of rows) {
+    if (row.status in counts) {
+      counts[row.status as MarketingContactLeadStatus] = row._count._all;
+    }
+  }
+  return counts;
 }

@@ -806,6 +806,24 @@ export interface MiniappStationMessagePageDto {
   };
 }
 
+export type AdminMarketingContactLeadStatusDto =
+  | DeliveryLeadStatus.PendingAssignment
+  | DeliveryLeadStatus.PendingFollow
+  | DeliveryLeadStatus.Following
+  | DeliveryLeadStatus.Completed;
+
+export interface AdminMarketingContactLeadListQueryDto {
+  identity?: 'enterprise' | 'jobseeker';
+  status?: AdminMarketingContactLeadStatusDto;
+  keyword?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  page?: string;
+  pageSize?: string;
+}
+
+export type AdminMarketingContactLeadStatusCountsDto = Record<AdminMarketingContactLeadStatusDto, number>;
+
 export interface PrepareMiniappResumeAttachmentUploadRequestDto {
   fileName: string;
   fileType: string;
