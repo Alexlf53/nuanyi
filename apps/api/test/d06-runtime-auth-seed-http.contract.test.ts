@@ -1,0 +1,40 @@
+import 'reflect-metadata';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from '../src/app.module';
+
+const databaseUrl = process.env.DATABASE_URL;
+
+async function request<T>(url: string, path: string, init?: RequestInit): Promise<{ status: number; body: T }> {
+  const response = await fetch(`${url}${path}`, init);
+  return { status: response.status, body: await response.json() as T };
+}
+
+async function main() {
+  assert.ok(databaseUrl, 'DATABASE_URL is required');
+  const command = ['--filter', '@nuanyi/api', 'seed:d06-runtime-auth'];
+  const first = execFileSync('pnpm', command, { cwd: process.cwd(), env: { ...process.env, DATABASE_URL: databaseUrl }, encoding: 'utf8' });
+  const second = execFileSync('pnpm', command, { cwd: process.cwd(), env: { ...process.env, DATABASE_URL: databaseUrl }, encoding: 'utf8' });
+  const firstSeed = JSON.parse(first.trim().split('\n').at(-1)!) as Record<string, string>;
+  const secondSeed = JSON.parse(second.trim().split('\n').at(-1)!) as Record<string, string>;
+  assert.deepEqual(secondSeed, firstSeed);
+
+  process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
+  const app = await NestFactory.create(AppModule, { logger: false });
+  app.setGlobalPrefix('api/v1');
+  await app.listen(0, '127.0.0.1');
+  try {
+    const url = await app.getUrl();
+    const candidate = await request<{ token: string }>(url, '/api/v1/miniapp/auth/login/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: firstSeed.NUNYI_D06_CANDIDATE_PHONE, password: firstSeed.NUNYI_D06_PASSWORD }) });
+    const enterprise = await request<{ token: string }>(url, '/api/v1/enterprise/auth/login/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: firstSeed.NUNYI_D06_ENTERPRISE_PHONE, password: firstSeed.NUNYI_D06_PASSWORD }) });
+    const admin = await request<{ token: string }>(url, '/api/v1/admin/auth/login/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ credential: firstSeed.NUNYI_D06_ADMIN_PHONE, password: firstSeed.NUNYI_D06_PASSWORD }) });
+    assert.equal(candidate.status, 201); assert.equal(enterprise.status, 201); assert.equal(admin.status, 201);
+    const enterpriseJob = await request<{ success: true; data: { jobId: string } }>(url, `/api/v1/enterprise/jobs/${firstSeed.NUNYI_D06_JOB_ID}`, { headers: { authorization: `Bearer ${enterprise.body.token}` } });
+    assert.equal(enterpriseJob.status, 200); assert.equal(enterpriseJob.body.data.jobId, firstSeed.NUNYI_D06_JOB_ID);
+    const publicJob = await request<{ success: true; data: { jobId: string } }>(url, `/api/v1/miniapp/jobs/${firstSeed.NUNYI_D06_JOB_ID}`, { headers: { authorization: `Bearer ${candidate.body.token}` } });
+    assert.equal(publicJob.status, 200); assert.equal(publicJob.body.data.jobId, firstSeed.NUNYI_D06_JOB_ID);
+  } finally { await app.close(); }
+}
+
+void main().then(() => console.log('d06 runtime auth seed http contract passed')).catch((error) => { console.error(error); process.exitCode = 1; });
