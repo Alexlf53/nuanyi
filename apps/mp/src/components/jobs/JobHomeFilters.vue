@@ -61,22 +61,30 @@ function selectExperience(event: { detail: { value: number } }) {
 function selectEducation(event: { detail: { value: number } }) {
   draftQuery.value.educationRequirement = educationOptions[event.detail.value];
 }
+
+function openExpectations() {
+  uni.navigateTo({ url: '/pages/jobs/expectations' });
+}
 </script>
 
 <template>
   <view class="job-home-filters">
-    <view class="job-home-filters__search-row">
-      <input
-        v-model="draftQuery.keyword"
-        class="job-home-filters__search-input"
-        aria-label="搜索职位、公司或关键词"
-        confirm-type="search"
-        placeholder="搜索职位、公司或关键词"
-        @confirm="applyQuery"
-      />
-      <button class="job-home-filters__search-submit" aria-label="提交职位搜索" @tap="applyQuery">
+    <view class="job-home-filters__expectation-row" aria-label="求职期望">
+      <button class="job-home-filters__expectation-tab is-active" aria-label="管理求职期望" @tap="openExpectations">
+        求职期望
+      </button>
+      <button class="job-home-filters__icon-button" aria-label="新增职位期望" @tap="openExpectations">
+        <text aria-hidden="true">+</text>
+      </button>
+      <button class="job-home-filters__icon-button is-disabled" disabled aria-label="搜索职位（搜索页待接入）">
         <view class="job-home-filters__search-icon" aria-hidden="true" />
       </button>
+    </view>
+
+    <view class="job-home-filters__sort-row" role="tablist" aria-label="职位排序">
+      <button class="job-home-filters__sort-tab is-active" role="tab" aria-selected="true">全部（推荐）</button>
+      <button class="job-home-filters__sort-tab is-disabled" role="tab" aria-selected="false" disabled>附近</button>
+      <button class="job-home-filters__sort-tab is-disabled" role="tab" aria-selected="false" disabled>最新</button>
     </view>
 
     <view class="job-home-filters__actions">
@@ -118,14 +126,23 @@ function selectEducation(event: { detail: { value: number } }) {
   padding: 18rpx 28rpx 20rpx;
 }
 
-.job-home-filters__search-row,
+.job-home-filters__expectation-row,
+.job-home-filters__sort-row,
 .job-home-filters__actions {
   display: flex;
   align-items: center;
   gap: 16rpx;
 }
 
-.job-home-filters__search-input,
+.job-home-filters__expectation-row {
+  min-height: 72rpx;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.job-home-filters__expectation-tab,
+.job-home-filters__sort-tab,
+.job-home-filters__icon-button,
 .job-home-filters__field,
 .job-home-filters__picker {
   min-width: 0;
@@ -136,14 +153,9 @@ function selectEducation(event: { detail: { value: number } }) {
   line-height: var(--ny-font-secondary-line);
 }
 
-.job-home-filters__search-input {
-  flex: 1;
-  height: 76rpx;
-  border-radius: var(--ny-radius-pill);
-  padding: 0 24rpx;
-}
-
-.job-home-filters__search-submit,
+.job-home-filters__expectation-tab,
+.job-home-filters__sort-tab,
+.job-home-filters__icon-button,
 .job-home-filters__city-chip,
 .job-home-filters__filter-chip,
 .job-home-filters__reset,
@@ -157,27 +169,64 @@ function selectEducation(event: { detail: { value: number } }) {
   line-height: var(--ny-font-assist-line);
 }
 
-.job-home-filters__search-submit,
+.job-home-filters__expectation-tab {
+  flex: 0 0 auto;
+  border-radius: 0;
+  background: transparent;
+  padding: 0 8rpx 8rpx;
+}
+
+.job-home-filters__expectation-tab.is-active {
+  border-bottom: 4rpx solid var(--ny-color-primary);
+  color: var(--ny-color-title);
+}
+
+.job-home-filters__icon-button {
+  display: flex;
+  width: 64rpx;
+  flex: 0 0 64rpx;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: var(--ny-color-filter-bg);
+  font-size: 40rpx;
+}
+
+.job-home-filters__sort-row {
+  margin-top: 12rpx;
+  border-bottom: 1rpx solid rgba(229, 231, 235, 0.68);
+  padding-bottom: 4rpx;
+}
+
+.job-home-filters__sort-tab {
+  flex: 0 0 auto;
+  border-radius: 0;
+  background: transparent;
+  padding: 0 12rpx 8rpx;
+}
+
+.job-home-filters__sort-tab.is-active {
+  border-bottom: 4rpx solid var(--ny-color-primary);
+  color: var(--ny-color-title);
+}
+
+.job-home-filters__icon-button.is-disabled,
+.job-home-filters__sort-tab.is-disabled {
+  color: var(--ny-color-text-tertiary);
+  opacity: 0.62;
+}
+
 .job-home-filters__apply {
   background: var(--ny-color-primary);
   color: #fff;
   padding: 0 24rpx;
 }
 
-.job-home-filters__search-submit {
-  display: flex;
-  width: 76rpx;
-  min-height: 76rpx;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-}
-
 .job-home-filters__search-icon {
   position: relative;
   width: 24rpx;
   height: 24rpx;
-  border: 4rpx solid #fff;
+  border: 4rpx solid var(--ny-color-primary);
   border-radius: 50%;
   box-sizing: border-box;
 }
@@ -189,7 +238,7 @@ function selectEducation(event: { detail: { value: number } }) {
   width: 10rpx;
   height: 4rpx;
   border-radius: 2rpx;
-  background: #fff;
+  background: var(--ny-color-primary);
   content: '';
   transform: rotate(45deg);
   transform-origin: left center;
@@ -243,13 +292,12 @@ function selectEducation(event: { detail: { value: number } }) {
   padding: 20rpx 16rpx 24rpx;
 }
 
-:global(.ny-large-text.jobs-page) .job-home-filters__search-row,
+:global(.ny-large-text.jobs-page) .job-home-filters__expectation-row,
+:global(.ny-large-text.jobs-page) .job-home-filters__sort-row,
 :global(.ny-large-text.jobs-page) .job-home-filters__actions {
-  align-items: stretch;
-  flex-direction: column;
+  align-items: center;
 }
 
-:global(.ny-large-text.jobs-page) .job-home-filters__search-input,
 :global(.ny-large-text.jobs-page) .job-home-filters__field,
 :global(.ny-large-text.jobs-page) .job-home-filters__picker {
   width: auto;
@@ -258,7 +306,9 @@ function selectEducation(event: { detail: { value: number } }) {
   line-height: 48rpx;
 }
 
-:global(.ny-large-text.jobs-page) .job-home-filters__search-submit,
+:global(.ny-large-text.jobs-page) .job-home-filters__expectation-tab,
+:global(.ny-large-text.jobs-page) .job-home-filters__sort-tab,
+:global(.ny-large-text.jobs-page) .job-home-filters__icon-button,
 :global(.ny-large-text.jobs-page) .job-home-filters__city-chip,
 :global(.ny-large-text.jobs-page) .job-home-filters__filter-chip,
 :global(.ny-large-text.jobs-page) .job-home-filters__reset,
