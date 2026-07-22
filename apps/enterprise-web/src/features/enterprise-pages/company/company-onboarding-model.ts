@@ -15,6 +15,7 @@ export interface CompanyOnboardingFormValues {
   companyType?: CompanyNature;
   industry?: CompanyIndustry;
   legalPersonName: string;
+  registeredAddress: string;
   registeredRegion: string[];
   address: string;
   recruitmentContact: string;

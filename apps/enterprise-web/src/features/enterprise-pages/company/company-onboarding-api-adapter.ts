@@ -13,10 +13,7 @@ import {
   resolveCompanyOnboardingAuditFlags,
   type CompanyOnboardingAuditFlags,
 } from './company-onboarding-audit-flags';
-import {
-  formatRegionPath,
-  type AccessibilityTag,
-} from './company-onboarding-constants';
+import type { AccessibilityTag } from './company-onboarding-constants';
 import type {
   CompanyOnboardingFormValues,
   CompanyOnboardingReview,
@@ -124,11 +121,10 @@ export function toCompanyOnboardingApiSubmitInput(
     legalPersonName: values.legalPersonName,
     companyNature: values.companyType,
     industry: values.industry,
-    registeredAddress: formatRegisteredAddress(values.registeredRegion, values.address),
+    registeredAddress: values.registeredAddress.trim(),
     accessibilityTags: values.accessibilityTags,
     recruitmentContactName: values.recruitmentContact,
     recruitmentContactMobile: values.recruitmentContactPhone,
-    landlinePhone: values.landlinePhone || undefined,
     wechatId: values.wechatId || undefined,
     contactEmail: values.contactEmail || undefined,
     logoFile: undefined,
@@ -180,6 +176,7 @@ export function fromCompanyOnboardingApiProfile(profile: CompanyOnboardingApiAud
       companyType: companyProfile.companyNature,
       industry: companyProfile.industry,
       legalPersonName: companyProfile.legalPersonName ?? '',
+      registeredAddress: companyProfile.registeredAddress ?? '',
       registeredRegion: parseRegisteredRegion(companyProfile.registeredAddress),
       address: parseDetailedAddress(companyProfile.registeredAddress),
       recruitmentContact: companyProfile.recruitmentContactName ?? '',
@@ -211,11 +208,6 @@ function readCompanyOnboardingAuditFlags(profile: CompanyOnboardingApiAuditProfi
     enableThirdPartyVerification: profile.enableThirdPartyVerification ?? profile.company?.enableThirdPartyVerification,
     enablePlatformAudit: profile.enablePlatformAudit ?? profile.company?.enablePlatformAudit,
   };
-}
-
-function formatRegisteredAddress(region: string[] | undefined, detailAddress: string): string {
-  const regionText = formatRegionPath(region);
-  return `${regionText}${detailAddress}`.trim();
 }
 
 export function parseRegisteredRegion(value: string | undefined): string[] {

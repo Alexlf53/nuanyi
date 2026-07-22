@@ -23,6 +23,7 @@ const companyFormValues: CompanyOnboardingFormValues = {
   companyType: '民营企业',
   industry: '互联网/软件/信息技术',
   legalPersonName: '张三',
+  registeredAddress: '浙江省杭州市西湖区古墩路 1 号',
   registeredRegion: ['浙江省', '杭州市', '西湖区'],
   address: '古墩路 1 号',
   recruitmentContact: '李四',

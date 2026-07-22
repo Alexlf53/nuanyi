@@ -71,6 +71,7 @@ export const emptyCompanyOnboardingFormValues: CompanyOnboardingFormValues = {
   companyType: undefined,
   industry: undefined,
   legalPersonName: '',
+  registeredAddress: '',
   registeredRegion: [],
   address: '',
   recruitmentContact: '',

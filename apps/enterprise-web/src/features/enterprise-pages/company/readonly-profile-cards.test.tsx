@@ -20,7 +20,7 @@ describe('readonly company file display', () => {
       <AssetInfoCard
         licenseUploaded
         values={{
-          companyName: '', shortName: '', creditCode: '', legalPersonName: '', registeredRegion: [], address: '',
+          companyName: '', shortName: '', creditCode: '', legalPersonName: '', registeredAddress: '', registeredRegion: [], address: '',
           recruitmentContact: '', recruitmentContactPhone: '', landlinePhone: '', wechatId: '', contactEmail: '',
           accessibilityTags: [], logoUploaded: false, licenseUploaded: true, licenseName: '营业执照.pdf',
         }}
