@@ -316,6 +316,7 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
         ${educationFilter}
         ${keywordFilter}
     `;
+    // MVP 当前在筛选结果内实时计算距离并使用 OFFSET 分页；尚未做空间索引、游标分页或预计算等排序性能优化。
     const distanceSql = createNearbyDistanceSql(input.viewerLocation.longitude, input.viewerLocation.latitude);
     const offset = (input.page - 1) * input.pageSize;
     const [rows, countRows] = await Promise.all([
