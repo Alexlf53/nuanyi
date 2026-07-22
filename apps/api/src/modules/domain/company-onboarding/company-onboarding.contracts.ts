@@ -119,9 +119,20 @@ export interface CompanyOnboardingAdminListQuery {
 }
 
 export interface CompanyOnboardingAdminListResult {
-  items: CompanyOnboardingAuditTask[];
+  items: CompanyOnboardingAdminListItem[];
   totalItems: number;
   statusCounts: Record<CompanyOnboardingAuthStatus, number>;
+}
+
+export interface CompanyOnboardingAdminListItem {
+  task: CompanyOnboardingAuditTask;
+  auditHistoryCount: number;
+  operationLogCount: number;
+}
+
+export interface CompanyOnboardingAuditTaskCounts {
+  auditHistoryCount: number;
+  operationLogCount: number;
 }
 
 export const CompanyOnboardingLogOperations = {

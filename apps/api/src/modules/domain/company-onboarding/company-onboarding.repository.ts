@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   CompanyOnboardingAuditHistoryEntry,
   CompanyOnboardingAdminListQuery,
+  CompanyOnboardingAuditTaskCounts,
   CompanyOnboardingAdminListResult,
   CompanyOnboardingAuditTask,
   CompanyOnboardingAuthStatus,
@@ -97,7 +98,13 @@ export class CompanyOnboardingRepository {
       : baseItems;
 
     return {
-      items: filteredItems.slice((query.page - 1) * query.pageSize, query.page * query.pageSize),
+      items: filteredItems
+        .slice((query.page - 1) * query.pageSize, query.page * query.pageSize)
+        .map((task) => ({
+          task,
+          auditHistoryCount: this.countAuditHistory(task.auditTaskId),
+          operationLogCount: this.countOperationLogs(task.auditTaskId),
+        })),
       totalItems: filteredItems.length,
       statusCounts: countStatuses(baseItems),
     };
@@ -115,6 +122,35 @@ export class CompanyOnboardingRepository {
     this.latestAuditTaskId = task.auditTaskId;
 
     return task;
+  }
+
+  async findByIdRuntime(auditTaskId: string): Promise<CompanyOnboardingAuditTask | null> {
+    return this.findById(auditTaskId);
+  }
+
+  async findLatestByUniqueKeyRuntime(uniqueKey: string): Promise<CompanyOnboardingAuditTask | null> {
+    return this.findLatestByUniqueKey(uniqueKey);
+  }
+
+  async getAuditTaskCountsRuntime(auditTaskId: string): Promise<CompanyOnboardingAuditTaskCounts> {
+    return {
+      auditHistoryCount: this.countAuditHistory(auditTaskId),
+      operationLogCount: this.countOperationLogs(auditTaskId),
+    };
+  }
+
+  async listAuditHistoryByUniqueKeyRuntime(uniqueKey: string): Promise<CompanyOnboardingAuditHistoryEntry[]> {
+    return this.listAuditHistoryByUniqueKey(uniqueKey);
+  }
+
+  async saveReviewRuntime(
+    task: CompanyOnboardingAuditTask,
+    auditHistory: CompanyOnboardingAuditHistoryEntry,
+    operationLog: CompanyOnboardingOperationLogEntry,
+  ): Promise<CompanyOnboardingAuditTask> {
+    this.appendAuditHistory(auditHistory);
+    this.appendOperationLog(operationLog);
+    return this.saveReview(task);
   }
 
   appendAuditHistory(entry: CompanyOnboardingAuditHistoryEntry): void {

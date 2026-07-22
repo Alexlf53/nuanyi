@@ -3,6 +3,7 @@ import type { AdminCompanyOnboardingAuditStatusDto } from '@nuanyi/shared-kernel
 import { CompanyOnboardingAuditTask } from '../../../domain/company-onboarding/company-onboarding.contracts';
 import { CompanyOnboardingDomainService } from '../../../domain/company-onboarding/company-onboarding.domain-service';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
+import { RequestContext } from '../../../foundation/auth/request-context';
 import { toPageMeta } from '../../../../common/dto/pagination.dto';
 import {
   AdminCompanyOnboardingListQueryDto,
@@ -45,7 +46,7 @@ export class AdminCompanyOnboardingApplicationService {
     });
 
     return {
-      items: result.items.map((task) => this.toListItem(task)),
+      items: result.items.map((item) => this.toListItem(item.task, item)),
       pagination: {
         ...toPageMeta(page, pageSize, result.totalItems),
         hasMore: page * pageSize < result.totalItems,
@@ -115,17 +116,18 @@ export class AdminCompanyOnboardingApplicationService {
     return date.toISOString();
   }
 
-  get(auditTaskId: string): AdminAuditTaskDetailDto {
+  async get(auditTaskId: string): Promise<AdminAuditTaskDetailDto> {
     try {
-      return this.toDetail(this.domainService.getById(auditTaskId));
+      const task = await this.domainService.getByIdRuntime(auditTaskId);
+      return this.toDetail(task, await this.domainService.getAuditTaskCountsRuntime(task.auditTaskId));
     } catch (error) {
       mapCompanyOnboardingDomainError(error);
     }
   }
 
-  getLogs(auditTaskId: string, query: { page?: string; pageSize?: string }): AdminAuditTaskLogsDto {
+  async getLogs(auditTaskId: string, query: { page?: string; pageSize?: string }): Promise<AdminAuditTaskLogsDto> {
     try {
-      const result = this.domainService.getLogsByAuditTaskId(auditTaskId);
+      const result = await this.domainService.getLogsByAuditTaskIdRuntime(auditTaskId);
       const page = this.normalizePositiveInteger(query.page, 1, 'page');
       const pageSize = this.normalizePositiveInteger(query.pageSize, 10, 'pageSize');
       const start = (page - 1) * pageSize;
@@ -148,15 +150,15 @@ export class AdminCompanyOnboardingApplicationService {
 
   async review(
     auditTaskId: string,
-    sessionHeaders: { accountId?: string },
+    requestContext: RequestContext,
     body: ReviewAuditTaskRequestDto
   ): Promise<AuditReviewResultDto> {
     const reviewedTask = await (async () => {
       try {
-        const session = this.adminSessionService.resolve(sessionHeaders);
+        const session = this.adminSessionService.fromRequestContext(requestContext);
         this.adminSessionService.assertReviewerScope(session, body.reviewerId);
 
-        return await this.domainService.review({
+        return await this.domainService.reviewRuntime({
           auditTaskId,
           result: body.result,
           rejectReason: body.rejectReason,
@@ -175,12 +177,14 @@ export class AdminCompanyOnboardingApplicationService {
       rejectReason: reviewedTask.rejectReason,
       reviewedAt: reviewedTask.reviewedAt,
       reviewerId: reviewedTask.reviewerId,
-      auditHistoryCount: this.domainService.countAuditHistory(reviewedTask.auditTaskId),
-      operationLogCount: this.domainService.countOperationLogs(reviewedTask.auditTaskId)
+      ...(await this.domainService.getAuditTaskCountsRuntime(reviewedTask.auditTaskId))
     };
   }
 
-  private toListItem(task: CompanyOnboardingAuditTask): AdminAuditTaskListItemDto {
+  private toListItem(
+    task: CompanyOnboardingAuditTask,
+    counts: { auditHistoryCount: number; operationLogCount: number },
+  ): AdminAuditTaskListItemDto {
     return {
       auditTaskId: task.auditTaskId,
       auditType: task.auditType,
@@ -197,21 +201,22 @@ export class AdminCompanyOnboardingApplicationService {
       landlinePhone: task.company.landlinePhone,
       submittedAt: task.submittedAt,
       latestUpdatedAt: task.latestUpdatedAt,
-      auditHistoryCount: this.domainService.countAuditHistory(task.auditTaskId),
-      operationLogCount: this.domainService.countOperationLogs(task.auditTaskId)
+      ...counts
     };
   }
 
-  private toDetail(task: CompanyOnboardingAuditTask): AdminAuditTaskDetailDto {
+  private toDetail(
+    task: CompanyOnboardingAuditTask,
+    counts: { auditHistoryCount: number; operationLogCount: number },
+  ): AdminAuditTaskDetailDto {
     return {
-      ...this.toListItem(task),
+      ...this.toListItem(task, counts),
       authStatus: task.authStatus,
       rejectReason: task.rejectReason,
       reviewedAt: task.reviewedAt,
       reviewerId: task.reviewerId,
       company: task.company,
-      auditHistoryCount: this.domainService.countAuditHistory(task.auditTaskId),
-      operationLogCount: this.domainService.countOperationLogs(task.auditTaskId)
+      ...counts
     };
   }
 }

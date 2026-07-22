@@ -134,6 +134,17 @@ export class CompanyOnboardingDomainService {
     return task;
   }
 
+  async getByIdRuntime(auditTaskId: string): Promise<CompanyOnboardingAuditTask> {
+    const task = await this.repository.findByIdRuntime(auditTaskId);
+    if (!task) {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.AuditTaskNotFound,
+        'Company onboarding audit task not found',
+      );
+    }
+    return task;
+  }
+
   async review(input: ReviewCompanyOnboardingInput): Promise<CompanyOnboardingAuditTask> {
     const result = input.result as string;
 
@@ -216,6 +227,79 @@ export class CompanyOnboardingDomainService {
     return this.repository.saveReview(reviewedTask);
   }
 
+  async reviewRuntime(input: ReviewCompanyOnboardingInput): Promise<CompanyOnboardingAuditTask> {
+    const result = input.result as string;
+    if (result !== 'approved' && result !== 'rejected') {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.InvalidReviewResult,
+        'review result must be approved or rejected',
+      );
+    }
+    const rejectReason = input.rejectReason?.trim();
+    if (result === 'rejected' && !rejectReason) {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.RejectReasonRequired,
+        'rejectReason is required when result is rejected',
+      );
+    }
+    if (result === 'rejected' && rejectReason && rejectReason.length > 100) {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.RejectReasonRequired,
+        'rejectReason must be 1-100 characters',
+      );
+    }
+
+    const task = await this.getByIdRuntime(input.auditTaskId);
+    const latestTask = await this.repository.findLatestByUniqueKeyRuntime(task.uniqueKey);
+    if (!latestTask || latestTask.auditTaskId !== task.auditTaskId) {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.StaleAuditTask,
+        'Company onboarding audit task is not the current latest task',
+      );
+    }
+    if (task.status === 'third_party_pending' || task.status === 'third_party_failed') {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.TerminalAuditTask,
+        'Company onboarding audit task is waiting for third-party verification',
+      );
+    }
+    if (task.status === 'approved' || (task.status === 'rejected' && result !== 'approved')) {
+      throw new CompanyOnboardingDomainError(
+        CompanyOnboardingErrorCode.TerminalAuditTask,
+        'Company onboarding audit task is already terminal',
+      );
+    }
+
+    const nextStatus: CompanyOnboardingAuthStatus = result;
+    const reviewedAt = new Date().toISOString();
+    const reviewedTask: CompanyOnboardingAuditTask = {
+      ...task,
+      authStatus: nextStatus,
+      status: nextStatus,
+      rejectReason: result === 'rejected' ? rejectReason ?? null : null,
+      reviewedAt,
+      latestUpdatedAt: reviewedAt,
+      reviewerId: input.reviewerId ?? null,
+    };
+    const auditHistory = {
+      auditTaskId: task.auditTaskId,
+      uniqueKey: task.uniqueKey,
+      operation: nextStatus === 'approved' ? CompanyOnboardingLogOperations.Approve : CompanyOnboardingLogOperations.Reject,
+      fromStatus: task.status,
+      toStatus: nextStatus,
+      operatorId: input.reviewerId ?? null,
+      reason: reviewedTask.rejectReason,
+      createdAt: reviewedAt,
+    };
+    const operationLog = {
+      auditTaskId: task.auditTaskId,
+      action: 'review' as const,
+      operatorId: input.reviewerId ?? null,
+      createdAt: reviewedAt,
+    };
+    return this.repository.saveReviewRuntime(reviewedTask, auditHistory, operationLog);
+  }
+
   async applyThirdPartyVerificationResult(input: ApplyThirdPartyCompanyOnboardingResultInput): Promise<CompanyOnboardingAuditTask> {
     const config = input.config ?? defaultCompanyOnboardingAuditConfig;
     const task = this.getById(input.auditTaskId);
@@ -294,6 +378,29 @@ export class CompanyOnboardingDomainService {
         remark: entry.reason
       }))
     };
+  }
+
+  async getLogsByAuditTaskIdRuntime(auditTaskId: string): Promise<CompanyOnboardingAuditLogsResult> {
+    const task = await this.getByIdRuntime(auditTaskId);
+    const logs = await this.repository.listAuditHistoryByUniqueKeyRuntime(task.uniqueKey);
+    return {
+      profile: {
+        adminMobile: task.company.adminMobile,
+        companyName: task.company.companyName,
+        companyShortName: task.company.companyShortName,
+        unifiedSocialCreditCode: task.company.unifiedSocialCreditCode,
+        landlinePhone: task.company.landlinePhone ?? undefined,
+      },
+      logs: logs.map((entry) => ({
+        operation: entry.operation,
+        time: entry.createdAt,
+        remark: entry.reason,
+      })),
+    };
+  }
+
+  getAuditTaskCountsRuntime(auditTaskId: string) {
+    return this.repository.getAuditTaskCountsRuntime(auditTaskId);
   }
 
   private validateSubmission(input: SubmitCompanyOnboardingInput, requireBusinessLicense: boolean): void {

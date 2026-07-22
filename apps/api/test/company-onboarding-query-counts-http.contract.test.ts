@@ -12,7 +12,13 @@ type OnboardingStatus = 'third_party_pending' | 'third_party_failed' | 'platform
 type ListResponse = {
   success: boolean;
   data: {
-    items: Array<{ auditTaskId: string; companyName: string; status: OnboardingStatus }>;
+    items: Array<{
+      auditTaskId: string;
+      companyName: string;
+      status: OnboardingStatus;
+      auditHistoryCount: number;
+      operationLogCount: number;
+    }>;
     pagination: { page: number; pageSize: number; totalItems: number; totalPages: number; hasMore: boolean };
     statusCounts: Record<OnboardingStatus, number>;
   };
@@ -130,6 +136,49 @@ async function main() {
     assert.equal(reread.status, 200, JSON.stringify(reread.body));
     assert.equal(reread.body.data.pagination.totalItems, 2);
     assert.deepEqual(reread.body.data.statusCounts, firstPage.body.data.statusCounts);
+    const pendingTask = reread.body.data.items.find((item) => item.auditTaskId === tasks[0].auditTaskId);
+    assert.deepEqual(
+      { auditHistoryCount: pendingTask?.auditHistoryCount, operationLogCount: pendingTask?.operationLogCount },
+      { auditHistoryCount: 1, operationLogCount: 1 },
+    );
+
+    const detail = await request<{ success: true; data: { auditTaskId: string; auditHistoryCount: number; operationLogCount: number } }>(
+      second.baseUrl,
+      `/api/v1/admin/audit-tasks/${tasks[0].auditTaskId}`,
+      { headers },
+    );
+    assert.equal(detail.status, 200, JSON.stringify(detail.body));
+    assert.deepEqual(
+      { auditHistoryCount: detail.body.data.auditHistoryCount, operationLogCount: detail.body.data.operationLogCount },
+      { auditHistoryCount: 1, operationLogCount: 1 },
+    );
+    const logs = await request<{ success: true; data: { logs: unknown[] } }>(
+      second.baseUrl,
+      `/api/v1/admin/audit-tasks/${tasks[0].auditTaskId}/logs?page=1&pageSize=20`,
+      { headers },
+    );
+    assert.equal(logs.status, 200, JSON.stringify(logs.body));
+    assert.equal(logs.body.data.logs.length, 1);
+    const reviewed = await request<{ success: true; data: { authStatus: OnboardingStatus; auditHistoryCount: number; operationLogCount: number } }>(
+      second.baseUrl,
+      `/api/v1/admin/audit-tasks/${tasks[0].auditTaskId}/reviews`,
+      { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ result: 'approved' }) },
+    );
+    assert.equal(reviewed.status, 201, JSON.stringify(reviewed.body));
+    assert.deepEqual(
+      { authStatus: reviewed.body.data.authStatus, auditHistoryCount: reviewed.body.data.auditHistoryCount, operationLogCount: reviewed.body.data.operationLogCount },
+      { authStatus: 'approved', auditHistoryCount: 2, operationLogCount: 2 },
+    );
+    const reviewedDetail = await request<{ success: true; data: { authStatus: OnboardingStatus; auditHistoryCount: number; operationLogCount: number } }>(
+      second.baseUrl,
+      `/api/v1/admin/audit-tasks/${tasks[0].auditTaskId}`,
+      { headers },
+    );
+    assert.equal(reviewedDetail.status, 200);
+    assert.deepEqual(
+      { authStatus: reviewedDetail.body.data.authStatus, auditHistoryCount: reviewedDetail.body.data.auditHistoryCount, operationLogCount: reviewedDetail.body.data.operationLogCount },
+      { authStatus: 'approved', auditHistoryCount: 2, operationLogCount: 2 },
+    );
   } finally {
     const prisma = second?.prisma ?? first.prisma;
     await prisma.companyOnboardingOperationLog.deleteMany({ where: { auditTaskId: { in: auditTaskIds } } });
