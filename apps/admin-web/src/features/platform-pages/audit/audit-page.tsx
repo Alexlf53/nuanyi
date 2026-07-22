@@ -1,12 +1,13 @@
 'use client';
 
 import { SafetyCertificateOutlined } from '@ant-design/icons';
-import { AuditStatus } from '@nuanyi/shared-kernel';
 import { Button, Card, Empty, Form, Input, message, Modal, Space, Typography } from 'antd';
 import type { TablePaginationConfig } from 'antd/es/table';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AdminStatusTabs } from '../shared/admin-tabs';
+import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
+import { SearchCard } from '../shared/filter-card';
 import { CompanyAuditLogDrawer } from './company-audit-log-drawer';
 import { CompanyAuditTable } from './company-audit-table';
 import {
@@ -20,13 +21,39 @@ type RejectFormValues = {
   reason: string;
 };
 
+type CompanyOnboardingFilterValues = {
+  keyword?: string;
+  dateRange?: [{ format: (template: string) => string }, { format: (template: string) => string }] | null;
+};
+
 const { Text } = Typography;
 
+const PLATFORM_PENDING_STATUS: CompanyOnboardingListQuery['status'] = 'platform_pending';
+
 const initialListQuery: CompanyOnboardingListQuery = {
-  status: AuditStatus.PlatformPending,
+  status: PLATFORM_PENDING_STATUS,
   page: 1,
   pageSize: 20,
 };
+
+function toListQuery(
+  values: CompanyOnboardingFilterValues,
+  status: CompanyOnboardingListQuery['status'],
+  pageSize: number,
+): CompanyOnboardingListQuery {
+  const dateRange = values.dateRange
+    ? [values.dateRange[0].format('YYYY-MM-DD'), values.dateRange[1].format('YYYY-MM-DD')] as [string, string]
+    : null;
+
+  return {
+    keyword: values.keyword,
+    dateFrom: dateRange?.[0],
+    dateTo: dateRange?.[1],
+    status,
+    page: 1,
+    pageSize,
+  };
+}
 
 export function AuditPage() {
   const [modalApi, modalContextHolder] = Modal.useModal();
@@ -53,9 +80,16 @@ export function AuditPage() {
   const [listQuery, setListQuery] = useState<CompanyOnboardingListQuery>(initialListQuery);
   const [listErrorMessage, setListErrorMessage] = useState<string | null>(null);
   const [rejectForm] = Form.useForm<RejectFormValues>();
+  const [filterForm] = Form.useForm<CompanyOnboardingFilterValues>();
   const [messageApi, contextHolder] = message.useMessage();
 
-  const activeTabKey: CompanyOnboardingTabKey = listQuery.status === AuditStatus.PlatformPending ? 'pending' : 'all';
+  const activeTabKey: CompanyOnboardingTabKey = listQuery.status === PLATFORM_PENDING_STATUS ? 'pending' : 'all';
+  const tabItems = useMemo(() => companyOnboardingTabs.map((tab) => ({
+    ...tab,
+    count: tab.key === 'pending'
+      ? listData.statusCounts.platform_pending
+      : Object.values(listData.statusCounts).reduce((total, count) => total + count, 0),
+  })), [listData.statusCounts]);
 
   const getListErrorMessage = useCallback((error: unknown) => {
     if (error instanceof CompanyOnboardingApiError) {
@@ -85,10 +119,10 @@ export function AuditPage() {
     return '操作失败';
   }, []);
 
-  const refreshRows = useCallback(async (showMessage = true) => {
+  const refreshRows = useCallback(async (query: CompanyOnboardingListQuery, showMessage = true) => {
     setListErrorMessage(null);
     try {
-      const applied = await loadRows(listQuery);
+      const applied = await loadRows(query);
       if (!applied) {
         return;
       }
@@ -100,11 +134,11 @@ export function AuditPage() {
         messageApi.error(errorMessage);
       }
     }
-  }, [getListErrorMessage, listQuery, loadRows, messageApi]);
+  }, [getListErrorMessage, loadRows, messageApi]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void refreshRows();
+      void refreshRows(initialListQuery);
     }, 0);
 
     return () => window.clearTimeout(timer);
@@ -121,10 +155,10 @@ export function AuditPage() {
       const approvedCompany = await approveCompany(company);
 
       messageApi.success(`${approvedCompany.companyShortName} 已通过`);
-      await refreshRows();
+      await refreshRows(listQuery);
     } catch (error) {
       messageApi.error(getReviewErrorMessage(error));
-      void refreshRows();
+      void refreshRows(listQuery);
     }
   };
 
@@ -154,7 +188,7 @@ export function AuditPage() {
       }
     } catch (error) {
       messageApi.error(getReviewErrorMessage(error));
-      void refreshRows(false);
+      void refreshRows(listQuery, false);
     }
   };
 
@@ -181,50 +215,90 @@ export function AuditPage() {
 
         if (rejectedCompany) {
           messageApi.warning(`${rejectedCompany.companyShortName} 已驳回`);
-          await refreshRows();
+          await refreshRows(listQuery);
         }
       })
       .catch((error: unknown) => {
         if (error instanceof CompanyOnboardingApiError) {
           messageApi.error(getReviewErrorMessage(error));
-          void refreshRows();
+          void refreshRows(listQuery);
         }
       });
   };
 
   const handleTabChange = (key: string) => {
-    setListQuery((current) => ({
-      ...current,
-      status: key === 'pending' ? AuditStatus.PlatformPending : undefined,
+    const nextQuery = {
+      ...listQuery,
+      status: key === 'pending' ? PLATFORM_PENDING_STATUS : undefined,
       page: 1,
-    }));
+    };
+    setListQuery(nextQuery);
     setSelectedRowKeys([]);
+    void refreshRows(nextQuery);
+  };
+
+  const handleSearch = () => {
+    const nextQuery = toListQuery(
+      filterForm.getFieldsValue(),
+      listQuery.status,
+      listQuery.pageSize,
+    );
+    setListQuery(nextQuery);
+    setSelectedRowKeys([]);
+    void refreshRows(nextQuery);
+  };
+
+  const handleReset = () => {
+    filterForm.resetFields();
+    const nextQuery = { ...initialListQuery, pageSize: listQuery.pageSize };
+    setListQuery(nextQuery);
+    setSelectedRowKeys([]);
+    void refreshRows(nextQuery);
   };
 
   const handleTableChange = (pagination: TablePaginationConfig) => {
-    setListQuery((current) => ({
-      ...current,
-      page: pagination.current ?? current.page,
-      pageSize: pagination.pageSize ?? current.pageSize,
-    }));
+    const nextQuery = {
+      ...listQuery,
+      page: pagination.current ?? listQuery.page,
+      pageSize: pagination.pageSize ?? listQuery.pageSize,
+    };
+    setListQuery(nextQuery);
     setSelectedRowKeys([]);
+    void refreshRows(nextQuery);
   };
 
   return (
     <AdminPageShell>
       {contextHolder}
       {modalContextHolder}
+      <SearchCard formProps={{ form: filterForm }}>
+        <Form.Item label="关键词" name="keyword">
+          <Input
+            allowClear
+            className="admin-list-search"
+            placeholder="公司名称、简称或统一社会信用代码"
+            onPressEnter={handleSearch}
+          />
+        </Form.Item>
+        <Form.Item label="提交时间" name="dateRange">
+          <AdminTimeRangeFilter />
+        </Form.Item>
+        <Space.Compact className="admin-filter-actions">
+          <Button type="primary" onClick={handleSearch}>查询</Button>
+          <Button onClick={handleReset}>重置</Button>
+        </Space.Compact>
+      </SearchCard>
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
           <div className="admin-list-toolbar-top">
             <AdminStatusTabs
               activeKey={activeTabKey}
               ariaLabel="公司入驻审核状态"
-              items={companyOnboardingTabs}
+              items={tabItems}
               onChange={handleTabChange}
               action={(
                 <Space>
-                  <Button loading={isLoading} onClick={() => void refreshRows()}>重新拉取</Button>
+                  <Button loading={isLoading} onClick={() => void refreshRows(listQuery)}>重新拉取</Button>
                   <Button
                     icon={<SafetyCertificateOutlined />}
                     disabled={selectedApprovableCount === 0}
@@ -265,7 +339,7 @@ export function AuditPage() {
                 description={
                   <Space direction="vertical" size={8}>
                     <Text type="secondary">审核任务加载失败，可重新拉取后再看公司审核主链路。</Text>
-                    <Button onClick={() => void refreshRows()}>重新拉取</Button>
+                    <Button onClick={() => void refreshRows(listQuery)}>重新拉取</Button>
                   </Space>
                 }
               />

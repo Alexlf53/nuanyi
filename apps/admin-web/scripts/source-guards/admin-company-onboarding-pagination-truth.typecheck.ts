@@ -11,14 +11,14 @@ const sources = {
 } as const;
 
 [
-  'status: AuditStatus.PlatformPending',
+  "const PLATFORM_PENDING_STATUS: CompanyOnboardingListQuery['status'] = 'platform_pending'",
   'page: 1',
   'pageSize: 20',
-  'await loadRows(listQuery)',
-  'status: key === \'pending\' ? AuditStatus.PlatformPending : undefined',
+  'const applied = await loadRows(query)',
+  "status: key === 'pending' ? PLATFORM_PENDING_STATUS : undefined",
   'current: listData.pagination.page',
   'total: listData.pagination.totalItems',
-  'items={companyOnboardingTabs}',
+  'items={tabItems}',
 ].forEach((requiredToken) => {
   if (!sources.page.includes(requiredToken)) {
     throw new Error(`Company onboarding page must keep server pagination truth: ${requiredToken}`);
@@ -39,14 +39,14 @@ const sources = {
   }
 });
 
-if (!sources.page.includes('const applied = await loadRows(listQuery)') || !sources.page.includes('if (!applied) {')) {
+if (!sources.page.includes('const applied = await loadRows(query)') || !sources.page.includes('if (!applied) {')) {
   throw new Error('Company onboarding page must ignore stale list completion before updating its error state.');
 }
 
 [
-  "type: 'company_onboarding'",
-  'page: String(query.page)',
-  'pageSize: String(query.pageSize)',
+  "params.set('auditType', 'company_onboarding')",
+  "params.set('page', String(query.page))",
+  "params.set('pageSize', String(query.pageSize))",
   "params.set('status', query.status)",
   'totalItems: page.pagination.totalItems',
 ].forEach((requiredToken) => {

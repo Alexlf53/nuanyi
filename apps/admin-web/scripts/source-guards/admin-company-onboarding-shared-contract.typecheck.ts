@@ -27,7 +27,7 @@ for (const token of [
 }
 
 for (const token of [
-  "type ReviewCompanyOnboardingRequestDto } from '@nuanyi/shared-kernel'",
+  'type ReviewCompanyOnboardingRequestDto,',
   'function buildReviewRequestInit(payload: ReviewCompanyOnboardingRequestDto)',
   'authStatus?: string;',
   'auditPolicy?: Partial<CompanyOnboardingAuditPolicy>;',

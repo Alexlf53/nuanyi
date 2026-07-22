@@ -1,6 +1,11 @@
 'use client';
 
-import { AuditStatus, type ReviewCompanyOnboardingRequestDto } from '@nuanyi/shared-kernel';
+import {
+  AuditStatus,
+  type AdminCompanyOnboardingAuditListQueryDto,
+  type AdminCompanyOnboardingAuditStatusCountsDto,
+  type ReviewCompanyOnboardingRequestDto,
+} from '@nuanyi/shared-kernel';
 import {
   ADMIN_SESSION_ACCOUNT_HEADER,
   getAdminSessionAccountId,
@@ -96,19 +101,25 @@ type PageResponseDto<TItem> = {
   };
 };
 
+type CompanyOnboardingListResponseDto = PageResponseDto<CompanyOnboardingAuditTaskDto> & {
+  statusCounts: AdminCompanyOnboardingAuditStatusCountsDto;
+};
+
 export { ADMIN_SESSION_ACCOUNT_HEADER };
 
 // shared-kernel 已提供基础任务、公司资料和审核请求契约；当前 admin audit 响应额外包含 authStatus、嵌套 company、审核策略与第三方展示字段，
 // 公共 task DTO 尚不能无损覆盖本页 adapter，待 API/shared-kernel 对齐 admin list/detail contract 后再迁移本地镜像。
 export const companyOnboardingApiEndpoints = {
-  list: 'GET /api/v1/admin/audit-tasks?type=company_onboarding',
+  list: 'GET /api/v1/admin/audit-tasks?auditType=company_onboarding',
   detail: 'GET /api/v1/admin/audit-tasks/:auditTaskId',
   review: 'POST /api/v1/admin/audit-tasks/:auditTaskId/reviews',
   logs: 'GET /api/v1/admin/audit-tasks/:auditTaskId/logs',
 } as const;
 
-export type CompanyOnboardingListQuery = {
-  status?: CompanyOnboardingAuditStatus;
+export type CompanyOnboardingListQuery = Omit<
+  AdminCompanyOnboardingAuditListQueryDto,
+  'page' | 'pageSize'
+> & {
   page: number;
   pageSize: number;
 };
@@ -136,6 +147,7 @@ export type CompanyOnboardingListViewModel = {
     totalItems: number;
     totalPages: number;
   };
+  statusCounts: AdminCompanyOnboardingAuditStatusCountsDto;
 };
 
 export type CompanyOnboardingApprovePayload = {
@@ -481,17 +493,29 @@ function buildReviewRequestInit(payload: ReviewCompanyOnboardingRequestDto): Req
 
 export const companyOnboardingApi: CompanyOnboardingApiAdapter = {
   async list(query) {
-    const params = new URLSearchParams({
-      type: 'company_onboarding',
-      page: String(query.page),
-      pageSize: String(query.pageSize),
-    });
+    const params = new URLSearchParams();
+
+    params.set('auditType', 'company_onboarding');
+    params.set('page', String(query.page));
+    params.set('pageSize', String(query.pageSize));
+
+    if (query.keyword?.trim()) {
+      params.set('keyword', query.keyword.trim());
+    }
+
+    if (query.dateFrom) {
+      params.set('dateFrom', query.dateFrom);
+    }
+
+    if (query.dateTo) {
+      params.set('dateTo', query.dateTo);
+    }
 
     if (query.status) {
       params.set('status', query.status);
     }
 
-    const page = await requestJson<PageResponseDto<CompanyOnboardingAuditTaskDto>>(
+    const page = await requestJson<CompanyOnboardingListResponseDto>(
       `/api/v1/admin/audit-tasks?${params.toString()}`,
     );
 
@@ -503,6 +527,7 @@ export const companyOnboardingApi: CompanyOnboardingApiAdapter = {
         totalItems: page.pagination.totalItems,
         totalPages: page.pagination.totalPages ?? Math.ceil(page.pagination.totalItems / page.pagination.pageSize),
       },
+      statusCounts: page.statusCounts,
     };
   },
 

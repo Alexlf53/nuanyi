@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useRef, useState } from 'react';
+import type { AdminCompanyOnboardingAuditStatusCountsDto } from '@nuanyi/shared-kernel';
 import type { Key } from 'react';
 import {
   canApproveCompany,
@@ -18,9 +19,18 @@ import type {
 
 const BATCH_APPROVE_CONCURRENCY = 3;
 
+const defaultStatusCounts: AdminCompanyOnboardingAuditStatusCountsDto = {
+  third_party_pending: 0,
+  third_party_failed: 0,
+  platform_pending: 0,
+  approved: 0,
+  rejected: 0,
+};
+
 const defaultListData: CompanyOnboardingListViewModel = {
   items: [],
   pagination: { page: 1, pageSize: 20, totalItems: 0, totalPages: 0 },
+  statusCounts: defaultStatusCounts,
 };
 
 type BatchApproveCompanyResult =
