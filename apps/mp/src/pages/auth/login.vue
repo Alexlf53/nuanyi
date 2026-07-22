@@ -23,11 +23,17 @@ function switchMode(nextMode: MiniappLoginMode) {
 }
 
 async function sendCode() {
+  if (!mobile.value.trim()) {
+    uni.showToast({ title: '请先输入手机号', icon: 'none' });
+    return false;
+  }
   try {
     await sendMiniappSmsCode(mobile.value);
     uni.showToast({ title: '验证码已发送', icon: 'none' });
+    return true;
   } catch (caught) {
     uni.showToast({ title: caught instanceof Error ? caught.message : '验证码发送失败', icon: 'none' });
+    return false;
   }
 }
 
@@ -59,8 +65,7 @@ function closeForgotPassword() {
   <view class="auth-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <view class="auth-page__hero">
       <text class="auth-page__eyebrow">暖益求职者端</text>
-      <text class="auth-page__title">手机号登录</text>
-      <text class="auth-page__desc">支持密码登录和短信验证码登录。</text>
+      <text class="auth-page__title">欢迎登录</text>
     </view>
 
     <view class="auth-page__card ny-card">
@@ -84,8 +89,10 @@ function closeForgotPassword() {
         <SmsCodeInput v-model:code="smsCode" v-model:captcha="captcha" :send-action="sendCode" />
       </view>
 
-      <button class="auth-page__submit" aria-label="登录" @tap="submitLogin">登录</button>
-      <button class="auth-page__link ny-plain-button" aria-label="忘记密码" @tap="openForgotPassword">忘记密码</button>
+      <view class="auth-page__actions">
+        <button class="auth-page__link ny-plain-button" aria-label="忘记密码" @tap="openForgotPassword">忘记密码</button>
+        <button class="auth-page__submit" aria-label="登录" @tap="submitLogin">登录</button>
+      </view>
     </view>
 
     <view v-if="forgotPasswordOpen" class="auth-page__dialog" role="dialog" aria-label="忘记密码">
@@ -93,7 +100,7 @@ function closeForgotPassword() {
       <view class="auth-page__sheet ny-card">
         <ResetPasswordForm
           title="忘记密码"
-          helper="通过账号手机号获取验证码后，重新设置登录密码。"
+          helper=""
           :mobile="mobile"
           submit-text="确认重置"
           @success="closeForgotPassword"
@@ -111,6 +118,7 @@ function closeForgotPassword() {
   flex-direction: column;
   gap: 28rpx;
   padding: 44rpx var(--ny-page-padding-x);
+  padding-bottom: 180rpx;
   background: linear-gradient(180deg, rgba(16, 167, 163, 0.12), rgba(244, 245, 245, 0) 360rpx);
 }
 
@@ -144,7 +152,7 @@ function closeForgotPassword() {
 
 .auth-page__tabs {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12rpx;
   border-radius: 20rpx;
   background: #f4f5f5;
@@ -152,6 +160,8 @@ function closeForgotPassword() {
 }
 
 .auth-page__tab {
+  display: block;
+  width: 100%;
   border: 0;
   border-radius: 16rpx;
   background: transparent;
@@ -197,6 +207,10 @@ function closeForgotPassword() {
 }
 
 .auth-page__submit {
+  display: block;
+  width: 100%;
+  height: 88rpx;
+  min-height: 88rpx;
   border: 0;
   border-radius: 22rpx;
   background: var(--ny-color-primary);
@@ -204,13 +218,44 @@ function closeForgotPassword() {
   font-size: var(--ny-font-body-size);
   font-weight: 800;
   line-height: var(--ny-font-body-line);
-  padding: 24rpx;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-page__actions {
+  position: fixed;
+  z-index: 20;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  align-items: center;
+  min-height: 140rpx;
+  background: #ffffff;
+  box-shadow: 0 -6rpx 18rpx rgba(15, 23, 42, 0.06);
+  padding: 12rpx var(--ny-page-padding-x) calc(12rpx + env(safe-area-inset-bottom));
+  gap: 18rpx;
 }
 
 .auth-page__link {
+  display: block;
+  width: 100%;
+  height: 88rpx;
+  min-height: 88rpx;
+  border: 0;
+  border-radius: 22rpx;
+  background: #f1f2f3;
   color: var(--ny-color-primary);
   font-size: var(--ny-font-assist-size);
+  font-weight: 700;
   line-height: var(--ny-font-assist-line);
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .auth-page__dialog {

@@ -33,11 +33,17 @@ const submitting = ref(false);
 const canCancel = computed(() => Boolean(emit));
 
 async function sendCode() {
+  if (!account.value.trim()) {
+    uni.showToast({ title: '请先输入账号手机号', icon: 'none' });
+    return false;
+  }
   try {
     await sendMiniappSmsCode(account.value, 'reset');
     uni.showToast({ title: '验证码已发送', icon: 'none' });
+    return true;
   } catch (caught) {
     uni.showToast({ title: caught instanceof Error ? caught.message : '验证码发送失败', icon: 'none' });
+    return false;
   }
 }
 
@@ -68,7 +74,7 @@ async function submitReset() {
   <view class="reset-password-form">
     <view class="reset-password-form__header">
       <text class="reset-password-form__title">{{ title }}</text>
-      <text class="reset-password-form__desc">{{ helper }}</text>
+      <text v-if="helper" class="reset-password-form__desc">{{ helper }}</text>
     </view>
 
     <view class="reset-password-form__field">
@@ -92,7 +98,7 @@ async function submitReset() {
     </view>
 
     <view class="reset-password-form__actions">
-      <button v-if="canCancel" class="reset-password-form__secondary" aria-label="稍后再说" @tap="emit('cancel')">稍后再说</button>
+      <button v-if="canCancel" class="reset-password-form__secondary" aria-label="取消" @tap="emit('cancel')">取消</button>
       <button class="reset-password-form__submit" :aria-label="submitText" @tap="submitReset">{{ submitting ? '提交中...' : submitText }}</button>
     </view>
   </view>
@@ -102,7 +108,7 @@ async function submitReset() {
 .reset-password-form {
   display: flex;
   flex-direction: column;
-  gap: 26rpx;
+  gap: 34rpx;
 }
 
 .reset-password-form__header,
@@ -149,16 +155,25 @@ async function submitReset() {
 
 .reset-password-form__actions {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 30% 1fr;
+  align-items: center;
+  gap: 18rpx;
 }
 
 .reset-password-form__submit,
 .reset-password-form__secondary {
+  display: block;
+  width: 100%;
+  height: 88rpx;
+  min-height: 88rpx;
   border: 0;
   border-radius: 22rpx;
   font-size: var(--ny-font-body-size);
   line-height: var(--ny-font-body-line);
-  padding: 24rpx;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .reset-password-form__submit {
@@ -171,6 +186,7 @@ async function submitReset() {
   background: rgba(16, 167, 163, 0.1);
   color: var(--ny-color-primary);
 }
+
 
 .reset-password-form__submit::after,
 .reset-password-form__secondary::after {

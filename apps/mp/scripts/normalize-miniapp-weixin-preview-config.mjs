@@ -37,7 +37,7 @@ function normalizeProjectCondition(configPath) {
     nextList[0] = {
       ...launchItem,
       ...nextList[0],
-      pathName: typeof nextList[0].pathName === 'string' && nextList[0].pathName ? nextList[0].pathName : launchItem.pathName,
+      pathName: launchItem.pathName,
       query: typeof nextList[0].query === 'string' ? nextList[0].query : '',
     };
   }

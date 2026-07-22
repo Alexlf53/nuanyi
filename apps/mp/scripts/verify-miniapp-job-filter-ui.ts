@@ -26,6 +26,8 @@ assert.match(city, /uni\.\$emit\('jobs-city-selection-applied'/);
 assert.match(advanced, /uni\.\$emit\('jobs-filter-selection-applied'/);
 assert.match(advanced, /uni\.\$emit\('jobs-query-clear-all'/);
 assert.doesNotMatch(advanced, /等待职位 API 契约|薪资|企业性质|公司规模|所处行业/);
+assert.doesNotMatch(city, /jobs-city-page__header|jobs-city-page__back/);
+assert.doesNotMatch(advanced, /jobs-filters-page__header|jobs-filters-page__back/);
 assert.deepEqual(parseJobFilterRouteQuery('%E0%A4%A'), {});
 assert.deepEqual(parseJobFilterRouteQuery(encodeURIComponent('{"experienceRequirement":42}')), {});
 assert.equal(parseCityRouteQuery('%E0%A4%A'), '');

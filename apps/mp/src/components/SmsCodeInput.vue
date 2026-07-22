@@ -5,7 +5,7 @@ const props = withDefaults(defineProps<{
   code: string;
   captcha?: string;
   requireCaptcha?: boolean;
-  sendAction: () => Promise<void>;
+  sendAction: () => Promise<boolean>;
 }>(), {
   captcha: '',
   requireCaptcha: false
@@ -52,8 +52,9 @@ async function sendCode() {
 
   sending.value = true;
   try {
-    await props.sendAction();
-    startCountdown();
+    if (await props.sendAction()) {
+      startCountdown();
+    }
   } finally {
     sending.value = false;
   }
