@@ -277,6 +277,7 @@ const enterpriseMenuIconMap: Record<string, ReactNode> = {
   '/jobs': <FileSearchOutlined />,
   '/applications': <TeamOutlined />,
   '/candidates': <TeamOutlined />,
+  '/candidates/by-job': <TeamOutlined />,
   '/interviews': <CalendarOutlined />,
   '/settings/accounts': <UserOutlined />,
   '/settings/roles': <SettingOutlined />,
@@ -289,5 +290,7 @@ const enterprisePageTitleMap: Record<string, string> = {
   '/company/benefits': '福利待遇',
   '/company/introduction': '公司介绍',
   '/company/talent-development': '人才发展',
+  '/candidates': '按关键词搜索',
+  '/candidates/by-job': '按职位搜索',
   '/company/album': '公司相册',
 };

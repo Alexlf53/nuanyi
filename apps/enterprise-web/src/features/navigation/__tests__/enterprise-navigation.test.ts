@@ -58,6 +58,8 @@ describe('enterprise navigation permissions', () => {
     assert.equal(hasNavigationHref(items, '/settings/roles'), false);
     assert.equal(hasNavigationHref(items, '/jobs'), true);
     assert.equal(hasNavigationHref(items, '/applications'), true);
+    assert.equal(hasNavigationHref(items, '/candidates'), true);
+    assert.equal(hasNavigationHref(items, '/candidates/by-job'), true);
   });
 
   it('builds full clickable breadcrumbs for core enterprise pages', () => {

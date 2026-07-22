@@ -64,9 +64,20 @@ export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
         href: '/applications',
         requiredPermission: EnterprisePermissionCode.ApplicationView,
       },
+    ],
+  },
+  {
+    label: '人才搜索',
+    key: '/talent-search',
+    children: [
       {
-        label: '人才搜索',
+        label: '按关键词搜索',
         href: '/candidates',
+        requiredPermission: EnterprisePermissionCode.ApplicationView,
+      },
+      {
+        label: '按职位搜索',
+        href: '/candidates/by-job',
         requiredPermission: EnterprisePermissionCode.ApplicationView,
       },
     ],
