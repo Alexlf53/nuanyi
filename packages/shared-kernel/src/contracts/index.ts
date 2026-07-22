@@ -1461,6 +1461,37 @@ export interface EnterpriseCandidateQueryDto {
   pageSize?: number | string;
 }
 
+export interface EnterpriseTalentKeywordSearchQueryDto {
+  workYears?: string[];
+  education?: string[];
+  schools?: string[];
+  majors?: string[];
+  disabilityTypes?: string[];
+  disabilityLevels?: string[];
+  skills?: string[];
+  companies?: string[];
+  salaryMin?: number | string;
+  salaryMax?: number | string;
+  sort?: 'match' | 'updated_at';
+  page?: number | string;
+  pageSize?: number | string;
+}
+
+export interface EnterpriseTalentKeywordSearchItemDto {
+  candidateId: string;
+  candidateName?: string;
+  highestEducation?: string;
+  workYears?: string;
+  expectedSalary?: string;
+  matchScore: number;
+  updatedAt: string;
+}
+
+export interface EnterpriseTalentKeywordSearchResponseDto {
+  items: EnterpriseTalentKeywordSearchItemDto[];
+  pagination: { page: number; pageSize: number; totalItems: number; totalPages: number };
+}
+
 export interface EnterpriseCandidateListItemDto {
   candidateId: string;
   candidateName?: string;

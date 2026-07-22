@@ -15,6 +15,9 @@ import { EnterpriseApplicationController } from '../enterprise/applications/appl
 import { EnterpriseAuthController } from '../enterprise/auth/auth.controller';
 import { EnterpriseCandidateApplicationService } from '../enterprise/candidates/candidate.application-service';
 import { EnterpriseCandidateController } from '../enterprise/candidates/candidate.controller';
+import { TalentKeywordSearchController } from '../enterprise/talent-search/talent-keyword-search.controller';
+import { TalentKeywordSearchApplicationService } from '../enterprise/talent-search/talent-keyword-search.application-service';
+import { TalentKeywordSearchRepository } from '../enterprise/talent-search/talent-keyword-search.repository';
 import { EnterpriseInterviewApplicationService } from '../enterprise/interviews/interview.application-service';
 import { EnterpriseInterviewController } from '../enterprise/interviews/interview.controller';
 import { EnterpriseJobPostingApplicationService } from '../enterprise/jobs/job-posting.application-service';
@@ -57,6 +60,7 @@ import { DatabaseModule } from '../../foundation/database/database.module';
     EnterpriseApplicationController,
     EnterpriseAuthController,
     EnterpriseCandidateController,
+    TalentKeywordSearchController,
     EnterpriseInterviewController,
     EnterpriseStandardJobCatalogController,
     EnterpriseRbacController,
@@ -72,6 +76,8 @@ import { DatabaseModule } from '../../foundation/database/database.module';
     EnterpriseJobPostingApplicationService,
     EnterpriseApplicationApplicationService,
     EnterpriseCandidateApplicationService,
+    TalentKeywordSearchApplicationService,
+    TalentKeywordSearchRepository,
     EnterpriseInterviewApplicationService,
     EnterpriseStandardJobCatalogApplicationService,
     EnterpriseRbacApplicationService,
