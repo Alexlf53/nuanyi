@@ -1,3 +1,4 @@
+import type { PublicJobRecommendationReasonDto } from '@nuanyi/shared-kernel';
 import type { JobSummary } from '../types/models';
 
 export interface MiniappApiResponse<T> {
@@ -83,6 +84,7 @@ export interface MiniappJobDto {
   workTime?: string | null;
   publishedAt?: string | null;
   updatedAt?: string | null;
+  recommendationReasons?: PublicJobRecommendationReasonDto[] | null;
 }
 
 export type MiniappJobListResponse =
@@ -136,6 +138,13 @@ function removeLeadingAdministrativeAreas(address: string, areas: Array<string |
 
 function normalizeTexts(values?: string[] | null) {
   return Array.isArray(values) ? values.filter((item): item is string => typeof item === 'string' && item.trim().length > 0) : [];
+}
+
+function normalizeRecommendationReasons(values?: PublicJobRecommendationReasonDto[] | null) {
+  return (values ?? [])
+    .filter((item) => item.label.trim().length > 0)
+    .slice(0, 2)
+    .map((item) => item.label.trim());
 }
 
 function formatSalary(job: MiniappJobDto) {
@@ -244,6 +253,7 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
     companyIndustry: firstText(dto.companyIndustry, dto.industryText, company?.industryText) ?? '行业待同步',
     companyCertified: dto.companyCertified ?? company?.certified ?? false,
     companyDescription: firstText(dto.companyDescription, dto.companyIntro, dto.companyIntroduction, dto.businessDescription) ?? '企业说明待同步',
+    recommendationReasons: normalizeRecommendationReasons(dto.recommendationReasons),
     tags: normalizeTexts(dto.tags).concat(accessibilityTags, welfareTags).slice(0, 3),
     accessibilityTags,
     workDistrict: district,

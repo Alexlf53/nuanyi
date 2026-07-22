@@ -60,6 +60,7 @@ export interface JobSummary {
   companyIndustry: string;
   companyCertified: boolean;
   companyDescription: string;
+  recommendationReasons: string[];
   tags: string[];
   accessibilityTags: string[];
   workDistrict: string;

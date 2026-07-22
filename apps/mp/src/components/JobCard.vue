@@ -51,6 +51,9 @@ const jobWorkSummary = computed(() => `${props.job.workDistrict}${props.compact 
     <view v-if="!compact" class="job-card__tags">
       <text v-for="tag in job.tags.slice(0, 3)" :key="tag" class="job-card__tag">{{ tag }}</text>
     </view>
+    <view v-if="job.recommendationReasons.length" class="job-card__recommendation-reasons" aria-label="职位推荐依据">
+      <text v-for="reason in job.recommendationReasons" :key="reason" class="job-card__recommendation-reason">{{ reason }}</text>
+    </view>
     <view class="job-card__place">
       <text>{{ jobWorkSummary }}</text>
       <text v-if="job.distanceText"> · {{ job.distanceText }}</text>
@@ -142,6 +145,18 @@ const jobWorkSummary = computed(() => `${props.job.workDistrict}${props.compact 
   color: var(--ny-color-text-muted);
   font-size: var(--ny-font-assist-size);
   font-weight: 500;
+  line-height: var(--ny-font-assist-line);
+}
+
+.job-card__recommendation-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.job-card__recommendation-reason {
+  color: var(--ny-color-primary);
+  font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
 }
 

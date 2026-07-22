@@ -167,7 +167,7 @@ function selectNearby() {
 }
 
 function selectRecommended() {
-  emit('apply', { ...props.query, sort: undefined });
+  emit('apply', { ...props.query, sort: 'recommended' });
   activePanel.value = null;
 }
 </script>
@@ -207,7 +207,7 @@ function selectRecommended() {
 
     <view class="job-home-filters__sort-row">
       <view class="job-home-filters__sort-tabs" role="tablist" aria-label="职位排序">
-        <text class="job-home-filters__sort-tab" :class="{ 'is-active': query.sort === undefined }" role="tab" :aria-selected="query.sort === undefined" @tap="selectRecommended">推荐</text>
+        <text class="job-home-filters__sort-tab" :class="{ 'is-active': query.sort === 'recommended' }" role="tab" :aria-selected="query.sort === 'recommended'" @tap="selectRecommended">推荐</text>
         <text
           class="job-home-filters__sort-tab"
           :class="{ 'is-active': query.sort === 'nearby', 'is-disabled': !nearbyAvailable }"

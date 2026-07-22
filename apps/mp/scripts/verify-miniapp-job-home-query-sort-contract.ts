@@ -33,7 +33,7 @@ assert.match(apiQueryMapper, /sort/, 'API service must forward nearby/latest sor
 assert.match(querySource, /page\?: number;[\s\S]*pageSize\?: number;[\s\S]*keyword\?: string;[\s\S]*city\?: string;[\s\S]*experienceRequirement\?: string;[\s\S]*educationRequirement\?: string;/, 'miniapp query type must mirror the supported API fields');
 assert.match(querySource, /page: query\.page \?\? 1[\s\S]*pageSize: query\.pageSize \?\? 20/, 'miniapp query must always send page and pageSize');
 assert.match(querySource, /normalizeQueryText[\s\S]*data\.keyword = keyword[\s\S]*data\.city = city[\s\S]*data\.experienceRequirement = experienceRequirement[\s\S]*data\.educationRequirement = educationRequirement/, 'supported optional filters must be normalized before transport');
-assert.match(querySource, /sort\?: 'latest' \| 'nearby';/, 'miniapp query must expose only formal server sort values');
+assert.match(querySource, /sort\?: 'latest' \| 'nearby' \| 'recommended';/, 'miniapp query must expose only formal server sort values');
 assert.doesNotMatch(querySource, /sortBy|sortDirection|salary|companyNature|companyScale|industry/i, 'miniapp query must not invent unsupported fields');
 
 assert.match(mapperSource, /pagination\?\.page[\s\S]*pagination\.pageSize[\s\S]*pagination\.totalItems[\s\S]*pagination\.totalPages[\s\S]*pagination\.hasMore/, 'miniapp mapper must require the formal pagination envelope');

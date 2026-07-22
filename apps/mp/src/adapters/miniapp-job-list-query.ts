@@ -1,7 +1,7 @@
 export interface MiniappJobListQuery {
   page?: number;
   pageSize?: number;
-  sort?: 'latest' | 'nearby';
+  sort?: 'latest' | 'nearby' | 'recommended';
   keyword?: string;
   city?: string;
   experienceRequirement?: string;
@@ -11,7 +11,7 @@ export interface MiniappJobListQuery {
 export interface MiniappJobListRequestData {
   page: number;
   pageSize: number;
-  sort?: 'latest' | 'nearby';
+  sort?: 'latest' | 'nearby' | 'recommended';
   keyword?: string;
   city?: string;
   experienceRequirement?: string;
@@ -29,7 +29,7 @@ export function buildMiniappJobListRequestData(query: MiniappJobListQuery = {}):
     pageSize: query.pageSize ?? 20
   };
 
-  if (query.sort === 'latest' || query.sort === 'nearby') {
+  if (query.sort === 'latest' || query.sort === 'nearby' || query.sort === 'recommended') {
     data.sort = query.sort;
   }
   const keyword = normalizeQueryText(query.keyword);

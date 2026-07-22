@@ -16,6 +16,7 @@ const missingJobSummary: JobSummary = {
   companyIndustry: '行业待同步',
   companyCertified: false,
   companyDescription: '企业说明待同步',
+  recommendationReasons: [],
   tags: [],
   accessibilityTags: [],
   workDistrict: '地区待同步',
