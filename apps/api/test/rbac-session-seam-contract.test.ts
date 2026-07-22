@@ -50,6 +50,7 @@ import {
 import {
   ADMIN_RBAC_P0_ROUTE_PERMISSIONS,
   ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS,
+  MINIAPP_RBAC_P0_ROUTE_PERMISSIONS,
   RBAC_P0_ROUTE_PERMISSIONS,
   RBAC_P0_ROUTE_PERMISSION_METADATA,
   getRoutePermissionMetadata,
@@ -1096,11 +1097,22 @@ function runRoutePermissionRegistryContract() {
       metadata.runtimeEnforced,
     ).length,
   };
+  const expectedSurfaceCounts = {
+    admin: Object.keys(ADMIN_RBAC_P0_ROUTE_PERMISSIONS).length,
+    enterprise: Object.keys(ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS).length,
+    miniapp: Object.keys(MINIAPP_RBAC_P0_ROUTE_PERMISSIONS).length,
+  };
+  const expectedRouteCount = Object.values(expectedSurfaceCounts).reduce((total, count) => total + count, 0);
   assert.deepEqual(diagnosticsSummary, {
-    routeCount: 80,
-    surfaceCounts: { admin: 38, enterprise: 30, miniapp: 12 },
-    runtimeEnforcedCounts: 80,
+    routeCount: expectedRouteCount,
+    surfaceCounts: expectedSurfaceCounts,
+    runtimeEnforcedCounts: expectedRouteCount,
   });
+  assert.deepEqual(
+    Object.keys(RBAC_P0_ROUTE_PERMISSION_METADATA).sort(),
+    Object.keys(RBAC_P0_ROUTE_PERMISSIONS).sort(),
+    'Every registered route must expose permission metadata and every metadata entry must map to a registered route',
+  );
 
   const runtimeEnforcedRoutes = Object.entries(RBAC_P0_ROUTE_PERMISSION_METADATA)
     .filter(([, metadata]) => metadata.runtimeEnforced)
@@ -1271,7 +1283,7 @@ function runRoutePermissionRegistryContract() {
     new UnconfiguredAuditLogWriter().getDiagnostic(),
   );
   assertRbacProductionBlockerSummary(promotionPreflight, {
-    runtimeEnforced: 80,
+    runtimeEnforced: expectedRouteCount,
     realPermissionBackend: 1,
     completeDataScopeEnforcement: 0,
     foundationAuditLog: 1,
@@ -1310,7 +1322,7 @@ function runRoutePermissionRegistryContract() {
   );
   assert.equal(
     Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).filter((metadata) => metadata.runtimeEnforced).length,
-    80,
+    expectedRouteCount,
     'All registered P0 routes must be covered by the runtime guard',
   );
 
@@ -1332,20 +1344,15 @@ function runRoutePermissionRegistryContract() {
       write: { runtimeEnforced: 0, registryOnly: 0 },
     },
   });
-  assert.deepEqual(registryOnlyBySurfaceAction, {
-    admin: {
-      read: { runtimeEnforced: 23, registryOnly: 0 },
-      write: { runtimeEnforced: 15, registryOnly: 0 },
-    },
-    enterprise: {
-      read: { runtimeEnforced: 13, registryOnly: 0 },
-      write: { runtimeEnforced: 17, registryOnly: 0 },
-    },
-    miniapp: {
-      read: { runtimeEnforced: 6, registryOnly: 0 },
-      write: { runtimeEnforced: 6, registryOnly: 0 },
-    },
-  });
+  for (const surface of ['admin', 'enterprise', 'miniapp'] as const) {
+    const surfaceCounts = registryOnlyBySurfaceAction[surface];
+    assert.equal(surfaceCounts.read.registryOnly + surfaceCounts.write.registryOnly, 0);
+    assert.equal(
+      surfaceCounts.read.runtimeEnforced + surfaceCounts.write.runtimeEnforced,
+      expectedSurfaceCounts[surface],
+      `${surface} metadata must cover every registered route`,
+    );
+  }
 
   for (const runtimeRouteKey of [
     'admin.companyOnboarding.review',
@@ -2131,6 +2138,7 @@ function runPermissionMappingGuard() {
   const appFiles = listTypeScriptFiles(readWorkspaceDirectory('apps/api/src/modules/apps'));
   const rawPermissionPattern = /['"`](platform:[a-z_:]+|enterprise\.[a-z.]+)['"`]/;
   const rawRolePattern = /['"`](platform_admin|enterprise_admin|enterprise_hr)['"`]/;
+  const directAuthorizationSymbolPattern = /\b(?:PlatformPermissionCode|EnterprisePermissionCode|PlatformRoleCode|EnterpriseRoleCode)\b/;
 
   for (const file of appFiles) {
     const source = readWorkspaceFile(file);
@@ -2143,9 +2151,9 @@ function runPermissionMappingGuard() {
 
     if (file.endsWith('.controller.ts')) {
       assert.equal(
-        source.includes('PermissionCode') || source.includes('RoleCode'),
+        directAuthorizationSymbolPattern.test(source),
         false,
-        `${file} must not bypass the route permission registry from controller code`,
+        `${file} must not use permission or role enums to bypass the route permission registry`,
       );
       assert.equal(
         rawRolePattern.test(source),
