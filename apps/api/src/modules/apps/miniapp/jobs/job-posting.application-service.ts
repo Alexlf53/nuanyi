@@ -11,9 +11,11 @@ import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.d
 import { createAuthHttpException } from '../../../foundation/auth/auth-error-response';
 import { MiniappSessionService } from '../../../foundation/auth/miniapp-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
+import { MiniappJobRecommendationProfileDomainService } from '../../../domain/applications/miniapp-job-recommendation-profile.domain-service';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
 import { JobPostingRecord, PublishedJobPageInput } from '../../../domain/jobs/job-posting.contracts';
+import { scorePublicJobRecommendation } from '../../../domain/jobs/public-job-recommendation';
 import { mapJobPostingDomainError } from '../../job-posting-error.mapper';
 import { MiniappJobPostingDto, MiniappJobPostingQueryDto } from './job-posting.dto';
 
@@ -24,6 +26,8 @@ export class MiniappJobPostingApplicationService {
     private readonly domainService: JobPostingDomainService,
     @Inject(ResumeLeadDomainService)
     private readonly resumeLeadDomainService: ResumeLeadDomainService,
+    @Inject(MiniappJobRecommendationProfileDomainService)
+    private readonly recommendationProfileDomainService: MiniappJobRecommendationProfileDomainService,
     @Inject(MiniappSessionService)
     private readonly miniappSessionService: MiniappSessionService,
   ) {}
@@ -35,10 +39,12 @@ export class MiniappJobPostingApplicationService {
     const input = this.toPublicSearchQuery(query);
     const searchInput = input.sort === 'nearby'
       ? await this.toNearbySearchQuery(input, requestContext)
-      : input;
+      : input.sort === 'recommended'
+        ? await this.toRecommendedSearchQuery(input, requestContext)
+        : input;
 
     try {
-      return this.toPageResponse(await this.readPublishedJobs(searchInput), input);
+      return this.toPageResponse(await this.readPublishedJobs(searchInput), searchInput);
     } catch (error) {
       return mapJobPostingDomainError(error);
     }
@@ -81,15 +87,15 @@ export class MiniappJobPostingApplicationService {
 
   private toPageResponse(
     result: { items: JobPostingRecord[]; total: number },
-    input: Pick<PublicJobSearchQueryDto, 'page' | 'pageSize'>,
+    input: PublishedJobPageInput,
   ): PageResponseDto<MiniappJobPostingDto> {
     return {
-      items: result.items.map((job) => this.toPublicDto(job)),
+      items: result.items.map((job) => this.toPublicDto(job, input)),
       pagination: toPageMeta(input.page, input.pageSize, result.total),
     };
   }
 
-  private toPublicDto(job: JobPostingRecord): MiniappJobPostingDto {
+  private toPublicDto(job: JobPostingRecord, input?: PublishedJobPageInput): MiniappJobPostingDto {
     return {
       jobId: job.jobId,
       title: job.title,
@@ -120,6 +126,9 @@ export class MiniappJobPostingApplicationService {
       status: JobStatus.Published,
       publishedAt: job.publishedAt!,
       updatedAt: job.updatedAt,
+      recommendationReasons: input?.sort === 'recommended'
+        ? scorePublicJobRecommendation(job, input.recommendationProfile).reasons
+        : undefined,
     };
   }
 
@@ -199,6 +208,20 @@ export class MiniappJobPostingApplicationService {
         latitude: currentAddress.latitude,
         coordinateSystem: DEFAULT_COORDINATE_SYSTEM,
       },
+    };
+  }
+
+  private async toRecommendedSearchQuery(
+    input: PublicJobSearchQueryDto,
+    requestContext?: RequestContext,
+  ): Promise<PublishedJobPageInput> {
+    if (!requestContext) {
+      throw createAuthHttpException(401, 'AUTH_MINIAPP_SESSION_REQUIRED', '小程序登录状态必填');
+    }
+    const session = this.miniappSessionService.fromRequestContext(requestContext);
+    return {
+      ...input,
+      recommendationProfile: await this.recommendationProfileDomainService.getCurrent({ userId: session.userId }),
     };
   }
 }

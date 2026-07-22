@@ -1,13 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
-import { AuditType, JobStatus } from '@nuanyi/shared-kernel';
+import {
+  AuditType,
+  JobStatus,
+  PublicJobSearchQueryDto,
+  resumeEducationOptions,
+  resumeWorkYearsOptions,
+  standardJobCatalogItems,
+} from '@nuanyi/shared-kernel';
 import {
   JobPostingAuditHistoryEntry,
   JobPostingAuditTask,
   JobPostingRecord,
   PublishedJobPageInput,
 } from './job-posting.contracts';
-import { PublicJobSearchQueryDto } from '@nuanyi/shared-kernel';
 import {
   createJobPrismaData,
   mapPrismaJobRowToJobPostingRecord,
@@ -271,14 +277,10 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
     if (input.sort === 'nearby') {
       return this.listPublishedNearbyPage(input);
     }
-    const where = visibleJobWhere({
-      status: JobStatus.Published,
-      publishedAt: { not: null },
-      ...(input.city ? { city: input.city } : {}),
-      ...(input.experienceRequirement ? { experienceRequirement: input.experienceRequirement } : {}),
-      ...(input.educationRequirement ? { educationRequirement: input.educationRequirement } : {}),
-      ...(input.keyword ? { OR: [{ title: { contains: input.keyword, mode: 'insensitive' } }, { companyName: { contains: input.keyword, mode: 'insensitive' } }] } : {}),
-    });
+    if (input.sort === 'recommended') {
+      return this.listPublishedRecommendedPage(input);
+    }
+    const where = createPublishedJobWhere(input);
     const [rows, total] = await Promise.all([
       this.prisma.job.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }], skip: (input.page - 1) * input.pageSize, take: input.pageSize }),
       this.prisma.job.count({ where }),
@@ -331,6 +333,35 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
         ${baseWhere}
       `),
     ]);
+    return { items: rows.map(mapPrismaJobRowToJobPostingRecord), total: Number(countRows[0]?.total ?? 0) };
+  }
+
+  private async listPublishedRecommendedPage(input: PublishedJobPageInput) {
+    if (!input.recommendationProfile) {
+      const where = createPublishedJobWhere(input);
+      const [rows, total] = await Promise.all([
+        this.prisma.job.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }], skip: (input.page - 1) * input.pageSize, take: input.pageSize }),
+        this.prisma.job.count({ where }),
+      ]);
+      return { items: rows.map(mapPrismaJobRowToJobPostingRecord), total };
+    }
+
+    const baseWhere = createPublishedRawWhere(input);
+    const recommendationScoreSql = createRecommendationTotalScoreSql(input.recommendationProfile);
+    const offset = (input.page - 1) * input.pageSize;
+    const [rows, countRows] = await Promise.all([
+      this.prisma.$queryRaw<Array<PrismaJobRowLike & { recommendationScore: number }>>(Prisma.sql`
+        SELECT job.*, ${recommendationScoreSql} AS "recommendationScore"
+        ${baseWhere}
+        ORDER BY "recommendationScore" DESC, job."publishedAt" DESC, job."id" ASC
+        LIMIT ${input.pageSize} OFFSET ${offset}
+      `),
+      this.prisma.$queryRaw<Array<{ total: bigint }>>(Prisma.sql`
+        SELECT COUNT(*)::bigint AS total
+        ${baseWhere}
+      `),
+    ]);
+
     return { items: rows.map(mapPrismaJobRowToJobPostingRecord), total: Number(countRows[0]?.total ?? 0) };
   }
 
@@ -435,6 +466,185 @@ function createNearbyDistanceSql(longitude: number, latitude: number) {
       POWER(SIN(RADIANS((CAST(job."longitude" AS double precision) - ${longitude}) / 2)), 2)
     ))
   `;
+}
+
+function createPublishedJobWhere(input: PublishedJobPageInput): Record<string, unknown> {
+  return visibleJobWhere({
+    status: JobStatus.Published,
+    publishedAt: { not: null },
+    ...(input.city ? { city: input.city } : {}),
+    ...(input.experienceRequirement ? { experienceRequirement: input.experienceRequirement } : {}),
+    ...(input.educationRequirement ? { educationRequirement: input.educationRequirement } : {}),
+    ...(input.keyword
+      ? { OR: [{ title: { contains: input.keyword, mode: 'insensitive' } }, { companyName: { contains: input.keyword, mode: 'insensitive' } }] }
+      : {}),
+  });
+}
+
+function createPublishedRawWhere(input: PublishedJobPageInput) {
+  const keywordFilter = input.keyword
+    ? Prisma.sql`AND (job."title" ILIKE ${`%${input.keyword}%`} OR job."companyName" ILIKE ${`%${input.keyword}%`})`
+    : Prisma.empty;
+  const cityFilter = input.city ? Prisma.sql`AND job."city" = ${input.city}` : Prisma.empty;
+  const experienceFilter = input.experienceRequirement
+    ? Prisma.sql`AND job."experienceRequirement" = ${input.experienceRequirement}`
+    : Prisma.empty;
+  const educationFilter = input.educationRequirement
+    ? Prisma.sql`AND job."educationRequirement" = ${input.educationRequirement}`
+    : Prisma.empty;
+
+  return Prisma.sql`
+    FROM "jobs" job
+    WHERE job."deletedAt" IS NULL
+      AND job."archivedAt" IS NULL
+      AND job."status" = 'published'
+      AND job."publishedAt" IS NOT NULL
+      ${cityFilter}
+      ${experienceFilter}
+      ${educationFilter}
+      ${keywordFilter}
+  `;
+}
+
+function createRecommendationTotalScoreSql(profile: NonNullable<PublishedJobPageInput['recommendationProfile']>) {
+  const titleScoreSql = createRecommendationTitleScoreSql(profile);
+  const cityScoreSql = createRecommendationCityScoreSql(profile);
+  const experienceScoreSql = createRecommendationExperienceScoreSql(profile);
+  const educationScoreSql = createRecommendationEducationScoreSql(profile);
+  const accessibilityScoreSql = createRecommendationAccessibilityScoreSql(profile);
+  const recencyScoreSql = createRecommendationRecencyScoreSql();
+
+  return Prisma.sql`(
+    ${titleScoreSql} +
+    ${cityScoreSql} +
+    ${experienceScoreSql} +
+    ${educationScoreSql} +
+    ${accessibilityScoreSql} +
+    ${recencyScoreSql}
+  )`;
+}
+
+function createRecommendationTitleScoreSql(profile: NonNullable<PublishedJobPageInput['recommendationProfile']>) {
+  const jobCategorySql = createStandardJobCategorySql();
+  const expectedCategory = standardJobCatalogItems.find((item) => item.name === profile.expectedTitle)?.category;
+  const keyword = `%${profile.expectedTitle}%`;
+
+  return Prisma.sql`
+    CASE
+      WHEN job."standardJobName" = ${profile.expectedTitle} THEN 40
+      ${expectedCategory ? Prisma.sql`WHEN ${jobCategorySql} = ${expectedCategory} THEN 25` : Prisma.empty}
+      WHEN (job."title" ILIKE ${keyword} OR COALESCE(job."standardJobName", '') ILIKE ${keyword}) THEN 12
+      ELSE 0
+    END
+  `;
+}
+
+function createRecommendationCityScoreSql(profile: NonNullable<PublishedJobPageInput['recommendationProfile']>) {
+  const cityScore = profile.expectedCities.length > 0
+    ? Prisma.sql`WHEN job."city" = ANY(${createTextArraySql(profile.expectedCities)}) THEN 20`
+    : Prisma.empty;
+  const provinceScore = profile.expectedProvinces.length > 0
+    ? Prisma.sql`WHEN job."province" = ANY(${createTextArraySql(profile.expectedProvinces)}) THEN 8`
+    : Prisma.empty;
+
+  return Prisma.sql`
+    CASE
+      ${cityScore}
+      ${provinceScore}
+      ELSE 0
+    END
+  `;
+}
+
+function createRecommendationExperienceScoreSql(profile: NonNullable<PublishedJobPageInput['recommendationProfile']>) {
+  const candidateRank = profile.workYears ? resumeWorkYearsOptions.indexOf(profile.workYears) : -1;
+  const jobRankSql = createOptionRankSql('job."experienceRequirement"', resumeWorkYearsOptions);
+
+  return Prisma.sql`
+    CASE
+      WHEN job."experienceRequirement" = '不限' THEN 6
+      ${candidateRank >= 0 ? Prisma.sql`WHEN ${jobRankSql} IS NOT NULL AND ${candidateRank} >= ${jobRankSql} THEN 10` : Prisma.empty}
+      ELSE 0
+    END
+  `;
+}
+
+function createRecommendationEducationScoreSql(profile: NonNullable<PublishedJobPageInput['recommendationProfile']>) {
+  const candidateRank = profile.highestEducation ? resumeEducationOptions.indexOf(profile.highestEducation) : -1;
+  const jobRankSql = createOptionRankSql('job."educationRequirement"', resumeEducationOptions);
+
+  return Prisma.sql`
+    CASE
+      WHEN job."educationRequirement" = '不限' THEN 6
+      ${candidateRank >= 0 ? Prisma.sql`WHEN ${jobRankSql} IS NOT NULL AND ${candidateRank} >= ${jobRankSql} THEN 10` : Prisma.empty}
+      ELSE 0
+    END
+  `;
+}
+
+function createRecommendationAccessibilityScoreSql(profile: NonNullable<PublishedJobPageInput['recommendationProfile']>) {
+  if (profile.accessibilityTags.length === 0) {
+    return Prisma.sql`0`;
+  }
+
+  const expectedTagsSql = createTextArraySql(profile.accessibilityTags);
+  const jobTagsSql = Prisma.sql`COALESCE(job."accessibilityTags"::jsonb, '[]'::jsonb)`;
+
+  return Prisma.sql`
+    CASE
+      WHEN NOT EXISTS (
+        SELECT 1
+        FROM unnest(${expectedTagsSql}) AS expected(tag)
+      ) THEN 0
+      WHEN NOT EXISTS (
+        SELECT 1
+        FROM unnest(${expectedTagsSql}) AS expected(tag)
+        WHERE NOT (${jobTagsSql} ? expected.tag)
+      ) THEN 10
+      WHEN EXISTS (
+        SELECT 1
+        FROM unnest(${expectedTagsSql}) AS expected(tag)
+        WHERE ${jobTagsSql} ? expected.tag
+      ) THEN 5
+      ELSE 0
+    END
+  `;
+}
+
+function createRecommendationRecencyScoreSql() {
+  return Prisma.sql`
+    CASE
+      WHEN job."publishedAt" >= CURRENT_TIMESTAMP - INTERVAL '3 days' THEN 10
+      WHEN job."publishedAt" >= CURRENT_TIMESTAMP - INTERVAL '7 days' THEN 8
+      WHEN job."publishedAt" >= CURRENT_TIMESTAMP - INTERVAL '14 days' THEN 5
+      WHEN job."publishedAt" >= CURRENT_TIMESTAMP - INTERVAL '30 days' THEN 2
+      ELSE 0
+    END
+  `;
+}
+
+function createStandardJobCategorySql() {
+  const codeCases = standardJobCatalogItems.map((item) =>
+    Prisma.sql`WHEN job."standardJobCode" = ${item.code} THEN ${item.category}`,
+  );
+  const nameCases = standardJobCatalogItems.map((item) =>
+    Prisma.sql`WHEN job."standardJobName" = ${item.name} THEN ${item.category}`,
+  );
+
+  return Prisma.sql`CASE ${Prisma.join([...codeCases, ...nameCases], ' ')} ELSE NULL END`;
+}
+
+function createOptionRankSql(column: string, options: readonly string[]) {
+  const cases = options.map((option, index) => Prisma.sql`WHEN ${Prisma.raw(column)} = ${option} THEN ${index}`);
+  return Prisma.sql`CASE ${Prisma.join(cases, ' ')} ELSE NULL END`;
+}
+
+function createTextArraySql(values: readonly string[]) {
+  if (values.length === 0) {
+    return Prisma.sql`ARRAY[]::text[]`;
+  }
+
+  return Prisma.sql`ARRAY[${Prisma.join(values)}]::text[]`;
 }
 
 function toAuditTaskUpdateData(job: JobPostingRecord) {

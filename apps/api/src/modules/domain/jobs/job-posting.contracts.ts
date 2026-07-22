@@ -13,6 +13,7 @@ import {
   JobStatus,
   type SubmitJobPostingRequestDto,
 } from '@nuanyi/shared-kernel';
+import type { PublicJobRecommendationProfile } from './public-job-recommendation';
 
 export type CompanyAuthStatusForJobPosting = 'approved' | 'platform_pending' | 'rejected';
 
@@ -72,6 +73,7 @@ export interface PublicJobViewerLocation {
 
 export type PublishedJobPageInput = PublicJobSearchQueryDto & {
   viewerLocation?: PublicJobViewerLocation;
+  recommendationProfile?: PublicJobRecommendationProfile | null;
 };
 
 export const JOB_POSTING_REPOSITORY = Symbol('JOB_POSTING_REPOSITORY');

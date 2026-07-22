@@ -10,6 +10,7 @@ import {
   PublishedJobPageInput,
   PublicJobViewerLocation,
 } from './job-posting.contracts';
+import { scorePublicJobRecommendation } from './public-job-recommendation';
 
 export interface JobPostingRepositoryOptions {
   storageFilePath?: string | null;
@@ -113,7 +114,9 @@ export class JobPostingRepository implements JobPostingRepositoryPort {
   listPublishedPage(input: PublishedJobPageInput) {
     const items = input.sort === 'nearby'
       ? this.listPublishedNearby(input)
-      : this.listPublished().filter((job) => matchesPublicJobSearchQuery(job, input));
+      : input.sort === 'recommended'
+        ? this.listPublishedRecommended(input)
+        : this.listPublished().filter((job) => matchesPublicJobSearchQuery(job, input));
     const start = (input.page - 1) * input.pageSize;
 
     return {
@@ -191,6 +194,15 @@ export class JobPostingRepository implements JobPostingRepositoryPort {
       .filter(hasValidBd09Coordinate)
       .filter((job) => matchesPublicJobSearchQuery(job, input))
       .sort((left, right) => comparePublicNearbyJobPostingRecords(input.viewerLocation!, left, right));
+  }
+
+  private listPublishedRecommended(input: PublishedJobPageInput) {
+    const filtered = this.listPublished().filter((job) => matchesPublicJobSearchQuery(job, input));
+    if (!input.recommendationProfile) {
+      return filtered;
+    }
+
+    return filtered.sort((left, right) => comparePublicRecommendedJobPostingRecords(input, left, right));
   }
 
   private loadFromStorage(): void {
@@ -296,6 +308,20 @@ function comparePublicNearbyJobPostingRecords(
     return publishedCompare;
   }
   return left.jobId.localeCompare(right.jobId);
+}
+
+function comparePublicRecommendedJobPostingRecords(
+  input: Pick<PublishedJobPageInput, 'recommendationProfile'>,
+  left: JobPostingRecord,
+  right: JobPostingRecord,
+) {
+  const leftScore = scorePublicJobRecommendation(left, input.recommendationProfile).totalScore;
+  const rightScore = scorePublicJobRecommendation(right, input.recommendationProfile).totalScore;
+  if (leftScore !== rightScore) {
+    return rightScore - leftScore;
+  }
+
+  return comparePublicJobPostingRecords(left, right);
 }
 
 function matchesPublicJobSearchQuery(job: JobPostingRecord, query: PublicJobSearchQueryDto) {

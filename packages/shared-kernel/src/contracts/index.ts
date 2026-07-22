@@ -128,8 +128,30 @@ export interface EnterpriseRbacAccountListQueryDto extends EnterpriseRbacListQue
   status?: EnterpriseRbacAccountStatus;
 }
 
-export const publicJobSortOptions = ['latest', 'nearby'] as const;
+export const publicJobSortOptions = ['latest', 'nearby', 'recommended'] as const;
 export type PublicJobSort = (typeof publicJobSortOptions)[number];
+
+export const publicJobRecommendationReasonCodes = [
+  'EXPECTED_JOB_EXACT',
+  'EXPECTED_JOB_CATEGORY',
+  'EXPECTED_JOB_KEYWORD',
+  'EXPECTED_CITY_EXACT',
+  'EXPECTED_CITY_PROVINCE',
+  'EXPERIENCE_MATCH',
+  'EXPERIENCE_OPEN',
+  'EDUCATION_MATCH',
+  'EDUCATION_OPEN',
+  'ACCESSIBILITY_ALL',
+  'ACCESSIBILITY_PARTIAL',
+  'RECENTLY_PUBLISHED',
+] as const;
+
+export type PublicJobRecommendationReasonCode = (typeof publicJobRecommendationReasonCodes)[number];
+
+export interface PublicJobRecommendationReasonDto {
+  code: PublicJobRecommendationReasonCode;
+  label: string;
+}
 
 export interface PublicJobSearchQueryDto {
   page: number;

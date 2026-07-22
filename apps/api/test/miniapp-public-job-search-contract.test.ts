@@ -5,6 +5,7 @@ import { JobStatus } from '@nuanyi/shared-kernel';
 import { MiniappJobPostingApplicationService } from '../src/modules/apps/miniapp/jobs/job-posting.application-service';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
 import { createRequestContext } from '../src/modules/foundation/auth/request-context';
+import { MiniappJobRecommendationProfileDomainService } from '../src/modules/domain/applications/miniapp-job-recommendation-profile.domain-service';
 import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
 import { JobPostingDomainService } from '../src/modules/domain/jobs/job-posting.domain-service';
 import { JobPostingRecord } from '../src/modules/domain/jobs/job-posting.contracts';
@@ -46,10 +47,16 @@ function createPublishedJob(input: Partial<JobPostingRecord> = {}): Omit<JobPost
 function createMiniappService(
   domain: JobPostingDomainService,
   resumeLeadDomainService: Pick<ResumeLeadDomainService, 'getCurrentAddress'> = new ResumeLeadDomainService(),
+  recommendationProfileDomainService: Pick<MiniappJobRecommendationProfileDomainService, 'getCurrent'> = {
+    async getCurrent() {
+      return null;
+    },
+  },
 ) {
   return new MiniappJobPostingApplicationService(
     domain,
     resumeLeadDomainService as ResumeLeadDomainService,
+    recommendationProfileDomainService as MiniappJobRecommendationProfileDomainService,
     new MiniappSessionService(),
   );
 }
@@ -169,8 +176,21 @@ async function main() {
   );
   await assert.rejects(
     () => service.list({ sort: 'recommended' }),
-    BadRequestException,
+    (error: unknown) =>
+      error instanceof Error &&
+      'getStatus' in error &&
+      typeof error.getStatus === 'function' &&
+      error.getStatus() === 401,
   );
+
+  const recommendedPage = await service.list(
+    { sort: 'recommended', page: '1', pageSize: '2' },
+    createRequestContext({
+      source: 'miniapp',
+      actor: { actorId: 'miniapp-user-recommended', actorType: 'miniapp_user', userId: 'miniapp-user-recommended' },
+    }),
+  );
+  assert.deepEqual(recommendedPage.items.map((item) => item.title), ['杭州无障碍数据标注员 A', '杭州无障碍数据标注员 B']);
 
   const nearbyRepository = new JobPostingRepository();
   nearbyRepository.save(createPublishedJob({

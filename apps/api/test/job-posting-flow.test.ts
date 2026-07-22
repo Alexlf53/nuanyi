@@ -16,6 +16,7 @@ import { EnterpriseJobPostingApplicationService } from '../src/modules/apps/ente
 import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
 import { MiniappJobPostingApplicationService } from '../src/modules/apps/miniapp/jobs/job-posting.application-service';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
+import { MiniappJobRecommendationProfileDomainService } from '../src/modules/domain/applications/miniapp-job-recommendation-profile.domain-service';
 import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
 import {
   createJobPrismaData,
@@ -71,6 +72,11 @@ function createMiniappService(domainService: JobPostingDomainService) {
   return new MiniappJobPostingApplicationService(
     domainService,
     new ResumeLeadDomainService(),
+    {
+      async getCurrent() {
+        return null;
+      },
+    } as MiniappJobRecommendationProfileDomainService,
     new MiniappSessionService(),
   );
 }
