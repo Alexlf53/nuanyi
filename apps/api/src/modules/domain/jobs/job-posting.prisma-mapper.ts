@@ -1,5 +1,6 @@
 import {
   AuditType,
+  DEFAULT_COORDINATE_SYSTEM,
   JOB_SALARY_MONTHS_DEFAULT,
   JobStatus,
   type AccessibilityTag,
@@ -36,6 +37,7 @@ export interface PrismaJobRowLike {
   address: string;
   latitude: DecimalLike | number | string;
   longitude: DecimalLike | number | string;
+  coordinateSystem: string;
   status: string;
   rejectReason: string | null;
   submittedAt: Date | null;
@@ -81,6 +83,7 @@ export function createJobPrismaData(job: Omit<JobPostingRecord, 'jobId'> & { job
     address: job.address,
     latitude: job.latitude,
     longitude: job.longitude,
+    coordinateSystem: job.coordinateSystem ?? 'BD-09',
     status: job.status,
     rejectReason: job.rejectReason ?? null,
     submittedAt: toDateOrNull(job.submittedAt),
@@ -130,6 +133,7 @@ export function mapPrismaJobRowToJobPostingRecord(row: PrismaJobRowLike): JobPos
     address: row.address,
     latitude: decimalToNumber(row.latitude),
     longitude: decimalToNumber(row.longitude),
+    coordinateSystem: normalizeCoordinateSystem(row.coordinateSystem),
     status: row.status as JobStatus,
     rejectReason: row.rejectReason,
     auditTaskId: row.currentAuditTaskId ?? undefined,
@@ -172,6 +176,10 @@ function normalizeAccessibilityTags(value: unknown): AccessibilityTag[] {
 
 function decimalToNumber(value: DecimalLike | number | string): number {
   return typeof value === 'number' ? value : Number(value.toString());
+}
+
+function normalizeCoordinateSystem(value: string) {
+  return value === DEFAULT_COORDINATE_SYSTEM ? DEFAULT_COORDINATE_SYSTEM : DEFAULT_COORDINATE_SYSTEM;
 }
 
 function toDateOrNull(value: string | undefined): Date | null {

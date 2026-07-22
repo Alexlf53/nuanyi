@@ -39,10 +39,10 @@ export class MiniappResumeController {
   }
 
   @Get('/../address')
-  getCurrentAddress(
+  async getCurrentAddress(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): ApiResponseDto<MiniappAddressDto> {
-    return ok(this.applicationService.getCurrentAddress({ userId }));
+  ): Promise<ApiResponseDto<MiniappAddressDto>> {
+    return ok(await this.applicationService.getCurrentAddress({ userId }));
   }
 
   @Put('/../address')

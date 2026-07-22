@@ -643,6 +643,17 @@ export interface JobSalaryRangeDto {
   months: number;
 }
 
+export type CoordinateSystem = 'BD-09';
+
+export const DEFAULT_COORDINATE_SYSTEM: CoordinateSystem = 'BD-09';
+
+export interface AddressCoordinateDto {
+  address: string;
+  longitude: number;
+  latitude: number;
+  coordinateSystem: CoordinateSystem;
+}
+
 export const JOB_SALARY_MONTHS_MIN = 12;
 export const JOB_SALARY_MONTHS_MAX = 24;
 export const JOB_SALARY_MONTHS_DEFAULT = 12;
@@ -690,6 +701,7 @@ export type SubmitJobPostingRequestDto =
   | SubmitNegotiableJobPostingRequestDto;
 
 export interface JobPostingDto extends BaseJobPostingRequestDto {
+  coordinateSystem?: CoordinateSystem;
   salaryMode: JobSalaryMode;
   salaryRange?: JobSalaryRangeDto | null;
   salaryMin?: number | null;
@@ -1802,6 +1814,7 @@ export interface CompanyTalentDevelopmentDisplayMetaDto {
 
 export interface CompanyProfileContentDto {
   companyId: string;
+  location: AddressCoordinateDto | null;
   workSchedule: CompanyWorkScheduleDto | null;
   benefitCodes: string[];
   introduction: CompanyIntroductionDto | null;
@@ -1810,6 +1823,7 @@ export interface CompanyProfileContentDto {
 }
 
 export interface UpdateCompanyProfileContentRequestDto {
+  location?: AddressCoordinateDto | null;
   workSchedule?: UpdateCompanyWorkScheduleRequestDto | null;
   benefitCodes?: string[];
   introduction?: UpdateCompanyIntroductionRequestDto | null;

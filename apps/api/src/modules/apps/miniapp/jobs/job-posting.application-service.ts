@@ -101,6 +101,7 @@ export class MiniappJobPostingApplicationService {
       address: job.address,
       latitude: job.latitude,
       longitude: job.longitude,
+      coordinateSystem: job.coordinateSystem,
       status: JobStatus.Published,
       publishedAt: job.publishedAt!,
       updatedAt: job.updatedAt,

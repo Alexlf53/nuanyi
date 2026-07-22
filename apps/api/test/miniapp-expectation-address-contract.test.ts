@@ -30,7 +30,7 @@ async function runMiniappExpectationAddressContract() {
     latitude: 30.222222,
   });
   assert.equal(savedAddress.address, '杭州市西湖区文三路 90 号');
-  assert.equal(service.getCurrentAddress(scope).longitude, 120.111111);
+  assert.equal((await service.getCurrentAddress(scope)).longitude, 120.111111);
 }
 
 void runMiniappExpectationAddressContract().then(() => {

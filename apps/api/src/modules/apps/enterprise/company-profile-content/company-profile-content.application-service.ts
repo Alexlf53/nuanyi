@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { CompanyProfileContent, Prisma } from '@prisma/client';
-import { CompanyIntroductionDto, CompanyProfileContentDto, CompanyProfileContentSection, CompanyTalentDevelopmentDto, CompanyWorkScheduleDto, UpdateCompanyIntroductionRequestDto, UpdateCompanyProfileContentRequestDto, UpdateCompanyTalentDevelopmentRequestDto, UpdateCompanyWorkScheduleRequestDto, companyBenefitDisplayMeta, companyTalentDevelopmentDisplayMeta } from '@nuanyi/shared-kernel';
+import { AddressCoordinateDto, CompanyIntroductionDto, CompanyProfileContentDto, CompanyProfileContentSection, CompanyTalentDevelopmentDto, CompanyWorkScheduleDto, CoordinateSystem, DEFAULT_COORDINATE_SYSTEM, UpdateCompanyIntroductionRequestDto, UpdateCompanyProfileContentRequestDto, UpdateCompanyTalentDevelopmentRequestDto, UpdateCompanyWorkScheduleRequestDto, companyBenefitDisplayMeta, companyTalentDevelopmentDisplayMeta } from '@nuanyi/shared-kernel';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { CompanyProfileContentRepository } from './company-profile-content.repository';
@@ -19,15 +19,15 @@ export class EnterpriseCompanyProfileContentApplicationService {
     return this.toDto(companyId, saved);
   }
   private toDto(companyId: string, value: CompanyProfileContent | null): CompanyProfileContentDto {
-    return { companyId, workSchedule: toWorkSchedule(value?.workSchedule), benefitCodes: value?.benefitCodes ?? [], introduction: toIntroduction(value?.introduction), talentDevelopment: toTalentDevelopment(value?.talentDevelopment), updatedAt: value?.updatedAt?.toISOString() ?? null };
+    return { companyId, location: toLocation(value), workSchedule: toWorkSchedule(value?.workSchedule), benefitCodes: value?.benefitCodes ?? [], introduction: toIntroduction(value?.introduction), talentDevelopment: toTalentDevelopment(value?.talentDevelopment), updatedAt: value?.updatedAt?.toISOString() ?? null };
   }
 }
 
-type PersistedProfileContentUpdate = Omit<UpdateCompanyProfileContentRequestDto, 'workSchedule' | 'introduction' | 'talentDevelopment'> & { workSchedule?: CompanyWorkScheduleDto | null; introduction?: CompanyIntroductionDto | null; talentDevelopment?: CompanyTalentDevelopmentDto | null };
+type PersistedProfileContentUpdate = Omit<UpdateCompanyProfileContentRequestDto, 'workSchedule' | 'introduction' | 'talentDevelopment'> & { location?: AddressCoordinateDto | null; workSchedule?: CompanyWorkScheduleDto | null; introduction?: CompanyIntroductionDto | null; talentDevelopment?: CompanyTalentDevelopmentDto | null };
 
 function normalizeInput(input: UpdateCompanyProfileContentRequestDto, current: CompanyProfileContent | null): PersistedProfileContentUpdate {
   const { workSchedule, introduction, talentDevelopment, ...rest } = input;
-  return { ...rest, ...(workSchedule !== undefined ? { workSchedule: mergeWorkSchedule(toWorkSchedule(current?.workSchedule), workSchedule) } : {}), ...(introduction !== undefined ? { introduction: mergeIntroduction(toIntroduction(current?.introduction), introduction) } : {}), ...(talentDevelopment !== undefined ? { talentDevelopment: mergeTalentDevelopment(toTalentDevelopment(current?.talentDevelopment), talentDevelopment) } : {}), ...(input.benefitCodes !== undefined ? { benefitCodes: normalizeCodes(input.benefitCodes) } : {}) };
+  return { ...rest, ...(input.location !== undefined ? { location: normalizeLocation(input.location) } : {}), ...(workSchedule !== undefined ? { workSchedule: mergeWorkSchedule(toWorkSchedule(current?.workSchedule), workSchedule) } : {}), ...(introduction !== undefined ? { introduction: mergeIntroduction(toIntroduction(current?.introduction), introduction) } : {}), ...(talentDevelopment !== undefined ? { talentDevelopment: mergeTalentDevelopment(toTalentDevelopment(current?.talentDevelopment), talentDevelopment) } : {}), ...(input.benefitCodes !== undefined ? { benefitCodes: normalizeCodes(input.benefitCodes) } : {}) };
 }
 function mergeTalentDevelopment(current: CompanyTalentDevelopmentDto | null, input: UpdateCompanyTalentDevelopmentRequestDto | null): CompanyTalentDevelopmentDto | null {
   if (input === null) return null;
@@ -76,6 +76,14 @@ function normalizeCodes(value: string[]): string[] {
   if (!Array.isArray(value) || value.length > companyBenefitDisplayMeta.maxSelectedItems || value.some((item) => typeof item !== 'string' || !order.has(item)) || new Set(value).size !== value.length) throw new BadRequestException('福利内容无效');
   return [...value].sort((left, right) => order.get(left)! - order.get(right)!);
 }
+function normalizeLocation(value: AddressCoordinateDto | null): AddressCoordinateDto | null {
+  if (value === null) return null;
+  const address = typeof value?.address === 'string' ? value.address.trim() : '';
+  if (!address) throw new BadRequestException('公司详细地址无效');
+  if (typeof value.longitude !== 'number' || Number.isNaN(value.longitude)) throw new BadRequestException('公司经度无效');
+  if (typeof value.latitude !== 'number' || Number.isNaN(value.latitude)) throw new BadRequestException('公司纬度无效');
+  return { address, longitude: value.longitude, latitude: value.latitude, coordinateSystem: normalizeCoordinateSystem(value.coordinateSystem) };
+}
 function toWorkSchedule(value: Prisma.JsonValue | null | undefined): CompanyWorkScheduleDto | null {
   if (value === null || value === undefined) return null;
   return mergeWorkSchedule(null, value as UpdateCompanyWorkScheduleRequestDto);
@@ -87,4 +95,22 @@ function toIntroduction(value: Prisma.JsonValue | null | undefined): CompanyIntr
 function toTalentDevelopment(value: Prisma.JsonValue | null | undefined): CompanyTalentDevelopmentDto | null {
   if (value === null || value === undefined) return null;
   return mergeTalentDevelopment(null, value as UpdateCompanyTalentDevelopmentRequestDto);
+}
+function toLocation(value: CompanyProfileContent | null): AddressCoordinateDto | null {
+  if (!value?.address || value.longitude === null || value.latitude === null || !value.coordinateSystem) {
+    return null;
+  }
+  return {
+    address: value.address,
+    longitude: decimalToNumber(value.longitude),
+    latitude: decimalToNumber(value.latitude),
+    coordinateSystem: normalizeCoordinateSystem(value.coordinateSystem),
+  };
+}
+function normalizeCoordinateSystem(value: string | undefined): CoordinateSystem {
+  if (value === undefined || value === DEFAULT_COORDINATE_SYSTEM) return DEFAULT_COORDINATE_SYSTEM;
+  throw new BadRequestException('坐标系统无效');
+}
+function decimalToNumber(value: { toString(): string } | number): number {
+  return typeof value === 'number' ? value : Number(value.toString());
 }

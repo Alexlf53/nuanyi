@@ -59,7 +59,7 @@ async function runProfileCompanyMaintenanceContract() {
     latitude: 30.222222,
   });
   assert.equal(savedAddress.address, '浙江省杭州市西湖区文三路 90 号');
-  assert.equal(miniapp.getCurrentAddressProfile(miniappScope).district, '西湖区');
+  assert.equal((await miniapp.getCurrentAddressProfile(miniappScope)).district, '西湖区');
 
   const { service: enterprise, auditWriter } = createEnterpriseService();
   const enterpriseScope = {

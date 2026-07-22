@@ -1,4 +1,4 @@
-import { type JobSalaryMode, type JobSalaryRangeDto, type JobStatus } from '@nuanyi/shared-kernel';
+import { type CoordinateSystem, type JobSalaryMode, type JobSalaryRangeDto, type JobStatus } from '@nuanyi/shared-kernel';
 
 export interface MiniappJobPostingDto {
   jobId: string;
@@ -26,6 +26,7 @@ export interface MiniappJobPostingDto {
   address: string;
   latitude: number;
   longitude: number;
+  coordinateSystem?: CoordinateSystem;
   status: Extract<JobStatus, JobStatus.Published>;
   publishedAt: string;
   updatedAt: string;

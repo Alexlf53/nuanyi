@@ -79,6 +79,7 @@ function createDemoResume(input: {
       address: '杭州市西湖区暖益路 88 号',
       longitude: 120.123456,
       latitude: 30.123456,
+      coordinateSystem: 'BD-09',
     },
   };
 }

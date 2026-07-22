@@ -206,6 +206,7 @@ model Job {
   address               String
   latitude              Decimal           @db.Decimal(10, 7)
   longitude             Decimal           @db.Decimal(10, 7)
+  coordinateSystem      String            @default("BD-09")
   status                String
   rejectReason          String?
   submittedAt           DateTime?
@@ -448,6 +449,10 @@ model CompanyOnboardingAuditTask {
 
 model CompanyProfileContent {
   companyId         String   @id
+  address           String?
+  latitude          Decimal? @db.Decimal(10, 7)
+  longitude         Decimal? @db.Decimal(10, 7)
+  coordinateSystem  String?
   workSchedule      Json?
   benefitCodes      String[] @default([])
   introduction      Json?

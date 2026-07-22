@@ -5,7 +5,8 @@ export type {
   SaveMiniappResumeRequestDto,
 } from '@nuanyi/shared-kernel';
 import { BadRequestException } from '@nestjs/common';
-import type { MiniappJobExpectationWriteDto } from '@nuanyi/shared-kernel';
+import { DEFAULT_COORDINATE_SYSTEM } from '@nuanyi/shared-kernel';
+import type { CoordinateSystem, MiniappJobExpectationWriteDto } from '@nuanyi/shared-kernel';
 import type {
   CommitMiniappResumeAttachmentUploadRequestDto,
   DevMaterialUploadPreparationDto,
@@ -72,6 +73,7 @@ export interface MiniappAddressDto {
   address: string;
   longitude: number;
   latitude: number;
+  coordinateSystem?: CoordinateSystem;
 }
 
 export interface MiniappAddressProfileDto extends MiniappAddressDto {
@@ -79,6 +81,13 @@ export interface MiniappAddressProfileDto extends MiniappAddressDto {
   city?: string;
   district?: string;
   detailAddress?: string;
+}
+
+export function normalizeCoordinateSystem(value: CoordinateSystem | undefined): CoordinateSystem {
+  if (value === undefined || value === DEFAULT_COORDINATE_SYSTEM) {
+    return DEFAULT_COORDINATE_SYSTEM;
+  }
+  throw new BadRequestException('坐标系统无效');
 }
 
 export type CreateMiniappResumeAttachmentRequestDto = CommitMiniappResumeAttachmentUploadRequestDto;

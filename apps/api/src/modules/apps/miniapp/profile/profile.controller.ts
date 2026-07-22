@@ -34,10 +34,10 @@ export class MiniappProfileController {
 
   @Get('address')
   @RequireRoutePermission('miniapp.resume.current')
-  getCurrentAddressProfile(
+  async getCurrentAddressProfile(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): ApiResponseDto<MiniappAddressProfileDto> {
-    return ok(this.resumeApplicationService.getCurrentAddressProfile({ userId }));
+  ): Promise<ApiResponseDto<MiniappAddressProfileDto>> {
+    return ok(await this.resumeApplicationService.getCurrentAddressProfile({ userId }));
   }
 
   @Put('address')

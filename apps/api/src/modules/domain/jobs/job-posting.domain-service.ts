@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  DEFAULT_COORDINATE_SYSTEM,
   JOB_SALARY_MONTHS_DEFAULT,
   JOB_SALARY_MONTHS_MAX,
   JOB_SALARY_MONTHS_MIN,
@@ -720,6 +721,7 @@ export class JobPostingDomainService {
       address: input.address.trim(),
       latitude: input.latitude,
       longitude: input.longitude,
+      coordinateSystem: DEFAULT_COORDINATE_SYSTEM,
     };
   }
 

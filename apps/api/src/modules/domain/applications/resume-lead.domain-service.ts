@@ -59,7 +59,7 @@ export class ResumeLeadDomainService {
     @Inject(AUDIT_LOG_WRITER)
     auditLogWriter?: AuditLogWriterPort,
   ) {
-    this.profileService = new ResumeLeadProfileDomainService(repository, writeRepository, auditLogWriter);
+    this.profileService = new ResumeLeadProfileDomainService(repository, writeRepository, candidateProfiles, auditLogWriter);
     this.applicationService = new ResumeLeadApplicationDomainService(
       repository,
       readRepository,
@@ -125,6 +125,10 @@ export class ResumeLeadDomainService {
     return this.profileService.getCurrentAddress(scope);
   }
 
+  async getCurrentAddressRead(scope: CandidateScope) {
+    return this.profileService.getCurrentAddress(scope);
+  }
+
   async saveCurrentAddress(
     scope: CandidateScope,
     input: {
@@ -135,6 +139,7 @@ export class ResumeLeadDomainService {
       address: string;
       longitude: number;
       latitude: number;
+      coordinateSystem?: 'BD-09';
     },
   ) {
     return this.profileService.saveCurrentAddress(scope, input);

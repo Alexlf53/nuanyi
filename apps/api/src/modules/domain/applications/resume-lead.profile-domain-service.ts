@@ -1,4 +1,5 @@
 import { AuditLogWriterPort } from '../../foundation/audit-log/audit-log-writer';
+import { CandidateProfilePrismaRepository } from './candidate-profile.prisma-repository';
 import {
   CandidateScope,
   ResumeLeadRepositoryPort,
@@ -14,6 +15,7 @@ export class ResumeLeadProfileDomainService {
   constructor(
     private readonly repository: ResumeLeadRepositoryPort,
     private readonly writeRepository: ResumeLeadPrismaWriteRepositoryPort | null,
+    private readonly candidateProfiles: CandidateProfilePrismaRepository | null,
     private readonly auditLogWriter?: AuditLogWriterPort,
   ) {}
 
@@ -81,18 +83,25 @@ export class ResumeLeadProfileDomainService {
     return saved.jobExpectations.map((item, index) => ({ ...item, isCurrent: index === 0 }));
   }
 
-  getCurrentAddress(scope: CandidateScope) {
+  async getCurrentAddress(scope: CandidateScope) {
+    const userId = this.requireUserScope(scope);
+    const persisted = await this.candidateProfiles?.get(userId);
+    if (persisted?.currentAddress) {
+      return persisted.currentAddress;
+    }
     const resume = this.getCurrentResume(scope);
-    return resume.currentAddress ?? { address: '', longitude: 0, latitude: 0 };
+    return resume.currentAddress ?? { address: '', longitude: 0, latitude: 0, coordinateSystem: 'BD-09' as const };
   }
 
   async saveCurrentAddress(scope: CandidateScope, input: CurrentAddressInput) {
-    const resume = this.getCurrentResume(scope);
+    const userId = this.requireUserScope(scope);
+    const resume = await this.candidateProfiles?.get(userId) ?? this.getCurrentResume(scope);
     const saved = this.repository.saveResume({
       ...resume,
       currentAddress: input,
       updatedAt: new Date().toISOString(),
     });
+    await this.candidateProfiles?.save(saved);
     await this.writeAudit(saved.userId, 'address:update');
     return saved.currentAddress!;
   }

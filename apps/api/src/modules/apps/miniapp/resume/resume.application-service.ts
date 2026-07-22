@@ -21,6 +21,7 @@ import {
   MiniappResumeAttachmentDto,
   MiniappResumeDto,
   SaveMiniappResumeRequestDto,
+  normalizeCoordinateSystem,
 } from './resume.dto';
 
 @Injectable()
@@ -99,15 +100,18 @@ export class MiniappResumeApplicationService {
     return this.jobExpectationService.setCurrent(scope, expectationId).then((items) => ({ items }));
   }
 
-  getCurrentAddress(scope: { userId: string | undefined }): MiniappAddressDto {
+  async getCurrentAddress(scope: { userId: string | undefined }): Promise<MiniappAddressDto> {
     return this.domainService.getCurrentAddress(scope);
   }
 
   saveCurrentAddress(scope: { userId: string | undefined }, body: MiniappAddressDto): Promise<MiniappAddressDto> {
-    return this.domainService.saveCurrentAddress(scope, body);
+    return this.domainService.saveCurrentAddress(scope, {
+      ...body,
+      coordinateSystem: normalizeCoordinateSystem(body.coordinateSystem),
+    });
   }
 
-  getCurrentAddressProfile(scope: { userId: string | undefined }): MiniappAddressProfileDto {
+  async getCurrentAddressProfile(scope: { userId: string | undefined }): Promise<MiniappAddressProfileDto> {
     return this.domainService.getCurrentAddress(scope);
   }
 
@@ -132,6 +136,7 @@ export class MiniappResumeApplicationService {
       address,
       longitude: body.longitude,
       latitude: body.latitude,
+      coordinateSystem: normalizeCoordinateSystem(body.coordinateSystem),
     });
   }
 

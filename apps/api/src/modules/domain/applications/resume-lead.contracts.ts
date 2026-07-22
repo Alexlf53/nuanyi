@@ -1,5 +1,6 @@
 import {
   ApplicationStatus,
+  type CoordinateSystem,
   DeliveryLeadStatus,
   ApplicationLeadSource,
   JobStatus,
@@ -65,6 +66,7 @@ export interface ResumeRecord {
     address: string;
     longitude: number;
     latitude: number;
+    coordinateSystem?: CoordinateSystem;
   };
 }
 
