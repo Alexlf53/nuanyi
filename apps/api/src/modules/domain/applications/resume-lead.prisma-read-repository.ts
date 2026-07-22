@@ -110,7 +110,7 @@ export interface ResumeLeadPrismaReadRepositoryPort {
     companyId: string,
     filter: InterviewReadFilter,
     pagination: ResumeLeadReadPaginationInput,
-  ): Promise<{ items: InterviewReadModel[]; total: number }>;
+  ): Promise<{ items: InterviewReadModel[]; total: number; statusCounts: Record<string, number> }>;
   getEnterpriseInterviewReadModel(companyId: string, interviewId: string): Promise<InterviewReadModel | null>;
   listCandidateInterviewReadModels(userId: string, filter: InterviewReadFilter): Promise<InterviewReadModel[]>;
   getCandidateInterviewReadModel(userId: string, interviewId: string): Promise<InterviewReadModel | null>;
@@ -255,8 +255,9 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
     pagination: ResumeLeadReadPaginationInput,
   ) {
     const where = buildEnterpriseInterviewReadWhere(companyId, filter);
+    const statusCountsWhere = buildEnterpriseInterviewReadWhere(companyId, { ...filter, status: undefined });
     const { skip, take } = createResumeLeadReadPaginationPlan(pagination);
-    const [rows, total] = await Promise.all([
+    const [rows, total, statusRows] = await Promise.all([
       this.prisma.interview.findMany({
         where,
         include: interviewReadPrismaInclude,
@@ -265,9 +266,18 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
         take,
       }),
       this.prisma.interview.count({ where }),
+      this.prisma.interview.groupBy({
+        by: ['status'],
+        where: statusCountsWhere,
+        _count: { _all: true },
+      }),
     ]);
 
-    return { items: rows.map(mapPrismaInterviewReadRowToReadModel), total };
+    return {
+      items: rows.map(mapPrismaInterviewReadRowToReadModel),
+      total,
+      statusCounts: Object.fromEntries(statusRows.flatMap((row) => row.status ? [[row.status, row._count._all]] : [])),
+    };
   }
 
   async getEnterpriseInterviewReadModel(companyId: string, interviewId: string): Promise<InterviewReadModel | null> {

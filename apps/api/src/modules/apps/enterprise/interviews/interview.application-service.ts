@@ -1,6 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InterviewStatus } from '@nuanyi/shared-kernel';
-import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
@@ -13,6 +12,7 @@ import {
 import {
   EnterpriseInterviewDetailDto,
   EnterpriseInterviewListItemDto,
+  EnterpriseInterviewListDto,
   EnterpriseInterviewQueryDto,
   InterviewActionRequestDto,
   InterviewActionResultDto,
@@ -31,20 +31,21 @@ export class EnterpriseInterviewApplicationService {
   list(
     scope: { companyId: string | undefined; accountId: string | undefined },
     query: EnterpriseInterviewQueryDto,
-  ): Promise<PageResponseDto<EnterpriseInterviewListItemDto>> {
+  ): Promise<EnterpriseInterviewListDto> {
     return this.listRead(scope, query);
   }
 
   async listRead(
     scope: { companyId: string | undefined; accountId: string | undefined },
     query: EnterpriseInterviewQueryDto,
-  ): Promise<PageResponseDto<EnterpriseInterviewListItemDto>> {
+  ): Promise<EnterpriseInterviewListDto> {
     try {
       const page = await this.domainService.listEnterpriseInterviewsRead(scope, query);
 
       return {
         items: page.items.map(toEnterpriseInterviewListItem),
         pagination: page.pagination,
+        statusCounts: page.statusCounts,
       };
     } catch (error) {
       return await mapInterviewReadError(this.domainService, '', error);

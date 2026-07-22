@@ -1377,6 +1377,19 @@ export interface EnterpriseInterviewListItemDto extends InterviewReadBaseDto {
   candidate: InterviewCandidateSummaryDto;
 }
 
+export type EnterpriseInterviewStatusCountsDto = Record<InterviewStatus, number>;
+
+export interface EnterpriseInterviewListDto {
+  items: EnterpriseInterviewListItemDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+  statusCounts: EnterpriseInterviewStatusCountsDto;
+}
+
 export interface EnterpriseInterviewDetailDto extends EnterpriseInterviewListItemDto {
   resumeSnapshot?: MaskedResumeSnapshotDto;
 }

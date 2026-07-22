@@ -141,13 +141,18 @@ export class ResumeLeadInterviewDomainService {
     const page = normalizePage(query.page);
     const pageSize = normalizePageSize(query.pageSize);
     const filter = toInterviewReadFilter(query);
-    const all = this.repository
-      .listEnterpriseInterviewReadModels(companyId, filter)
+    const base = this.repository
+      .listEnterpriseInterviewReadModels(companyId, { ...filter, status: undefined })
       .filter((model) => !filter.method || model.interview.interviewMethod === filter.method);
+    const all = filter.status ? base.filter((model) => model.interview.status === filter.status) : base;
 
     return {
       items: pageItems(all, page, pageSize),
       pagination: toPageMeta(page, pageSize, all.length),
+      statusCounts: toInterviewStatusCounts(base.reduce<Record<string, number>>((counts, item) => {
+        counts[item.interview.status] = (counts[item.interview.status] ?? 0) + 1;
+        return counts;
+      }, {})),
     };
   }
 
@@ -166,6 +171,7 @@ export class ResumeLeadInterviewDomainService {
       return {
         items: result.items,
         pagination: toPageMeta(page, pageSize, result.total),
+        statusCounts: toInterviewStatusCounts(result.statusCounts),
       };
     }
 
@@ -605,6 +611,13 @@ function toInterviewReadFilter(
 
 function normalizeKeyword(value: string | undefined): string {
   return value?.trim().toLowerCase() ?? '';
+}
+
+function toInterviewStatusCounts(input: Record<string, number> = {}): Record<InterviewStatus, number> {
+  return Object.values(InterviewStatus).reduce<Record<InterviewStatus, number>>((counts, status) => {
+    counts[status] = input[status] ?? 0;
+    return counts;
+  }, {} as Record<InterviewStatus, number>);
 }
 
 function matchesAdminInterviewQuery(

@@ -1,10 +1,10 @@
 import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
-import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { EnterpriseInterviewApplicationService } from './interview.application-service';
 import {
   EnterpriseInterviewDetailDto,
   EnterpriseInterviewListItemDto,
+  EnterpriseInterviewListDto,
   EnterpriseInterviewQueryDto,
   InterviewActionRequestDto,
   InterviewActionResultDto,
@@ -27,7 +27,7 @@ export class EnterpriseInterviewController {
   async list(
     @Req() request: { requestContext: RequestContext },
     @Query() query: EnterpriseInterviewQueryDto,
-  ): Promise<ApiResponseDto<PageResponseDto<EnterpriseInterviewListItemDto>>> {
+  ): Promise<ApiResponseDto<EnterpriseInterviewListDto>> {
     return ok(await this.interviewService.list(enterpriseScope(request, this.enterpriseSessionService), query));
   }
 
