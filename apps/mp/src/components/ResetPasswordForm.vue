@@ -29,6 +29,7 @@ const confirmPassword = ref('');
 const smsCode = ref('');
 const captcha = ref('');
 const submitting = ref(false);
+const validationMessage = ref('');
 
 const canCancel = computed(() => Boolean(emit));
 
@@ -49,10 +50,12 @@ async function sendCode() {
 
 async function submitReset() {
   if (newPassword.value !== confirmPassword.value) {
+    validationMessage.value = '两次输入的新密码不一致';
     uni.showToast({ title: '两次输入的新密码不一致', icon: 'none' });
     return;
   }
 
+  validationMessage.value = '';
   submitting.value = true;
   try {
     await resetMiniappPassword({
@@ -84,12 +87,13 @@ async function submitReset() {
 
     <view class="reset-password-form__field">
       <text class="reset-password-form__label">新密码</text>
-      <input v-model="newPassword" class="reset-password-form__input" password aria-label="新密码" placeholder="至少 6 位" />
+      <input v-model="newPassword" class="reset-password-form__input" password aria-label="新密码" placeholder="至少 6 位" @input="validationMessage = ''" />
     </view>
 
     <view class="reset-password-form__field">
       <text class="reset-password-form__label">确认新密码</text>
-      <input v-model="confirmPassword" class="reset-password-form__input" password aria-label="确认新密码" placeholder="请再次输入新密码" />
+      <input v-model="confirmPassword" class="reset-password-form__input" password aria-label="确认新密码" placeholder="请再次输入新密码" @input="validationMessage = ''" />
+      <text v-if="validationMessage" class="reset-password-form__error" role="alert">{{ validationMessage }}</text>
     </view>
 
     <view class="reset-password-form__field">
@@ -164,8 +168,8 @@ async function submitReset() {
 .reset-password-form__secondary {
   display: block;
   width: 100%;
-  height: 72rpx;
-  min-height: 72rpx;
+  height: 104rpx;
+  min-height: 104rpx;
   border: 0;
   border-radius: 22rpx;
   font-size: var(--ny-font-body-size);
@@ -185,6 +189,12 @@ async function submitReset() {
 .reset-password-form__secondary {
   background: rgba(16, 167, 163, 0.1);
   color: var(--ny-color-primary);
+}
+
+.reset-password-form__error {
+  color: var(--ny-color-danger);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
 }
 
 .reset-password-form__submit::after,

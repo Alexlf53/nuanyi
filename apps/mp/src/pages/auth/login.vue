@@ -66,7 +66,6 @@ function closeForgotPassword() {
     <view class="auth-page__hero">
       <text class="auth-page__eyebrow">暖益求职者端</text>
       <text class="auth-page__title">欢迎登录</text>
-      <text class="auth-page__desc">支持密码登录和短信验证码登录。</text>
     </view>
 
     <view class="auth-page__card ny-card">
@@ -210,8 +209,8 @@ function closeForgotPassword() {
 .auth-page__submit {
   display: block;
   width: 100%;
-  height: 72rpx;
-  min-height: 72rpx;
+  height: 104rpx;
+  min-height: 104rpx;
   border: 0;
   border-radius: 22rpx;
   background: var(--ny-color-primary);
@@ -234,7 +233,7 @@ function closeForgotPassword() {
   display: grid;
   grid-template-columns: 30% 1fr;
   align-items: center;
-  min-height: 116rpx;
+  min-height: 164rpx;
   background: #ffffff;
   box-shadow: 0 -6rpx 18rpx rgba(15, 23, 42, 0.06);
   padding: 12rpx var(--ny-page-padding-x) calc(12rpx + env(safe-area-inset-bottom));
@@ -244,8 +243,8 @@ function closeForgotPassword() {
 .auth-page__link {
   display: block;
   width: 100%;
-  height: 72rpx;
-  min-height: 72rpx;
+  height: 104rpx;
+  min-height: 104rpx;
   border: 0;
   border-radius: 22rpx;
   background: #f1f2f3;
