@@ -197,7 +197,7 @@ export class MiniappJobPostingApplicationService {
       viewerLocation: {
         longitude: currentAddress.longitude,
         latitude: currentAddress.latitude,
-        coordinateSystem: currentAddress.coordinateSystem,
+        coordinateSystem: DEFAULT_COORDINATE_SYSTEM,
       },
     };
   }
