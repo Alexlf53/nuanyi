@@ -203,11 +203,6 @@ function clearRefreshPromise(promise: Promise<void>) {
   white-space: nowrap;
 }
 
-.records-page__toolbar :deep(.record-date-filter__action) {
-  font-size: var(--ny-font-tag-size);
-  white-space: nowrap;
-}
-
 .records-page__runtime-panel {
   margin-top: 20rpx;
 }

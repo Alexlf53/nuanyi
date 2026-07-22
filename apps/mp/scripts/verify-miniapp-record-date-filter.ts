@@ -30,7 +30,8 @@ assert.match(controllerSource, /function updateDateRange\(range: RecordDateRange
 assert.doesNotMatch(controllerSource, /\.filter\(/, 'records controller must not locally filter record lists');
 
 assert.match(pageSource, /<RecordDateFilter :range="dateRange" @change="applyDateRange" \/>/, 'records page must connect the date control to the server query controller');
-assert.match(pageSource, /<RecordDateFilter[\s\S]*<RecordTabs/, 'date filter must render before record status tabs');
+assert.match(pageSource, /records-page__toolbar[\s\S]*<RecordTabs[\s\S]*<RecordDateFilter/, 'record tabs and date control must share one row, with time on the right');
+assert.doesNotMatch(dateFilterSource, /record-date-filter__action|>筛选</, 'the date entry must display time only');
 assert.doesNotMatch(pageSource, /日期筛选暂不可用/, 'records page must not retain the date filter placeholder action');
 assert.match(dateFilterSource, /mode="date"/, 'date filter must use real date pickers');
 assert.match(dateFilterSource, /emit\('change', \{ \.\.\.draftRange\.value \}\)/, 'date filter must submit the selected range');

@@ -52,7 +52,6 @@ function closePicker() {
   <view class="record-date-filter" role="group" aria-label="记录时间筛选">
     <button class="record-date-filter__bar" aria-label="打开记录日期筛选" @tap="openPicker">
       <text class="record-date-filter__month">{{ monthLabel }}</text>
-      <text class="record-date-filter__action">筛选</text>
     </button>
     <view v-if="open" class="record-date-filter__sheet" role="dialog" aria-label="选择记录日期范围">
       <view class="record-date-filter__sheet-head">
@@ -86,7 +85,6 @@ function closePicker() {
 .record-date-filter { position: relative; margin-top: 4rpx; }
 .record-date-filter__bar { display: flex; width: 100%; min-height: 88rpx; align-items: center; justify-content: space-between; border: 1rpx solid var(--ny-color-border); border-radius: var(--ny-radius-card); background: var(--ny-color-card-bg); padding: 0 24rpx; text-align: left; }
 .record-date-filter__month { color: var(--ny-color-title); font-size: var(--ny-font-body-size); font-weight: 700; line-height: var(--ny-font-body-line); }
-.record-date-filter__action { color: var(--ny-color-primary); font-size: var(--ny-font-secondary-size); font-weight: 800; line-height: var(--ny-font-secondary-line); }
 .record-date-filter__sheet { position: fixed; z-index: 30; right: 0; bottom: 0; left: 0; border-radius: 28rpx 28rpx 0 0; background: var(--ny-color-card-bg); box-shadow: 0 -12rpx 40rpx rgba(15, 23, 42, 0.12); padding: 28rpx var(--ny-page-padding-x) 36rpx; }
 .record-date-filter__sheet-head, .record-date-filter__fields, .record-date-filter__sheet-actions { display: flex; align-items: center; }
 .record-date-filter__sheet-head { justify-content: space-between; margin-bottom: 26rpx; }
