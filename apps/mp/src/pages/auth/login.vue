@@ -113,6 +113,7 @@ function closeForgotPassword() {
   flex-direction: column;
   gap: 28rpx;
   padding: 44rpx var(--ny-page-padding-x);
+  padding-bottom: 180rpx;
   background: linear-gradient(180deg, rgba(16, 167, 163, 0.12), rgba(244, 245, 245, 0) 360rpx);
 }
 
@@ -145,9 +146,8 @@ function closeForgotPassword() {
 }
 
 .auth-page__tabs {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12rpx;
   border-radius: 20rpx;
   background: #f4f5f5;
@@ -155,14 +155,13 @@ function closeForgotPassword() {
 }
 
 .auth-page__tab {
-  flex: 0 0 auto;
   border: 0;
   border-radius: 16rpx;
   background: transparent;
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
-  padding: 18rpx 22rpx;
+  padding: 18rpx 0;
 }
 
 .auth-page__tab::after,
@@ -212,9 +211,18 @@ function closeForgotPassword() {
 }
 
 .auth-page__actions {
+  position: fixed;
+  z-index: 20;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: grid;
   grid-template-columns: 30% 1fr;
   align-items: center;
+  min-height: 116rpx;
+  background: #ffffff;
+  box-shadow: 0 -6rpx 18rpx rgba(15, 23, 42, 0.06);
+  padding: 12rpx var(--ny-page-padding-x) calc(12rpx + env(safe-area-inset-bottom));
   gap: 18rpx;
 }
 
@@ -227,7 +235,7 @@ function closeForgotPassword() {
   font-size: var(--ny-font-assist-size);
   font-weight: 700;
   line-height: var(--ny-font-assist-line);
-  padding: 0 16rpx;
+  padding: 0 28rpx;
 }
 
 .auth-page__dialog {

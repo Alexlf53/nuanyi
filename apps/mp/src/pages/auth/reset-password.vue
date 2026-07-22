@@ -44,6 +44,7 @@ function handleSuccess() {
   flex-direction: column;
   gap: 28rpx;
   padding: 44rpx var(--ny-page-padding-x);
+  padding-bottom: 180rpx;
   background: #f4f5f5;
 }
 
