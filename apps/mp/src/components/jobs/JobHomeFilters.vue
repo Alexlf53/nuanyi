@@ -207,7 +207,7 @@ function selectRecommended() {
 
     <view class="job-home-filters__sort-row">
       <view class="job-home-filters__sort-tabs" role="tablist" aria-label="职位排序">
-        <text class="job-home-filters__sort-tab" :class="{ 'is-active': query.sort !== 'latest' }" role="tab" :aria-selected="query.sort !== 'latest'" @tap="selectRecommended">推荐</text>
+        <text class="job-home-filters__sort-tab" :class="{ 'is-active': query.sort === undefined }" role="tab" :aria-selected="query.sort === undefined" @tap="selectRecommended">推荐</text>
         <text
           class="job-home-filters__sort-tab"
           :class="{ 'is-active': query.sort === 'nearby', 'is-disabled': !nearbyAvailable }"

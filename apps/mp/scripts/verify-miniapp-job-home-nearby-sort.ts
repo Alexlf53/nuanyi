@@ -16,6 +16,7 @@ assert.deepEqual(buildMiniappJobListRequestData({ sort: 'nearby' }), { page: 1, 
 assert.match(query, /sort\?: 'latest' \| 'nearby';/);
 assert.match(query, /query\.sort === 'latest' \|\| query\.sort === 'nearby'/, 'nearby must be forwarded without client sorting');
 assert.match(filters, /function selectNearby\(\)[\s\S]*sort: 'nearby'/, 'nearby selection must send the formal sort');
+assert.match(filters, /query\.sort === undefined[\s\S]*推荐/, 'recommendation must be active only for the API default sort');
 assert.match(filters, /!props\.nearbyAvailable[\s\S]*pages\/profile\/address/, 'nearby without valid address must guide to address management');
 assert.match(filters, /:aria-disabled="!nearbyAvailable"/, 'nearby must be disabled without valid address');
 assert.match(controller, /getNearbyJobDependencyState\(\)/, 'nearby availability must use the address dependency seam');
