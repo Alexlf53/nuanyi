@@ -38,7 +38,7 @@ const expectationMeta = computed(() => {
   if (!expectation) {
     return '岗位、城市、薪资期望待补充';
   }
-  return [expectation.title, expectation.cities[0], expectation.salaryExpectation].filter(Boolean).join(' | ');
+  return [expectation.title, expectation.cities.join('、'), expectation.salaryExpectation].filter(Boolean).join(' | ');
 });
 const attachmentText = computed(() => {
   const attachment = resume.value?.latestAttachment;

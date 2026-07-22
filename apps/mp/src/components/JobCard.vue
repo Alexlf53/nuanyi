@@ -30,6 +30,8 @@ const jobWorkSummary = computed(() => `${props.job.workDistrict}${props.compact 
       <text class="job-card__title">{{ job.title }}</text>
       <text class="job-card__salary">{{ job.salaryRange }}</text>
     </view>
+    <text v-if="job.standardJobName" class="job-card__standard-name">标准职位：{{ job.standardJobName }}</text>
+    <text v-if="job.salaryMonths" class="job-card__salary-months">{{ job.salaryMonths }}薪</text>
     <view class="job-card__company">
       <EntityAvatar
         :image-url="job.companyLogoUrl"
@@ -99,6 +101,13 @@ const jobWorkSummary = computed(() => `${props.job.workDistrict}${props.compact 
   font-weight: 900;
   line-height: var(--ny-font-job-salary-line);
   text-align: right;
+}
+
+.job-card__standard-name,
+.job-card__salary-months {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
 }
 
 .job-card__company {

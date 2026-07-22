@@ -64,6 +64,7 @@ const basicForm = reactive({
   name: '',
   mobile: '',
   gender: '',
+  birthMonth: '',
   workYears: '',
   highestEducation: ''
 });
@@ -148,11 +149,12 @@ function hydrateForms(currentResume: ResumeCenterViewModel | undefined) {
   basicForm.name = normalizeText(currentResume?.basicInfo.name, '姓名待补充');
   basicForm.mobile = currentResume?.basicInfo.mobile ?? '';
   basicForm.gender = normalizeText(currentResume?.basicInfo.genderText, '性别待补充');
+  basicForm.birthMonth = currentResume?.basicInfo.birthMonth ?? '';
   basicForm.workYears = normalizeText(currentResume?.basicInfo.workYears, '工作年限待补充');
   basicForm.highestEducation = normalizeText(currentResume?.basicInfo.highestEducation, '学历待补充');
 
   expectationForm.title = normalizeText(currentResume?.expectation?.title, '岗位期望待补充');
-  expectationForm.city = currentResume?.expectation?.cities?.[0] ?? '';
+  expectationForm.city = currentResume?.expectation?.cities?.join('、') ?? '';
   expectationForm.salaryExpectation = normalizeText(currentResume?.expectation?.salaryExpectation, '薪资期望待补充');
   expectationForm.industry = currentResume?.expectation?.industries?.[0] ?? '';
 
@@ -192,6 +194,7 @@ function buildBasicInfoPayload(): ResumeBasicInfoDto {
     name: basicForm.name.trim(),
     mobile: basicForm.mobile.trim(),
     gender: basicForm.gender.trim() || undefined,
+    birthMonth: basicForm.birthMonth.trim() || undefined,
     workYears: basicForm.workYears.trim() || undefined,
     highestEducation: basicForm.highestEducation.trim() || undefined
   };
@@ -201,7 +204,7 @@ function buildExpectationPayload(): ResumeJobExpectationDto[] {
   return [{
     expectationId: 'current-expectation',
     title: expectationForm.title.trim(),
-    cities: expectationForm.city.trim() ? [expectationForm.city.trim()] : [],
+    cities: parseMultilineList(expectationForm.city),
     salaryExpectation: expectationForm.salaryExpectation.trim() || undefined,
     industries: expectationForm.industry.trim() ? [expectationForm.industry.trim()] : []
   }];
@@ -465,6 +468,10 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
           <input v-model="basicForm.gender" class="resume-edit-page__input" aria-label="性别" placeholder="如：男 / 女" />
         </label>
         <label class="resume-edit-page__field">
+          <text class="resume-edit-page__label">出生月份</text>
+          <input v-model="basicForm.birthMonth" class="resume-edit-page__input" aria-label="出生月份" placeholder="如：1990-01" />
+        </label>
+        <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">工作年限</text>
           <input v-model="basicForm.workYears" class="resume-edit-page__input" aria-label="工作年限" placeholder="如：3年" />
         </label>
@@ -482,7 +489,7 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
         </label>
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">期望城市</text>
-          <input v-model="expectationForm.city" class="resume-edit-page__input" aria-label="期望城市" placeholder="请输入期望城市" />
+          <input v-model="expectationForm.city" class="resume-edit-page__input" aria-label="期望城市，可填写多个" placeholder="请输入城市，多个城市用顿号分隔" />
         </label>
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">薪资期望</text>

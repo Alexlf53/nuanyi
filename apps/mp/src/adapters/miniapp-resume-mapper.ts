@@ -176,6 +176,7 @@ export function mapMiniappResumeResponse(response: MiniappResumeResponse): Resum
       mobileMasked: firstText(basicInfo.mobileMasked, basicInfo.mobile) ?? '手机号待补充',
       wechatMasked: maskWechat(basicInfo.wechat),
       genderText: firstText(basicInfo.gender) ?? '性别待补充',
+      birthMonth: firstText(basicInfo.birthMonth),
       ageText: formatBirthMonthToAge(basicInfo.birthMonth),
       highestEducation: firstText(basicInfo.highestEducation) ?? '学历待补充',
       workYears: firstText(basicInfo.workYears) ?? '工作年限待补充',

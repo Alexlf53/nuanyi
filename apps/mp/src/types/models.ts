@@ -52,7 +52,9 @@ export interface JobSummary {
   // API 防御性展示字段，不在小程序端定义状态机；正式状态必须由 shared-kernel/API 提供。
   publicationState: string;
   title: string;
+  standardJobName?: string;
   salaryRange: string;
+  salaryMonths?: number;
   companyName: string;
   companyId: string;
   companyLogoUrl?: string;
@@ -277,6 +279,7 @@ export interface ResumeCenterViewModel {
     mobileMasked: string;
     wechatMasked: string;
     genderText: string;
+    birthMonth?: string;
     ageText: string;
     highestEducation: string;
     workYears: string;

@@ -42,6 +42,7 @@ export interface MiniappJobDto {
   publicationState?: string;
   status?: string;
   title?: string;
+  standardJobName?: string | null;
   salary?: MiniappJobSalaryDto | string | null;
   salaryText?: string | null;
   salaryMode?: string | null;
@@ -51,6 +52,7 @@ export interface MiniappJobDto {
   minSalary?: number | null;
   maxSalary?: number | null;
   salaryUnit?: string | null;
+  salaryMonths?: number | null;
   company?: MiniappJobCompanyDto | null;
   companyId?: string | null;
   companyName?: string | null;
@@ -241,11 +243,16 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
   const addressDetail = removeLeadingAdministrativeAreas(address, [dto.province, dto.city, dto.district, dto.workDistrict]) || address;
   const publishedAt = firstText(dto.publishedAt, dto.updatedAt) ?? '';
 
+  const title = firstText(dto.title) ?? '职位名称待同步';
+  const standardJobName = firstText(dto.standardJobName);
+
   return {
     id: firstText(dto.id, dto.jobId) ?? 'job-id-pending',
     publicationState: firstText(dto.publicationState, dto.status) ?? 'published',
-    title: firstText(dto.title) ?? '职位名称待同步',
+    title,
+    standardJobName: standardJobName && standardJobName !== title ? standardJobName : undefined,
     salaryRange: formatSalary(dto),
+    salaryMonths: typeof dto.salaryMonths === 'number' && dto.salaryMonths > 0 ? dto.salaryMonths : undefined,
     companyName: firstText(dto.companyName, company?.name) ?? '企业名称待同步',
     companyId: firstText(dto.companyId, company?.id) ?? 'company-id-pending',
     companyLogoUrl: firstText(dto.companyLogoUrl, dto.logoUrl, company?.logoUrl, company?.logo),

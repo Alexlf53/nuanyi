@@ -102,6 +102,7 @@ function handleRuntimeAction() {
           <text class="job-detail__title">{{ jobDetail.title }}</text>
           <text class="job-detail__salary">{{ jobDetail.salaryRange }}</text>
         </view>
+        <text v-if="jobDetail.standardJobName" class="job-detail__meta">标准职位：{{ jobDetail.standardJobName }}</text>
         <text class="job-detail__meta">{{ jobDetail.companyName }} · {{ jobDetail.workDistrict }} · {{ jobDetail.experienceRequirement }} · {{ jobDetail.educationRequirement }}</text>
         <text class="job-detail__meta">薪资以企业发布信息为准 · {{ jobDetail.publishedAtText }}</text>
         <StatusBadge :text="jobDetail.statusText" tone="success" />
@@ -137,7 +138,7 @@ function handleRuntimeAction() {
           <text>招聘人数：{{ jobDetail.headcountText }}</text>
           <text>工作时间：{{ jobDetail.workTime }}</text>
           <text>发布时间：{{ jobDetail.publishedAtText }}</text>
-          <text>薪资月数：以企业发布信息为准</text>
+          <text>薪资月数：{{ jobDetail.salaryMonths ? `${jobDetail.salaryMonths}薪` : '以企业发布信息为准' }}</text>
         </view>
       </view>
 
