@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { request as httpRequest } from 'node:http';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
@@ -41,6 +42,45 @@ async function boot() {
 async function json<T>(url: string, path: string, init?: RequestInit) {
   const response = await fetch(`${url}${path}`, init);
   return { status: response.status, body: await response.json() as T };
+}
+
+async function rawJson<T>(url: string, path: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) {
+  const target = new URL(url);
+  const headers = {
+    ...(init?.headers ?? {}),
+    ...(init?.body ? { 'content-length': String(Buffer.byteLength(init.body)) } : {}),
+  };
+  return await new Promise<{ status: number; body: T }>((resolve, reject) => {
+    const request = httpRequest(
+      {
+        protocol: target.protocol,
+        hostname: target.hostname,
+        port: target.port,
+        method: init?.method ?? 'GET',
+        path,
+        headers,
+      },
+      (response) => {
+        const chunks: Buffer[] = [];
+        response.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+        response.on('end', () => {
+          try {
+            resolve({
+              status: response.statusCode ?? 0,
+              body: JSON.parse(Buffer.concat(chunks).toString('utf8')) as T,
+            });
+          } catch (error) {
+            reject(error);
+          }
+        });
+      },
+    );
+    request.on('error', reject);
+    if (init?.body) {
+      request.write(init.body);
+    }
+    request.end();
+  });
 }
 
 async function createMiniappSession(
@@ -102,6 +142,13 @@ async function main() {
     assert.equal(initialA.status, 200, JSON.stringify(initialA.body));
     assert.equal(initialA.body.data, null);
 
+    const legacyAnonymous = await rawJson<{ success: false; error?: { code?: string; message?: string } }>(
+      first.url,
+      '/api/v1/miniapp/resume/../address',
+    );
+    assert.equal(legacyAnonymous.status, 401, JSON.stringify(legacyAnonymous.body));
+    assert.equal(legacyAnonymous.body.error?.code, 'AUTH_REQUEST_CONTEXT_REQUIRED');
+
     const savedA = await json<{ success: true; data: MiniappAddressProfile }>(
       first.url,
       '/api/v1/miniapp/profile/address',
@@ -150,13 +197,35 @@ async function main() {
     );
     assert.equal(savedB.status, 200, JSON.stringify(savedB.body));
 
+    const forgedLegacyWrite = await rawJson<{ success: true; data: MiniappAddressProfile }>(
+      first.url,
+      '/api/v1/miniapp/resume/../address',
+      {
+        method: 'PUT',
+        headers: authHeaders(sessionA.token, sessionB.userId),
+        body: JSON.stringify({
+          address: '浙江省杭州市余杭区闲林街道 9 号',
+          longitude: 120.017781,
+          latitude: 30.241546,
+          coordinateSystem: 'BD-09',
+        }),
+      },
+    );
+    assert.equal(forgedLegacyWrite.status, 200, JSON.stringify(forgedLegacyWrite.body));
+    assert.deepEqual(forgedLegacyWrite.body.data, {
+      address: '浙江省杭州市余杭区闲林街道 9 号',
+      longitude: 120.017781,
+      latitude: 30.241546,
+      coordinateSystem: 'BD-09',
+    });
+
     const readA = await json<{ success: true; data: MiniappAddressReadback }>(
       first.url,
       '/api/v1/miniapp/profile/address',
       { headers: authHeaders(sessionA.token, sessionA.userId, { 'content-type': 'application/json' }) },
     );
     assert.equal(readA.status, 200, JSON.stringify(readA.body));
-    assert.deepEqual(readA.body.data, savedA.body.data);
+    assert.deepEqual(readA.body.data, forgedLegacyWrite.body.data);
 
     const readB = await json<{ success: true; data: MiniappAddressReadback }>(
       first.url,
@@ -172,18 +241,26 @@ async function main() {
     });
     const currentAddress = (persisted.resume as { currentAddress?: MiniappAddressProfile }).currentAddress;
     assert.ok(currentAddress);
-    assert.deepEqual(currentAddress, savedA.body.data);
+    assert.deepEqual(currentAddress, forgedLegacyWrite.body.data);
+
+    const forgedLegacyRead = await rawJson<{ success: true; data: MiniappAddressReadback }>(
+      first.url,
+      '/api/v1/miniapp/resume/../address',
+      { headers: authHeaders(sessionA.token, sessionB.userId, { 'content-type': 'application/json' }) },
+    );
+    assert.equal(forgedLegacyRead.status, 200, JSON.stringify(forgedLegacyRead.body));
+    assert.deepEqual(forgedLegacyRead.body.data, forgedLegacyWrite.body.data);
 
     await first.app.close();
     second = await boot();
 
-    const reread = await json<{ success: true; data: MiniappAddressReadback }>(
+    const reread = await rawJson<{ success: true; data: MiniappAddressReadback }>(
       second.url,
-      '/api/v1/miniapp/profile/address',
-      { headers: authHeaders(sessionA.token, sessionA.userId, { 'content-type': 'application/json' }) },
+      '/api/v1/miniapp/resume/../address',
+      { headers: authHeaders(sessionA.token, sessionB.userId, { 'content-type': 'application/json' }) },
     );
     assert.equal(reread.status, 200, JSON.stringify(reread.body));
-    assert.deepEqual(reread.body.data, savedA.body.data);
+    assert.deepEqual(reread.body.data, forgedLegacyWrite.body.data);
   } finally {
     const prisma = second?.prisma ?? first.prisma;
     await prisma.candidateProfile.deleteMany({ where: { userId: { in: [userA, userB] } } });

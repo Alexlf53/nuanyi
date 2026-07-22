@@ -40,6 +40,7 @@ export class MiniappResumeController {
   }
 
   @Get('/../address')
+  @RequireRoutePermission('miniapp.resume.current')
   async getCurrentAddress(
     @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<MiniappAddressReadDto>> {
@@ -47,6 +48,7 @@ export class MiniappResumeController {
   }
 
   @Put('/../address')
+  @RequireRoutePermission('miniapp.resume.save')
   async saveCurrentAddress(
     @Req() request: { requestContext: RequestContext },
     @Body() body: MiniappAddressDto,
