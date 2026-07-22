@@ -7,6 +7,8 @@ import {
   JobPostingAuditTask,
   JobPostingRecord,
   JobPostingRepositoryPort,
+  PublishedJobPageInput,
+  PublicJobViewerLocation,
 } from './job-posting.contracts';
 
 export interface JobPostingRepositoryOptions {
@@ -108,8 +110,10 @@ export class JobPostingRepository implements JobPostingRepositoryPort {
       .sort(comparePublicJobPostingRecords);
   }
 
-  listPublishedPage(input: PublicJobSearchQueryDto) {
-    const items = this.listPublished().filter((job) => matchesPublicJobSearchQuery(job, input));
+  listPublishedPage(input: PublishedJobPageInput) {
+    const items = input.sort === 'nearby'
+      ? this.listPublishedNearby(input)
+      : this.listPublished().filter((job) => matchesPublicJobSearchQuery(job, input));
     const start = (input.page - 1) * input.pageSize;
 
     return {
@@ -177,6 +181,16 @@ export class JobPostingRepository implements JobPostingRepositoryPort {
       reviewedAt: job.reviewedAt,
       rejectReason: job.rejectReason,
     };
+  }
+
+  private listPublishedNearby(input: PublishedJobPageInput) {
+    if (!input.viewerLocation) {
+      throw new Error('Nearby public job search requires viewer location');
+    }
+    return this.listPublished()
+      .filter((job) => job.coordinateSystem === 'BD-09')
+      .filter((job) => matchesPublicJobSearchQuery(job, input))
+      .sort((left, right) => comparePublicNearbyJobPostingRecords(input.viewerLocation!, left, right));
   }
 
   private loadFromStorage(): void {
@@ -268,6 +282,22 @@ export function comparePublicJobPostingRecords(left: JobPostingRecord, right: Jo
   return left.jobId.localeCompare(right.jobId);
 }
 
+function comparePublicNearbyJobPostingRecords(
+  viewerLocation: PublicJobViewerLocation,
+  left: JobPostingRecord,
+  right: JobPostingRecord,
+): number {
+  const distanceCompare = getApproxNearbyDistance(viewerLocation, left) - getApproxNearbyDistance(viewerLocation, right);
+  if (distanceCompare !== 0) {
+    return distanceCompare;
+  }
+  const publishedCompare = (right.publishedAt ?? '').localeCompare(left.publishedAt ?? '');
+  if (publishedCompare !== 0) {
+    return publishedCompare;
+  }
+  return left.jobId.localeCompare(right.jobId);
+}
+
 function matchesPublicJobSearchQuery(job: JobPostingRecord, query: PublicJobSearchQueryDto) {
   const keyword = query.keyword?.toLocaleLowerCase();
 
@@ -279,6 +309,15 @@ function matchesPublicJobSearchQuery(job: JobPostingRecord, query: PublicJobSear
     (!query.experienceRequirement || job.experienceRequirement === query.experienceRequirement) &&
     (!query.educationRequirement || job.educationRequirement === query.educationRequirement)
   );
+}
+
+function getApproxNearbyDistance(
+  viewerLocation: PublicJobViewerLocation,
+  job: Pick<JobPostingRecord, 'latitude' | 'longitude'>,
+) {
+  const latitudeDelta = viewerLocation.latitude - job.latitude;
+  const longitudeDelta = viewerLocation.longitude - job.longitude;
+  return latitudeDelta * latitudeDelta + longitudeDelta * longitudeDelta;
 }
 
 function isJobPostingRecord(value: unknown): value is JobPostingRecord {

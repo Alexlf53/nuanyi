@@ -1,5 +1,6 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
 import {
+  DEFAULT_COORDINATE_SYSTEM,
   JobStatus,
   publicJobSortOptions,
   PublicJobSearchQueryDto,
@@ -7,8 +8,12 @@ import {
   resumeWorkYearsOptions,
 } from '@nuanyi/shared-kernel';
 import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
+import { createAuthHttpException } from '../../../foundation/auth/auth-error-response';
+import { MiniappSessionService } from '../../../foundation/auth/miniapp-session.service';
+import { RequestContext } from '../../../foundation/auth/request-context';
+import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
-import { JobPostingRecord } from '../../../domain/jobs/job-posting.contracts';
+import { JobPostingRecord, PublishedJobPageInput } from '../../../domain/jobs/job-posting.contracts';
 import { mapJobPostingDomainError } from '../../job-posting-error.mapper';
 import { MiniappJobPostingDto, MiniappJobPostingQueryDto } from './job-posting.dto';
 
@@ -17,13 +22,23 @@ export class MiniappJobPostingApplicationService {
   constructor(
     @Inject(JobPostingDomainService)
     private readonly domainService: JobPostingDomainService,
+    @Inject(ResumeLeadDomainService)
+    private readonly resumeLeadDomainService: ResumeLeadDomainService | null = null,
+    @Inject(MiniappSessionService)
+    private readonly miniappSessionService: MiniappSessionService = new MiniappSessionService(),
   ) {}
 
-  async list(query: MiniappJobPostingQueryDto): Promise<PageResponseDto<MiniappJobPostingDto>> {
+  async list(
+    query: MiniappJobPostingQueryDto,
+    requestContext?: RequestContext,
+  ): Promise<PageResponseDto<MiniappJobPostingDto>> {
     const input = this.toPublicSearchQuery(query);
+    const searchInput = input.sort === 'nearby'
+      ? await this.toNearbySearchQuery(input, requestContext)
+      : input;
 
     try {
-      return this.toPageResponse(await this.readPublishedJobs(input), input);
+      return this.toPageResponse(await this.readPublishedJobs(searchInput), input);
     } catch (error) {
       return mapJobPostingDomainError(error);
     }
@@ -60,7 +75,7 @@ export class MiniappJobPostingApplicationService {
     };
   }
 
-  private readPublishedJobs(input: PublicJobSearchQueryDto) {
+  private readPublishedJobs(input: PublishedJobPageInput) {
     return this.domainService.listPublishedPage(input);
   }
 
@@ -161,4 +176,53 @@ export class MiniappJobPostingApplicationService {
 
     throw new BadRequestException('公开职位排序方式无效');
   }
+
+  private async toNearbySearchQuery(
+    input: PublicJobSearchQueryDto,
+    requestContext?: RequestContext,
+  ): Promise<PublishedJobPageInput> {
+    if (!requestContext) {
+      throw createAuthHttpException(401, 'AUTH_MINIAPP_SESSION_REQUIRED', '小程序登录状态必填');
+    }
+    const session = this.miniappSessionService.fromRequestContext(requestContext);
+    const currentAddress = await this.resumeLeadDomainService?.getCurrentAddress({ userId: session.userId });
+    if (!currentAddress?.address) {
+      throw nearbyAddressRequiredException();
+    }
+    if (
+      !Number.isFinite(currentAddress.longitude) ||
+      !Number.isFinite(currentAddress.latitude) ||
+      currentAddress.coordinateSystem !== DEFAULT_COORDINATE_SYSTEM
+    ) {
+      throw nearbyAddressInvalidException();
+    }
+    return {
+      ...input,
+      viewerLocation: {
+        longitude: currentAddress.longitude,
+        latitude: currentAddress.latitude,
+        coordinateSystem: currentAddress.coordinateSystem,
+      },
+    };
+  }
+}
+
+function nearbyAddressRequiredException(): ConflictException {
+  return new ConflictException({
+    success: false,
+    error: {
+      code: 'PUBLIC_JOB_NEARBY_ADDRESS_REQUIRED',
+      message: '请先保存当前住址后再使用附近排序',
+    },
+  });
+}
+
+function nearbyAddressInvalidException(): ConflictException {
+  return new ConflictException({
+    success: false,
+    error: {
+      code: 'PUBLIC_JOB_NEARBY_ADDRESS_INVALID',
+      message: '当前住址坐标无效，暂不能使用附近排序',
+    },
+  });
 }

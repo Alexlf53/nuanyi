@@ -14,6 +14,7 @@ import {
   JobPostingLogOperations,
   JobPostingRecord,
   JobPostingRepositoryPort,
+  PublishedJobPageInput,
   JobPostingScope,
   ReviewJobPostingInput,
   SubmitJobPostingInput,
@@ -428,17 +429,17 @@ export class JobPostingDomainService {
     return this.prismaRepository ? this.prismaRepository.listPublished() : this.listPublished();
   }
 
-  async listPublishedPage(input: PublicJobSearchQueryDto) {
+  async listPublishedPage(input: PublishedJobPageInput) {
     return this.prismaRepository
       ? this.listPublishedPageFromPrisma(input)
       : this.listPublishedPageFromMemory(input);
   }
 
-  private listPublishedPageFromPrisma(input: PublicJobSearchQueryDto) {
+  private listPublishedPageFromPrisma(input: PublishedJobPageInput) {
     return this.prismaRepository!.listPublishedPage(input);
   }
 
-  private listPublishedPageFromMemory(input: PublicJobSearchQueryDto) {
+  private listPublishedPageFromMemory(input: PublishedJobPageInput) {
     return this.repository.listPublishedPage(input);
   }
 

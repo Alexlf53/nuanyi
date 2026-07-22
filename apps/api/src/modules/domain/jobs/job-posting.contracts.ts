@@ -1,6 +1,7 @@
 import {
   type AccessibilityTag,
   type BaseJobPostingRequestDto,
+  type CoordinateSystem,
   type JobSalaryRangeDto,
   type JobPostingAuditLogEntryDto,
   type JobPostingAuditLogsDto,
@@ -63,6 +64,16 @@ export interface JobPostingAuditHistoryEntry extends JobPostingAuditLogEntryDto 
   operatorId: string | null;
 }
 
+export interface PublicJobViewerLocation {
+  longitude: number;
+  latitude: number;
+  coordinateSystem: CoordinateSystem;
+}
+
+export type PublishedJobPageInput = PublicJobSearchQueryDto & {
+  viewerLocation?: PublicJobViewerLocation;
+};
+
 export const JOB_POSTING_REPOSITORY = Symbol('JOB_POSTING_REPOSITORY');
 
 export interface JobPostingRepositoryPort {
@@ -74,7 +85,7 @@ export interface JobPostingRepositoryPort {
   findCurrentByAuditTaskId(auditTaskId: string): JobPostingRecord | null;
   listByCompany(companyId: string): JobPostingRecord[];
   listPublished(): JobPostingRecord[];
-  listPublishedPage(input: PublicJobSearchQueryDto): { items: JobPostingRecord[]; total: number };
+  listPublishedPage(input: PublishedJobPageInput): { items: JobPostingRecord[]; total: number };
   listAuditTasks(status?: JobStatus): JobPostingAuditTask[];
   appendAuditHistory(entry: JobPostingAuditHistoryEntry): void;
   listAuditHistory(auditTaskId: string): JobPostingAuditHistoryEntry[];

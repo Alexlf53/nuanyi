@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import { AuditType, JobStatus } from '@nuanyi/shared-kernel';
 import {
   JobPostingAuditHistoryEntry,
   JobPostingAuditTask,
   JobPostingRecord,
+  PublishedJobPageInput,
 } from './job-posting.contracts';
 import { PublicJobSearchQueryDto } from '@nuanyi/shared-kernel';
 import {
@@ -72,6 +74,7 @@ export interface JobPostingPrismaClient extends JobPostingPrismaTransaction {
   jobAuditHistory: JobPostingPrismaTransaction['jobAuditHistory'] & {
     findMany(args: Record<string, unknown>): Promise<PrismaJobAuditHistoryRowLike[]>;
   };
+  $queryRaw<T = unknown>(query: Prisma.Sql): Promise<T>;
   $transaction<T>(callback: (tx: JobPostingPrismaTransaction) => Promise<T>): Promise<T>;
 }
 
@@ -95,7 +98,7 @@ export interface JobPostingPrismaRepositoryPort {
   listByCompany(companyId: string): Promise<JobPostingRecord[]>;
   listByCompanyPage(input: { companyId: string; page: number; pageSize: number; status?: JobStatus; keyword?: string }): Promise<{ items: JobPostingRecord[]; total: number; statusCounts: Record<JobStatus, number> }>;
   listPublished(): Promise<JobPostingRecord[]>;
-  listPublishedPage(input: PublicJobSearchQueryDto): Promise<{ items: JobPostingRecord[]; total: number }>;
+  listPublishedPage(input: PublishedJobPageInput): Promise<{ items: JobPostingRecord[]; total: number }>;
   listAuditTasks(status?: JobStatus): Promise<JobPostingAuditTask[]>;
   listAuditTasksPage(input: { status?: JobStatus; keyword?: string; page: number; pageSize: number }): Promise<{ items: JobPostingAuditTask[]; total: number }>;
   appendAuditHistory(entry: JobPostingAuditHistoryEntry): Promise<void>;
@@ -264,7 +267,10 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
     return rows.map(mapPrismaJobRowToJobPostingRecord);
   }
 
-  async listPublishedPage(input: PublicJobSearchQueryDto) {
+  async listPublishedPage(input: PublishedJobPageInput) {
+    if (input.sort === 'nearby') {
+      return this.listPublishedNearbyPage(input);
+    }
     const where = visibleJobWhere({
       status: JobStatus.Published,
       publishedAt: { not: null },
@@ -278,6 +284,49 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
       this.prisma.job.count({ where }),
     ]);
     return { items: rows.map(mapPrismaJobRowToJobPostingRecord), total };
+  }
+
+  private async listPublishedNearbyPage(input: PublishedJobPageInput) {
+    if (!input.viewerLocation) {
+      throw new Error('Nearby public job search requires viewer location');
+    }
+    const keywordFilter = input.keyword
+      ? Prisma.sql`AND (job."title" ILIKE ${`%${input.keyword}%`} OR job."companyName" ILIKE ${`%${input.keyword}%`})`
+      : Prisma.empty;
+    const cityFilter = input.city ? Prisma.sql`AND job."city" = ${input.city}` : Prisma.empty;
+    const experienceFilter = input.experienceRequirement
+      ? Prisma.sql`AND job."experienceRequirement" = ${input.experienceRequirement}`
+      : Prisma.empty;
+    const educationFilter = input.educationRequirement
+      ? Prisma.sql`AND job."educationRequirement" = ${input.educationRequirement}`
+      : Prisma.empty;
+    const baseWhere = Prisma.sql`
+      FROM "jobs" job
+      WHERE job."deletedAt" IS NULL
+        AND job."archivedAt" IS NULL
+        AND job."status" = 'published'
+        AND job."publishedAt" IS NOT NULL
+        AND job."coordinateSystem" = 'BD-09'
+        ${cityFilter}
+        ${experienceFilter}
+        ${educationFilter}
+        ${keywordFilter}
+    `;
+    const distanceSql = createNearbyDistanceSql(input.viewerLocation.longitude, input.viewerLocation.latitude);
+    const offset = (input.page - 1) * input.pageSize;
+    const [rows, countRows] = await Promise.all([
+      this.prisma.$queryRaw<Array<PrismaJobRowLike & { distance: number }>>(Prisma.sql`
+        SELECT job.*, ${distanceSql} AS distance
+        ${baseWhere}
+        ORDER BY distance ASC, job."publishedAt" DESC, job."id" ASC
+        LIMIT ${input.pageSize} OFFSET ${offset}
+      `),
+      this.prisma.$queryRaw<Array<{ total: bigint }>>(Prisma.sql`
+        SELECT COUNT(*)::bigint AS total
+        ${baseWhere}
+      `),
+    ]);
+    return { items: rows.map(mapPrismaJobRowToJobPostingRecord), total: Number(countRows[0]?.total ?? 0) };
   }
 
   async listAuditTasks(status?: JobStatus): Promise<JobPostingAuditTask[]> {
@@ -370,6 +419,17 @@ function toAuditTaskCreateData(job: JobPostingRecord) {
     createdAt: toRequiredDate(job.updatedAt),
     updatedAt: toRequiredDate(job.updatedAt),
   };
+}
+
+function createNearbyDistanceSql(longitude: number, latitude: number) {
+  return Prisma.sql`
+    6371000 * 2 * ASIN(SQRT(
+      POWER(SIN(RADIANS((CAST(job."latitude" AS double precision) - ${latitude}) / 2)), 2) +
+      COS(RADIANS(${latitude})) *
+      COS(RADIANS(CAST(job."latitude" AS double precision))) *
+      POWER(SIN(RADIANS((CAST(job."longitude" AS double precision) - ${longitude}) / 2)), 2)
+    ))
+  `;
 }
 
 function toAuditTaskUpdateData(job: JobPostingRecord) {
