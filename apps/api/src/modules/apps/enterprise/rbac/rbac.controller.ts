@@ -1,12 +1,14 @@
-import { BadRequestException, Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Query, Req } from '@nestjs/common';
 import { ok } from '../../../../common/dto/api-response.dto';
 import { EnterpriseRbacApplicationService } from './rbac.application-service';
 import type {
   EnterpriseAccountCreateDto,
+  EnterpriseAccountListQueryDto,
   EnterpriseAccountRoleReplaceDto,
   EnterpriseRoleCreateDto,
   EnterpriseRoleSaveDto,
   EnterpriseRoleStatusUpdateDto,
+  EnterpriseRoleListQueryDto,
 } from './rbac.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { RequestContext } from '../../../foundation/auth/request-context';
@@ -20,8 +22,8 @@ export class EnterpriseRbacController {
 
   @Get('accounts')
   @RequireRoutePermission('enterprise.accountSettings.manage')
-  async listAccounts(@Req() request: { requestContext: RequestContext }) {
-    return ok(await this.applicationService.listAccounts(request.requestContext));
+  async listAccounts(@Req() request: { requestContext: RequestContext }, @Query() query: EnterpriseAccountListQueryDto) {
+    return ok(await this.applicationService.listAccounts(request.requestContext, query));
   }
 
   @Post('accounts')
@@ -51,8 +53,8 @@ export class EnterpriseRbacController {
 
   @Get('roles')
   @RequireRoutePermission('enterprise.roles.read')
-  async listRoles(@Req() request: { requestContext: RequestContext }) {
-    return ok(await this.applicationService.listRoles(request.requestContext));
+  async listRoles(@Req() request: { requestContext: RequestContext }, @Query() query: EnterpriseRoleListQueryDto) {
+    return ok(await this.applicationService.listRoles(request.requestContext, query));
   }
 
   @Post('roles')

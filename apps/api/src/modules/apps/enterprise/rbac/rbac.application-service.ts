@@ -13,12 +13,15 @@ import {
 } from '../../../foundation/auth/rbac-permission-source';
 import type {
   EnterpriseAccountListDto,
+  EnterpriseAccountListQueryDto,
   EnterpriseAccountRoleListDto,
   EnterpriseRoleCreateDto,
   EnterpriseRoleDto,
   EnterpriseRoleListDto,
+  EnterpriseRoleListQueryDto,
 } from './rbac.dto';
 import { EnterpriseAccountPrismaRepository } from './enterprise-account.prisma-repository';
+import { toPageMeta } from '../../../../common/dto/pagination.dto';
 
 @Injectable()
 export class EnterpriseRbacApplicationService {
@@ -49,12 +52,21 @@ export class EnterpriseRbacApplicationService {
     }
   }
 
-  async listAccounts(requestContext: RequestContext): Promise<EnterpriseAccountListDto> {
+  async listAccounts(requestContext: RequestContext, query: EnterpriseAccountListQueryDto = {}): Promise<EnterpriseAccountListDto> {
     if (requestContext.source !== 'enterprise' || !requestContext.actor.companyId) {
       throw new Error('Enterprise request context is required');
     }
     if (!this.accountRepository) throw new Error('Enterprise account Prisma repository is not configured');
-    return { items: await this.accountRepository.list(requestContext.actor.companyId) };
+    const page = this.normalizePositiveInteger(query.page, 1, 'page');
+    const pageSize = this.normalizePositiveInteger(query.pageSize, 20, 'pageSize', 100);
+    const result = await this.accountRepository.listPage({
+      companyId: requestContext.actor.companyId,
+      keyword: this.normalizeKeyword(query.keyword),
+      status: this.normalizeAccountStatus(query.status),
+      page,
+      pageSize,
+    });
+    return { items: result.items, pagination: toPageMeta(page, pageSize, result.totalItems) };
   }
 
   async listAccountRoles(accountId: string, requestContext: RequestContext): Promise<EnterpriseAccountRoleListDto> {
@@ -62,9 +74,12 @@ export class EnterpriseRbacApplicationService {
     if (!this.accountRepository) throw new Error('Enterprise account Prisma repository is not configured');
     const items = await this.accountRepository.listRoles(accountId, companyId);
     if (items.length === 0) {
-      const accounts = await this.accountRepository.list(companyId);
-      if (!accounts.some((item) => item.accountId === accountId)) {
+      const accountCompanyId = await this.accountRepository.findEnterpriseAccountCompanyId(accountId);
+      if (!accountCompanyId) {
         throw new NotFoundException('账号不存在');
+      }
+      if (accountCompanyId !== companyId) {
+        throw createAuthHttpException(403, 'ENTERPRISE_RBAC_ACCOUNT_SCOPE_DENIED', '无权操作其他企业账号');
       }
     }
     return { items };
@@ -111,9 +126,14 @@ export class EnterpriseRbacApplicationService {
     return updated;
   }
 
-  async listRoles(requestContext: RequestContext): Promise<EnterpriseRoleListDto> {
+  async listRoles(requestContext: RequestContext, query: EnterpriseRoleListQueryDto = {}): Promise<EnterpriseRoleListDto> {
     const companyId = this.requireEnterpriseCompanyId(requestContext);
-    return { items: (await this.rbacPermissionSource.listRoles('enterprise', companyId)).map(mapEnterpriseRole) };
+    const page = this.normalizePositiveInteger(query.page, 1, 'page');
+    const pageSize = this.normalizePositiveInteger(query.pageSize, 20, 'pageSize', 100);
+    const result = await this.rbacPermissionSource.listRolesPage({
+      surface: 'enterprise', companyId, keyword: this.normalizeKeyword(query.keyword), page, pageSize,
+    });
+    return { items: result.items.map(mapEnterpriseRole), pagination: toPageMeta(page, pageSize, result.totalItems) };
   }
 
   async createRole(
@@ -224,8 +244,7 @@ export class EnterpriseRbacApplicationService {
     if (!role.companyId) {
       throw new ConflictException('受保护角色不允许删除');
     }
-    const accounts = this.accountRepository ? await this.accountRepository.list(companyId) : [];
-    if (accounts.some((account) => account.roles.some((item) => item.roleId === roleId))) {
+    if (this.accountRepository && await this.accountRepository.isRoleBound(companyId, roleId)) {
       throw new ConflictException('已绑定账号的角色不允许删除');
     }
 
@@ -259,6 +278,25 @@ export class EnterpriseRbacApplicationService {
 
   private normalizeRoleIds(roleIds: string[]): string[] {
     return [...new Set(roleIds.map((roleId) => roleId.trim()).filter(Boolean))];
+  }
+
+  private normalizePositiveInteger(value: string | number | undefined, fallback: number, field: 'page' | 'pageSize', max?: number): number {
+    if (value === undefined) return fallback;
+    const parsed = typeof value === 'number' ? value : Number(value);
+    if (Number.isInteger(parsed) && parsed > 0 && (max === undefined || parsed <= max)) return parsed;
+    throw new BadRequestException(`企业 RBAC 分页参数 ${field} 不合法`);
+  }
+
+  private normalizeKeyword(value: string | undefined): string | undefined {
+    if (value === undefined) return undefined;
+    const keyword = value.trim();
+    if (keyword.length > 100) throw new BadRequestException('企业 RBAC 关键词无效');
+    return keyword || undefined;
+  }
+
+  private normalizeAccountStatus(value: string | undefined): 'active' | 'disabled' | undefined {
+    if (value === undefined || value === 'active' || value === 'disabled') return value;
+    throw new BadRequestException('企业账号状态无效');
   }
 
   private async requireManagedRole(roleId: string, companyId: string): Promise<RbacRoleRecord> {

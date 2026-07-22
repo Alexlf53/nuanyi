@@ -57,16 +57,38 @@ export class EnterpriseAccountPrismaRepository {
     });
   }
 
-  async list(companyId: string): Promise<EnterpriseAccountDto[]> {
-    const accounts = await this.prisma.authAccount.findMany({
-      where: { surface: 'enterprise', companyId },
+  async listPage(input: {
+    companyId: string;
+    keyword?: string;
+    status?: 'active' | 'disabled';
+    page: number;
+    pageSize: number;
+  }): Promise<{ items: EnterpriseAccountDto[]; totalItems: number }> {
+    const where = {
+      surface: 'enterprise',
+      companyId: input.companyId,
+      ...(input.status ? { status: input.status } : {}),
+      ...(input.keyword ? {
+        OR: [
+          { displayName: { contains: input.keyword, mode: 'insensitive' as const } },
+          { phone: { contains: input.keyword } },
+        ],
+      } : {}),
+    };
+    const [accounts, totalItems] = await Promise.all([
+      this.prisma.authAccount.findMany({
+        where,
       include: {
-        roleBindings: enterpriseRoleBindingsForCompany(companyId),
+          roleBindings: enterpriseRoleBindingsForCompany(input.companyId),
       },
-      orderBy: { createdAt: 'asc' },
-    });
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (input.page - 1) * input.pageSize,
+        take: input.pageSize,
+      }),
+      this.prisma.authAccount.count({ where }),
+    ]);
 
-    return accounts.map(toAccountDto);
+    return { items: accounts.map(toAccountDto), totalItems };
   }
 
   async listRoles(accountId: string, companyId: string): Promise<EnterpriseAccountRoleDto[]> {
@@ -86,6 +108,15 @@ export class EnterpriseAccountPrismaRepository {
       select: { companyId: true },
     });
     return account?.companyId ?? null;
+  }
+
+  async isRoleBound(companyId: string, roleId: string): Promise<boolean> {
+    return (await this.prisma.rbacAccountRole.count({
+      where: {
+        role: { surface: 'enterprise', code: roleId, OR: [{ companyId: null }, { companyId }] },
+        account: { surface: 'enterprise', companyId },
+      },
+    })) > 0;
   }
 
   async replaceRoles(accountId: string, companyId: string, roleIds: string[]): Promise<EnterpriseAccountDto | null> {

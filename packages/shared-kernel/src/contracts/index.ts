@@ -116,6 +116,18 @@ export interface EnterpriseRbacRoleDto {
   isSystemPreset: boolean;
 }
 
+export type EnterpriseRbacAccountStatus = 'active' | 'disabled';
+
+export interface EnterpriseRbacListQueryDto {
+  keyword?: string;
+  page?: string | number;
+  pageSize?: string | number;
+}
+
+export interface EnterpriseRbacAccountListQueryDto extends EnterpriseRbacListQueryDto {
+  status?: EnterpriseRbacAccountStatus;
+}
+
 export interface PublicJobSearchQueryDto {
   page: number;
   pageSize: number;

@@ -1,6 +1,11 @@
 import type { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 import type { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
-import type { EnterpriseRbacRoleDto } from '@nuanyi/shared-kernel';
+import type {
+  EnterpriseRbacAccountListQueryDto,
+  EnterpriseRbacRoleDto,
+  EnterpriseRbacListQueryDto,
+  PageMetaDto,
+} from '@nuanyi/shared-kernel';
 
 export interface EnterpriseAccountCreateDto {
   name: string;
@@ -32,11 +37,15 @@ export type EnterpriseRoleDto = EnterpriseRbacRoleDto;
 
 export interface EnterpriseAccountListDto {
   items: EnterpriseAccountDto[];
+  pagination: PageMetaDto;
 }
 
 export interface EnterpriseRoleListDto {
   items: EnterpriseRoleDto[];
+  pagination: PageMetaDto;
 }
+
+export type { EnterpriseRbacAccountListQueryDto as EnterpriseAccountListQueryDto, EnterpriseRbacListQueryDto as EnterpriseRoleListQueryDto };
 
 export interface EnterpriseRoleSaveDto {
   permissionCodes: EnterprisePermissionCode[];

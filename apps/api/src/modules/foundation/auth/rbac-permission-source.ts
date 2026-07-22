@@ -30,6 +30,13 @@ export interface RbacRoleRecord {
 
 export interface RbacPermissionSourcePort {
   listRoles(surface: RbacPermissionSurface, companyId?: string): Promise<RbacRoleRecord[]>;
+  listRolesPage(input: {
+    surface: RbacPermissionSurface;
+    companyId?: string;
+    keyword?: string;
+    page: number;
+    pageSize: number;
+  }): Promise<{ items: RbacRoleRecord[]; totalItems: number }>;
   getRole(surface: RbacPermissionSurface, roleId: string): Promise<RbacRoleRecord | null>;
   listActiveRolesForAccount(input: {
     surface: RbacPermissionSurface;
@@ -72,6 +79,7 @@ interface RbacPrismaClient {
     delete(args: Record<string, unknown>): Promise<unknown>;
     findMany(args: Record<string, unknown>): Promise<RbacRoleRow[]>;
     findFirst(args: Record<string, unknown>): Promise<RbacRoleRow | null>;
+    count(args: Record<string, unknown>): Promise<number>;
     upsert(args: Record<string, unknown>): Promise<unknown>;
   };
   rbacRolePermission: {
@@ -120,6 +128,21 @@ export class InMemoryRbacPermissionSource implements RbacPermissionSourcePort {
     return [...this.roles.values()].filter(
       (role) => getSurfaceByRoleId(role.roleId) === surface && (!companyId || !role.companyId || role.companyId === companyId),
     );
+  }
+
+  async listRolesPage(input: {
+    surface: RbacPermissionSurface;
+    companyId?: string;
+    keyword?: string;
+    page: number;
+    pageSize: number;
+  }): Promise<{ items: RbacRoleRecord[]; totalItems: number }> {
+    const items = (await this.listRoles(input.surface, input.companyId))
+      .filter((role) => !input.keyword || role.roleId.includes(input.keyword) || role.roleName.includes(input.keyword))
+      .slice((input.page - 1) * input.pageSize, input.page * input.pageSize);
+    const totalItems = (await this.listRoles(input.surface, input.companyId))
+      .filter((role) => !input.keyword || role.roleId.includes(input.keyword) || role.roleName.includes(input.keyword)).length;
+    return { items, totalItems };
   }
 
   async getRole(surface: RbacPermissionSurface, roleId: string): Promise<RbacRoleRecord | null> {
@@ -238,6 +261,38 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
     });
 
     return rows.map(mapRoleRow);
+  }
+
+  async listRolesPage(input: {
+    surface: RbacPermissionSurface;
+    companyId?: string;
+    keyword?: string;
+    page: number;
+    pageSize: number;
+  }): Promise<{ items: RbacRoleRecord[]; totalItems: number }> {
+    const where = {
+      surface: input.surface,
+      ...(input.surface === 'enterprise' && input.companyId ? { OR: [{ companyId: null }, { companyId: input.companyId }] } : {}),
+      ...(input.keyword ? {
+        AND: [{
+          OR: [
+            { code: { contains: input.keyword, mode: 'insensitive' as const } },
+            { name: { contains: input.keyword, mode: 'insensitive' as const } },
+          ],
+        }],
+      } : {}),
+    };
+    const [rows, totalItems] = await Promise.all([
+      this.prisma.rbacRole.findMany({
+        where,
+        include: { rolePermissions: true },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (input.page - 1) * input.pageSize,
+        take: input.pageSize,
+      }),
+      this.prisma.rbacRole.count({ where }),
+    ]);
+    return { items: rows.map(mapRoleRow), totalItems };
   }
 
   async getRole(surface: RbacPermissionSurface, roleId: string): Promise<RbacRoleRecord | null> {
@@ -522,7 +577,8 @@ function hasRbacRoleDelegate(value: unknown): value is RbacPrismaClient['rbacRol
     typeof (value as { update?: unknown }).update === 'function' &&
     typeof (value as { delete?: unknown }).delete === 'function' &&
     typeof (value as { findMany?: unknown }).findMany === 'function' &&
-    typeof (value as { findFirst?: unknown }).findFirst === 'function'
+    typeof (value as { findFirst?: unknown }).findFirst === 'function' &&
+    typeof (value as { count?: unknown }).count === 'function'
   );
 }
 
