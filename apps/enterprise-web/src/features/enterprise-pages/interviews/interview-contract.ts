@@ -20,6 +20,14 @@ export interface InterviewListResult {
   total: number;
   page: number;
   pageSize: number;
+  statusCounts: {
+    all: number;
+    pending_confirmation: number;
+    pending_interview: number;
+    passed: number;
+    not_passed: number;
+    exception: number;
+  };
 }
 
 export interface InterviewRecord {

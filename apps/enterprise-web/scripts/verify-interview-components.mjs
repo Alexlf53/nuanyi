@@ -30,6 +30,30 @@ const source = Object.fromEntries(
 const violations = [];
 
 for (const requiredToken of [
+  'export function buildInterviewStatusTabItems',
+  "['all', '全部']",
+  "['pending_confirmation', '待确认']",
+  "['pending_interview', '待面试']",
+  "['passed', '面试通过']",
+  "['not_passed', '面试不通过']",
+  "['exception', '异常']",
+]) {
+  if (!source.config.includes(requiredToken)) {
+    violations.push(`interview status tabs must keep server-count token "${requiredToken}".`);
+  }
+}
+
+if (!source.board.includes('setStatusCounts(result.statusCounts)') || !source.board.includes('<Tabs')) {
+  violations.push('interview board must render tabs from API statusCounts.');
+}
+if (!source.config.includes("status: 'pending_interview'")) {
+  violations.push('interview board must default to pending_interview.');
+}
+if (source.board.includes('renderInterviewSummaryCards')) {
+  violations.push('interview board must not render the removed top summary cards.');
+}
+
+for (const requiredToken of [
   'InterviewStatusPanel',
   'InterviewActionRow',
   'buildInterviewActionStateKey',
