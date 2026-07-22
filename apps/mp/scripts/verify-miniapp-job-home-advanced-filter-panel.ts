@@ -11,7 +11,7 @@ const controller = read('src/pages/jobs/useJobsHomeController.ts');
 const query = read('src/adapters/miniapp-job-list-query.ts');
 
 assert.match(page, /aria-label="经验要求"[\s\S]*aria-label="学历要求"/);
-assert.match(page, /薪资[\s\S]*企业性质[\s\S]*公司规模[\s\S]*所处行业/);
+assert.doesNotMatch(page, /等待职位 API 契约|薪资|企业性质|公司规模|所处行业/);
 assert.match(page, /@tap="goBack"[\s\S]*@tap="resetFilters"[\s\S]*@tap="clearAll"[\s\S]*@tap="applyFilters"/);
 assert.match(page, /uni\.\$emit\('jobs-filter-selection-applied'/);
 assert.match(page, /uni\.\$emit\('jobs-query-clear-all'/);

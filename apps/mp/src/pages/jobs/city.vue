@@ -4,6 +4,7 @@ import { onLoad } from '@dcloudio/uni-app';
 import type { AdministrativeDivisionDto } from '@nuanyi/shared-kernel';
 import { listMiniappAdministrativeDivisions } from '@/adapters/miniapp-administrative-division-api';
 import { useLargeText } from '@/composables/useLargeText';
+import { parseCityRouteQuery } from './job-filter-route-query';
 
 const { largeTextEnabled } = useLargeText();
 const provinceOptions = ref<AdministrativeDivisionDto[]>([]);
@@ -21,7 +22,7 @@ const cityNames = computed(() => cityOptions.value.map((item) => item.name));
 const districtNames = computed(() => districtOptions.value.map((item) => item.name));
 
 onLoad((query) => {
-  initialCity.value = typeof query?.city === 'string' ? decodeURIComponent(query.city) : '';
+  initialCity.value = parseCityRouteQuery(query?.city);
   void loadProvinces();
 });
 

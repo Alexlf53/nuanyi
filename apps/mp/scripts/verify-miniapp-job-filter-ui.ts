@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseCityRouteQuery, parseJobFilterRouteQuery } from '../src/pages/jobs/job-filter-route-query';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -24,5 +25,9 @@ assert.match(pages, /"path": "pages\/jobs\/filters"/);
 assert.match(city, /uni\.\$emit\('jobs-city-selection-applied'/);
 assert.match(advanced, /uni\.\$emit\('jobs-filter-selection-applied'/);
 assert.match(advanced, /uni\.\$emit\('jobs-query-clear-all'/);
+assert.doesNotMatch(advanced, /等待职位 API 契约|薪资|企业性质|公司规模|所处行业/);
+assert.deepEqual(parseJobFilterRouteQuery('%E0%A4%A'), {});
+assert.deepEqual(parseJobFilterRouteQuery(encodeURIComponent('{"experienceRequirement":42}')), {});
+assert.equal(parseCityRouteQuery('%E0%A4%A'), '');
 
 console.info('miniapp job filter UI verification passed');

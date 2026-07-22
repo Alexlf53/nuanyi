@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import { resumeEducationOptions, resumeWorkYearsOptions } from '@nuanyi/shared-kernel';
 import { useLargeText } from '@/composables/useLargeText';
+import { parseJobFilterRouteQuery } from './job-filter-route-query';
 
 const { largeTextEnabled } = useLargeText();
 const experienceOptions = resumeWorkYearsOptions;
@@ -11,8 +12,7 @@ const experienceRequirement = ref<string>();
 const educationRequirement = ref<string>();
 
 onLoad((query) => {
-  if (typeof query?.query !== 'string') return;
-  const value = JSON.parse(decodeURIComponent(query.query)) as { experienceRequirement?: string; educationRequirement?: string };
+  const value = parseJobFilterRouteQuery(query?.query);
   experienceRequirement.value = value.experienceRequirement;
   educationRequirement.value = value.educationRequirement;
 });
@@ -58,10 +58,6 @@ function goBack() {
       <picker class="jobs-filters-page__picker" :range="educationOptions" aria-label="学历要求" @change="selectEducation">
         <text>{{ educationRequirement || '学历不限' }}</text>
       </picker>
-      <view class="jobs-filters-page__unsupported" role="note">
-        <text>以下条件等待职位 API 契约：</text>
-        <text>薪资</text><text>企业性质</text><text>公司规模</text><text>所处行业</text>
-      </view>
       <view class="jobs-filters-page__actions">
         <button class="jobs-filters-page__secondary" aria-label="取消职位筛选" @tap="goBack">取消</button>
         <button class="jobs-filters-page__secondary" aria-label="重置职位筛选" @tap="resetFilters">重置</button>
@@ -79,8 +75,6 @@ function goBack() {
 .jobs-filters-page__title { color: var(--ny-color-title); font-size: var(--ny-font-title-size); font-weight: 800; line-height: var(--ny-font-title-line); }
 .jobs-filters-page__body { display: flex; flex-direction: column; gap: 18rpx; padding: 24rpx var(--ny-page-padding-x); }
 .jobs-filters-page__picker { display: flex; height: 84rpx; align-items: center; border: 1rpx solid var(--ny-color-border); border-radius: var(--ny-radius-control); background: var(--ny-color-card-bg); color: var(--ny-color-title); padding: 0 22rpx; font-size: var(--ny-font-body-size); line-height: var(--ny-font-body-line); }
-.jobs-filters-page__unsupported { display: flex; flex-wrap: wrap; gap: 12rpx; color: var(--ny-color-text-secondary); font-size: var(--ny-font-assist-size); line-height: var(--ny-font-assist-line); }
-.jobs-filters-page__unsupported text:not(:first-child) { border-radius: var(--ny-radius-control); background: var(--ny-color-filter-bg); padding: 6rpx 12rpx; }
 .jobs-filters-page__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 14rpx; margin-top: 10rpx; }
 .jobs-filters-page__secondary, .jobs-filters-page__primary { min-height: 68rpx; border: 0; border-radius: var(--ny-radius-control); padding: 0 22rpx; font-size: var(--ny-font-assist-size); font-weight: 700; line-height: var(--ny-font-assist-line); }
 .jobs-filters-page__secondary { background: var(--ny-color-filter-bg); color: var(--ny-color-primary); }

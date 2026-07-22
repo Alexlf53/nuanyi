@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { formatRecordMonth, getCurrentMonthDateRange } from '@/pages/records/record-view';
+import { formatRecordDateRange, getCurrentMonthDateRange, isValidRecordDateRange } from '@/pages/records/record-view';
 
 interface RecordDateRange {
   startDate?: string;
@@ -11,7 +11,7 @@ const props = defineProps<{ range: RecordDateRange }>();
 const emit = defineEmits<{ change: [range: RecordDateRange] }>();
 const open = ref(false);
 const draftRange = ref<RecordDateRange>({ ...props.range });
-const monthLabel = computed(() => formatRecordMonth(props.range) || formatRecordMonth(getCurrentMonthDateRange()));
+const monthLabel = computed(() => formatRecordDateRange(props.range));
 
 watch(() => props.range, (range) => {
   draftRange.value = { ...range };
@@ -31,6 +31,10 @@ function setEndDate(event: { detail: { value: string } }) {
 }
 
 function applyRange() {
+  if (!isValidRecordDateRange(draftRange.value)) {
+    uni.showToast({ title: '开始日期不能晚于结束日期', icon: 'none' });
+    return;
+  }
   emit('change', { ...draftRange.value });
   open.value = false;
 }
