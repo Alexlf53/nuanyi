@@ -236,10 +236,13 @@ async function main() {
       ],
     });
 
-    const unauthorized = await request<ApiFailure>(runtime.baseUrl, '/api/v1/miniapp/jobs?sort=latest&page=1&pageSize=2', {
-      headers: { 'x-miniapp-session-user-id': `latest-sort-user-${suffix}` },
-    });
-    assert.equal(unauthorized.status, 401);
+    const anonymousFirstPage = await request<ApiSuccess<PublicJobListResponse> | ApiFailure>(
+      runtime.baseUrl,
+      `/api/v1/miniapp/jobs?sort=latest&keyword=${encodeURIComponent(titlePrefix)}&page=1&pageSize=2`,
+    );
+    assert.equal(anonymousFirstPage.status, 200, JSON.stringify(anonymousFirstPage.body));
+    assert.equal(anonymousFirstPage.body.success, true);
+    assert.deepEqual(anonymousFirstPage.body.data.items.map((item) => item.jobId), [visibleIds[0], visibleIds[1]]);
 
     const firstPage = await request<ApiSuccess<PublicJobListResponse> | ApiFailure>(
       runtime.baseUrl,
