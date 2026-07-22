@@ -5,14 +5,18 @@ import {
   Form,
   Input,
   Popconfirm,
-  Select,
   Space,
   Tooltip,
   Typography,
   type FormInstance,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { JOB_DESCRIPTION_MAX_LENGTH } from '@nuanyi/shared-kernel';
+import {
+  JOB_DESCRIPTION_MAX_LENGTH,
+  JobStatus,
+  jobStatusMeta,
+  type EnterpriseJobPostingStatusCountsDto,
+} from '@nuanyi/shared-kernel';
 
 import {
   enterpriseJobDefaultSalaryMonths,
@@ -20,7 +24,6 @@ import {
   formatEnterpriseJobSalaryText,
   type EnterpriseJobAction,
   type EnterpriseJobAuditStatus,
-  type EnterpriseJobListQuery,
   type EnterpriseJobPublishStatus,
   type EnterpriseJobRecord,
   type EnterpriseJobSalaryMode,
@@ -80,7 +83,7 @@ export function isJobActionBusy(
   return isEnterpriseActionStateRunning(runningActionKey, jobId, action);
 }
 
-export const initialQuery: EnterpriseJobListQuery = {
+export const initialQuery = {
   page: 1,
   pageSize: 10,
 };
@@ -110,20 +113,20 @@ export type JobEditorValues = Pick<
   };
 };
 
-export type JobPublishTabKey = 'all' | 'pending_or_offline' | 'published' | 'draft';
-
-export type JobQueryFormValues = Omit<EnterpriseJobListQuery, 'auditStatus' | 'publishStatus'> & {
-  auditStatus?: EnterpriseJobAuditStatus | 'all';
-  experienceRequirement?: string | 'all';
-  educationRequirement?: string | 'all';
+export type JobQueryFormValues = {
+  keyword?: string;
 };
 
-export const publishTabLabels: Record<JobPublishTabKey, string> = {
-  all: '全部',
-  pending_or_offline: '待上架/已下架',
-  published: '已上架',
-  draft: '草稿',
-};
+export type EnterpriseJobStatusTabKey = 'all' | JobStatus;
+
+const enterpriseJobStatusTabOrder = [
+  JobStatus.Draft,
+  JobStatus.PendingAudit,
+  JobStatus.AuditRejected,
+  JobStatus.Approved,
+  JobStatus.Published,
+  JobStatus.Offline,
+] as const;
 
 export const experienceRequirementOptions = [
   { label: '不限', value: '不限' },
@@ -142,24 +145,6 @@ export const educationRequirementOptions = [
   { label: '大专', value: '大专' },
   { label: '本科', value: '本科' },
   { label: '硕士及以上', value: '硕士及以上' },
-];
-
-export const jobAuditStatusOptions = [
-  { value: 'all', label: '全部' },
-  { value: 'draft', label: auditStatusMeta.draft.label },
-  { value: 'platform_pending', label: auditStatusMeta.platform_pending.label },
-  { value: 'approved', label: auditStatusMeta.approved.label },
-  { value: 'rejected', label: auditStatusMeta.rejected.label },
-];
-
-export const jobExperienceRequirementFilterOptions = [
-  { value: 'all', label: '全部' },
-  ...experienceRequirementOptions,
-];
-
-export const jobEducationRequirementFilterOptions = [
-  { value: 'all', label: '全部' },
-  ...educationRequirementOptions,
 ];
 
 export const accessibilityTagOptions = [
@@ -213,22 +198,6 @@ export function toJobDraftInput(values: JobEditorValues, fallbackJobId: string |
   };
 }
 
-export function normalizeJobQuery(query: JobQueryFormValues): EnterpriseJobListQuery {
-  const nextQuery: EnterpriseJobListQuery = {
-    page: query.page ?? initialQuery.page,
-    pageSize: query.pageSize ?? initialQuery.pageSize,
-  };
-
-  if (query.keyword?.trim()) {
-    nextQuery.keyword = query.keyword.trim();
-  }
-  if (query.auditStatus && query.auditStatus !== 'all') {
-    nextQuery.auditStatus = query.auditStatus;
-  }
-
-  return nextQuery;
-}
-
 export function getReadableJobsBoardError(error: unknown, fallback: string) {
   if (!(error instanceof Error)) {
     return fallback;
@@ -247,93 +216,21 @@ export function getReadableJobsBoardError(error: unknown, fallback: string) {
   return messageText;
 }
 
-export function matchesPublishTab(job: EnterpriseJobRecord, tab: JobPublishTabKey): boolean {
-  if (tab === 'all') {
-    return true;
-  }
-  if (tab === 'draft') {
-    return job.auditStatus === 'draft';
-  }
-  if (tab === 'published') {
-    return job.publishStatus === 'published';
-  }
-
-  return (
-    (job.publishStatus === 'not_published' || job.publishStatus === 'offline')
-    && job.auditStatus !== 'draft'
-  );
-}
-
-export function getPublishTabCount(jobs: EnterpriseJobRecord[], tab: JobPublishTabKey): number {
-  return jobs.filter((job) => matchesPublishTab(job, tab)).length;
-}
-
-export function matchesSubmittedFilters(job: EnterpriseJobRecord, filters: JobQueryFormValues): boolean {
-  if (
-    filters.experienceRequirement
-    && filters.experienceRequirement !== 'all'
-    && job.experienceRequirement !== filters.experienceRequirement
-  ) {
-    return false;
-  }
-  if (
-    filters.educationRequirement
-    && filters.educationRequirement !== 'all'
-    && job.educationRequirement !== filters.educationRequirement
-  ) {
-    return false;
-  }
-
-  return true;
-}
-
-export function getJobsMatchingSubmittedFilters(
-  jobs: EnterpriseJobRecord[],
-  submittedFilters: JobQueryFormValues,
+export function buildEnterpriseJobStatusTabItems(
+  statusCounts: EnterpriseJobPostingStatusCountsDto | undefined,
 ) {
-  return jobs.filter((job) => matchesSubmittedFilters(job, submittedFilters));
-}
+  const total = statusCounts
+    ? enterpriseJobStatusTabOrder.reduce((count, status) => count + statusCounts[status], 0)
+    : undefined;
+  const label = (text: string, count: number | undefined) => count === undefined ? text : `${text} (${count})`;
 
-function compareUpdatedAtDesc(left: EnterpriseJobRecord, right: EnterpriseJobRecord): number {
-  return right.updatedAt.localeCompare(left.updatedAt);
-}
-
-export function sortJobsByActiveTab(jobs: EnterpriseJobRecord[], tab: JobPublishTabKey): EnterpriseJobRecord[] {
-  if (tab !== 'pending_or_offline') {
-    return [...jobs].sort(compareUpdatedAtDesc);
-  }
-
-  return [...jobs].sort((left, right) => {
-    const leftRank = left.publishStatus === 'not_published' ? 0 : 1;
-    const rightRank = right.publishStatus === 'not_published' ? 0 : 1;
-    return leftRank === rightRank ? compareUpdatedAtDesc(left, right) : leftRank - rightRank;
-  });
-}
-
-export function getVisibleJobs(
-  jobs: EnterpriseJobRecord[],
-  activePublishTab: JobPublishTabKey,
-  submittedFilters: JobQueryFormValues,
-): EnterpriseJobRecord[] {
-  return sortJobsByActiveTab(
-    jobs
-      .filter((job) => matchesPublishTab(job, activePublishTab))
-      .filter((job) => matchesSubmittedFilters(job, submittedFilters)),
-    activePublishTab,
-  );
-}
-
-export function buildPublishTabItems(
-  jobs: EnterpriseJobRecord[],
-  submittedFilters: JobQueryFormValues,
-) {
-  const matchingJobs = getJobsMatchingSubmittedFilters(jobs, submittedFilters);
-
-  return (Object.keys(publishTabLabels) as JobPublishTabKey[]).map((key) => ({
-    key,
-    label: publishTabLabels[key],
-    count: getPublishTabCount(matchingJobs, key),
-  }));
+  return [
+    { key: 'all', label: label('全部', total) },
+    ...enterpriseJobStatusTabOrder.map((status) => ({
+      key: status,
+      label: label(jobStatusMeta[status].label, statusCounts?.[status]),
+    })),
+  ];
 }
 
 export function JobAuditStatusText({ status }: { status: EnterpriseJobAuditStatus }) {
@@ -416,30 +313,6 @@ export function renderJobFilterForm(input: {
               <Input placeholder="搜索职位名称、城市或负责人" allowClear />
             </Form.Item>
           </div>
-          <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
-            <Form.Item label="审核状态" name="auditStatus">
-              <Select
-                placeholder="全部审核状态"
-                options={jobAuditStatusOptions}
-              />
-            </Form.Item>
-          </div>
-          <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
-            <Form.Item label="经验要求" name="experienceRequirement">
-              <Select
-                placeholder="全部经验要求"
-                options={jobExperienceRequirementFilterOptions}
-              />
-            </Form.Item>
-          </div>
-          <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
-            <Form.Item label="学历要求" name="educationRequirement">
-              <Select
-                placeholder="全部学历要求"
-                options={jobEducationRequirementFilterOptions}
-              />
-            </Form.Item>
-          </div>
           <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
             <Form.Item label=" ">
               <Space wrap>
@@ -453,16 +326,13 @@ export function renderJobFilterForm(input: {
 }
 
 export function renderJobsTableEmpty(input: {
-  activePublishTab: JobPublishTabKey;
+  activeStatus: EnterpriseJobStatusTabKey;
   listErrorMessage?: string;
-  submittedFilters: JobQueryFormValues;
+  submittedQuery: { keyword?: string };
 }) {
   const hasSubmittedFilters = Boolean(
-    input.submittedFilters.keyword?.trim()
-    || (input.submittedFilters.auditStatus && input.submittedFilters.auditStatus !== 'all')
-    || (input.submittedFilters.experienceRequirement && input.submittedFilters.experienceRequirement !== 'all')
-    || (input.submittedFilters.educationRequirement && input.submittedFilters.educationRequirement !== 'all')
-    || input.activePublishTab !== 'all',
+    input.submittedQuery.keyword?.trim()
+    || input.activeStatus !== 'all',
   );
 
   return (

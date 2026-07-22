@@ -11,11 +11,15 @@ const board = readFileSync(join(projectRoot, 'src/features/enterprise-pages/jobs
   if (!contract.includes(token)) throw new Error(`Job list result must include ${token}`);
 });
 
-['page: Array.isArray(data) ? query.page : data.page ?? query.page', 'pageSize: Array.isArray(data) ? query.pageSize : data.pageSize ?? query.pageSize'].forEach((token) => {
-  if (!apiClient.includes(token)) throw new Error(`Job API readback must preserve ${token}`);
+['data.pagination.totalItems', 'data.pagination.page', 'data.pagination.pageSize', 'data.statusCounts'].forEach((token) => {
+  if (!apiClient.includes(token)) throw new Error(`Job API must consume the formal list envelope field ${token}`);
 });
 
-['total: total', 'current: currentPage', 'onChange: (page) =>', 'loadJobs({ ...submittedFilters, page })'].forEach((token) => {
+if (/Array\.isArray\(data\)|data\.total|data\.page \?\?|data\.pageSize \?\?/.test(apiClient)) {
+  throw new Error('Job API must not use array or top-level pagination fallbacks.');
+}
+
+['total: total', 'current: currentPage', 'onChange: (page) =>', 'loadJobs({ ...submittedQuery, page })'].forEach((token) => {
   if (!board.includes(token)) throw new Error(`Job board must retain pagination readback: ${token}`);
 });
 

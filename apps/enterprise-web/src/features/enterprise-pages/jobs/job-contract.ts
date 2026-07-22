@@ -1,4 +1,8 @@
-import type { CompanyAuthStatus } from '@nuanyi/shared-kernel';
+import type {
+  CompanyAuthStatus,
+  EnterpriseJobPostingStatusCountsDto,
+  JobStatus,
+} from '@nuanyi/shared-kernel';
 
 export type EnterpriseJobAuditStatus = 'draft' | 'platform_pending' | 'approved' | 'rejected';
 export type EnterpriseJobPublishStatus = 'not_published' | 'published' | 'offline';
@@ -25,8 +29,7 @@ export type EnterpriseJobAction =
 
 export interface EnterpriseJobListQuery {
   keyword?: string;
-  auditStatus?: EnterpriseJobAuditStatus;
-  publishStatus?: EnterpriseJobPublishStatus;
+  status?: JobStatus;
   page: number;
   pageSize: number;
 }
@@ -63,6 +66,7 @@ export interface EnterpriseJobListResult {
   total: number;
   page: number;
   pageSize: number;
+  statusCounts: EnterpriseJobPostingStatusCountsDto;
   apiReady: boolean;
 }
 

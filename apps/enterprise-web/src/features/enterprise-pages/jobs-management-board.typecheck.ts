@@ -1,6 +1,7 @@
 import {
   CompanyAuthStatus,
   JOB_DESCRIPTION_MAX_LENGTH,
+  JobStatus,
   type StandardJobCatalogItemDto,
 } from '@nuanyi/shared-kernel';
 
@@ -101,24 +102,24 @@ if (buildEnterpriseJobEditRoute('job-1') !== '/jobs/job-1/edit') {
 if (buildEnterpriseJobApiListQuery({
   page: 1,
   pageSize: 10,
-  publishStatus: 'not_published',
-}).get('status') !== null) {
-  throw new Error('Enterprise jobs not_published list slice must stay client-side until API supports the full status group.');
+  status: JobStatus.Draft,
+}).get('status') !== JobStatus.Draft) {
+  throw new Error('Enterprise jobs draft tab must use the API status query.');
 }
 
 if (buildEnterpriseJobApiListQuery({
   page: 1,
   pageSize: 10,
-  publishStatus: 'published',
-}).get('status') !== 'published') {
+  status: JobStatus.Published,
+}).get('status') !== JobStatus.Published) {
   throw new Error('Enterprise jobs published list slice must keep using published API status.');
 }
 
 if (buildEnterpriseJobApiListQuery({
   page: 1,
   pageSize: 10,
-  publishStatus: 'offline',
-}).get('status') !== 'offline') {
+  status: JobStatus.Offline,
+}).get('status') !== JobStatus.Offline) {
   throw new Error('Enterprise jobs offline list slice must keep using offline API status.');
 }
 

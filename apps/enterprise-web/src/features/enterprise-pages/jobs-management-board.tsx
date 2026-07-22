@@ -13,11 +13,16 @@ import {
   Row,
   Space,
   Table,
+  Tabs,
   Typography,
   message,
 } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
-import type { EnterpriseSession } from '@nuanyi/shared-kernel';
+import {
+  type EnterpriseJobPostingStatusCountsDto,
+  type EnterpriseSession,
+  JobStatus,
+} from '@nuanyi/shared-kernel';
 
 import {
   createEnterpriseJobSessionContext,
@@ -41,20 +46,33 @@ import {
 import {
   actionLabelMap,
   buildJobActionKey,
+  buildEnterpriseJobStatusTabItems,
   createJobColumns,
   getReadableJobsBoardError,
   initialQuery,
   JobAuditStatusText,
   JobPublishStatusText,
   type JobQueryFormValues,
-  normalizeJobQuery,
   renderJobFilterForm,
   renderJobsTableEmpty,
 } from './jobs-management-board.config';
 import {
   JobDetailDrawerContent,
 } from './jobs-management-board.dialogs';
+import {
+  ENTERPRISE_TAB_ACTION_BAR_CLASS_NAME,
+  ENTERPRISE_TAB_ACTION_PRIMARY_CLASS_NAME,
+} from './filters/enterprise-filter-layout';
 import { useEnterpriseListRequestSequence } from './list-request-sequence';
+
+function buildJobsQuery(values: JobQueryFormValues, status: JobStatus | 'all') {
+  const keyword = values.keyword?.trim();
+  return {
+    ...initialQuery,
+    ...(keyword ? { keyword } : {}),
+    ...(status === 'all' ? {} : { status }),
+  };
+}
 
 export function JobsManagementBoard({ session }: { session: EnterpriseSession }) {
   const router = useRouter();
@@ -63,13 +81,15 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   const sessionContext = useMemo(() => createEnterpriseJobSessionContext(session), [session]);
   const [jobs, setJobs] = useState<EnterpriseJobRecord[]>([]);
   const [pageInfo, setPageInfo] = useState({ page: initialQuery.page, pageSize: initialQuery.pageSize, total: 0 });
+  const [statusCounts, setStatusCounts] = useState<EnterpriseJobPostingStatusCountsDto>();
+  const [activeStatus, setActiveStatus] = useState<JobStatus | 'all'>('all');
   const [apiReady, setApiReady] = useState(true);
   const [loading, setLoading] = useState(true);
   const [listErrorMessage, setListErrorMessage] = useState<string>();
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailJob, setDetailJob] = useState<EnterpriseJobRecord>();
   const [detailLoading, setDetailLoading] = useState(false);
-  const [submittedFilters, setSubmittedFilters] = useState<JobQueryFormValues>(initialQuery);
+  const [submittedQuery, setSubmittedQuery] = useState(buildJobsQuery({}, 'all'));
   const [runningActionKey, setRunningActionKey] = useState<string>();
   const [canManageJobs, setCanManageJobs] = useState(false);
   const [certificationGateLoading, setCertificationGateLoading] = useState(true);
@@ -77,18 +97,19 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
 
 
   async function loadJobs(
-    query: JobQueryFormValues = initialQuery,
+    query = initialQuery,
     options: { showErrorMessage?: boolean } = {},
   ): Promise<boolean> {
     const requestId = beginRequest();
-    setSubmittedFilters(query);
+    setSubmittedQuery(query);
     setLoading(true);
     setListErrorMessage(undefined);
     try {
-      const result = await listEnterpriseJobs(normalizeJobQuery(query), sessionContext);
+      const result = await listEnterpriseJobs(query, sessionContext);
       if (!isLatestRequest(requestId)) return false;
       setJobs(result.items);
       setPageInfo({ page: result.page, pageSize: result.pageSize, total: result.total });
+      setStatusCounts(result.statusCounts);
       setApiReady(result.apiReady);
       return true;
     } catch (error) {
@@ -96,6 +117,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       const readableError = getReadableJobsBoardError(error, '职位列表暂不可用，请稍后重试');
       setJobs([]);
       setPageInfo((current) => ({ ...current, total: 0 }));
+      setStatusCounts(undefined);
       setApiReady(false);
       setListErrorMessage(readableError);
       if (options.showErrorMessage !== false) {
@@ -203,7 +225,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
         await deleteEnterpriseJob(job.jobId, sessionContext);
       }
 
-      const refreshed = await loadJobs(submittedFilters, { showErrorMessage: false });
+      const refreshed = await loadJobs(submittedQuery, { showErrorMessage: false });
       if (!refreshed) {
         messageApi.warning(getJobActionRefreshWarning(action));
         return;
@@ -232,19 +254,29 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
             {renderJobFilterForm({
               queryForm,
               onSearch: (values) => {
-                void loadJobs({ ...initialQuery, ...values });
+                void loadJobs(buildJobsQuery(values, activeStatus));
               },
               onReset: () => {
                 queryForm.resetFields();
-                setSubmittedFilters(initialQuery);
+                setActiveStatus('all');
                 void loadJobs(initialQuery);
               },
             })}
 
             <Card>
               <h1 className="sr-only">职位列表</h1>
-              <div>
+              <div className={ENTERPRISE_TAB_ACTION_BAR_CLASS_NAME}>
+                <Tabs
+                  activeKey={activeStatus}
+                  items={buildEnterpriseJobStatusTabItems(statusCounts)}
+                  onChange={(key) => {
+                    const status = key === 'all' ? 'all' : key as JobStatus;
+                    setActiveStatus(status);
+                    void loadJobs(buildJobsQuery(queryForm.getFieldsValue(), status));
+                  }}
+                />
                 <Button
+                  className={ENTERPRISE_TAB_ACTION_PRIMARY_CLASS_NAME}
                   type="primary"
                   icon={<PlusOutlined />}
                   disabled={!apiReady || certificationGateLoading || Boolean(runningActionKey)}
@@ -260,9 +292,9 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                 loading={loading}
                 locale={{
                   emptyText: renderJobsTableEmpty({
-                    activePublishTab: 'all',
+                    activeStatus,
                     listErrorMessage,
-                    submittedFilters,
+                    submittedQuery,
                   }),
                 }}
                 pagination={{
@@ -271,7 +303,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                   total: total,
                   showSizeChanger: false,
                   onChange: (page) => {
-                    void loadJobs({ ...submittedFilters, page });
+                    void loadJobs({ ...submittedQuery, page });
                   },
                 }}
                 scroll={{ x: 1336 }}

@@ -12,11 +12,12 @@ assert.match(mapper, /pagination\?: \{ totalItems\?: number; page\?: number; pag
 assert.match(client, /data\.pagination\.totalItems/);
 assert.match(client, /data\.pagination\.page/);
 assert.match(client, /data\.pagination\.pageSize/);
+assert.match(client, /data\.statusCounts === undefined/);
 assert.doesNotMatch(client, /data\.total|data\.page(?!Size)|data\.pageSize/);
 assert.match(board, /dataSource=\{jobs\}/);
 assert.match(board, /const total = pageInfo\.total/);
 assert.doesNotMatch(board, /filteredJobs|filteredJobs\.length|EnterpriseCountTabs/);
-assert.match(board, /loadJobs\(\{ \.\.\.submittedFilters, page \}\)/);
-assert.match(board, /loadJobs\(submittedFilters, \{ showErrorMessage: false \}\)/);
+assert.match(board, /loadJobs\(\{ \.\.\.submittedQuery, page \}\)/);
+assert.match(board, /loadJobs\(submittedQuery, \{ showErrorMessage: false \}\)/);
 
 console.log('enterprise jobs pagination envelope verification passed');

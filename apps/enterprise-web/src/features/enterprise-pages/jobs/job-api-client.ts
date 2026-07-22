@@ -1,8 +1,6 @@
 import type {
-  EnterpriseJobAuditStatus,
   EnterpriseJobListQuery,
   EnterpriseJobListResult,
-  EnterpriseJobPublishStatus,
   EnterpriseJobRecord,
   EnterpriseJobSessionContext,
 } from './job-contract';
@@ -10,7 +8,6 @@ import type { StandardJobCatalogItemDto } from '@nuanyi/shared-kernel';
 import type {
   EnterpriseJobApiListData,
   EnterpriseJobApiRecord,
-  EnterpriseJobApiStatus,
 } from './job-mapper';
 import { fromEnterpriseJobApiRecord } from './job-mapper';
 import { requestEnterpriseApiDataWithError } from '../../enterprise-session/enterprise-api-transport';
@@ -43,7 +40,7 @@ export async function listEnterpriseJobsFromApi(
     },
   );
 
-  if (!data.items || !data.pagination || data.pagination.totalItems === undefined || data.pagination.page === undefined || data.pagination.pageSize === undefined) {
+  if (!data.items || !data.pagination || data.pagination.totalItems === undefined || data.pagination.page === undefined || data.pagination.pageSize === undefined || data.statusCounts === undefined) {
     throw new Error('职位列表接口分页数据不完整');
   }
   return {
@@ -51,6 +48,7 @@ export async function listEnterpriseJobsFromApi(
     total: data.pagination.totalItems,
     page: data.pagination.page,
     pageSize: data.pagination.pageSize,
+    statusCounts: data.statusCounts,
     apiReady: true,
   };
 }
@@ -92,16 +90,14 @@ export function buildEnterpriseJobApiListQuery(query: EnterpriseJobListQuery): U
   const queryParams = new URLSearchParams({
     page: String(query.page),
     pageSize: String(query.pageSize),
-    _: String(Date.now()),
   });
 
   if (query.keyword?.trim()) {
     queryParams.set('keyword', query.keyword.trim());
   }
 
-  const apiStatus = toEnterpriseJobApiStatusFilter(query);
-  if (apiStatus) {
-    queryParams.set('status', apiStatus);
+  if (query.status) {
+    queryParams.set('status', query.status);
   }
 
   return queryParams;
@@ -148,28 +144,4 @@ export function toReadableEnterpriseJobApiError(message: string): string {
   }
 
   return '职位操作暂不可用';
-}
-
-function toEnterpriseJobApiStatusFilter(query: EnterpriseJobListQuery): EnterpriseJobApiStatus | undefined {
-  if (query.auditStatus) {
-    const auditStatusMap: Record<EnterpriseJobAuditStatus, EnterpriseJobApiStatus> = {
-      draft: 'draft',
-      platform_pending: 'pending_audit',
-      approved: 'approved',
-      rejected: 'audit_rejected',
-    };
-    return auditStatusMap[query.auditStatus];
-  }
-
-  if (query.publishStatus) {
-    const publishStatusMap: Record<EnterpriseJobPublishStatus, EnterpriseJobApiStatus | undefined> = {
-      // API 尚不能表达完整“待上架”切片，避免将其错误收窄为草稿。
-      not_published: undefined,
-      published: 'published',
-      offline: 'offline',
-    };
-    return publishStatusMap[query.publishStatus];
-  }
-
-  return undefined;
 }

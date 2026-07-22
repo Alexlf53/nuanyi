@@ -118,7 +118,7 @@ for (const requiredToken of [
   'options: { showErrorMessage?: boolean } = {}',
   'return true;',
   'return false;',
-  'const refreshed = await loadJobs(submittedFilters, { showErrorMessage: false });',
+  'const refreshed = await loadJobs(submittedQuery, { showErrorMessage: false });',
   'messageApi.warning(getJobActionRefreshWarning(action))',
   'messageApi.success(getJobActionSuccessMessage(action))',
 ]) {
@@ -128,22 +128,22 @@ for (const requiredToken of [
 }
 
 if (
-  source.jobsBoard.indexOf('const refreshed = await loadJobs(submittedFilters, { showErrorMessage: false });')
+  source.jobsBoard.indexOf('const refreshed = await loadJobs(submittedQuery, { showErrorMessage: false });')
   > source.jobsBoard.indexOf('messageApi.success(getJobActionSuccessMessage(action))')
 ) {
   violations.push('jobs-management-board.tsx must refresh jobs before showing action success feedback.');
 }
 
 for (const requiredToken of [
-  "not_published: { label: '待上架'",
-  "published: { label: '已上架'",
-  "offline: { label: '已下架'",
-  "published: '已上架'",
-  "pending_or_offline: '待上架/已下架'",
-  "return job.publishStatus === 'published';",
+  'buildEnterpriseJobStatusTabItems',
+  'JobStatus.Draft',
+  'JobStatus.PendingAudit',
+  'JobStatus.AuditRejected',
+  'JobStatus.Published',
+  'statusCounts: EnterpriseJobPostingStatusCountsDto',
 ]) {
   if (!source.jobsConfig.includes(requiredToken)) {
-    violations.push(`jobs-management-board.config.tsx must keep publish-visibility token "${requiredToken}".`);
+    violations.push(`jobs-management-board.config.tsx must consume the API status-count contract token "${requiredToken}".`);
   }
 }
 

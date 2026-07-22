@@ -5,6 +5,7 @@ import type {
   EnterpriseJobSalaryMode,
   EnterpriseJobSalaryRange,
 } from './job-contract';
+import type { EnterpriseJobPostingStatusCountsDto } from '@nuanyi/shared-kernel';
 import { enterpriseJobDefaultSalaryMonths } from './job-contract';
 
 export type EnterpriseJobApiStatus = 'draft' | 'pending_audit' | 'audit_rejected' | 'approved' | 'published' | 'offline';
@@ -42,6 +43,7 @@ export interface EnterpriseJobApiRecord {
 export interface EnterpriseJobApiListData {
   items?: EnterpriseJobApiRecord[];
   pagination?: { totalItems?: number; page?: number; pageSize?: number };
+  statusCounts?: EnterpriseJobPostingStatusCountsDto;
 }
 
 export interface EnterpriseJobApiDraftInput {
