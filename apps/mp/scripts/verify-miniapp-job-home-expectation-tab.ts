@@ -19,7 +19,7 @@ assert.match(storeSource, /loadJobExpectations[\s\S]*syncJobExpectationsFromApi/
 assert.doesNotMatch(controllerSource, /filter\(|sort\(|expectationId.*page|fetchMiniappJobs|fallback/i, 'home must not locally filter, sort, or fallback jobs by expectation');
 
 assert.match(filtersSource, /expectations: JobHomeExpectationTab\[\]/, 'home filters must receive API-backed expectation tabs');
-assert.match(filtersSource, /expectationState: 'loading' \| 'ready' \| 'error'/, 'home filters must expose expectation loading/error state');
+assert.match(filtersSource, /expectationState: 'loading' \| 'ready' \| 'empty' \| 'error'/, 'home filters must expose expectation loading/empty/error state');
 assert.match(filtersSource, /@tap="emit\('selectExpectation', item\.id\)"/, 'expectation tabs must dispatch a real selection action');
 assert.match(filtersSource, /mode === 'add'[\s\S]*\?mode=add/, 'add expectation icon must enter the existing real management flow');
 assert.match(filtersSource, /重试加载求职期望/, 'expectation loading failure must expose retry');
