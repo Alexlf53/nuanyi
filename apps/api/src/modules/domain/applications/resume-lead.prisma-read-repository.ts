@@ -255,7 +255,11 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
     pagination: ResumeLeadReadPaginationInput,
   ) {
     const where = buildEnterpriseInterviewReadWhere(companyId, filter);
-    const statusCountsWhere = buildEnterpriseInterviewReadWhere(companyId, { ...filter, status: undefined });
+    const statusCountsWhere = buildEnterpriseInterviewReadWhere(companyId, {
+      ...filter,
+      status: undefined,
+      statusGroup: undefined,
+    });
     const { skip, take } = createResumeLeadReadPaginationPlan(pagination);
     const [rows, total, statusRows] = await Promise.all([
       this.prisma.interview.findMany({

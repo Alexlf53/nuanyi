@@ -1,5 +1,4 @@
-import { ApplicationStatus } from '@nuanyi/shared-kernel';
-import type { InterviewStatus } from '@nuanyi/shared-kernel';
+import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 import type {
   AdminApplicationLeadQueryDto,
   ApplicationLeadSource,
@@ -161,6 +160,12 @@ export const applicationReadPrismaInclude = {
 };
 
 export const applicationReadPrismaOrderBy = { updatedAt: 'desc' } as const;
+
+const EXCEPTION_INTERVIEW_STATUSES: readonly InterviewStatus[] = [
+  InterviewStatus.Rejected,
+  InterviewStatus.Cancelled,
+  InterviewStatus.Expired,
+];
 
 export function buildEnterpriseInterviewReadWhere(
   companyId: string,
@@ -479,6 +484,8 @@ function buildInterviewReadWhere(
 
   if (filter.status) {
     where.status = filter.status;
+  } else if (filter.statusGroup === 'exception') {
+    where.status = { in: EXCEPTION_INTERVIEW_STATUSES };
   }
 
   if (filter.method) {

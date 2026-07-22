@@ -1252,8 +1252,12 @@ export interface InterviewActionRequestDto {
   contactMethod?: string;
 }
 
+export const interviewReadStatusGroupOptions = ['exception'] as const;
+export type InterviewReadStatusGroup = (typeof interviewReadStatusGroupOptions)[number];
+
 export interface InterviewReadQueryDto extends DateRangeQuery {
   status?: InterviewStatus | string;
+  statusGroup?: InterviewReadStatusGroup | string;
   keyword?: string;
   method?: string;
   page?: number | string;

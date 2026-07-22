@@ -3,6 +3,7 @@ import {
   type CoordinateSystem,
   DeliveryLeadStatus,
   ApplicationLeadSource,
+  type InterviewReadStatusGroup,
   JobStatus,
   InterviewStatus,
   ResumeAttachmentViewDto,
@@ -197,6 +198,7 @@ export interface ApplicationJobRecord {
 
 export interface InterviewReadFilter {
   status?: InterviewStatus;
+  statusGroup?: InterviewReadStatusGroup;
   keyword?: string;
   method?: string;
   startDate?: string;

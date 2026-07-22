@@ -497,6 +497,20 @@ async function runInterviewPersistenceBoundaryContract() {
   });
   assert.equal(enterprisePage.items[0]?.interview.interviewId, invited.interview?.interviewId);
 
+  const rejectedPathDomain = createDomain();
+  await rejectedPathDomain.markEnterpriseApplicationSuitable(enterpriseScope, 'application-demo-1', { remark: '准备异常组读取' });
+  const { interview: rejectedInterview } = await rejectedPathDomain.inviteEnterpriseApplicationInterview(enterpriseScope, 'application-demo-1', {});
+  await rejectedPathDomain.transitionInterview(enterpriseScope, rejectedInterview.interviewId, {
+    status: InterviewStatus.Rejected,
+  });
+  const exceptionPage = rejectedPathDomain.listEnterpriseInterviews(enterpriseScope, {
+    statusGroup: 'exception',
+    page: 1,
+    pageSize: 10,
+  });
+  assert.equal(exceptionPage.items[0]?.interview.status, InterviewStatus.Rejected);
+  assert.equal(exceptionPage.statusCounts.exception >= 1, true);
+
   const miniappPage = domain.listCandidateInterviews({ userId: 'user-demo-1' }, { page: 1, pageSize: 10 });
   assert.equal(miniappPage.items[0]?.application.userId, 'user-demo-1');
 }

@@ -11,8 +11,8 @@ import { PrismaService } from '../src/modules/foundation/database/prisma.service
 type ListBody = {
   success: boolean;
   data: {
-    items: Array<{ interviewId: string }>;
-    pagination: { totalItems: number; totalPages: number };
+    items: Array<{ interviewId: string; status: InterviewStatus }>;
+    pagination: { page: number; pageSize: number; totalItems: number; totalPages: number };
     statusCounts: {
       all: number; pending_confirmation: number; pending_interview: number; passed: number; not_passed: number; exception: number;
     };
@@ -60,6 +60,12 @@ async function seed(prisma: PrismaService, companyId: string, suffix: string, st
   } });
   const interviewIds: string[] = [];
   for (const [index, status] of statuses.entries()) {
+    const interviewTime = new Date(`2026-07-${String(index + 1).padStart(2, '0')}T10:00:00.000Z`);
+    const interviewMethod = [InterviewStatus.PendingConfirmation, InterviewStatus.Passed, InterviewStatus.Rejected, InterviewStatus.Expired].includes(status)
+      ? 'online'
+      : status === InterviewStatus.Cancelled
+        ? 'phone'
+        : 'onsite';
     const application = await prisma.application.create({ data: {
       id: `interview-count-app-${suffix}-${index}`, userId: `interview-count-user-${suffix}-${index}`, companyId,
       companyName: '面试统计企业', jobId: job.id, jobGroupId: job.jobGroupId, jobTitle: job.title,
@@ -67,7 +73,17 @@ async function seed(prisma: PrismaService, companyId: string, suffix: string, st
       resumeSnapshot: { resumeId: `interview-count-resume-${suffix}-${index}`, userId: `interview-count-user-${suffix}-${index}`, basicInfo: { name: '统计候选人' }, disabilityInfo: {}, jobExpectations: [], experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] }, accessibilityTags: [], attachments: [], completenessScore: 0, missingRequiredFields: [], updatedAt: new Date().toISOString() },
       status: 'submitted', statusSource: 'system', submittedAt: new Date(),
     } });
-    const interview = await prisma.interview.create({ data: { id: `interview-count-${suffix}-${index}`, applicationId: application.id, roundIndex: 1, status, interviewTime: new Date() } });
+    const interview = await prisma.interview.create({
+      data: {
+        id: `interview-count-${suffix}-${index}`,
+        applicationId: application.id,
+        roundIndex: 1,
+        status,
+        interviewTime,
+        interviewMethod,
+        remark: `客服面试-${status}`,
+      },
+    });
     interviewIds.push(interview.id);
   }
   return { jobId: job.id, interviewIds };
@@ -94,6 +110,8 @@ async function main() {
     assert.equal((await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?page=1&pageSize=1', { headers: { authorization: `Bearer ${denied.token}` } })).status, 403);
     const first = await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?keyword=%E5%AE%A2%E6%9C%8D&page=1&pageSize=1', { headers: headersA });
     assert.equal(first.status, 200, JSON.stringify(first.body));
+    assert.equal(first.body.data.pagination.page, 1);
+    assert.equal(first.body.data.pagination.pageSize, 1);
     assert.equal(first.body.data.pagination.totalItems, 7);
     assert.equal(first.body.data.pagination.totalPages, 7);
     assert.deepEqual(first.body.data.statusCounts, { all: 7, pending_confirmation: 1, pending_interview: 1, passed: 1, not_passed: 1, exception: 3 });
@@ -104,6 +122,29 @@ async function main() {
     assert.equal(tab.status, 200);
     assert.equal(tab.body.data.pagination.totalItems, 1);
     assert.deepEqual(tab.body.data.statusCounts, first.body.data.statusCounts);
+    const exceptionTab = await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?statusGroup=exception&page=1&pageSize=2', { headers: headersA });
+    assert.equal(exceptionTab.status, 200, JSON.stringify(exceptionTab.body));
+    assert.equal(exceptionTab.body.data.pagination.totalItems, 3);
+    assert.equal(exceptionTab.body.data.pagination.totalPages, 2);
+    assert.equal(exceptionTab.body.data.items.every((item) => [InterviewStatus.Rejected, InterviewStatus.Cancelled, InterviewStatus.Expired].includes(item.status)), true);
+    assert.deepEqual(exceptionTab.body.data.statusCounts, first.body.data.statusCounts);
+    const exceptionSecondPage = await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?statusGroup=exception&page=2&pageSize=2', { headers: headersA });
+    assert.equal(exceptionSecondPage.status, 200, JSON.stringify(exceptionSecondPage.body));
+    assert.equal(exceptionSecondPage.body.data.items.length, 1);
+    assert.equal([InterviewStatus.Rejected, InterviewStatus.Cancelled, InterviewStatus.Expired].includes(exceptionSecondPage.body.data.items[0]?.status), true);
+    assert.deepEqual(exceptionSecondPage.body.data.statusCounts, first.body.data.statusCounts);
+    const filteredException = await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?statusGroup=exception&keyword=%E5%AE%A2%E6%9C%8D&method=online&startDate=2026-07-01&endDate=2026-07-05&page=1&pageSize=20', { headers: headersA });
+    assert.equal(filteredException.status, 200, JSON.stringify(filteredException.body));
+    assert.deepEqual(filteredException.body.data.items.map((item) => item.status), [InterviewStatus.Rejected]);
+    assert.deepEqual(filteredException.body.data.statusCounts, {
+      all: 3,
+      pending_confirmation: 1,
+      pending_interview: 0,
+      passed: 1,
+      not_passed: 0,
+      exception: 1,
+    });
+    assert.equal((await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?status=passed&statusGroup=exception&page=1&pageSize=20', { headers: headersA })).status, 400);
     const isolated = await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?page=1&pageSize=20', { headers: { authorization: `Bearer ${adminB.token}` } });
     assert.equal(isolated.status, 200);
     assert.equal(isolated.body.data.pagination.totalItems, 1);

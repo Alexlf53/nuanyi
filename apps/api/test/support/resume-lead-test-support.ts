@@ -151,12 +151,18 @@ export class RecordingReadRepository implements ResumeLeadPrismaReadRepositoryPo
 
   async listEnterpriseInterviewReadPage(
     companyId: string,
-    filter: { method?: string },
+    filter: { method?: string; statusGroup?: string },
     _pagination: { page?: number | string; pageSize?: number | string },
-  ): Promise<{ items: InterviewReadModel[]; total: number }> {
-    this.calls.push(`listEnterpriseInterviewReadPage:${companyId}:${filter.method ?? ''}`);
+  ): Promise<{ items: InterviewReadModel[]; total: number; statusCounts: Record<string, number> }> {
+    this.calls.push(
+      `listEnterpriseInterviewReadPage:${companyId}:${filter.method ?? ''}:${filter.statusGroup ?? ''}`,
+    );
 
-    return { items: [this.fixtures.interviewModel], total: 1 };
+    return {
+      items: [this.fixtures.interviewModel],
+      total: 1,
+      statusCounts: { [this.fixtures.interviewModel.interview.status]: 1 },
+    };
   }
 
   async getEnterpriseInterviewReadModel(companyId: string, interviewId: string): Promise<InterviewReadModel | null> {

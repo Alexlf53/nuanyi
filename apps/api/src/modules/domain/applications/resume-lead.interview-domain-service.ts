@@ -3,11 +3,12 @@ import {
   canReinviteFromInterviewStatus,
   canTransitionInterviewStatus,
   EnterpriseInterviewQueryDto,
+  EnterpriseInterviewStatusCountsDto,
   InterviewStatus,
+  type InterviewReadStatusGroup,
   InviteEnterpriseApplicationInterviewRequestDto,
   MiniappInterviewQueryDto,
   TransitionInterviewRequestDto,
-  EnterpriseInterviewStatusCountsDto,
 } from '@nuanyi/shared-kernel';
 import { toPageMeta } from '../../../common/dto/pagination.dto';
 import {
@@ -16,6 +17,7 @@ import {
   CandidateScope,
   EnterpriseApplicationScope,
   InterviewReadFilter,
+  InterviewReadModel,
   ResumeLeadRepositoryPort,
 } from './resume-lead.contracts';
 import { ResumeLeadPrismaReadRepositoryPort } from './resume-lead.prisma-read-repository';
@@ -25,6 +27,12 @@ import { ResumeLeadPrismaWriteRepositoryPort } from './resume-lead.prisma-write-
 export type EnterpriseInterviewQuery = EnterpriseInterviewQueryDto;
 export type MiniappInterviewQuery = MiniappInterviewQueryDto;
 export type AdminInterviewQuery = AdminInterviewQueryDto;
+
+const EXCEPTION_INTERVIEW_STATUSES: readonly InterviewStatus[] = [
+  InterviewStatus.Rejected,
+  InterviewStatus.Cancelled,
+  InterviewStatus.Expired,
+];
 
 export class ResumeLeadInterviewDomainService {
   constructor(
@@ -143,9 +151,12 @@ export class ResumeLeadInterviewDomainService {
     const pageSize = normalizePageSize(query.pageSize);
     const filter = toInterviewReadFilter(query);
     const base = this.repository
-      .listEnterpriseInterviewReadModels(companyId, { ...filter, status: undefined })
-      .filter((model) => !filter.method || model.interview.interviewMethod === filter.method);
-    const all = filter.status ? base.filter((model) => model.interview.status === filter.status) : base;
+      .listEnterpriseInterviewReadModels(companyId, {
+        ...filter,
+        status: undefined,
+        statusGroup: undefined,
+      });
+    const all = applyInterviewStatusFilter(base, filter);
 
     return {
       items: pageItems(all, page, pageSize),
@@ -598,11 +609,36 @@ function parseInterviewStatusQuery(status: string | undefined): InterviewStatus 
   throw new Error('Invalid interview status');
 }
 
+function parseInterviewStatusGroupQuery(statusGroup: string | undefined): InterviewReadStatusGroup | undefined {
+  const normalized = normalizeKeyword(statusGroup);
+
+  if (!normalized) {
+    return undefined;
+  }
+
+  if (normalized === 'exception') {
+    return 'exception';
+  }
+
+  throw new Error('Invalid interview status group');
+}
+
 function toInterviewReadFilter(
-  query: (EnterpriseInterviewQuery | MiniappInterviewQuery) & { method?: string },
+  query: (EnterpriseInterviewQuery | MiniappInterviewQuery) & {
+    method?: string;
+    statusGroup?: string;
+  },
 ): InterviewReadFilter {
+  const status = parseInterviewStatusQuery(query.status);
+  const statusGroup = parseInterviewStatusGroupQuery(query.statusGroup);
+
+  if (status && statusGroup) {
+    throw new Error('Interview status and statusGroup cannot be combined');
+  }
+
   return {
-    status: parseInterviewStatusQuery(query.status),
+    status,
+    statusGroup,
     keyword: normalizeKeyword(query.keyword),
     method: normalizeKeyword(query.method),
     startDate: query.startDate,
@@ -614,6 +650,22 @@ function normalizeKeyword(value: string | undefined): string {
   return value?.trim().toLowerCase() ?? '';
 }
 
+function applyInterviewStatusFilter(items: InterviewReadModel[], filter: InterviewReadFilter) {
+  if (filter.status) {
+    return items.filter((model) => model.interview.status === filter.status);
+  }
+
+  if (filter.statusGroup === 'exception') {
+    return items.filter((model) => isExceptionInterviewStatus(model.interview.status));
+  }
+
+  return items;
+}
+
+function isExceptionInterviewStatus(status: InterviewStatus) {
+  return EXCEPTION_INTERVIEW_STATUSES.includes(status);
+}
+
 function toInterviewStatusCounts(input: Record<string, number> = {}): EnterpriseInterviewStatusCountsDto {
   return {
     all: Object.values(input).reduce((total, count) => total + count, 0),
@@ -621,7 +673,10 @@ function toInterviewStatusCounts(input: Record<string, number> = {}): Enterprise
     pending_interview: input[InterviewStatus.PendingInterview] ?? 0,
     passed: input[InterviewStatus.Passed] ?? 0,
     not_passed: input[InterviewStatus.NotPassed] ?? 0,
-    exception: (input[InterviewStatus.Rejected] ?? 0) + (input[InterviewStatus.Cancelled] ?? 0) + (input[InterviewStatus.Expired] ?? 0),
+    exception: EXCEPTION_INTERVIEW_STATUSES.reduce(
+      (total, status) => total + (input[status] ?? 0),
+      0,
+    ),
   };
 }
 
