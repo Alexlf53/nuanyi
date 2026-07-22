@@ -92,7 +92,7 @@ async function submitReset() {
     </view>
 
     <view class="reset-password-form__actions">
-      <button v-if="canCancel" class="reset-password-form__secondary" aria-label="稍后再说" @tap="emit('cancel')">稍后再说</button>
+      <button v-if="canCancel" class="reset-password-form__secondary" aria-label="取消" @tap="emit('cancel')">取消</button>
       <button class="reset-password-form__submit" :aria-label="submitText" @tap="submitReset">{{ submitting ? '提交中...' : submitText }}</button>
     </view>
   </view>
@@ -149,16 +149,19 @@ async function submitReset() {
 
 .reset-password-form__actions {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 30% 1fr;
+  align-items: center;
+  gap: 18rpx;
 }
 
 .reset-password-form__submit,
 .reset-password-form__secondary {
+  min-height: 72rpx;
   border: 0;
   border-radius: 22rpx;
   font-size: var(--ny-font-body-size);
   line-height: var(--ny-font-body-line);
-  padding: 24rpx;
+  padding: 0 16rpx;
 }
 
 .reset-password-form__submit {

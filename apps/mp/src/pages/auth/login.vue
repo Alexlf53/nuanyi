@@ -59,7 +59,7 @@ function closeForgotPassword() {
   <view class="auth-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <view class="auth-page__hero">
       <text class="auth-page__eyebrow">暖益求职者端</text>
-      <text class="auth-page__title">手机号登录</text>
+      <text class="auth-page__title">欢迎登录</text>
       <text class="auth-page__desc">支持密码登录和短信验证码登录。</text>
     </view>
 
@@ -84,8 +84,10 @@ function closeForgotPassword() {
         <SmsCodeInput v-model:code="smsCode" v-model:captcha="captcha" :send-action="sendCode" />
       </view>
 
-      <button class="auth-page__submit" aria-label="登录" @tap="submitLogin">登录</button>
-      <button class="auth-page__link ny-plain-button" aria-label="忘记密码" @tap="openForgotPassword">忘记密码</button>
+      <view class="auth-page__actions">
+        <button class="auth-page__link ny-plain-button" aria-label="忘记密码" @tap="openForgotPassword">忘记密码</button>
+        <button class="auth-page__submit" aria-label="登录" @tap="submitLogin">登录</button>
+      </view>
     </view>
 
     <view v-if="forgotPasswordOpen" class="auth-page__dialog" role="dialog" aria-label="忘记密码">
@@ -143,8 +145,9 @@ function closeForgotPassword() {
 }
 
 .auth-page__tabs {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
   gap: 12rpx;
   border-radius: 20rpx;
   background: #f4f5f5;
@@ -152,13 +155,14 @@ function closeForgotPassword() {
 }
 
 .auth-page__tab {
+  flex: 0 0 auto;
   border: 0;
   border-radius: 16rpx;
   background: transparent;
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
-  padding: 18rpx 0;
+  padding: 18rpx 22rpx;
 }
 
 .auth-page__tab::after,
@@ -207,10 +211,23 @@ function closeForgotPassword() {
   padding: 24rpx;
 }
 
+.auth-page__actions {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  align-items: center;
+  gap: 18rpx;
+}
+
 .auth-page__link {
+  min-height: 72rpx;
+  border: 0;
+  border-radius: 22rpx;
+  background: #f1f2f3;
   color: var(--ny-color-primary);
   font-size: var(--ny-font-assist-size);
+  font-weight: 700;
   line-height: var(--ny-font-assist-line);
+  padding: 0 16rpx;
 }
 
 .auth-page__dialog {
