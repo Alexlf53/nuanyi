@@ -31,6 +31,7 @@ function handleSuccess() {
         :helper="helper"
         submit-text="确认重置"
         @success="handleSuccess"
+        @cancel="handleSuccess"
       />
     </view>
   </view>
