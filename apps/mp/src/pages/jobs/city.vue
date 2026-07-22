@@ -42,7 +42,7 @@ async function selectProvince(code: string) {
   selectedDistrict.value = undefined;
   cityOptions.value = [];
   districtOptions.value = [];
-  state.value = 'loading';
+  state.value = 'ready';
   try {
     cityOptions.value = await listMiniappAdministrativeDivisions(province.code);
     state.value = cityOptions.value.length ? 'ready' : 'empty';
@@ -139,7 +139,7 @@ function clearCity() {
 .jobs-city-page__columns { display: grid; min-width: 0; min-height: 0; height: auto; flex: 1 1 auto; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; border-top: 1rpx solid var(--ny-color-border); border-bottom: 1rpx solid var(--ny-color-border); background: var(--ny-color-card-bg); }
 .jobs-city-page__column { min-width: 0; min-height: 0; height: 100%; overflow-y: scroll; background: var(--ny-color-card-bg); }
 .jobs-city-page__column + .jobs-city-page__column { border-left: 1rpx solid var(--ny-color-border); }
-.jobs-city-page__scroll-spacer { height: 140rpx; flex: none; }
+.jobs-city-page__scroll-spacer { height: 240rpx; flex: none; }
 .jobs-city-page__option, .jobs-city-page__placeholder { display: flex; min-height: 84rpx; align-items: center; padding: 0 18rpx; color: var(--ny-color-title); font-size: var(--ny-font-body-size); line-height: var(--ny-font-body-line); }
 .jobs-city-page__option.is-active { background: var(--ny-color-filter-bg); color: var(--ny-color-primary); font-weight: 800; }
 .jobs-city-page__placeholder { color: var(--ny-color-text-muted); font-size: var(--ny-font-assist-size); }
