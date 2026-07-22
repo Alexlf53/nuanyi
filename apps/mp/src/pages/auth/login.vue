@@ -25,13 +25,15 @@ function switchMode(nextMode: MiniappLoginMode) {
 async function sendCode() {
   if (!mobile.value.trim()) {
     uni.showToast({ title: '请先输入手机号', icon: 'none' });
-    return;
+    return false;
   }
   try {
     await sendMiniappSmsCode(mobile.value);
     uni.showToast({ title: '验证码已发送', icon: 'none' });
+    return true;
   } catch (caught) {
     uni.showToast({ title: caught instanceof Error ? caught.message : '验证码发送失败', icon: 'none' });
+    return false;
   }
 }
 
