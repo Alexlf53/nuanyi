@@ -46,7 +46,7 @@ async function loginEnterprise(prisma: PrismaService, baseUrl: string, companyId
     body: JSON.stringify({ phone: account.phone, password: '123456' }),
   });
   assert.equal(login.status, 201, JSON.stringify(login.body));
-  return { accountId: account.id, token: login.body.token };
+  return { accountId: account.id, phone: account.phone, token: login.body.token };
 }
 
 async function main() {
@@ -56,6 +56,7 @@ async function main() {
   const companyA = `tenant-role-a-${randomUUID()}`;
   const companyB = `tenant-role-b-${randomUUID()}`;
   const roleId = `tenant_custom_${randomUUID().replaceAll('-', '_')}`;
+  const foreignRoleId = `tenant_foreign_${randomUUID().replaceAll('-', '_')}`;
   const accountIds: string[] = [];
   let runtime = await boot();
   try {
@@ -83,6 +84,33 @@ async function main() {
     const listedB = await request<ApiResponse<{ items: RoleDto[] }>>(runtime.baseUrl, '/api/v1/enterprise/roles', { headers: headersB });
     assert.equal(listedB.status, 200, JSON.stringify(listedB.body));
     assert.equal(listedB.body.data?.items.some((role) => role.roleId === roleId), false);
+
+    const foreignRole = await request<ApiResponse<RoleDto>>(runtime.baseUrl, '/api/v1/enterprise/roles', {
+      method: 'POST', headers: headersB,
+      body: JSON.stringify({ roleId: foreignRoleId, roleName: '企业 B 异常绑定角色', permissionCodes: [EnterprisePermissionCode.RbacManage] }),
+    });
+    assert.equal(foreignRole.status, 201, JSON.stringify(foreignRole.body));
+    const foreignRoleRow = await runtime.prisma.rbacRole.findFirstOrThrow({ where: { surface: 'enterprise', code: foreignRoleId, companyId: companyB } });
+    await runtime.prisma.rbacAccountRole.create({ data: { accountId: denied.accountId, roleId: foreignRoleRow.id } });
+    const accountsAfterCorruption = await request<ApiResponse<{ items: Array<{ accountId: string; roles: Array<{ roleId: string }> }> }>>(
+      runtime.baseUrl,
+      '/api/v1/enterprise/accounts',
+      { headers: headersA },
+    );
+    assert.equal(accountsAfterCorruption.status, 200, JSON.stringify(accountsAfterCorruption.body));
+    assert.equal(accountsAfterCorruption.body.data?.items.find((item) => item.accountId === denied.accountId)?.roles.some((role) => role.roleId === foreignRoleId), false);
+    const accountRolesAfterCorruption = await request<ApiResponse<{ items: Array<{ roleId: string }> }>>(
+      runtime.baseUrl,
+      `/api/v1/enterprise/accounts/${denied.accountId}/roles`,
+      { headers: headersA },
+    );
+    assert.equal(accountRolesAfterCorruption.status, 200, JSON.stringify(accountRolesAfterCorruption.body));
+    assert.equal(accountRolesAfterCorruption.body.data?.items.some((role) => role.roleId === foreignRoleId), false);
+    const deniedRelogin = await request<{ token: string }>(runtime.baseUrl, '/api/v1/enterprise/auth/login/password', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: denied.phone, password: '123456' }),
+    });
+    assert.equal(deniedRelogin.status, 201, JSON.stringify(deniedRelogin.body));
+    assert.equal((await request<ApiResponse<unknown>>(runtime.baseUrl, '/api/v1/enterprise/roles', { headers: { authorization: `Bearer ${deniedRelogin.body.token}` } })).status, 403);
 
     const crossUpdate = await request<ApiResponse<unknown>>(runtime.baseUrl, `/api/v1/enterprise/roles/${roleId}`, {
       method: 'PUT', headers: headersB, body: JSON.stringify({ permissionCodes: [EnterprisePermissionCode.ApplicationView] }),
@@ -124,7 +152,7 @@ async function main() {
     await runtime.prisma.authSession.deleteMany({ where: { accountId: { in: accountIds } } });
     await runtime.prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accountIds } } });
     await runtime.prisma.authAccount.deleteMany({ where: { id: { in: accountIds } } });
-    await runtime.prisma.rbacRole.deleteMany({ where: { surface: 'enterprise', code: roleId } });
+    await runtime.prisma.rbacRole.deleteMany({ where: { surface: 'enterprise', code: { in: [roleId, foreignRoleId] } } });
     await runtime.app.close();
     delete process.env.NUNYI_API_SESSION_SOURCE_MODE;
     delete process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED;

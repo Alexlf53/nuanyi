@@ -61,11 +61,7 @@ export class EnterpriseAccountPrismaRepository {
     const accounts = await this.prisma.authAccount.findMany({
       where: { surface: 'enterprise', companyId },
       include: {
-        roleBindings: {
-          include: {
-            role: true,
-          },
-        },
+        roleBindings: enterpriseRoleBindingsForCompany(companyId),
       },
       orderBy: { createdAt: 'asc' },
     });
@@ -77,11 +73,7 @@ export class EnterpriseAccountPrismaRepository {
     const account = await this.prisma.authAccount.findFirst({
       where: { id: accountId, surface: 'enterprise', companyId },
       include: {
-        roleBindings: {
-          include: {
-            role: true,
-          },
-        },
+        roleBindings: enterpriseRoleBindingsForCompany(companyId),
       },
     });
 
@@ -134,22 +126,32 @@ export class EnterpriseAccountPrismaRepository {
       }
     });
 
-    return this.get(accountId);
+    return this.get(accountId, companyId);
   }
 
-  private async get(accountId: string): Promise<EnterpriseAccountDto> {
+  private async get(accountId: string, companyId: string): Promise<EnterpriseAccountDto> {
     const account = await this.prisma.authAccount.findUniqueOrThrow({
       where: { id: accountId },
       include: {
-        roleBindings: {
-          include: {
-            role: true,
-          },
-        },
+        roleBindings: enterpriseRoleBindingsForCompany(companyId),
       },
     });
     return toAccountDto(account);
   }
+}
+
+function enterpriseRoleBindingsForCompany(companyId: string) {
+  return {
+    where: {
+      role: {
+        surface: 'enterprise',
+        OR: [{ companyId: null }, { companyId }],
+      },
+    },
+    include: {
+      role: true,
+    },
+  };
 }
 
 function toAccountDto(account: EnterpriseAccountWithRoles): EnterpriseAccountDto {
