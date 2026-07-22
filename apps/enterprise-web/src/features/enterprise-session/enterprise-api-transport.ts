@@ -1,5 +1,6 @@
 import { createEnterpriseApiError, resolveEnterpriseApiError } from './enterprise-api-error';
 import {
+  clearEnterpriseSession,
   getEnterpriseAuthSessionFromBrowser,
   getEnterpriseBearerHeaders,
 } from './enterprise-session';
@@ -36,7 +37,9 @@ export async function requestEnterpriseApi<T>(
   });
 
   if (!response.ok) {
-    throw await resolveEnterpriseApiError(response, fallbackMessage);
+    const error = await resolveEnterpriseApiError(response, fallbackMessage);
+    handleEnterpriseLoginExpired(error);
+    throw error;
   }
 
   return response.json() as Promise<EnterpriseApiResponse<T>>;
@@ -81,7 +84,9 @@ export async function requestEnterpriseApiFile(
   });
 
   if (!response.ok) {
-    throw await resolveEnterpriseApiError(response, fallbackMessage);
+    const error = await resolveEnterpriseApiError(response, fallbackMessage);
+    handleEnterpriseLoginExpired(error);
+    throw error;
   }
 
   return response.blob();
@@ -95,7 +100,7 @@ export function buildEnterpriseApiHeaders(
     'content-type': 'application/json',
     ...toHeaderRecord(inputHeaders),
   };
-  const browserSession = sessionContext ? undefined : readEnterpriseBrowserSession();
+  const browserSession = sessionContext?.token ? undefined : readEnterpriseBrowserSession();
   const token = sessionContext?.token ?? browserSession?.token;
   const companyId = sessionContext?.companyId ?? browserSession?.companyId;
   const accountId = sessionContext?.accountId ?? browserSession?.accountId;
@@ -139,6 +144,15 @@ function readEnterpriseBrowserSession() {
   } catch {
     return undefined;
   }
+}
+
+function handleEnterpriseLoginExpired(error: ReturnType<typeof createEnterpriseApiError>) {
+  if (error.status !== 401 || typeof window === 'undefined') {
+    return;
+  }
+
+  clearEnterpriseSession();
+  window.location.assign('/login');
 }
 
 function toHeaderRecord(headers: HeadersInit | undefined): Record<string, string> {

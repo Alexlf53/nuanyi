@@ -113,22 +113,29 @@ export async function requestEnterpriseJobApi<T>(
 export function toReadableEnterpriseJobApiError(message: string): string {
   const normalizedMessage = message.toLowerCase();
   if (
+    message.includes('当前账号暂无此操作权限')
+    || message.includes('403')
+    || normalizedMessage.includes('forbidden')
+    || normalizedMessage.includes('scope')
+  ) {
+    return '当前账号暂无此操作权限，请返回工作台或联系管理员。';
+  }
+
+  if (
+    message.includes('登录状态')
+    || message.includes('401')
+    || normalizedMessage.includes('unauthorized')
+    || message.includes('登录态')
+  ) {
+    return '登录状态已失效，请重新登录后继续操作。';
+  }
+
+  if (
     normalizedMessage.includes('internal server error')
     || normalizedMessage.includes('failed to fetch')
     || message.includes('500')
   ) {
     return '系统错误';
-  }
-
-  if (
-    message.includes('401')
-    || message.includes('403')
-    || normalizedMessage.includes('unauthorized')
-    || normalizedMessage.includes('forbidden')
-    || normalizedMessage.includes('scope')
-    || message.includes('登录态')
-  ) {
-    return '请重新登录';
   }
 
   if (normalizedMessage.includes('not found') || message.includes('404')) {

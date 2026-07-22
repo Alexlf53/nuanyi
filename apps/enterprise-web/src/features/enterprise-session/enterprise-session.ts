@@ -28,6 +28,14 @@ export function saveEnterpriseSession(session: EnterpriseAuthSession): void {
   document.cookie = `${ENTERPRISE_SESSION_COOKIE}=${encodeURIComponent(JSON.stringify(session))}; path=/; SameSite=Lax`;
 }
 
+export function clearEnterpriseSession(): void {
+  if (typeof document === 'undefined') {
+    return;
+  }
+
+  document.cookie = `${ENTERPRISE_SESSION_COOKIE}=; path=/; Max-Age=0; SameSite=Lax`;
+}
+
 export function getEnterpriseBearerHeaders(session: Pick<EnterpriseAuthSession, 'token'>): HeadersInit {
   return {
     Authorization: `Bearer ${session.token}`,
