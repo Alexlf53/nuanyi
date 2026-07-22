@@ -20,7 +20,13 @@ import type {
   OfficialLeadListQuery,
   OfficialLeadStatus,
 } from './official-leads-contract';
-import { officialLeadStatuses, officialLeadStatusLabelMap, officialLeadStatusMetaMap, officialLeadSourceLabelMap } from './official-leads-meta';
+import {
+  officialLeadCompletionReasonLabelMap,
+  officialLeadSourceLabelMap,
+  officialLeadStatusLabelMap,
+  officialLeadStatusMetaMap,
+  officialLeadStatuses,
+} from './official-leads-meta';
 
 const { Text } = Typography;
 
@@ -88,6 +94,11 @@ function OfficialLeadDetailPanel({ detail }: { detail: OfficialLeadDetail }) {
           <Descriptions.Item label="提交时间">{detail.submittedAt}</Descriptions.Item>
           <Descriptions.Item label="跟进状态">{officialLeadStatusLabelMap[detail.leadStatus]}</Descriptions.Item>
           <Descriptions.Item label="当前跟进人">{detail.currentStaff}</Descriptions.Item>
+          {detail.leadStatus === 'completed' && detail.completionReason ? (
+            <Descriptions.Item label="完单原因">
+              {officialLeadCompletionReasonLabelMap[detail.completionReason]}
+            </Descriptions.Item>
+          ) : null}
           <Descriptions.Item label="最新备注" span={2}>{detail.latestRemark}</Descriptions.Item>
         </Descriptions>
       </Card>

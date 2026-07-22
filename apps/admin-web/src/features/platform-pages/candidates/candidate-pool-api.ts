@@ -370,6 +370,8 @@ function mapCompanyDetail(dto: AdminCompanyEntityDetailDto): CompanyEntityDetail
       ...summarizeRecord(dto.latestAudit, [
         ['审核结果', 'status'],
         ['提交时间', 'submittedAt'],
+        ['审核完成时间', 'reviewedAt'],
+        ...(dto.latestAudit.rejectReason ? [['驳回原因', 'rejectReason'] as [string, string]] : []),
       ]),
     ],
     jobSummaryItems: [
@@ -410,6 +412,8 @@ function mapJobDetail(dto: AdminJobEntityDetailDto): JobEntityDetail {
       ...summarizeRecord(dto.latestAudit, [
         ['审核状态', 'status'],
         ['提交时间', 'submittedAt'],
+        ['审核完成时间', 'reviewedAt'],
+        ...(dto.latestAudit.rejectReason ? [['驳回原因', 'rejectReason'] as [string, string]] : []),
       ]),
     ],
     applicationSummaryItems: [
