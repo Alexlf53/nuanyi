@@ -1,9 +1,12 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import type { AdminCompanyOnboardingAuditStatusDto } from '@nuanyi/shared-kernel';
 import { CompanyOnboardingAuditTask } from '../../../domain/company-onboarding/company-onboarding.contracts';
 import { CompanyOnboardingDomainService } from '../../../domain/company-onboarding/company-onboarding.domain-service';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
-import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
+import { toPageMeta } from '../../../../common/dto/pagination.dto';
 import {
+  AdminCompanyOnboardingListQueryDto,
+  AdminCompanyOnboardingListResponseDto,
   AdminAuditTaskDetailDto,
   AdminAuditTaskListItemDto,
   AdminAuditTaskLogsDto,
@@ -21,17 +24,33 @@ export class AdminCompanyOnboardingApplicationService {
     private readonly adminSessionService: AdminSessionService
   ) {}
 
-  list(query: { auditType?: string; type?: string; status?: string; page?: string; pageSize?: string }): PageResponseDto<AdminAuditTaskListItemDto> {
+  async list(
+    query: AdminCompanyOnboardingListQueryDto & { auditType?: string; type?: string },
+  ): Promise<AdminCompanyOnboardingListResponseDto> {
     const page = this.normalizePositiveInteger(query.page, 1, 'page');
-    const pageSize = this.normalizePositiveInteger(query.pageSize, 20, 'pageSize');
+    const pageSize = this.normalizePositiveInteger(query.pageSize, 20, 'pageSize', 100);
     this.normalizeAuditType(query.auditType ?? query.type);
-    const companyOnboardingTasks = this.domainService.list(query.status);
-    const start = (page - 1) * pageSize;
-    const items = companyOnboardingTasks.slice(start, start + pageSize).map((task) => this.toListItem(task));
+    const submittedAtFrom = this.normalizeDateBoundary(query.dateFrom, 'dateFrom', 'start');
+    const submittedAtTo = this.normalizeDateBoundary(query.dateTo, 'dateTo', 'end');
+    if (submittedAtFrom && submittedAtTo && submittedAtFrom > submittedAtTo) {
+      throw new BadRequestException('企业入驻审核日期范围无效');
+    }
+    const result = await this.domainService.listForAdmin({
+      keyword: this.normalizeKeyword(query.keyword),
+      status: this.normalizeStatus(query.status),
+      submittedAtFrom,
+      submittedAtTo,
+      page,
+      pageSize,
+    });
 
     return {
-      items,
-      pagination: toPageMeta(page, pageSize, companyOnboardingTasks.length)
+      items: result.items.map((task) => this.toListItem(task)),
+      pagination: {
+        ...toPageMeta(page, pageSize, result.totalItems),
+        hasMore: page * pageSize < result.totalItems,
+      },
+      statusCounts: result.statusCounts,
     };
   }
 
@@ -43,17 +62,57 @@ export class AdminCompanyOnboardingApplicationService {
     throw new BadRequestException('企业入驻审核类型无效');
   }
 
-  private normalizePositiveInteger(value: string | undefined, fallback: number, field: 'page' | 'pageSize'): number {
+  private normalizePositiveInteger(value: string | undefined, fallback: number, field: 'page' | 'pageSize', max?: number): number {
     if (value === undefined) {
       return fallback;
     }
 
     const parsed = Number(value);
-    if (Number.isInteger(parsed) && parsed > 0) {
+    if (Number.isInteger(parsed) && parsed > 0 && (max === undefined || parsed <= max)) {
       return parsed;
     }
 
     throw new BadRequestException(`企业入驻审核分页参数 ${field} 不合法`);
+  }
+
+  private normalizeStatus(value: AdminCompanyOnboardingAuditStatusDto | undefined) {
+    if (
+      value === undefined ||
+      value === 'third_party_pending' ||
+      value === 'third_party_failed' ||
+      value === 'platform_pending' ||
+      value === 'approved' ||
+      value === 'rejected'
+    ) {
+      return value;
+    }
+    throw new BadRequestException('企业入驻审核状态无效');
+  }
+
+  private normalizeKeyword(value: string | undefined): string | undefined {
+    if (value === undefined) return undefined;
+    const normalized = value.trim();
+    if (!normalized || normalized.length > 100) {
+      throw new BadRequestException('企业入驻审核关键词无效');
+    }
+    return normalized;
+  }
+
+  private normalizeDateBoundary(
+    value: string | undefined,
+    field: 'dateFrom' | 'dateTo',
+    boundary: 'start' | 'end',
+  ): string | undefined {
+    if (value === undefined) return undefined;
+    const normalized = value.trim();
+    if (!normalized) throw new BadRequestException(`企业入驻审核日期参数 ${field} 无效`);
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(normalized)
+      ? new Date(`${normalized}T${boundary === 'start' ? '00:00:00.000' : '23:59:59.999'}Z`)
+      : new Date(normalized);
+    if (Number.isNaN(date.getTime())) {
+      throw new BadRequestException(`企业入驻审核日期参数 ${field} 无效`);
+    }
+    return date.toISOString();
   }
 
   get(auditTaskId: string): AdminAuditTaskDetailDto {

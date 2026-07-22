@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import {
   CompanyOnboardingAuditHistoryEntry,
+  CompanyOnboardingAdminListQuery,
+  CompanyOnboardingAdminListResult,
   CompanyOnboardingAuditTask,
   CompanyOnboardingAuthStatus,
   CompanyOnboardingLogOperations,
@@ -88,6 +90,19 @@ export class CompanyOnboardingRepository {
       });
   }
 
+  async listForAdmin(query: CompanyOnboardingAdminListQuery): Promise<CompanyOnboardingAdminListResult> {
+    const baseItems = this.listByStatus().filter((task) => matchesAdminListQuery(task, { ...query, status: undefined }));
+    const filteredItems = query.status
+      ? baseItems.filter((task) => task.status === query.status)
+      : baseItems;
+
+    return {
+      items: filteredItems.slice((query.page - 1) * query.pageSize, query.page * query.pageSize),
+      totalItems: filteredItems.length,
+      statusCounts: countStatuses(baseItems),
+    };
+  }
+
   countByStatus(status: CompanyOnboardingAuthStatus): number {
     return this.listByStatus(status).length;
   }
@@ -128,4 +143,38 @@ export class CompanyOnboardingRepository {
       .filter((entry) => entry.uniqueKey === uniqueKey)
       .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
   }
+}
+
+function matchesAdminListQuery(
+  task: CompanyOnboardingAuditTask,
+  query: Omit<CompanyOnboardingAdminListQuery, 'page' | 'pageSize'>,
+): boolean {
+  if (query.status && task.status !== query.status) return false;
+  if (query.submittedAtFrom && task.submittedAt < query.submittedAtFrom) return false;
+  if (query.submittedAtTo && task.submittedAt > query.submittedAtTo) return false;
+  if (!query.keyword) return true;
+
+  const keyword = query.keyword.toLocaleLowerCase();
+  return [
+    task.company.companyName,
+    task.company.companyShortName,
+    task.company.unifiedSocialCreditCode,
+    task.company.adminMobile,
+    task.company.recruitmentContactName,
+    task.company.recruitmentContactMobile,
+  ].some((value) => value.toLocaleLowerCase().includes(keyword));
+}
+
+function countStatuses(
+  tasks: CompanyOnboardingAuditTask[],
+): Record<CompanyOnboardingAuthStatus, number> {
+  const counts: Record<CompanyOnboardingAuthStatus, number> = {
+    third_party_pending: 0,
+    third_party_failed: 0,
+    platform_pending: 0,
+    approved: 0,
+    rejected: 0,
+  };
+  for (const task of tasks) counts[task.status] += 1;
+  return counts;
 }

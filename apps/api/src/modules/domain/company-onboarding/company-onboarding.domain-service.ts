@@ -2,6 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   ApplyThirdPartyCompanyOnboardingResultInput,
   CompanyOnboardingAuditConfig,
+  CompanyOnboardingAdminListQuery,
+  CompanyOnboardingAdminListResult,
   CompanyOnboardingAuditTask,
   CompanyOnboardingAuditType,
   CompanyOnboardingAuthStatus,
@@ -113,6 +115,10 @@ export class CompanyOnboardingDomainService {
 
   list(status?: string): CompanyOnboardingAuditTask[] {
     return this.repository.listByStatus(this.isCompanyOnboardingAuthStatus(status) ? status : undefined);
+  }
+
+  listForAdmin(query: CompanyOnboardingAdminListQuery): Promise<CompanyOnboardingAdminListResult> {
+    return this.repository.listForAdmin(query);
   }
 
   getById(auditTaskId: string): CompanyOnboardingAuditTask {

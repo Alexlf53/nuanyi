@@ -109,6 +109,21 @@ export interface CompanyOnboardingAuditTask {
   reviewerId: string | null;
 }
 
+export interface CompanyOnboardingAdminListQuery {
+  keyword?: string;
+  status?: CompanyOnboardingAuthStatus;
+  submittedAtFrom?: string;
+  submittedAtTo?: string;
+  page: number;
+  pageSize: number;
+}
+
+export interface CompanyOnboardingAdminListResult {
+  items: CompanyOnboardingAuditTask[];
+  totalItems: number;
+  statusCounts: Record<CompanyOnboardingAuthStatus, number>;
+}
+
 export const CompanyOnboardingLogOperations = {
   Submit: '企业提交审核',
   ThirdPartyPassed: '第三方认证通过',

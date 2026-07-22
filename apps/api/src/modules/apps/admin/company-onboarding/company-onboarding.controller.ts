@@ -1,11 +1,12 @@
 import { Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
-import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { AdminCompanyOnboardingApplicationService } from './company-onboarding.application-service';
 import {
   AdminAuditTaskDetailDto,
   AdminAuditTaskListItemDto,
   AdminAuditTaskLogsDto,
+  AdminCompanyOnboardingListQueryDto,
+  AdminCompanyOnboardingListResponseDto,
   AuditReviewResultDto,
   ReviewAuditTaskRequestDto
 } from './company-onboarding.dto';
@@ -20,10 +21,10 @@ export class AdminCompanyOnboardingController {
 
   @Get('audit-tasks')
   @RequireRoutePermission('admin.companyOnboarding.auditTasks.list')
-  list(
-    @Query() query: { auditType?: string; type?: string; status?: string; page?: string; pageSize?: string }
-  ): ApiResponseDto<PageResponseDto<AdminAuditTaskListItemDto>> {
-    return ok(this.applicationService.list(query));
+  async list(
+    @Query() query: AdminCompanyOnboardingListQueryDto & { auditType?: string; type?: string },
+  ): Promise<ApiResponseDto<AdminCompanyOnboardingListResponseDto>> {
+    return ok(await this.applicationService.list(query));
   }
 
   @Get('audit-tasks/:auditTaskId')

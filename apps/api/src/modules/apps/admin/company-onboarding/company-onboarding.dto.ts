@@ -1,4 +1,6 @@
 import {
+  type AdminCompanyOnboardingAuditListQueryDto,
+  type AdminCompanyOnboardingAuditStatusCountsDto,
   type CompanyOnboardingAuditLogEntryDto,
   type CompanyOnboardingAuditLogsDto
 } from '@nuanyi/shared-kernel';
@@ -23,6 +25,14 @@ export interface AdminAuditTaskListItemDto {
   latestUpdatedAt: string;
   auditHistoryCount?: number;
   operationLogCount?: number;
+}
+
+export type AdminCompanyOnboardingListQueryDto = AdminCompanyOnboardingAuditListQueryDto;
+
+export interface AdminCompanyOnboardingListResponseDto {
+  items: AdminAuditTaskListItemDto[];
+  pagination: PageMetaDto & { hasMore: boolean };
+  statusCounts: AdminCompanyOnboardingAuditStatusCountsDto;
 }
 
 export interface AdminAuditTaskDetailDto extends AdminAuditTaskListItemDto {

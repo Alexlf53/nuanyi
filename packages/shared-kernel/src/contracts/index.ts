@@ -269,6 +269,24 @@ export interface CompanyOnboardingQuery {
   pageSize: number;
 }
 
+export type AdminCompanyOnboardingAuditStatusDto =
+  | 'third_party_pending'
+  | 'third_party_failed'
+  | 'platform_pending'
+  | 'approved'
+  | 'rejected';
+
+export interface AdminCompanyOnboardingAuditListQueryDto {
+  keyword?: string;
+  status?: AdminCompanyOnboardingAuditStatusDto;
+  dateFrom?: string;
+  dateTo?: string;
+  page?: string;
+  pageSize?: string;
+}
+
+export type AdminCompanyOnboardingAuditStatusCountsDto = Record<AdminCompanyOnboardingAuditStatusDto, number>;
+
 export interface CompanyOnboardingAuditTaskDto {
   auditTaskId: string;
   auditType: AuditType.CompanyOnboarding;

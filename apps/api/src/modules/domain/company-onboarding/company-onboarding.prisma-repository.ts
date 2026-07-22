@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
   CompanyOnboardingAuditHistoryEntry,
+  CompanyOnboardingAdminListQuery,
+  CompanyOnboardingAdminListResult,
   CompanyOnboardingAuditTask,
   CompanyOnboardingAuthStatus,
   FileAssetDto,
@@ -20,6 +22,7 @@ interface CompanyOnboardingPrismaTransaction {
     findUnique(args: Record<string, unknown>): Promise<Record<string, unknown> | null>;
     findMany(args: Record<string, unknown>): Promise<Array<Record<string, unknown>>>;
     count(args: Record<string, unknown>): Promise<number>;
+    groupBy(args: Record<string, unknown>): Promise<Array<{ status: string; _count: { _all: number } }>>;
   };
   file: {
     upsert(args: Record<string, unknown>): Promise<unknown>;
@@ -93,6 +96,31 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
 
   async countByStatusRuntime(status: CompanyOnboardingAuthStatus): Promise<number> {
     return this.prisma.companyOnboardingAuditTask.count({ where: { status } });
+  }
+
+  override async listForAdmin(query: CompanyOnboardingAdminListQuery): Promise<CompanyOnboardingAdminListResult> {
+    const baseWhere = createAdminListWhere({ ...query, status: undefined });
+    const where = createAdminListWhere(query);
+    const [rows, totalItems, statusRows] = await Promise.all([
+      this.prisma.companyOnboardingAuditTask.findMany({
+        where,
+        orderBy: [{ latestUpdatedAt: 'desc' }, { id: 'desc' }],
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }),
+      this.prisma.companyOnboardingAuditTask.count({ where }),
+      this.prisma.companyOnboardingAuditTask.groupBy({
+        by: ['status'],
+        where: baseWhere,
+        _count: { _all: true },
+      }),
+    ]);
+
+    return {
+      items: rows.map((row) => this.toTaskWithoutFiles(row as unknown as PrismaCompanyOnboardingAuditTaskRow)),
+      totalItems,
+      statusCounts: toStatusCounts(statusRows),
+    };
   }
 
   override async savePending(task: Omit<CompanyOnboardingAuditTask, 'auditTaskId'>): Promise<CompanyOnboardingAuditTask> {
@@ -341,6 +369,82 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
       createdAt: file.createdAt.toISOString(),
     };
   }
+
+  private toTaskWithoutFiles(task: PrismaCompanyOnboardingAuditTaskRow): CompanyOnboardingAuditTask {
+    return {
+      auditTaskId: task.id,
+      auditType: task.auditType as CompanyOnboardingAuditTask['auditType'],
+      company: {
+        companyId: task.companyId,
+        adminMobile: task.adminMobile,
+        companyName: task.companyName,
+        companyShortName: task.companyShortName,
+        unifiedSocialCreditCode: task.unifiedSocialCreditCode,
+        legalPersonName: task.legalPersonName,
+        companyNature: task.companyNature as CompanyOnboardingAuditTask['company']['companyNature'],
+        industry: task.industry as CompanyOnboardingAuditTask['company']['industry'],
+        registeredAddress: task.registeredAddress,
+        accessibilityTags: task.accessibilityTags as CompanyOnboardingAuditTask['company']['accessibilityTags'],
+        recruitmentContactName: task.recruitmentContactName,
+        recruitmentContactMobile: task.recruitmentContactMobile,
+        landlinePhone: task.landlinePhone,
+        wechatId: task.wechatId,
+        contactEmail: task.contactEmail,
+        companyBenefits: task.companyBenefits,
+        companyIntroduction: task.companyIntroduction,
+        mainBusiness: task.mainBusiness,
+        talentDevelopment: task.talentDevelopment,
+        logoFile: null,
+        businessLicenseFile: null,
+      },
+      authStatus: task.authStatus as CompanyOnboardingAuthStatus,
+      status: task.status as CompanyOnboardingAuthStatus,
+      rejectReason: task.rejectReason,
+      submittedAt: task.submittedAt.toISOString(),
+      reviewedAt: task.reviewedAt?.toISOString() ?? null,
+      latestUpdatedAt: task.latestUpdatedAt.toISOString(),
+      uniqueKey: task.uniqueKey,
+      reviewerId: task.reviewerId,
+    };
+  }
+}
+
+function createAdminListWhere(query: Omit<CompanyOnboardingAdminListQuery, 'page' | 'pageSize'>): Record<string, unknown> {
+  const submittedAt = {
+    ...(query.submittedAtFrom ? { gte: new Date(query.submittedAtFrom) } : {}),
+    ...(query.submittedAtTo ? { lte: new Date(query.submittedAtTo) } : {}),
+  };
+
+  return {
+    ...(query.status ? { status: query.status } : {}),
+    ...(Object.keys(submittedAt).length > 0 ? { submittedAt } : {}),
+    ...(query.keyword ? {
+      OR: [
+        { companyName: { contains: query.keyword, mode: 'insensitive' } },
+        { companyShortName: { contains: query.keyword, mode: 'insensitive' } },
+        { unifiedSocialCreditCode: { contains: query.keyword, mode: 'insensitive' } },
+        { adminMobile: { contains: query.keyword, mode: 'insensitive' } },
+        { recruitmentContactName: { contains: query.keyword, mode: 'insensitive' } },
+        { recruitmentContactMobile: { contains: query.keyword, mode: 'insensitive' } },
+      ],
+    } : {}),
+  };
+}
+
+function toStatusCounts(
+  rows: Array<{ status: string; _count: { _all: number } }>,
+): Record<CompanyOnboardingAuthStatus, number> {
+  const counts: Record<CompanyOnboardingAuthStatus, number> = {
+    third_party_pending: 0,
+    third_party_failed: 0,
+    platform_pending: 0,
+    approved: 0,
+    rejected: 0,
+  };
+  for (const row of rows) {
+    if (row.status in counts) counts[row.status as CompanyOnboardingAuthStatus] = row._count._all;
+  }
+  return counts;
 }
 
 export function createCompanyOnboardingPrismaRepositoryFromUnknown(
@@ -353,6 +457,9 @@ export function createCompanyOnboardingPrismaRepositoryFromUnknown(
     !candidate.companyOnboardingAuditTask ||
     typeof candidate.companyOnboardingAuditTask.create !== 'function' ||
     typeof candidate.companyOnboardingAuditTask.findFirst !== 'function' ||
+    typeof candidate.companyOnboardingAuditTask.findMany !== 'function' ||
+    typeof candidate.companyOnboardingAuditTask.count !== 'function' ||
+    typeof candidate.companyOnboardingAuditTask.groupBy !== 'function' ||
     !candidate.file ||
     typeof candidate.file.upsert !== 'function' ||
     typeof candidate.file.findUnique !== 'function' ||
