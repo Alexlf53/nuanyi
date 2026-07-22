@@ -260,14 +260,6 @@ function validateExpectation() {
   return true;
 }
 
-function validateAdvantage() {
-  if (!advantageForm.value.trim()) {
-    showError('请先填写个人优势');
-    return false;
-  }
-  return true;
-}
-
 function validateSkills() {
   if (!skillTags.value.length) {
     showError('请至少填写一项技能');
@@ -360,10 +352,7 @@ async function handleSave() {
   }
 
   if (section.value === 'advantage') {
-    if (!validateAdvantage()) {
-      return;
-    }
-    showError('个人优势暂不可保存');
+    await submitSave({ personalAdvantage: advantageForm.value.trim() }, '个人优势已保存');
     return;
   }
 

@@ -58,6 +58,7 @@ export interface MiniappResumeDto {
   experienceSummary: ResumeExperienceSummaryDto;
   accessibilityTags: string[];
   attachments: ResumeAttachmentViewDto[];
+  personalAdvantage?: string;
   completion?: ResumeCompletionDto;
   completenessScore?: number;
   missingRequiredFields?: string[];
@@ -72,6 +73,7 @@ export interface SaveMiniappResumeRequestDto {
   workExperiences?: ResumeExperienceSummaryDto['workExperiences'];
   skills?: string[];
   accessibilityTags?: string[];
+  personalAdvantage?: string;
 }
 
 export interface ResumeAttachmentViewModel {
@@ -182,7 +184,7 @@ export function mapMiniappResumeResponse(response: MiniappResumeResponse): Resum
       workYears: firstText(basicInfo.workYears) ?? '工作年限待补充',
       city: firstText(expectation?.cities?.[0]) ?? '城市待补充'
     },
-    personalAdvantage: firstText(workExperiences[0]?.description) ?? '个人优势待补充，点击编辑完善。',
+    personalAdvantage: firstText(dto.personalAdvantage) ?? '个人优势待补充，点击编辑完善。',
     workExperiences: workExperiences.map((item, index) => ({
       id: `work-${index + 1}`,
       title: firstText(item.title) ?? '工作经历',
