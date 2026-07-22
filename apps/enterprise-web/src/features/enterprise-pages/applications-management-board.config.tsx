@@ -27,7 +27,7 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { ReactNode } from 'react';
-import { ApplicationStatus } from '@nuanyi/shared-kernel';
+import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 
 import { EnterpriseDetailLoading } from '../enterprise-shell/enterprise-loading-state';
 import { EnterpriseDateFilter } from './filters/enterprise-time-filter';
@@ -396,6 +396,11 @@ export function renderDeliveryDetailContent(input: {
   }
 
   const attachmentResumeId = detailDelivery.attachmentResumeId;
+  const attachments = detailDelivery.attachments.length
+    ? detailDelivery.attachments
+    : attachmentResumeId && detailDelivery.attachmentResumeName
+      ? [{ attachmentId: attachmentResumeId, fileName: detailDelivery.attachmentResumeName }]
+      : [];
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
@@ -454,22 +459,36 @@ export function renderDeliveryDetailContent(input: {
         </Descriptions>
       </DeliveryDetailSection>
 
+      {detailDelivery.interviewResultSummary ? (
+        <DeliveryDetailSection title="面试结果">
+          <Descriptions column={2} size="small">
+            <Descriptions.Item label="结果">
+              {detailDelivery.interviewResultSummary.status === InterviewStatus.Passed ? '面试通过' : '暂未通过'}
+            </Descriptions.Item>
+            <Descriptions.Item label="结束时间">{detailDelivery.interviewResultSummary.concludedAt}</Descriptions.Item>
+            <Descriptions.Item label="结果备注" span={2}>
+              {detailDelivery.interviewResultSummary.remark ?? '暂无备注'}
+            </Descriptions.Item>
+          </Descriptions>
+        </DeliveryDetailSection>
+      ) : null}
+
       <DeliveryDetailSection title="附件简历">
-        <Flex align="center" justify="space-between" gap={12} wrap>
-          <Space>
-            <FileDoneOutlined />
-            <Typography.Text>{detailDelivery.attachmentResumeName ?? '暂无附件简历'}</Typography.Text>
-          </Space>
-          {attachmentResumeId ? (
+        {attachments.length ? attachments.map((attachment) => (
+          <Flex key={attachment.attachmentId} align="center" justify="space-between" gap={12} wrap>
+            <Space>
+              <FileDoneOutlined />
+              <Typography.Text>{attachment.fileName}</Typography.Text>
+            </Space>
             <Button
-              loading={input.downloadingAttachmentId === attachmentResumeId}
-              onClick={() => void input.onDownloadAttachment(attachmentResumeId)}
+              loading={input.downloadingAttachmentId === attachment.attachmentId}
+              onClick={() => void input.onDownloadAttachment(attachment.attachmentId)}
               icon={<EyeOutlined />}
             >
-              下载附件简历
+              下载附件
             </Button>
-          ) : null}
-        </Flex>
+          </Flex>
+        )) : <Typography.Text type="secondary">暂无附件简历</Typography.Text>}
       </DeliveryDetailSection>
 
       <DeliveryDetailSection title="投递职位信息">

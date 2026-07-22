@@ -40,6 +40,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
     contactVisibilityNote: '已投递到本企业职位，当前按投递授权展示手机号；不展示敏感证件信息。',
     latestNote: '新投递，等待企业查看在线简历快照。',
     statusHistorySummary: [],
+    attachments: [],
   },
   {
     deliveryId: 'delivery-20260701-002',
@@ -71,6 +72,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
     contactVisibilityNote: '已投递到本企业职位，当前按投递授权展示手机号；不展示敏感证件信息。',
     latestNote: '企业已查看，尚未给出反馈。',
     statusHistorySummary: [],
+    attachments: [],
   },
   {
     deliveryId: 'delivery-20260630-003',
@@ -101,6 +103,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
     contactVisibilityNote: '已投递到本企业职位，当前按 DTO 能力仅能展示脱敏手机号；不展示敏感证件信息。',
     latestNote: '企业已完成评估，当前标记为暂不合适。',
     statusHistorySummary: [],
+    attachments: [],
   },
   {
     deliveryId: 'delivery-20260629-004',
@@ -132,6 +135,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
     contactVisibilityNote: '已投递到本企业职位，当前按投递授权展示手机号；不展示敏感证件信息。',
     latestNote: '企业标记较匹配，后续应发起面试邀约。',
     statusHistorySummary: [],
+    attachments: [],
   },
   {
     deliveryId: 'delivery-20260628-005',
@@ -162,6 +166,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
     contactVisibilityNote: '已投递到本企业职位，当前按 DTO 能力仅能展示脱敏手机号。',
     latestNote: '企业已反馈不合适，后续真实流程需写入状态历史。',
     statusHistorySummary: [],
+    attachments: [],
   },
 ];
 

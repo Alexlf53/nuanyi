@@ -16,6 +16,17 @@ export interface DeliveryRecordInterviewState {
   source: 'application' | 'interview';
 }
 
+export interface DeliveryAttachment {
+  attachmentId: string;
+  fileName: string;
+}
+
+export interface DeliveryInterviewResultSummary {
+  status: InterviewStatus.Passed | InterviewStatus.NotPassed;
+  concludedAt: string;
+  remark?: string;
+}
+
 export interface DeliveryInterviewInviteFormValues {
   interviewTime: string;
   interviewMethod: DeliveryInterviewMethod;
@@ -77,6 +88,8 @@ export interface DeliveryRecord {
   latestInterviewRemark?: string;
   interviewScheduledAt?: string;
   interviewResultAt?: string;
+  interviewResultSummary?: DeliveryInterviewResultSummary;
+  attachments: DeliveryAttachment[];
   statusHistorySummary: Array<{
     historyId: string;
     fromStatus: string;

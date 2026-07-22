@@ -10,6 +10,7 @@ import {
 import type {
   DeliveryActionState,
   DeliveryActionType,
+  DeliveryAttachment,
   DeliveryRecord,
   DeliveryStatus,
 } from './delivery-contract';
@@ -143,6 +144,14 @@ export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto
     latestNote: '真实状态历史同步后展示。',
     statusNote: getDeliveryStatusNote(rawStatus),
     statusHistorySummary: [],
+    attachments: [],
+    interviewResultSummary: dto.interviewResultSummary
+      ? {
+        status: dto.interviewResultSummary.status,
+        concludedAt: formatDeliveryTime(dto.interviewResultSummary.concludedAt),
+        remark: dto.interviewResultSummary.remark,
+      }
+      : undefined,
   };
 }
 
@@ -174,6 +183,10 @@ export function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): D
     skills: experienceSummary?.skills ?? [],
     educationSummary,
     workSummary,
+    attachments: (snapshot?.attachments ?? []).map<DeliveryAttachment>((attachment) => ({
+      attachmentId: attachment.attachmentId,
+      fileName: attachment.fileName,
+    })),
     attachmentResumeName: snapshot?.attachments?.[0]?.fileName ?? record.attachmentResumeName,
     attachmentResumeId: snapshot?.attachments?.[0]?.attachmentId,
     contactVisibilityNote: '联系方式按授权脱敏展示；敏感证件信息不进入企业端展示模型。',
