@@ -144,6 +144,10 @@ function openExpectations(mode: 'manage' | 'add' = 'manage') {
   const suffix = mode === 'add' ? '?mode=add' : '';
   uni.navigateTo({ url: `/pages/jobs/expectations${suffix}` });
 }
+
+function openSearchPage() {
+  uni.navigateTo({ url: '/pages/jobs/search' });
+}
 </script>
 
 <template>
@@ -174,7 +178,7 @@ function openExpectations(mode: 'manage' | 'add' = 'manage') {
       <button class="job-home-filters__icon-button" aria-label="新增职位期望" @tap="openExpectations('add')">
         <text aria-hidden="true">+</text>
       </button>
-      <button class="job-home-filters__icon-button is-disabled" disabled aria-label="搜索职位（搜索页待接入）">
+      <button class="job-home-filters__icon-button" aria-label="搜索职位" @tap="openSearchPage">
         <view class="job-home-filters__search-icon" aria-hidden="true" />
       </button>
     </view>

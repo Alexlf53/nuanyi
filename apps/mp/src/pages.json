@@ -11,6 +11,15 @@
       }
     },
     {
+      "path": "pages/jobs/search",
+      "style": {
+        "navigationBarTitleText": "搜索职位",
+        "navigationBarBackgroundColor": "#FFFFFF",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F4F5F5"
+      }
+    },
+    {
       "path": "pages/records/index",
       "style": {
         "navigationBarTitleText": "记录",

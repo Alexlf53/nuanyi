@@ -9,24 +9,28 @@ function readSource(relativePath: string) {
 }
 
 const filtersSource = readSource('src/components/jobs/JobHomeFilters.vue');
-const controllerSource = readSource('src/pages/jobs/useJobsHomeController.ts');
+const searchPageSource = readSource('src/pages/jobs/search.vue');
+const controllerSource = readSource('src/pages/jobs/useJobSearchController.ts');
 const adapterSource = readSource('src/adapters/job-adapter.ts');
 
-assert.match(filtersSource, /v-model="draftQuery\.keyword"/, 'job home must accept a keyword query');
-assert.match(filtersSource, /v-model="draftQuery\.city"/, 'job home must accept a city query');
+assert.match(filtersSource, /@tap="openSearchPage"/, 'job home must enter the independent search page');
+assert.match(searchPageSource, /v-model="inputKeyword"/, 'search page must own the keyword input');
+assert.match(searchPageSource, /@tap="clearSearch"/, 'search page must expose keyword clearing');
+assert.match(searchPageSource, /@tap="submitSearch"|@confirm="submitSearch"/, 'search page must submit the keyword');
 assert.match(filtersSource, /resumeWorkYearsOptions[\s\S]*experienceOptions/, 'job home must constrain experience filters to the API contract');
 assert.match(filtersSource, /resumeEducationOptions[\s\S]*educationOptions/, 'job home must constrain education filters to the API contract');
 assert.match(filtersSource, /@change="selectExperience"/, 'job home must apply the selected experience filter');
 assert.match(filtersSource, /@change="selectEducation"/, 'job home must apply the selected education filter');
-assert.match(filtersSource, /emit\('apply', \{ \.\.\.draftQuery\.value \}\)/, 'job home filters must submit the selected query to its page controller');
-assert.doesNotMatch(filtersSource, /搜索职位功能暂不可用|城市切换暂不可用|筛选暂不可用/, 'job home must not retain unavailable search or filter actions');
+assert.doesNotMatch(filtersSource, /搜索职位（搜索页待接入）|搜索职位功能暂不可用/, 'job home must not retain the old unavailable search action');
 
-assert.match(controllerSource, /const activeQuery = ref<MiniappJobListQuery>\(\{\}\)/, 'jobs controller must keep one active API query');
-assert.match(controllerSource, /function applyQuery\(query: MiniappJobListQuery\)/, 'jobs controller must expose a query apply action');
-assert.match(controllerSource, /options\.source === 'query'[\s\S]*jobListRequestVersion\.value \+= 1/, 'a new query must invalidate an in-flight older request');
-assert.match(controllerSource, /loadJobHomePageData\(\{[\s\S]*\.\.\.activeQuery\.value,[\s\S]*page: 1,[\s\S]*pageSize: JOB_LIST_PAGE_SIZE/, 'first-page loads must send active filters to the API');
-assert.match(controllerSource, /loadJobHomePageData\(\{[\s\S]*\.\.\.activeQuery\.value,[\s\S]*page: homeData\.value\.page \+ 1,[\s\S]*pageSize: JOB_LIST_PAGE_SIZE/, 'load-more must keep the active server-side filters');
+assert.match(controllerSource, /function submitSearch\(\)/, 'search controller must expose a submit action');
+assert.match(controllerSource, /function clearSearch\(\)/, 'search controller must expose a clear action');
+assert.match(controllerSource, /keyword: normalizedKeyword \|\| undefined[\s\S]*page: 1[\s\S]*pageSize: JOB_LIST_PAGE_SIZE/, 'search must send keyword and page one to the API');
+assert.match(controllerSource, /keyword: keyword\.value \|\| undefined[\s\S]*page: homeData\.value\.page \+ 1[\s\S]*pageSize: JOB_LIST_PAGE_SIZE/, 'search load-more must keep the server keyword');
+assert.match(controllerSource, /requestVersion[\s\S]*currentVersion !== requestVersion\.value/, 'search requests must invalidate late responses');
+assert.match(searchPageSource, /RuntimeState|JobListSection/, 'search page must expose formal runtime/list states');
 assert.doesNotMatch(controllerSource, /\.filter\(/, 'jobs controller must not locally filter API results');
+assert.doesNotMatch(controllerSource, /fallback|fixture|mock/i, 'search controller must not add fallback or mock success');
 
 assert.match(adapterSource, /loadJobHomePageData\(options: JobHomePageLoadOptions/, 'job adapter must keep a paged API seam');
 assert.match(adapterSource, /keyword: options\.keyword,[\s\S]*city: options\.city,[\s\S]*experienceRequirement: options\.experienceRequirement,[\s\S]*educationRequirement: options\.educationRequirement/, 'job adapter must pass all search filters through to the API');

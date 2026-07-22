@@ -10,7 +10,7 @@ assert.match(source, /job-home-filters__city-chip/, 'job filters must expose a d
 assert.match(source, /job-home-filters__filter-chip/, 'job filters must expose a dedicated filter control');
 assert.match(source, /job-home-filters__expectation-row/, 'job home must keep an expectation layer');
 assert.match(source, /job-home-filters__sort-row[\s\S]*全部（推荐）[\s\S]*附近[\s\S]*最新/, 'job home must keep the three sort tabs');
-assert.match(source, /job-home-filters__icon-button[\s\S]*aria-label="搜索职位（搜索页待接入）"/, 'job home must reserve a compact search icon without a resident search field');
+assert.match(source, /job-home-filters__icon-button[\s\S]*aria-label="搜索职位"[\s\S]*@tap="openSearchPage"/, 'job home must expose a real independent search entry');
 assert.doesNotMatch(source, /class="job-home-filters__search-input"/, 'job home must not keep a resident search input');
 assert.doesNotMatch(source, />\s*城市和筛选\s*</, 'job filters must not combine city and filters into one oversized control');
 assert.match(source, /const activePanel = ref<'city' \| 'filters' \| null>\(null\)/, 'city and filter controls must keep independent panel state');
