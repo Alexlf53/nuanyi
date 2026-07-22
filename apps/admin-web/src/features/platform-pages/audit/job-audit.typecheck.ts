@@ -34,6 +34,7 @@ if (pageSource.includes('fetch(') || pageSource.includes('/api/v1')) {
   'requestAdminJson',
   'jobAuditClient',
   'buildReviewRequestInit',
+  'requireAdminBearer: true',
   'new JobAuditApiError(message, status)',
   'requestJson<JobPostingAuditTaskDto>',
 ].forEach((requiredToken) => {
@@ -45,7 +46,6 @@ if (pageSource.includes('fetch(') || pageSource.includes('/api/v1')) {
 [
   'requestAdminJson',
   'buildAdminApiUrl',
-  'getAdminSessionAccountId',
   'isAdminApiResponseEnvelope',
 ].forEach((requiredToken) => {
   if (!sharedClientSource.includes(requiredToken)) {

@@ -187,6 +187,7 @@ async function main() {
   const miniappOtherToken = `miniapp-other-${randomUUID()}`;
   const enterpriseOwnerToken = `enterprise-owner-${randomUUID()}`;
   const enterpriseOtherToken = `enterprise-other-${randomUUID()}`;
+  const adminToken = `admin-material-${randomUUID()}`;
   const originalMode = process.env.NUNYI_API_SESSION_SOURCE_MODE;
   const originalRealSessions = process.env.NUNYI_API_REAL_SESSION_RECORDS;
   const originalSeedFlag = process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED;
@@ -198,6 +199,7 @@ async function main() {
     [miniappOtherToken]: { surface: 'miniapp', userId: miniappOtherUserId },
     [enterpriseOwnerToken]: { surface: 'enterprise', accountId: 'enterprise-material-owner', companyId },
     [enterpriseOtherToken]: { surface: 'enterprise', accountId: 'enterprise-material-other', companyId: otherCompanyId },
+    [adminToken]: { surface: 'admin', accountId: 'admin-material-reader' },
   });
 
   const runtime = await createApp();
@@ -226,6 +228,19 @@ async function main() {
       `/materials/dev/${encodeURIComponent(miniappOwnerUserId)}/certificate.png`,
     );
 
+    const spoofedMiniappHeader = await fetch(`${runtime.baseUrl}/api/v1/materials/${encodeURIComponent(disabilityMaterialId)}/miniapp`, {
+      headers: {
+        authorization: `Bearer ${miniappOwnerToken}`,
+        'x-miniapp-session-user-id': miniappOtherUserId,
+      },
+      redirect: 'manual',
+    });
+    assert.equal(spoofedMiniappHeader.status, 302);
+    assert.equal(
+      spoofedMiniappHeader.headers.get('location'),
+      `/materials/dev/${encodeURIComponent(miniappOwnerUserId)}/certificate.png`,
+    );
+
     const crossMiniapp = await fetch(`${runtime.baseUrl}/api/v1/materials/${encodeURIComponent(disabilityMaterialId)}/miniapp`, {
       headers: { authorization: `Bearer ${miniappOtherToken}` },
       redirect: 'manual',
@@ -243,11 +258,20 @@ async function main() {
       headers: { 'x-miniapp-session-user-id': miniappOwnerUserId },
       redirect: 'manual',
     });
-    assert.equal(headerMiniapp.status, 302);
-    assert.equal(
-      headerMiniapp.headers.get('location'),
-      `/materials/dev/${encodeURIComponent(miniappOwnerUserId)}/certificate.png`,
-    );
+    assert.equal(headerMiniapp.status, 401);
+    assert.deepEqual(await headerMiniapp.json() as ApiErrorBody, {
+      success: false,
+      error: {
+        code: 'AUTH_REQUEST_CONTEXT_REQUIRED',
+        message: '登录状态已失效',
+      },
+    });
+
+    const wrongSurface = await fetch(`${runtime.baseUrl}/api/v1/materials/${encodeURIComponent(disabilityMaterialId)}/miniapp`, {
+      headers: { authorization: `Bearer ${enterpriseOwnerToken}` },
+      redirect: 'manual',
+    });
+    assert.equal(wrongSurface.status, 401);
 
     const ownerUnassociatedMiniapp = await fetch(
       `${runtime.baseUrl}/api/v1/materials/${encodeURIComponent(unassociatedAttachmentId)}/miniapp`,
@@ -318,6 +342,12 @@ async function main() {
       ownerEnterprise.headers.get('location'),
       `/materials/dev/${encodeURIComponent(miniappOwnerUserId)}/resume.pdf`,
     );
+
+    const adminRead = await fetch(`${runtime.baseUrl}/api/v1/materials/${encodeURIComponent(disabilityMaterialId)}/admin`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+      redirect: 'manual',
+    });
+    assert.equal(adminRead.status, 302);
 
     const crossEnterprise = await fetch(`${runtime.baseUrl}/api/v1/materials/${encodeURIComponent(attachmentId)}/enterprise`, {
       headers: { authorization: `Bearer ${enterpriseOtherToken}` },

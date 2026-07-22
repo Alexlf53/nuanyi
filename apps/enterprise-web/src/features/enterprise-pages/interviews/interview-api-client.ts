@@ -1,7 +1,6 @@
 import type {
   EnterpriseInterviewDetailDto,
-  EnterpriseInterviewListItemDto,
-  PageResponseDto,
+  EnterpriseInterviewListDto,
 } from '@nuanyi/shared-kernel';
 
 import type {
@@ -42,7 +41,7 @@ export async function listInterviewRecordsFromApi(
   sessionContext: EnterpriseInterviewSessionContext,
 ): Promise<InterviewListResult> {
   const queryParams = buildEnterpriseInterviewApiListQuery(query);
-  const data = await requestEnterpriseInterviewApi<PageResponseDto<EnterpriseInterviewListItemDto>>(
+  const data = await requestEnterpriseInterviewApi<EnterpriseInterviewListDto>(
     `/enterprise/interviews?${queryParams.toString()}`,
     {
       method: 'GET',
@@ -56,6 +55,7 @@ export async function listInterviewRecordsFromApi(
     total: data.pagination.totalItems,
     page: data.pagination.page,
     pageSize: data.pagination.pageSize,
+    statusCounts: data.statusCounts,
   };
 }
 
@@ -76,6 +76,10 @@ export async function getInterviewDetailFromApi(
 }
 
 export function buildEnterpriseInterviewApiListQuery(query: InterviewListQuery): URLSearchParams {
+  if (query.status === 'exception') {
+    throw new Error('异常面试筛选等待 API 正式契约');
+  }
+
   const queryParams = new URLSearchParams({
     page: String(query.page ?? 1),
     pageSize: String(query.pageSize ?? 5),

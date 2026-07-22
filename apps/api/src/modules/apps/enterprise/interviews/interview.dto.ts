@@ -1,6 +1,7 @@
 export type {
   EnterpriseInterviewDetailDto,
   EnterpriseInterviewListItemDto,
+  EnterpriseInterviewListDto,
   EnterpriseInterviewQueryDto,
   InterviewActionRequestDto,
   InterviewActionResultDto,

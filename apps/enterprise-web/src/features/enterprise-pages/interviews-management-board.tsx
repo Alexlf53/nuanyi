@@ -11,6 +11,7 @@ import {
   Modal,
   Space,
   Table,
+  Tabs,
   Typography,
   message,
 } from 'antd';
@@ -24,21 +25,21 @@ import {
   getInterviewActionSuccessMessage,
   getInterviewDetail,
   getInterviewReinviteFormGapPolicy,
-  getInterviewSummaryMetrics,
   isExecutableInterviewActionKey,
   listInterviewRecords,
   type InterviewActionDescriptor,
   type InterviewDetail,
   type InterviewListQuery,
+  type InterviewListResult,
   type InterviewRecord,
   type InterviewResultFormValues,
 } from './interviews/interview-management-adapter';
 import {
   createInterviewColumns,
+  buildInterviewStatusTabItems,
   interviewInitialQuery,
   renderInterviewActionButtons,
   renderInterviewFilterForm,
-  renderInterviewSummaryCards,
   renderInterviewTableEmpty,
 } from './interviews/interviews-management-board.config';
 import { buildInterviewActionStateKey } from './interviews/interview-action-row';
@@ -116,6 +117,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   const [interviewRows, setInterviewRows] = useState<InterviewRecord[]>([]);
   const [pageInfo, setPageInfo] = useState({ page: 1, pageSize: 5, total: 0 });
   const [submittedQuery, setSubmittedQuery] = useState<InterviewListQuery>(interviewInitialQuery);
+  const [statusCounts, setStatusCounts] = useState<InterviewListResult['statusCounts']>();
   const [loading, setLoading] = useState(true);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -129,8 +131,6 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
     action: InterviewActionDescriptor;
   }>();
   const { beginRequest, invalidate, isLatestRequest } = useEnterpriseListRequestSequence();
-  const interviewSummaries = useMemo(() => getInterviewSummaryMetrics(interviewRows), [interviewRows]);
-
   const interviewColumns = createInterviewColumns({
     runningActionKey,
     onExecute: handleInterviewAction,
@@ -147,6 +147,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
       if (!isLatestRequest(requestId)) return;
       setInterviewRows(result.items);
       setPageInfo({ page: result.page, pageSize: result.pageSize, total: result.total });
+      setStatusCounts(result.statusCounts);
     } catch (error) {
       if (!isLatestRequest(requestId)) return;
       const readableError = getReadableBoardError(error, '面试列表暂不可用，请稍后重试');
@@ -185,7 +186,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   async function refreshInterviewsAndDetail(nextInterviewId?: string) {
     const currentQuery: InterviewListQuery = normalizeEnterpriseListFilter({
       keyword: queryForm.getFieldValue('keyword')?.trim(),
-      status: queryForm.getFieldValue('status') ?? 'all',
+      status: submittedQuery.status ?? 'pending_interview',
       method: queryForm.getFieldValue('method') ?? 'all',
       page: pageInfo.page,
       pageSize: pageInfo.pageSize,
@@ -323,7 +324,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   async function handleSearch(values: InterviewListQuery) {
     await loadInterviews(normalizeEnterpriseListFilter({
       keyword: values.keyword?.trim(),
-      status: values.status ?? 'all',
+      status: submittedQuery.status ?? 'pending_interview',
       method: values.method ?? 'all',
       page: 1,
       pageSize: pageInfo.pageSize,
@@ -335,11 +336,24 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
     await loadInterviews(resetEnterpriseListFilter(interviewInitialQuery));
   }
 
+  async function handleStatusTabChange(status: string) {
+    if (status === 'exception') {
+      return;
+    }
+    await loadInterviews({ ...submittedQuery, status: status as InterviewListQuery['status'], page: 1 });
+  }
+
   return (
     <>
       {messageContextHolder}
       <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
-        {listErrorMessage ? null : renderInterviewSummaryCards(interviewSummaries)}
+        {statusCounts ? (
+          <Tabs
+            activeKey={submittedQuery.status ?? 'pending_interview'}
+            items={buildInterviewStatusTabItems(statusCounts)}
+            onChange={(key) => void handleStatusTabChange(key)}
+          />
+        ) : null}
 
         {renderInterviewFilterForm({
           queryForm,

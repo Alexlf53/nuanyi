@@ -1,9 +1,12 @@
-import { Body, Controller, Headers, Inject, Post } from '@nestjs/common';
+import { Body, Controller, Inject, Post, Req } from '@nestjs/common';
 import { AuthDomainService } from '../../../domain/auth/auth.domain-service';
+import { RequestContext } from '../../../foundation/auth/request-context';
+import { MiniappSessionService } from '../../../foundation/auth/miniapp-session.service';
+import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('miniapp/auth')
 export class MiniappAuthController {
-  constructor(@Inject(AuthDomainService) private readonly auth: AuthDomainService) {}
+  constructor(@Inject(AuthDomainService) private readonly auth: AuthDomainService, @Inject(MiniappSessionService) private readonly miniappSessionService: MiniappSessionService) {}
 
   @Post('send-sms-code')
   sendCode(@Body() body: { phone: string; scene: 'login' | 'reset' }) {
@@ -31,10 +34,11 @@ export class MiniappAuthController {
   }
 
   @Post('reset-password/current')
+  @RequireRoutePermission('miniapp.auth.current.reset')
   resetCurrentPassword(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: { code: string; nextPassword: string },
   ) {
-    return this.auth.resetPasswordWithSession('miniapp', userId?.trim() ?? '', body.code, body.nextPassword);
+    return this.auth.resetPasswordWithSession('miniapp', this.miniappSessionService.fromRequestContext(request.requestContext).userId, body.code, body.nextPassword);
   }
 }

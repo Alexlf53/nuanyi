@@ -21,7 +21,11 @@ import {
   getCompanyOnboardingStatusMeta,
 } from './audit.model';
 import type { CompanyOnboardingDetailField, CompanyOnboardingReviewRow } from './audit.model';
-import { CompanyOnboardingApiError, companyOnboardingApi } from './company-onboarding-api';
+import {
+  CompanyOnboardingApiError,
+  companyOnboardingApi,
+  getSafeCompanyOnboardingAuditErrorMessage,
+} from './company-onboarding-api';
 
 const { Text } = Typography;
 
@@ -103,7 +107,7 @@ function getDetailErrorMessage(error: unknown) {
     if (error.status === 404) {
       return '任务不存在';
     }
-    return '详情加载失败';
+    return getSafeCompanyOnboardingAuditErrorMessage(error, '详情加载失败');
   }
 
   return '详情加载失败';
@@ -120,7 +124,7 @@ function getReviewErrorMessage(error: unknown) {
     if (error.status === 409) {
       return '状态已变化';
     }
-    return '操作失败';
+    return getSafeCompanyOnboardingAuditErrorMessage(error, '操作失败');
   }
 
   return '操作失败';

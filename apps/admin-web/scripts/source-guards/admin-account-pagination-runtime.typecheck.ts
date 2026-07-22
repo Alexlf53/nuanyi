@@ -35,6 +35,14 @@ const source = Object.fromEntries(
   }
 });
 
+if (!source.page.includes('extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>新增账号</Button>}')) {
+  throw new Error('Account creation action must be rendered in the account list card extra area');
+}
+
+if (source.page.includes('<Space direction=')) {
+  throw new Error('Account page must not use the deprecated Space direction prop');
+}
+
 [
   'items.length',
   'pagination={false}',

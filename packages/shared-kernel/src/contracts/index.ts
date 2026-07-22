@@ -1252,8 +1252,12 @@ export interface InterviewActionRequestDto {
   contactMethod?: string;
 }
 
+export const interviewReadStatusGroupOptions = ['exception'] as const;
+export type InterviewReadStatusGroup = (typeof interviewReadStatusGroupOptions)[number];
+
 export interface InterviewReadQueryDto extends DateRangeQuery {
   status?: InterviewStatus | string;
+  statusGroup?: InterviewReadStatusGroup | string;
   keyword?: string;
   method?: string;
   page?: number | string;
@@ -1377,6 +1381,26 @@ export interface EnterpriseInterviewListItemDto extends InterviewReadBaseDto {
   candidate: InterviewCandidateSummaryDto;
 }
 
+export interface EnterpriseInterviewStatusCountsDto {
+  all: number;
+  pending_confirmation: number;
+  pending_interview: number;
+  passed: number;
+  not_passed: number;
+  exception: number;
+}
+
+export interface EnterpriseInterviewListDto {
+  items: EnterpriseInterviewListItemDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+  statusCounts: EnterpriseInterviewStatusCountsDto;
+}
+
 export interface EnterpriseInterviewDetailDto extends EnterpriseInterviewListItemDto {
   resumeSnapshot?: MaskedResumeSnapshotDto;
 }
@@ -1439,6 +1463,37 @@ export interface EnterpriseCandidateQueryDto {
   keyword?: string;
   page?: number | string;
   pageSize?: number | string;
+}
+
+export interface EnterpriseTalentKeywordSearchQueryDto {
+  workYears?: string[];
+  education?: string[];
+  schools?: string[];
+  majors?: string[];
+  disabilityTypes?: string[];
+  disabilityLevels?: string[];
+  skills?: string[];
+  companies?: string[];
+  salaryMin?: number | string;
+  salaryMax?: number | string;
+  sort?: 'match' | 'updated_at';
+  page?: number | string;
+  pageSize?: number | string;
+}
+
+export interface EnterpriseTalentKeywordSearchItemDto {
+  candidateId: string;
+  candidateName?: string;
+  highestEducation?: string;
+  workYears?: string;
+  expectedSalary?: string;
+  matchScore: number;
+  updatedAt: string;
+}
+
+export interface EnterpriseTalentKeywordSearchResponseDto {
+  items: EnterpriseTalentKeywordSearchItemDto[];
+  pagination: { page: number; pageSize: number; totalItems: number; totalPages: number };
 }
 
 export interface EnterpriseCandidateListItemDto {

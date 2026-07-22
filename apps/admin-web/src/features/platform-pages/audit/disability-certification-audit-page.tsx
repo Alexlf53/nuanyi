@@ -395,7 +395,6 @@ export function DisabilityCertificationAuditPage() {
             items={disabilityCertificationAuditTabs}
             onChange={handleTabChange}
           />
-          <Button loading={isLoading} onClick={() => void loadRows(submittedQuery)}>重新拉取</Button>
         </div>
         <Table
           columns={columns}

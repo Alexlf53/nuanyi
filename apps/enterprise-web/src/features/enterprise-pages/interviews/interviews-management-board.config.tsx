@@ -1,12 +1,11 @@
-import { CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, FileSearchOutlined, TeamOutlined, VideoCameraOutlined } from '@ant-design/icons';
-import { Button, Card, Col, Empty, Form, Input, Row, Select, Space, Statistic, Tag, Typography } from 'antd';
+import { FileSearchOutlined, VideoCameraOutlined } from '@ant-design/icons';
+import { Button, Empty, Form, Input, Select, Space, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 
 import {
   getInterviewActionDescriptors,
   getInterviewMethodLabel,
   interviewMethodOptions,
-  interviewStatusOptions,
   type InterviewActionDescriptor,
   type InterviewListQuery,
   type InterviewRecord,
@@ -21,34 +20,28 @@ import {
 } from '../filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from '../filters/enterprise-search-card';
 
-const summaryIconMap = {
-  today: <CalendarOutlined />,
-  pending_confirmation: <ClockCircleOutlined />,
-  pending_interview: <TeamOutlined />,
-  passed: <CheckCircleOutlined />,
-  not_passed: <CheckCircleOutlined />,
-  exception: <ClockCircleOutlined />,
-} as const;
-
 export const interviewInitialQuery: InterviewListQuery = {
-  status: 'all',
+  status: 'pending_interview',
   method: 'all',
 };
 
-export function renderInterviewSummaryCards(
-  interviewSummaries: Array<{ key: 'today' | 'pending_confirmation' | 'pending_interview' | 'passed' | 'not_passed' | 'exception'; title: string; value: number; suffix: string }>,
-) {
-  return (
-    <Row gutter={[16, 16]}>
-      {interviewSummaries.map((item) => (
-        <Col key={item.key} xs={24} md={12} xl={6}>
-          <Card>
-            <Statistic title={item.title} value={item.value} suffix={item.suffix} prefix={summaryIconMap[item.key]} />
-          </Card>
-        </Col>
-      ))}
-    </Row>
-  );
+export type InterviewStatusTabKey = 'all' | 'pending_confirmation' | 'pending_interview' | 'passed' | 'not_passed' | 'exception';
+
+export function buildInterviewStatusTabItems(statusCounts: Record<InterviewStatusTabKey, number>) {
+  const labels: Array<[InterviewStatusTabKey, string]> = [
+    ['all', '全部'],
+    ['pending_confirmation', '待确认'],
+    ['pending_interview', '待面试'],
+    ['passed', '面试通过'],
+    ['not_passed', '面试不通过'],
+    ['exception', '异常'],
+  ];
+
+  return labels.map(([key, label]) => ({
+    key,
+    label: `${label} (${statusCounts[key]})`,
+    disabled: key === 'exception',
+  }));
 }
 
 export function renderInterviewFilterForm(input: {
@@ -65,15 +58,6 @@ export function renderInterviewFilterForm(input: {
           <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
             <Form.Item label="面试关键词" name="keyword">
               <Input placeholder="搜索求职者、职位或负责人" allowClear onPressEnter={() => input.queryForm.submit()} />
-            </Form.Item>
-          </div>
-          <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
-            <Form.Item label="面试状态" name="status">
-              <Select
-                placeholder="全部"
-                allowClear
-                options={[{ label: '全部', value: 'all' }, ...interviewStatusOptions]}
-              />
             </Form.Item>
           </div>
           <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>

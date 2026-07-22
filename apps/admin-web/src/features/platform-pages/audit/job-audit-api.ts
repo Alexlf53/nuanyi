@@ -5,11 +5,13 @@ import { canUseAuditReviewPermission, type AdminPermissionSession } from '../sha
 import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 import {
   JobAuditApiError,
+  getSafeJobAuditErrorMessage,
   jobAuditClient,
 } from './job-audit-client';
 
 export {
   JobAuditApiError,
+  getSafeJobAuditErrorMessage,
   jobAuditApiEndpoints,
   requestJson,
 } from './job-audit-client';

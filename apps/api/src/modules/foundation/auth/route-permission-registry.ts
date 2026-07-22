@@ -50,7 +50,8 @@ export type AdminRbacP0RouteKey =
   | 'admin.settings.risk.rules.update'
   | 'admin.settings.risk.rules.toggle'
   | 'admin.settings.systemConfigs.list'
-  | 'admin.settings.systemConfigs.update';
+  | 'admin.settings.systemConfigs.update'
+  | 'admin.materials.read';
 
 export type EnterpriseRbacP0RouteKey =
   | 'enterprise.dashboard.read'
@@ -88,7 +89,8 @@ export type EnterpriseRbacP0RouteKey =
   | 'enterprise.interviews.markNotPassed'
   | 'enterprise.interviews.reinvite'
   | 'enterprise.roles.read'
-  | 'enterprise.accountSettings.manage';
+  | 'enterprise.accountSettings.manage'
+  | 'enterprise.materials.read';
 
 export type MiniappRbacP0RouteKey =
   | 'miniapp.jobs.list'
@@ -114,8 +116,11 @@ export type MiniappRbacP0RouteKey =
   | 'miniapp.interviews.accept'
   | 'miniapp.interviews.reject'
   | 'miniapp.messages.list'
+  | 'miniapp.overview.read'
+  | 'miniapp.auth.current.reset'
   | 'miniapp.disabilityCertification.current'
-  | 'miniapp.disabilityCertification.submit';
+  | 'miniapp.disabilityCertification.submit'
+  | 'miniapp.materials.read';
 
 export type RbacP0RouteKey = AdminRbacP0RouteKey | EnterpriseRbacP0RouteKey | MiniappRbacP0RouteKey;
 export type RbacP0PermissionCode = PlatformPermissionCode | EnterprisePermissionCode;
@@ -187,6 +192,7 @@ export const ADMIN_RBAC_P0_ROUTE_PERMISSIONS = {
   'admin.settings.risk.rules.toggle': [PlatformPermissionCode.RiskWrite],
   'admin.settings.systemConfigs.list': [PlatformPermissionCode.RoleWrite],
   'admin.settings.systemConfigs.update': [PlatformPermissionCode.RoleWrite],
+  'admin.materials.read': [PlatformPermissionCode.AuditRead],
 } as const satisfies Record<AdminRbacP0RouteKey, readonly PlatformPermissionCode[]>;
 
 export const ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS = {
@@ -232,6 +238,7 @@ export const ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS = {
   ],
   'enterprise.roles.read': [EnterprisePermissionCode.RbacManage],
   'enterprise.accountSettings.manage': [EnterprisePermissionCode.RbacManage],
+  'enterprise.materials.read': [EnterprisePermissionCode.ApplicationView],
 } as const satisfies Record<EnterpriseRbacP0RouteKey, readonly EnterprisePermissionCode[]>;
 
 export const MINIAPP_RBAC_P0_ROUTE_PERMISSIONS = {
@@ -258,8 +265,11 @@ export const MINIAPP_RBAC_P0_ROUTE_PERMISSIONS = {
   'miniapp.interviews.accept': [],
   'miniapp.interviews.reject': [],
   'miniapp.messages.list': [],
+  'miniapp.overview.read': [],
+  'miniapp.auth.current.reset': [],
   'miniapp.disabilityCertification.current': [],
   'miniapp.disabilityCertification.submit': [],
+  'miniapp.materials.read': [],
 } as const satisfies Record<MiniappRbacP0RouteKey, readonly never[]>;
 
 const ADMIN_AUDIT_ROUTE_KEYS = [

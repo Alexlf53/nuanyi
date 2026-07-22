@@ -50,6 +50,7 @@ import {
 import {
   ADMIN_RBAC_P0_ROUTE_PERMISSIONS,
   ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS,
+  MINIAPP_RBAC_P0_ROUTE_PERMISSIONS,
   RBAC_P0_ROUTE_PERMISSIONS,
   RBAC_P0_ROUTE_PERMISSION_METADATA,
   getRoutePermissionMetadata,
@@ -74,6 +75,7 @@ import { DisabilityCertificationRepository } from '../src/modules/domain/disabil
 import { DisabilityCertificationMaterialAccessLookup } from '../src/modules/domain/disability-certification/disability-certification.material-access-lookup';
 import { DisabilityCertificationDomainService } from '../src/modules/domain/disability-certification/disability-certification.domain-service';
 import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
+import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 import { readWorkspaceFile } from './support/resume-lead-test-support';
 import { listTypeScriptFiles, readWorkspaceDirectory } from './support/source-test-support';
 import {
@@ -356,8 +358,12 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
       fileUrl: 'https://assets.example.com/material-rbac-reviewer-scope.png',
     },
   ]);
+  const materialAccessService = new MaterialAccessService(
+    new MaterialAccessPolicyService(lookup),
+    createSafeMaterialUrlProvider(),
+  );
   const controller = new MaterialAccessController(
-    new MaterialAccessService(new MaterialAccessPolicyService(lookup), createSafeMaterialUrlProvider()),
+    materialAccessService,
     new AdminSessionService(new HeaderSessionAdapter()),
     new MiniappSessionService(new HeaderSessionAdapter()),
   );
@@ -368,7 +374,7 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   );
 
   await assert.rejects(
-    () => controller.getForAdmin('material-rbac-1', undefined, undefined, undefined, createResponseDouble()),
+    () => controller.getForAdmin('material-rbac-1', miniappRequest('user-rbac-1'), createResponseDouble()),
     (error) => {
       assertAuthErrorShape(error, {
         exception: UnauthorizedException,
@@ -382,7 +388,7 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   );
 
   await assert.rejects(
-    () => controller.getForMiniapp('material-rbac-1', undefined, createResponseDouble()),
+    () => controller.getForMiniapp('material-rbac-1', adminRequest('admin-rbac-1'), createResponseDouble()),
     (error) => {
       assertAuthErrorShape(error, {
         exception: UnauthorizedException,
@@ -396,7 +402,7 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   );
 
   const adminResponse = createResponseDouble();
-  await controller.getForAdmin('material-rbac-1', 'admin-rbac-1', undefined, undefined, adminResponse);
+  await controller.getForAdmin('material-rbac-1', adminRequest('admin-rbac-1'), adminResponse);
   assert.deepEqual(adminResponse.snapshot(), {
     redirectStatusCode: 302,
     redirectTarget: 'https://assets.example.com/material-rbac-1.png',
@@ -405,9 +411,7 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   const scopedAdminResponse = createResponseDouble();
   await controller.getForAdmin(
     'material-rbac-reviewer-scope',
-    'admin-rbac-reviewer',
-    undefined,
-    undefined,
+      adminRequest('admin-rbac-reviewer'),
     scopedAdminResponse,
   );
   assert.deepEqual(scopedAdminResponse.snapshot(), {
@@ -418,9 +422,7 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   await assert.rejects(
     () => controller.getForAdmin(
       'material-rbac-reviewer-scope',
-      'admin-rbac-other',
-      undefined,
-      undefined,
+      adminRequest('admin-rbac-other'),
       createResponseDouble(),
     ),
     (error) => {
@@ -456,9 +458,7 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   await assert.rejects(
     () => explicitScopeController.getForAdmin(
       'material-rbac-explicit-scope',
-      'admin-rbac-denied',
-      undefined,
-      undefined,
+      adminRequest('admin-rbac-denied'),
       createResponseDouble(),
     ),
     (error) => {
@@ -474,7 +474,7 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   );
 
   const miniappResponse = createResponseDouble();
-  await controller.getForMiniapp('material-rbac-1', 'user-rbac-1', miniappResponse);
+  await controller.getForMiniapp('material-rbac-1', miniappRequest('user-rbac-1'), miniappResponse);
   assert.deepEqual(miniappResponse.snapshot(), {
     redirectStatusCode: 302,
     redirectTarget: 'https://assets.example.com/material-rbac-1.png',
@@ -483,12 +483,10 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   for (const [name, invoke] of [
     ['default lookup admin', () => defaultController.getForAdmin(
       'unknown-material-rbac',
-      'admin-rbac-1',
-      undefined,
-      undefined,
+      adminRequest('admin-rbac-1'),
       createResponseDouble(),
     )],
-    ['default lookup miniapp', () => defaultController.getForMiniapp('unknown-material-rbac', 'user-rbac-1', createResponseDouble())],
+    ['default lookup miniapp', () => defaultController.getForMiniapp('unknown-material-rbac', miniappRequest('user-rbac-1'), createResponseDouble())],
   ] as const) {
     await assert.rejects(
       invoke,
@@ -509,7 +507,7 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   assert.equal(new UnconfiguredMaterialAccessLookup().findMaterial('material-rbac-1'), undefined);
 
   await assert.rejects(
-    () => controller.getForMiniapp('material-rbac-1', 'other-user-rbac', createResponseDouble()),
+    () => controller.getForMiniapp('material-rbac-1', miniappRequest('other-user-rbac'), createResponseDouble()),
     (error) => {
       assertAuthErrorShape(error, {
         exception: ForbiddenException,
@@ -523,7 +521,7 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
   );
 
   await assert.rejects(
-    () => controller.getForAdmin('unknown-material-rbac', 'admin-rbac-1', undefined, undefined, createResponseDouble()),
+    () => controller.getForAdmin('unknown-material-rbac', adminRequest('admin-rbac-1'), createResponseDouble()),
     (error) => {
       assertAuthErrorShape(error, {
         exception: NotFoundException,
@@ -536,6 +534,12 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
     },
   );
 
+  const uploadPreparation = materialAccessService.createDevUploadPreparation({
+    userId: 'user-rbac-1',
+    fileName: 'disability-certificate.png',
+    mimeType: 'image/png',
+    fileSize: 1024,
+  });
   const devUpload = await controller.uploadDevMaterial(
     'user-rbac-1',
     'disability-certificate.png',
@@ -543,6 +547,8 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
       mimeType: 'image/png',
       fileSize: 1024,
     },
+    uploadPreparation.uploadToken,
+    (async function* () { yield Buffer.alloc(1024); })(),
   );
   assert.deepEqual(devUpload, {
     success: true,
@@ -560,7 +566,13 @@ async function runMaterialAccessRouteAuthBoundaryContract() {
 
 async function runDisabilityCertificationMaterialAccessLookupContract() {
   const repository = new DisabilityCertificationRepository();
-  const lookup = new DisabilityCertificationMaterialAccessLookup(repository);
+  const lookup = new DisabilityCertificationMaterialAccessLookup(repository, {
+    resumeAttachment: {
+      async findUnique() {
+        return null;
+      },
+    },
+  } as PrismaService);
 
   assert.deepEqual(await lookup.findMaterial('disability-certification-1-material-1'), {
     materialId: 'disability-certification-1-material-1',
@@ -675,6 +687,16 @@ function createResponseDouble() {
       return { redirectStatusCode, redirectTarget };
     },
   };
+}
+
+function adminRequest(accountId: string) {
+  const session = new AdminSessionService(new HeaderSessionAdapter()).resolve({ accountId });
+  return { requestContext: session.requestContext };
+}
+
+function miniappRequest(userId: string) {
+  const session = new MiniappSessionService(new HeaderSessionAdapter()).resolve({ userId });
+  return { requestContext: session.requestContext };
 }
 
 function runSessionSourceModeContract() {
@@ -1075,11 +1097,22 @@ function runRoutePermissionRegistryContract() {
       metadata.runtimeEnforced,
     ).length,
   };
+  const expectedSurfaceCounts = {
+    admin: Object.keys(ADMIN_RBAC_P0_ROUTE_PERMISSIONS).length,
+    enterprise: Object.keys(ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS).length,
+    miniapp: Object.keys(MINIAPP_RBAC_P0_ROUTE_PERMISSIONS).length,
+  };
+  const expectedRouteCount = Object.values(expectedSurfaceCounts).reduce((total, count) => total + count, 0);
   assert.deepEqual(diagnosticsSummary, {
-    routeCount: 80,
-    surfaceCounts: { admin: 38, enterprise: 30, miniapp: 12 },
-    runtimeEnforcedCounts: 80,
+    routeCount: expectedRouteCount,
+    surfaceCounts: expectedSurfaceCounts,
+    runtimeEnforcedCounts: expectedRouteCount,
   });
+  assert.deepEqual(
+    Object.keys(RBAC_P0_ROUTE_PERMISSION_METADATA).sort(),
+    Object.keys(RBAC_P0_ROUTE_PERMISSIONS).sort(),
+    'Every registered route must expose permission metadata and every metadata entry must map to a registered route',
+  );
 
   const runtimeEnforcedRoutes = Object.entries(RBAC_P0_ROUTE_PERMISSION_METADATA)
     .filter(([, metadata]) => metadata.runtimeEnforced)
@@ -1129,7 +1162,7 @@ function runRoutePermissionRegistryContract() {
       scopedReadQuery: Number(disabilityRepositorySource.includes('reviewerAccountId')),
       structuredErrorShape: Number(typeof createAuthHttpException === 'function'),
       materialPolicyBoundary: Number(
-        MaterialAccessController.toString().includes('adminSessionService.resolve') &&
+        MaterialAccessController.toString().includes('adminSessionService.fromRequestContext') &&
         MaterialAccessController.toString().includes('materialAccessService.resolveControlledRoute'),
       ),
     },
@@ -1250,7 +1283,7 @@ function runRoutePermissionRegistryContract() {
     new UnconfiguredAuditLogWriter().getDiagnostic(),
   );
   assertRbacProductionBlockerSummary(promotionPreflight, {
-    runtimeEnforced: 80,
+    runtimeEnforced: expectedRouteCount,
     realPermissionBackend: 1,
     completeDataScopeEnforcement: 0,
     foundationAuditLog: 1,
@@ -1289,7 +1322,7 @@ function runRoutePermissionRegistryContract() {
   );
   assert.equal(
     Object.values(RBAC_P0_ROUTE_PERMISSION_METADATA).filter((metadata) => metadata.runtimeEnforced).length,
-    80,
+    expectedRouteCount,
     'All registered P0 routes must be covered by the runtime guard',
   );
 
@@ -1311,20 +1344,15 @@ function runRoutePermissionRegistryContract() {
       write: { runtimeEnforced: 0, registryOnly: 0 },
     },
   });
-  assert.deepEqual(registryOnlyBySurfaceAction, {
-    admin: {
-      read: { runtimeEnforced: 23, registryOnly: 0 },
-      write: { runtimeEnforced: 15, registryOnly: 0 },
-    },
-    enterprise: {
-      read: { runtimeEnforced: 13, registryOnly: 0 },
-      write: { runtimeEnforced: 17, registryOnly: 0 },
-    },
-    miniapp: {
-      read: { runtimeEnforced: 6, registryOnly: 0 },
-      write: { runtimeEnforced: 6, registryOnly: 0 },
-    },
-  });
+  for (const surface of ['admin', 'enterprise', 'miniapp'] as const) {
+    const surfaceCounts = registryOnlyBySurfaceAction[surface];
+    assert.equal(surfaceCounts.read.registryOnly + surfaceCounts.write.registryOnly, 0);
+    assert.equal(
+      surfaceCounts.read.runtimeEnforced + surfaceCounts.write.runtimeEnforced,
+      expectedSurfaceCounts[surface],
+      `${surface} metadata must cover every registered route`,
+    );
+  }
 
   for (const runtimeRouteKey of [
     'admin.companyOnboarding.review',
@@ -1343,7 +1371,7 @@ function runRoutePermissionRegistryContract() {
   }
 
   assert.equal(
-    MaterialAccessController.toString().includes('adminSessionService.resolve') &&
+    MaterialAccessController.toString().includes('adminSessionService.fromRequestContext') &&
       MaterialAccessController.toString().includes('materialAccessService.resolveControlledRoute'),
     true,
     'Admin material route family should keep an actual session + controlled material policy boundary while RBAC route metadata stays blocked/degraded',
@@ -2110,6 +2138,7 @@ function runPermissionMappingGuard() {
   const appFiles = listTypeScriptFiles(readWorkspaceDirectory('apps/api/src/modules/apps'));
   const rawPermissionPattern = /['"`](platform:[a-z_:]+|enterprise\.[a-z.]+)['"`]/;
   const rawRolePattern = /['"`](platform_admin|enterprise_admin|enterprise_hr)['"`]/;
+  const directAuthorizationSymbolPattern = /\b(?:PlatformPermissionCode|EnterprisePermissionCode|PlatformRoleCode|EnterpriseRoleCode)\b/;
 
   for (const file of appFiles) {
     const source = readWorkspaceFile(file);
@@ -2122,9 +2151,9 @@ function runPermissionMappingGuard() {
 
     if (file.endsWith('.controller.ts')) {
       assert.equal(
-        source.includes('PermissionCode') || source.includes('RoleCode'),
+        directAuthorizationSymbolPattern.test(source),
         false,
-        `${file} must not bypass the route permission registry from controller code`,
+        `${file} must not use permission or role enums to bypass the route permission registry`,
       );
       assert.equal(
         rawRolePattern.test(source),

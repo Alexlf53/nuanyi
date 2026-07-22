@@ -6,6 +6,8 @@ import {
   companyIndustryOptions,
   companyNatureOptions,
   EnterpriseDataScope,
+  type EnterpriseTalentKeywordSearchQueryDto,
+  type EnterpriseTalentKeywordSearchResponseDto,
   EnterprisePermissionCode,
   EnterpriseRoleCode,
   getCompanyAuthStatusMeta,
@@ -152,6 +154,42 @@ const enterpriseJobAdapterFields: EnterpriseJobAdapterFields = {
   updatedAt: jobPosting.updatedAt,
 };
 
+const talentKeywordSearchQuery: EnterpriseTalentKeywordSearchQueryDto = {
+  workYears: ['3-5年'],
+  education: ['本科'],
+  schools: ['浙大'],
+  majors: ['计算机'],
+  disabilityTypes: ['肢体'],
+  disabilityLevels: ['二级'],
+  skills: ['TypeScript', 'Java'],
+  companies: ['暖益科技'],
+  salaryMin: '9000',
+  salaryMax: 11000,
+  sort: 'updated_at',
+  page: 101,
+  pageSize: '100',
+};
+
+const talentKeywordSearchResponse: EnterpriseTalentKeywordSearchResponseDto = {
+  items: [
+    {
+      candidateId: 'candidate-1',
+      candidateName: '张双技',
+      highestEducation: '本科',
+      workYears: '3-5年',
+      expectedSalary: '9000-11500',
+      matchScore: 5,
+      updatedAt: '2026-07-22T10:00:00.000Z',
+    },
+  ],
+  pagination: {
+    page: talentKeywordSearchQuery.page as number,
+    pageSize: 100,
+    totalItems: 1,
+    totalPages: 1,
+  },
+};
+
 void adminIsAdmin;
 void hrCanManageRbac;
 void approvedMeta;
@@ -160,3 +198,5 @@ void onboardingProfile;
 void jobPosting;
 void negotiableJobPostingInput;
 void enterpriseJobAdapterFields;
+void talentKeywordSearchQuery;
+void talentKeywordSearchResponse;

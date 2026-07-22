@@ -10,6 +10,7 @@ import {
   EnterpriseInterviewDetailDto,
   EnterpriseInterviewListItemDto,
   EnterpriseInterviewQueryDto,
+  type InterviewReadStatusGroup,
   getEnterpriseApplicationAvailableActions,
   canReinviteFromInterviewStatus,
   canTransitionInterviewStatus,
@@ -210,9 +211,15 @@ const interviewActionResult: InterviewActionResultDto = {
   interview: enterpriseActionResult.interview as NonNullable<EnterpriseApplicationActionResultDto['interview']>,
 };
 const enterpriseInterviewQuery: EnterpriseInterviewQueryDto = {
-  status: InterviewStatus.PendingConfirmation,
+  statusGroup: 'exception',
   keyword: '林小暖',
   method: 'online',
+  page: 1,
+  pageSize: 20,
+};
+const interviewStatusGroup: InterviewReadStatusGroup = 'exception';
+const enterpriseSingleStatusInterviewQuery: EnterpriseInterviewQueryDto = {
+  status: InterviewStatus.PendingConfirmation,
   page: 1,
   pageSize: 20,
 };
@@ -333,6 +340,8 @@ void transitionInterviewRequest;
 void interviewActionRequest;
 void interviewActionResult;
 void enterpriseInterviewQuery;
+void interviewStatusGroup;
+void enterpriseSingleStatusInterviewQuery;
 void miniappInterviewQuery;
 void enterpriseInterviewDetail;
 void miniappInterviewDetail;

@@ -7,8 +7,6 @@ import {
   type ReviewCompanyOnboardingRequestDto,
 } from '@nuanyi/shared-kernel';
 import {
-  ADMIN_SESSION_ACCOUNT_HEADER,
-  getAdminSessionAccountId,
   requestAdminJson,
 } from '../shared/admin-api-client';
 import type {
@@ -104,8 +102,6 @@ type PageResponseDto<TItem> = {
 type CompanyOnboardingListResponseDto = PageResponseDto<CompanyOnboardingAuditTaskDto> & {
   statusCounts: AdminCompanyOnboardingAuditStatusCountsDto;
 };
-
-export { ADMIN_SESSION_ACCOUNT_HEADER };
 
 // shared-kernel 已提供基础任务、公司资料和审核请求契约；当前 admin audit 响应额外包含 authStatus、嵌套 company、审核策略与第三方展示字段，
 // 公共 task DTO 尚不能无损覆盖本页 adapter，待 API/shared-kernel 对齐 admin list/detail contract 后再迁移本地镜像。
@@ -233,7 +229,7 @@ export function getSafeCompanyOnboardingAuditErrorMessage(
 ) {
   if (error instanceof CompanyOnboardingApiError) {
     if (error.status === 401) {
-      return '请重新登录';
+      return '登录状态已失效，请重新登录';
     }
     if (error.status === 403) {
       return '暂无权限查看审核任务，请联系管理员';
@@ -242,7 +238,7 @@ export function getSafeCompanyOnboardingAuditErrorMessage(
       return '状态已变化';
     }
 
-    return fallbackMessage;
+    return error.message;
   }
 
   return fallbackMessage;
@@ -251,6 +247,7 @@ export function getSafeCompanyOnboardingAuditErrorMessage(
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   return requestAdminJson<T>(path, {
     init,
+    requireAdminBearer: true,
     createError: (message, status) => new CompanyOnboardingApiError(message, status),
   });
 }
@@ -480,13 +477,9 @@ function toCompanyOnboardingAuditLogDetail(
 }
 
 function buildReviewRequestInit(payload: ReviewCompanyOnboardingRequestDto): RequestInit {
-  // 审核人身份只通过统一 header 交给 API/session 边界解析；页面不参与 reviewer 来源判断，
-  // 后续真实登录接入时只替换 getAdminSessionAccountId，不把 reviewerId 写回 body。
+  // 审核人由 requestAdminJson 注入的 Bearer 令牌在 API requestContext 中解析，页面不把 reviewerId 写进 body。
   return {
     method: 'POST',
-    headers: {
-      [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
-    },
     body: JSON.stringify(payload),
   };
 }
