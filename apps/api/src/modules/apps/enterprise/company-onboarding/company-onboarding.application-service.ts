@@ -155,7 +155,7 @@ export class EnterpriseCompanyOnboardingApplicationService {
     return {
       companyId,
       companyName: input.companyName ?? company?.companyName ?? companyId,
-      companyShortName: input.companyShortName ?? company?.companyShortName ?? companyId,
+      companyShortName: input.companyShortName === undefined ? company?.companyShortName ?? null : input.companyShortName,
       unifiedSocialCreditCode: input.unifiedSocialCreditCode ?? company?.unifiedSocialCreditCode ?? '',
       legalPersonName: input.legalPersonName ?? company?.legalPersonName ?? '',
       companyNature: input.companyNature ?? company?.companyNature ?? '',

@@ -65,7 +65,7 @@ export class CompanyOnboardingDomainService {
         companyId: input.companyId.trim(),
         adminMobile: input.adminMobile.trim(),
         companyName: input.companyName.trim(),
-        companyShortName: input.companyShortName.trim(),
+        companyShortName: input.companyShortName?.trim() || null,
         unifiedSocialCreditCode: input.unifiedSocialCreditCode.trim(),
         legalPersonName: input.legalPersonName.trim(),
         companyNature: input.companyNature,
@@ -408,7 +408,6 @@ export class CompanyOnboardingDomainService {
       ['companyId', 'companyId is required'],
       ['adminMobile', 'adminMobile is required'],
       ['companyName', 'companyName is required'],
-      ['companyShortName', 'companyShortName is required'],
       ['unifiedSocialCreditCode', 'unifiedSocialCreditCode is required'],
       ['legalPersonName', 'legalPersonName is required'],
       ['registeredAddress', 'registeredAddress is required'],
@@ -436,7 +435,7 @@ export class CompanyOnboardingDomainService {
       throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'companyName must be 1-30 characters');
     }
 
-    if (input.companyShortName.trim().length > 10) {
+    if (input.companyShortName && input.companyShortName.trim().length > 10) {
       throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'companyShortName must be 1-10 characters');
     }
 

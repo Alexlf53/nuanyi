@@ -50,7 +50,7 @@ interface PrismaCompanyOnboardingAuditTaskRow {
   companyId: string;
   adminMobile: string;
   companyName: string;
-  companyShortName: string;
+  companyShortName: string | null;
   unifiedSocialCreditCode: string;
   legalPersonName: string;
   companyNature: string;

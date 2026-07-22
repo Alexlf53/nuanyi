@@ -6,7 +6,7 @@ import { PrismaService } from '../../../foundation/database/prisma.service';
 interface CompanyMemberRecord {
   companyId: string;
   companyName: string;
-  companyShortName: string;
+  companyShortName: string | null;
   unifiedSocialCreditCode: string;
   tierCode: CompanyMemberTierCode;
   tierUpdatedAt: string;
@@ -32,7 +32,7 @@ type CompanyMemberProfileRow = Prisma.CompanyMemberProfileGetPayload<{
 interface CompanyMemberListRow {
   companyId: string;
   companyName: string;
-  companyShortName: string;
+  companyShortName: string | null;
   unifiedSocialCreditCode: string;
   tierCode: string;
   tierUpdatedAt: Date;
@@ -210,7 +210,7 @@ export class AdminCompanyMemberPrismaRepository {
 
 function toMemberRecord(
   profile: CompanyMemberProfileRow,
-  task: { companyId: string; companyName: string; companyShortName: string; unifiedSocialCreditCode: string },
+  task: { companyId: string; companyName: string; companyShortName: string | null; unifiedSocialCreditCode: string },
 ): CompanyMemberRecord {
   return {
     companyId: profile.companyId,

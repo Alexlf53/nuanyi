@@ -8,7 +8,7 @@ export interface AdminCompanyMemberTierDto {
 export interface AdminCompanyMemberListItemDto {
   companyId: string;
   companyName: string;
-  companyShortName: string;
+  companyShortName: string | null;
   unifiedSocialCreditCode: string;
   currentTier: AdminCompanyMemberTierDto;
   latestUpdatedAt: string;

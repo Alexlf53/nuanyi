@@ -294,7 +294,7 @@ export interface CompanyOnboardingProfileDto {
   auditTaskId?: string;
   authStatus: CompanyAuthStatus;
   companyName: string;
-  companyShortName: string;
+  companyShortName: string | null;
   unifiedSocialCreditCode: string;
   legalPersonName: string;
   companyNature: CompanyNature;
@@ -323,7 +323,7 @@ export type SubmitCompanyOnboardingRequestDto = Omit<
   | 'reviewedAt'
   | 'rejectReason'
   | 'rejectedFields'
->;
+> & { companyShortName?: string | null };
 
 export interface CompanyOnboardingQuery {
   keyword?: string;
@@ -357,7 +357,7 @@ export interface CompanyOnboardingAuditTaskDto {
   auditType: AuditType.CompanyOnboarding;
   companyId: string;
   companyName: string;
-  companyShortName: string;
+  companyShortName: string | null;
   unifiedSocialCreditCode: string;
   recruitmentContactName: string;
   recruitmentContactMobile: string;
@@ -1666,7 +1666,7 @@ export interface AdminDisabledPersonEntityDetailDto extends AdminDisabledPersonE
 export interface AdminCompanyEntityListItemDto {
   companyId: string;
   companyName: string;
-  companyShortName: string;
+  companyShortName: string | null;
   unifiedSocialCreditCode: string;
   authStatus: CompanyAuthStatus | string;
   latestAuditTaskId?: string;

@@ -414,7 +414,7 @@ model CompanyOnboardingAuditTask {
   companyId                String
   adminMobile              String
   companyName              String
-  companyShortName         String
+  companyShortName         String?
   unifiedSocialCreditCode  String
   legalPersonName          String
   companyNature            String

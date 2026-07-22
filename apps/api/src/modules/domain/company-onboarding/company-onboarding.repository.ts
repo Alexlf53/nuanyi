@@ -198,7 +198,7 @@ function matchesAdminListQuery(
     task.company.adminMobile,
     task.company.recruitmentContactName,
     task.company.recruitmentContactMobile,
-  ].some((value) => value.toLocaleLowerCase().includes(keyword));
+  ].some((value) => value?.toLocaleLowerCase().includes(keyword));
 }
 
 function countStatuses(

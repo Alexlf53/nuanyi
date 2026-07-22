@@ -7,7 +7,7 @@ import type {
 export interface SubmitCompanyOnboardingRequestDto {
   companyId?: string;
   companyName: string;
-  companyShortName: string;
+  companyShortName?: string | null;
   unifiedSocialCreditCode: string;
   legalPersonName: string;
   companyNature: string;
@@ -47,7 +47,7 @@ export interface EnterpriseCompanyOnboardingDto {
     companyId: string;
     adminMobile: string;
     companyName: string;
-    companyShortName: string;
+    companyShortName: string | null;
     unifiedSocialCreditCode: string;
     legalPersonName: string;
     companyNature: string;

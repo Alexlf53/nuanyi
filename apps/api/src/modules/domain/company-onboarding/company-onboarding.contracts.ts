@@ -51,7 +51,7 @@ export interface SubmitCompanyOnboardingInput {
   companyId: string;
   adminMobile: string;
   companyName: string;
-  companyShortName: string;
+  companyShortName?: string | null;
   unifiedSocialCreditCode: string;
   legalPersonName: string;
   companyNature: CompanyNature;
@@ -75,7 +75,7 @@ export interface CompanyOnboardingCompanySnapshot {
   companyId: string;
   adminMobile: string;
   companyName: string;
-  companyShortName: string;
+  companyShortName: string | null;
   unifiedSocialCreditCode: string;
   legalPersonName: string;
   companyNature: CompanyNature;
