@@ -136,6 +136,10 @@ async function main() {
     assert.equal(reread.status, 200, JSON.stringify(reread.body));
     assert.equal(reread.body.data.pagination.totalItems, 2);
     assert.deepEqual(reread.body.data.statusCounts, firstPage.body.data.statusCounts);
+    assert.deepEqual(
+      reread.body.data.items.map(({ auditHistoryCount, operationLogCount }) => ({ auditHistoryCount, operationLogCount })),
+      [{ auditHistoryCount: 1, operationLogCount: 1 }, { auditHistoryCount: 1, operationLogCount: 1 }],
+    );
     const pendingTask = reread.body.data.items.find((item) => item.auditTaskId === tasks[0].auditTaskId);
     assert.deepEqual(
       { auditHistoryCount: pendingTask?.auditHistoryCount, operationLogCount: pendingTask?.operationLogCount },

@@ -32,10 +32,12 @@ interface CompanyOnboardingPrismaTransaction {
     create(args: Record<string, unknown>): Promise<unknown>;
     findMany(args: Record<string, unknown>): Promise<Array<PrismaCompanyOnboardingAuditHistoryRow>>;
     count(args: Record<string, unknown>): Promise<number>;
+    groupBy(args: Record<string, unknown>): Promise<Array<PrismaAuditTaskCountRow>>;
   };
   companyOnboardingOperationLog: {
     create(args: Record<string, unknown>): Promise<unknown>;
     count(args: Record<string, unknown>): Promise<number>;
+    groupBy(args: Record<string, unknown>): Promise<Array<PrismaAuditTaskCountRow>>;
   };
   companyMemberProfile: {
     upsert(args: Record<string, unknown>): Promise<unknown>;
@@ -99,6 +101,11 @@ interface PrismaCompanyOnboardingAuditHistoryRow {
   createdAt: Date;
 }
 
+interface PrismaAuditTaskCountRow {
+  auditTaskId: string;
+  _count: { _all: number };
+}
+
 export interface CompanyOnboardingPrismaClient extends CompanyOnboardingPrismaTransaction {
   $transaction<T>(callback: (tx: CompanyOnboardingPrismaTransaction) => Promise<T>): Promise<T>;
 }
@@ -131,10 +138,28 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
     ]);
 
     const tasks = rows.map((row) => this.toTaskWithoutFiles(row as unknown as PrismaCompanyOnboardingAuditTaskRow));
-    const counts = await Promise.all(tasks.map((task) => this.getAuditTaskCountsRuntime(task.auditTaskId)));
+    const taskIds = tasks.map((task) => task.auditTaskId);
+    const [auditHistoryCounts, operationLogCounts] = await Promise.all([
+      this.prisma.companyOnboardingAuditHistory.groupBy({
+        by: ['auditTaskId'],
+        where: { auditTaskId: { in: taskIds } },
+        _count: { _all: true },
+      }),
+      this.prisma.companyOnboardingOperationLog.groupBy({
+        by: ['auditTaskId'],
+        where: { auditTaskId: { in: taskIds } },
+        _count: { _all: true },
+      }),
+    ]);
+    const auditHistoryCountByTaskId = toCountByAuditTaskId(auditHistoryCounts);
+    const operationLogCountByTaskId = toCountByAuditTaskId(operationLogCounts);
 
     return {
-      items: tasks.map((task, index) => ({ task, ...counts[index] })),
+      items: tasks.map((task) => ({
+        task,
+        auditHistoryCount: auditHistoryCountByTaskId.get(task.auditTaskId) ?? 0,
+        operationLogCount: operationLogCountByTaskId.get(task.auditTaskId) ?? 0,
+      })),
       totalItems,
       statusCounts: toStatusCounts(statusRows),
     };
@@ -527,6 +552,10 @@ function toStatusCounts(
   return counts;
 }
 
+function toCountByAuditTaskId(rows: PrismaAuditTaskCountRow[]): Map<string, number> {
+  return new Map(rows.map((row) => [row.auditTaskId, row._count._all]));
+}
+
 export function createCompanyOnboardingPrismaRepositoryFromUnknown(
   prisma: unknown,
 ): CompanyOnboardingPrismaRepository | null {
@@ -547,9 +576,11 @@ export function createCompanyOnboardingPrismaRepositoryFromUnknown(
     typeof candidate.companyOnboardingAuditHistory.create !== 'function' ||
     typeof candidate.companyOnboardingAuditHistory.findMany !== 'function' ||
     typeof candidate.companyOnboardingAuditHistory.count !== 'function' ||
+    typeof candidate.companyOnboardingAuditHistory.groupBy !== 'function' ||
     !candidate.companyOnboardingOperationLog ||
     typeof candidate.companyOnboardingOperationLog.create !== 'function' ||
     typeof candidate.companyOnboardingOperationLog.count !== 'function' ||
+    typeof candidate.companyOnboardingOperationLog.groupBy !== 'function' ||
     !candidate.companyMemberProfile ||
     typeof candidate.companyMemberProfile.upsert !== 'function'
   ) {
