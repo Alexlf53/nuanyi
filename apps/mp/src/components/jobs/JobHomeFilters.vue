@@ -118,6 +118,20 @@ function applyFilters() {
   activePanel.value = null;
 }
 
+function cancelFilters() {
+  draftQuery.value = { ...props.query };
+  activePanel.value = null;
+}
+
+function resetFilters() {
+  emit('apply', {
+    ...props.query,
+    experienceRequirement: undefined,
+    educationRequirement: undefined,
+  });
+  activePanel.value = null;
+}
+
 function selectExperience(event: { detail: { value: number } }) {
   draftQuery.value.experienceRequirement = experienceOptions[event.detail.value];
 }
@@ -230,7 +244,18 @@ function openExpectations(mode: 'manage' | 'add' = 'manage') {
       <picker class="job-home-filters__picker" :range="educationOptions" aria-label="学历要求" @change="selectEducation">
         <text>{{ draftQuery.educationRequirement || '学历不限' }}</text>
       </picker>
-      <button class="job-home-filters__apply" aria-label="应用职位筛选条件" @tap="applyFilters">应用筛选</button>
+      <view class="job-home-filters__unsupported-filters" role="note">
+        <text>以下条件等待职位 API 契约：</text>
+        <text class="job-home-filters__unsupported-item">薪资</text>
+        <text class="job-home-filters__unsupported-item">企业性质</text>
+        <text class="job-home-filters__unsupported-item">公司规模</text>
+        <text class="job-home-filters__unsupported-item">所处行业</text>
+      </view>
+      <view class="job-home-filters__filter-actions">
+        <button class="job-home-filters__cancel" aria-label="取消职位筛选" @tap="cancelFilters">取消</button>
+        <button class="job-home-filters__clear" aria-label="重置职位筛选" @tap="resetFilters">重置</button>
+        <button class="job-home-filters__apply" aria-label="应用职位筛选条件" @tap="applyFilters">应用筛选</button>
+      </view>
     </view>
   </view>
 </template>
@@ -321,6 +346,30 @@ function openExpectations(mode: 'manage' | 'add' = 'manage') {
 }
 
 .job-home-filters__city-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12rpx;
+}
+
+.job-home-filters__unsupported-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10rpx;
+  color: var(--ny-color-text-muted);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.job-home-filters__unsupported-item {
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-filter-bg);
+  color: var(--ny-color-text-tertiary);
+  padding: 6rpx 12rpx;
+}
+
+.job-home-filters__filter-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
