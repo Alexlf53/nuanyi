@@ -103,8 +103,10 @@ function clearRefreshPromise(promise: Promise<void>) {
 
 <template>
   <view class="ny-page records-page" :class="{ 'ny-large-text': largeTextEnabled }">
-    <RecordDateFilter :range="dateRange" @change="applyDateRange" />
-    <RecordTabs :active-tab="activeTab" :tabs="tabs" @change="(tab) => activeTab = tab" />
+    <view class="records-page__toolbar">
+      <RecordTabs :active-tab="activeTab" :tabs="tabs" @change="(tab) => activeTab = tab" />
+      <RecordDateFilter :range="dateRange" @change="applyDateRange" />
+    </view>
 
     <RuntimeState v-if="recordLoading" class="records-page__state" :copy="loadingCopy" />
     <RuntimeState v-else-if="errorCopy" class="records-page__state" :copy="errorCopy" @action="refreshRecords" />
@@ -161,6 +163,49 @@ function clearRefreshPromise(promise: Promise<void>) {
 <style scoped lang="scss">
 .records-page {
   padding: 20rpx var(--ny-page-padding-x) 0;
+}
+
+.records-page__toolbar {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.records-page__toolbar :deep(.record-tabs) {
+  min-width: 0;
+  flex: 1;
+  margin-top: 0;
+  padding-bottom: 12rpx;
+  gap: 22rpx;
+  overflow-x: auto;
+}
+
+.records-page__toolbar :deep(.record-tabs__tab) {
+  min-width: 0;
+  flex: 0 0 auto;
+  height: 64rpx;
+  font-size: var(--ny-font-secondary-size);
+}
+
+.records-page__toolbar :deep(.record-date-filter) {
+  width: 208rpx;
+  flex: 0 0 208rpx;
+}
+
+.records-page__toolbar :deep(.record-date-filter__bar) {
+  min-height: 72rpx;
+  padding: 0 14rpx;
+}
+
+.records-page__toolbar :deep(.record-date-filter__month) {
+  font-size: var(--ny-font-secondary-size);
+  white-space: nowrap;
+}
+
+.records-page__toolbar :deep(.record-date-filter__action) {
+  font-size: var(--ny-font-tag-size);
+  white-space: nowrap;
 }
 
 .records-page__runtime-panel {
