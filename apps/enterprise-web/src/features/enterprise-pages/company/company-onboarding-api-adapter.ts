@@ -35,7 +35,7 @@ export interface CompanyOnboardingApiProfile {
   enableThirdPartyVerification?: boolean;
   enablePlatformAudit?: boolean;
   companyName: string;
-  companyShortName: string;
+  companyShortName: string | null;
   unifiedSocialCreditCode: string;
   legalPersonName: string;
   companyNature: CompanyOnboardingFormValues['companyType'];
@@ -116,7 +116,7 @@ export function toCompanyOnboardingApiSubmitInput(
   return {
     adminMobile: sessionContext.adminMobile,
     companyName: values.companyName,
-    companyShortName: values.shortName,
+    companyShortName: values.shortName.trim() || null,
     unifiedSocialCreditCode: values.creditCode,
     legalPersonName: values.legalPersonName,
     companyNature: values.companyType,

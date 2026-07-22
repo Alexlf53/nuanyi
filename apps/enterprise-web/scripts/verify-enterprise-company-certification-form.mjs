@@ -14,6 +14,7 @@ assert.match(contact, /name="wechatId"[\s\S]*maxLength=\{20\}/);
 assert.match(contact, /name="contactEmail"[\s\S]*required: true[\s\S]*max: 100/);
 assert.doesNotMatch(contact, /label="联系座机号"|name="landlinePhone"/);
 assert.match(adapter, /registeredAddress: values\.registeredAddress\.trim\(\)/);
+assert.match(adapter, /companyShortName: values\.shortName\.trim\(\) \|\| null/);
 assert.doesNotMatch(adapter, /landlinePhone: values\.landlinePhone/);
 
 console.log('enterprise company certification form guard passed');
