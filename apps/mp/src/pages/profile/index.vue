@@ -94,6 +94,7 @@ function handleSettingTap(item: (typeof settings)[number]) {
         @todo-tap="(item) => runMockNavigation(item.target)"
         @large-text-tap="handleSettingTap({ id: 'large-text', label: '大字模式', target: { type: 'toast', title: '' } })"
         @toggle-large-text="toggleLargeTextMode"
+        @logout="handleSettingTap({ id: 'logout', label: '退出登录', target: { type: 'login' } })"
       />
     </template>
 

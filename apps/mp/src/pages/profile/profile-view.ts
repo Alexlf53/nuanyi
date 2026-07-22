@@ -1,4 +1,4 @@
-import type { ProfileAction } from '@/types/models';
+import type { ProfileAction, ProfileTodoSummary, ProfileTodoSummaryItem } from '@/types/models';
 
 const largeActionValues: Record<string, string> = {
   'online-resume': '完善中',
@@ -9,4 +9,8 @@ const largeActionValues: Record<string, string> = {
 
 export function getLargeProfileActionValue(item: ProfileAction) {
   return largeActionValues[item.id] ?? '查看';
+}
+
+export function getProfileTodoItemValue(summary: ProfileTodoSummary, id: ProfileTodoSummaryItem['id']) {
+  return summary.items.find((item) => item.id === id)?.value ?? '暂无';
 }
