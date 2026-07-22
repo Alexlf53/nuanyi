@@ -113,7 +113,7 @@ function clearCity() {
         </view>
         <view class="jobs-city-page__actions">
           <button class="jobs-city-page__secondary" aria-label="清空工作城市" @tap="clearCity">清空</button>
-          <button class="jobs-city-page__primary" :disabled="!selectedCity" aria-label="应用工作城市" @tap="applyCity">应用城市</button>
+          <button class="jobs-city-page__primary" :disabled="!selectedCity" aria-label="确认工作城市" @tap="applyCity">确认</button>
         </view>
       </template>
     </view>
@@ -121,20 +121,25 @@ function clearCity() {
 </template>
 
 <style scoped lang="scss">
-.jobs-city-page { min-height: 100vh; background: var(--ny-color-page-bg); }
-.jobs-city-page__body { display: flex; flex-direction: column; gap: 18rpx; padding: 24rpx var(--ny-page-padding-x); }
+.jobs-city-page { display: flex; height: 100vh; flex-direction: column; background: var(--ny-color-page-bg); }
+.jobs-city-page__body { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 18rpx; padding: 24rpx var(--ny-page-padding-x) 148rpx; }
 .jobs-city-page__current, .jobs-city-page__state { color: var(--ny-color-text-secondary); font-size: var(--ny-font-assist-size); line-height: var(--ny-font-assist-line); }
 .jobs-city-page__state { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
 .jobs-city-page__state.is-error { color: var(--ny-color-danger); }
 .jobs-city-page__retry, .jobs-city-page__secondary, .jobs-city-page__primary { min-height: 68rpx; border: 0; border-radius: var(--ny-radius-control); padding: 0 22rpx; font-size: var(--ny-font-assist-size); font-weight: 700; line-height: var(--ny-font-assist-line); }
 .jobs-city-page__retry, .jobs-city-page__secondary { background: var(--ny-color-filter-bg); color: var(--ny-color-primary); }
 .jobs-city-page__primary { background: var(--ny-color-primary); color: #fff; }
-.jobs-city-page__columns { display: grid; min-height: 760rpx; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; border-top: 1rpx solid var(--ny-color-border); border-bottom: 1rpx solid var(--ny-color-border); background: var(--ny-color-card-bg); }
-.jobs-city-page__column { min-width: 0; height: 760rpx; background: var(--ny-color-card-bg); }
+.jobs-city-page__columns { display: grid; min-height: 0; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; border-top: 1rpx solid var(--ny-color-border); border-bottom: 1rpx solid var(--ny-color-border); background: var(--ny-color-card-bg); }
+.jobs-city-page__column { min-width: 0; height: auto; background: var(--ny-color-card-bg); }
 .jobs-city-page__column + .jobs-city-page__column { border-left: 1rpx solid var(--ny-color-border); }
 .jobs-city-page__option, .jobs-city-page__placeholder { display: flex; min-height: 84rpx; align-items: center; padding: 0 18rpx; color: var(--ny-color-text-secondary); font-size: var(--ny-font-body-size); line-height: var(--ny-font-body-line); }
 .jobs-city-page__option.is-active { background: var(--ny-color-filter-bg); color: var(--ny-color-primary); font-weight: 800; }
 .jobs-city-page__placeholder { color: var(--ny-color-text-muted); font-size: var(--ny-font-assist-size); }
-.jobs-city-page__actions { display: flex; justify-content: flex-end; gap: 14rpx; margin-top: 10rpx; }
+.jobs-city-page__actions { position: fixed; z-index: 20; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; gap: 18rpx; min-height: 116rpx; background: var(--ny-color-card-bg); box-shadow: 0 -6rpx 18rpx rgba(15, 23, 42, 0.06); padding: 12rpx var(--ny-page-padding-x) calc(12rpx + env(safe-area-inset-bottom)); }
+.jobs-city-page__secondary, .jobs-city-page__primary { display: inline-flex; align-items: center; justify-content: center; min-width: 220rpx; min-height: 72rpx; border: 0; border-radius: var(--ny-radius-control); padding: 0 28rpx; font-size: var(--ny-font-secondary-size); font-weight: 800; line-height: var(--ny-font-secondary-line); }
+.jobs-city-page__secondary { background: #f1f2f3; color: #8a8f98; }
+.jobs-city-page__primary { background: #f1f8f7; color: var(--ny-color-primary); }
 :global(.ny-large-text.jobs-city-page) .jobs-city-page__option { min-height: 96rpx; font-size: 32rpx; line-height: 48rpx; }
+:global(.ny-large-text.jobs-city-page) .jobs-city-page__secondary,
+:global(.ny-large-text.jobs-city-page) .jobs-city-page__primary { min-height: 88rpx; font-size: 32rpx; line-height: 48rpx; }
 </style>
