@@ -128,9 +128,13 @@ export interface EnterpriseRbacAccountListQueryDto extends EnterpriseRbacListQue
   status?: EnterpriseRbacAccountStatus;
 }
 
+export const publicJobSortOptions = ['latest'] as const;
+export type PublicJobSort = (typeof publicJobSortOptions)[number];
+
 export interface PublicJobSearchQueryDto {
   page: number;
   pageSize: number;
+  sort?: PublicJobSort;
   keyword?: string;
   city?: string;
   experienceRequirement?: string;

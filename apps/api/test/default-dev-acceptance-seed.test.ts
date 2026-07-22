@@ -23,7 +23,7 @@ assert.equal(currentCompany.company.companyName, '暖益科技有限公司');
 const enterpriseJobs = jobs.listByCompany('company-1');
 assert.equal(enterpriseJobs.length, 1);
 assert.equal(enterpriseJobs[0]?.title, '产品经理');
-assert.equal(enterpriseJobs[0]?.status, JobStatus.Approved);
+assert.equal(enterpriseJobs[0]?.status, JobStatus.Published);
 
 const miniappJobs = jobs.listPublished();
 assert.equal(miniappJobs.length, 1);

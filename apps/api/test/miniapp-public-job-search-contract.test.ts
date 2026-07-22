@@ -42,9 +42,14 @@ function createPublishedJob(input: Partial<JobPostingRecord> = {}): Omit<JobPost
 async function main() {
   const repository = new JobPostingRepository();
   repository.save(createPublishedJob({
-    title: '杭州无障碍数据标注员',
+    title: '杭州无障碍数据标注员 A',
     publishedAt: '2026-07-20T10:00:00.000Z',
     latestUpdatedAt: '2026-07-20T10:00:00.000Z',
+  }));
+  repository.save(createPublishedJob({
+    title: '杭州无障碍数据标注员 B',
+    publishedAt: '2026-07-20T09:00:00.000Z',
+    latestUpdatedAt: '2026-07-20T12:00:00.000Z',
   }));
   repository.save(createPublishedJob({
     title: '杭州客服专员',
@@ -65,9 +70,21 @@ async function main() {
     status: JobStatus.Draft,
     publishedAt: undefined,
   }));
+  repository.save(createPublishedJob({
+    title: '审核通过但未上架职位',
+    status: JobStatus.Approved,
+    publishedAt: '2026-07-20T11:00:00.000Z',
+    latestUpdatedAt: '2026-07-20T13:00:00.000Z',
+  }));
+  repository.save(createPublishedJob({
+    title: '缺少发布时间的已上架职位',
+    publishedAt: undefined,
+    latestUpdatedAt: '2026-07-20T14:00:00.000Z',
+  }));
 
   const domain = new JobPostingDomainService(repository);
   const directDomainPage = await domain.listPublishedPage({
+    sort: 'latest',
     keyword: '数据标注',
     city: '杭州市',
     experienceRequirement: '1-3年',
@@ -75,11 +92,12 @@ async function main() {
     page: 1,
     pageSize: 1,
   });
-  assert.deepEqual(directDomainPage?.items.map((item) => item.title), ['杭州无障碍数据标注员']);
-  assert.equal(directDomainPage?.total, 1);
+  assert.deepEqual(directDomainPage?.items.map((item) => item.title), ['杭州无障碍数据标注员 A']);
+  assert.equal(directDomainPage?.total, 2);
 
   const service = new MiniappJobPostingApplicationService(domain);
   const firstPage = await service.list({
+    sort: 'latest',
     keyword: '数据标注',
     city: '杭州市',
     experienceRequirement: '1-3年',
@@ -88,24 +106,39 @@ async function main() {
     pageSize: '1',
   });
   assert.equal(firstPage.items.length, 1);
-  assert.equal(firstPage.items[0].title, '杭州无障碍数据标注员');
+  assert.equal(firstPage.items[0].title, '杭州无障碍数据标注员 A');
   assert.deepEqual(firstPage.pagination, {
     page: 1,
     pageSize: 1,
-    totalItems: 1,
-    totalPages: 1,
+    totalItems: 2,
+    totalPages: 2,
   });
 
-  const secondPage = await service.list({ page: '2', pageSize: '1' });
+  const secondPage = await service.list({ sort: 'latest', page: '2', pageSize: '1' });
   assert.equal(secondPage.items.length, 1);
-  assert.equal(secondPage.items[0].title, '杭州客服专员');
-  assert.equal(secondPage.pagination.totalItems, 3);
-  assert.equal(secondPage.pagination.totalPages, 3);
+  assert.equal(secondPage.items[0].title, '杭州无障碍数据标注员 B');
+  assert.equal(secondPage.pagination.totalItems, 4);
+  assert.equal(secondPage.pagination.totalPages, 4);
 
-  const emptyPage = await service.list({ city: '杭州市', page: '3', pageSize: '1' });
+  const cityPage = await service.list({ sort: 'latest', city: '杭州市', page: '3', pageSize: '1' });
+  assert.equal(cityPage.items.length, 1);
+  assert.equal(cityPage.items[0].title, '杭州客服专员');
+  assert.equal(cityPage.pagination.totalItems, 3);
+  assert.equal(cityPage.pagination.totalPages, 3);
+
+  const emptyPage = await service.list({ sort: 'latest', city: '杭州市', page: '4', pageSize: '1' });
   assert.deepEqual(emptyPage.items, []);
-  assert.equal(emptyPage.pagination.totalItems, 2);
-  assert.equal(emptyPage.pagination.totalPages, 2);
+  assert.equal(emptyPage.pagination.totalItems, 3);
+  assert.equal(emptyPage.pagination.totalPages, 3);
+
+  assert.equal(
+    (await service.list({ sort: 'latest', page: '1', pageSize: '20' })).items.some((item) => item.title === '审核通过但未上架职位'),
+    false,
+  );
+  assert.equal(
+    (await service.list({ sort: 'latest', page: '1', pageSize: '20' })).items.some((item) => item.title === '缺少发布时间的已上架职位'),
+    false,
+  );
 
   await assert.rejects(
     () => service.list({ page: '0' }),
@@ -117,6 +150,10 @@ async function main() {
   );
   await assert.rejects(
     () => service.list({ experienceRequirement: '火箭队长' }),
+    BadRequestException,
+  );
+  await assert.rejects(
+    () => service.list({ sort: 'recommended' }),
     BadRequestException,
   );
 }

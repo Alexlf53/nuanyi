@@ -92,9 +92,13 @@ export function seedDefaultDevAcceptanceData({
     reviewerId: 'admin-dev-seed',
     result: 'approved',
   });
+  const published = jobs.publish(approved.jobId, {
+    companyId: DEFAULT_COMPANY_ID,
+    accountId: DEFAULT_ACCOUNT_ID,
+  });
 
-  if (approved.status !== JobStatus.Approved) {
-    throw new Error('Default dev job seed must end in approved status');
+  if (published.status !== JobStatus.Published) {
+    throw new Error('Default dev job seed must end in published status');
   }
 }
 

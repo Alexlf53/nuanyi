@@ -926,7 +926,7 @@ function runApprovedJobEditGuard() {
   );
   assert.equal(domainService.listByCompany(baseInput.companyId).length, 1);
   assert.equal(domainService.listAuditTasks({}).items.filter((item) => item.jobId === approved.jobId).length, 1);
-  assert.equal(domainService.listPublished().some((job) => job.jobId === approved.jobId), true);
+  assert.equal(domainService.listPublished().some((job) => job.jobId === approved.jobId), false);
 }
 
 function runCurrentAuditTaskAndJobLogAggregation() {

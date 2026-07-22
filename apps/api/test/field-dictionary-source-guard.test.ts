@@ -130,14 +130,14 @@ function assertMiniappPublicListVisibilityStaysStandardCatalogAgnostic() {
 
   assertSourceIncludes(
     applicationSource,
-    ['this.domainService\n      .listPublished()', 'query.experienceRequirement', 'query.educationRequirement', 'query.city'],
+    ['return this.domainService.listPublishedPage(input);', 'query.sort', 'query.experienceRequirement', 'query.educationRequirement', 'query.city'],
     'miniapp public job list application service',
   );
   assertSourceIncludes(
     repositorySource,
     [
       "const publishedCompare = (right.publishedAt ?? '').localeCompare(left.publishedAt ?? '');",
-      'return right.companyId.localeCompare(left.companyId);',
+      'return left.jobId.localeCompare(right.jobId);',
     ],
     'job posting repository public sort',
   );

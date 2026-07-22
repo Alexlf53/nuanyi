@@ -255,9 +255,10 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
   async listPublished(): Promise<JobPostingRecord[]> {
     const rows = await this.prisma.job.findMany({
       where: visibleJobWhere({
-        status: { in: [JobStatus.Approved, JobStatus.Published] },
+        status: JobStatus.Published,
+        publishedAt: { not: null },
       }),
-      orderBy: [{ publishedAt: 'desc' }, { latestUpdatedAt: 'desc' }, { id: 'desc' }],
+      orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
     });
 
     return rows.map(mapPrismaJobRowToJobPostingRecord);
@@ -265,14 +266,15 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
 
   async listPublishedPage(input: PublicJobSearchQueryDto) {
     const where = visibleJobWhere({
-      status: { in: [JobStatus.Approved, JobStatus.Published] },
+      status: JobStatus.Published,
+      publishedAt: { not: null },
       ...(input.city ? { city: input.city } : {}),
       ...(input.experienceRequirement ? { experienceRequirement: input.experienceRequirement } : {}),
       ...(input.educationRequirement ? { educationRequirement: input.educationRequirement } : {}),
       ...(input.keyword ? { OR: [{ title: { contains: input.keyword, mode: 'insensitive' } }, { companyName: { contains: input.keyword, mode: 'insensitive' } }] } : {}),
     });
     const [rows, total] = await Promise.all([
-      this.prisma.job.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { latestUpdatedAt: 'desc' }, { id: 'desc' }], skip: (input.page - 1) * input.pageSize, take: input.pageSize }),
+      this.prisma.job.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }], skip: (input.page - 1) * input.pageSize, take: input.pageSize }),
       this.prisma.job.count({ where }),
     ]);
     return { items: rows.map(mapPrismaJobRowToJobPostingRecord), total };

@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import {
   JobStatus,
+  publicJobSortOptions,
   PublicJobSearchQueryDto,
   resumeEducationOptions,
   resumeWorkYearsOptions,
@@ -47,6 +48,7 @@ export class MiniappJobPostingApplicationService {
     return {
       page,
       pageSize,
+      sort: this.normalizeSort(query.sort),
       ...(query.keyword?.trim() ? { keyword: query.keyword.trim() } : {}),
       ...(query.city?.trim() ? { city: query.city.trim() } : {}),
       ...(query.experienceRequirement?.trim()
@@ -100,7 +102,7 @@ export class MiniappJobPostingApplicationService {
       latitude: job.latitude,
       longitude: job.longitude,
       status: JobStatus.Published,
-      publishedAt: job.publishedAt ?? job.reviewedAt,
+      publishedAt: job.publishedAt!,
       updatedAt: job.updatedAt,
     };
   }
@@ -145,5 +147,17 @@ export class MiniappJobPostingApplicationService {
     }
 
     throw new BadRequestException('公开职位学历要求无效');
+  }
+
+  private normalizeSort(value?: string): PublicJobSearchQueryDto['sort'] {
+    if (!value?.trim()) {
+      return 'latest';
+    }
+
+    if (publicJobSortOptions.includes(value.trim() as (typeof publicJobSortOptions)[number])) {
+      return value.trim() as PublicJobSearchQueryDto['sort'];
+    }
+
+    throw new BadRequestException('公开职位排序方式无效');
   }
 }

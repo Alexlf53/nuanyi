@@ -444,7 +444,7 @@ export class JobPostingDomainService {
   async getPublishedJob(jobId: string): Promise<JobPostingRecord> {
     const job = await this.getByIdRuntime(jobId);
 
-    if (![JobStatus.Approved, JobStatus.Published].includes(job.status)) {
+    if (job.status !== JobStatus.Published || !job.publishedAt) {
       throw new JobPostingDomainError(JobPostingErrorCode.JobNotFound, '职位不存在');
     }
 

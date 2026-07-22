@@ -27,13 +27,14 @@ export interface MiniappJobPostingDto {
   latitude: number;
   longitude: number;
   status: Extract<JobStatus, JobStatus.Published>;
-  publishedAt?: string;
+  publishedAt: string;
   updatedAt: string;
 }
 
 export interface MiniappJobPostingQueryDto {
   page?: string;
   pageSize?: string;
+  sort?: string;
   keyword?: string;
   city?: string;
   experienceRequirement?: string;

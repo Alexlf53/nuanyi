@@ -103,7 +103,8 @@ export class JobPostingRepository implements JobPostingRepositoryPort {
 
   listPublished(): JobPostingRecord[] {
     return Array.from(this.jobs.values())
-      .filter((job) => job.status === JobStatus.Approved || job.status === JobStatus.Published)
+      .filter((job) => job.status === JobStatus.Published)
+      .filter((job) => Boolean(job.publishedAt))
       .sort(comparePublicJobPostingRecords);
   }
 
@@ -264,12 +265,7 @@ export function comparePublicJobPostingRecords(left: JobPostingRecord, right: Jo
     return publishedCompare;
   }
 
-  const latestUpdatedCompare = right.latestUpdatedAt.localeCompare(left.latestUpdatedAt);
-  if (latestUpdatedCompare !== 0) {
-    return latestUpdatedCompare;
-  }
-
-  return right.jobId.localeCompare(left.jobId);
+  return left.jobId.localeCompare(right.jobId);
 }
 
 function matchesPublicJobSearchQuery(job: JobPostingRecord, query: PublicJobSearchQueryDto) {
