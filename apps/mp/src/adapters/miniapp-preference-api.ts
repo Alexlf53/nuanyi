@@ -202,13 +202,14 @@ export async function setCurrentMiniappJobExpectation(expectationId: string) {
 }
 
 export async function fetchMiniappAddress() {
-  const response = await mpRequest<MiniappApiEnvelope<MiniappAddressDto> | MiniappAddressDto>({
+  const response = await mpRequest<MiniappApiEnvelope<MiniappAddressDto | null> | MiniappAddressDto | null>({
     path: MINIAPP_PROFILE_ADDRESS_PATH,
     header: createMiniappSessionHeader(),
     errorTitle: '住址加载失败'
   });
 
-  return normalizeMiniappAddressContract(unwrap(response, '住址加载失败'));
+  const address = unwrap(response, '住址加载失败');
+  return address === null ? undefined : normalizeMiniappAddressContract(address);
 }
 
 export async function saveMiniappAddress(data: MiniappAddressContract) {

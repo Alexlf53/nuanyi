@@ -96,7 +96,7 @@ function mergeStructuredAddressFields(cachedAddress: AddressFormValue | undefine
 
 async function readAddressFromApi(subject: string): Promise<AddressFormValue | undefined> {
   const response = await addressApiSeam.fetch();
-  if (!response.address.trim()) {
+  if (!response || !response.address.trim()) {
     return undefined;
   }
 

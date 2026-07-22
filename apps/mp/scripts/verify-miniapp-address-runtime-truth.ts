@@ -19,7 +19,7 @@ assert.match(sessionSource, /export function readAddressSessionSubject\(\)/, 'ad
 assert.match(cacheSource, /readStructuredAddressCache\(subject: string\)/, 'address cache must require an explicit session subject');
 assert.match(cacheSource, /writeStructuredAddressCache\(subject: string, value: AddressFormValue\)/, 'address cache writes must require an explicit session subject');
 assert.match(adapterSource, /function createMissingSessionRuntimeCopy\(\)[\s\S]*title: '登录状态已失效'[\s\S]*if \(!subject\) \{[\s\S]*source: 'error'[\s\S]*createMissingSessionRuntimeCopy\(\)/, 'missing session must return a formal error instead of an empty address');
-assert.match(adapterSource, /if \(!response\.address\.trim\(\)\) \{[\s\S]*source: 'empty'/, 'API no-address response must be distinct from API failures');
+assert.match(adapterSource, /if \(!response \|\| !response\.address\.trim\(\)\) \{[\s\S]*source: 'empty'/, 'API no-address response must be distinct from API failures');
 assert.match(adapterSource, /cachedAddress\?\.summaryAddress\.trim\(\) === response\.address\.trim\(\)/, 'structured cache may only preserve fields when the API summary matches');
 assert.match(adapterSource, /getNearbyJobDependencyState[\s\S]*readStructuredAddressCache\(subject\)/, 'nearby dependency must read only the current subject structured cache');
 assert.match(pageSource, /省、市、区县和详细地址共同组成汇总地址/, 'address page must explain its structured input group');
