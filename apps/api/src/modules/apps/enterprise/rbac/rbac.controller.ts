@@ -51,8 +51,8 @@ export class EnterpriseRbacController {
 
   @Get('roles')
   @RequireRoutePermission('enterprise.roles.read')
-  async listRoles() {
-    return ok(await this.applicationService.listRoles());
+  async listRoles(@Req() request: { requestContext: RequestContext }) {
+    return ok(await this.applicationService.listRoles(request.requestContext));
   }
 
   @Post('roles')

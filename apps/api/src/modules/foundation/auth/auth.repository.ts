@@ -143,6 +143,7 @@ export class AuthRepository implements AuthRepositoryPort {
             role: {
               surface: 'enterprise',
               statusLabel: { not: '停用' },
+              OR: [{ companyId: null }, { companyId }],
             },
           },
           select: {

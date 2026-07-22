@@ -28,10 +28,10 @@ type EnterpriseRoleRow = Prisma.RbacRoleGetPayload<{
 export class EnterpriseAccountPrismaRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  async create(input: { companyId: string; name: string; phone: string; roleId: EnterpriseRoleCode }) {
+  async create(input: { companyId: string; name: string; phone: string; roleId: string }) {
     const password = createPasswordHash('123456');
     const role = await this.prisma.rbacRole.findFirst({
-      where: { surface: 'enterprise', code: input.roleId },
+      where: { surface: 'enterprise', code: input.roleId, OR: [{ companyId: null }, { companyId: input.companyId }] },
       select: { id: true },
     });
 
@@ -88,6 +88,14 @@ export class EnterpriseAccountPrismaRepository {
     return account ? toAccountRoles(account.roleBindings.map((item) => item.role)) : [];
   }
 
+  async findEnterpriseAccountCompanyId(accountId: string): Promise<string | null> {
+    const account = await this.prisma.authAccount.findFirst({
+      where: { id: accountId, surface: 'enterprise' },
+      select: { companyId: true },
+    });
+    return account?.companyId ?? null;
+  }
+
   async replaceRoles(accountId: string, companyId: string, roleIds: string[]): Promise<EnterpriseAccountDto | null> {
     const existing = await this.prisma.authAccount.findFirst({
       where: { id: accountId, surface: 'enterprise', companyId },
@@ -102,6 +110,7 @@ export class EnterpriseAccountPrismaRepository {
         where: {
           surface: 'enterprise',
           code: { in: roleIds },
+          OR: [{ companyId: null }, { companyId }],
         },
         select: { id: true, code: true },
       })

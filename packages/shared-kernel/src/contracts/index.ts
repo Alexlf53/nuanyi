@@ -104,6 +104,18 @@ export interface PaginationQuery {
   sortDirection?: SortDirection;
 }
 
+export interface EnterpriseRbacRoleDto {
+  roleId: string;
+  roleName: string;
+  memberCount: number;
+  menuScopeLabel: string;
+  dataScopeLabel: string;
+  statusLabel: string;
+  permissionCodes: EnterprisePermissionCode[];
+  updatedAtLabel: string;
+  isSystemPreset: boolean;
+}
+
 export interface PublicJobSearchQueryDto {
   page: number;
   pageSize: number;

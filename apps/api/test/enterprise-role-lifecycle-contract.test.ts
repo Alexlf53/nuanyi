@@ -1,11 +1,14 @@
 import 'reflect-metadata';
 
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { EnterprisePermissionCode, EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 
 import { AppModule } from '../src/app.module';
+import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
+import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 
 const DATABASE_URL = process.env.DATABASE_URL?.trim();
 
@@ -47,22 +50,20 @@ async function requestJson<T>(baseUrl: string, path: string, init?: RequestInit)
   return { status: response.status, body: await response.json() as T };
 }
 
-function adminHeaders(companyId: string): Record<string, string> {
-  return {
-    'content-type': 'application/json',
-    'x-enterprise-session-company-id': companyId,
-    'x-enterprise-session-account-id': `enterprise-role-lifecycle-admin-${companyId}`,
-    'x-enterprise-session-role-code': EnterpriseRoleCode.Admin,
-  };
-}
-
-function hrHeaders(companyId: string): Record<string, string> {
-  return {
-    'content-type': 'application/json',
-    'x-enterprise-session-company-id': companyId,
-    'x-enterprise-session-account-id': `enterprise-role-lifecycle-hr-${companyId}`,
-    'x-enterprise-session-role-code': EnterpriseRoleCode.Hr,
-  };
+async function enterpriseToken(prisma: PrismaService, baseUrl: string, companyId: string, roleCode: EnterpriseRoleCode) {
+  const password = createPasswordHash('123456');
+  const account = await prisma.authAccount.create({ data: {
+    surface: 'enterprise', accountKey: `enterprise-role-lifecycle-${randomUUID()}`,
+    phone: `1${String(Date.now() + Math.floor(Math.random() * 999)).slice(-10)}`,
+    passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active', companyId,
+  } });
+  const role = await prisma.rbacRole.findFirstOrThrow({ where: { surface: 'enterprise', code: roleCode, companyId: null } });
+  await prisma.rbacAccountRole.create({ data: { accountId: account.id, roleId: role.id } });
+  const login = await requestJson<{ token: string }>(baseUrl, '/api/v1/enterprise/auth/login/password', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: account.phone, password: '123456' }),
+  });
+  assert.equal(login.status, 201, JSON.stringify(login.body));
+  return { accountId: account.id, token: login.body.token };
 }
 
 function assertMessageContains(body: ApiErrorBody, expected: string) {
@@ -74,14 +75,23 @@ async function main() {
   const customRoleId = `custom_enterprise_role_${Date.now()}`;
   const boundPhone = `1${String(Date.now()).slice(-10)}`;
 
+  process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real';
+  process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
   const { app, baseUrl } = await createApp();
+  const prisma = app.get(PrismaService);
+  const accountIds: string[] = [];
   try {
+    const admin = await enterpriseToken(prisma, baseUrl, companyId, EnterpriseRoleCode.Admin);
+    const hr = await enterpriseToken(prisma, baseUrl, companyId, EnterpriseRoleCode.Hr);
+    accountIds.push(admin.accountId, hr.accountId);
+    const adminHeaders = { 'content-type': 'application/json', authorization: `Bearer ${admin.token}` };
+    const hrHeaders = { 'content-type': 'application/json', authorization: `Bearer ${hr.token}` };
     const created = await requestJson<ApiSuccess<EnterpriseRoleDto>>(
       baseUrl,
       '/api/v1/enterprise/roles',
       {
         method: 'POST',
-        headers: adminHeaders(companyId),
+        headers: adminHeaders,
         body: JSON.stringify({
           roleId: customRoleId,
           roleName: '企业自定义角色',
@@ -98,7 +108,7 @@ async function main() {
       `/api/v1/enterprise/roles/${customRoleId}/status`,
       {
         method: 'PATCH',
-        headers: hrHeaders(companyId),
+        headers: hrHeaders,
         body: JSON.stringify({ roleStatus: 'disabled' }),
       },
     );
@@ -113,7 +123,7 @@ async function main() {
       `/api/v1/enterprise/roles/${customRoleId}/status`,
       {
         method: 'PATCH',
-        headers: adminHeaders(companyId),
+        headers: adminHeaders,
         body: JSON.stringify({ roleStatus: 'disabled' }),
       },
     );
@@ -122,7 +132,7 @@ async function main() {
 
     const listed = await requestJson<ApiSuccess<{ items: EnterpriseRoleDto[] }>>(
       baseUrl,
-      '/api/v1/enterprise/roles',
+      '/api/v1/enterprise/roles', { headers: adminHeaders },
     );
     assert.equal(listed.status, 200, JSON.stringify(listed.body));
     const disabledRole = listed.body.data.items.find((item) => item.roleId === customRoleId);
@@ -134,7 +144,7 @@ async function main() {
       `/api/v1/enterprise/roles/${EnterpriseRoleCode.Hr}`,
       {
         method: 'DELETE',
-        headers: adminHeaders(companyId),
+        headers: adminHeaders,
       },
     );
     assert.equal(deleteProtected.status, 409, JSON.stringify(deleteProtected.body));
@@ -145,7 +155,7 @@ async function main() {
       `/api/v1/enterprise/roles/${EnterpriseRoleCode.Hr}/status`,
       {
         method: 'PATCH',
-        headers: adminHeaders(companyId),
+        headers: adminHeaders,
         body: JSON.stringify({ roleStatus: 'disabled' }),
       },
     );
@@ -158,7 +168,7 @@ async function main() {
       '/api/v1/enterprise/roles',
       {
         method: 'POST',
-        headers: adminHeaders(companyId),
+        headers: adminHeaders,
         body: JSON.stringify({
           roleId: boundRoleId,
           roleName: '已绑定自定义角色',
@@ -173,7 +183,7 @@ async function main() {
       '/api/v1/enterprise/accounts',
       {
         method: 'POST',
-        headers: adminHeaders(companyId),
+        headers: adminHeaders,
         body: JSON.stringify({ name: '绑定角色员工', phone: boundPhone, roleCode: EnterpriseRoleCode.Hr }),
       },
     );
@@ -185,7 +195,7 @@ async function main() {
       `/api/v1/enterprise/accounts/${accountId}/roles`,
       {
         method: 'PUT',
-        headers: adminHeaders(companyId),
+        headers: adminHeaders,
         body: JSON.stringify({ roleIds: [boundRoleId] }),
       },
     );
@@ -196,7 +206,7 @@ async function main() {
       `/api/v1/enterprise/roles/${boundRoleId}`,
       {
         method: 'DELETE',
-        headers: adminHeaders(companyId),
+        headers: adminHeaders,
       },
     );
     assert.equal(deleteBound.status, 409, JSON.stringify(deleteBound.body));
@@ -207,7 +217,7 @@ async function main() {
       `/api/v1/enterprise/roles/${customRoleId}/status`,
       {
         method: 'PATCH',
-        headers: adminHeaders(companyId),
+        headers: adminHeaders,
         body: JSON.stringify({ roleStatus: 'archived' }),
       },
     );
@@ -220,7 +230,7 @@ async function main() {
       '/api/v1/enterprise/roles',
       {
         method: 'POST',
-        headers: adminHeaders(companyId),
+        headers: adminHeaders,
         body: JSON.stringify({
           roleId: deletableRoleId,
           roleName: '可删除角色',
@@ -235,13 +245,19 @@ async function main() {
       `/api/v1/enterprise/roles/${deletableRoleId}`,
       {
         method: 'DELETE',
-        headers: adminHeaders(companyId),
+        headers: adminHeaders,
       },
     );
     assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
     assert.deepEqual(deleted.body.data, { deleted: true });
   } finally {
+    await prisma.authSession.deleteMany({ where: { accountId: { in: accountIds } } });
+    await prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accountIds } } });
+    await prisma.authAccount.deleteMany({ where: { id: { in: accountIds } } });
+    await prisma.rbacRole.deleteMany({ where: { surface: 'enterprise', code: { startsWith: customRoleId } } });
     await app.close();
+    delete process.env.NUNYI_API_SESSION_SOURCE_MODE;
+    delete process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED;
   }
 }
 

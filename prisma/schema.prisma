@@ -74,6 +74,7 @@ model RbacPermission {
 model RbacRole {
   id              String               @id
   surface         String
+  companyId       String?
   code            String
   name            String
   memberCount     Int                  @default(0)
@@ -88,6 +89,7 @@ model RbacRole {
 
   @@unique([surface, code])
   @@index([surface])
+  @@index([surface, companyId])
   @@map("rbac_roles")
 }
 

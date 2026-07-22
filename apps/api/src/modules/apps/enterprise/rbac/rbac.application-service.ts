@@ -4,6 +4,7 @@ import {
 } from '@nuanyi/shared-kernel';
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
 import { RequestContext } from '../../../foundation/auth/request-context';
+import { createAuthHttpException } from '../../../foundation/auth/auth-error-response';
 import {
   InMemoryRbacPermissionSource,
   RBAC_PERMISSION_SOURCE,
@@ -39,9 +40,7 @@ export class EnterpriseRbacApplicationService {
     if (!roleId) {
       throw new BadRequestException('角色必填');
     }
-    if (!await this.rbacPermissionSource.getRole('enterprise', roleId)) {
-      throw new NotFoundException('角色不存在');
-    }
+    await this.requireBindableRole(roleId, requestContext.actor.companyId);
     try {
       return await this.accountRepository.create({ name: input.name.trim(), phone: input.phone.trim(), roleId, companyId: requestContext.actor.companyId });
     } catch (error) {
@@ -74,12 +73,16 @@ export class EnterpriseRbacApplicationService {
   async replaceAccountRoles(accountId: string, roleIds: string[], requestContext: RequestContext) {
     const companyId = this.requireEnterpriseCompanyId(requestContext);
     if (!this.accountRepository) throw new Error('Enterprise account Prisma repository is not configured');
+    const accountCompanyId = await this.accountRepository.findEnterpriseAccountCompanyId(accountId);
+    if (!accountCompanyId) {
+      throw new NotFoundException('账号不存在');
+    }
+    if (accountCompanyId !== companyId) {
+      throw createAuthHttpException(403, 'ENTERPRISE_RBAC_ACCOUNT_SCOPE_DENIED', '无权操作其他企业账号');
+    }
     const normalizedRoleIds = this.normalizeRoleIds(roleIds);
     for (const roleId of normalizedRoleIds) {
-      const role = await this.rbacPermissionSource.getRole('enterprise', roleId) as EnterpriseRoleDto | null;
-      if (!role) {
-        throw new NotFoundException('角色不存在');
-      }
+      const role = await this.requireBindableRole(roleId, companyId);
       if (role.statusLabel === '停用') {
         throw new ConflictException('停用角色不允许绑定');
       }
@@ -108,8 +111,9 @@ export class EnterpriseRbacApplicationService {
     return updated;
   }
 
-  async listRoles(): Promise<EnterpriseRoleListDto> {
-    return { items: (await this.rbacPermissionSource.listRoles('enterprise')).map(mapEnterpriseRole) };
+  async listRoles(requestContext: RequestContext): Promise<EnterpriseRoleListDto> {
+    const companyId = this.requireEnterpriseCompanyId(requestContext);
+    return { items: (await this.rbacPermissionSource.listRoles('enterprise', companyId)).map(mapEnterpriseRole) };
   }
 
   async createRole(
@@ -129,6 +133,7 @@ export class EnterpriseRbacApplicationService {
       roleId,
       roleName,
       permissionCodes,
+      companyId,
     });
     await this.auditLogWriter.write({
       category: 'leadWriteActions',
@@ -155,6 +160,11 @@ export class EnterpriseRbacApplicationService {
     if (requestContext.source !== 'enterprise' || !requestContext.actor.companyId) {
       throw new Error('Enterprise request context is required');
     }
+    const companyId = this.requireEnterpriseCompanyId(requestContext);
+    const current = await this.requireManagedRole(roleId, companyId);
+    if (!current.companyId) {
+      throw new ConflictException('受保护角色不允许修改');
+    }
     const role = await this.rbacPermissionSource.saveRolePermissions('enterprise', roleId, permissionCodes) as EnterpriseRoleDto | null;
     if (!role) {
       throw new NotFoundException('角色不存在');
@@ -179,8 +189,8 @@ export class EnterpriseRbacApplicationService {
     if (roleStatus !== 'active' && roleStatus !== 'disabled') {
       throw new BadRequestException('角色状态无效');
     }
-    const role = await this.requireRole(roleId);
-    if (role.protected) {
+    const role = await this.requireManagedRole(roleId, companyId);
+    if (!role.companyId) {
       throw new ConflictException('受保护角色不允许停用');
     }
 
@@ -210,8 +220,8 @@ export class EnterpriseRbacApplicationService {
     requestContext: RequestContext,
   ): Promise<{ deleted: true }> {
     const companyId = this.requireEnterpriseCompanyId(requestContext);
-    const role = await this.requireRole(roleId);
-    if (role.protected) {
+    const role = await this.requireManagedRole(roleId, companyId);
+    if (!role.companyId) {
       throw new ConflictException('受保护角色不允许删除');
     }
     const accounts = this.accountRepository ? await this.accountRepository.list(companyId) : [];
@@ -251,12 +261,19 @@ export class EnterpriseRbacApplicationService {
     return [...new Set(roleIds.map((roleId) => roleId.trim()).filter(Boolean))];
   }
 
-  private async requireRole(roleId: string): Promise<RbacRoleRecord> {
+  private async requireManagedRole(roleId: string, companyId: string): Promise<RbacRoleRecord> {
     const role = await this.rbacPermissionSource.getRole('enterprise', roleId);
     if (!role) {
       throw new NotFoundException('角色不存在');
     }
+    if (role.companyId && role.companyId !== companyId) {
+      throw createAuthHttpException(403, 'ENTERPRISE_RBAC_ROLE_SCOPE_DENIED', '无权操作其他企业角色');
+    }
     return role;
+  }
+
+  private async requireBindableRole(roleId: string, companyId: string): Promise<RbacRoleRecord> {
+    return this.requireManagedRole(roleId, companyId);
   }
 
   private normalizeRoleId(roleId: string): string {
@@ -299,5 +316,6 @@ function mapEnterpriseRole(role: RbacRoleRecord): EnterpriseRoleDto {
     statusLabel: role.statusLabel ?? (role.roleStatus === 'disabled' ? '停用' : '启用'),
     permissionCodes: role.permissionCodes as EnterprisePermissionCode[],
     updatedAtLabel: role.updatedAtLabel,
+    isSystemPreset: !role.companyId,
   };
 }

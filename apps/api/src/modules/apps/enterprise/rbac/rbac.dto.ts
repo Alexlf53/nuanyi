@@ -1,11 +1,12 @@
 import type { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 import type { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
+import type { EnterpriseRbacRoleDto } from '@nuanyi/shared-kernel';
 
 export interface EnterpriseAccountCreateDto {
   name: string;
   phone: string;
-  roleId?: EnterpriseRoleCode;
-  roleCode?: EnterpriseRoleCode;
+  roleId?: string;
+  roleCode?: string;
 }
 
 export interface EnterpriseAccountRoleDto {
@@ -27,16 +28,7 @@ export interface EnterpriseAccountDto {
   lastActiveAtLabel: string;
 }
 
-export interface EnterpriseRoleDto {
-  roleId: string;
-  roleName: string;
-  memberCount: number;
-  menuScopeLabel: string;
-  dataScopeLabel: string;
-  statusLabel: string;
-  permissionCodes: EnterprisePermissionCode[];
-  updatedAtLabel: string;
-}
+export type EnterpriseRoleDto = EnterpriseRbacRoleDto;
 
 export interface EnterpriseAccountListDto {
   items: EnterpriseAccountDto[];
