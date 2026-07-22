@@ -95,7 +95,7 @@ function closeForgotPassword() {
       <view class="auth-page__sheet ny-card">
         <ResetPasswordForm
           title="忘记密码"
-          helper="通过账号手机号获取验证码后，重新设置登录密码。"
+          helper=""
           :mobile="mobile"
           submit-text="确认重置"
           @success="closeForgotPassword"
@@ -204,6 +204,8 @@ function closeForgotPassword() {
 .auth-page__submit {
   display: block;
   width: 100%;
+  height: 72rpx;
+  min-height: 72rpx;
   border: 0;
   border-radius: 22rpx;
   background: var(--ny-color-primary);
@@ -211,7 +213,10 @@ function closeForgotPassword() {
   font-size: var(--ny-font-body-size);
   font-weight: 800;
   line-height: var(--ny-font-body-line);
-  padding: 24rpx;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .auth-page__actions {
@@ -233,6 +238,7 @@ function closeForgotPassword() {
 .auth-page__link {
   display: block;
   width: 100%;
+  height: 72rpx;
   min-height: 72rpx;
   border: 0;
   border-radius: 22rpx;
@@ -241,7 +247,10 @@ function closeForgotPassword() {
   font-size: var(--ny-font-assist-size);
   font-weight: 700;
   line-height: var(--ny-font-assist-line);
-  padding: 0 28rpx;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .auth-page__dialog {

@@ -68,7 +68,7 @@ async function submitReset() {
   <view class="reset-password-form">
     <view class="reset-password-form__header">
       <text class="reset-password-form__title">{{ title }}</text>
-      <text class="reset-password-form__desc">{{ helper }}</text>
+      <text v-if="helper" class="reset-password-form__desc">{{ helper }}</text>
     </view>
 
     <view class="reset-password-form__field">
@@ -102,7 +102,7 @@ async function submitReset() {
 .reset-password-form {
   display: flex;
   flex-direction: column;
-  gap: 26rpx;
+  gap: 34rpx;
 }
 
 .reset-password-form__header,
@@ -158,12 +158,16 @@ async function submitReset() {
 .reset-password-form__secondary {
   display: block;
   width: 100%;
+  height: 72rpx;
   min-height: 72rpx;
   border: 0;
   border-radius: 22rpx;
   font-size: var(--ny-font-body-size);
   line-height: var(--ny-font-body-line);
-  padding: 0 16rpx;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .reset-password-form__submit {
