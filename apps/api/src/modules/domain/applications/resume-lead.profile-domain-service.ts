@@ -113,8 +113,24 @@ export class ResumeLeadProfileDomainService {
     return existing ?? this.repository.saveResume(createEmptyResume(userId));
   }
 
+  async getCurrentResumeRuntime(scope: CandidateScope): Promise<ResumeRecord> {
+    const userId = this.requireUserScope(scope);
+    return await this.candidateProfiles?.get(userId) ?? this.getCurrentResume(scope);
+  }
+
   saveCurrentResume(scope: CandidateScope, input: SaveResumeInput): ResumeRecord {
     const current = this.getCurrentResume(scope);
+    return this.saveResume(current, input);
+  }
+
+  async saveCurrentResumeRuntime(scope: CandidateScope, input: SaveResumeInput): Promise<ResumeRecord> {
+    const current = await this.getCurrentResumeRuntime(scope);
+    const saved = this.saveResume(current, input);
+    await this.candidateProfiles?.save(saved);
+    return saved;
+  }
+
+  private saveResume(current: ResumeRecord, input: SaveResumeInput): ResumeRecord {
     const updated: ResumeRecord = {
       ...current,
       basicInfo: {
@@ -131,6 +147,7 @@ export class ResumeLeadProfileDomainService {
         workExperiences: input.workExperiences ?? current.experienceSummary.workExperiences,
         skills: input.skills ?? current.experienceSummary.skills,
       },
+      personalAdvantage: input.personalAdvantage === undefined ? current.personalAdvantage : input.personalAdvantage,
       accessibilityTags: input.accessibilityTags ?? current.accessibilityTags,
       updatedAt: new Date().toISOString(),
     };

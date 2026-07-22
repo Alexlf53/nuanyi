@@ -149,8 +149,16 @@ export class ResumeLeadDomainService {
     return this.profileService.getCurrentResume(scope);
   }
 
+  getCurrentResumeRuntime(scope: CandidateScope) {
+    return this.profileService.getCurrentResumeRuntime(scope);
+  }
+
   saveCurrentResume(scope: CandidateScope, input: Parameters<ResumeLeadProfileDomainService['saveCurrentResume']>[1]) {
     return this.profileService.saveCurrentResume(scope, input);
+  }
+
+  saveCurrentResumeRuntime(scope: CandidateScope, input: Parameters<ResumeLeadProfileDomainService['saveCurrentResume']>[1]) {
+    return this.profileService.saveCurrentResumeRuntime(scope, input);
   }
 
   saveCurrentResumeAttachment(

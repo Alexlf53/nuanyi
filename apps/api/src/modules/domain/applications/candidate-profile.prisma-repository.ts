@@ -14,16 +14,19 @@ export class CandidateProfilePrismaRepository {
 
   async get(userId: string): Promise<ResumeRecord | null> {
     const row = await this.prisma.candidateProfile.findUnique({ where: { userId } });
-    return row ? row.resume as unknown as ResumeRecord : null;
+    return row
+      ? { ...(row.resume as unknown as ResumeRecord), personalAdvantage: row.personalAdvantage ?? undefined }
+      : null;
   }
 
   async save(resume: ResumeRecord): Promise<ResumeRecord> {
+    const { personalAdvantage, ...resumePayload } = resume;
     const row = await this.prisma.candidateProfile.upsert({
       where: { userId: resume.userId },
-      create: { userId: resume.userId, resume: resume as never },
-      update: { resume: resume as never },
+      create: { userId: resume.userId, resume: resumePayload as never, personalAdvantage: personalAdvantage ?? null },
+      update: { resume: resumePayload as never, personalAdvantage: personalAdvantage ?? null },
     });
-    return row.resume as unknown as ResumeRecord;
+    return { ...(row.resume as unknown as ResumeRecord), personalAdvantage: row.personalAdvantage ?? undefined };
   }
 
   async getApplicationEligibility(userId: string): Promise<RuntimeCandidateApplicationEligibility> {

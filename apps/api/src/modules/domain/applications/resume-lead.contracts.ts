@@ -53,6 +53,7 @@ export interface ResumeRecord {
   disabilityInfo: ResumeDisabilityInfoDto & { disabilityCertificateNumber?: string };
   jobExpectations: ResumeJobExpectationDto[];
   experienceSummary: ResumeExperienceSummaryDto;
+  personalAdvantage?: string;
   accessibilityTags: string[];
   attachments: ResumeAttachment[];
   completenessScore: number;
@@ -76,6 +77,7 @@ export interface SaveResumeInput {
   jobExpectations?: ResumeJobExpectationDto[];
   educationExperiences?: ResumeExperienceSummaryDto['educationExperiences'];
   workExperiences?: ResumeExperienceSummaryDto['workExperiences'];
+  personalAdvantage?: string;
   skills?: string[];
   accessibilityTags?: string[];
 }

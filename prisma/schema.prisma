@@ -759,10 +759,11 @@ model DisabledMemberProfile {
 }
 
 model CandidateProfile {
-  userId       String   @id
-  resume       Json
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  userId            String   @id
+  resume            Json
+  personalAdvantage String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   @@map("candidate_profiles")
 }

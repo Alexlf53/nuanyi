@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, ForbiddenException, Get, Headers, Inject, Param, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, Inject, Param, Post, Put, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { MiniappResumeApplicationService } from './resume.application-service';
 import {
@@ -24,19 +24,19 @@ export class MiniappResumeController {
 
   @Get('current')
   @RequireRoutePermission('miniapp.resume.current')
-  getCurrent(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): ApiResponseDto<MiniappResumeDto> {
-    return ok(this.applicationService.getCurrent({ userId }));
+  async getCurrent(
+    @Req() request: { requestContext: RequestContext },
+  ): Promise<ApiResponseDto<MiniappResumeDto>> {
+    return ok(await this.applicationService.getCurrentRuntime({ userId: request.requestContext.actor.userId }));
   }
 
   @Put('current')
   @RequireRoutePermission('miniapp.resume.save')
-  saveCurrent(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+  async saveCurrent(
+    @Req() request: { requestContext: RequestContext },
     @Body() body: SaveMiniappResumeRequestDto,
-  ): ApiResponseDto<MiniappResumeDto> {
-    return ok(this.applicationService.saveCurrent({ userId }, body));
+  ): Promise<ApiResponseDto<MiniappResumeDto>> {
+    return ok(await this.applicationService.saveCurrentRuntime({ userId: request.requestContext.actor.userId }, body));
   }
 
   @Get('/../address')

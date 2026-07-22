@@ -48,8 +48,16 @@ export class MiniappResumeApplicationService {
     return toPublicResume(this.domainService.getCurrentResume(scope));
   }
 
+  async getCurrentRuntime(scope: { userId: string | undefined }): Promise<MiniappResumeDto> {
+    return toPublicResume(await this.domainService.getCurrentResumeRuntime(scope));
+  }
+
   saveCurrent(scope: { userId: string | undefined }, body: SaveMiniappResumeRequestDto): MiniappResumeDto {
     return toPublicResume(this.domainService.saveCurrentResume(scope, body));
+  }
+
+  async saveCurrentRuntime(scope: { userId: string | undefined }, body: SaveMiniappResumeRequestDto): Promise<MiniappResumeDto> {
+    return toPublicResume(await this.domainService.saveCurrentResumeRuntime(scope, body));
   }
 
   async listJobExpectations(scope: { userId: string | undefined }): Promise<MiniappJobExpectationsDto> {

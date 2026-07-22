@@ -35,6 +35,7 @@ export function toPublicResume(resume: ResumeRecord) {
     },
     jobExpectations: resume.jobExpectations,
     experienceSummary: resume.experienceSummary,
+    personalAdvantage: resume.personalAdvantage,
     accessibilityTags: resume.accessibilityTags,
     attachments: resume.attachments.map((attachment) => ({
       attachmentId: attachment.attachmentId,

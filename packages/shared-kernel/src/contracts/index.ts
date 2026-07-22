@@ -974,6 +974,7 @@ export interface MiniappResumeDto {
   disabilityInfo: ResumeDisabilityInfoDto;
   jobExpectations: ResumeJobExpectationDto[];
   experienceSummary: ResumeExperienceSummaryDto;
+  personalAdvantage?: string;
   accessibilityTags: string[];
   attachments: ResumeAttachmentViewDto[];
   completion: ResumeCompletionDto;
@@ -990,6 +991,7 @@ export interface SaveMiniappResumeRequestDto {
   jobExpectations?: ResumeJobExpectationDto[];
   educationExperiences?: ResumeExperienceSummaryDto['educationExperiences'];
   workExperiences?: ResumeExperienceSummaryDto['workExperiences'];
+  personalAdvantage?: string;
   skills?: string[];
   accessibilityTags?: string[];
 }
