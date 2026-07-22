@@ -3,11 +3,10 @@ import {
   InboxOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
-import { Button, Card, Col, Flex, Form, Input, Row, Select, Space, Tag, Typography } from 'antd';
+import { Button, Card, Col, Flex, Form, Input, Row, Select, Space, Typography } from 'antd';
 import { useRef } from 'react';
 
 import {
-  accessibilityOptions,
   companyIndustryOptions,
   companyNatureOptions,
   creditCodePattern,
@@ -61,22 +60,11 @@ export function CompanyInfoCard({
             },
             { label: '公司全称', value: values.companyName },
             { label: '公司简称', value: values.shortName },
-            { label: '法人姓名', value: values.legalPersonName },
             { label: '统一社会信用代码', value: values.creditCode, labelWide: true },
             { label: '行业', value: values.industry },
             { label: '公司性质', value: values.companyType },
             { label: '注册地址', value: formatRegionPath(values.registeredRegion) },
             { label: '详细地址', value: values.address },
-            {
-              label: '无障碍支持标签',
-              value: (
-                <Space wrap>
-                  {(values.accessibilityTags ?? []).map((item) => (
-                    <Tag key={item}>{item}</Tag>
-                  ))}
-                </Space>
-              ),
-            },
           ]}
         />
       </Card>
@@ -132,11 +120,6 @@ export function CompanyInfoCard({
           </Form.Item>
         </Col>
         <Col xs={24} lg={12}>
-          <Form.Item label="法人姓名" name="legalPersonName" rules={[{ required: true, message: '请输入法人姓名' }]}>
-            <Input placeholder="请输入法人姓名" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} lg={12}>
           <Form.Item label="行业" name="industry" rules={[{ required: true, message: '请选择行业' }]}>
             <Select
               placeholder="请选择行业"
@@ -170,15 +153,6 @@ export function CompanyInfoCard({
             rules={[{ required: true, message: '请先上传营业执照识别详细地址' }]}
           >
             <Input disabled={!values.licenseUploaded} maxLength={30} placeholder="上传营业执照后自动填入，可人工修改" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} lg={12}>
-          <Form.Item
-            label="无障碍支持标签"
-            name="accessibilityTags"
-            rules={[{ required: true, message: '请选择至少一个无障碍支持标签' }]}
-          >
-            <Select mode="multiple" placeholder="请选择平台配置的无障碍支持标签" options={[...accessibilityOptions]} />
           </Form.Item>
         </Col>
       </Row>

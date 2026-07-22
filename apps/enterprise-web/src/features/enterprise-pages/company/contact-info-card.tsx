@@ -13,8 +13,6 @@ export function ContactInfoCard({ values, readOnly }: { values: CompanyOnboardin
             { label: '招聘联系人', value: values.recruitmentContact },
             { label: '招聘联系人手机号', value: values.recruitmentContactPhone },
             { label: '联系座机号', value: values.landlinePhone },
-            { label: '微信号', value: values.wechatId },
-            { label: '联系邮箱', value: values.contactEmail },
           ]}
         />
       </Card>
@@ -42,11 +40,6 @@ export function ContactInfoCard({ values, readOnly }: { values: CompanyOnboardin
           </Form.Item>
         </Col>
         <Col xs={24} lg={12}>
-          <Form.Item label="微信号" name="wechatId" rules={[{ required: true, message: '请输入微信号' }]}>
-            <Input placeholder="请输入微信号" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} lg={12}>
           <Form.Item
             label="联系座机号"
             name="landlinePhone"
@@ -58,18 +51,6 @@ export function ContactInfoCard({ values, readOnly }: { values: CompanyOnboardin
             ]}
           >
             <Input placeholder="例如 057112345678，可不填" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} lg={12}>
-          <Form.Item
-            label="联系邮箱"
-            name="contactEmail"
-            rules={[
-              { required: true, message: '请输入联系邮箱' },
-              { type: 'email', message: '请输入有效邮箱' },
-            ]}
-          >
-            <Input placeholder="请输入联系邮箱" />
           </Form.Item>
         </Col>
       </Row>
