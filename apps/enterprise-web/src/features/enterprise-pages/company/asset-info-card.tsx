@@ -1,6 +1,5 @@
 import {
   DeleteOutlined,
-  EyeOutlined,
   InboxOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
@@ -82,7 +81,6 @@ function UploadFilePanel({
           </Space>
         </Space>
         <Space wrap>
-          <Button icon={<EyeOutlined />}>预览</Button>
           {readOnly ? null : (
             <Button danger icon={<DeleteOutlined />} onClick={onRemove}>
               删除

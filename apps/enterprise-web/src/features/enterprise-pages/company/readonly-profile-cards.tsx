@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { EyeOutlined, InboxOutlined } from '@ant-design/icons';
-import { Button, Flex, Space, Typography } from 'antd';
+import { InboxOutlined } from '@ant-design/icons';
+import { Flex, Space, Typography } from 'antd';
 
 export function ReadOnlyInfoGrid({
   items,
@@ -49,9 +49,6 @@ export function ReadOnlyUploadFile({
           <Typography.Text type="secondary">{fileTypeText}</Typography.Text>
         </Space>
       </Space>
-      <Button size="small" icon={<EyeOutlined />}>
-        预览
-      </Button>
     </Flex>
   );
 }
