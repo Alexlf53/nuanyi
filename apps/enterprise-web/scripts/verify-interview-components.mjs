@@ -52,6 +52,12 @@ if (!source.config.includes("status: 'pending_interview'")) {
 if (source.board.includes('renderInterviewSummaryCards')) {
   violations.push('interview board must not render the removed top summary cards.');
 }
+if (source.config.includes('name="status"') || source.config.includes('label="面试状态"')) {
+  violations.push('interview filter must not duplicate the status UI; tabs are the single status source.');
+}
+if (!source.board.includes("status: submittedQuery.status ?? 'pending_interview'")) {
+  violations.push('interview search and refresh must preserve the active tab status.');
+}
 
 for (const requiredToken of [
   'InterviewStatusPanel',

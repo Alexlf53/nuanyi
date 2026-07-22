@@ -1,4 +1,4 @@
-import { InterviewStatus, type StatusTone } from '@nuanyi/shared-kernel';
+import { InterviewStatus, type EnterpriseInterviewStatusCountsDto, type StatusTone } from '@nuanyi/shared-kernel';
 
 export type InterviewMethod = 'video' | 'onsite' | 'phone';
 
@@ -20,14 +20,7 @@ export interface InterviewListResult {
   total: number;
   page: number;
   pageSize: number;
-  statusCounts: {
-    all: number;
-    pending_confirmation: number;
-    pending_interview: number;
-    passed: number;
-    not_passed: number;
-    exception: number;
-  };
+  statusCounts: EnterpriseInterviewStatusCountsDto;
 }
 
 export interface InterviewRecord {

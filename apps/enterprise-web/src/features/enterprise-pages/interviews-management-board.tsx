@@ -186,7 +186,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   async function refreshInterviewsAndDetail(nextInterviewId?: string) {
     const currentQuery: InterviewListQuery = normalizeEnterpriseListFilter({
       keyword: queryForm.getFieldValue('keyword')?.trim(),
-      status: queryForm.getFieldValue('status') ?? 'all',
+      status: submittedQuery.status ?? 'pending_interview',
       method: queryForm.getFieldValue('method') ?? 'all',
       page: pageInfo.page,
       pageSize: pageInfo.pageSize,
@@ -324,7 +324,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   async function handleSearch(values: InterviewListQuery) {
     await loadInterviews(normalizeEnterpriseListFilter({
       keyword: values.keyword?.trim(),
-      status: values.status ?? 'all',
+      status: submittedQuery.status ?? 'pending_interview',
       method: values.method ?? 'all',
       page: 1,
       pageSize: pageInfo.pageSize,

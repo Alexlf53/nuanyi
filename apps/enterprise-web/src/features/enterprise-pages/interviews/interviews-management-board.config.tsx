@@ -6,7 +6,6 @@ import {
   getInterviewActionDescriptors,
   getInterviewMethodLabel,
   interviewMethodOptions,
-  interviewStatusOptions,
   type InterviewActionDescriptor,
   type InterviewListQuery,
   type InterviewRecord,
@@ -55,15 +54,6 @@ export function renderInterviewFilterForm(input: {
           <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
             <Form.Item label="面试关键词" name="keyword">
               <Input placeholder="搜索求职者、职位或负责人" allowClear onPressEnter={() => input.queryForm.submit()} />
-            </Form.Item>
-          </div>
-          <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
-            <Form.Item label="面试状态" name="status">
-              <Select
-                placeholder="全部"
-                allowClear
-                options={[{ label: '全部', value: 'all' }, ...interviewStatusOptions]}
-              />
             </Form.Item>
           </div>
           <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
