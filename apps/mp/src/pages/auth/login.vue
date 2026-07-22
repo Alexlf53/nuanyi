@@ -209,8 +209,8 @@ function closeForgotPassword() {
 .auth-page__submit {
   display: block;
   width: 100%;
-  height: 104rpx;
-  min-height: 104rpx;
+  height: 88rpx;
+  min-height: 88rpx;
   border: 0;
   border-radius: 22rpx;
   background: var(--ny-color-primary);
@@ -233,7 +233,7 @@ function closeForgotPassword() {
   display: grid;
   grid-template-columns: 30% 1fr;
   align-items: center;
-  min-height: 164rpx;
+  min-height: 140rpx;
   background: #ffffff;
   box-shadow: 0 -6rpx 18rpx rgba(15, 23, 42, 0.06);
   padding: 12rpx var(--ny-page-padding-x) calc(12rpx + env(safe-area-inset-bottom));
@@ -243,8 +243,8 @@ function closeForgotPassword() {
 .auth-page__link {
   display: block;
   width: 100%;
-  height: 104rpx;
-  min-height: 104rpx;
+  height: 88rpx;
+  min-height: 88rpx;
   border: 0;
   border-radius: 22rpx;
   background: #f1f2f3;
