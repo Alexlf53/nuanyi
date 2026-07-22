@@ -503,6 +503,10 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
     return this.leads.get(leadId) ?? null;
   }
 
+  getLeadByApplicationId(applicationId: string): ApplicationLeadRecord | null {
+    return [...this.leads.values()].find((lead) => lead.applicationId === applicationId) ?? null;
+  }
+
   private getInterviewReadModel(interviewId: string): InterviewReadModel | null {
     const interview = this.interviews.get(interviewId);
 

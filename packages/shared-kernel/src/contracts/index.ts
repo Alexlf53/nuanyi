@@ -1597,6 +1597,7 @@ export interface AdminApplicationLeadDetailDto extends AdminApplicationLeadListI
   statusHistory: ApplicationStatusHistoryDto[];
   followRecords: LeadFollowRecordDto[];
   followUpRecords: LeadFollowRecordDto[];
+  latestInterview?: EnterpriseApplicationInterviewDto;
 }
 
 export interface AssignApplicationLeadRequestDto {
@@ -1608,6 +1609,20 @@ export interface FollowApplicationLeadRequestDto {
   note: string;
   demandTags?: string[];
   nextFollowAt?: string;
+}
+
+export interface AdminApplicationLeadUnifiedFollowupRequestDto {
+  contactTarget: 'candidate' | 'enterprise';
+  note?: string;
+  applicationStatus?: ApplicationStatus;
+  interviewInfo?: {
+    interviewTime?: string;
+    interviewMethod?: string;
+    interviewAddress?: string;
+    contactName?: string;
+    contactMobile?: string;
+    remark?: string;
+  };
 }
 
 export interface CompleteApplicationLeadRequestDto {

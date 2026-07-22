@@ -230,6 +230,7 @@ export interface ResumeLeadRepositoryPort {
   saveLead(lead: ApplicationLeadRecord): ApplicationLeadRecord;
   listLeads(): ApplicationLeadRecord[];
   getLeadById(leadId: string): ApplicationLeadRecord | null;
+  getLeadByApplicationId(applicationId: string): ApplicationLeadRecord | null;
 }
 
 export interface PersistResumeAttachmentInput {

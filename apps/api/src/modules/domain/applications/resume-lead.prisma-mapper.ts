@@ -142,6 +142,11 @@ export const applicationLeadReadPrismaInclude = {
   application: {
     include: {
       statusHistory: true,
+      interviews: {
+        take: 1,
+        orderBy: { updatedAt: 'desc' },
+        include: { statusHistory: true },
+      },
     },
   },
   followRecords: true,

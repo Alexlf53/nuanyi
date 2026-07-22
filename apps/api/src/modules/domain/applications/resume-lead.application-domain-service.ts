@@ -485,6 +485,40 @@ export class ResumeLeadApplicationDomainService {
     });
   }
 
+  buildPlatformOverrideApplication(
+    application: ApplicationRecord,
+    operatorId: string,
+    status:
+      | ApplicationStatus.Viewed
+      | ApplicationStatus.SuitablePendingInvite
+      | ApplicationStatus.NotSuitable
+      | ApplicationStatus.Cancelled
+      | ApplicationStatus.InterviewInvited,
+    remark: string,
+  ): ApplicationRecord {
+    const updated = this.buildEnterpriseApplicationTransition(application, status, operatorId, {
+      remark,
+      ...(status === ApplicationStatus.Viewed ? { viewedAt: new Date().toISOString() } : {}),
+    });
+    const latestHistory = updated.statusHistory.at(-1);
+
+    if (!latestHistory) {
+      throw new Error('Application status history is required');
+    }
+
+    return {
+      ...updated,
+      statusSource: 'platform',
+      statusHistory: [
+        ...updated.statusHistory.slice(0, -1),
+        {
+          ...latestHistory,
+          sourceType: 'platform',
+        },
+      ],
+    };
+  }
+
   async updateApplicationStatus(application: ApplicationRecord): Promise<ApplicationRecord> {
     if (this.writeRepository) {
       return this.writeRepository.updateApplicationStatus({ application });

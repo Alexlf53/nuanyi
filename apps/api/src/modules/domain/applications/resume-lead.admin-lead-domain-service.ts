@@ -109,6 +109,35 @@ export class ResumeLeadAdminLeadDomainService {
     return this.getAdminLead(scope, leadId);
   }
 
+  async getAdminLeadReadByApplicationId(
+    scope: AdminLeadScope,
+    applicationId: string,
+  ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord }> {
+    this.requireAdminScope(scope);
+
+    if (this.readRepository) {
+      const model = await this.readRepository.getAdminLeadReadModelByApplicationId(applicationId);
+
+      if (!model) {
+        throw new Error('Lead not found');
+      }
+
+      return model;
+    }
+
+    const lead = this.repository.getLeadByApplicationId(applicationId);
+    if (!lead) {
+      throw new Error('Lead not found');
+    }
+
+    const application = this.repository.getApplicationById(applicationId);
+    if (!application) {
+      throw new Error('Application not found');
+    }
+
+    return { lead, application };
+  }
+
   async assignAdminLead(
     scope: AdminLeadScope,
     leadId: string,
@@ -207,6 +236,159 @@ export class ResumeLeadAdminLeadDomainService {
     };
 
     return this.persistAdminLeadUpdate({ lead: updated, application });
+  }
+
+  async unifiedFollowupAdminLead(
+    scope: AdminLeadScope,
+    applicationId: string,
+    input: {
+      contactTarget: 'candidate' | 'enterprise';
+      note?: string;
+      applicationStatus?: ApplicationStatus;
+      interviewInfo?: {
+        interviewTime?: string;
+        interviewMethod?: string;
+        interviewAddress?: string;
+        contactName?: string;
+        contactMobile?: string;
+        remark?: string;
+      };
+    },
+  ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord; interview?: ApplicationInterviewRecord }> {
+    const operatorId = this.requireAdminScope(scope);
+    const { lead, application } = await this.getAdminLeadForWriteByApplicationId(scope, applicationId);
+    const note = input.note?.trim();
+    const targetStatus = input.applicationStatus;
+
+    if ((!note || note.length === 0) && (!targetStatus || targetStatus === application.status)) {
+      throw new Error('至少提供跟进内容或新的投递状态');
+    }
+
+    if (note && lead.leadStatus === DeliveryLeadStatus.PendingAssignment) {
+      throw new Error('Lead must be assigned before follow-up');
+    }
+
+    if (note && lead.leadStatus === DeliveryLeadStatus.Completed) {
+      throw new Error('Completed lead cannot be followed');
+    }
+
+    const now = new Date().toISOString();
+    let nextApplication = application;
+    let nextInterview: ApplicationInterviewRecord | undefined;
+    let interviewWriteMode: 'create' | 'update' | undefined;
+
+    if (targetStatus && targetStatus !== application.status) {
+      if (!isPlatformOverrideApplicationStatus(targetStatus)) {
+        throw new Error('当前状态不支持统一代录');
+      }
+
+      nextApplication = this.applicationService.buildPlatformOverrideApplication(
+        application,
+        operatorId,
+        targetStatus,
+        note ?? platformOverrideRemark(targetStatus),
+      );
+
+      if (targetStatus === ApplicationStatus.InterviewInvited) {
+        const interviewTime = input.interviewInfo?.interviewTime?.trim();
+
+        if (!interviewTime) {
+          throw new Error('面试时间必填');
+        }
+
+        const latestInterview = application.latestInterview;
+        if (latestInterview?.status === InterviewStatus.PendingConfirmation) {
+          interviewWriteMode = 'update';
+          nextInterview = {
+            ...latestInterview,
+            interviewTime,
+            interviewMethod: input.interviewInfo?.interviewMethod?.trim() || latestInterview.interviewMethod,
+            interviewAddress: input.interviewInfo?.interviewAddress?.trim() || latestInterview.interviewAddress,
+            contactName: input.interviewInfo?.contactName?.trim() || latestInterview.contactName,
+            contactMobile: input.interviewInfo?.contactMobile?.trim() || latestInterview.contactMobile,
+            remark: input.interviewInfo?.remark?.trim() || note || latestInterview.remark,
+            updatedAt: nextApplication.updatedAt,
+            statusHistory: [
+              ...latestInterview.statusHistory,
+              {
+                historyId: createInterviewHistoryId(application.applicationId, InterviewStatus.PendingConfirmation, nextApplication.updatedAt, latestInterview.statusHistory.length + 1),
+                fromStatus: latestInterview.status,
+                toStatus: InterviewStatus.PendingConfirmation,
+                sourceType: 'platform',
+                operatorId,
+                remark: input.interviewInfo?.remark?.trim() || note || '平台代录面试邀约',
+                createdAt: nextApplication.updatedAt,
+              },
+            ],
+          };
+        } else {
+          interviewWriteMode = 'create';
+          nextInterview = buildPlatformPendingConfirmationInterview({
+            applicationId: application.applicationId,
+            now: nextApplication.updatedAt,
+            operatorId,
+            sequence: this.repository.listInterviewsByApplicationId(application.applicationId).length + 1,
+            interviewTime,
+            interviewMethod: input.interviewInfo?.interviewMethod?.trim(),
+            interviewAddress: input.interviewInfo?.interviewAddress?.trim(),
+            contactName: input.interviewInfo?.contactName?.trim(),
+            contactMobile: input.interviewInfo?.contactMobile?.trim(),
+            remark: input.interviewInfo?.remark?.trim() || note || '平台代录面试邀约',
+          });
+        }
+      }
+    }
+
+    const followRecord = note
+      ? {
+        followId: `follow-${safeIdPart(lead.leadId)}-${Date.parse(now)}`,
+        contactTarget: input.contactTarget,
+        contactResult: 'follow_recorded',
+        note,
+        demandTags: [],
+        operatorId,
+        createdAt: now,
+      }
+      : undefined;
+    const enteringFollowing = lead.leadStatus !== DeliveryLeadStatus.Following;
+    const updatedLead: ApplicationLeadRecord = {
+      ...lead,
+      applicationStatus: nextApplication.status,
+      leadStatus: followRecord ? DeliveryLeadStatus.Following : lead.leadStatus,
+      statusStartedAt: followRecord && enteringFollowing ? now : lead.statusStartedAt,
+      latestRemark: note ?? lead.latestRemark,
+      updatedAt: now,
+      followRecords: followRecord ? [...lead.followRecords, followRecord] : lead.followRecords,
+    };
+
+    if (this.writeRepository) {
+      const persisted = await this.writeRepository.writeUnifiedAdminLeadFollowup({
+        application: targetStatus && targetStatus !== application.status ? nextApplication : undefined,
+        lead: updatedLead,
+        followRecord,
+        ...(nextInterview && interviewWriteMode ? { interview: { mode: interviewWriteMode, record: nextInterview } } : {}),
+      });
+
+      return {
+        lead: persisted.lead,
+        application: persisted.application ?? nextApplication,
+        ...(persisted.interview ? { interview: persisted.interview } : {}),
+      };
+    }
+
+    if (targetStatus && targetStatus !== application.status) {
+      this.repository.saveApplication(nextApplication);
+    }
+    this.repository.saveLead(updatedLead);
+    if (nextInterview) {
+      this.repository.saveInterview(nextInterview);
+    }
+
+    return {
+      lead: updatedLead,
+      application: nextApplication,
+      ...(nextInterview ? { interview: nextInterview } : {}),
+    };
   }
 
   async overrideAdminApplicationStatus(
@@ -423,6 +605,35 @@ export class ResumeLeadAdminLeadDomainService {
     return this.getAdminLead(scope, leadId);
   }
 
+  private async getAdminLeadForWriteByApplicationId(
+    scope: AdminLeadScope,
+    applicationId: string,
+  ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord }> {
+    this.requireAdminScope(scope);
+
+    if (this.readRepository) {
+      const model = await this.readRepository.getAdminLeadReadModelByApplicationId(applicationId);
+
+      if (!model) {
+        throw new Error('Lead not found');
+      }
+
+      return model;
+    }
+
+    const lead = this.repository.getLeadByApplicationId(applicationId);
+    if (!lead) {
+      throw new Error('Lead not found');
+    }
+
+    const application = this.repository.getApplicationById(applicationId);
+    if (!application) {
+      throw new Error('Application not found');
+    }
+
+    return { lead, application };
+  }
+
   private async persistAdminLeadUpdate(input: {
     lead: ApplicationLeadRecord;
     application: ApplicationRecord;
@@ -467,6 +678,84 @@ function resolveOverrideInterviewStatus(targetStatus: string, interviewStatus: s
   }
 
   return null;
+}
+
+function platformOverrideRemark(status: ApplicationStatus): string {
+  const remarks: Partial<Record<ApplicationStatus, string>> = {
+    [ApplicationStatus.Submitted]: '平台代录投递状态为已投递',
+    [ApplicationStatus.Viewed]: '平台代录投递状态为企业已查看',
+    [ApplicationStatus.Processing]: '平台代录投递状态为企业处理中',
+    [ApplicationStatus.ContinueProcessing]: '平台代录投递状态为继续处理中',
+    [ApplicationStatus.SuitablePendingInvite]: '平台代录投递状态为合适',
+    [ApplicationStatus.NotSuitable]: '平台代录投递状态为不合适',
+    [ApplicationStatus.Cancelled]: '平台代录投递状态为已取消',
+    [ApplicationStatus.InterviewInvited]: '平台代录面试邀约',
+  };
+
+  return remarks[status] ?? `平台代录投递状态为${status}`;
+}
+
+function isPlatformOverrideApplicationStatus(
+  status: ApplicationStatus,
+): status is
+  | ApplicationStatus.Viewed
+  | ApplicationStatus.SuitablePendingInvite
+  | ApplicationStatus.NotSuitable
+  | ApplicationStatus.Cancelled
+  | ApplicationStatus.InterviewInvited {
+  return (
+    status === ApplicationStatus.Viewed
+    || status === ApplicationStatus.SuitablePendingInvite
+    || status === ApplicationStatus.NotSuitable
+    || status === ApplicationStatus.Cancelled
+    || status === ApplicationStatus.InterviewInvited
+  );
+}
+
+function createInterviewHistoryId(
+  applicationId: string,
+  status: InterviewStatus,
+  createdAt: string,
+  sequence: number,
+) {
+  return `interview-history-${safeIdPart(applicationId)}-${status}-${Date.parse(createdAt)}-${sequence}`;
+}
+
+function buildPlatformPendingConfirmationInterview(input: {
+  applicationId: string;
+  now: string;
+  operatorId: string;
+  sequence: number;
+  interviewTime: string;
+  interviewMethod?: string;
+  interviewAddress?: string;
+  contactName?: string;
+  contactMobile?: string;
+  remark: string;
+}): ApplicationInterviewRecord {
+  return {
+    interviewId: `interview-${safeIdPart(input.applicationId)}-${Date.parse(input.now)}-${input.sequence}`,
+    applicationId: input.applicationId,
+    status: InterviewStatus.PendingConfirmation,
+    interviewTime: input.interviewTime,
+    interviewMethod: input.interviewMethod,
+    interviewAddress: input.interviewAddress,
+    contactName: input.contactName,
+    contactMobile: input.contactMobile,
+    remark: input.remark,
+    statusHistory: [
+      {
+        historyId: createInterviewHistoryId(input.applicationId, InterviewStatus.PendingConfirmation, input.now, 1),
+        toStatus: InterviewStatus.PendingConfirmation,
+        sourceType: 'platform',
+        operatorId: input.operatorId,
+        remark: input.remark,
+        createdAt: input.now,
+      },
+    ],
+    createdAt: input.now,
+    updatedAt: input.now,
+  };
 }
 
 function normalizePage(value: number | string | undefined): number {

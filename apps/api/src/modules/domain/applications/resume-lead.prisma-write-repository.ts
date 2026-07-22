@@ -63,6 +63,19 @@ export interface ResumeLeadPrismaWriteRepositoryPort {
     lead: ApplicationLeadRecord;
     followRecord?: ApplicationLeadRecord['followRecords'][number];
   }): Promise<ApplicationLeadRecord>;
+  writeUnifiedAdminLeadFollowup(input: {
+    application?: ApplicationRecord;
+    lead: ApplicationLeadRecord;
+    followRecord?: ApplicationLeadRecord['followRecords'][number];
+    interview?: {
+      mode: 'create' | 'update';
+      record: ApplicationInterviewRecord;
+    };
+  }): Promise<{
+    application?: ApplicationRecord;
+    lead: ApplicationLeadRecord;
+    interview?: ApplicationInterviewRecord;
+  }>;
   saveResumeAttachment(input: PersistResumeAttachmentInput): Promise<void>;
 }
 
@@ -189,6 +202,66 @@ export class ResumeLeadPrismaWriteRepository implements ResumeLeadPrismaWriteRep
     });
 
     return input.lead;
+  }
+
+  async writeUnifiedAdminLeadFollowup(input: {
+    application?: ApplicationRecord;
+    lead: ApplicationLeadRecord;
+    followRecord?: ApplicationLeadRecord['followRecords'][number];
+    interview?: {
+      mode: 'create' | 'update';
+      record: ApplicationInterviewRecord;
+    };
+  }): Promise<{
+    application?: ApplicationRecord;
+    lead: ApplicationLeadRecord;
+    interview?: ApplicationInterviewRecord;
+  }> {
+    await this.prisma.$transaction(async (tx) => {
+      if (input.application) {
+        await tx.application.update({
+          where: { id: input.application.applicationId },
+          data: toApplicationStatusUpdateData(input.application),
+        });
+        await tx.applicationStatusHistory.create({
+          data: toLatestApplicationStatusHistoryCreateData(input.application),
+        });
+      }
+
+      await tx.applicationLead.update({
+        where: { id: input.lead.leadId },
+        data: toApplicationLeadUpdateData(input.lead),
+      });
+
+      if (input.followRecord) {
+        await tx.applicationLeadFollowRecord.create({
+          data: toApplicationLeadFollowRecordCreateData(input.lead.leadId, input.followRecord),
+        });
+      }
+
+      if (input.interview) {
+        if (input.interview.mode === 'create') {
+          await tx.interview.create({
+            data: toInterviewCreateData(input.interview.record),
+          });
+        } else {
+          await tx.interview.update({
+            where: { id: input.interview.record.interviewId },
+            data: toInterviewStatusUpdateData(input.interview.record),
+          });
+        }
+
+        await tx.interviewStatusHistory.create({
+          data: toLatestInterviewStatusHistoryCreateData(input.interview.record),
+        });
+      }
+    });
+
+    return {
+      application: input.application,
+      lead: input.lead,
+      interview: input.interview?.record,
+    };
   }
 
   async saveResumeAttachment(input: PersistResumeAttachmentInput): Promise<void> {

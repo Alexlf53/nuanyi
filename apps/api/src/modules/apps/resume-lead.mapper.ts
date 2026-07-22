@@ -351,6 +351,20 @@ export function toAdminLeadDetail(lead: ApplicationLeadRecord, application: Appl
     statusHistory: application.statusHistory,
     followRecords: lead.followRecords,
     followUpRecords: lead.followRecords,
+    latestInterview: application.latestInterview ? {
+      interviewId: application.latestInterview.interviewId,
+      applicationId: application.latestInterview.applicationId,
+      status: application.latestInterview.status,
+      interviewTime: application.latestInterview.interviewTime,
+      interviewMethod: application.latestInterview.interviewMethod,
+      interviewAddress: application.latestInterview.interviewAddress,
+      contactName: application.latestInterview.contactName,
+      contactMobile: application.latestInterview.contactMobile,
+      remark: application.latestInterview.remark,
+      statusHistory: application.latestInterview.statusHistory,
+      createdAt: application.latestInterview.createdAt,
+      updatedAt: application.latestInterview.updatedAt,
+    } : undefined,
   };
 }
 

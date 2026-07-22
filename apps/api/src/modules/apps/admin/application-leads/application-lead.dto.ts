@@ -7,6 +7,7 @@ import type { PageResponseDto } from '../../../../common/dto/pagination.dto';
 export type {
   AdminApplicationLeadDetailDto,
   AdminApplicationLeadListItemDto,
+  AdminApplicationLeadUnifiedFollowupRequestDto,
   AssignApplicationLeadRequestDto,
   CompleteApplicationLeadRequestDto,
   FollowApplicationLeadRequestDto,

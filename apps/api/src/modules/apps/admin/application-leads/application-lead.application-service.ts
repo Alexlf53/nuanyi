@@ -12,6 +12,7 @@ import { toAdminLeadDetail, toAdminLeadListItem } from '../../resume-lead.mapper
 import {
   AdminApplicationLeadDetailDto,
   AdminApplicationLeadListResponseDto,
+  AdminApplicationLeadUnifiedFollowupRequestDto,
   AssignApplicationLeadRequestDto,
   CompleteApplicationLeadRequestDto,
   FollowApplicationLeadRequestDto,
@@ -105,6 +106,28 @@ export class AdminApplicationLeadApplicationService {
       const { lead, application } = await this.domainService.followAdminLead(leadScope, leadId, body);
 
       return toAdminLeadDetail(lead, application);
+    } catch (error) {
+      mapAdminLeadWriteError(error);
+    }
+  }
+
+  async unifiedFollowup(
+    requestContext: RequestContext,
+    applicationId: string,
+    body: AdminApplicationLeadUnifiedFollowupRequestDto,
+  ): Promise<AdminApplicationLeadDetailDto> {
+    try {
+      const session = this.adminSessionService.fromRequestContext(requestContext);
+      this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.applicationLeads.follow');
+      const leadScope = toAdminLeadScope(requestContext);
+      const current = await this.domainService.getAdminLeadReadByApplicationId(leadScope, applicationId);
+      assertPlatformLeadWriteScope(session, current.lead);
+      const detail = await this.domainService.unifiedFollowupAdminLead(leadScope, applicationId, body);
+
+      return toAdminLeadDetail(detail.lead, {
+        ...detail.application,
+        ...(detail.interview ? { latestInterview: detail.interview } : {}),
+      });
     } catch (error) {
       mapAdminLeadWriteError(error);
     }

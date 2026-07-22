@@ -272,10 +272,68 @@ async function runAdminLeadOverrideContract() {
   assert.equal(detail.followRecords.at(-1)?.note, '客服小王：平台回访确认面试通过');
 }
 
+async function runAdminLeadUnifiedFollowupContract() {
+  const domain = createDomain();
+  const service = new AdminApplicationLeadApplicationService(domain);
+  const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain);
+  const scope = adminContext();
+
+  const assigned = await service.assign(scope, 'lead-demo-1', { assignedTo: 'service-staff-1' });
+  assert.equal(assigned.leadStatus, 'pending_follow');
+
+  const contentOnly = await service.unifiedFollowup(scope, 'application-demo-1', {
+    contactTarget: 'candidate',
+    note: '统一入口补录首次电话跟进',
+  });
+  assert.equal(contentOnly.applicationStatus, ApplicationStatus.Submitted);
+  assert.equal(contentOnly.leadStatus, DeliveryLeadStatus.Following);
+  assert.equal(contentOnly.followRecords.length, 1);
+  assert.equal(contentOnly.followRecords[0]?.note, '统一入口补录首次电话跟进');
+
+  const statusOnly = await service.unifiedFollowup(scope, 'application-demo-2', {
+    contactTarget: 'enterprise',
+    applicationStatus: ApplicationStatus.Viewed,
+  });
+  assert.equal(statusOnly.applicationStatus, ApplicationStatus.Viewed);
+  assert.equal(statusOnly.followRecords.length, 0);
+  assert.equal(statusOnly.statusHistory.at(-1)?.toStatus, ApplicationStatus.Viewed);
+
+  const suitable = await enterpriseApplicationService.markSuitable(
+    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
+    'application-demo-1',
+    { remark: '进入统一邀约前先标记合适' },
+  );
+  assert.equal(suitable.status, ApplicationStatus.SuitablePendingInvite);
+
+  const invited = await service.unifiedFollowup(scope, 'application-demo-1', {
+    contactTarget: 'enterprise',
+    applicationStatus: ApplicationStatus.InterviewInvited,
+    note: '统一入口代录面试邀约',
+    interviewInfo: {
+      interviewTime: '2026-07-18T10:00:00.000Z',
+      interviewMethod: 'online',
+      interviewAddress: 'https://meeting.example.com/unified-followup',
+      contactName: '企业HR',
+      contactMobile: '13900002222',
+    },
+  });
+  assert.equal(invited.applicationStatus, ApplicationStatus.InterviewInvited);
+  assert.equal(invited.followRecords.at(-1)?.note, '统一入口代录面试邀约');
+  assert.equal(invited.latestInterview?.interviewTime, '2026-07-18T10:00:00.000Z');
+
+  await assert.rejects(
+    () => service.unifiedFollowup(scope, 'application-demo-1', {
+      contactTarget: 'candidate',
+    }),
+    /至少提供跟进内容或新的投递状态/,
+  );
+}
+
 export async function runResumeLeadAdminLeadsContract() {
   await runAdminApplicationLeadsContract();
   await runAdminLeadStateMachineContract();
   await runAdminLeadOverrideContract();
+  await runAdminLeadUnifiedFollowupContract();
 }
 
 if (process.argv[1]?.endsWith('resume-lead-admin-leads-contract.test.ts')) {

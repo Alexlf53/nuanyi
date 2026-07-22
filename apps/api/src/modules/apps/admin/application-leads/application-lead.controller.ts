@@ -5,6 +5,7 @@ import { AdminApplicationLeadApplicationService } from './application-lead.appli
 import {
   AdminApplicationLeadDetailDto,
   AdminApplicationLeadListResponseDto,
+  AdminApplicationLeadUnifiedFollowupRequestDto,
   AssignApplicationLeadRequestDto,
   CompleteApplicationLeadRequestDto,
   FollowApplicationLeadRequestDto,
@@ -56,6 +57,16 @@ export class AdminApplicationLeadController {
     @Body() body: FollowApplicationLeadRequestDto,
   ): Promise<ApiResponseDto<AdminApplicationLeadDetailDto>> {
     return ok(await this.applicationService.follow(request.requestContext, leadId, body));
+  }
+
+  @Post('applications/:applicationId/follow-up')
+  @RequireRoutePermission('admin.applicationLeads.follow')
+  async unifiedFollowup(
+    @Param('applicationId') applicationId: string,
+    @Req() request: { requestContext: RequestContext },
+    @Body() body: AdminApplicationLeadUnifiedFollowupRequestDto,
+  ): Promise<ApiResponseDto<AdminApplicationLeadDetailDto>> {
+    return ok(await this.applicationService.unifiedFollowup(request.requestContext, applicationId, body));
   }
 
   @Post(':leadId/complete')

@@ -1,5 +1,6 @@
 import {
   AdminInterviewQueryDto,
+  ApplicationStatus,
   CancelEnterpriseApplicationRequestDto,
   EnterpriseCandidateQueryDto,
   InviteEnterpriseApplicationInterviewRequestDto,
@@ -493,6 +494,13 @@ export class ResumeLeadDomainService {
     return this.adminLeadService.getAdminLeadRead(scope, leadId);
   }
 
+  async getAdminLeadReadByApplicationId(
+    scope: AdminLeadScope,
+    applicationId: string,
+  ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord }> {
+    return this.adminLeadService.getAdminLeadReadByApplicationId(scope, applicationId);
+  }
+
   async assignAdminLead(
     scope: AdminLeadScope,
     leadId: string,
@@ -512,6 +520,26 @@ export class ResumeLeadDomainService {
     },
   ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord }> {
     return this.adminLeadService.followAdminLead(scope, leadId, input);
+  }
+
+  async unifiedFollowupAdminLead(
+    scope: AdminLeadScope,
+    applicationId: string,
+    input: {
+      contactTarget: 'candidate' | 'enterprise';
+      note?: string;
+      applicationStatus?: ApplicationStatus;
+      interviewInfo?: {
+        interviewTime?: string;
+        interviewMethod?: string;
+        interviewAddress?: string;
+        contactName?: string;
+        contactMobile?: string;
+        remark?: string;
+      };
+    },
+  ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord; interview?: ApplicationInterviewRecord }> {
+    return this.adminLeadService.unifiedFollowupAdminLead(scope, applicationId, input);
   }
 
   async completeAdminLead(

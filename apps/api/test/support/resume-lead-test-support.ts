@@ -195,6 +195,14 @@ export class RecordingReadRepository implements ResumeLeadPrismaReadRepositoryPo
     return leadId === 'missing-lead' ? null : this.fixtures.leadModel;
   }
 
+  async getAdminLeadReadModelByApplicationId(
+    applicationId: string,
+  ): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord } | null> {
+    this.calls.push(`getAdminLeadReadModelByApplicationId:${applicationId}`);
+
+    return applicationId === 'missing-application' ? null : this.fixtures.leadModel;
+  }
+
   async getAdminInterviewReadModel(interviewId: string): Promise<InterviewReadModel | null> {
     this.calls.push(`getAdminInterviewReadModel:${interviewId}`);
 
@@ -223,7 +231,8 @@ export class RecordingWriteRepository implements ResumeLeadPrismaWriteRepository
       | 'updateApplicationStatus'
       | 'inviteEnterpriseApplicationInterview'
       | 'updateInterviewStatus'
-      | 'updateAdminLead';
+      | 'updateAdminLead'
+      | 'writeUnifiedAdminLeadFollowup';
     application?: ApplicationRecord;
     lead?: ApplicationLeadRecord;
     interview?: ApplicationInterviewRecord;
@@ -286,5 +295,33 @@ export class RecordingWriteRepository implements ResumeLeadPrismaWriteRepository
     });
 
     return input.lead;
+  }
+
+  async writeUnifiedAdminLeadFollowup(input: {
+    application?: ApplicationRecord;
+    lead: ApplicationLeadRecord;
+    followRecord?: ApplicationLeadRecord['followRecords'][number];
+    interview?: {
+      mode: 'create' | 'update';
+      record: ApplicationInterviewRecord;
+    };
+  }): Promise<{
+    application?: ApplicationRecord;
+    lead: ApplicationLeadRecord;
+    interview?: ApplicationInterviewRecord;
+  }> {
+    this.calls.push({
+      action: 'writeUnifiedAdminLeadFollowup',
+      application: input.application,
+      lead: input.lead,
+      interview: input.interview?.record,
+      followRecord: input.followRecord,
+    });
+
+    return {
+      application: input.application,
+      lead: input.lead,
+      interview: input.interview?.record,
+    };
   }
 }
