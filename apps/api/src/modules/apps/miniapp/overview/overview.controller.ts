@@ -1,7 +1,8 @@
-import { Controller, Get, Headers, Inject } from '@nestjs/common';
+import { Controller, Get, Inject, Req } from '@nestjs/common';
 import { MiniappOverviewSummaryDto } from '@nuanyi/shared-kernel';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { MiniappOverviewApplicationService } from './overview.application-service';
+import { RequestContext } from '../../../foundation/auth/request-context';
 
 @Controller('miniapp/overview')
 export class MiniappOverviewController {
@@ -12,8 +13,8 @@ export class MiniappOverviewController {
 
   @Get()
   overview(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<MiniappOverviewSummaryDto>> {
-    return this.applicationService.getOverview({ userId }).then(ok);
+    return this.applicationService.getOverview({ userId: request.requestContext.actor.userId }).then(ok);
   }
 }

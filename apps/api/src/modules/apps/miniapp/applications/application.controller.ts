@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { MiniappApplicationApplicationService } from './application.application-service';
@@ -13,6 +13,7 @@ import {
 } from './application.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { MiniappRecordDateQueryDto } from '@nuanyi/shared-kernel';
+import { RequestContext } from '../../../foundation/auth/request-context';
 
 @Controller('miniapp/applications')
 export class MiniappApplicationController {
@@ -24,46 +25,46 @@ export class MiniappApplicationController {
   @Post('precheck')
   @RequireRoutePermission('miniapp.applications.precheck')
   async precheck(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: MiniappApplicationPrecheckRequestDto,
   ): Promise<ApiResponseDto<MiniappApplicationPrecheckResultDto>> {
-    return ok(await this.applicationService.precheck({ userId }, body));
+    return ok(await this.applicationService.precheck({ userId: request.requestContext.actor.userId }, body));
   }
 
   @Get()
   @RequireRoutePermission('miniapp.applications.create')
   list(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Query() query: MiniappRecordDateQueryDto,
   ): Promise<ApiResponseDto<PageResponseDto<MiniappApplicationRecordListItemDto>>> {
-    return this.applicationService.list({ userId }, query).then(ok);
+    return this.applicationService.list({ userId: request.requestContext.actor.userId }, query).then(ok);
   }
 
   @Get(':applicationId')
   @RequireRoutePermission('miniapp.applications.create')
   get(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Param('applicationId') applicationId: string,
   ): Promise<ApiResponseDto<MiniappApplicationRecordDetailDto>> {
-    return this.applicationService.getDetail({ userId }, applicationId).then(ok);
+    return this.applicationService.getDetail({ userId: request.requestContext.actor.userId }, applicationId).then(ok);
   }
 
   @Post()
   @RequireRoutePermission('miniapp.applications.create')
   async create(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: MiniappApplicationCreateRequestDto,
   ): Promise<ApiResponseDto<MiniappApplicationCreateResultDto>> {
-    return ok(await this.applicationService.create({ userId }, body));
+    return ok(await this.applicationService.create({ userId: request.requestContext.actor.userId }, body));
   }
 
   @Post(':applicationId/cancel')
   @RequireRoutePermission('miniapp.applications.create')
   async cancel(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Param('applicationId') applicationId: string,
     @Body() body: MiniappApplicationCancelRequestDto,
   ): Promise<ApiResponseDto<MiniappApplicationRecordDetailDto>> {
-    return ok(await this.applicationService.cancel({ userId }, applicationId, body));
+    return ok(await this.applicationService.cancel({ userId: request.requestContext.actor.userId }, applicationId, body));
   }
 }

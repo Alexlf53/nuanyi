@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Inject, Param, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { EnterpriseApplicationQuery } from '../../../domain/applications/resume-lead.domain-service';
@@ -55,54 +55,56 @@ export class EnterpriseApplicationController {
   @RequireRoutePermission('enterprise.applications.markSuitable')
   async markSuitable(
     @Param('applicationId') applicationId: string,
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: MarkEnterpriseApplicationSuitableRequestDto,
   ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
-    return ok(await this.applicationService.markSuitable({ companyId, accountId }, applicationId, body));
+    return ok(await this.applicationService.markSuitable(enterpriseScope(request), applicationId, body));
   }
 
   @Post(':applicationId/actions/mark-viewed')
   @RequireRoutePermission('enterprise.applications.markSuitable')
   async markViewed(
     @Param('applicationId') applicationId: string,
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: MarkEnterpriseApplicationViewedRequestDto,
   ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
-    return ok(await this.applicationService.markViewed({ companyId, accountId }, applicationId, body));
+    return ok(await this.applicationService.markViewed(enterpriseScope(request), applicationId, body));
   }
 
   @Post(':applicationId/actions/mark-not-suitable')
   @RequireRoutePermission('enterprise.applications.markNotSuitable')
   async markNotSuitable(
     @Param('applicationId') applicationId: string,
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: MarkEnterpriseApplicationNotSuitableRequestDto,
   ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
-    return ok(await this.applicationService.markNotSuitable({ companyId, accountId }, applicationId, body));
+    return ok(await this.applicationService.markNotSuitable(enterpriseScope(request), applicationId, body));
   }
 
   @Post(':applicationId/actions/invite-interview')
   @RequireRoutePermission('enterprise.applications.inviteInterview')
   async inviteInterview(
     @Param('applicationId') applicationId: string,
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: InviteEnterpriseApplicationInterviewRequestDto,
   ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
-    return ok(await this.applicationService.inviteInterview({ companyId, accountId }, applicationId, body));
+    return ok(await this.applicationService.inviteInterview(enterpriseScope(request), applicationId, body));
   }
 
   @Post(':applicationId/actions/cancel')
   @RequireRoutePermission('enterprise.applications.markNotSuitable')
   async cancel(
     @Param('applicationId') applicationId: string,
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: CancelEnterpriseApplicationRequestDto,
   ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
-    return ok(await this.applicationService.cancel({ companyId, accountId }, applicationId, body));
+    return ok(await this.applicationService.cancel(enterpriseScope(request), applicationId, body));
   }
+}
+
+function enterpriseScope(request: { requestContext: RequestContext }) {
+  return {
+    companyId: request.requestContext.actor.companyId,
+    accountId: request.requestContext.actor.accountId,
+  };
 }

@@ -1,7 +1,8 @@
-import { Body, Controller, Delete, Get, Headers, Inject, Param, Post, Put, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Inject, Param, Post, Put, Req, Res } from '@nestjs/common';
 
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
+import { RequestContext } from '../../../foundation/auth/request-context';
 import { EnterpriseCompanyAlbumApplicationService } from './company-album.application-service';
 import {
   CommitCompanyAlbumUploadRequestDto,
@@ -23,31 +24,28 @@ export class EnterpriseCompanyAlbumController {
   @Get()
   @RequireRoutePermission('enterprise.companyAlbum.list')
   async list(
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<CompanyAlbumListDto>> {
-    return ok(await this.applicationService.list({ companyId, accountId }));
+    return ok(await this.applicationService.list(request.requestContext.actor));
   }
 
   @Get(':albumItemId')
   @RequireRoutePermission('enterprise.companyAlbum.get')
   async get(
     @Param('albumItemId') albumItemId: string,
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<CompanyAlbumItemDto>> {
-    return ok(await this.applicationService.get({ companyId, accountId }, albumItemId));
+    return ok(await this.applicationService.get(request.requestContext.actor, albumItemId));
   }
 
   @Get(':albumItemId/file')
   @RequireRoutePermission('enterprise.companyAlbum.get')
   async file(
     @Param('albumItemId') albumItemId: string,
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Res() response: { setHeader(name: string, value: string | number): void; send(body: Buffer): void },
   ): Promise<void> {
-    const file = await this.applicationService.readFile({ companyId, accountId }, albumItemId);
+    const file = await this.applicationService.readFile(request.requestContext.actor, albumItemId);
     response.setHeader('content-type', file.mimeType);
     response.setHeader('content-length', file.bytes.length);
     response.send(file.bytes);
@@ -56,40 +54,36 @@ export class EnterpriseCompanyAlbumController {
   @Post('prepare')
   @RequireRoutePermission('enterprise.companyAlbum.prepare')
   prepare(
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: PrepareCompanyAlbumUploadRequestDto,
   ): ApiResponseDto<PrepareCompanyAlbumUploadResultDto> {
-    return ok(this.applicationService.prepareUpload({ companyId, accountId }, body));
+    return ok(this.applicationService.prepareUpload(request.requestContext.actor, body));
   }
 
   @Post()
   @RequireRoutePermission('enterprise.companyAlbum.submit')
   async submit(
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: CommitCompanyAlbumUploadRequestDto,
   ): Promise<ApiResponseDto<CompanyAlbumItemDto>> {
-    return ok(await this.applicationService.submit({ companyId, accountId }, body));
+    return ok(await this.applicationService.submit(request.requestContext.actor, body));
   }
 
   @Delete(':albumItemId')
   @RequireRoutePermission('enterprise.companyAlbum.delete')
   async delete(
     @Param('albumItemId') albumItemId: string,
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<CompanyAlbumDeleteResultDto>> {
-    return ok(await this.applicationService.delete({ companyId, accountId }, albumItemId));
+    return ok(await this.applicationService.delete(request.requestContext.actor, albumItemId));
   }
 
   @Put('order')
   @RequireRoutePermission('enterprise.companyAlbum.reorder')
   async reorder(
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: CompanyAlbumReorderRequestDto,
   ): Promise<ApiResponseDto<CompanyAlbumListDto>> {
-    return ok(await this.applicationService.reorder({ companyId, accountId }, body));
+    return ok(await this.applicationService.reorder(request.requestContext.actor, body));
   }
 }

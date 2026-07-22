@@ -1,5 +1,6 @@
-import { Body, Controller, Headers, Inject, Post } from '@nestjs/common';
+import { Body, Controller, Inject, Post, Req } from '@nestjs/common';
 import { AuthDomainService } from '../../../domain/auth/auth.domain-service';
+import { RequestContext } from '../../../foundation/auth/request-context';
 
 @Controller('miniapp/auth')
 export class MiniappAuthController {
@@ -32,9 +33,9 @@ export class MiniappAuthController {
 
   @Post('reset-password/current')
   resetCurrentPassword(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: { code: string; nextPassword: string },
   ) {
-    return this.auth.resetPasswordWithSession('miniapp', userId?.trim() ?? '', body.code, body.nextPassword);
+    return this.auth.resetPasswordWithSession('miniapp', request.requestContext.actor.userId ?? '', body.code, body.nextPassword);
   }
 }

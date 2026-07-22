@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Inject, Put, Req } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Put, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { MiniappResumeApplicationService } from '../resume/resume.application-service';
 import {
@@ -20,18 +20,18 @@ export class MiniappProfileController {
   @Get('job-expectation')
   @RequireRoutePermission('miniapp.jobExpectations.current')
   getCurrentJobExpectationProfile(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<MiniappCurrentJobExpectationProfileDto>> {
-    return this.resumeApplicationService.getCurrentJobExpectation({ userId }).then(ok);
+    return this.resumeApplicationService.getCurrentJobExpectation({ userId: request.requestContext.actor.userId }).then(ok);
   }
 
   @Put('job-expectation')
   @RequireRoutePermission('miniapp.jobExpectations.current.update')
   async saveCurrentJobExpectationProfile(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: SaveMiniappJobExpectationSegmentRequestDto,
   ): Promise<ApiResponseDto<MiniappCurrentJobExpectationProfileDto>> {
-    return ok(await this.resumeApplicationService.saveCurrentJobExpectationSegment({ userId }, body));
+    return ok(await this.resumeApplicationService.saveCurrentJobExpectationSegment({ userId: request.requestContext.actor.userId }, body));
   }
 
   @Get('address')

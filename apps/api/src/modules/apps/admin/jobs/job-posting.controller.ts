@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { AdminJobPostingApplicationService } from './job-posting.application-service';
@@ -9,6 +9,7 @@ import {
   ReviewAdminJobPostingRequestDto,
 } from './job-posting.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
+import { RequestContext } from '../../../foundation/auth/request-context';
 
 @Controller('admin/job-posting-audit-tasks')
 export class AdminJobPostingController {
@@ -35,10 +36,10 @@ export class AdminJobPostingController {
   @RequireRoutePermission('admin.jobPostingAudit.review')
   async review(
     @Param('auditTaskId') auditTaskId: string,
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: ReviewAdminJobPostingRequestDto,
   ): Promise<ApiResponseDto<AdminJobPostingDetailDto>> {
-    return ok(await this.applicationService.review(auditTaskId, { accountId }, body));
+    return ok(await this.applicationService.review(auditTaskId, request.requestContext.actor, body));
   }
 
   @Get(':auditTaskId/logs')
