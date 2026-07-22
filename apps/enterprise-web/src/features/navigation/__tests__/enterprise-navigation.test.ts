@@ -104,7 +104,7 @@ describe('enterprise navigation permissions', () => {
       buildEnterpriseBreadcrumbItems(getActiveNavigationLeafItem(session, '/company/profile'), '公司基本信息').map(toBreadcrumbSnapshot),
       [
         '公司信息->/company/profile',
-        '企业认证->/company/profile',
+        '公司认证->/company/profile',
         '公司基本信息',
       ],
     );

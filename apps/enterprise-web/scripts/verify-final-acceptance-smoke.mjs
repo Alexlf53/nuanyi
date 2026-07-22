@@ -49,7 +49,7 @@ const violations = [];
 for (const requiredToken of [
   '工作台',
   '企业资料',
-  '企业认证',
+  '公司认证',
   '职位管理',
   '职位列表',
   '收到的简历',

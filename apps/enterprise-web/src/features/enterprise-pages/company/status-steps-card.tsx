@@ -175,7 +175,7 @@ function getCompanyAuthReadableTitle(mode: CompanyOnboardingUiMode, statusLabel:
     return `认证未通过 / ${statusLabel}`;
   }
 
-  return `企业认证已通过 / ${statusLabel}`;
+  return `公司认证已通过 / ${statusLabel}`;
 }
 
 export function SubmitSuccessResult({

@@ -9,7 +9,7 @@ const homepage = readFileSync(join(root, 'src/app/(enterprise)/company/page.tsx'
 const shell = readFileSync(join(root, 'src/features/enterprise-pages/company-homepage-board.tsx'), 'utf8');
 
 assert.match(navigation, /label: '公司信息'/);
-assert.match(navigation, /label: '企业认证',\s+href: '\/company\/profile'/);
+assert.match(navigation, /label: '公司认证',\s+href: '\/company\/profile'/);
 assert.match(navigation, /label: '企业资料',\s+href: '\/company'/);
 assert.match(homepage, /CompanyHomepageBoard/);
 assert.equal(existsSync(join(root, 'src/app/(enterprise)/company/profile/page.tsx')), true);

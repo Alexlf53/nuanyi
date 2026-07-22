@@ -42,15 +42,17 @@ export function CompanyInfoCard({
               label: '公司 Logo',
               value: (
                 <Space className="enterprise-company-logo-readonly" size={12} align="center">
-                  <CompanyLogoAvatar
-                    companyName={values.companyName}
-                    shortName={values.shortName}
-                    src={values.logoFileRef?.fileUrl}
-                    size={48}
-                  />
+                  {values.logoUploaded && values.logoFileRef?.fileUrl ? (
+                    <CompanyLogoAvatar
+                      companyName={values.companyName}
+                      shortName={values.shortName}
+                      src={values.logoFileRef.fileUrl}
+                      size={48}
+                    />
+                  ) : null}
                   <ReadOnlyUploadFile
                     uploaded={values.logoUploaded}
-                    fileName={values.logoFileName ?? '公司logo-暖益科技.png'}
+                    fileName={values.logoFileName}
                     fileTypeText="公司 Logo"
                   />
                 </Space>
@@ -88,7 +90,7 @@ export function CompanyInfoCard({
           <Form.Item label="公司 Logo">
             <LogoUploadControl
               uploaded={logoUploaded}
-              fileName={logoUploaded ? values.logoFileName ?? '公司logo-暖益科技.png' : undefined}
+              fileName={logoUploaded ? values.logoFileName : undefined}
               companyName={values.companyName}
               shortName={values.shortName}
               logoUrl={values.logoFileRef?.fileUrl}
@@ -215,7 +217,9 @@ function LogoUploadControl({
           event.currentTarget.value = '';
         }}
       />
-      <CompanyLogoAvatar companyName={companyName} shortName={shortName} src={logoUrl} size={48} />
+      {uploaded && logoUrl ? (
+        <CompanyLogoAvatar companyName={companyName} shortName={shortName} src={logoUrl} size={48} />
+      ) : null}
       <Space className="enterprise-logo-upload-action" size={8} wrap>
         {uploaded ? (
           <Space className="enterprise-logo-upload-file" size={8}>

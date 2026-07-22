@@ -71,8 +71,8 @@ if (!source.companyBoard.includes('loadError')) {
 }
 
 for (const token of [
-  '企业认证状态暂不可用',
-  '当前未能确认企业认证状态，页面已按待提交资料展示，请稍后刷新重试。',
+  '公司认证状态暂不可用',
+  '当前未能确认公司认证状态，页面已按待提交资料展示，请稍后刷新重试。',
   '重新加载',
 ]) {
   if (!source.companyBoard.includes(token) && !source.companyFlow.includes(token)) {
@@ -81,7 +81,7 @@ for (const token of [
 }
 
 for (const token of [
-  '企业认证暂不可用，请稍后重试',
+  '公司认证暂不可用，请稍后重试',
   '请重新登录后再试',
 ]) {
   if (!source.companyApiAdapter.includes(token)) {
@@ -101,7 +101,7 @@ for (const forbiddenToken of [
 
 for (const token of [
   '待平台审核 / ',
-  '企业认证已通过 / ',
+  '公司认证已通过 / ',
   'getCompanyOnboardingReviewingHint',
   'getCompanyOnboardingApprovedHint',
 ]) {

@@ -33,7 +33,7 @@ export function ReadOnlyUploadFile({
   fileTypeText,
 }: {
   uploaded: boolean;
-  fileName: string;
+  fileName?: string;
   fileTypeText: string;
 }) {
   if (!uploaded) {
@@ -45,7 +45,7 @@ export function ReadOnlyUploadFile({
       <Space>
         <InboxOutlined style={{ color: '#1677ff' }} />
         <Space orientation="vertical" size={0}>
-          <Typography.Text strong>{fileName}</Typography.Text>
+          {fileName ? <Typography.Text strong>{fileName}</Typography.Text> : null}
           <Typography.Text type="secondary">{fileTypeText}</Typography.Text>
         </Space>
       </Space>

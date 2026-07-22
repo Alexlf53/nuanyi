@@ -25,7 +25,7 @@ export function LicenseInfoCard({
     <Card title="证照信息" className="enterprise-license-form-card">
       <LicenseUploadField
         uploaded={licenseUploaded}
-        fileName={licenseUploaded ? licenseName ?? '营业执照-暖益科技有限公司.pdf' : undefined}
+        fileName={licenseUploaded ? licenseName : undefined}
         onUpload={onUpload}
         onRemove={onRemove}
       />
@@ -67,7 +67,7 @@ function LicenseUploadField({
             <Space>
               <InboxOutlined style={{ fontSize: 22, color: '#1677ff' }} />
               <Space orientation="vertical" size={0}>
-                <Typography.Text strong>{fileName}</Typography.Text>
+                {fileName ? <Typography.Text strong>{fileName}</Typography.Text> : null}
                 <Typography.Text type="secondary">营业执照</Typography.Text>
               </Space>
             </Space>

@@ -79,7 +79,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
         <Alert
           type="error"
           showIcon
-          title="公司资料加载失败"
+          title="公司认证状态暂不可用"
           description={loadError}
           action={<Button size="small" onClick={handleReloadCurrentOnboarding}>重新加载</Button>}
         />

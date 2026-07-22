@@ -20,7 +20,7 @@ export function AssetInfoCard({
       <Space orientation="vertical" size={16} style={{ width: '100%' }}>
         <UploadFilePanel
           uploaded={licenseUploaded}
-          fileName={licenseUploaded ? values.licenseName ?? '营业执照-暖益科技有限公司.pdf' : undefined}
+          fileName={licenseUploaded ? values.licenseName : undefined}
           emptyTitle="尚未上传营业执照"
           emptyDescription="请在本页证照信息中上传营业执照后再提交审核。"
           uploadText="上传营业执照"

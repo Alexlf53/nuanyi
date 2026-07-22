@@ -39,7 +39,7 @@ export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
     key: '/company-management',
     children: [
       {
-        label: '企业认证',
+        label: '公司认证',
         href: '/company/profile',
         requiredPermission: EnterprisePermissionCode.CompanyView,
       },

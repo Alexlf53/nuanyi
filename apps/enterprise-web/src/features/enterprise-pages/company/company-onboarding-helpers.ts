@@ -26,7 +26,7 @@ export function getEditableInitialValues(
     return {
       ...emptyCompanyOnboardingFormValues,
       logoUploaded,
-      logoFileName: logoUploaded ? values.logoFileName ?? '公司logo-暖益科技.png' : undefined,
+      logoFileName: logoUploaded ? values.logoFileName : undefined,
     };
   }
 
@@ -37,9 +37,9 @@ export function getEditableInitialValues(
     registeredRegion: values.registeredRegion?.length ? values.registeredRegion : [...licenseFields.registeredRegion],
     address: values.address || licenseFields.address,
     licenseUploaded,
-    licenseName: licenseUploaded ? values.licenseName ?? '营业执照-暖益科技有限公司.pdf' : undefined,
+    licenseName: licenseUploaded ? values.licenseName : undefined,
     logoUploaded,
-    logoFileName: logoUploaded ? values.logoFileName ?? '公司logo-暖益科技.png' : undefined,
+    logoFileName: logoUploaded ? values.logoFileName : undefined,
   };
 }
 

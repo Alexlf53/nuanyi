@@ -434,7 +434,7 @@ async function requestCompanyOnboarding<T>(
     payload = await requestEnterpriseApi<T>(path, {
       ...requestInit,
       sessionContext,
-      fallbackMessage: '企业认证暂不可用，请稍后重试。',
+      fallbackMessage: '公司认证暂不可用，请稍后重试。',
     });
   } catch (error) {
     if (allowNotFound && error instanceof EnterpriseApiError && error.status === 404) {
@@ -444,11 +444,11 @@ async function requestCompanyOnboarding<T>(
   }
 
   if (!payload.success) {
-    throw new Error(toReadableCompanyOnboardingApiError(payload.error?.message ?? '企业认证暂不可用，请稍后重试'));
+    throw new Error(toReadableCompanyOnboardingApiError(payload.error?.message ?? '公司认证暂不可用，请稍后重试'));
   }
 
   if (payload.data === undefined) {
-    throw new Error('企业认证暂不可用，请稍后重试');
+    throw new Error('公司认证暂不可用，请稍后重试');
   }
 
   return payload.data;
@@ -487,8 +487,8 @@ function toReadableCompanyOnboardingApiError(message: string): string {
     || message.includes('接口')
     || /\b\d{3}\b/.test(trimmedMessage)
   ) {
-    return '企业认证暂不可用，请稍后重试';
+    return '公司认证暂不可用，请稍后重试';
   }
 
-  return trimmedMessage || '企业认证暂不可用，请稍后重试';
+  return trimmedMessage || '公司认证暂不可用，请稍后重试';
 }
