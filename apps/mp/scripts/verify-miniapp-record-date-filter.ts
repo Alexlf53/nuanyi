@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { formatRecordDateRange, isValidRecordDateRange } from '../src/pages/records/record-view';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const readSource = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -34,6 +35,12 @@ assert.doesNotMatch(pageSource, /日期筛选暂不可用/, 'records page must n
 assert.match(dateFilterSource, /mode="date"/, 'date filter must use real date pickers');
 assert.match(dateFilterSource, /emit\('change', \{ \.\.\.draftRange\.value \}\)/, 'date filter must submit the selected range');
 assert.match(dateFilterSource, /选择时间范围[\s\S]*开始日期[\s\S]*结束日期/);
-assert.match(dateFilterSource, /formatRecordMonth/);
+assert.match(dateFilterSource, /formatRecordDateRange/);
+assert.match(dateFilterSource, /开始日期不能晚于结束日期/);
+assert.match(dateFilterSource, /return;/);
+assert.match(readSource('src/pages/records/record-view.ts'), /formatRecordDateRange[\s\S]*getCurrentMonthDateRange/);
+assert.equal(isValidRecordDateRange({ startDate: '2026-07-20', endDate: '2026-07-01' }), false);
+assert.equal(isValidRecordDateRange({ startDate: '2026-07-01', endDate: '2026-07-20' }), true);
+assert.equal(formatRecordDateRange({ startDate: '2026-07-01', endDate: '2026-07-20' }), '2026年7月1日 至 2026年7月20日');
 
 console.info('miniapp record date filter verification passed');
