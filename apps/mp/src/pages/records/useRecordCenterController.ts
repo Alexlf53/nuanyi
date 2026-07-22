@@ -9,6 +9,7 @@ import {
   type InterviewRecordPagination,
 } from '@/adapters/application-adapter';
 import { createInterviewGroups } from './record-groups';
+import { getCurrentMonthDateRange } from './record-view';
 import type { RecordTab } from './record-view';
 
 export interface RecordDateRange {
@@ -20,7 +21,7 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
   const requestVersion = ref(0);
   const recordData = ref(getRecordData());
   const recordNotice = ref('');
-  const dateRange = ref<RecordDateRange>({});
+  const dateRange = ref<RecordDateRange>(getCurrentMonthDateRange());
   const recordLoading = ref(true);
   const applicationLoadingMore = ref(false);
   const applicationLoadMoreFailed = ref(false);

@@ -7,7 +7,7 @@ import RecordTabs from '@/components/records/RecordTabs.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { getRecordData } from '@/adapters/application-adapter';
 import { useLargeText } from '@/composables/useLargeText';
-import { getApplicationDetailUrl, recordTabs, type RecordTab } from './record-view';
+import { formatRecordMonth, getApplicationDetailUrl, recordTabs, type RecordTab } from './record-view';
 import { useRecordCenterController } from './useRecordCenterController';
 
 const activeTab = ref<RecordTab>('投递');
@@ -103,8 +103,8 @@ function clearRefreshPromise(promise: Promise<void>) {
 
 <template>
   <view class="ny-page records-page" :class="{ 'ny-large-text': largeTextEnabled }">
-    <RecordTabs :active-tab="activeTab" :tabs="tabs" @change="(tab) => activeTab = tab" />
     <RecordDateFilter :range="dateRange" @change="applyDateRange" />
+    <RecordTabs :active-tab="activeTab" :tabs="tabs" @change="(tab) => activeTab = tab" />
 
     <RuntimeState v-if="recordLoading" class="records-page__state" :copy="loadingCopy" />
     <RuntimeState v-else-if="errorCopy" class="records-page__state" :copy="errorCopy" @action="refreshRecords" />
@@ -123,7 +123,7 @@ function clearRefreshPromise(promise: Promise<void>) {
     </view>
 
     <view v-else-if="!recordLoading && !recordNotice && activeTab === '投递'" class="records-page__group" role="list" aria-label="投递记录">
-      <text class="records-page__date-title">2026-06</text>
+      <text class="records-page__date-title">{{ formatRecordMonth(dateRange) }}</text>
       <RecordCard v-for="item in recordData.applicationScene.items" :key="item.id" :item="item" mode="application" @tap="openDetail(item.id)" />
     </view>
 

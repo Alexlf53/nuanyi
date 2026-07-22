@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
 import JobHomeFilters from '@/components/jobs/JobHomeFilters.vue';
 import JobListSection from '@/components/jobs/JobListSection.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
@@ -14,12 +15,6 @@ const {
   expectationState,
   expectationError,
   expectationActionPending,
-  cityPanelState,
-  cityPanelError,
-  cityProvinceOptions,
-  cityCityOptions,
-  cityDistrictOptions,
-  cityDraft,
   nearbyAvailable,
   isLoadingMore,
   loadMoreFailed,
@@ -32,21 +27,33 @@ const {
   retryLoadMoreJobs,
   selectExpectation,
   retryExpectations,
-  openCityPanel,
-  selectCityProvince,
-  selectCityCity,
-  selectCityDistrict,
-  cancelCityPanel,
-  applyCitySelection,
-  clearCitySelection,
-  clearAllQuery,
-  retryCityPanel,
   applyQuery,
   dispose
 } = useJobsHomeController();
 
+function handleCitySelection(data: { city?: string }) {
+  applyQuery({ ...activeQuery.value, city: data.city });
+}
+
+function handleFilterSelection(data: { experienceRequirement?: string; educationRequirement?: string }) {
+  applyQuery({ ...activeQuery.value, ...data });
+}
+
+function handleClearAllQuery() {
+  applyQuery({ sort: 'recommended' });
+}
+
+onLoad(() => {
+  uni.$on('jobs-city-selection-applied', handleCitySelection);
+  uni.$on('jobs-filter-selection-applied', handleFilterSelection);
+  uni.$on('jobs-query-clear-all', handleClearAllQuery);
+});
+
 onBeforeUnmount(() => {
   dispose();
+  uni.$off('jobs-city-selection-applied', handleCitySelection);
+  uni.$off('jobs-filter-selection-applied', handleFilterSelection);
+  uni.$off('jobs-query-clear-all', handleClearAllQuery);
 });
 
 function openJob(jobId: string) {
@@ -63,25 +70,10 @@ function openJob(jobId: string) {
       :expectation-state="expectationState"
       :expectation-error="expectationError"
       :expectation-action-pending="expectationActionPending"
-      :city-panel-state="cityPanelState"
-      :city-panel-error="cityPanelError"
-      :city-province-options="cityProvinceOptions"
-      :city-city-options="cityCityOptions"
-      :city-district-options="cityDistrictOptions"
-      :city-draft="cityDraft"
       :nearby-available="nearbyAvailable"
       @apply="applyQuery"
       @select-expectation="selectExpectation"
       @retry-expectations="retryExpectations"
-      @open-city-panel="openCityPanel"
-      @select-city-province="selectCityProvince"
-      @select-city-city="selectCityCity"
-      @select-city-district="selectCityDistrict"
-      @cancel-city-panel="cancelCityPanel"
-      @apply-city-selection="applyCitySelection"
-      @clear-city-selection="clearCitySelection"
-      @clear-all-query="clearAllQuery"
-      @retry-city-panel="retryCityPanel"
     />
 
     <view
