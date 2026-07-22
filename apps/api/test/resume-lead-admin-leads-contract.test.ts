@@ -274,7 +274,8 @@ async function runAdminLeadOverrideContract() {
 
 async function runAdminLeadUnifiedFollowupContract() {
   const domain = createDomain();
-  const service = new AdminApplicationLeadApplicationService(domain);
+  const auditLogWriter = new InProcessAuditLogWriter();
+  const service = new AdminApplicationLeadApplicationService(domain, auditLogWriter);
   const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain);
   const scope = adminContext();
 
@@ -320,12 +321,44 @@ async function runAdminLeadUnifiedFollowupContract() {
   assert.equal(invited.applicationStatus, ApplicationStatus.InterviewInvited);
   assert.equal(invited.followRecords.at(-1)?.note, '统一入口代录面试邀约');
   assert.equal(invited.latestInterview?.interviewTime, '2026-07-18T10:00:00.000Z');
+  const invitedInterviewId = invited.latestInterview?.interviewId;
+  assert.ok(invitedInterviewId);
+
+  const reinvited = await service.unifiedFollowup(scope, 'application-demo-1', {
+    contactTarget: 'enterprise',
+    applicationStatus: ApplicationStatus.InterviewInvited,
+    interviewInfo: {
+      interviewTime: '2026-07-19T15:30:00.000Z',
+      interviewMethod: 'onsite',
+      interviewAddress: '杭州市西湖区学院路 1 号',
+      contactName: '新 HR',
+      contactMobile: '13900003333',
+      remark: '平台更新面试邀约信息',
+    },
+  });
+  assert.equal(reinvited.applicationStatus, ApplicationStatus.InterviewInvited);
+  assert.equal(reinvited.latestInterview?.interviewId, invitedInterviewId);
+  assert.equal(reinvited.latestInterview?.interviewTime, '2026-07-19T15:30:00.000Z');
+  assert.equal(reinvited.latestInterview?.interviewMethod, 'onsite');
+  assert.equal(reinvited.latestInterview?.interviewAddress, '杭州市西湖区学院路 1 号');
+  assert.equal(reinvited.latestInterview?.contactName, '新 HR');
+  assert.equal(reinvited.latestInterview?.contactMobile, '13900003333');
 
   await assert.rejects(
     () => service.unifiedFollowup(scope, 'application-demo-1', {
       contactTarget: 'candidate',
     }),
     /至少提供跟进内容或新的投递状态/,
+  );
+  assert.equal(
+    auditLogWriter.listEnvelopes().filter(
+      (item) =>
+        item.category === 'leadWriteActions'
+        && item.module === 'admin.application-leads'
+        && item.targetObject === 'lead-demo-1'
+        && item.outcome === 'accepted',
+    ).length,
+    3,
   );
 }
 

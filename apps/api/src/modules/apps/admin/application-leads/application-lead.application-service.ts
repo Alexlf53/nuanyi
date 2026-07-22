@@ -122,11 +122,27 @@ export class AdminApplicationLeadApplicationService {
       const leadScope = toAdminLeadScope(requestContext);
       const current = await this.domainService.getAdminLeadReadByApplicationId(leadScope, applicationId);
       assertPlatformLeadWriteScope(session, current.lead);
-      const detail = await this.domainService.unifiedFollowupAdminLead(leadScope, applicationId, body);
+      const contactTarget = requireLeadContactTarget(body.contactTarget);
+      const detail = await this.domainService.unifiedFollowupAdminLead(leadScope, applicationId, {
+        ...body,
+        contactTarget,
+      });
+      await this.auditLogWriter.write({
+        category: 'leadWriteActions',
+        actorKind: 'admin',
+        resourceKind: 'lead',
+        action: 'follow',
+        outcome: 'accepted',
+        module: 'admin.application-leads',
+        correlationId: `${applicationId}:unified-followup`,
+        beforeStatus: current.application.status,
+        afterStatus: detail.application.status,
+        targetObject: current.lead.leadId,
+      });
 
       return toAdminLeadDetail(detail.lead, {
         ...detail.application,
-        ...(detail.interview ? { latestInterview: detail.interview } : {}),
+        latestInterview: detail.interview ?? detail.application.latestInterview,
       });
     } catch (error) {
       mapAdminLeadWriteError(error);
@@ -223,6 +239,14 @@ function requireText(value: string | undefined, message: string) {
     throw new BadRequestException(message);
   }
   return normalized;
+}
+
+function requireLeadContactTarget(value: string | undefined): 'candidate' | 'enterprise' {
+  if (value !== 'candidate' && value !== 'enterprise') {
+    throw new BadRequestException('contactTarget 仅支持 candidate 或 enterprise');
+  }
+
+  return value;
 }
 
 function mapAdminLeadReadError(error: unknown): never {

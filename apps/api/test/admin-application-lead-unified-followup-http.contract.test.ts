@@ -6,6 +6,7 @@ import { NestFactory } from '@nestjs/core';
 import { ApplicationStatus, DeliveryLeadStatus, PlatformRoleCode } from '@nuanyi/shared-kernel';
 
 import { AppModule } from '../src/app.module';
+import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../src/modules/foundation/audit-log/audit-log-writer';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
 
@@ -37,6 +38,8 @@ type LeadDetail = {
     interviewTime?: string;
     interviewMethod?: string;
     interviewAddress?: string;
+    contactName?: string;
+    contactMobile?: string;
   };
 };
 
@@ -197,6 +200,22 @@ async function getLeadDetail(baseUrl: string, leadId: string, token: string) {
   );
 }
 
+async function getUnifiedFollowupAuditCount(
+  app: { get(token: symbol): AuditLogWriterPort },
+  leadId: string,
+) {
+  const writer = app.get(AUDIT_LOG_WRITER);
+  const envelopes = await writer.listEnvelopes();
+
+  return envelopes.filter(
+    (item) =>
+      item.category === 'leadWriteActions'
+      && item.module === 'admin.application-leads'
+      && item.targetObject === leadId
+      && item.outcome === 'accepted',
+  ).length;
+}
+
 async function main() {
   const suffix = Date.now();
   const statusOnlyUserId = `user-unified-followup-status-${suffix}`;
@@ -224,6 +243,7 @@ async function main() {
       authorization: `Bearer ${createdAdmin.token}`,
       'content-type': 'application/json',
     };
+    assert.equal(await getUnifiedFollowupAuditCount(realRuntime.app, contentFixture.leadId), 0);
 
     const unauthorized = await requestJson<ApiSuccess<LeadDetail> | ApiFailure>(
       realRuntime.baseUrl,
@@ -235,6 +255,7 @@ async function main() {
       },
     );
     assert.equal(unauthorized.status, 401);
+    assert.equal(await getUnifiedFollowupAuditCount(realRuntime.app, contentFixture.leadId), 0);
 
     const forbidden = await requestJson<ApiSuccess<LeadDetail> | ApiFailure>(
       realRuntime.baseUrl,
@@ -250,6 +271,35 @@ async function main() {
       },
     );
     assert.equal(forbidden.status, 403);
+    assert.equal(await getUnifiedFollowupAuditCount(realRuntime.app, contentFixture.leadId), 0);
+
+    const missingContactTarget = await requestJson<ApiSuccess<LeadDetail> | ApiFailure>(
+      realRuntime.baseUrl,
+      unifiedPath(contentFixture.applicationId),
+      {
+        method: 'POST',
+        headers: unifiedHeaders,
+        body: JSON.stringify({
+          applicationStatus: ApplicationStatus.Viewed,
+        }),
+      },
+    );
+    assert.equal(missingContactTarget.status, 400);
+
+    const invalidContactTarget = await requestJson<ApiSuccess<LeadDetail> | ApiFailure>(
+      realRuntime.baseUrl,
+      unifiedPath(contentFixture.applicationId),
+      {
+        method: 'POST',
+        headers: unifiedHeaders,
+        body: JSON.stringify({
+          contactTarget: 'jobseeker',
+          applicationStatus: ApplicationStatus.Viewed,
+        }),
+      },
+    );
+    assert.equal(invalidContactTarget.status, 400);
+    assert.equal(await getUnifiedFollowupAuditCount(realRuntime.app, contentFixture.leadId), 0);
 
     const contentOnly = assertSuccess<LeadDetail>(
       await requestJson<ApiSuccess<LeadDetail> | ApiFailure>(
@@ -267,6 +317,7 @@ async function main() {
     );
     assert.equal(contentOnly.applicationStatus, ApplicationStatus.Submitted);
     assert.equal(contentOnly.followRecords.at(-1)?.note, '统一入口记录电话跟进');
+    assert.equal(await getUnifiedFollowupAuditCount(realRuntime.app, contentFixture.leadId), 1);
 
     const statusOnly = assertSuccess<LeadDetail>(
       await requestJson<ApiSuccess<LeadDetail> | ApiFailure>(
@@ -284,6 +335,7 @@ async function main() {
     );
     assert.equal(statusOnly.applicationStatus, ApplicationStatus.Viewed);
     assert.equal(statusOnly.followRecords.length, 0);
+    assert.equal(await getUnifiedFollowupAuditCount(realRuntime.app, statusOnlyFixture.leadId), 1);
 
     const suitable = assertSuccess<LeadDetail>(
       await requestJson<ApiSuccess<LeadDetail> | ApiFailure>(
@@ -300,6 +352,7 @@ async function main() {
       ),
     );
     assert.equal(suitable.applicationStatus, ApplicationStatus.SuitablePendingInvite);
+    assert.equal(await getUnifiedFollowupAuditCount(realRuntime.app, contentFixture.leadId), 2);
 
     const invited = assertSuccess<LeadDetail>(
       await requestJson<ApiSuccess<LeadDetail> | ApiFailure>(
@@ -322,7 +375,59 @@ async function main() {
       ),
     );
     assert.equal(invited.applicationStatus, ApplicationStatus.InterviewInvited);
+    assert.ok(invited.latestInterview?.interviewId);
     assert.equal(invited.latestInterview?.interviewTime, '2026-07-24T10:00:00.000Z');
+    const invitedInterviewId = invited.latestInterview!.interviewId;
+    const invitedHistoryCount = await realRuntime.prisma.applicationStatusHistory.count({
+      where: {
+        applicationId: contentFixture.applicationId,
+        toStatus: ApplicationStatus.InterviewInvited,
+      },
+    });
+    assert.equal(await getUnifiedFollowupAuditCount(realRuntime.app, contentFixture.leadId), 3);
+
+    const reinvited = assertSuccess<LeadDetail>(
+      await requestJson<ApiSuccess<LeadDetail> | ApiFailure>(
+        realRuntime.baseUrl,
+        unifiedPath(contentFixture.applicationId),
+        {
+          method: 'POST',
+          headers: unifiedHeaders,
+          body: JSON.stringify({
+            contactTarget: 'enterprise',
+            applicationStatus: ApplicationStatus.InterviewInvited,
+            interviewInfo: {
+              interviewTime: '2026-07-25T15:30:00.000Z',
+              interviewMethod: 'onsite',
+              interviewAddress: '杭州市西湖区学院路 1 号',
+              contactName: '新 HR',
+              contactMobile: '13900003333',
+            },
+          }),
+        },
+      ),
+    );
+    assert.equal(reinvited.applicationStatus, ApplicationStatus.InterviewInvited);
+    assert.equal(reinvited.latestInterview?.interviewId, invitedInterviewId);
+    assert.equal(reinvited.latestInterview?.interviewTime, '2026-07-25T15:30:00.000Z');
+    assert.equal(reinvited.latestInterview?.interviewMethod, 'onsite');
+    assert.equal(reinvited.latestInterview?.interviewAddress, '杭州市西湖区学院路 1 号');
+    assert.equal(reinvited.latestInterview?.contactName, '新 HR');
+    assert.equal(reinvited.latestInterview?.contactMobile, '13900003333');
+    assert.equal(
+      await realRuntime.prisma.applicationStatusHistory.count({
+        where: {
+          applicationId: contentFixture.applicationId,
+          toStatus: ApplicationStatus.InterviewInvited,
+        },
+      }),
+      invitedHistoryCount,
+    );
+    assert.equal(
+      await realRuntime.prisma.interview.count({ where: { applicationId: contentFixture.applicationId } }),
+      1,
+    );
+    assert.equal(await getUnifiedFollowupAuditCount(realRuntime.app, contentFixture.leadId), 4);
 
     const beforeEmpty = await getLeadDetail(realRuntime.baseUrl, contentFixture.leadId, createdAdmin!.token);
     const emptyChange = await requestJson<ApiSuccess<LeadDetail> | ApiFailure>(
@@ -340,6 +445,7 @@ async function main() {
     assert.equal(emptyChange.status, 400);
     const afterEmpty = await getLeadDetail(realRuntime.baseUrl, contentFixture.leadId, createdAdmin!.token);
     assert.deepEqual(afterEmpty, beforeEmpty);
+    assert.equal(await getUnifiedFollowupAuditCount(realRuntime.app, contentFixture.leadId), 4);
 
     const originalTransaction = realRuntime.prisma.$transaction.bind(realRuntime.prisma);
     realRuntime.prisma.$transaction = async (callback: Parameters<typeof originalTransaction>[0]) => {
@@ -384,6 +490,7 @@ async function main() {
     realRuntime.prisma.$transaction = originalTransaction;
     const afterFailure = await getLeadDetail(realRuntime.baseUrl, contentFixture.leadId, createdAdmin!.token);
     assert.deepEqual(afterFailure, beforeFailure);
+    assert.equal(await getUnifiedFollowupAuditCount(realRuntime.app, contentFixture.leadId), 4);
 
     await realRuntime.app.close();
 
@@ -391,7 +498,10 @@ async function main() {
     try {
       const reread = await getLeadDetail(restarted.baseUrl, contentFixture.leadId, createdAdmin!.token);
       assert.equal(reread.applicationStatus, ApplicationStatus.InterviewInvited);
-      assert.equal(reread.latestInterview?.interviewTime, '2026-07-24T10:00:00.000Z');
+      assert.equal(reread.latestInterview?.interviewId, invitedInterviewId);
+      assert.equal(reread.latestInterview?.interviewTime, '2026-07-25T15:30:00.000Z');
+      assert.equal(reread.latestInterview?.interviewMethod, 'onsite');
+      assert.equal(reread.latestInterview?.interviewAddress, '杭州市西湖区学院路 1 号');
       assert.equal(reread.followRecords.at(-1)?.note, '统一入口代录面试邀约');
     } finally {
       await restarted.prisma.authSession.deleteMany({ where: { accountId: { in: [createdAdmin!.accountId, deniedAdmin!.accountId] } } });

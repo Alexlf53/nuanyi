@@ -259,8 +259,11 @@ export class ResumeLeadAdminLeadDomainService {
     const { lead, application } = await this.getAdminLeadForWriteByApplicationId(scope, applicationId);
     const note = input.note?.trim();
     const targetStatus = input.applicationStatus;
+    const interviewUpdate = buildUnifiedFollowupInterviewUpdate(application, input, operatorId, note);
+    const hasApplicationStatusChange = Boolean(targetStatus && targetStatus !== application.status);
+    const hasInterviewChange = Boolean(interviewUpdate);
 
-    if ((!note || note.length === 0) && (!targetStatus || targetStatus === application.status)) {
+    if ((!note || note.length === 0) && !hasApplicationStatusChange && !hasInterviewChange) {
       throw new Error('至少提供跟进内容或新的投递状态');
     }
 
@@ -277,7 +280,7 @@ export class ResumeLeadAdminLeadDomainService {
     let nextInterview: ApplicationInterviewRecord | undefined;
     let interviewWriteMode: 'create' | 'update' | undefined;
 
-    if (targetStatus && targetStatus !== application.status) {
+    if (hasApplicationStatusChange && targetStatus) {
       if (!isPlatformOverrideApplicationStatus(targetStatus)) {
         throw new Error('当前状态不支持统一代录');
       }
@@ -288,55 +291,11 @@ export class ResumeLeadAdminLeadDomainService {
         targetStatus,
         note ?? platformOverrideRemark(targetStatus),
       );
+    }
 
-      if (targetStatus === ApplicationStatus.InterviewInvited) {
-        const interviewTime = input.interviewInfo?.interviewTime?.trim();
-
-        if (!interviewTime) {
-          throw new Error('面试时间必填');
-        }
-
-        const latestInterview = application.latestInterview;
-        if (latestInterview?.status === InterviewStatus.PendingConfirmation) {
-          interviewWriteMode = 'update';
-          nextInterview = {
-            ...latestInterview,
-            interviewTime,
-            interviewMethod: input.interviewInfo?.interviewMethod?.trim() || latestInterview.interviewMethod,
-            interviewAddress: input.interviewInfo?.interviewAddress?.trim() || latestInterview.interviewAddress,
-            contactName: input.interviewInfo?.contactName?.trim() || latestInterview.contactName,
-            contactMobile: input.interviewInfo?.contactMobile?.trim() || latestInterview.contactMobile,
-            remark: input.interviewInfo?.remark?.trim() || note || latestInterview.remark,
-            updatedAt: nextApplication.updatedAt,
-            statusHistory: [
-              ...latestInterview.statusHistory,
-              {
-                historyId: createInterviewHistoryId(application.applicationId, InterviewStatus.PendingConfirmation, nextApplication.updatedAt, latestInterview.statusHistory.length + 1),
-                fromStatus: latestInterview.status,
-                toStatus: InterviewStatus.PendingConfirmation,
-                sourceType: 'platform',
-                operatorId,
-                remark: input.interviewInfo?.remark?.trim() || note || '平台代录面试邀约',
-                createdAt: nextApplication.updatedAt,
-              },
-            ],
-          };
-        } else {
-          interviewWriteMode = 'create';
-          nextInterview = buildPlatformPendingConfirmationInterview({
-            applicationId: application.applicationId,
-            now: nextApplication.updatedAt,
-            operatorId,
-            sequence: this.repository.listInterviewsByApplicationId(application.applicationId).length + 1,
-            interviewTime,
-            interviewMethod: input.interviewInfo?.interviewMethod?.trim(),
-            interviewAddress: input.interviewInfo?.interviewAddress?.trim(),
-            contactName: input.interviewInfo?.contactName?.trim(),
-            contactMobile: input.interviewInfo?.contactMobile?.trim(),
-            remark: input.interviewInfo?.remark?.trim() || note || '平台代录面试邀约',
-          });
-        }
-      }
+    if (interviewUpdate) {
+      interviewWriteMode = interviewUpdate.mode;
+      nextInterview = interviewUpdate.record;
     }
 
     const followRecord = note
@@ -363,7 +322,7 @@ export class ResumeLeadAdminLeadDomainService {
 
     if (this.writeRepository) {
       const persisted = await this.writeRepository.writeUnifiedAdminLeadFollowup({
-        application: targetStatus && targetStatus !== application.status ? nextApplication : undefined,
+        application: hasApplicationStatusChange ? nextApplication : undefined,
         lead: updatedLead,
         followRecord,
         ...(nextInterview && interviewWriteMode ? { interview: { mode: interviewWriteMode, record: nextInterview } } : {}),
@@ -376,7 +335,7 @@ export class ResumeLeadAdminLeadDomainService {
       };
     }
 
-    if (targetStatus && targetStatus !== application.status) {
+    if (hasApplicationStatusChange) {
       this.repository.saveApplication(nextApplication);
     }
     this.repository.saveLead(updatedLead);
@@ -710,6 +669,89 @@ function isPlatformOverrideApplicationStatus(
     || status === ApplicationStatus.Cancelled
     || status === ApplicationStatus.InterviewInvited
   );
+}
+
+function buildUnifiedFollowupInterviewUpdate(
+  application: ApplicationRecord,
+  input: {
+    applicationStatus?: ApplicationStatus;
+    interviewInfo?: {
+      interviewTime?: string;
+      interviewMethod?: string;
+      interviewAddress?: string;
+      contactName?: string;
+      contactMobile?: string;
+      remark?: string;
+    };
+  },
+  operatorId: string,
+  note: string | undefined,
+): { mode: 'create' | 'update'; record: ApplicationInterviewRecord } | undefined {
+  const interviewTime = input.interviewInfo?.interviewTime?.trim();
+  const shouldHandleInterview =
+    input.applicationStatus === ApplicationStatus.InterviewInvited
+    || (!input.applicationStatus && application.status === ApplicationStatus.InterviewInvited && Boolean(interviewTime));
+
+  if (!shouldHandleInterview) {
+    return undefined;
+  }
+
+  if (!interviewTime) {
+    throw new Error('面试时间必填');
+  }
+
+  const latestInterview = application.latestInterview;
+  const remark = input.interviewInfo?.remark?.trim() || note || '平台代录面试邀约';
+
+  if (latestInterview?.status === InterviewStatus.PendingConfirmation) {
+    const updatedAt = new Date().toISOString();
+    return {
+      mode: 'update',
+      record: {
+        ...latestInterview,
+        interviewTime,
+        interviewMethod: input.interviewInfo?.interviewMethod?.trim() || latestInterview.interviewMethod,
+        interviewAddress: input.interviewInfo?.interviewAddress?.trim() || latestInterview.interviewAddress,
+        contactName: input.interviewInfo?.contactName?.trim() || latestInterview.contactName,
+        contactMobile: input.interviewInfo?.contactMobile?.trim() || latestInterview.contactMobile,
+        remark,
+        updatedAt,
+        statusHistory: [
+          ...latestInterview.statusHistory,
+          {
+            historyId: createInterviewHistoryId(
+              application.applicationId,
+              InterviewStatus.PendingConfirmation,
+              updatedAt,
+              latestInterview.statusHistory.length + 1,
+            ),
+            fromStatus: latestInterview.status,
+            toStatus: InterviewStatus.PendingConfirmation,
+            sourceType: 'platform',
+            operatorId,
+            remark: '平台更新面试邀约信息',
+            createdAt: updatedAt,
+          },
+        ],
+      },
+    };
+  }
+
+  return {
+    mode: 'create',
+    record: buildPlatformPendingConfirmationInterview({
+      applicationId: application.applicationId,
+      now: new Date().toISOString(),
+      operatorId,
+      sequence: 1,
+      interviewTime,
+      interviewMethod: input.interviewInfo?.interviewMethod?.trim(),
+      interviewAddress: input.interviewInfo?.interviewAddress?.trim(),
+      contactName: input.interviewInfo?.contactName?.trim(),
+      contactMobile: input.interviewInfo?.contactMobile?.trim(),
+      remark,
+    }),
+  };
 }
 
 function createInterviewHistoryId(

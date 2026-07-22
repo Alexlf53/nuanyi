@@ -444,6 +444,12 @@ function toInterviewCreateData(interview: ApplicationInterviewRecord): Record<st
 function toInterviewStatusUpdateData(interview: ApplicationInterviewRecord): Record<string, unknown> {
   return {
     status: interview.status,
+    interviewTime: interview.interviewTime ?? null,
+    interviewMethod: interview.interviewMethod ?? null,
+    interviewAddress: interview.interviewAddress ?? null,
+    contactName: interview.contactName ?? null,
+    contactMobile: interview.contactMobile ?? null,
+    remark: interview.remark ?? null,
     updatedBy: interview.statusHistory.at(-1)?.operatorId ?? null,
     updatedAt: interview.updatedAt,
   };
