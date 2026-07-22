@@ -80,8 +80,12 @@ function applyCity() {
 }
 
 function clearCity() {
-  uni.$emit('jobs-city-selection-applied', { city: undefined });
-  uni.navigateBack();
+  selectedProvince.value = undefined;
+  selectedCity.value = undefined;
+  selectedDistrict.value = undefined;
+  cityOptions.value = [];
+  districtOptions.value = [];
+  state.value = provinceOptions.value.length ? 'ready' : 'empty';
 }
 
 </script>
@@ -129,8 +133,8 @@ function clearCity() {
 .jobs-city-page__retry, .jobs-city-page__secondary, .jobs-city-page__primary { min-height: 68rpx; border: 0; border-radius: var(--ny-radius-control); padding: 0 22rpx; font-size: var(--ny-font-assist-size); font-weight: 700; line-height: var(--ny-font-assist-line); }
 .jobs-city-page__retry, .jobs-city-page__secondary { background: var(--ny-color-filter-bg); color: var(--ny-color-primary); }
 .jobs-city-page__primary { background: var(--ny-color-primary); color: #fff; }
-.jobs-city-page__columns { display: grid; min-height: 0; height: 0; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; border-top: 1rpx solid var(--ny-color-border); border-bottom: 1rpx solid var(--ny-color-border); background: var(--ny-color-card-bg); }
-.jobs-city-page__column { min-width: 0; height: 100%; background: var(--ny-color-card-bg); }
+.jobs-city-page__columns { display: grid; min-width: 0; min-height: 0; height: auto; flex: 1 1 auto; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; border-top: 1rpx solid var(--ny-color-border); border-bottom: 1rpx solid var(--ny-color-border); background: var(--ny-color-card-bg); }
+.jobs-city-page__column { min-width: 0; min-height: 0; height: 100%; overflow-y: scroll; background: var(--ny-color-card-bg); }
 .jobs-city-page__column + .jobs-city-page__column { border-left: 1rpx solid var(--ny-color-border); }
 .jobs-city-page__option, .jobs-city-page__placeholder { display: flex; min-height: 84rpx; align-items: center; padding: 0 18rpx; color: var(--ny-color-title); font-size: var(--ny-font-body-size); line-height: var(--ny-font-body-line); }
 .jobs-city-page__option.is-active { background: var(--ny-color-filter-bg); color: var(--ny-color-primary); font-weight: 800; }
