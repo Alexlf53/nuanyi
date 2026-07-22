@@ -14,6 +14,12 @@ const {
   expectationState,
   expectationError,
   expectationActionPending,
+  cityPanelState,
+  cityPanelError,
+  cityProvinceOptions,
+  cityCityOptions,
+  cityDistrictOptions,
+  cityDraft,
   isLoadingMore,
   loadMoreFailed,
   refreshFeedbackState,
@@ -25,6 +31,14 @@ const {
   retryLoadMoreJobs,
   selectExpectation,
   retryExpectations,
+  openCityPanel,
+  selectCityProvince,
+  selectCityCity,
+  selectCityDistrict,
+  cancelCityPanel,
+  applyCitySelection,
+  clearCitySelection,
+  retryCityPanel,
   applyQuery,
   dispose
 } = useJobsHomeController();
@@ -47,9 +61,23 @@ function openJob(jobId: string) {
       :expectation-state="expectationState"
       :expectation-error="expectationError"
       :expectation-action-pending="expectationActionPending"
+      :city-panel-state="cityPanelState"
+      :city-panel-error="cityPanelError"
+      :city-province-options="cityProvinceOptions"
+      :city-city-options="cityCityOptions"
+      :city-district-options="cityDistrictOptions"
+      :city-draft="cityDraft"
       @apply="applyQuery"
       @select-expectation="selectExpectation"
       @retry-expectations="retryExpectations"
+      @open-city-panel="openCityPanel"
+      @select-city-province="selectCityProvince"
+      @select-city-city="selectCityCity"
+      @select-city-district="selectCityDistrict"
+      @cancel-city-panel="cancelCityPanel"
+      @apply-city-selection="applyCitySelection"
+      @clear-city-selection="clearCitySelection"
+      @retry-city-panel="retryCityPanel"
     />
 
     <view

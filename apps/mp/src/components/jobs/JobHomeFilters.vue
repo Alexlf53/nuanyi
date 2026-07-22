@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { resumeEducationOptions, resumeWorkYearsOptions } from '@nuanyi/shared-kernel';
+import type { AdministrativeDivisionDto } from '@nuanyi/shared-kernel';
 import type { MiniappJobListQuery } from '@/adapters/miniapp-job-api';
+import type { JobHomeCityDraft } from '@/pages/jobs/useJobsHomeController';
 
 export interface JobHomeExpectationTab {
   id: string;
@@ -16,18 +18,35 @@ const props = defineProps<{
   expectationState: 'loading' | 'ready' | 'error';
   expectationError?: string;
   expectationActionPending: boolean;
+  cityPanelState: 'idle' | 'loading' | 'ready' | 'error' | 'empty';
+  cityPanelError?: string;
+  cityProvinceOptions: AdministrativeDivisionDto[];
+  cityCityOptions: AdministrativeDivisionDto[];
+  cityDistrictOptions: AdministrativeDivisionDto[];
+  cityDraft: JobHomeCityDraft;
 }>();
 
 const emit = defineEmits<{
   apply: [query: MiniappJobListQuery];
   selectExpectation: [expectationId: string];
   retryExpectations: [];
+  openCityPanel: [];
+  selectCityProvince: [code: string];
+  selectCityCity: [code: string];
+  selectCityDistrict: [code: string];
+  cancelCityPanel: [];
+  applyCitySelection: [];
+  clearCitySelection: [];
+  retryCityPanel: [];
 }>();
 
 const draftQuery = ref<MiniappJobListQuery>({ ...props.query });
 const activePanel = ref<'city' | 'filters' | null>(null);
 const experienceOptions = resumeWorkYearsOptions;
 const educationOptions = resumeEducationOptions;
+const provinceNames = computed(() => props.cityProvinceOptions.map((item) => item.name));
+const cityNames = computed(() => props.cityCityOptions.map((item) => item.name));
+const districtNames = computed(() => props.cityDistrictOptions.map((item) => item.name));
 
 watch(() => props.query, (query) => {
   draftQuery.value = { ...query };
@@ -46,6 +65,7 @@ function resetQuery() {
 function openCityPanel() {
   draftQuery.value = { ...props.query };
   activePanel.value = 'city';
+  emit('openCityPanel');
 }
 
 function openFilterPanel() {
@@ -54,8 +74,39 @@ function openFilterPanel() {
 }
 
 function applyCity() {
-  emit('apply', { ...props.query, city: draftQuery.value.city });
+  emit('applyCitySelection');
   activePanel.value = null;
+}
+
+function cancelCity() {
+  emit('cancelCityPanel');
+  activePanel.value = null;
+}
+
+function clearCity() {
+  emit('clearCitySelection');
+  activePanel.value = null;
+}
+
+function selectProvince(event: { detail: { value: number } }) {
+  const province = props.cityProvinceOptions[event.detail.value];
+  if (province) {
+    emit('selectCityProvince', province.code);
+  }
+}
+
+function selectCity(event: { detail: { value: number } }) {
+  const city = props.cityCityOptions[event.detail.value];
+  if (city) {
+    emit('selectCityCity', city.code);
+  }
+}
+
+function selectDistrict(event: { detail: { value: number } }) {
+  const district = props.cityDistrictOptions[event.detail.value];
+  if (district) {
+    emit('selectCityDistrict', district.code);
+  }
 }
 
 function applyFilters() {
@@ -133,8 +184,43 @@ function openExpectations(mode: 'manage' | 'add' = 'manage') {
     </view>
 
     <view v-if="activePanel === 'city'" class="job-home-filters__panel" role="group" aria-label="工作城市">
-      <input v-model="draftQuery.city" class="job-home-filters__field" aria-label="工作城市" placeholder="工作城市，如杭州市" />
-      <button class="job-home-filters__apply" aria-label="应用工作城市" @tap="applyCity">应用城市</button>
+      <view v-if="cityPanelState === 'loading'" class="job-home-filters__city-state" role="status">正在加载行政区</view>
+      <view v-else-if="cityPanelState === 'error'" class="job-home-filters__city-state is-error" role="alert">
+        <text>{{ cityPanelError || '行政区加载失败' }}</text>
+        <button class="job-home-filters__city-retry" aria-label="重试加载行政区" @tap="emit('retryCityPanel')">重试</button>
+      </view>
+      <view v-else-if="cityPanelState === 'empty'" class="job-home-filters__city-state" role="status">
+        <text>暂无可用下级行政区</text>
+        <button class="job-home-filters__city-retry" aria-label="取消城市选择" @tap="cancelCity">关闭</button>
+      </view>
+      <template v-else>
+        <picker class="job-home-filters__picker" :range="provinceNames" aria-label="省" @change="selectProvince">
+          <text>{{ cityDraft.province?.name || '选择省' }}</text>
+        </picker>
+        <picker
+          class="job-home-filters__picker"
+          :range="cityNames"
+          :disabled="!cityDraft.province || !cityNames.length"
+          aria-label="市"
+          @change="selectCity"
+        >
+          <text>{{ cityDraft.city?.name || (cityDraft.province ? '选择市' : '请先选择省') }}</text>
+        </picker>
+        <picker
+          class="job-home-filters__picker"
+          :range="districtNames"
+          :disabled="!cityDraft.city || !districtNames.length"
+          aria-label="区县"
+          @change="selectDistrict"
+        >
+          <text>{{ cityDraft.district?.name || (cityDraft.city ? '选择区县（可选）' : '请先选择市') }}</text>
+        </picker>
+        <view class="job-home-filters__city-actions">
+          <button class="job-home-filters__cancel" aria-label="取消城市选择" @tap="cancelCity">取消</button>
+          <button class="job-home-filters__clear" aria-label="清空工作城市" @tap="clearCity">清空</button>
+          <button class="job-home-filters__apply" :disabled="!cityDraft.city" aria-label="应用工作城市" @tap="applyCity">应用城市</button>
+        </view>
+      </template>
     </view>
 
     <view v-if="activePanel === 'filters'" class="job-home-filters__panel" role="group" aria-label="职位筛选条件">
@@ -205,6 +291,40 @@ function openExpectations(mode: 'manage' | 'add' = 'manage') {
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
   padding: 0 16rpx;
+}
+
+.job-home-filters__city-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  color: var(--ny-color-text-muted);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.job-home-filters__city-state.is-error {
+  color: var(--ny-color-danger);
+}
+
+.job-home-filters__city-retry,
+.job-home-filters__cancel,
+.job-home-filters__clear {
+  min-height: 56rpx;
+  border: 0;
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-filter-bg);
+  color: var(--ny-color-primary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+  padding: 0 18rpx;
+}
+
+.job-home-filters__city-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12rpx;
 }
 
 .job-home-filters__expectation-tab,

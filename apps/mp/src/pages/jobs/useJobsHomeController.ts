@@ -2,6 +2,8 @@ import { ref } from 'vue';
 import { onHide, onLoad, onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app';
 import { JOB_LIST_PAGE_SIZE, getJobHomeData, loadJobHomePageData } from '@/adapters/job-adapter';
 import type { MiniappJobListQuery } from '@/adapters/miniapp-job-api';
+import { listMiniappAdministrativeDivisions } from '@/adapters/miniapp-administrative-division-api';
+import type { AdministrativeDivisionDto } from '@nuanyi/shared-kernel';
 import {
   loadJobExpectations,
   markCurrentJobExpectation,
@@ -9,6 +11,12 @@ import {
 import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
+
+export interface JobHomeCityDraft {
+  province?: AdministrativeDivisionDto;
+  city?: AdministrativeDivisionDto;
+  district?: AdministrativeDivisionDto;
+}
 
 export function useJobsHomeController() {
   const homeData = ref(getJobHomeData());
@@ -26,6 +34,13 @@ export function useJobsHomeController() {
   const expectationActionPending = ref(false);
   const pendingExpectationId = ref<string>();
   const expectationRequestVersion = ref(0);
+  const cityPanelState = ref<'idle' | 'loading' | 'ready' | 'error' | 'empty'>('idle');
+  const cityPanelError = ref<string>();
+  const cityProvinceOptions = ref<AdministrativeDivisionDto[]>([]);
+  const cityCityOptions = ref<AdministrativeDivisionDto[]>([]);
+  const cityDistrictOptions = ref<AdministrativeDivisionDto[]>([]);
+  const cityDraft = ref<JobHomeCityDraft>({});
+  const cityRequestVersion = ref(0);
   let refreshFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
 
   const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(homeData.value.jobListScene.runtimeCopy, {
@@ -62,6 +77,7 @@ export function useJobsHomeController() {
   onHide(() => {
     jobListRequestVersion.value += 1;
     expectationRequestVersion.value += 1;
+    cityRequestVersion.value += 1;
     isRefreshing.value = false;
     isLoadingMore.value = false;
     expectationActionPending.value = false;
@@ -79,6 +95,148 @@ export function useJobsHomeController() {
   function dispose() {
     clearRefreshFeedbackTimer();
     expectationRequestVersion.value += 1;
+    cityRequestVersion.value += 1;
+  }
+
+  async function openCityPanel() {
+    cityDraft.value = {};
+    cityCityOptions.value = [];
+    cityDistrictOptions.value = [];
+    cityPanelState.value = 'loading';
+    cityPanelError.value = undefined;
+    const requestVersion = cityRequestVersion.value + 1;
+    cityRequestVersion.value = requestVersion;
+
+    try {
+      const provinces = await listMiniappAdministrativeDivisions();
+      if (requestVersion !== cityRequestVersion.value) {
+        return;
+      }
+
+      cityProvinceOptions.value = provinces;
+      cityPanelState.value = provinces.length ? 'ready' : 'empty';
+    } catch (error) {
+      if (requestVersion !== cityRequestVersion.value) {
+        return;
+      }
+
+      cityPanelState.value = 'error';
+      cityPanelError.value = error instanceof Error ? error.message : '省级行政区加载失败，请重试。';
+    }
+  }
+
+  async function selectCityProvince(code: string) {
+    const province = cityProvinceOptions.value.find((item) => item.code === code);
+    if (!province) {
+      return;
+    }
+
+    cityDraft.value = { province };
+    cityDistrictOptions.value = [];
+    cityPanelState.value = 'loading';
+    cityPanelError.value = undefined;
+    const requestVersion = cityRequestVersion.value + 1;
+    cityRequestVersion.value = requestVersion;
+
+    try {
+      const cities = await listMiniappAdministrativeDivisions(province.code);
+      if (requestVersion !== cityRequestVersion.value) {
+        return;
+      }
+
+      cityCityOptions.value = cities;
+      cityPanelState.value = cities.length ? 'ready' : 'empty';
+    } catch (error) {
+      if (requestVersion !== cityRequestVersion.value) {
+        return;
+      }
+
+      cityPanelState.value = 'error';
+      cityPanelError.value = error instanceof Error ? error.message : '城市加载失败，请重试。';
+    }
+  }
+
+  async function selectCityCity(code: string) {
+    const city = cityCityOptions.value.find((item) => item.code === code);
+    if (!city) {
+      return;
+    }
+
+    cityDraft.value = { province: cityDraft.value.province, city };
+    cityDistrictOptions.value = [];
+    cityPanelState.value = 'loading';
+    cityPanelError.value = undefined;
+    const requestVersion = cityRequestVersion.value + 1;
+    cityRequestVersion.value = requestVersion;
+
+    try {
+      const districts = await listMiniappAdministrativeDivisions(city.code);
+      if (requestVersion !== cityRequestVersion.value) {
+        return;
+      }
+
+      cityDistrictOptions.value = districts;
+      cityPanelState.value = 'ready';
+    } catch (error) {
+      if (requestVersion !== cityRequestVersion.value) {
+        return;
+      }
+
+      cityPanelState.value = 'error';
+      cityPanelError.value = error instanceof Error ? error.message : '区县加载失败，请重试。';
+    }
+  }
+
+  function selectCityDistrict(code: string) {
+    const district = cityDistrictOptions.value.find((item) => item.code === code);
+    if (!district) {
+      return;
+    }
+
+    cityDraft.value = { ...cityDraft.value, district };
+  }
+
+  function cancelCityPanel() {
+    cityRequestVersion.value += 1;
+    cityPanelState.value = 'idle';
+    cityPanelError.value = undefined;
+  }
+
+  function applyCitySelection() {
+    const city = cityDraft.value.city;
+    if (!city) {
+      uni.showToast({ title: '请选择城市后再应用', icon: 'none' });
+      return;
+    }
+
+    cityRequestVersion.value += 1;
+    activeQuery.value = { ...activeQuery.value, city: city.name };
+    cityPanelState.value = 'idle';
+    void refreshJobs({ source: 'query' });
+  }
+
+  function clearCitySelection() {
+    cityRequestVersion.value += 1;
+    cityDraft.value = {};
+    cityPanelState.value = 'idle';
+    cityPanelError.value = undefined;
+    activeQuery.value = { ...activeQuery.value, city: undefined };
+    void refreshJobs({ source: 'query' });
+  }
+
+  function retryCityPanel() {
+    const { province, city } = cityDraft.value;
+    if (city) {
+      void selectCityCity(city.code);
+      return;
+    }
+
+    if (province) {
+      void selectCityProvince(province.code);
+      return;
+    }
+
+    void openCityPanel();
   }
 
   async function refreshExpectations() {
@@ -300,6 +458,12 @@ export function useJobsHomeController() {
     expectationState,
     expectationError,
     expectationActionPending,
+    cityPanelState,
+    cityPanelError,
+    cityProvinceOptions,
+    cityCityOptions,
+    cityDistrictOptions,
+    cityDraft,
     isLoadingMore,
     loadMoreFailed,
     refreshFeedbackState,
@@ -311,6 +475,14 @@ export function useJobsHomeController() {
     retryLoadMoreJobs,
     selectExpectation,
     retryExpectations,
+    openCityPanel,
+    selectCityProvince,
+    selectCityCity,
+    selectCityDistrict,
+    cancelCityPanel,
+    applyCitySelection,
+    clearCitySelection,
+    retryCityPanel,
     applyQuery,
     dispose
   };

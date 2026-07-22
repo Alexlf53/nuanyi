@@ -17,11 +17,14 @@ assert.match(source, /const activePanel = ref<'city' \| 'filters' \| null>\(null
 assert.match(source, /@tap="openCityPanel"/, 'city control must open the city-only panel');
 assert.match(source, /@tap="openFilterPanel"/, 'filter control must open the experience and education panel');
 
-const cityPanel = source.match(/<view v-if="activePanel === 'city'"[\s\S]*?<\/view>/)?.[0] ?? '';
-const filterPanel = source.match(/<view v-if="activePanel === 'filters'"[\s\S]*?<\/view>/)?.[0] ?? '';
+const cityPanelStart = source.indexOf('<view v-if="activePanel === \'city\'"');
+const filterPanelStart = source.indexOf('<view v-if="activePanel === \'filters\'"');
+const cityPanel = source.slice(cityPanelStart, filterPanelStart);
+const filterPanel = source.slice(filterPanelStart);
 
-assert.match(cityPanel, /v-model="draftQuery.city"/, 'city panel must edit the city query field');
-assert.doesNotMatch(cityPanel, /job-home-filters__picker/, 'city panel must not expose experience or education filters');
+assert.match(cityPanel, /aria-label="省"[\s\S]*aria-label="市"[\s\S]*aria-label="区县"/, 'city panel must expose province/city/district selection');
+assert.match(cityPanel, /aria-label="省"[\s\S]*aria-label="市"[\s\S]*aria-label="区县"/, 'city panel must expose the three administrative division levels');
+assert.doesNotMatch(cityPanel, /experienceOptions|educationOptions|经验要求|学历要求/, 'city panel must not expose experience or education filters');
 assert.match(filterPanel, /job-home-filters__picker/, 'filter panel must expose formal filter controls');
 assert.doesNotMatch(filterPanel, /v-model="draftQuery.city"/, 'filter panel must not edit city');
 
