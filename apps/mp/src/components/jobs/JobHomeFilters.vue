@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { resumeEducationOptions, resumeWorkYearsOptions } from '@nuanyi/shared-kernel';
-import type { AdministrativeDivisionDto } from '@nuanyi/shared-kernel';
 import type { MiniappJobListQuery } from '@/adapters/miniapp-job-api';
-import type { JobHomeCityDraft } from '@/pages/jobs/useJobsHomeController';
 
 export interface JobHomeExpectationTab {
   id: string;
@@ -18,12 +14,6 @@ const props = defineProps<{
   expectationState: 'loading' | 'ready' | 'empty' | 'error';
   expectationError?: string;
   expectationActionPending: boolean;
-  cityPanelState: 'idle' | 'loading' | 'ready' | 'error' | 'empty';
-  cityPanelError?: string;
-  cityProvinceOptions: AdministrativeDivisionDto[];
-  cityCityOptions: AdministrativeDivisionDto[];
-  cityDistrictOptions: AdministrativeDivisionDto[];
-  cityDraft: JobHomeCityDraft;
   nearbyAvailable: boolean;
 }>();
 
@@ -31,115 +21,21 @@ const emit = defineEmits<{
   apply: [query: MiniappJobListQuery];
   selectExpectation: [expectationId: string];
   retryExpectations: [];
-  openCityPanel: [];
-  selectCityProvince: [code: string];
-  selectCityCity: [code: string];
-  selectCityDistrict: [code: string];
-  cancelCityPanel: [];
-  applyCitySelection: [];
-  clearCitySelection: [];
-  clearAllQuery: [];
-  retryCityPanel: [];
 }>();
 
-const draftQuery = ref<MiniappJobListQuery>({ ...props.query });
-const activePanel = ref<'city' | 'filters' | null>(null);
-const experienceOptions = resumeWorkYearsOptions;
-const educationOptions = resumeEducationOptions;
-const provinceNames = computed(() => props.cityProvinceOptions.map((item) => item.name));
-const cityNames = computed(() => props.cityCityOptions.map((item) => item.name));
-const districtNames = computed(() => props.cityDistrictOptions.map((item) => item.name));
-
-watch(() => props.query, (query) => {
-  draftQuery.value = { ...query };
-}, { deep: true });
-
-function applyQuery() {
-  emit('apply', { ...draftQuery.value });
-  activePanel.value = null;
+function openCityPage() {
+  const city = encodeURIComponent(props.query.city || '');
+  uni.navigateTo({ url: `/pages/jobs/city?city=${city}` });
 }
 
-function openCityPanel() {
-  draftQuery.value = { ...props.query };
-  activePanel.value = 'city';
-  emit('openCityPanel');
-}
-
-function openFilterPanel() {
-  draftQuery.value = { ...props.query };
-  activePanel.value = 'filters';
-}
-
-function applyCity() {
-  emit('applyCitySelection');
-  activePanel.value = null;
-}
-
-function cancelCity() {
-  emit('cancelCityPanel');
-  activePanel.value = null;
-}
-
-function clearCity() {
-  emit('clearCitySelection');
-  activePanel.value = null;
-}
-
-function selectProvince(event: { detail: { value: number } }) {
-  const province = props.cityProvinceOptions[event.detail.value];
-  if (province) {
-    emit('selectCityProvince', province.code);
-  }
-}
-
-function selectCity(event: { detail: { value: number } }) {
-  const city = props.cityCityOptions[event.detail.value];
-  if (city) {
-    emit('selectCityCity', city.code);
-  }
-}
-
-function selectDistrict(event: { detail: { value: number } }) {
-  const district = props.cityDistrictOptions[event.detail.value];
-  if (district) {
-    emit('selectCityDistrict', district.code);
-  }
-}
-
-function applyFilters() {
-  emit('apply', {
-    ...props.query,
-    experienceRequirement: draftQuery.value.experienceRequirement,
-    educationRequirement: draftQuery.value.educationRequirement,
-  });
-  activePanel.value = null;
-}
-
-function cancelFilters() {
-  draftQuery.value = { ...props.query };
-  activePanel.value = null;
-}
-
-function resetFilters() {
-  emit('apply', {
-    ...props.query,
-    experienceRequirement: undefined,
-    educationRequirement: undefined,
-  });
-  activePanel.value = null;
-}
-
-function clearAll() {
-  emit('clearAllQuery');
-  activePanel.value = null;
-}
-
-function selectExperience(event: { detail: { value: number } }) {
-  draftQuery.value.experienceRequirement = experienceOptions[event.detail.value];
-}
-
-function selectEducation(event: { detail: { value: number } }) {
-  draftQuery.value.educationRequirement = educationOptions[event.detail.value];
+function openFilterPage() {
+  const query = encodeURIComponent(JSON.stringify({
+    keyword: props.query.keyword,
+    city: props.query.city,
+    experienceRequirement: props.query.experienceRequirement,
+    educationRequirement: props.query.educationRequirement,
+  }));
+  uni.navigateTo({ url: `/pages/jobs/filters?query=${query}` });
 }
 
 function openExpectations(mode: 'manage' | 'add' = 'manage') {
@@ -153,7 +49,6 @@ function openSearchPage() {
 
 function selectLatest() {
   emit('apply', { ...props.query, sort: 'latest' });
-  activePanel.value = null;
 }
 
 function selectNearby() {
@@ -163,12 +58,10 @@ function selectNearby() {
   }
 
   emit('apply', { ...props.query, sort: 'nearby' });
-  activePanel.value = null;
 }
 
 function selectRecommended() {
   emit('apply', { ...props.query, sort: 'recommended' });
-  activePanel.value = null;
 }
 </script>
 
@@ -219,78 +112,17 @@ function selectRecommended() {
         <text class="job-home-filters__sort-tab is-latest" :class="{ 'is-active': query.sort === 'latest' }" role="tab" :aria-selected="query.sort === 'latest'" @tap="selectLatest">最新</text>
       </view>
       <view class="job-home-filters__sort-actions">
-        <button class="job-home-filters__city-chip" aria-label="选择工作城市" :aria-expanded="activePanel === 'city'" @tap="openCityPanel">
-          {{ draftQuery.city || '城市' }}
+        <button class="job-home-filters__city-chip" aria-label="选择工作城市" @tap="openCityPage">
+          {{ query.city || '城市' }}
           <text class="job-home-filters__chip-caret" aria-hidden="true" />
         </button>
-        <button class="job-home-filters__filter-chip" aria-label="打开职位筛选" :aria-expanded="activePanel === 'filters'" @tap="openFilterPanel">
+        <button class="job-home-filters__filter-chip" aria-label="打开职位筛选" @tap="openFilterPage">
           筛选
           <text class="job-home-filters__chip-caret" aria-hidden="true" />
         </button>
       </view>
     </view>
 
-    <view v-if="activePanel === 'city'" class="job-home-filters__panel" role="group" aria-label="工作城市">
-      <view v-if="cityPanelState === 'loading'" class="job-home-filters__city-state" role="status">正在加载行政区</view>
-      <view v-else-if="cityPanelState === 'error'" class="job-home-filters__city-state is-error" role="alert">
-        <text>{{ cityPanelError || '行政区加载失败' }}</text>
-        <button class="job-home-filters__city-retry" aria-label="重试加载行政区" @tap="emit('retryCityPanel')">重试</button>
-      </view>
-      <view v-else-if="cityPanelState === 'empty'" class="job-home-filters__city-state" role="status">
-        <text>暂无可用下级行政区</text>
-        <button class="job-home-filters__city-retry" aria-label="取消城市选择" @tap="cancelCity">关闭</button>
-      </view>
-      <template v-else>
-        <picker class="job-home-filters__picker" :range="provinceNames" aria-label="省" @change="selectProvince">
-          <text>{{ cityDraft.province?.name || '选择省' }}</text>
-        </picker>
-        <picker
-          class="job-home-filters__picker"
-          :range="cityNames"
-          :disabled="!cityDraft.province || !cityNames.length"
-          aria-label="市"
-          @change="selectCity"
-        >
-          <text>{{ cityDraft.city?.name || (cityDraft.province ? '选择市' : '请先选择省') }}</text>
-        </picker>
-        <picker
-          class="job-home-filters__picker"
-          :range="districtNames"
-          :disabled="!cityDraft.city || !districtNames.length"
-          aria-label="区县"
-          @change="selectDistrict"
-        >
-          <text>{{ cityDraft.district?.name || (cityDraft.city ? '选择区县（可选）' : '请先选择市') }}</text>
-        </picker>
-        <view class="job-home-filters__city-actions">
-          <button class="job-home-filters__cancel" aria-label="取消城市选择" @tap="cancelCity">取消</button>
-          <button class="job-home-filters__clear" aria-label="清空工作城市" @tap="clearCity">清空</button>
-          <button class="job-home-filters__apply" :disabled="!cityDraft.city" aria-label="应用工作城市" @tap="applyCity">应用城市</button>
-        </view>
-      </template>
-    </view>
-
-    <view v-if="activePanel === 'filters'" class="job-home-filters__panel" role="group" aria-label="职位筛选条件">
-      <picker class="job-home-filters__picker" :range="experienceOptions" aria-label="经验要求" @change="selectExperience">
-        <text>{{ draftQuery.experienceRequirement || '经验不限' }}</text>
-      </picker>
-      <picker class="job-home-filters__picker" :range="educationOptions" aria-label="学历要求" @change="selectEducation">
-        <text>{{ draftQuery.educationRequirement || '学历不限' }}</text>
-      </picker>
-      <view class="job-home-filters__unsupported-filters" role="note">
-        <text>以下条件等待职位 API 契约：</text>
-        <text class="job-home-filters__unsupported-item">薪资</text>
-        <text class="job-home-filters__unsupported-item">企业性质</text>
-        <text class="job-home-filters__unsupported-item">公司规模</text>
-        <text class="job-home-filters__unsupported-item">所处行业</text>
-      </view>
-      <view class="job-home-filters__filter-actions">
-        <button class="job-home-filters__cancel" aria-label="取消职位筛选" @tap="cancelFilters">取消</button>
-        <button class="job-home-filters__clear" aria-label="重置职位筛选" @tap="resetFilters">重置</button>
-        <button class="job-home-filters__clear" aria-label="清空全部职位条件" @tap="clearAll">清空全部</button>
-        <button class="job-home-filters__apply" aria-label="应用职位筛选条件" @tap="applyFilters">应用筛选</button>
-      </view>
-    </view>
   </view>
 </template>
 
@@ -533,7 +365,12 @@ function selectRecommended() {
 
 .job-home-filters__city-chip,
 .job-home-filters__filter-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 56rpx;
+  border: 0;
+  border-radius: var(--ny-radius-control);
   background: var(--ny-color-filter-bg);
   color: var(--ny-color-title);
   font-size: var(--ny-font-tag-size);
@@ -550,13 +387,6 @@ function selectRecommended() {
   border-right: 6rpx solid transparent;
   border-left: 6rpx solid transparent;
   vertical-align: middle;
-}
-
-.job-home-filters__panel {
-  display: flex;
-  flex-direction: column;
-  gap: 16rpx;
-  margin-top: 16rpx;
 }
 
 .job-home-filters__field {

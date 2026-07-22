@@ -3,29 +3,26 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const projectRoot = fileURLToPath(new URL('..', import.meta.url));
-const source = readFileSync(join(projectRoot, 'src/components/jobs/JobHomeFilters.vue'), 'utf8');
+const root = fileURLToPath(new URL('..', import.meta.url));
+const read = (path: string) => readFileSync(join(root, path), 'utf8');
+const filters = read('src/components/jobs/JobHomeFilters.vue');
+const city = read('src/pages/jobs/city.vue');
+const advanced = read('src/pages/jobs/filters.vue');
+const pages = read('src/pages.json');
 
-assert.match(source, /job-home-filters__city-chip/, 'job filters must expose a dedicated city control');
-assert.match(source, /job-home-filters__filter-chip/, 'job filters must expose a dedicated filter control');
-assert.match(source, /job-home-filters__expectation-row/, 'job home must keep an expectation layer');
-assert.match(source, /job-home-filters__sort-row[\s\S]*推荐[\s\S]*附近[\s\S]*最新/, 'job home must keep the three sort tabs');
-assert.match(source, /job-home-filters__icon-button[\s\S]*aria-label="搜索职位"[\s\S]*@tap="openSearchPage"/, 'job home must expose a real independent search entry');
-assert.doesNotMatch(source, /class="job-home-filters__search-input"/, 'job home must not keep a resident search input');
-assert.doesNotMatch(source, />\s*城市和筛选\s*</, 'job filters must not combine city and filters into one oversized control');
-assert.match(source, /const activePanel = ref<'city' \| 'filters' \| null>\(null\)/, 'city and filter controls must keep independent panel state');
-assert.match(source, /@tap="openCityPanel"/, 'city control must open the city-only panel');
-assert.match(source, /@tap="openFilterPanel"/, 'filter control must open the experience and education panel');
-
-const cityPanelStart = source.indexOf('<view v-if="activePanel === \'city\'"');
-const filterPanelStart = source.indexOf('<view v-if="activePanel === \'filters\'"');
-const cityPanel = source.slice(cityPanelStart, filterPanelStart);
-const filterPanel = source.slice(filterPanelStart);
-
-assert.match(cityPanel, /aria-label="省"[\s\S]*aria-label="市"[\s\S]*aria-label="区县"/, 'city panel must expose province/city/district selection');
-assert.match(cityPanel, /aria-label="省"[\s\S]*aria-label="市"[\s\S]*aria-label="区县"/, 'city panel must expose the three administrative division levels');
-assert.doesNotMatch(cityPanel, /experienceOptions|educationOptions|经验要求|学历要求/, 'city panel must not expose experience or education filters');
-assert.match(filterPanel, /job-home-filters__picker/, 'filter panel must expose formal filter controls');
-assert.doesNotMatch(filterPanel, /v-model="draftQuery.city"/, 'filter panel must not edit city');
+assert.match(filters, /job-home-filters__city-chip/);
+assert.match(filters, /job-home-filters__filter-chip/);
+assert.match(filters, /@tap="openCityPage"/);
+assert.match(filters, /@tap="openFilterPage"/);
+assert.doesNotMatch(filters, /activePanel|job-home-filters__panel/);
+assert.match(filters, /推荐[\s\S]*附近[\s\S]*最新/);
+assert.match(filters, /@tap="openSearchPage"/);
+assert.match(filters, /\/pages\/jobs\/city\?city=/);
+assert.match(filters, /\/pages\/jobs\/filters\?query=/);
+assert.match(pages, /"path": "pages\/jobs\/city"/);
+assert.match(pages, /"path": "pages\/jobs\/filters"/);
+assert.match(city, /uni\.\$emit\('jobs-city-selection-applied'/);
+assert.match(advanced, /uni\.\$emit\('jobs-filter-selection-applied'/);
+assert.match(advanced, /uni\.\$emit\('jobs-query-clear-all'/);
 
 console.info('miniapp job filter UI verification passed');
