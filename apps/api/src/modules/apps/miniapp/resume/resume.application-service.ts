@@ -6,6 +6,7 @@ import { MaterialAccessService } from '../../../foundation/files/material-access
 import { MiniappSessionService } from '../../../foundation/auth/miniapp-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { PrismaService } from '../../../foundation/database/prisma.service';
+import { AddressCoordinateResolverService, createLocationGeocodingHttpException } from '../../../foundation/location/location-geocoding.provider';
 import { toPublicResume } from '../../resume-lead.mapper';
 import {
   CreateMiniappResumeAttachmentRequestDto,
@@ -39,6 +40,8 @@ export class MiniappResumeApplicationService {
     private readonly prisma: PrismaService,
     @Inject(MiniappJobExpectationDomainService)
     private readonly jobExpectationService: MiniappJobExpectationDomainService,
+    @Inject(AddressCoordinateResolverService)
+    private readonly coordinateResolver: AddressCoordinateResolverService,
   ) {}
 
   getCurrent(scope: { userId: string | undefined }): MiniappResumeDto {
@@ -106,40 +109,64 @@ export class MiniappResumeApplicationService {
     return this.domainService.getCurrentAddress(scope);
   }
 
-  saveCurrentAddress(scope: { userId: string | undefined }, body: MiniappAddressDto): Promise<MiniappAddressDto> {
-    return this.domainService.saveCurrentAddress(scope, {
-      ...body,
-      coordinateSystem: normalizeCoordinateSystem(body.coordinateSystem),
-    });
+  async saveCurrentAddress(scope: { userId: string | undefined }, body: MiniappAddressDto): Promise<MiniappAddressDto> {
+    try {
+      const address = requireText(body.address, '详细地址必填');
+      const current = await this.domainService.getCurrentAddress(scope);
+      const resolved = current?.address === address
+        ? current
+        : this.coordinateResolver.isConfigured()
+          ? await this.coordinateResolver.geocode(address)
+          : fromExplicitCoordinate(address, body.longitude, body.latitude, body.coordinateSystem);
+      return this.domainService.saveCurrentAddress(scope, {
+        ...body,
+        address,
+        longitude: resolved.longitude,
+        latitude: resolved.latitude,
+        coordinateSystem: resolved.coordinateSystem,
+      });
+    } catch (error) {
+      createLocationGeocodingHttpException(error);
+    }
   }
 
   async getCurrentAddressProfile(scope: { userId: string | undefined }): Promise<MiniappAddressProfileReadDto> {
     return this.domainService.getCurrentAddress(scope);
   }
 
-  saveCurrentAddressProfile(
+  async saveCurrentAddressProfile(
     scope: { userId: string | undefined },
     body: MiniappAddressProfileDto,
   ): Promise<MiniappAddressProfileDto> {
-    const address = body.address?.trim() || [
-      body.province?.trim(),
-      body.city?.trim(),
-      body.district?.trim(),
-      body.detailAddress?.trim(),
-    ].filter(Boolean).join('');
-    if (!address) {
-      throw new BadRequestException('详细地址必填');
+    try {
+      const address = body.address?.trim() || [
+        body.province?.trim(),
+        body.city?.trim(),
+        body.district?.trim(),
+        body.detailAddress?.trim(),
+      ].filter(Boolean).join('');
+      if (!address) {
+        throw new BadRequestException('详细地址必填');
+      }
+      const current = await this.domainService.getCurrentAddress(scope);
+      const resolved = current?.address === address
+        ? current
+        : this.coordinateResolver.isConfigured()
+          ? await this.coordinateResolver.geocode(address)
+          : fromExplicitCoordinate(address, body.longitude, body.latitude, body.coordinateSystem);
+      return this.domainService.saveCurrentAddress(scope, {
+        province: body.province?.trim(),
+        city: body.city?.trim(),
+        district: body.district?.trim(),
+        detailAddress: body.detailAddress?.trim(),
+        address,
+        longitude: resolved.longitude,
+        latitude: resolved.latitude,
+        coordinateSystem: resolved.coordinateSystem,
+      });
+    } catch (error) {
+      createLocationGeocodingHttpException(error);
     }
-    return this.domainService.saveCurrentAddress(scope, {
-      province: body.province?.trim(),
-      city: body.city?.trim(),
-      district: body.district?.trim(),
-      detailAddress: body.detailAddress?.trim(),
-      address,
-      longitude: body.longitude,
-      latitude: body.latitude,
-      coordinateSystem: normalizeCoordinateSystem(body.coordinateSystem),
-    });
   }
 
   prepareUploadAttachment(
@@ -251,6 +278,26 @@ function requireUserId(userId: string | undefined): string {
   const normalized = userId?.trim();
   if (!normalized) throw new BadRequestException('用户登录状态必填');
   return normalized;
+}
+
+function fromExplicitCoordinate(
+  address: string,
+  longitude: number | undefined,
+  latitude: number | undefined,
+  coordinateSystem: string | undefined,
+) {
+  if (typeof longitude !== 'number' || Number.isNaN(longitude)) {
+    throw new BadRequestException('当前位置经度无效');
+  }
+  if (typeof latitude !== 'number' || Number.isNaN(latitude)) {
+    throw new BadRequestException('当前位置纬度无效');
+  }
+  return {
+    address,
+    longitude,
+    latitude,
+    coordinateSystem: normalizeCoordinateSystem(coordinateSystem as never),
+  };
 }
 
 function normalizeAttachmentFileName(fileName: string | undefined): string {

@@ -1,0 +1,239 @@
+import 'reflect-metadata';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/modules/foundation/database/prisma.service';
+import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
+import {
+  getMockLocationGeocodingCalls,
+  resetMockLocationGeocodingProviderState,
+  seedMockLocationGeocodingProviderState,
+} from '../src/modules/foundation/location/location-geocoding.provider';
+
+type JobResponse = {
+  jobId: string;
+  title: string;
+  companyId: string;
+  province: string;
+  city: string;
+  district?: string;
+  address: string;
+  longitude: number;
+  latitude: number;
+  coordinateSystem?: 'BD-09';
+};
+
+async function boot() {
+  assert.ok(process.env.DATABASE_URL, 'DATABASE_URL is required');
+  process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real';
+  process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
+  process.env.NUNYI_API_LOCATION_GEOCODING_PROVIDER = 'mock';
+  resetMockLocationGeocodingProviderState();
+  const app = await NestFactory.create(AppModule, { logger: false });
+  app.setGlobalPrefix('api/v1');
+  await app.listen(0, '127.0.0.1');
+  return { app, url: await app.getUrl(), prisma: app.get(PrismaService) };
+}
+
+async function json<T>(url: string, path: string, init?: RequestInit) {
+  const response = await fetch(`${url}${path}`, init);
+  return { status: response.status, body: await response.json() as T };
+}
+
+async function createEnterpriseSession(prisma: PrismaService, url: string, companyId: string) {
+  const phone = `1${String(Date.now() + Math.floor(Math.random() * 999)).slice(-10)}`;
+  const password = createPasswordHash('123456');
+  const role = await prisma.rbacRole.findFirstOrThrow({ where: { surface: 'enterprise', code: 'enterprise_admin' } });
+  const account = await prisma.authAccount.create({
+    data: {
+      surface: 'enterprise',
+      accountKey: `job-location-${companyId}`,
+      phone,
+      passwordHash: password.passwordHash,
+      passwordSalt: password.passwordSalt,
+      status: 'active',
+      companyId,
+    },
+    select: { id: true },
+  });
+  await prisma.rbacAccountRole.create({ data: { accountId: account.id, roleId: role.id } });
+  const login = await json<{ token: string }>(url, '/api/v1/enterprise/auth/login/password', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ phone, password: '123456' }),
+  });
+  assert.equal(login.status, 201, JSON.stringify(login.body));
+  return { token: login.body.token, accountId: account.id };
+}
+
+function headers(token: string) {
+  return {
+    'content-type': 'application/json',
+    authorization: `Bearer ${token}`,
+  };
+}
+
+async function main() {
+  const suffix = randomUUID();
+  const companyA = `job-location-company-a-${suffix}`;
+  const companyB = `job-location-company-b-${suffix}`;
+  let runtime = await boot();
+  try {
+    const sessionA = await createEnterpriseSession(runtime.prisma, runtime.url, companyA);
+    const sessionB = await createEnterpriseSession(runtime.prisma, runtime.url, companyB);
+
+    const firstLookupAddress = '浙江省杭州市西湖区文三路 90 号';
+    const failingLookupAddress = '浙江省杭州市西湖区上游失败路 500 号';
+    seedMockLocationGeocodingProviderState([
+      { address: firstLookupAddress, city: '杭州市', outcome: { type: 'success', longitude: 120.111111, latitude: 30.222222 } },
+      { address: failingLookupAddress, city: '杭州市', outcome: { type: 'upstream_unavailable', message: 'mock upstream unavailable' } },
+    ]);
+
+    const created = await json<{ success: true; data: JobResponse }>(runtime.url, '/api/v1/enterprise/jobs/drafts', {
+      method: 'POST',
+      headers: headers(sessionA.token),
+      body: JSON.stringify({
+        title: '地理编码职位',
+        salaryMode: 'range',
+        salaryRange: { min: 6000, max: 8000, months: 12 },
+        headcount: 1,
+        experienceRequirement: '不限',
+        educationRequirement: '不限',
+        description: '职位地址由服务端解析坐标',
+        province: '浙江省',
+        city: '杭州市',
+        district: '西湖区',
+        address: '文三路 90 号',
+      }),
+    });
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    assert.deepEqual(created.body.data, {
+      ...created.body.data,
+      title: '地理编码职位',
+      companyId: companyA,
+      province: '浙江省',
+      city: '杭州市',
+      district: '西湖区',
+      address: '文三路 90 号',
+      longitude: 120.111111,
+      latitude: 30.222222,
+      coordinateSystem: 'BD-09',
+    });
+    assert.deepEqual(getMockLocationGeocodingCalls(), [{ address: firstLookupAddress, city: '杭州市' }]);
+
+    const updatedWithoutAddressChange = await json<{ success: true; data: JobResponse }>(
+      runtime.url,
+      '/api/v1/enterprise/jobs/drafts',
+      {
+        method: 'POST',
+        headers: headers(sessionA.token),
+        body: JSON.stringify({
+          jobId: created.body.data.jobId,
+          title: '地理编码职位-更新标题',
+          salaryMode: 'range',
+          salaryRange: { min: 6500, max: 8500, months: 12 },
+          headcount: 2,
+          experienceRequirement: '1年以内',
+          educationRequirement: '不限',
+          description: '同地址不应重复解析',
+          province: '浙江省',
+          city: '杭州市',
+          district: '西湖区',
+          address: '文三路 90 号',
+          latitude: 0,
+          longitude: 0,
+        }),
+      },
+    );
+    assert.equal(updatedWithoutAddressChange.status, 201, JSON.stringify(updatedWithoutAddressChange.body));
+    assert.equal(updatedWithoutAddressChange.body.data.longitude, 120.111111);
+    assert.equal(updatedWithoutAddressChange.body.data.latitude, 30.222222);
+    assert.deepEqual(getMockLocationGeocodingCalls(), [{ address: firstLookupAddress, city: '杭州市' }]);
+
+    const crossCompany = await json<{ success: false; error: { code: string; message: string } }>(
+      runtime.url,
+      '/api/v1/enterprise/jobs/drafts',
+      {
+        method: 'POST',
+        headers: headers(sessionB.token),
+        body: JSON.stringify({
+          jobId: created.body.data.jobId,
+          title: '跨企业篡改',
+          salaryMode: 'range',
+          salaryRange: { min: 6500, max: 8500, months: 12 },
+          headcount: 2,
+          experienceRequirement: '1年以内',
+          educationRequirement: '不限',
+          description: '不应允许跨主体更新',
+          province: '浙江省',
+          city: '杭州市',
+          district: '西湖区',
+          address: '文三路 90 号',
+        }),
+      },
+    );
+    assert.equal(crossCompany.status, 403, JSON.stringify(crossCompany.body));
+    assert.equal(crossCompany.body.error.code, 'AUTH_DATA_SCOPE_DENIED');
+    assert.deepEqual(getMockLocationGeocodingCalls(), [{ address: firstLookupAddress, city: '杭州市' }]);
+
+    const upstreamFailure = await json<{ success: false; error: { code: string; message: string } }>(
+      runtime.url,
+      '/api/v1/enterprise/jobs/drafts',
+      {
+        method: 'POST',
+        headers: headers(sessionA.token),
+        body: JSON.stringify({
+          jobId: created.body.data.jobId,
+          title: '地理编码职位-失败地址',
+          salaryMode: 'range',
+          salaryRange: { min: 6500, max: 8500, months: 12 },
+          headcount: 2,
+          experienceRequirement: '1年以内',
+          educationRequirement: '不限',
+          description: '上游失败应阻止伪成功',
+          province: '浙江省',
+          city: '杭州市',
+          district: '西湖区',
+          address: '上游失败路 500 号',
+        }),
+      },
+    );
+    assert.equal(upstreamFailure.status, 503, JSON.stringify(upstreamFailure.body));
+    assert.equal(upstreamFailure.body.error.code, 'LOCATION_GEOCODING_UPSTREAM_UNAVAILABLE');
+    assert.deepEqual(getMockLocationGeocodingCalls(), [
+      { address: firstLookupAddress, city: '杭州市' },
+      { address: failingLookupAddress, city: '杭州市' },
+    ]);
+
+    const persisted = await runtime.prisma.job.findUniqueOrThrow({
+      where: { id: created.body.data.jobId },
+      select: { title: true, address: true, longitude: true, latitude: true, companyId: true },
+    });
+    assert.equal(persisted.companyId, companyA);
+    assert.equal(persisted.title, '地理编码职位-更新标题');
+    assert.equal(persisted.address, '文三路 90 号');
+    assert.equal(persisted.longitude.toString(), '120.111111');
+    assert.equal(persisted.latitude.toString(), '30.222222');
+  } finally {
+    resetMockLocationGeocodingProviderState();
+    await runtime.prisma.authSession.deleteMany({ where: { companyId: { in: [companyA, companyB] } } });
+    const accounts = await runtime.prisma.authAccount.findMany({
+      where: { companyId: { in: [companyA, companyB] } },
+      select: { id: true },
+    });
+    await runtime.prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accounts.map((item) => item.id) } } });
+    await runtime.prisma.jobOperationLog.deleteMany({ where: { job: { companyId: { in: [companyA, companyB] } } } });
+    await runtime.prisma.jobAuditHistory.deleteMany({ where: { job: { companyId: { in: [companyA, companyB] } } } });
+    await runtime.prisma.jobAuditTask.deleteMany({ where: { companyId: { in: [companyA, companyB] } } });
+    await runtime.prisma.job.deleteMany({ where: { companyId: { in: [companyA, companyB] } } });
+    await runtime.prisma.authAccount.deleteMany({ where: { companyId: { in: [companyA, companyB] } } });
+    await runtime.app.close();
+    delete process.env.NUNYI_API_LOCATION_GEOCODING_PROVIDER;
+  }
+}
+
+void main().then(() => console.log('job location geocoding postgres http contract passed')).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

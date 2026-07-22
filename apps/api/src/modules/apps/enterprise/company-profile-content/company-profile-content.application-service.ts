@@ -4,28 +4,80 @@ import { AddressCoordinateDto, CompanyIntroductionDto, CompanyProfileContentDto,
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { CompanyProfileContentRepository } from './company-profile-content.repository';
+import { AddressCoordinateResolverService, createLocationGeocodingHttpException } from '../../../foundation/location/location-geocoding.provider';
 
 @Injectable()
 export class EnterpriseCompanyProfileContentApplicationService {
-  constructor(@Inject(EnterpriseSessionService) private readonly session: EnterpriseSessionService, @Inject(CompanyProfileContentRepository) private readonly repository: CompanyProfileContentRepository) {}
+  constructor(
+    @Inject(EnterpriseSessionService) private readonly session: EnterpriseSessionService,
+    @Inject(CompanyProfileContentRepository) private readonly repository: CompanyProfileContentRepository,
+    @Inject(AddressCoordinateResolverService) private readonly coordinateResolver: AddressCoordinateResolverService,
+  ) {}
   async get(context: RequestContext): Promise<CompanyProfileContentDto> {
     const companyId = this.session.fromRequestContext(context).companyId;
     return this.toDto(companyId, await this.repository.find(companyId));
   }
   async update(context: RequestContext, input: UpdateCompanyProfileContentRequestDto): Promise<CompanyProfileContentDto> {
-    const companyId = this.session.fromRequestContext(context).companyId;
-    const current = await this.repository.find(companyId);
-    const saved = await this.repository.save(companyId, normalizeInput(input, current));
-    return this.toDto(companyId, saved);
+    try {
+      const companyId = this.session.fromRequestContext(context).companyId;
+      const current = await this.repository.find(companyId);
+      const normalized = normalizeInput(input, current);
+      const saved = await this.repository.save(
+        companyId,
+        await this.resolveLocationUpdate(normalized, current),
+      );
+      return this.toDto(companyId, saved);
+    } catch (error) {
+      createLocationGeocodingHttpException(error);
+    }
   }
   private toDto(companyId: string, value: CompanyProfileContent | null): CompanyProfileContentDto {
     return { companyId, location: toLocation(value), workSchedule: toWorkSchedule(value?.workSchedule), benefitCodes: value?.benefitCodes ?? [], introduction: toIntroduction(value?.introduction), talentDevelopment: toTalentDevelopment(value?.talentDevelopment), updatedAt: value?.updatedAt?.toISOString() ?? null };
   }
+
+  private async resolveLocationUpdate(
+    input: NormalizedProfileContentUpdate,
+    current: CompanyProfileContent | null,
+  ): Promise<PersistedProfileContentUpdate> {
+    if (input.location === undefined) {
+      return input as PersistedProfileContentUpdate;
+    }
+    if (input.location === null) {
+      return input as PersistedProfileContentUpdate;
+    }
+    const currentLocation = toLocation(current);
+    if (currentLocation?.address === input.location.address) {
+      return { ...input, location: currentLocation };
+    }
+    if (this.coordinateResolver.isConfigured()) {
+      return {
+        ...input,
+        location: await this.coordinateResolver.geocode(input.location.address),
+      };
+    }
+    if (isProvidedCoordinateInput(input.location)) {
+      return {
+        ...input,
+        location: {
+          address: input.location.address,
+          longitude: input.location.longitude,
+          latitude: input.location.latitude,
+          coordinateSystem: normalizeCoordinateSystem(input.location.coordinateSystem),
+        },
+      };
+    }
+    return {
+      ...input,
+      location: await this.coordinateResolver.geocode(input.location.address),
+    };
+  }
 }
 
-type PersistedProfileContentUpdate = Omit<UpdateCompanyProfileContentRequestDto, 'workSchedule' | 'introduction' | 'talentDevelopment'> & { location?: AddressCoordinateDto | null; workSchedule?: CompanyWorkScheduleDto | null; introduction?: CompanyIntroductionDto | null; talentDevelopment?: CompanyTalentDevelopmentDto | null };
+type LocationInput = { address: string; longitude?: number; latitude?: number; coordinateSystem?: CoordinateSystem };
+type NormalizedProfileContentUpdate = Omit<UpdateCompanyProfileContentRequestDto, 'location' | 'workSchedule' | 'introduction' | 'talentDevelopment'> & { location?: LocationInput | null; workSchedule?: CompanyWorkScheduleDto | null; introduction?: CompanyIntroductionDto | null; talentDevelopment?: CompanyTalentDevelopmentDto | null };
+type PersistedProfileContentUpdate = Omit<UpdateCompanyProfileContentRequestDto, 'location' | 'workSchedule' | 'introduction' | 'talentDevelopment'> & { location?: AddressCoordinateDto | null; workSchedule?: CompanyWorkScheduleDto | null; introduction?: CompanyIntroductionDto | null; talentDevelopment?: CompanyTalentDevelopmentDto | null };
 
-function normalizeInput(input: UpdateCompanyProfileContentRequestDto, current: CompanyProfileContent | null): PersistedProfileContentUpdate {
+function normalizeInput(input: UpdateCompanyProfileContentRequestDto, current: CompanyProfileContent | null): NormalizedProfileContentUpdate {
   const { workSchedule, introduction, talentDevelopment, ...rest } = input;
   return { ...rest, ...(input.location !== undefined ? { location: normalizeLocation(input.location) } : {}), ...(workSchedule !== undefined ? { workSchedule: mergeWorkSchedule(toWorkSchedule(current?.workSchedule), workSchedule) } : {}), ...(introduction !== undefined ? { introduction: mergeIntroduction(toIntroduction(current?.introduction), introduction) } : {}), ...(talentDevelopment !== undefined ? { talentDevelopment: mergeTalentDevelopment(toTalentDevelopment(current?.talentDevelopment), talentDevelopment) } : {}), ...(input.benefitCodes !== undefined ? { benefitCodes: normalizeCodes(input.benefitCodes) } : {}) };
 }
@@ -76,13 +128,16 @@ function normalizeCodes(value: string[]): string[] {
   if (!Array.isArray(value) || value.length > companyBenefitDisplayMeta.maxSelectedItems || value.some((item) => typeof item !== 'string' || !order.has(item)) || new Set(value).size !== value.length) throw new BadRequestException('福利内容无效');
   return [...value].sort((left, right) => order.get(left)! - order.get(right)!);
 }
-function normalizeLocation(value: AddressCoordinateDto | null): AddressCoordinateDto | null {
+function normalizeLocation(value: AddressCoordinateDto | null): LocationInput | null {
   if (value === null) return null;
   const address = typeof value?.address === 'string' ? value.address.trim() : '';
   if (!address) throw new BadRequestException('公司详细地址无效');
-  if (typeof value.longitude !== 'number' || Number.isNaN(value.longitude)) throw new BadRequestException('公司经度无效');
-  if (typeof value.latitude !== 'number' || Number.isNaN(value.latitude)) throw new BadRequestException('公司纬度无效');
-  return { address, longitude: value.longitude, latitude: value.latitude, coordinateSystem: normalizeCoordinateSystem(value.coordinateSystem) };
+  return {
+    address,
+    ...(typeof value.longitude === 'number' && !Number.isNaN(value.longitude) ? { longitude: value.longitude } : {}),
+    ...(typeof value.latitude === 'number' && !Number.isNaN(value.latitude) ? { latitude: value.latitude } : {}),
+    ...(value.coordinateSystem !== undefined ? { coordinateSystem: normalizeCoordinateSystem(value.coordinateSystem) } : {}),
+  };
 }
 function toWorkSchedule(value: Prisma.JsonValue | null | undefined): CompanyWorkScheduleDto | null {
   if (value === null || value === undefined) return null;
@@ -111,6 +166,11 @@ function normalizeCoordinateSystem(value: string | undefined): CoordinateSystem 
   if (value === undefined || value === DEFAULT_COORDINATE_SYSTEM) return DEFAULT_COORDINATE_SYSTEM;
   throw new BadRequestException('坐标系统无效');
 }
+
+function isProvidedCoordinateInput(value: LocationInput): value is AddressCoordinateDto {
+  return typeof value.longitude === 'number' && !Number.isNaN(value.longitude) && typeof value.latitude === 'number' && !Number.isNaN(value.latitude);
+}
+
 function decimalToNumber(value: { toString(): string } | number): number {
   return typeof value === 'number' ? value : Number(value.toString());
 }

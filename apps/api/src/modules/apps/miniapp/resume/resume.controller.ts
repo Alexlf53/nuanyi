@@ -41,17 +41,17 @@ export class MiniappResumeController {
 
   @Get('/../address')
   async getCurrentAddress(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<MiniappAddressReadDto>> {
-    return ok(await this.applicationService.getCurrentAddress({ userId }));
+    return ok(await this.applicationService.getCurrentAddress({ userId: request.requestContext.actor.userId }));
   }
 
   @Put('/../address')
   async saveCurrentAddress(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: MiniappAddressDto,
   ): Promise<ApiResponseDto<MiniappAddressDto>> {
-    return ok(await this.applicationService.saveCurrentAddress({ userId }, body));
+    return ok(await this.applicationService.saveCurrentAddress({ userId: request.requestContext.actor.userId }, body));
   }
 
   @Post('attachments/prepare')

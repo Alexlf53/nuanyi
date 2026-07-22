@@ -18,6 +18,27 @@ export class AppConfigService {
     return this.readBoolean('ENABLE_COMPANY_ONBOARDING_PLATFORM_AUDIT', true);
   }
 
+  get baiduMapAk(): string | null {
+    const value = process.env.BAIDU_MAP_AK?.trim();
+    return value ? value : null;
+  }
+
+  get locationGeocodingProvider(): 'baidu' | 'mock' | 'disabled' {
+    const value = process.env.NUNYI_API_LOCATION_GEOCODING_PROVIDER?.trim().toLowerCase();
+    if (value === 'mock') {
+      return 'mock';
+    }
+    if (value === 'disabled') {
+      return 'disabled';
+    }
+    return this.baiduMapAk ? 'baidu' : 'disabled';
+  }
+
+  get locationGeocodingTimeoutMs(): number {
+    const value = Number(process.env.NUNYI_API_LOCATION_GEOCODING_TIMEOUT_MS ?? 3000);
+    return Number.isInteger(value) && value > 0 ? value : 3000;
+  }
+
   private readBoolean(key: string, defaultValue: boolean): boolean {
     const value = process.env[key];
 

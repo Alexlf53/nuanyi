@@ -28,10 +28,12 @@ import { DefaultDevAcceptanceSeedService } from './modules/dev/default-dev-accep
 import { MinimalAuthDomainModule } from './modules/domain/auth/auth.module';
 import { RoutePermissionGuard } from './modules/foundation/auth/route-permission.guard';
 import { JsonBodyParserErrorMiddleware } from './common/http/json-body-parser-error-middleware';
+import { LocationModule } from './modules/foundation/location/location.module';
 
 @Module({
   imports: [
     ConfigModule,
+    LocationModule,
     AuditLogModule,
     AuthModule,
     MaterialAccessModule.registerLookup({

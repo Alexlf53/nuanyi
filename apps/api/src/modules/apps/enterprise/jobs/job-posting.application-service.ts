@@ -8,6 +8,7 @@ import { toPageMeta } from '../../../../common/dto/pagination.dto';
 import { assertEnterpriseCompanyScope } from '../../../foundation/auth/data-scope-policy';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
+import { AddressCoordinateResolverService, createLocationGeocodingHttpException } from '../../../foundation/location/location-geocoding.provider';
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
 import { SubmitJobPostingInput } from '../../../domain/jobs/job-posting.contracts';
 import { JobPostingDomainError, JobPostingErrorCode } from '../../../domain/jobs/job-posting.errors';
@@ -26,19 +27,26 @@ export class EnterpriseJobPostingApplicationService {
     private readonly domainService: JobPostingDomainService,
     @Inject(EnterpriseSessionService)
     private readonly enterpriseSessionService: EnterpriseSessionService,
+    @Inject(AddressCoordinateResolverService)
+    private readonly coordinateResolver: AddressCoordinateResolverService,
   ) {}
 
-  saveDraft(
+  async saveDraft(
     requestContext: RequestContext,
     body: SaveEnterpriseJobDraftRequestDto,
-  ): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {
+  ): Promise<EnterpriseJobPostingDto> {
     try {
       const session = this.enterpriseSessionService.fromRequestContext(requestContext);
-
       const normalizedBody = this.normalizeDraftBody(body);
+      const current = normalizedBody.jobId
+        ? await this.loadOwnedJobForDraft(normalizedBody.jobId, session)
+        : null;
+      const { longitude, latitude } = await this.resolveDraftCoordinate(normalizedBody, current);
 
       const input = {
         ...normalizedBody,
+        longitude,
+        latitude,
         companyId: session.companyId,
         companyName: session.companyId,
         accountId: session.accountId ?? '',
@@ -46,9 +54,10 @@ export class EnterpriseJobPostingApplicationService {
       } as SubmitJobPostingInput;
 
       return this.domainService.usesPrismaRuntime()
-        ? this.domainService.saveDraftRuntime(input).catch((error) => mapJobPostingDomainError(error))
+        ? await this.domainService.saveDraftRuntime(input).catch((error) => mapJobPostingDomainError(error))
         : this.domainService.saveDraft(input);
     } catch (error) {
+      createLocationGeocodingHttpException(error);
       mapJobPostingDomainError(error);
     }
   }
@@ -260,9 +269,9 @@ export class EnterpriseJobPostingApplicationService {
       description: this.normalizeRequiredText(raw.description, '职位详情必填'),
       workTime: raw.workTime,
       benefits: raw.benefits ?? [],
-      province: raw.province ?? '',
-      city: raw.city ?? '',
-      district: raw.district,
+      province: this.normalizeRequiredText(raw.province, '工作省份必填'),
+      city: this.normalizeRequiredText(raw.city, '工作城市必填'),
+      district: raw.district?.trim() || undefined,
       address: this.normalizeRequiredText(address, '工作地址必填'),
       latitude: this.normalizeNumberOrDefault(raw.latitude, 0),
       longitude: this.normalizeNumberOrDefault(raw.longitude, 0),
@@ -354,4 +363,47 @@ export class EnterpriseJobPostingApplicationService {
     );
   }
 
+  private async loadOwnedJobForDraft(
+    jobId: string,
+    session: ReturnType<EnterpriseSessionService['fromRequestContext']>,
+  ): Promise<EnterpriseJobPostingDto> {
+    const job = this.domainService.usesPrismaRuntime()
+      ? await this.domainService.getByIdRuntime(jobId)
+      : this.domainService.getById(jobId);
+    assertEnterpriseCompanyScope(session, job);
+    return job;
+  }
+
+  private async resolveDraftCoordinate(
+    input: ReturnType<EnterpriseJobPostingApplicationService['normalizeDraftBody']>,
+    current: EnterpriseJobPostingDto | null,
+  ): Promise<{ longitude: number; latitude: number }> {
+    const lookupAddress = buildLookupAddress(input.province, input.city, input.district, input.address);
+    const currentLookupAddress = current
+      ? buildLookupAddress(current.province, current.city, current.district, current.address)
+      : null;
+    if (current && currentLookupAddress === lookupAddress) {
+      return { longitude: current.longitude, latitude: current.latitude };
+    }
+    if (this.coordinateResolver.isConfigured()) {
+      const resolved = await this.coordinateResolver.geocode(input.address, lookupAddress, input.city);
+      return { longitude: resolved.longitude, latitude: resolved.latitude };
+    }
+    return fromDraftCoordinateInput(input.longitude, input.latitude);
+  }
+
+}
+
+function buildLookupAddress(province: string, city: string, district: string | undefined, address: string): string {
+  return [province.trim(), city.trim(), district?.trim(), address.trim()].filter(Boolean).join('');
+}
+
+function fromDraftCoordinateInput(longitude: number, latitude: number): { longitude: number; latitude: number } {
+  if (Number.isNaN(longitude) || longitude === 0) {
+    throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '工作地点经度无效');
+  }
+  if (Number.isNaN(latitude) || latitude === 0) {
+    throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '工作地点纬度无效');
+  }
+  return { longitude, latitude };
 }

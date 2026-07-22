@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Inject, Put } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Inject, Put, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { MiniappResumeApplicationService } from '../resume/resume.application-service';
 import {
@@ -8,6 +8,7 @@ import {
   SaveMiniappJobExpectationSegmentRequestDto,
 } from '../resume/resume.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
+import { RequestContext } from '../../../foundation/auth/request-context';
 
 @Controller('miniapp/profile')
 export class MiniappProfileController {
@@ -36,17 +37,17 @@ export class MiniappProfileController {
   @Get('address')
   @RequireRoutePermission('miniapp.resume.current')
   async getCurrentAddressProfile(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<MiniappAddressProfileReadDto>> {
-    return ok(await this.resumeApplicationService.getCurrentAddressProfile({ userId }));
+    return ok(await this.resumeApplicationService.getCurrentAddressProfile({ userId: request.requestContext.actor.userId }));
   }
 
   @Put('address')
   @RequireRoutePermission('miniapp.resume.save')
   async saveCurrentAddressProfile(
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Body() body: MiniappAddressProfileDto,
   ): Promise<ApiResponseDto<MiniappAddressProfileDto>> {
-    return ok(await this.resumeApplicationService.saveCurrentAddressProfile({ userId }, body));
+    return ok(await this.resumeApplicationService.saveCurrentAddressProfile({ userId: request.requestContext.actor.userId }, body));
   }
 }
