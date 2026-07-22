@@ -11,7 +11,9 @@ import {
   CreateMiniappResumeAttachmentRequestDto,
   PrepareMiniappResumeAttachmentRequestDto,
   MiniappAddressDto,
+  MiniappAddressReadDto,
   MiniappAddressProfileDto,
+  MiniappAddressProfileReadDto,
   MiniappCurrentJobExpectationProfileDto,
   MiniappJobExpectationsDto,
   PrepareMiniappResumeAttachmentUploadResultDto,
@@ -100,7 +102,7 @@ export class MiniappResumeApplicationService {
     return this.jobExpectationService.setCurrent(scope, expectationId).then((items) => ({ items }));
   }
 
-  async getCurrentAddress(scope: { userId: string | undefined }): Promise<MiniappAddressDto> {
+  async getCurrentAddress(scope: { userId: string | undefined }): Promise<MiniappAddressReadDto> {
     return this.domainService.getCurrentAddress(scope);
   }
 
@@ -111,7 +113,7 @@ export class MiniappResumeApplicationService {
     });
   }
 
-  async getCurrentAddressProfile(scope: { userId: string | undefined }): Promise<MiniappAddressProfileDto> {
+  async getCurrentAddressProfile(scope: { userId: string | undefined }): Promise<MiniappAddressProfileReadDto> {
     return this.domainService.getCurrentAddress(scope);
   }
 

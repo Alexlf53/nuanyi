@@ -76,12 +76,16 @@ export interface MiniappAddressDto {
   coordinateSystem?: CoordinateSystem;
 }
 
+export type MiniappAddressReadDto = MiniappAddressDto | null;
+
 export interface MiniappAddressProfileDto extends MiniappAddressDto {
   province?: string;
   city?: string;
   district?: string;
   detailAddress?: string;
 }
+
+export type MiniappAddressProfileReadDto = MiniappAddressProfileDto | null;
 
 export function normalizeCoordinateSystem(value: CoordinateSystem | undefined): CoordinateSystem {
   if (value === undefined || value === DEFAULT_COORDINATE_SYSTEM) {

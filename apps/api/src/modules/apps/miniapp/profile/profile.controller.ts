@@ -3,6 +3,7 @@ import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { MiniappResumeApplicationService } from '../resume/resume.application-service';
 import {
   MiniappAddressProfileDto,
+  MiniappAddressProfileReadDto,
   MiniappCurrentJobExpectationProfileDto,
   SaveMiniappJobExpectationSegmentRequestDto,
 } from '../resume/resume.dto';
@@ -36,7 +37,7 @@ export class MiniappProfileController {
   @RequireRoutePermission('miniapp.resume.current')
   async getCurrentAddressProfile(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): Promise<ApiResponseDto<MiniappAddressProfileDto>> {
+  ): Promise<ApiResponseDto<MiniappAddressProfileReadDto>> {
     return ok(await this.resumeApplicationService.getCurrentAddressProfile({ userId }));
   }
 

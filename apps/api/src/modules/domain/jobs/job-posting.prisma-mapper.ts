@@ -4,6 +4,7 @@ import {
   JOB_SALARY_MONTHS_DEFAULT,
   JobStatus,
   type AccessibilityTag,
+  type CoordinateSystem,
   type JobSalaryMode,
 } from '@nuanyi/shared-kernel';
 import { JobPostingRecord } from './job-posting.contracts';
@@ -178,8 +179,11 @@ function decimalToNumber(value: DecimalLike | number | string): number {
   return typeof value === 'number' ? value : Number(value.toString());
 }
 
-function normalizeCoordinateSystem(value: string) {
-  return value === DEFAULT_COORDINATE_SYSTEM ? DEFAULT_COORDINATE_SYSTEM : DEFAULT_COORDINATE_SYSTEM;
+function normalizeCoordinateSystem(value: string): CoordinateSystem {
+  if (value === DEFAULT_COORDINATE_SYSTEM) {
+    return DEFAULT_COORDINATE_SYSTEM;
+  }
+  throw new Error(`未知职位坐标系统: ${value}`);
 }
 
 function toDateOrNull(value: string | undefined): Date | null {

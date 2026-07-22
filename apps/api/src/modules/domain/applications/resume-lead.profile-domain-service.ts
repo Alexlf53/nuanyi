@@ -90,7 +90,7 @@ export class ResumeLeadProfileDomainService {
       return persisted.currentAddress;
     }
     const resume = this.getCurrentResume(scope);
-    return resume.currentAddress ?? { address: '', longitude: 0, latitude: 0, coordinateSystem: 'BD-09' as const };
+    return resume.currentAddress ?? null;
   }
 
   async saveCurrentAddress(scope: CandidateScope, input: CurrentAddressInput) {

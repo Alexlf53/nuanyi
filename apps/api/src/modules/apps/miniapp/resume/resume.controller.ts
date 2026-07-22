@@ -5,6 +5,7 @@ import {
   CreateMiniappResumeAttachmentRequestDto,
   PrepareMiniappResumeAttachmentRequestDto,
   MiniappAddressDto,
+  MiniappAddressReadDto,
   PrepareMiniappResumeAttachmentUploadResultDto,
   MiniappResumeAttachmentUploadResultDto,
   MiniappResumeDto,
@@ -41,7 +42,7 @@ export class MiniappResumeController {
   @Get('/../address')
   async getCurrentAddress(
     @Headers('x-miniapp-session-user-id') userId: string | undefined,
-  ): Promise<ApiResponseDto<MiniappAddressDto>> {
+  ): Promise<ApiResponseDto<MiniappAddressReadDto>> {
     return ok(await this.applicationService.getCurrentAddress({ userId }));
   }
 

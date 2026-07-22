@@ -17,6 +17,8 @@ type MiniappAddressProfile = {
   coordinateSystem: 'BD-09';
 };
 
+type MiniappAddressReadback = MiniappAddressProfile | null;
+
 function authHeaders(token: string, userId: string, extra: Record<string, string> = {}) {
   return {
     'content-type': 'application/json',
@@ -92,6 +94,14 @@ async function main() {
       displayName: '地址候选人 B',
     });
 
+    const initialA = await json<{ success: true; data: MiniappAddressReadback }>(
+      first.url,
+      '/api/v1/miniapp/profile/address',
+      { headers: authHeaders(sessionA.token, sessionA.userId, { 'content-type': 'application/json' }) },
+    );
+    assert.equal(initialA.status, 200, JSON.stringify(initialA.body));
+    assert.equal(initialA.body.data, null);
+
     const savedA = await json<{ success: true; data: MiniappAddressProfile }>(
       first.url,
       '/api/v1/miniapp/profile/address',
@@ -140,7 +150,7 @@ async function main() {
     );
     assert.equal(savedB.status, 200, JSON.stringify(savedB.body));
 
-    const readA = await json<{ success: true; data: MiniappAddressProfile }>(
+    const readA = await json<{ success: true; data: MiniappAddressReadback }>(
       first.url,
       '/api/v1/miniapp/profile/address',
       { headers: authHeaders(sessionA.token, sessionA.userId, { 'content-type': 'application/json' }) },
@@ -148,7 +158,7 @@ async function main() {
     assert.equal(readA.status, 200, JSON.stringify(readA.body));
     assert.deepEqual(readA.body.data, savedA.body.data);
 
-    const readB = await json<{ success: true; data: MiniappAddressProfile }>(
+    const readB = await json<{ success: true; data: MiniappAddressReadback }>(
       first.url,
       '/api/v1/miniapp/profile/address',
       { headers: authHeaders(sessionB.token, sessionB.userId, { 'content-type': 'application/json' }) },
@@ -167,7 +177,7 @@ async function main() {
     await first.app.close();
     second = await boot();
 
-    const reread = await json<{ success: true; data: MiniappAddressProfile }>(
+    const reread = await json<{ success: true; data: MiniappAddressReadback }>(
       second.url,
       '/api/v1/miniapp/profile/address',
       { headers: authHeaders(sessionA.token, sessionA.userId, { 'content-type': 'application/json' }) },
