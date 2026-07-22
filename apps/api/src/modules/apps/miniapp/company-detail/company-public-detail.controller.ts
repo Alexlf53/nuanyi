@@ -1,7 +1,8 @@
-import { Controller, Get, Inject, Param, Res } from '@nestjs/common';
+import { Controller, Get, Inject, Param, Query, Res } from '@nestjs/common';
 import type { PublicCompanyDetailContentDto } from '@nuanyi/shared-kernel';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
+import { parseStaticMapDimensions } from '../../../foundation/location/location-static-map.provider';
 import { MiniappCompanyPublicDetailApplicationService } from './company-public-detail.application-service';
 
 @Controller('miniapp/companies')
@@ -29,6 +30,30 @@ export class MiniappCompanyPublicDetailController {
       response.redirect(302, resolved.url);
       return;
     }
+    response.setHeader('content-type', resolved.mimeType);
+    response.setHeader('content-length', resolved.bytes.length);
+    response.send(resolved.bytes);
+  }
+
+  @Get(':companyId/static-map')
+  @RequireRoutePermission('miniapp.companyDetail.staticMap')
+  async staticMap(
+    @Param('companyId') companyId: string,
+    @Query('width') width: string | undefined,
+    @Query('height') height: string | undefined,
+    @Res() response: {
+      setHeader(name: string, value: string | number): void;
+      send(body: Buffer): void;
+    },
+  ): Promise<void> {
+    const size = parseStaticMapDimensions({
+      width,
+      height,
+      defaultWidth: 640,
+      defaultHeight: 360,
+    });
+    const resolved = await this.service.readStaticMap(companyId, size);
+    response.setHeader('cache-control', 'no-store');
     response.setHeader('content-type', resolved.mimeType);
     response.setHeader('content-length', resolved.bytes.length);
     response.send(resolved.bytes);

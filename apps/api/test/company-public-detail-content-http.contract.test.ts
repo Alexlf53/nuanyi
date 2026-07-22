@@ -8,6 +8,10 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
+import {
+  resetMockLocationStaticMapProviderState,
+  seedMockLocationStaticMapProviderState,
+} from '../src/modules/foundation/location/location-static-map.provider';
 
 type PublicDetail = {
   companyId: string;
@@ -16,9 +20,14 @@ type PublicDetail = {
   introduction: { overview?: string } | null;
   talentDevelopment: { promotionCodes: string[]; moreInfo?: string } | null;
   albumItems: Array<{ albumItemId: string; readUrl: string; mimeType: string; fileSize: number; sortOrder: number }>;
+  staticMap:
+    | { status: 'ready'; readUrl: string; width: number; height: number; mimeType: 'image/png' }
+    | { status: 'unavailable'; reason: 'COMPANY_LOCATION_MISSING' };
 };
 
 async function boot(): Promise<{ app: INestApplication; baseUrl: string; prisma: PrismaService; materials: MaterialAccessService }> {
+  process.env.NUNYI_API_LOCATION_STATIC_MAP_PROVIDER = 'mock';
+  resetMockLocationStaticMapProviderState();
   const app = await NestFactory.create(AppModule, { logger: false });
   app.setGlobalPrefix('api/v1');
   await app.listen(0, '127.0.0.1');
@@ -77,12 +86,19 @@ async function main() {
     await first.prisma.companyProfileContent.create({
       data: {
         companyId,
+        address: '杭州市西湖区暖益路 88 号 A 座 8 层',
+        longitude: 120.15507,
+        latitude: 30.274084,
+        coordinateSystem: 'BD-09',
         workSchedule: { workStartTime: '09:00', restSchedule: 'weekends_off' },
         benefitCodes: ['social_insurance_housing_fund'],
         introduction: { overview: '公开公司介绍' },
         talentDevelopment: { promotionCodes: ['career_path'], incentiveCodes: [], trainingCodes: [], moreInfo: '公开人才发展' },
       },
     });
+    seedMockLocationStaticMapProviderState([
+      { longitude: 120.15507, latitude: 30.274084, width: 640, height: 360, outcome: { type: 'success', body: Buffer.from('static-map-default') } },
+    ]);
 
     const later = first.materials.createDevUploadPreparation({ userId: companyId, fileName: 'later.png', mimeType: 'image/png', fileSize: 3 });
     await new Promise((resolve) => setTimeout(resolve, 1));
@@ -123,7 +139,15 @@ async function main() {
 
     const empty = await requestJson<{ success: true; data: PublicDetail }>(first.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(emptyCompanyId)}`);
     assert.equal(empty.status, 200);
-    assert.deepEqual(empty.body.data, { companyId: emptyCompanyId, workSchedule: null, benefitCodes: [], introduction: null, talentDevelopment: null, albumItems: [] });
+    assert.deepEqual(empty.body.data, {
+      companyId: emptyCompanyId,
+      workSchedule: null,
+      benefitCodes: [],
+      introduction: null,
+      talentDevelopment: null,
+      albumItems: [],
+      staticMap: { status: 'unavailable', reason: 'COMPANY_LOCATION_MISSING' },
+    });
 
     const detail = await requestJson<{ success: true; data: PublicDetail }>(first.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}`);
     assert.equal(detail.status, 200);
@@ -132,6 +156,13 @@ async function main() {
     assert.equal(detail.body.data.introduction?.overview, '公开公司介绍');
     assert.equal(detail.body.data.talentDevelopment?.moreInfo, '公开人才发展');
     assert.deepEqual(detail.body.data.albumItems.map((item) => item.albumItemId), [albumItems[1].id, albumItems[0].id, redirectItem.id]);
+    assert.deepEqual(detail.body.data.staticMap, {
+      status: 'ready',
+      readUrl: `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}/static-map?width=640&height=360`,
+      width: 640,
+      height: 360,
+      mimeType: 'image/png',
+    });
     assert.equal('updatedAt' in detail.body.data, false);
     assert.equal('fileId' in detail.body.data.albumItems[0], false);
 
@@ -153,12 +184,16 @@ async function main() {
 
     await first.app.close();
     second = await boot();
+    seedMockLocationStaticMapProviderState([
+      { longitude: 120.15507, latitude: 30.274084, width: 640, height: 360, outcome: { type: 'success', body: Buffer.from('static-map-default') } },
+    ]);
     const reread = await requestJson<{ success: true; data: PublicDetail }>(second.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}`);
     assert.deepEqual(reread.body.data.albumItems.map((item) => item.sortOrder), [0, 1, 2]);
     const rereadImage = await fetch(`${second.baseUrl}${reread.body.data.albumItems[1].readUrl}`);
     assert.equal(rereadImage.status, 200);
     assert.deepEqual(Buffer.from(await rereadImage.arrayBuffer()), Buffer.from('new'));
   } finally {
+    resetMockLocationStaticMapProviderState();
     const prisma = second?.prisma ?? first.prisma;
     await prisma.companyAlbumItem.deleteMany({ where: { companyId } });
     await prisma.file.deleteMany({ where: { ownerId: companyId, purpose: 'company_album' } });
@@ -167,6 +202,7 @@ async function main() {
     for (const token of uploadTokens) first.materials.deleteDevUpload(token);
     await second?.app.close();
     await first.app.close().catch(() => undefined);
+    delete process.env.NUNYI_API_LOCATION_STATIC_MAP_PROVIDER;
   }
 }
 

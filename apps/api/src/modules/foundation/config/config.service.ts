@@ -39,6 +39,27 @@ export class AppConfigService {
     return Number.isInteger(value) && value > 0 ? value : 3000;
   }
 
+  get locationStaticMapProvider(): 'baidu' | 'mock' | 'disabled' {
+    const value = process.env.NUNYI_API_LOCATION_STATIC_MAP_PROVIDER?.trim().toLowerCase();
+    if (value === 'mock') {
+      return 'mock';
+    }
+    if (value === 'disabled') {
+      return 'disabled';
+    }
+    return this.baiduMapAk ? 'baidu' : 'disabled';
+  }
+
+  get locationStaticMapTimeoutMs(): number {
+    const value = Number(process.env.NUNYI_API_LOCATION_STATIC_MAP_TIMEOUT_MS ?? 3000);
+    return Number.isInteger(value) && value > 0 ? value : 3000;
+  }
+
+  get locationStaticMapCacheMaxEntries(): number {
+    const value = Number(process.env.NUNYI_API_LOCATION_STATIC_MAP_CACHE_MAX_ENTRIES ?? 200);
+    return Number.isInteger(value) && value > 0 ? value : 200;
+  }
+
   private readBoolean(key: string, defaultValue: boolean): boolean {
     const value = process.env[key];
 

@@ -193,6 +193,19 @@ export interface PublicCompanyAlbumItemDto {
   sortOrder: number;
 }
 
+export type PublicCompanyStaticMapDto =
+  | {
+      status: 'ready';
+      readUrl: string;
+      width: number;
+      height: number;
+      mimeType: 'image/png';
+    }
+  | {
+      status: 'unavailable';
+      reason: 'COMPANY_LOCATION_MISSING';
+    };
+
 export interface PublicCompanyDetailContentDto {
   companyId: string;
   workSchedule: CompanyWorkScheduleDto | null;
@@ -200,6 +213,7 @@ export interface PublicCompanyDetailContentDto {
   introduction: CompanyIntroductionDto | null;
   talentDevelopment: CompanyTalentDevelopmentDto | null;
   albumItems: PublicCompanyAlbumItemDto[];
+  staticMap: PublicCompanyStaticMapDto;
 }
 
 export interface CompanyAlbumDisplayMetaDto {

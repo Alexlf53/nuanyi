@@ -95,6 +95,7 @@ export type MiniappRbacP0RouteKey =
   | 'miniapp.jobs.detail'
   | 'miniapp.companyDetail.get'
   | 'miniapp.companyDetail.albumFile'
+  | 'miniapp.companyDetail.staticMap'
   | 'miniapp.resume.current'
   | 'miniapp.resume.save'
   | 'miniapp.resume.attachments.read'
@@ -238,6 +239,7 @@ export const MINIAPP_RBAC_P0_ROUTE_PERMISSIONS = {
   'miniapp.jobs.detail': [],
   'miniapp.companyDetail.get': [],
   'miniapp.companyDetail.albumFile': [],
+  'miniapp.companyDetail.staticMap': [],
   'miniapp.resume.current': [],
   'miniapp.resume.save': [],
   'miniapp.resume.attachments.read': [],
@@ -381,7 +383,8 @@ function getRouteDataScope(routeKey: RbacP0RouteKey): RbacP0DataScope {
     routeKey === 'miniapp.jobs.list' ||
     routeKey === 'miniapp.jobs.detail' ||
     routeKey === 'miniapp.companyDetail.get' ||
-    routeKey === 'miniapp.companyDetail.albumFile'
+    routeKey === 'miniapp.companyDetail.albumFile' ||
+    routeKey === 'miniapp.companyDetail.staticMap'
   ) {
     return 'public';
   }
