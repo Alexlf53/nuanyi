@@ -55,7 +55,7 @@ assert.match(controller, /onPullDownRefresh[\s\S]*refreshJobs\(\{ source: ['"]pu
 assert.match(controller, /jobListRequestVersion[\s\S]*requestVersion !== jobListRequestVersion\.value[\s\S]*loadMoreJobs[\s\S]*isRefreshing\.value \|\| isLoadingMore\.value/, 'controller must reject stale and overlapping list responses');
 assert.match(controller, /page: homeData\.value\.page \+ 1[\s\S]*pageSize: JOB_LIST_PAGE_SIZE[\s\S]*items: \[\.\.\.homeData\.value\.jobListScene\.items, \.\.\.nextPageData\.jobListScene\.items\]/, 'next API page must append rather than replace');
 assert.match(controller, /loadMoreFailed\.value = true[\s\S]*更多职位加载失败[\s\S]*retryLoadMoreJobs/, 'load-more failure must remain retryable without clearing data');
-assert.match(controller, /catch \{[\s\S]*setRuntimeState\('error'\)/, 'initial and refresh failure must enter the formal error state');
+assert.match(controller, /catch \(error\)[\s\S]*setRuntimeState\('error'\)/, 'initial and refresh failure must enter the formal error state');
 assert.match(controller, /onPullDownRefresh[\s\S]*finally[\s\S]*uni\.stopPullDownRefresh\(\)/, 'pull-down refresh must always settle');
 assert.match(listPage, /refreshFeedbackState[\s\S]*职位已更新[\s\S]*--jobs-list-top-gap:\s*8rpx[\s\S]*ny-large-text\.jobs-page/, 'job page must preserve refresh feedback and large-text layout');
 assert.match(listSection, /<RuntimeState v-if="runtimeCopy"[\s\S]*<JobCard v-for="job in jobs"[\s\S]*重试加载更多职位/, 'list UI must show runtime state and accessible pagination retry');

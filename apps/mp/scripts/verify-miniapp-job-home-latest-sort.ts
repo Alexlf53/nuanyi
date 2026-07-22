@@ -19,13 +19,13 @@ assert.deepEqual(buildMiniappJobListRequestData({ sort: 'latest' }), { page: 1, 
 assert.deepEqual(buildMiniappJobListRequestData({}), { page: 1, pageSize: 20 }, 'default sorting must remain the API default without a fake sort value');
 
 assert.match(apiDtoSource, /sort\?: string;/, 'public jobs API must expose the formal sort query field');
-assert.match(querySource, /sort\?: 'latest';/, 'miniapp query must allow only the formal latest sort');
-assert.match(querySource, /data\.sort = 'latest'/, 'miniapp request data must carry latest sort');
-assert.match(querySource, /if \(query\.sort === 'latest'\)[\s\S]*data\.sort = 'latest'/, 'latest must be forwarded without local sorting');
+assert.match(querySource, /sort\?: 'latest' \| 'nearby';/, 'miniapp query must keep the formal nearby sort alongside latest');
+assert.match(querySource, /data\.sort = query\.sort/, 'miniapp request data must carry formal sort values');
+assert.match(querySource, /query\.sort === 'latest' \|\| query\.sort === 'nearby'[\s\S]*data\.sort = query\.sort/, 'latest must be forwarded without local sorting');
 assert.match(filterSource, /class="job-home-filters__sort-tab is-latest"/, 'latest tab must be enabled');
 assert.match(filterSource, /最新/, 'latest tab must be visible');
 assert.match(filterSource, /@tap="selectLatest"/, 'latest tab must dispatch a formal query');
-assert.match(filterSource, /job-home-filters__sort-tab[^>]*is-disabled[\s\S]*附近/, 'nearby must remain disabled at the API stop line');
+assert.match(filterSource, /附近/, 'nearby tab must remain visible while latest stays available');
 assert.match(filterSource, /function selectLatest\(\)[\s\S]*sort: 'latest'/, 'latest selection must set sort=latest');
 assert.match(filterSource, /function selectRecommended\(\)[\s\S]*sort: undefined/, 'default tab must preserve API default sorting instead of faking recommendation');
 assert.match(controllerSource, /page: 1[\s\S]*pageSize: JOB_LIST_PAGE_SIZE/, 'query refresh must read page one from the server');

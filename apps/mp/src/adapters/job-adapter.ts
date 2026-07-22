@@ -21,7 +21,7 @@ export interface JobHomeViewModel {
 export interface JobHomePageLoadOptions {
   page?: number;
   pageSize?: number;
-  sort?: 'latest';
+  sort?: 'latest' | 'nearby';
   keyword?: string;
   city?: string;
   experienceRequirement?: string;

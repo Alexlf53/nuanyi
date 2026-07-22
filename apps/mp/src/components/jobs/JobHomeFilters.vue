@@ -24,6 +24,7 @@ const props = defineProps<{
   cityCityOptions: AdministrativeDivisionDto[];
   cityDistrictOptions: AdministrativeDivisionDto[];
   cityDraft: JobHomeCityDraft;
+  nearbyAvailable: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -155,6 +156,16 @@ function selectLatest() {
   activePanel.value = null;
 }
 
+function selectNearby() {
+  if (!props.nearbyAvailable) {
+    uni.navigateTo({ url: '/pages/profile/address' });
+    return;
+  }
+
+  emit('apply', { ...props.query, sort: 'nearby' });
+  activePanel.value = null;
+}
+
 function selectRecommended() {
   emit('apply', { ...props.query, sort: undefined });
   activePanel.value = null;
@@ -197,7 +208,14 @@ function selectRecommended() {
     <view class="job-home-filters__sort-row">
       <view class="job-home-filters__sort-tabs" role="tablist" aria-label="职位排序">
         <text class="job-home-filters__sort-tab" :class="{ 'is-active': query.sort !== 'latest' }" role="tab" :aria-selected="query.sort !== 'latest'" @tap="selectRecommended">推荐</text>
-        <text class="job-home-filters__sort-tab is-disabled" role="tab" aria-selected="false">附近</text>
+        <text
+          class="job-home-filters__sort-tab"
+          :class="{ 'is-active': query.sort === 'nearby', 'is-disabled': !nearbyAvailable }"
+          role="tab"
+          :aria-selected="query.sort === 'nearby'"
+          :aria-disabled="!nearbyAvailable"
+          @tap="selectNearby"
+        >附近</text>
         <text class="job-home-filters__sort-tab is-latest" :class="{ 'is-active': query.sort === 'latest' }" role="tab" :aria-selected="query.sort === 'latest'" @tap="selectLatest">最新</text>
       </view>
       <view class="job-home-filters__sort-actions">

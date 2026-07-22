@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { onHide, onLoad, onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app';
 import { JOB_LIST_PAGE_SIZE, getJobHomeData, loadJobHomePageData } from '@/adapters/job-adapter';
 import type { MiniappJobListQuery } from '@/adapters/miniapp-job-api';
@@ -12,6 +12,8 @@ import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 import { MiniappRequestError } from '@/adapters/mp-request-error';
+import { getNearbyJobDependencyState } from '@/adapters/address-adapter';
+import type { RuntimeStateCopy } from '@/types/models';
 
 export interface JobHomeCityDraft {
   province?: AdministrativeDivisionDto;
@@ -44,16 +46,21 @@ export function useJobsHomeController() {
   const cityRequestVersion = ref(0);
   let refreshFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(homeData.value.jobListScene.runtimeCopy, {
+  const { runtimeState, runtimeMockVisible, runtimeCopy: baseRuntimeCopy, setRuntimeState, showLoading } = useRuntimeMock(homeData.value.jobListScene.runtimeCopy, {
     getEmpty: () => homeData.value.jobListScene.items.length === 0
   });
+  const nearbyDependencyState = ref(getNearbyJobDependencyState());
+  const nearbyRuntimeCopy = ref<RuntimeStateCopy>();
+  const runtimeCopy = computed(() => nearbyRuntimeCopy.value ?? baseRuntimeCopy.value);
 
   onLoad(() => {
+    nearbyDependencyState.value = getNearbyJobDependencyState();
     void refreshExpectations();
     void refreshJobs({ source: 'initial' });
   });
 
   onShow(() => {
+    nearbyDependencyState.value = getNearbyJobDependencyState();
     if (!hasShownOnce.value) {
       hasShownOnce.value = true;
       return;
@@ -356,6 +363,7 @@ export function useJobsHomeController() {
     }
 
     isRefreshing.value = true;
+    nearbyRuntimeCopy.value = undefined;
     isLoadingMore.value = false;
     loadMoreFailed.value = false;
     const requestVersion = jobListRequestVersion.value + 1;
@@ -388,12 +396,20 @@ export function useJobsHomeController() {
       if (options.source === 'pull-down') {
         showUpdatedRefreshFeedback();
       }
-    } catch {
+    } catch (error) {
       if (requestVersion !== jobListRequestVersion.value) {
         return;
       }
 
       refreshFeedbackState.value = 'idle';
+      if (isNearbyAddressError(error)) {
+        nearbyRuntimeCopy.value = {
+          state: 'error',
+          title: '附近职位暂不可用',
+          description: error instanceof Error ? error.message : '请先维护有效住址后再试。',
+          actionText: '去维护住址'
+        };
+      }
       setRuntimeState('error');
     } finally {
       if (options.source === 'pull-down') {
@@ -432,13 +448,13 @@ export function useJobsHomeController() {
           items: [...homeData.value.jobListScene.items, ...nextPageData.jobListScene.items]
         }
       };
-    } catch {
+    } catch (error) {
       if (requestVersion !== jobListRequestVersion.value) {
         return;
       }
 
       loadMoreFailed.value = true;
-      showMockToast('更多职位加载失败，请稍后重试');
+      uni.showToast({ title: isNearbyAddressError(error) ? '附近职位需要有效住址，请先维护住址' : '更多职位加载失败，请稍后重试', icon: 'none' });
     } finally {
       if (requestVersion === jobListRequestVersion.value) {
         isLoadingMore.value = false;
@@ -447,6 +463,11 @@ export function useJobsHomeController() {
   }
 
   function handleRuntimeAction() {
+    if (nearbyRuntimeCopy.value) {
+      uni.navigateTo({ url: '/pages/profile/address' });
+      return;
+    }
+
     if (runtimeState.value === 'empty') {
       showMockToast('当前没有符合条件的职位，稍后下拉刷新再试');
       return;
@@ -470,9 +491,14 @@ export function useJobsHomeController() {
     void refreshJobs({ source: 'query' });
   }
 
+  function isNearbyAddressError(error: unknown) {
+    return error instanceof MiniappRequestError && /请先保存当前住址|当前住址坐标无效|附近职位需要有效住址/.test(error.message);
+  }
+
   return {
     homeData,
     activeQuery,
+    nearbyAvailable: computed(() => nearbyDependencyState.value.state === 'ready'),
     expectations,
     expectationState,
     expectationError,

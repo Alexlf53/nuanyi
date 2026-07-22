@@ -20,6 +20,7 @@ const {
   cityCityOptions,
   cityDistrictOptions,
   cityDraft,
+  nearbyAvailable,
   isLoadingMore,
   loadMoreFailed,
   refreshFeedbackState,
@@ -68,6 +69,7 @@ function openJob(jobId: string) {
       :city-city-options="cityCityOptions"
       :city-district-options="cityDistrictOptions"
       :city-draft="cityDraft"
+      :nearby-available="nearbyAvailable"
       @apply="applyQuery"
       @select-expectation="selectExpectation"
       @retry-expectations="retryExpectations"

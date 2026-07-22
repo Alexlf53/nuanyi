@@ -32,6 +32,6 @@ assert.match(controllerSource, /cityRequestVersion/, 'administrative division re
 assert.match(controllerSource, /requestVersion !== cityRequestVersion\.value/, 'late administrative division responses must not overwrite the draft');
 assert.match(controllerSource, /activeQuery\.value = \{ \.\.\.activeQuery\.value, city: city\.name \}/, 'apply must write only the formal city text query');
 assert.match(controllerSource, /page:\s*1[\s\S]*pageSize:\s*JOB_LIST_PAGE_SIZE/, 'city apply/clear must use the server first-page refresh path');
-assert.doesNotMatch(jobQuerySource, /province|district|administrative|nearby|sortBy|fallback/i, 'job query must not invent local administrative or sorting fields');
+assert.doesNotMatch(jobQuerySource, /province|district|administrative|sortBy|fallback/i, 'job query must not invent local administrative or sorting fields');
 
 console.info('miniapp job home city panel verification passed');

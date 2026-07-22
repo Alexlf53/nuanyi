@@ -24,7 +24,8 @@ export async function fetchMiniappJobPage(query: MiniappJobListQuery = {}): Prom
   const response = await mpRequest<MiniappJobListResponse>({
     path: '/api/v1/miniapp/jobs',
     data: buildMiniappJobListRequestData(query),
-    errorTitle: '职位加载失败'
+    errorTitle: '职位加载失败',
+    preserveErrorMessage: true
   });
 
   return mapMiniappJobListPageResponse(response);
