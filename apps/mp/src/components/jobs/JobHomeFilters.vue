@@ -149,6 +149,16 @@ function openExpectations(mode: 'manage' | 'add' = 'manage') {
 function openSearchPage() {
   uni.navigateTo({ url: '/pages/jobs/search' });
 }
+
+function selectLatest() {
+  emit('apply', { ...props.query, sort: 'latest' });
+  activePanel.value = null;
+}
+
+function selectRecommended() {
+  emit('apply', { ...props.query, sort: undefined });
+  activePanel.value = null;
+}
 </script>
 
 <template>
@@ -186,9 +196,9 @@ function openSearchPage() {
 
     <view class="job-home-filters__sort-row">
       <view class="job-home-filters__sort-tabs" role="tablist" aria-label="职位排序">
-        <text class="job-home-filters__sort-tab is-active" role="tab" aria-selected="true">推荐</text>
+        <text class="job-home-filters__sort-tab" :class="{ 'is-active': query.sort !== 'latest' }" role="tab" :aria-selected="query.sort !== 'latest'" @tap="selectRecommended">推荐</text>
         <text class="job-home-filters__sort-tab is-disabled" role="tab" aria-selected="false">附近</text>
-        <text class="job-home-filters__sort-tab is-disabled" role="tab" aria-selected="false">最新</text>
+        <text class="job-home-filters__sort-tab is-latest" :class="{ 'is-active': query.sort === 'latest' }" role="tab" :aria-selected="query.sort === 'latest'" @tap="selectLatest">最新</text>
       </view>
       <view class="job-home-filters__sort-actions">
         <button class="job-home-filters__city-chip" aria-label="选择工作城市" :aria-expanded="activePanel === 'city'" @tap="openCityPanel">

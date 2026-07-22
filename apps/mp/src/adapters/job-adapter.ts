@@ -21,6 +21,7 @@ export interface JobHomeViewModel {
 export interface JobHomePageLoadOptions {
   page?: number;
   pageSize?: number;
+  sort?: 'latest';
   keyword?: string;
   city?: string;
   experienceRequirement?: string;
@@ -79,6 +80,7 @@ export async function loadJobHomePageData(options: JobHomePageLoadOptions = {}):
   return createJobHomePageData(await fetchMiniappJobPage({
     page: options.page ?? 1,
     pageSize: options.pageSize ?? JOB_LIST_PAGE_SIZE,
+    sort: options.sort,
     keyword: options.keyword,
     city: options.city,
     experienceRequirement: options.experienceRequirement,
