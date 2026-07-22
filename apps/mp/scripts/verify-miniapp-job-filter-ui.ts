@@ -9,7 +9,7 @@ const source = readFileSync(join(projectRoot, 'src/components/jobs/JobHomeFilter
 assert.match(source, /job-home-filters__city-chip/, 'job filters must expose a dedicated city control');
 assert.match(source, /job-home-filters__filter-chip/, 'job filters must expose a dedicated filter control');
 assert.match(source, /job-home-filters__expectation-row/, 'job home must keep an expectation layer');
-assert.match(source, /job-home-filters__sort-row[\s\S]*全部（推荐）[\s\S]*附近[\s\S]*最新/, 'job home must keep the three sort tabs');
+assert.match(source, /job-home-filters__sort-row[\s\S]*推荐[\s\S]*附近[\s\S]*最新/, 'job home must keep the three sort tabs');
 assert.match(source, /job-home-filters__icon-button[\s\S]*aria-label="搜索职位"[\s\S]*@tap="openSearchPage"/, 'job home must expose a real independent search entry');
 assert.doesNotMatch(source, /class="job-home-filters__search-input"/, 'job home must not keep a resident search input');
 assert.doesNotMatch(source, />\s*城市和筛选\s*</, 'job filters must not combine city and filters into one oversized control');

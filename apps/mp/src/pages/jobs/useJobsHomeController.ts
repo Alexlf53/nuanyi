@@ -11,6 +11,7 @@ import {
 import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
+import { MiniappRequestError } from '@/adapters/mp-request-error';
 
 export interface JobHomeCityDraft {
   province?: AdministrativeDivisionDto;
@@ -29,7 +30,7 @@ export function useJobsHomeController() {
   const refreshFeedbackState = ref<'idle' | 'loading' | 'updated'>('idle');
   const jobListRequestVersion = ref(0);
   const expectations = ref<StoredJobExpectation[]>([]);
-  const expectationState = ref<'loading' | 'ready' | 'error'>('loading');
+  const expectationState = ref<'loading' | 'ready' | 'empty' | 'error'>('loading');
   const expectationError = ref<string>();
   const expectationActionPending = ref(false);
   const pendingExpectationId = ref<string>();
@@ -269,6 +270,12 @@ export function useJobsHomeController() {
       expectationState.value = 'ready';
     } catch (error) {
       if (requestVersion !== expectationRequestVersion.value) {
+        return;
+      }
+
+      if (error instanceof MiniappRequestError && error.kind === 'unauthenticated') {
+        expectations.value = [];
+        expectationState.value = 'empty';
         return;
       }
 

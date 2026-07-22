@@ -15,7 +15,7 @@ export interface JobHomeExpectationTab {
 const props = defineProps<{
   query: MiniappJobListQuery;
   expectations: JobHomeExpectationTab[];
-  expectationState: 'loading' | 'ready' | 'error';
+  expectationState: 'loading' | 'ready' | 'empty' | 'error';
   expectationError?: string;
   expectationActionPending: boolean;
   cityPanelState: 'idle' | 'loading' | 'ready' | 'error' | 'empty';
@@ -160,7 +160,7 @@ function openSearchPage() {
           <text>{{ expectationError || '求职期望加载失败' }}</text>
           <button class="job-home-filters__expectation-retry" aria-label="重试加载求职期望" @tap="emit('retryExpectations')">重试</button>
         </view>
-        <view v-else-if="!expectations.length" class="job-home-filters__expectation-state">尚未设置求职期望</view>
+        <view v-else-if="expectationState === 'empty' || !expectations.length" class="job-home-filters__expectation-state">请先添加职位期望</view>
         <template v-else>
           <button
             v-for="item in expectations"
@@ -186,9 +186,9 @@ function openSearchPage() {
 
     <view class="job-home-filters__sort-row">
       <view class="job-home-filters__sort-tabs" role="tablist" aria-label="职位排序">
-        <button class="job-home-filters__sort-tab is-active" role="tab" aria-selected="true">全部（推荐）</button>
-        <button class="job-home-filters__sort-tab is-disabled" role="tab" aria-selected="false" disabled>附近</button>
-        <button class="job-home-filters__sort-tab is-disabled" role="tab" aria-selected="false" disabled>最新</button>
+        <text class="job-home-filters__sort-tab is-active" role="tab" aria-selected="true">推荐</text>
+        <text class="job-home-filters__sort-tab is-disabled" role="tab" aria-selected="false">附近</text>
+        <text class="job-home-filters__sort-tab is-disabled" role="tab" aria-selected="false">最新</text>
       </view>
       <view class="job-home-filters__sort-actions">
         <button class="job-home-filters__city-chip" aria-label="选择工作城市" :aria-expanded="activePanel === 'city'" @tap="openCityPanel">
@@ -454,22 +454,25 @@ function openSearchPage() {
 }
 
 .job-home-filters__sort-tab {
+  display: block;
   flex: 0 0 auto;
+  min-height: 0;
   border-radius: 0;
   background: transparent;
-  padding: 0 0 8rpx;
+  padding: 8rpx 0;
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-secondary-size);
+  font-weight: 400;
+  line-height: var(--ny-font-secondary-line);
 }
 
 .job-home-filters__sort-tab.is-active {
-  border-bottom: 4rpx solid var(--ny-color-title);
   color: var(--ny-color-title);
   font-weight: 700;
 }
 
-.job-home-filters__icon-button.is-disabled,
 .job-home-filters__sort-tab.is-disabled {
   color: var(--ny-color-text-tertiary);
-  opacity: 0.62;
 }
 
 .job-home-filters__apply {
@@ -502,8 +505,11 @@ function openSearchPage() {
 
 .job-home-filters__city-chip,
 .job-home-filters__filter-chip {
+  min-height: 56rpx;
   background: var(--ny-color-filter-bg);
   color: var(--ny-color-title);
+  font-size: var(--ny-font-tag-size);
+  line-height: var(--ny-font-tag-line);
   padding: 0 18rpx;
 }
 
@@ -572,6 +578,19 @@ function openSearchPage() {
   min-height: 88rpx;
   font-size: 32rpx;
   line-height: 48rpx;
+}
+
+:global(.ny-large-text.jobs-page) .job-home-filters__sort-tab {
+  min-height: 0;
+  font-size: 28rpx;
+  line-height: 40rpx;
+}
+
+:global(.ny-large-text.jobs-page) .job-home-filters__city-chip,
+:global(.ny-large-text.jobs-page) .job-home-filters__filter-chip {
+  min-height: 64rpx;
+  font-size: 28rpx;
+  line-height: 40rpx;
 }
 
 :global(.ny-large-text.jobs-page) .job-home-filters__apply {
