@@ -74,6 +74,7 @@ function goBack() {
 .jobs-filters-page__utility { border: 0; background: transparent; color: var(--ny-color-text-secondary); font-size: var(--ny-font-assist-size); line-height: var(--ny-font-assist-line); padding: 10rpx 18rpx; }
 .jobs-filters-page__actions { position: fixed; z-index: 20; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: 30% 1fr; align-items: center; gap: 18rpx; min-height: 116rpx; margin-top: 10rpx; background: #ffffff; box-shadow: 0 -6rpx 18rpx rgba(15, 23, 42, 0.06); padding: 12rpx var(--ny-page-padding-x) calc(12rpx + env(safe-area-inset-bottom)); }
 .jobs-filters-page__secondary, .jobs-filters-page__primary { min-height: 68rpx; border: 0; border-radius: var(--ny-radius-control); padding: 0 22rpx; font-size: var(--ny-font-assist-size); font-weight: 700; line-height: var(--ny-font-assist-line); }
+.jobs-filters-page__secondary, .jobs-filters-page__primary { display: block; width: 100%; }
 .jobs-filters-page__secondary { background: #f1f2f3; color: #8a8f98; }
 .jobs-filters-page__primary { background: var(--ny-color-primary); color: #fff; }
 :global(.ny-large-text.jobs-filters-page) .jobs-filters-page__picker { height: 96rpx; font-size: 32rpx; line-height: 48rpx; }

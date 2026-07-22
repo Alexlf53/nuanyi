@@ -202,6 +202,8 @@ function closeForgotPassword() {
 }
 
 .auth-page__submit {
+  display: block;
+  width: 100%;
   border: 0;
   border-radius: 22rpx;
   background: var(--ny-color-primary);
@@ -229,6 +231,8 @@ function closeForgotPassword() {
 }
 
 .auth-page__link {
+  display: block;
+  width: 100%;
   min-height: 72rpx;
   border: 0;
   border-radius: 22rpx;

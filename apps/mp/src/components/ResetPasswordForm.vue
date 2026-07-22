@@ -156,6 +156,8 @@ async function submitReset() {
 
 .reset-password-form__submit,
 .reset-password-form__secondary {
+  display: block;
+  width: 100%;
   min-height: 72rpx;
   border: 0;
   border-radius: 22rpx;
