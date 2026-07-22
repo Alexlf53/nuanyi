@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   PlusOutlined,
   ReloadOutlined,
@@ -37,15 +37,24 @@ import {
   getEnterpriseRoleCreateErrorMessage,
   getEnterpriseRoleSaveErrorMessage,
   saveEnterpriseRole,
+  type EnterpriseRbacListQuery,
+  type EnterpriseRbacPagination,
   type EnterpriseRoleRecord,
 } from './enterprise-rbac-client';
 import { resolveEnterpriseSettingsActionPermission } from './enterprise-action-permission-facade';
+import {
+  ENTERPRISE_FILTER_ACTIONS_CLASS_NAME,
+  ENTERPRISE_FILTER_ITEM_CLASS_NAME,
+  ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME,
+  joinEnterpriseFilterClassNames,
+} from './filters/enterprise-filter-layout';
+import { EnterpriseSearchCard } from './filters/enterprise-search-card';
+import { useEnterpriseListRequestSequence } from './list-request-sequence';
 
 interface RoleRow {
   key: string;
   name: string;
   roleCode: string;
-  users: number;
   permissions: EnterprisePermissionCode[];
   status: string;
   updatedAt: string;
@@ -58,15 +67,24 @@ interface CreateRoleFormValues {
   roleName: string;
 }
 
-const roleStatusColorMap: Record<string, string> = {
-  启用: 'success',
-  停用: 'default',
-};
+interface RoleFilterValues {
+  keyword?: string;
+}
+
+const DEFAULT_ROLE_FILTER_VALUES: RoleFilterValues = {};
+const INITIAL_ROLE_QUERY: EnterpriseRbacListQuery = { page: 1, pageSize: 10 };
 
 export function RolesManagementBoard() {
   const [messageApi, messageContextHolder] = message.useMessage();
   const [createForm] = Form.useForm<CreateRoleFormValues>();
+  const [filterForm] = Form.useForm<RoleFilterValues>();
   const [roles, setRoles] = useState<RoleRow[]>([]);
+  const submittedQueryRef = useRef<EnterpriseRbacListQuery>(INITIAL_ROLE_QUERY);
+  const [pageInfo, setPageInfo] = useState<EnterpriseRbacPagination>({
+    ...INITIAL_ROLE_QUERY,
+    totalItems: 0,
+    totalPages: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -78,24 +96,36 @@ export function RolesManagementBoard() {
     permissions: getEnterpriseRbacSession().permissions,
   });
   const permissionOptions = useMemo(() => getEnterprisePermissionOptions(), []);
+  const { beginRequest, invalidate, isLatestRequest } = useEnterpriseListRequestSequence();
 
   useEffect(() => {
+    let active = true;
     queueMicrotask(() => {
-      void loadRoles();
+      if (active) void loadRoles(INITIAL_ROLE_QUERY);
     });
-  }, []);
+    return () => {
+      active = false;
+      invalidate();
+    };
+  }, [invalidate]);
 
-  async function loadRoles() {
+  async function loadRoles(query: EnterpriseRbacListQuery = submittedQueryRef.current) {
+    const requestId = beginRequest();
+    submittedQueryRef.current = query;
     setLoading(true);
     setError(undefined);
     try {
-      const items = await getEnterpriseRoles(getEnterpriseRbacSession());
-      setRoles(items.map(toRoleRow));
+      const result = await getEnterpriseRoles(query, getEnterpriseRbacSession());
+      if (!isLatestRequest(requestId)) return;
+      setRoles(result.items.map(toRoleRow));
+      setPageInfo(result.pagination);
     } catch (caught) {
+      if (!isLatestRequest(requestId)) return;
       setRoles([]);
+      setPageInfo((current) => ({ ...current, totalItems: 0, totalPages: 0 }));
       setError(getEnterpriseAccountLoadErrorMessage(caught));
     } finally {
-      setLoading(false);
+      if (isLatestRequest(requestId)) setLoading(false);
     }
   }
 
@@ -113,7 +143,7 @@ export function RolesManagementBoard() {
         permissions: permissionValues,
         status: role.status === '停用' ? 'disabled' : 'enabled',
       }, getEnterpriseRbacSession());
-      await loadRoles();
+      await loadRoles(submittedQueryRef.current);
       setEditingRoleId(undefined);
       messageApi.success('角色权限已保存。');
     } catch (caught) {
@@ -130,7 +160,7 @@ export function RolesManagementBoard() {
         roleId: values.roleId.trim(),
         roleName: values.roleName.trim(),
       }, getEnterpriseRbacSession());
-      await loadRoles();
+      await loadRoles(submittedQueryRef.current);
       createForm.resetFields();
       setEditingRoleId(role.roleId);
       setPermissionValues(role.permissions);
@@ -146,7 +176,7 @@ export function RolesManagementBoard() {
     setActingRoleKey(`disable:${role.key}`);
     try {
       await disableEnterpriseRole(role.key, getEnterpriseRbacSession());
-      await loadRoles();
+      await loadRoles(submittedQueryRef.current);
       if (editingRoleId === role.key) {
         setEditingRoleId(undefined);
         setPermissionValues([]);
@@ -163,7 +193,7 @@ export function RolesManagementBoard() {
     setActingRoleKey(`delete:${role.key}`);
     try {
       await deleteEnterpriseRole(role.key, getEnterpriseRbacSession());
-      await loadRoles();
+      await loadRoles(submittedQueryRef.current);
       if (editingRoleId === role.key) {
         setEditingRoleId(undefined);
         setPermissionValues([]);
@@ -182,10 +212,9 @@ export function RolesManagementBoard() {
       dataIndex: 'name',
       key: 'name',
       width: 168,
-      render: (name: string, row: RoleRow) => (
+      render: (name: string) => (
         <Space orientation="vertical" size={2}>
           <Typography.Text strong>{name}</Typography.Text>
-          <Typography.Text type="secondary">{row.users} 个账号</Typography.Text>
         </Space>
       ),
     },
@@ -203,13 +232,6 @@ export function RolesManagementBoard() {
       dataIndex: 'dataScope',
       key: 'dataScope',
       width: 160,
-    },
-    {
-      title: '状态',
-      dataIndex: 'status',
-      key: 'status',
-      width: 112,
-      render: (status: string) => <Tag color={roleStatusColorMap[status]}>{status}</Tag>,
     },
     { title: '更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 168 },
     {
@@ -272,6 +294,36 @@ export function RolesManagementBoard() {
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
       {messageContextHolder}
       <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+            <EnterpriseSearchCard<RoleFilterValues>
+              form={filterForm}
+              initialValues={DEFAULT_ROLE_FILTER_VALUES}
+              onFinish={(values) => void loadRoles({
+                keyword: values.keyword,
+                page: 1,
+                pageSize: INITIAL_ROLE_QUERY.pageSize,
+              })}
+            >
+              <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
+                <Form.Item<RoleFilterValues> name="keyword" label="角色关键词">
+                  <Input placeholder="搜索角色名称或编码" allowClear />
+                </Form.Item>
+              </div>
+              <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
+                <Form.Item label=" ">
+                  <Space>
+                    <Button type="primary" icon={<ReloadOutlined />} htmlType="submit">查询</Button>
+                    <Button
+                      onClick={() => {
+                        filterForm.resetFields();
+                        void loadRoles(INITIAL_ROLE_QUERY);
+                      }}
+                    >
+                      重置
+                    </Button>
+                  </Space>
+                </Form.Item>
+              </div>
+            </EnterpriseSearchCard>
             <Card title="新增角色">
               <Form<CreateRoleFormValues>
                 form={createForm}
@@ -317,7 +369,7 @@ export function RolesManagementBoard() {
             <Card title="角色列表">
               {error ? <Alert type="warning" showIcon message="角色列表暂不可用" description={error} style={{ marginBottom: 16 }} /> : null}
               <Space style={{ marginBottom: 16 }}>
-                <Button icon={<ReloadOutlined />} onClick={() => void loadRoles()}>
+                <Button icon={<ReloadOutlined />} onClick={() => void loadRoles(submittedQueryRef.current)}>
                   刷新角色
                 </Button>
               </Space>
@@ -326,7 +378,13 @@ export function RolesManagementBoard() {
                 columns={roleColumns}
                 dataSource={roles}
                 loading={loading}
-                pagination={{ pageSize: 5, showSizeChanger: false }}
+                pagination={{
+                  current: pageInfo.page,
+                  pageSize: pageInfo.pageSize,
+                  total: pageInfo.totalItems,
+                  showSizeChanger: false,
+                  onChange: (page) => void loadRoles({ ...submittedQueryRef.current, page }),
+                }}
                 scroll={{ x: 980 }}
               />
             </Card>
@@ -367,7 +425,6 @@ function toRoleRow(role: EnterpriseRoleRecord): RoleRow {
     key: role.roleId,
     roleCode: role.roleCode,
     name: role.roleName,
-    users: role.memberCount ?? 0,
     permissions: role.permissions,
     status: role.status === 'disabled' ? '停用' : '启用',
     updatedAt: role.updatedAt ?? '刚刚更新',

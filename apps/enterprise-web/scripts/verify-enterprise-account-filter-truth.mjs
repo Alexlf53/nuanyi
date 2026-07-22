@@ -5,19 +5,23 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const board = readFileSync(join(root, 'src/features/enterprise-pages/accounts-management-board.tsx'), 'utf8');
+const client = readFileSync(join(root, 'src/features/enterprise-pages/enterprise-rbac-client.ts'), 'utf8');
 
-assert.match(board, /const \[rawAccounts, setRawAccounts\] = useState<AccountRow\[]>\(\[\]\);/);
-assert.match(board, /const \[accountFilters, setAccountFilters\] = useState<AccountFilterValues>\(DEFAULT_ACCOUNT_FILTER_VALUES\);/);
-assert.match(board, /const accounts = useMemo\(\(\) => applyAccountFilters\(rawAccounts, accountFilters\), \[rawAccounts, accountFilters\]\);/);
-assert.match(board, /form=\{filterForm\}/);
+assert.match(client, /function buildEnterpriseAccountListPath\(query: EnterpriseAccountListQuery\)/);
+assert.match(client, /params\.set\('status', query\.status\)/);
+assert.match(client, /params\.set\('page', String\(query\.page\)\)/);
+assert.match(client, /params\.set\('pageSize', String\(query\.pageSize\)\)/);
+assert.match(client, /toEnterpriseRbacListResult\(payload, toEnterpriseAccountRecord\)/);
 assert.match(board, /name="keyword" label="账号关键词"/);
-assert.match(board, /<Button type="primary" icon=\{<FileSearchOutlined \/>\} htmlType="submit">/);
-assert.match(board, /filterForm\.resetFields\(\);[\s\S]*setAccountFilters\(DEFAULT_ACCOUNT_FILTER_VALUES\);/);
-assert.match(board, /dataSource=\{accounts\}/);
-assert.match(board, /applyAccountFilters\(accounts: AccountRow\[], filters: AccountFilterValues\)/);
+assert.match(board, /name="status" label="账号状态"/);
+assert.match(board, /value: 'active', label: '启用'/);
+assert.match(board, /value: 'disabled', label: '停用'/);
+assert.match(board, /onChange: \(page\) => void loadAccounts\(\{ \.\.\.submittedQueryRef\.current, page \}\)/);
+assert.match(board, /useEnterpriseListRequestSequence/);
+assert.match(board, /return \(\) => \{[\s\S]*invalidate\(\);/);
+assert.doesNotMatch(board, /applyAccountFilters/);
+assert.doesNotMatch(board, /\.filter\(/);
+assert.doesNotMatch(board, /pagination=\{\{ pageSize:/);
 assert.doesNotMatch(board, /accountReminderItems|accountSummaries|权限提醒|最近操作/);
-assert.doesNotMatch(board, /placeholder="全部角色"/);
-assert.doesNotMatch(board, /placeholder="全部状态"/);
-assert.doesNotMatch(board, /secondaryAction=\{\{ label: '刷新列表'/);
 
-console.log('enterprise account filter truth verification passed');
+console.log('enterprise account server filter truth verification passed');

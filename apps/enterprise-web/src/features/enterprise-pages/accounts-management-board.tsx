@@ -20,7 +20,7 @@ import {
   Alert,
   type TableProps,
 } from 'antd';
-import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
+import { EnterpriseRoleCode, type EnterpriseRbacAccountStatus } from '@nuanyi/shared-kernel';
 
 import { EnterpriseAccountRoleDialogRequestGuard } from './account-role-dialog-request-guard';
 import {
@@ -41,10 +41,13 @@ import {
   getEnterpriseRbacSession,
   getEnterpriseRoles,
   replaceEnterpriseAccountRoles,
+  type EnterpriseAccountListQuery,
   type EnterpriseAccountRecord,
+  type EnterpriseRbacPagination,
   type EnterpriseRoleRecord,
 } from './enterprise-rbac-client';
 import { resolveEnterpriseSettingsActionPermission } from './enterprise-action-permission-facade';
+import { useEnterpriseListRequestSequence } from './list-request-sequence';
 
 interface AccountRow {
   key: string;
@@ -74,6 +77,7 @@ interface RoleFormValues {
 
 interface AccountFilterValues {
   keyword?: string;
+  status?: EnterpriseRbacAccountStatus;
 }
 
 const accountStatusColorMap: Record<string, string> = {
@@ -83,10 +87,16 @@ const accountStatusColorMap: Record<string, string> = {
 };
 
 const DEFAULT_ACCOUNT_FILTER_VALUES: AccountFilterValues = {};
+const INITIAL_ACCOUNT_QUERY: EnterpriseAccountListQuery = { page: 1, pageSize: 10 };
 
 export function AccountsManagementBoard() {
-  const [rawAccounts, setRawAccounts] = useState<AccountRow[]>([]);
-  const [accountFilters, setAccountFilters] = useState<AccountFilterValues>(DEFAULT_ACCOUNT_FILTER_VALUES);
+  const [accounts, setAccounts] = useState<AccountRow[]>([]);
+  const submittedQueryRef = useRef<EnterpriseAccountListQuery>(INITIAL_ACCOUNT_QUERY);
+  const [pageInfo, setPageInfo] = useState<EnterpriseRbacPagination>({
+    ...INITIAL_ACCOUNT_QUERY,
+    totalItems: 0,
+    totalPages: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
   const [createOpen, setCreateOpen] = useState(false);
@@ -102,11 +112,11 @@ export function AccountsManagementBoard() {
   const [roleOptions, setRoleOptions] = useState<EnterpriseRoleRecord[]>([]);
   const [roleForm] = Form.useForm<RoleFormValues>();
   const roleDialogRequestGuardRef = useRef(new EnterpriseAccountRoleDialogRequestGuard());
+  const { beginRequest, invalidate, isLatestRequest } = useEnterpriseListRequestSequence();
   const settingsActionPermission = useMemo(
     () => resolveEnterpriseSettingsActionPermission({ permissions: getEnterpriseRbacSession().permissions }),
     [],
   );
-  const accounts = useMemo(() => applyAccountFilters(rawAccounts, accountFilters), [rawAccounts, accountFilters]);
   const accountColumns: TableProps<AccountRow>['columns'] = [
     {
       title: '账号',
@@ -164,23 +174,40 @@ export function AccountsManagementBoard() {
   ];
 
   useEffect(() => {
-    void loadAccounts();
-  }, []);
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadAccounts(INITIAL_ACCOUNT_QUERY);
+    });
+    return () => {
+      active = false;
+      invalidate();
+    };
+  }, [invalidate]);
 
-  async function loadAccounts() {
+  function updateSubmittedQuery(query: EnterpriseAccountListQuery) {
+    submittedQueryRef.current = query;
+  }
+
+  async function loadAccounts(query: EnterpriseAccountListQuery = submittedQueryRef.current) {
+    const requestId = beginRequest();
+    updateSubmittedQuery(query);
     setLoading(true);
     setError(undefined);
     try {
-      const items = await getEnterpriseAccounts(getEnterpriseRbacSession());
-      const rows = items.map(toAccountRow);
-      setRawAccounts(rows);
+      const result = await getEnterpriseAccounts(query, getEnterpriseRbacSession());
+      if (!isLatestRequest(requestId)) return [];
+      const rows = result.items.map(toAccountRow);
+      setAccounts(rows);
+      setPageInfo(result.pagination);
       return rows;
     } catch (caught) {
-      setRawAccounts([]);
+      if (!isLatestRequest(requestId)) return [];
+      setAccounts([]);
+      setPageInfo((current) => ({ ...current, totalItems: 0, totalPages: 0 }));
       setError(getEnterpriseAccountLoadErrorMessage(caught));
       return [];
     } finally {
-      setLoading(false);
+      if (isLatestRequest(requestId)) setLoading(false);
     }
   }
 
@@ -189,7 +216,7 @@ export function AccountsManagementBoard() {
     setCreateError(undefined);
     try {
       await createEnterpriseAccount(values, getEnterpriseRbacSession());
-      await loadAccounts();
+      await loadAccounts(submittedQueryRef.current);
       createForm.resetFields();
       setCreateOpen(false);
     } catch (caught) {
@@ -209,13 +236,13 @@ export function AccountsManagementBoard() {
     try {
       const session = getEnterpriseRbacSession();
       const [roles, accountRoles] = await Promise.all([
-        getEnterpriseRoles(session),
+        getEnterpriseRoles({ page: 1, pageSize: 100 }, session),
         getEnterpriseAccountRoles(account.key, session),
       ]);
       if (!roleDialogRequestGuardRef.current.isCurrent(request)) {
         return;
       }
-      setRoleOptions(roles);
+      setRoleOptions(roles.items);
       roleForm.setFieldsValue({ roleIds: accountRoles.map((role) => role.roleId) });
     } catch (caught) {
       if (!roleDialogRequestGuardRef.current.isCurrent(request)) {
@@ -247,7 +274,7 @@ export function AccountsManagementBoard() {
         return;
       }
       const [nextAccounts, nextAccountRoles] = await Promise.all([
-        loadAccounts(),
+        loadAccounts(submittedQueryRef.current),
         getEnterpriseAccountRoles(request.accountId, getEnterpriseRbacSession()),
       ]);
       if (!roleDialogRequestGuardRef.current.isCurrent(request)) {
@@ -274,13 +301,28 @@ export function AccountsManagementBoard() {
       <EnterpriseSearchCard<AccountFilterValues>
         form={filterForm}
         initialValues={DEFAULT_ACCOUNT_FILTER_VALUES}
-        onFinish={(values) => {
-          setAccountFilters(values);
-        }}
+        onFinish={(values) => void loadAccounts({
+          keyword: values.keyword,
+          status: values.status,
+          page: 1,
+          pageSize: INITIAL_ACCOUNT_QUERY.pageSize,
+        })}
       >
                   <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
                     <Form.Item<AccountFilterValues> name="keyword" label="账号关键词">
                       <Input placeholder="搜索姓名或手机号" allowClear />
+                    </Form.Item>
+                  </div>
+                  <div className={ENTERPRISE_FILTER_ITEM_CLASS_NAME}>
+                    <Form.Item<AccountFilterValues> name="status" label="账号状态">
+                      <Select
+                        allowClear
+                        placeholder="全部状态"
+                        options={[
+                          { value: 'active', label: '启用' },
+                          { value: 'disabled', label: '停用' },
+                        ]}
+                      />
                     </Form.Item>
                   </div>
                   <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
@@ -293,7 +335,7 @@ export function AccountsManagementBoard() {
                           icon={<ReloadOutlined />}
                           onClick={() => {
                             filterForm.resetFields();
-                            setAccountFilters(DEFAULT_ACCOUNT_FILTER_VALUES);
+                            void loadAccounts(INITIAL_ACCOUNT_QUERY);
                           }}
                         >
                           重置
@@ -320,7 +362,7 @@ export function AccountsManagementBoard() {
           }} disabled={!settingsActionPermission.enabled}>
             新增账号
           </Button>
-          <Button icon={<ReloadOutlined />} onClick={() => void loadAccounts()}>
+          <Button icon={<ReloadOutlined />} onClick={() => void loadAccounts(submittedQueryRef.current)}>
             刷新列表
           </Button>
         </Space>
@@ -329,7 +371,13 @@ export function AccountsManagementBoard() {
           columns={accountColumns}
           dataSource={accounts}
           loading={loading}
-          pagination={{ pageSize: 5, showSizeChanger: false }}
+          pagination={{
+            current: pageInfo.page,
+            pageSize: pageInfo.pageSize,
+            total: pageInfo.totalItems,
+            showSizeChanger: false,
+            onChange: (page) => void loadAccounts({ ...submittedQueryRef.current, page }),
+          }}
           scroll={{ x: 980 }}
         />
       </Card>
@@ -436,13 +484,4 @@ function toAccountRow(account: EnterpriseAccountRecord): AccountRow {
     status: account.status === 'disabled' ? '停用' : account.status === 'pending' ? '待激活' : '启用',
     lastActiveAt: account.lastActiveAt ?? '尚未登录',
   };
-}
-
-function applyAccountFilters(accounts: AccountRow[], filters: AccountFilterValues) {
-  const keyword = filters.keyword?.trim();
-  if (!keyword) {
-    return accounts;
-  }
-
-  return accounts.filter((account) => [account.name, account.phone].some((value) => value.includes(keyword)));
 }

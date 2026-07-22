@@ -1,5 +1,6 @@
 import {
   EnterprisePermissionCode,
+  type EnterpriseRbacAccountStatus,
   EnterpriseRoleCode,
   PermissionType,
 } from '@nuanyi/shared-kernel';
@@ -80,9 +81,26 @@ export interface EnterpriseAccountRoleRecord {
   scopeLabel: string;
 }
 
-interface EnterpriseRoleListPayload {
-  items?: EnterpriseRoleApiDto[];
-  roles?: EnterpriseRoleApiDto[];
+export interface EnterpriseRbacListQuery {
+  keyword?: string;
+  page: number;
+  pageSize: number;
+}
+
+export interface EnterpriseAccountListQuery extends EnterpriseRbacListQuery {
+  status?: EnterpriseRbacAccountStatus;
+}
+
+export interface EnterpriseRbacPagination {
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+}
+
+export interface EnterpriseRbacListResult<T> {
+  items: T[];
+  pagination: EnterpriseRbacPagination;
 }
 
 interface EnterpriseRoleApiDto {
@@ -168,14 +186,11 @@ export function getEnterpriseAccountRoleWriteLimitHint() {
     : '当前 API 仅支持保存 0 或 1 个角色。';
 }
 
-export async function getEnterpriseRoles(session: EnterpriseRbacSession) {
-  const payload = await requestEnterpriseRbac<EnterpriseRoleListPayload | EnterpriseRoleApiDto[]>(enterpriseRbacEndpoints.roles, {
+export async function getEnterpriseRoles(query: EnterpriseRbacListQuery, session: EnterpriseRbacSession): Promise<EnterpriseRbacListResult<EnterpriseRoleRecord>> {
+  const payload = await requestEnterpriseRbac<EnterpriseRbacListResult<EnterpriseRoleApiDto>>(buildEnterpriseRoleListPath(query), {
     session,
   });
-  if (Array.isArray(payload)) {
-    return payload.map(toEnterpriseRoleRecord);
-  }
-  return (payload.items ?? payload.roles ?? []).map(toEnterpriseRoleRecord);
+  return toEnterpriseRbacListResult(payload, toEnterpriseRoleRecord);
 }
 
 export async function saveEnterpriseRole(
@@ -231,11 +246,11 @@ export async function deleteEnterpriseRole(roleId: string, session: EnterpriseRb
   }
 }
 
-export async function getEnterpriseAccounts(session: EnterpriseRbacSession) {
-  const payload = await requestEnterpriseRbac<{ items?: EnterpriseAccountApiDto[] } | EnterpriseAccountApiDto[]>(enterpriseRbacEndpoints.accounts, {
+export async function getEnterpriseAccounts(query: EnterpriseAccountListQuery, session: EnterpriseRbacSession): Promise<EnterpriseRbacListResult<EnterpriseAccountRecord>> {
+  const payload = await requestEnterpriseRbac<EnterpriseRbacListResult<EnterpriseAccountApiDto>>(buildEnterpriseAccountListPath(query), {
     session,
   });
-  return (Array.isArray(payload) ? payload : payload.items ?? []).map(toEnterpriseAccountRecord);
+  return toEnterpriseRbacListResult(payload, toEnterpriseAccountRecord);
 }
 
 export async function getEnterpriseAccountRoles(accountId: string, session: EnterpriseRbacSession) {
@@ -306,6 +321,42 @@ function toEnterpriseAccountRoleRecord(role: EnterpriseAccountRoleApiDto): Enter
     protected: role.protected,
     scopeLabel: role.scopeLabel,
   };
+}
+
+function buildEnterpriseAccountListPath(query: EnterpriseAccountListQuery) {
+  const params = new URLSearchParams();
+  if (query.keyword?.trim()) params.set('keyword', query.keyword.trim());
+  if (query.status) params.set('status', query.status);
+  params.set('page', String(query.page));
+  params.set('pageSize', String(query.pageSize));
+  return `${enterpriseRbacEndpoints.accounts}?${params.toString()}`;
+}
+
+function buildEnterpriseRoleListPath(query: EnterpriseRbacListQuery) {
+  const params = new URLSearchParams();
+  if (query.keyword?.trim()) params.set('keyword', query.keyword.trim());
+  params.set('page', String(query.page));
+  params.set('pageSize', String(query.pageSize));
+  return `${enterpriseRbacEndpoints.roles}?${params.toString()}`;
+}
+
+function toEnterpriseRbacListResult<TSource, TResult>(
+  payload: EnterpriseRbacListResult<TSource>,
+  mapItem: (item: TSource) => TResult,
+): EnterpriseRbacListResult<TResult> {
+  if (!payload || !Array.isArray(payload.items) || !isEnterpriseRbacPagination(payload.pagination)) {
+    throw new EnterpriseApiError('unavailable', '账号与角色列表响应格式无效，请稍后重试');
+  }
+  return { items: payload.items.map(mapItem), pagination: payload.pagination };
+}
+
+function isEnterpriseRbacPagination(value: unknown): value is EnterpriseRbacPagination {
+  if (!value || typeof value !== 'object') return false;
+  const pagination = value as EnterpriseRbacPagination;
+  return Number.isInteger(pagination.page)
+    && Number.isInteger(pagination.pageSize)
+    && Number.isInteger(pagination.totalItems)
+    && Number.isInteger(pagination.totalPages);
 }
 
 async function requestEnterpriseRbac<T>(

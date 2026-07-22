@@ -114,8 +114,26 @@ for (const [name, content] of [
   }
 }
 
-if (source.rolesBoard.includes('EnterpriseSearchCard')) {
-  violations.push('roles-management-board.tsx must not restore filters without server-side query support.');
+for (const requiredToken of [
+  'EnterpriseSearchCard<RoleFilterValues>',
+  'name="keyword" label="角色关键词"',
+  'useEnterpriseListRequestSequence',
+  'onChange: (page) => void loadRoles({ ...submittedQueryRef.current, page })',
+]) {
+  if (!source.rolesBoard.includes(requiredToken)) {
+    violations.push(`roles-management-board.tsx must use server-backed role query token "${requiredToken}".`);
+  }
+}
+
+for (const forbiddenToken of [
+  'placeholder="全部状态"',
+  "title: '状态'",
+  'roleStatusColorMap',
+  ' 个账号',
+]) {
+  if (source.rolesBoard.includes(forbiddenToken)) {
+    violations.push(`roles-management-board.tsx must not render unsupported role list token "${forbiddenToken}".`);
+  }
 }
 
 for (const [name, content] of [

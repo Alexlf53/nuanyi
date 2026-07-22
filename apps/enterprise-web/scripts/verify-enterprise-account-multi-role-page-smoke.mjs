@@ -4,13 +4,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const accountsPage = readFileSync(join(root, 'src/app/settings/accounts/page.tsx'), 'utf8');
+const accountsPage = readFileSync(join(root, 'src/app/(enterprise)/settings/accounts/page.tsx'), 'utf8');
 const board = readFileSync(join(root, 'src/features/enterprise-pages/accounts-management-board.tsx'), 'utf8');
 const client = readFileSync(join(root, 'src/features/enterprise-pages/enterprise-rbac-client.ts'), 'utf8');
 const enterprisePackage = readFileSync(join(root, 'package.json'), 'utf8');
 const workspacePackage = readFileSync(join(root, '..', '..', 'package.json'), 'utf8');
 
-assert.match(accountsPage, /activeHref="\/settings\/accounts"/);
+assert.match(accountsPage, /<ProtectedEnterprisePage requiredPermission=\{EnterprisePermissionCode\.RbacManage\}>/);
 assert.match(accountsPage, /<AccountsManagementBoard \/>/);
 
 assert.match(board, /title="账号列表"/);
