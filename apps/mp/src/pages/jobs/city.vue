@@ -122,7 +122,7 @@ function clearCity() {
 
 <style scoped lang="scss">
 .jobs-city-page { display: flex; height: 100vh; flex-direction: column; background: var(--ny-color-page-bg); }
-.jobs-city-page__body { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 18rpx; box-sizing: border-box; padding: 24rpx var(--ny-page-padding-x) 116rpx; }
+.jobs-city-page__body { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 18rpx; box-sizing: border-box; padding: 24rpx var(--ny-page-padding-x) 0; }
 .jobs-city-page__current, .jobs-city-page__state { color: var(--ny-color-text-secondary); font-size: var(--ny-font-assist-size); line-height: var(--ny-font-assist-line); }
 .jobs-city-page__state { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
 .jobs-city-page__state.is-error { color: var(--ny-color-danger); }
@@ -139,7 +139,7 @@ function clearCity() {
 .jobs-city-page__secondary, .jobs-city-page__primary { display: inline-flex; align-items: center; justify-content: center; min-width: 220rpx; min-height: 72rpx; border: 0; border-radius: var(--ny-radius-control); padding: 0 28rpx; font-size: var(--ny-font-secondary-size); font-weight: 800; line-height: var(--ny-font-secondary-line); }
 .jobs-city-page__secondary { background: #f1f2f3; color: #8a8f98; }
 .jobs-city-page__primary { background: var(--ny-color-primary); color: #fff; }
-.jobs-city-page__primary:disabled { background: var(--ny-color-primary); color: #fff; opacity: 0.45; }
+.jobs-city-page__primary:disabled { background: var(--ny-color-primary); color: #fff; opacity: 1; }
 :global(.ny-large-text.jobs-city-page) .jobs-city-page__option { min-height: 96rpx; font-size: 32rpx; line-height: 48rpx; }
 :global(.ny-large-text.jobs-city-page) .jobs-city-page__secondary,
 :global(.ny-large-text.jobs-city-page) .jobs-city-page__primary { min-height: 88rpx; font-size: 32rpx; line-height: 48rpx; }
