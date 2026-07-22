@@ -1,18 +1,6 @@
-export interface TalentKeywordSearchQuery {
-  workYears?: string[];
-  education?: string[];
-  schools?: string[];
-  majors?: string[];
-  disabilityTypes?: string[];
-  disabilityLevels?: string[];
-  skills?: string[];
-  companies?: string[];
-  salaryMin?: number;
-  salaryMax?: number;
-  sort?: 'match' | 'updated_at';
-  page?: number;
-  pageSize?: number;
-}
+import type { EnterpriseTalentKeywordSearchQueryDto } from '@nuanyi/shared-kernel';
+
+export type TalentKeywordSearchQuery = EnterpriseTalentKeywordSearchQueryDto;
 
 export interface TalentKeywordSearchRecord {
   candidateId: string;
