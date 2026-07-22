@@ -1377,7 +1377,14 @@ export interface EnterpriseInterviewListItemDto extends InterviewReadBaseDto {
   candidate: InterviewCandidateSummaryDto;
 }
 
-export type EnterpriseInterviewStatusCountsDto = Record<InterviewStatus, number>;
+export interface EnterpriseInterviewStatusCountsDto {
+  all: number;
+  pending_confirmation: number;
+  pending_interview: number;
+  passed: number;
+  not_passed: number;
+  exception: number;
+}
 
 export interface EnterpriseInterviewListDto {
   items: EnterpriseInterviewListItemDto[];

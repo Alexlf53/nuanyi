@@ -13,7 +13,9 @@ type ListBody = {
   data: {
     items: Array<{ interviewId: string }>;
     pagination: { totalItems: number; totalPages: number };
-    statusCounts: Record<InterviewStatus, number>;
+    statusCounts: {
+      all: number; pending_confirmation: number; pending_interview: number; passed: number; not_passed: number; exception: number;
+    };
   };
 };
 
@@ -85,28 +87,27 @@ async function main() {
     const adminB = await enterpriseToken(runtime.prisma, runtime.baseUrl, companyB, true);
     const denied = await enterpriseToken(runtime.prisma, runtime.baseUrl, companyA, false);
     accountIds.push(adminA.accountId, adminB.accountId, denied.accountId);
-    await seed(runtime.prisma, companyA, `${suffix}-a`, [InterviewStatus.PendingInterview, InterviewStatus.Passed, InterviewStatus.Passed]);
+    await seed(runtime.prisma, companyA, `${suffix}-a`, [InterviewStatus.PendingConfirmation, InterviewStatus.PendingInterview, InterviewStatus.Passed, InterviewStatus.NotPassed, InterviewStatus.Rejected, InterviewStatus.Cancelled, InterviewStatus.Expired]);
     await seed(runtime.prisma, companyB, `${suffix}-b`, [InterviewStatus.PendingInterview]);
     const headersA = { authorization: `Bearer ${adminA.token}` };
     assert.equal((await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?page=1&pageSize=1')).status, 401);
     assert.equal((await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?page=1&pageSize=1', { headers: { authorization: `Bearer ${denied.token}` } })).status, 403);
     const first = await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?keyword=%E5%AE%A2%E6%9C%8D&page=1&pageSize=1', { headers: headersA });
     assert.equal(first.status, 200, JSON.stringify(first.body));
-    assert.equal(first.body.data.pagination.totalItems, 3);
-    assert.equal(first.body.data.pagination.totalPages, 3);
-    assert.equal(first.body.data.statusCounts[InterviewStatus.PendingInterview], 1);
-    assert.equal(first.body.data.statusCounts[InterviewStatus.Passed], 2);
+    assert.equal(first.body.data.pagination.totalItems, 7);
+    assert.equal(first.body.data.pagination.totalPages, 7);
+    assert.deepEqual(first.body.data.statusCounts, { all: 7, pending_confirmation: 1, pending_interview: 1, passed: 1, not_passed: 1, exception: 3 });
     const second = await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?keyword=%E5%AE%A2%E6%9C%8D&page=2&pageSize=1', { headers: headersA });
     assert.equal(second.status, 200);
     assert.deepEqual(second.body.data.statusCounts, first.body.data.statusCounts);
     const tab = await request<ListBody>(runtime.baseUrl, `/api/v1/enterprise/interviews?status=${InterviewStatus.Passed}&page=1&pageSize=20`, { headers: headersA });
     assert.equal(tab.status, 200);
-    assert.equal(tab.body.data.pagination.totalItems, 2);
+    assert.equal(tab.body.data.pagination.totalItems, 1);
     assert.deepEqual(tab.body.data.statusCounts, first.body.data.statusCounts);
     const isolated = await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?page=1&pageSize=20', { headers: { authorization: `Bearer ${adminB.token}` } });
     assert.equal(isolated.status, 200);
     assert.equal(isolated.body.data.pagination.totalItems, 1);
-    assert.equal(isolated.body.data.statusCounts[InterviewStatus.Passed], 0);
+    assert.deepEqual(isolated.body.data.statusCounts, { all: 1, pending_confirmation: 0, pending_interview: 1, passed: 0, not_passed: 0, exception: 0 });
   } finally {
     await runtime.prisma.interview.deleteMany({ where: { id: { contains: suffix } } });
     await runtime.prisma.application.deleteMany({ where: { id: { contains: suffix } } });

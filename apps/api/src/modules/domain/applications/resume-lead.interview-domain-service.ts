@@ -7,6 +7,7 @@ import {
   InviteEnterpriseApplicationInterviewRequestDto,
   MiniappInterviewQueryDto,
   TransitionInterviewRequestDto,
+  EnterpriseInterviewStatusCountsDto,
 } from '@nuanyi/shared-kernel';
 import { toPageMeta } from '../../../common/dto/pagination.dto';
 import {
@@ -613,11 +614,15 @@ function normalizeKeyword(value: string | undefined): string {
   return value?.trim().toLowerCase() ?? '';
 }
 
-function toInterviewStatusCounts(input: Record<string, number> = {}): Record<InterviewStatus, number> {
-  return Object.values(InterviewStatus).reduce<Record<InterviewStatus, number>>((counts, status) => {
-    counts[status] = input[status] ?? 0;
-    return counts;
-  }, {} as Record<InterviewStatus, number>);
+function toInterviewStatusCounts(input: Record<string, number> = {}): EnterpriseInterviewStatusCountsDto {
+  return {
+    all: Object.values(input).reduce((total, count) => total + count, 0),
+    pending_confirmation: input[InterviewStatus.PendingConfirmation] ?? 0,
+    pending_interview: input[InterviewStatus.PendingInterview] ?? 0,
+    passed: input[InterviewStatus.Passed] ?? 0,
+    not_passed: input[InterviewStatus.NotPassed] ?? 0,
+    exception: (input[InterviewStatus.Rejected] ?? 0) + (input[InterviewStatus.Cancelled] ?? 0) + (input[InterviewStatus.Expired] ?? 0),
+  };
 }
 
 function matchesAdminInterviewQuery(
