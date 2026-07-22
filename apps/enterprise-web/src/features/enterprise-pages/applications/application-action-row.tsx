@@ -10,8 +10,8 @@ export const applicationActionRowLabels = {
   inviteList: '邀约',
   markNotSuitableDetail: '标记不合适',
   markNotSuitableList: '不合适',
-  markSuitableDetail: '标记合适',
-  markSuitableList: '合适',
+  markSuitableDetail: '标记待定',
+  markSuitableList: '待定',
   markViewedDetail: '标记已查看',
   openDetail: '查看简历',
 } as const;
@@ -50,7 +50,6 @@ export function buildApplicationActionRowItems({
   const markViewedPermission = resolveEnterpriseApplicationActionPermission(actionAvailability.mark_viewed);
   const markSuitablePermission = resolveEnterpriseApplicationActionPermission(actionAvailability.mark_suitable);
   const markNotSuitablePermission = resolveEnterpriseApplicationActionPermission(actionAvailability.mark_not_suitable);
-  const cancelPermission = resolveEnterpriseApplicationActionPermission(actionAvailability.cancel);
   const inviteInterviewPermission = resolveEnterpriseApplicationActionPermission(actionAvailability.invite_interview);
   const actions: ApplicationActionRowItem[] = [];
 
@@ -98,17 +97,6 @@ export function buildApplicationActionRowItems({
       type: onOpenDetail ? 'link' : 'primary',
     },
   );
-
-  if (!onOpenDetail) {
-    actions.push({
-      danger: true,
-      disabled: !cancelPermission.enabled || deliveryBusy,
-      label: applicationActionRowLabels.cancelDetail,
-      loading: isBusy(delivery.deliveryId, 'cancel'),
-      onClick: () => void onAction(delivery, 'cancel'),
-      title: cancelPermission.disabledReason ?? copy.cancel,
-    });
-  }
 
   return actions;
 }

@@ -119,6 +119,12 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   }
 
   async function openDetailDrawer(record: DeliveryRecord) {
+    if (record.availableActions.mark_viewed.enabled) {
+      const feedback = await prepareEnterpriseDeliveryAction(record, 'mark_viewed', sessionContext);
+      if (!feedback.ok) {
+        messageApi.info(feedback.message);
+      }
+    }
     await openDetailDrawerById(record.deliveryId);
   }
 

@@ -33,7 +33,7 @@ const deliveryActionEndpointMap: Record<DeliveryActionType, string> = {
 
 const deliveryActionSuccessMessageMap: Record<DeliveryActionType, string> = {
   mark_viewed: '已标记为企业已查看。',
-  mark_suitable: '已标记为合适，请继续跟进后续安排。',
+  mark_suitable: '已标记为待定，请继续跟进后续安排。',
   mark_not_suitable: '已标记为暂不合适。',
   cancel: '已取消该投递。',
   invite_interview: '已发起面试邀约，请到面试模块继续跟进。',
@@ -41,7 +41,7 @@ const deliveryActionSuccessMessageMap: Record<DeliveryActionType, string> = {
 
 const deliveryActionRefreshWarningMessageMap: Record<DeliveryActionType, string> = {
   mark_viewed: '已标记为企业已查看，但列表刷新失败，请稍后重试',
-  mark_suitable: '已标记为合适，但列表刷新失败，请稍后重试',
+  mark_suitable: '已标记为待定，但列表刷新失败，请稍后重试',
   mark_not_suitable: '已标记为暂不合适，但列表刷新失败，请稍后重试',
   cancel: '已取消该投递，但列表刷新失败，请稍后重试',
   invite_interview: '已发起面试邀约，但列表刷新失败，请稍后重试',

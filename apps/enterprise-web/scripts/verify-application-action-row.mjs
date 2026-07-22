@@ -21,6 +21,13 @@ const source = Object.fromEntries(
 
 const violations = [];
 
+if (source.actionRow.includes('label: applicationActionRowLabels.cancelDetail')) {
+  violations.push('详情操作不得保留取消投递入口');
+}
+if (!source.applicationsBoard.includes("prepareEnterpriseDeliveryAction(record, 'mark_viewed'")) {
+  violations.push('打开简历详情必须通过真实接口触发已查看动作');
+}
+
 for (const requiredToken of [
   'export interface ApplicationActionRowItem',
   'export function buildApplicationActionRowItems',
@@ -33,6 +40,8 @@ for (const requiredToken of [
   'disabled={action.disabled}',
   "markNotSuitableList: '不合适'",
   "markNotSuitableDetail: '标记不合适'",
+  "markSuitableList: '待定'",
+  "markSuitableDetail: '标记待定'",
   "inviteList: '邀约'",
   "inviteDetail: '邀约面试'",
   "openDetail: '查看简历'",
