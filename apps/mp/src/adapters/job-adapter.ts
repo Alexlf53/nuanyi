@@ -41,28 +41,10 @@ const jobDetailUnavailableRuntimeCopy: RuntimeStateCopy = {
   actionText: '返回职位首页'
 };
 
-function parsePublishedTimestamp(value: string) {
-  const timestamp = Date.parse(value);
-  return Number.isNaN(timestamp) ? 0 : timestamp;
-}
-
-function sortRankedJobs(jobItems: JobSummary[]) {
-  return [...jobItems].sort((left, right) => {
-    const publishedAtDiff = parsePublishedTimestamp(right.publishedAt) - parsePublishedTimestamp(left.publishedAt);
-    if (publishedAtDiff !== 0) {
-      return publishedAtDiff;
-    }
-
-    return right.companyId.localeCompare(left.companyId);
-  });
-}
-
 function createJobHomeData(jobItems: JobSummary[]): JobHomeViewModel {
-  const sortedJobItems = sortRankedJobs(jobItems);
-
   return {
     jobListScene: {
-      items: sortedJobItems,
+      items: jobItems,
       runtimeCopy: jobHomeRuntimeCopy
     },
     selectedQuickFilter: '全部',
@@ -75,11 +57,9 @@ function createJobHomeData(jobItems: JobSummary[]): JobHomeViewModel {
 }
 
 function createJobHomePageData(result: MiniappJobListPageViewModel): JobHomeViewModel {
-  const sortedJobItems = sortRankedJobs(result.items);
-
   return {
     jobListScene: {
-      items: sortedJobItems,
+      items: result.items,
       runtimeCopy: jobHomeRuntimeCopy
     },
     selectedQuickFilter: '全部',

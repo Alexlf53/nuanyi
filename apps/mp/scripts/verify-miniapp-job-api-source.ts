@@ -42,7 +42,8 @@ assert.doesNotMatch(mapper, /itemCount|page < totalPages|list\?:|items\?:/, 'map
 assert.match(mapper, /mapMiniappJobDetailResponse[\s\S]*return dto && isPublished\(dto\) \? mapMiniappJob\(dto\) : undefined/, 'detail mapper must hide unavailable jobs');
 assert.match(mapper, /companyDescription[\s\S]*企业说明待同步[\s\S]*statusText:\s*['"]已上架，可投递['"][\s\S]*publishedAtText/, 'mapper must provide display-ready API detail fields');
 
-assert.match(adapter, /JOB_LIST_PAGE_SIZE\s*=\s*20[\s\S]*sortRankedJobs[\s\S]*publishedAt[\s\S]*companyId\.localeCompare/, 'adapter must keep stable API-page ranking');
+assert.match(adapter, /JOB_LIST_PAGE_SIZE\s*=\s*20[\s\S]*items:\s*result\.items/, 'adapter must preserve the API item order');
+assert.doesNotMatch(adapter, /sortRankedJobs|sort\s*\(/, 'adapter must not locally reorder API pages');
 assert.match(adapter, /loadJobHomePageData[\s\S]*fetchMiniappJobPage[\s\S]*page:\s*options\.page\s*\?\?\s*1[\s\S]*pageSize:\s*options\.pageSize\s*\?\?\s*JOB_LIST_PAGE_SIZE/, 'adapter must expose page/pageSize readback');
 assert.doesNotMatch(adapter, /catch\s*\{[^}]*getJobHomeData\s*\(/s, 'API failure must not become a normal empty list');
 assert.match(adapter, /jobDetailUnavailableRuntimeCopy[\s\S]*source:\s*['"]unavailable['"][\s\S]*actionKind:\s*['"]back['"]/, 'missing detail must have a safe unavailable state');
@@ -61,7 +62,8 @@ assert.match(listSection, /<RuntimeState v-if="runtimeCopy"[\s\S]*<JobCard v-for
 
 assert.doesNotMatch(visibilitySources, /standardJob|jobCatalog|标准岗位|allowedJobCodes|visibleJobCodes/i, 'job visibility must not depend on local catalogs');
 assert.doesNotMatch(listPage, /jobExpectations|求职期望|管理求职期望/, 'job home must not restore expectation controls');
-assert.match(filters, /draftQuery[\s\S]*emit\('apply', \{ \.\.\.draftQuery\.value \}\)[\s\S]*搜索职位、公司或关键词/, 'search UI must submit explicit user criteria instead of mutating a local result list');
+assert.match(filters, /draftQuery[\s\S]*emit\('apply', \{ \.\.\.draftQuery\.value \}\)/, 'job filters must submit explicit user criteria instead of mutating a local result list');
+assert.doesNotMatch(filters, /job-home-filters__search-input/, 'job home must not keep a resident search input');
 assert.match(controller, /activeQuery\.value = \{ \.\.\.query \}[\s\S]*refreshJobs\(\{ source: 'query' \}\)/, 'filters must refresh the formal API page rather than locally filtering loaded jobs');
 assert.doesNotMatch(runtimeFixture, /error:[\s\S]{0,160}(已上架|已发布|可投递成功|真实职位)/, 'error copy must not claim job success');
 
