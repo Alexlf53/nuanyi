@@ -3,6 +3,9 @@ import { BadRequestException } from '@nestjs/common';
 import { JobStatus } from '@nuanyi/shared-kernel';
 
 import { MiniappJobPostingApplicationService } from '../src/modules/apps/miniapp/jobs/job-posting.application-service';
+import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
+import { createRequestContext } from '../src/modules/foundation/auth/request-context';
+import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
 import { JobPostingDomainService } from '../src/modules/domain/jobs/job-posting.domain-service';
 import { JobPostingRecord } from '../src/modules/domain/jobs/job-posting.contracts';
 import { JobPostingRepository } from '../src/modules/domain/jobs/job-posting.repository';
@@ -30,6 +33,7 @@ function createPublishedJob(input: Partial<JobPostingRecord> = {}): Omit<JobPost
     address: '暖益路 1 号',
     latitude: 30.2,
     longitude: 120.1,
+    coordinateSystem: 'BD-09',
     status: JobStatus.Published,
     createdAt: '2026-07-20T00:00:00.000Z',
     updatedAt: '2026-07-20T00:00:00.000Z',
@@ -37,6 +41,17 @@ function createPublishedJob(input: Partial<JobPostingRecord> = {}): Omit<JobPost
     publishedAt: '2026-07-20T00:00:00.000Z',
     ...input,
   };
+}
+
+function createMiniappService(
+  domain: JobPostingDomainService,
+  resumeLeadDomainService: Pick<ResumeLeadDomainService, 'getCurrentAddress'> = new ResumeLeadDomainService(),
+) {
+  return new MiniappJobPostingApplicationService(
+    domain,
+    resumeLeadDomainService as ResumeLeadDomainService,
+    new MiniappSessionService(),
+  );
 }
 
 async function main() {
@@ -95,7 +110,7 @@ async function main() {
   assert.deepEqual(directDomainPage?.items.map((item) => item.title), ['杭州无障碍数据标注员 A']);
   assert.equal(directDomainPage?.total, 2);
 
-  const service = new MiniappJobPostingApplicationService(domain);
+  const service = createMiniappService(domain);
   const firstPage = await service.list({
     sort: 'latest',
     keyword: '数据标注',
@@ -156,6 +171,56 @@ async function main() {
     () => service.list({ sort: 'recommended' }),
     BadRequestException,
   );
+
+  const nearbyRepository = new JobPostingRepository();
+  nearbyRepository.save(createPublishedJob({
+    title: '高纬度纬向更近岗位',
+    city: '哈尔滨市',
+    latitude: 60,
+    longitude: 0.8,
+    publishedAt: '2026-07-20T10:00:00.000Z',
+    latestUpdatedAt: '2026-07-20T10:00:00.000Z',
+  }));
+  nearbyRepository.save(createPublishedJob({
+    title: '高纬度经向更远岗位',
+    city: '哈尔滨市',
+    latitude: 60.5,
+    longitude: 0,
+    publishedAt: '2026-07-20T10:00:00.000Z',
+    latestUpdatedAt: '2026-07-20T10:00:00.000Z',
+  }));
+  nearbyRepository.save(createPublishedJob({
+    title: '越界坐标岗位',
+    city: '哈尔滨市',
+    latitude: 95,
+    longitude: 0,
+    publishedAt: '2026-07-20T10:00:00.000Z',
+    latestUpdatedAt: '2026-07-20T10:00:00.000Z',
+  }));
+
+  const nearbyService = createMiniappService(
+    new JobPostingDomainService(nearbyRepository),
+    {
+      async getCurrentAddress() {
+        return {
+          address: '黑龙江省哈尔滨市测试地址',
+          longitude: 0,
+          latitude: 60,
+          coordinateSystem: 'BD-09' as const,
+        };
+      },
+    },
+  );
+  const nearbyPage = await nearbyService.list(
+    { sort: 'nearby', city: '哈尔滨市', page: '1', pageSize: '20' },
+    createRequestContext({
+      source: 'miniapp',
+      actor: { actorId: 'miniapp-user-nearby', actorType: 'miniapp_user', userId: 'miniapp-user-nearby' },
+    }),
+  );
+  assert.deepEqual(nearbyPage.items.map((item) => item.title), ['高纬度纬向更近岗位', '高纬度经向更远岗位']);
+  assert.equal(nearbyPage.items.some((item) => item.title === '越界坐标岗位'), false);
+  assert.equal(nearbyPage.pagination.totalItems, 2);
 }
 
 void main().then(() => console.log('miniapp public job search contract passed'));

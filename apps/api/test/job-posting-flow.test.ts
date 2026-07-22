@@ -15,6 +15,8 @@ import {
 import { EnterpriseJobPostingApplicationService } from '../src/modules/apps/enterprise/jobs/job-posting.application-service';
 import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
 import { MiniappJobPostingApplicationService } from '../src/modules/apps/miniapp/jobs/job-posting.application-service';
+import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
+import { ResumeLeadDomainService } from '../src/modules/domain/applications/resume-lead.domain-service';
 import {
   createJobPrismaData,
   isVisiblePrismaJobRow,
@@ -63,6 +65,14 @@ const baseInput: SubmitJobPostingInput = {
 
 function createService() {
   return new JobPostingDomainService(new JobPostingRepository());
+}
+
+function createMiniappService(domainService: JobPostingDomainService) {
+  return new MiniappJobPostingApplicationService(
+    domainService,
+    new ResumeLeadDomainService(),
+    new MiniappSessionService(),
+  );
 }
 
 class SpyJobPostingRepository implements JobPostingRepositoryPort {
@@ -1144,7 +1154,7 @@ function runDeleteRules() {
 
 function runMiniappPublicJobs() {
   const domainService = createService();
-  const miniappService = new MiniappJobPostingApplicationService(domainService);
+  const miniappService = createMiniappService(domainService);
   const draft = domainService.saveDraft({
     ...baseInput,
     title: '小程序不可见草稿',
@@ -1237,7 +1247,7 @@ function runEnterprisePublishedJobVisibleToMiniappApplicationService() {
     domainService,
     new EnterpriseSessionService(),
   );
-  const miniappService = new MiniappJobPostingApplicationService(domainService);
+  const miniappService = createMiniappService(domainService);
   const headers = {
     companyId: baseInput.companyId,
     accountId: baseInput.accountId,
@@ -1329,7 +1339,7 @@ function runRepositoryFilePersistenceReloadContract() {
 function runMiniappPublicJobsCanonicalRanking() {
   const repository = new JobPostingRepository();
   const domainService = new JobPostingDomainService(repository);
-  const miniappService = new MiniappJobPostingApplicationService(domainService);
+  const miniappService = createMiniappService(domainService);
   const samePublishedAt = '2026-07-07T12:00:00.000Z';
   const olderPublishedAt = '2026-07-07T11:00:00.000Z';
 

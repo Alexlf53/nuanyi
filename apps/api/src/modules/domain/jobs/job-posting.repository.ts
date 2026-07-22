@@ -188,7 +188,7 @@ export class JobPostingRepository implements JobPostingRepositoryPort {
       throw new Error('Nearby public job search requires viewer location');
     }
     return this.listPublished()
-      .filter((job) => job.coordinateSystem === 'BD-09')
+      .filter(hasValidBd09Coordinate)
       .filter((job) => matchesPublicJobSearchQuery(job, input))
       .sort((left, right) => comparePublicNearbyJobPostingRecords(input.viewerLocation!, left, right));
   }
@@ -315,9 +315,32 @@ function getApproxNearbyDistance(
   viewerLocation: PublicJobViewerLocation,
   job: Pick<JobPostingRecord, 'latitude' | 'longitude'>,
 ) {
-  const latitudeDelta = viewerLocation.latitude - job.latitude;
-  const longitudeDelta = viewerLocation.longitude - job.longitude;
-  return latitudeDelta * latitudeDelta + longitudeDelta * longitudeDelta;
+  const viewerLatitudeRadians = degreesToRadians(viewerLocation.latitude);
+  const jobLatitudeRadians = degreesToRadians(job.latitude);
+  const latitudeDeltaRadians = degreesToRadians(job.latitude - viewerLocation.latitude);
+  const longitudeDeltaRadians = degreesToRadians(job.longitude - viewerLocation.longitude);
+  const haversine = Math.sin(latitudeDeltaRadians / 2) ** 2 +
+    Math.cos(viewerLatitudeRadians) *
+    Math.cos(jobLatitudeRadians) *
+    Math.sin(longitudeDeltaRadians / 2) ** 2;
+
+  return 6371000 * 2 * Math.asin(Math.sqrt(haversine));
+}
+
+function hasValidBd09Coordinate(
+  job: Pick<JobPostingRecord, 'coordinateSystem' | 'longitude' | 'latitude'>,
+) {
+  return job.coordinateSystem === 'BD-09' &&
+    Number.isFinite(job.longitude) &&
+    Number.isFinite(job.latitude) &&
+    job.longitude >= -180 &&
+    job.longitude <= 180 &&
+    job.latitude >= -90 &&
+    job.latitude <= 90;
+}
+
+function degreesToRadians(value: number) {
+  return value * (Math.PI / 180);
 }
 
 function isJobPostingRecord(value: unknown): value is JobPostingRecord {

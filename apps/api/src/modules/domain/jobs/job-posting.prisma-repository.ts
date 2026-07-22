@@ -307,6 +307,10 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
         AND job."status" = 'published'
         AND job."publishedAt" IS NOT NULL
         AND job."coordinateSystem" = 'BD-09'
+        AND job."longitude" IS NOT NULL
+        AND job."latitude" IS NOT NULL
+        AND CAST(job."longitude" AS double precision) BETWEEN -180 AND 180
+        AND CAST(job."latitude" AS double precision) BETWEEN -90 AND 90
         ${cityFilter}
         ${experienceFilter}
         ${educationFilter}

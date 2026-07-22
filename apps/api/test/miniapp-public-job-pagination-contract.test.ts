@@ -35,6 +35,10 @@ assert.match(repository, /title: \{ contains: input\.keyword, mode: 'insensitive
 assert.match(repository, /companyName: \{ contains: input\.keyword, mode: 'insensitive' \}/);
 assert.match(repository, /orderBy: \[\{ publishedAt: 'desc' \}, \{ id: 'asc' \}\]/);
 assert.match(repository, /coordinateSystem" = 'BD-09'/);
+assert.match(repository, /job\."longitude" IS NOT NULL/);
+assert.match(repository, /job\."latitude" IS NOT NULL/);
+assert.match(repository, /CAST\(job\."longitude" AS double precision\) BETWEEN -180 AND 180/);
+assert.match(repository, /CAST\(job\."latitude" AS double precision\) BETWEEN -90 AND 90/);
 assert.match(repository, /ORDER BY distance ASC, job\."publishedAt" DESC, job\."id" ASC/);
 assert.match(repository, /skip: \(input\.page - 1\) \* input\.pageSize/);
 assert.match(repository, /take: input\.pageSize/);
@@ -46,6 +50,10 @@ assert.match(memoryRepository, /matchesPublicJobSearchQuery/);
 assert.match(memoryRepository, /job\.status === JobStatus\.Published/);
 assert.match(memoryRepository, /Boolean\(job\.publishedAt\)/);
 assert.match(memoryRepository, /job\.coordinateSystem === 'BD-09'/);
+assert.match(memoryRepository, /job\.longitude >= -180/);
+assert.match(memoryRepository, /job\.latitude <= 90/);
+assert.match(memoryRepository, /Math\.asin/);
+assert.match(memoryRepository, /Math\.cos/);
 assert.match(memoryRepository, /return left\.jobId\.localeCompare\(right\.jobId\)/);
 
 const fallback = new JobPostingDomainService(new JobPostingRepository());

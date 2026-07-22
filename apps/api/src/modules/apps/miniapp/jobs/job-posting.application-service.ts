@@ -23,9 +23,9 @@ export class MiniappJobPostingApplicationService {
     @Inject(JobPostingDomainService)
     private readonly domainService: JobPostingDomainService,
     @Inject(ResumeLeadDomainService)
-    private readonly resumeLeadDomainService: ResumeLeadDomainService | null = null,
+    private readonly resumeLeadDomainService: ResumeLeadDomainService,
     @Inject(MiniappSessionService)
-    private readonly miniappSessionService: MiniappSessionService = new MiniappSessionService(),
+    private readonly miniappSessionService: MiniappSessionService,
   ) {}
 
   async list(
@@ -185,15 +185,11 @@ export class MiniappJobPostingApplicationService {
       throw createAuthHttpException(401, 'AUTH_MINIAPP_SESSION_REQUIRED', '小程序登录状态必填');
     }
     const session = this.miniappSessionService.fromRequestContext(requestContext);
-    const currentAddress = await this.resumeLeadDomainService?.getCurrentAddress({ userId: session.userId });
+    const currentAddress = await this.resumeLeadDomainService.getCurrentAddress({ userId: session.userId });
     if (!currentAddress?.address) {
       throw nearbyAddressRequiredException();
     }
-    if (
-      !Number.isFinite(currentAddress.longitude) ||
-      !Number.isFinite(currentAddress.latitude) ||
-      currentAddress.coordinateSystem !== DEFAULT_COORDINATE_SYSTEM
-    ) {
+    if (!isValidBd09Coordinate(currentAddress.longitude, currentAddress.latitude, currentAddress.coordinateSystem)) {
       throw nearbyAddressInvalidException();
     }
     return {
@@ -215,6 +211,20 @@ function nearbyAddressRequiredException(): ConflictException {
       message: '请先保存当前住址后再使用附近排序',
     },
   });
+}
+
+function isValidBd09Coordinate(
+  longitude: number,
+  latitude: number,
+  coordinateSystem: string | undefined,
+): boolean {
+  return coordinateSystem === DEFAULT_COORDINATE_SYSTEM &&
+    Number.isFinite(longitude) &&
+    Number.isFinite(latitude) &&
+    longitude >= -180 &&
+    longitude <= 180 &&
+    latitude >= -90 &&
+    latitude <= 90;
 }
 
 function nearbyAddressInvalidException(): ConflictException {

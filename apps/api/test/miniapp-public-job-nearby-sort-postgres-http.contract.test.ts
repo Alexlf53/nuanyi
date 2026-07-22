@@ -171,6 +171,8 @@ async function main() {
     a4: `nearby-job-a4-${suffix}`,
     b1: `nearby-job-b1-${suffix}`,
     invalid: `nearby-job-invalid-${suffix}`,
+    invalidLongitude: `nearby-job-invalid-longitude-${suffix}`,
+    invalidLatitude: `nearby-job-invalid-latitude-${suffix}`,
   };
   const runtime = await boot();
 
@@ -312,6 +314,30 @@ async function main() {
           educationRequirement: '大专',
           publishedAt: new Date('2026-07-22T12:00:00.000Z'),
         }),
+        jobData({
+          id: jobIds.invalidLongitude,
+          companyId: `company-f-${suffix}`,
+          companyName: '越界经度企业',
+          title: `${titlePrefix}-越界经度岗位`,
+          city: '杭州市',
+          longitude: 181,
+          latitude: 30.2,
+          experienceRequirement: '1-3年',
+          educationRequirement: '大专',
+          publishedAt: new Date('2026-07-22T12:10:00.000Z'),
+        }),
+        jobData({
+          id: jobIds.invalidLatitude,
+          companyId: `company-g-${suffix}`,
+          companyName: '越界纬度企业',
+          title: `${titlePrefix}-越界纬度岗位`,
+          city: '杭州市',
+          longitude: 120.1002,
+          latitude: 91,
+          experienceRequirement: '1-3年',
+          educationRequirement: '大专',
+          publishedAt: new Date('2026-07-22T12:20:00.000Z'),
+        }),
       ],
     });
 
@@ -387,7 +413,10 @@ async function main() {
       { headers: authHeaders(sessionA.token, sessionA.userId) },
     );
     assert.equal(allVisibleA.status, 200, JSON.stringify(allVisibleA.body));
+    assert.equal(allVisibleA.body.data.pagination.totalItems, 5);
     assert.equal(allVisibleA.body.data.items.some((item) => item.jobId === jobIds.invalid), false);
+    assert.equal(allVisibleA.body.data.items.some((item) => item.jobId === jobIds.invalidLongitude), false);
+    assert.equal(allVisibleA.body.data.items.some((item) => item.jobId === jobIds.invalidLatitude), false);
   } finally {
     await runtime.prisma.job.deleteMany({ where: { id: { contains: suffix } } });
     await runtime.prisma.candidateProfile.deleteMany({ where: { userId: { in: Object.values(userIds) } } });
