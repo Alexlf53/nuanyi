@@ -208,6 +208,7 @@ export type PublicCompanyStaticMapDto =
 
 export interface PublicCompanyDetailContentDto {
   companyId: string;
+  address: string | null;
   workSchedule: CompanyWorkScheduleDto | null;
   benefitCodes: CompanyBenefitCode[];
   introduction: CompanyIntroductionDto | null;

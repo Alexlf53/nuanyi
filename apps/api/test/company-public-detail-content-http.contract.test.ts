@@ -15,6 +15,7 @@ import {
 
 type PublicDetail = {
   companyId: string;
+  address: string | null;
   workSchedule: { workStartTime?: string; restSchedule?: string } | null;
   benefitCodes: string[];
   introduction: { overview?: string } | null;
@@ -141,6 +142,7 @@ async function main() {
     assert.equal(empty.status, 200);
     assert.deepEqual(empty.body.data, {
       companyId: emptyCompanyId,
+      address: null,
       workSchedule: null,
       benefitCodes: [],
       introduction: null,
@@ -151,6 +153,7 @@ async function main() {
 
     const detail = await requestJson<{ success: true; data: PublicDetail }>(first.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}`);
     assert.equal(detail.status, 200);
+    assert.equal(detail.body.data.address, '杭州市西湖区暖益路 88 号 A 座 8 层');
     assert.equal(detail.body.data.workSchedule?.workStartTime, '09:00');
     assert.deepEqual(detail.body.data.benefitCodes, ['social_insurance_housing_fund']);
     assert.equal(detail.body.data.introduction?.overview, '公开公司介绍');
@@ -164,6 +167,9 @@ async function main() {
       mimeType: 'image/png',
     });
     assert.equal('updatedAt' in detail.body.data, false);
+    assert.equal('longitude' in detail.body.data, false);
+    assert.equal('latitude' in detail.body.data, false);
+    assert.equal('coordinateSystem' in detail.body.data, false);
     assert.equal('fileId' in detail.body.data.albumItems[0], false);
 
     const image = await fetch(`${first.baseUrl}${detail.body.data.albumItems[0].readUrl}`);
@@ -188,6 +194,7 @@ async function main() {
       { longitude: 120.15507, latitude: 30.274084, width: 640, height: 360, outcome: { type: 'success', body: Buffer.from('static-map-default') } },
     ]);
     const reread = await requestJson<{ success: true; data: PublicDetail }>(second.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}`);
+    assert.equal(reread.body.data.address, '杭州市西湖区暖益路 88 号 A 座 8 层');
     assert.deepEqual(reread.body.data.albumItems.map((item) => item.sortOrder), [0, 1, 2]);
     const rereadImage = await fetch(`${second.baseUrl}${reread.body.data.albumItems[1].readUrl}`);
     assert.equal(rereadImage.status, 200);

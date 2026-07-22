@@ -42,6 +42,7 @@ export class MiniappCompanyPublicDetailApplicationService {
 
     return {
       companyId: normalizedCompanyId,
+      address: toPublicAddress(content),
       workSchedule: (content?.workSchedule as unknown as CompanyWorkScheduleDto | null) ?? null,
       benefitCodes: (content?.benefitCodes ?? []) as CompanyBenefitCode[],
       introduction: (content?.introduction as unknown as CompanyIntroductionDto | null) ?? null,
@@ -161,4 +162,11 @@ function toLocation(
     latitude: Number(value.latitude.toString()),
     coordinateSystem: DEFAULT_COORDINATE_SYSTEM,
   };
+}
+
+function toPublicAddress(
+  value: Awaited<ReturnType<CompanyProfileContentRepository['find']>>,
+): string | null {
+  const address = value?.address?.trim();
+  return address ? address : null;
 }
