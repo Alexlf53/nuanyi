@@ -33,6 +33,10 @@ const submitting = ref(false);
 const canCancel = computed(() => Boolean(emit));
 
 async function sendCode() {
+  if (!account.value.trim()) {
+    uni.showToast({ title: '请先输入账号手机号', icon: 'none' });
+    return;
+  }
   try {
     await sendMiniappSmsCode(account.value, 'reset');
     uni.showToast({ title: '验证码已发送', icon: 'none' });
