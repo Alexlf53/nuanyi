@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const projectRoot = fileURLToPath(new URL('..', import.meta.url));
+const source = readFileSync(join(projectRoot, 'src/components/jobs/JobHomeFilters.vue'), 'utf8');
+const style = source.slice(source.indexOf('<style'));
+
+const sortRowStart = source.indexOf('<view class="job-home-filters__sort-row"');
+const sortRowEnd = source.indexOf('<view v-if="activePanel ===', sortRowStart);
+const sortRow = source.slice(sortRowStart, sortRowEnd);
+
+assert.ok(sortRowStart >= 0, 'job home must keep a single second navigation row');
+assert.match(sortRow, /全部（推荐）[\s\S]*附近[\s\S]*最新/, 'sort controls must stay in the second row');
+assert.match(sortRow, /job-home-filters__city-chip[\s\S]*job-home-filters__filter-chip/, 'city and filter controls must share the second row');
+assert.doesNotMatch(source, /<view class="job-home-filters__actions"/, 'city/filter controls must not create a third top row');
+assert.match(source, /job-home-filters__expectation-row[\s\S]*job-home-filters__icon-button[\s\S]*aria-label="搜索职位"/, 'expectation tabs and actions must stay in the first row');
+assert.match(style, /\.job-home-filters__city-chip,\s*\.job-home-filters__filter-chip\s*\{[\s\S]*background:\s*var\(--ny-color-filter-bg\)[\s\S]*color:\s*var\(--ny-color-title\)/, 'city/filter controls must use neutral styling');
+assert.doesNotMatch(style, /\.job-home-filters__city-chip,\s*\.job-home-filters__filter-chip\s*\{[\s\S]*color:\s*var\(--ny-color-primary\)/, 'city/filter controls must not use the green primary color');
+assert.match(style, /\.job-home-filters__icon-button\s*\{[\s\S]*background:\s*transparent[\s\S]*color:\s*var\(--ny-color-title\)/, 'add/search icons must use the neutral top-nav treatment');
+assert.match(style, /\.job-home-filters__sort-tab\.is-active\s*\{[\s\S]*border-bottom:\s*4rpx solid var\(--ny-color-title\)/, 'active sorting must use the neutral dark active state');
+
+console.info('miniapp job home BOSS top nav verification passed');

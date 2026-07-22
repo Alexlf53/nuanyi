@@ -57,11 +57,6 @@ function applyQuery() {
   activePanel.value = null;
 }
 
-function resetQuery() {
-  draftQuery.value = {};
-  applyQuery();
-}
-
 function openCityPanel() {
   draftQuery.value = { ...props.query };
   activePanel.value = 'city';
@@ -183,22 +178,22 @@ function openSearchPage() {
       </button>
     </view>
 
-    <view class="job-home-filters__sort-row" role="tablist" aria-label="职位排序">
-      <button class="job-home-filters__sort-tab is-active" role="tab" aria-selected="true">全部（推荐）</button>
-      <button class="job-home-filters__sort-tab is-disabled" role="tab" aria-selected="false" disabled>附近</button>
-      <button class="job-home-filters__sort-tab is-disabled" role="tab" aria-selected="false" disabled>最新</button>
-    </view>
-
-    <view class="job-home-filters__actions">
-      <button class="job-home-filters__city-chip" aria-label="选择工作城市" :aria-expanded="activePanel === 'city'" @tap="openCityPanel">
-        {{ draftQuery.city || '城市' }}
-      </button>
-      <button class="job-home-filters__filter-chip" aria-label="打开职位筛选" :aria-expanded="activePanel === 'filters'" @tap="openFilterPanel">
-        筛选
-      </button>
-      <button v-if="query.keyword || query.city || query.experienceRequirement || query.educationRequirement" class="job-home-filters__reset" aria-label="清空职位搜索条件" @tap="resetQuery">
-        清空
-      </button>
+    <view class="job-home-filters__sort-row">
+      <view class="job-home-filters__sort-tabs" role="tablist" aria-label="职位排序">
+        <button class="job-home-filters__sort-tab is-active" role="tab" aria-selected="true">全部（推荐）</button>
+        <button class="job-home-filters__sort-tab is-disabled" role="tab" aria-selected="false" disabled>附近</button>
+        <button class="job-home-filters__sort-tab is-disabled" role="tab" aria-selected="false" disabled>最新</button>
+      </view>
+      <view class="job-home-filters__sort-actions">
+        <button class="job-home-filters__city-chip" aria-label="选择工作城市" :aria-expanded="activePanel === 'city'" @tap="openCityPanel">
+          {{ draftQuery.city || '城市' }}
+          <text class="job-home-filters__chip-caret" aria-hidden="true" />
+        </button>
+        <button class="job-home-filters__filter-chip" aria-label="打开职位筛选" :aria-expanded="activePanel === 'filters'" @tap="openFilterPanel">
+          筛选
+          <text class="job-home-filters__chip-caret" aria-hidden="true" />
+        </button>
+      </view>
     </view>
 
     <view v-if="activePanel === 'city'" class="job-home-filters__panel" role="group" aria-label="工作城市">
@@ -271,20 +266,20 @@ function openSearchPage() {
   top: 0;
   border-bottom: 1rpx solid rgba(229, 231, 235, 0.68);
   background: var(--ny-color-card-bg);
-  padding: 18rpx 28rpx 20rpx;
+  padding: 12rpx 28rpx 16rpx;
 }
 
 .job-home-filters__expectation-row,
 .job-home-filters__sort-row,
-.job-home-filters__actions {
+.job-home-filters__sort-tabs,
+.job-home-filters__sort-actions {
   display: flex;
   align-items: center;
-  gap: 16rpx;
 }
 
 .job-home-filters__expectation-row {
   min-height: 72rpx;
-  gap: 12rpx;
+  gap: 8rpx;
 }
 
 .job-home-filters__expectation-tabs {
@@ -396,9 +391,6 @@ function openSearchPage() {
 .job-home-filters__expectation-tab,
 .job-home-filters__sort-tab,
 .job-home-filters__icon-button,
-.job-home-filters__city-chip,
-.job-home-filters__filter-chip,
-.job-home-filters__reset,
 .job-home-filters__apply {
   min-height: 64rpx;
   border: 0;
@@ -417,8 +409,9 @@ function openSearchPage() {
 }
 
 .job-home-filters__expectation-tab.is-active {
-  border-bottom: 4rpx solid var(--ny-color-primary);
+  border-bottom: 4rpx solid var(--ny-color-title);
   color: var(--ny-color-title);
+  font-weight: 700;
 }
 
 .job-home-filters__icon-button {
@@ -428,26 +421,42 @@ function openSearchPage() {
   align-items: center;
   justify-content: center;
   padding: 0;
-  background: var(--ny-color-filter-bg);
+  background: transparent;
+  color: var(--ny-color-title);
   font-size: 40rpx;
 }
 
 .job-home-filters__sort-row {
-  margin-top: 12rpx;
-  border-bottom: 1rpx solid rgba(229, 231, 235, 0.68);
-  padding-bottom: 4rpx;
+  min-height: 76rpx;
+  justify-content: space-between;
+  gap: 16rpx;
+  border-top: 1rpx solid rgba(229, 231, 235, 0.68);
+  padding-top: 8rpx;
+}
+
+.job-home-filters__sort-tabs {
+  min-width: 0;
+  gap: 24rpx;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.job-home-filters__sort-actions {
+  flex: 0 0 auto;
+  gap: 12rpx;
 }
 
 .job-home-filters__sort-tab {
   flex: 0 0 auto;
   border-radius: 0;
   background: transparent;
-  padding: 0 12rpx 8rpx;
+  padding: 0 0 8rpx;
 }
 
 .job-home-filters__sort-tab.is-active {
-  border-bottom: 4rpx solid var(--ny-color-primary);
+  border-bottom: 4rpx solid var(--ny-color-title);
   color: var(--ny-color-title);
+  font-weight: 700;
 }
 
 .job-home-filters__icon-button.is-disabled,
@@ -466,7 +475,7 @@ function openSearchPage() {
   position: relative;
   width: 24rpx;
   height: 24rpx;
-  border: 4rpx solid var(--ny-color-primary);
+  border: 4rpx solid currentColor;
   border-radius: 50%;
   box-sizing: border-box;
 }
@@ -478,28 +487,28 @@ function openSearchPage() {
   width: 10rpx;
   height: 4rpx;
   border-radius: 2rpx;
-  background: var(--ny-color-primary);
+  background: currentColor;
   content: '';
   transform: rotate(45deg);
   transform-origin: left center;
 }
 
-.job-home-filters__actions {
-  justify-content: flex-start;
-  margin-top: 16rpx;
-}
-
 .job-home-filters__city-chip,
-.job-home-filters__filter-chip,
-.job-home-filters__reset {
+.job-home-filters__filter-chip {
   background: var(--ny-color-filter-bg);
-  padding: 0 24rpx;
+  color: var(--ny-color-title);
+  padding: 0 18rpx;
 }
 
-.job-home-filters__reset {
-  margin-left: auto;
-  background: transparent;
-  padding: 0 8rpx;
+.job-home-filters__chip-caret {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-left: 8rpx;
+  border-top: 8rpx solid var(--ny-color-text-secondary);
+  border-right: 6rpx solid transparent;
+  border-left: 6rpx solid transparent;
+  vertical-align: middle;
 }
 
 .job-home-filters__panel {
@@ -534,7 +543,8 @@ function openSearchPage() {
 
 :global(.ny-large-text.jobs-page) .job-home-filters__expectation-row,
 :global(.ny-large-text.jobs-page) .job-home-filters__sort-row,
-:global(.ny-large-text.jobs-page) .job-home-filters__actions {
+:global(.ny-large-text.jobs-page) .job-home-filters__sort-tabs,
+:global(.ny-large-text.jobs-page) .job-home-filters__sort-actions {
   align-items: center;
 }
 
@@ -551,17 +561,10 @@ function openSearchPage() {
 :global(.ny-large-text.jobs-page) .job-home-filters__icon-button,
 :global(.ny-large-text.jobs-page) .job-home-filters__city-chip,
 :global(.ny-large-text.jobs-page) .job-home-filters__filter-chip,
-:global(.ny-large-text.jobs-page) .job-home-filters__reset,
 :global(.ny-large-text.jobs-page) .job-home-filters__apply {
   min-height: 88rpx;
   font-size: 32rpx;
   line-height: 48rpx;
-}
-
-:global(.ny-large-text.jobs-page) .job-home-filters__city-chip,
-:global(.ny-large-text.jobs-page) .job-home-filters__filter-chip,
-:global(.ny-large-text.jobs-page) .job-home-filters__reset {
-  text-align: left;
 }
 
 :global(.ny-large-text.jobs-page) .job-home-filters__apply {
