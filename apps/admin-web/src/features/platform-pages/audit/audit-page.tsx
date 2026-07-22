@@ -298,7 +298,6 @@ export function AuditPage() {
               onChange={handleTabChange}
               action={(
                 <Space>
-                  <Button loading={isLoading} onClick={() => void refreshRows(listQuery)}>重新拉取</Button>
                   <Button
                     icon={<SafetyCertificateOutlined />}
                     disabled={selectedApprovableCount === 0}
