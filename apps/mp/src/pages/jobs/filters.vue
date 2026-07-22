@@ -47,10 +47,6 @@ function goBack() {
 
 <template>
   <view class="ny-page jobs-filters-page" :class="{ 'ny-large-text': largeTextEnabled }">
-    <view class="jobs-filters-page__header">
-      <button class="jobs-filters-page__back" aria-label="返回职位首页" @tap="goBack">‹</button>
-      <text class="jobs-filters-page__title">高级筛选</text>
-    </view>
     <view class="jobs-filters-page__body">
       <picker class="jobs-filters-page__picker" :range="experienceOptions" aria-label="经验要求" @change="selectExperience">
         <text>{{ experienceRequirement || '经验不限' }}</text>
@@ -70,15 +66,11 @@ function goBack() {
 
 <style scoped lang="scss">
 .jobs-filters-page { min-height: 100vh; background: var(--ny-color-page-bg); }
-.jobs-filters-page__header { display: flex; align-items: center; gap: 18rpx; padding: 22rpx var(--ny-page-padding-x) 14rpx; background: var(--ny-color-card-bg); }
-.jobs-filters-page__back { width: 72rpx; min-height: 72rpx; border: 0; background: transparent; color: var(--ny-color-title); font-size: 48rpx; padding: 0; }
-.jobs-filters-page__title { color: var(--ny-color-title); font-size: var(--ny-font-title-size); font-weight: 800; line-height: var(--ny-font-title-line); }
 .jobs-filters-page__body { display: flex; flex-direction: column; gap: 18rpx; padding: 24rpx var(--ny-page-padding-x); }
 .jobs-filters-page__picker { display: flex; height: 84rpx; align-items: center; border: 1rpx solid var(--ny-color-border); border-radius: var(--ny-radius-control); background: var(--ny-color-card-bg); color: var(--ny-color-title); padding: 0 22rpx; font-size: var(--ny-font-body-size); line-height: var(--ny-font-body-line); }
 .jobs-filters-page__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 14rpx; margin-top: 10rpx; }
 .jobs-filters-page__secondary, .jobs-filters-page__primary { min-height: 68rpx; border: 0; border-radius: var(--ny-radius-control); padding: 0 22rpx; font-size: var(--ny-font-assist-size); font-weight: 700; line-height: var(--ny-font-assist-line); }
 .jobs-filters-page__secondary { background: var(--ny-color-filter-bg); color: var(--ny-color-primary); }
 .jobs-filters-page__primary { background: var(--ny-color-primary); color: #fff; }
-:global(.ny-large-text.jobs-filters-page) .jobs-filters-page__title { font-size: 40rpx; line-height: 56rpx; }
 :global(.ny-large-text.jobs-filters-page) .jobs-filters-page__picker { height: 96rpx; font-size: 32rpx; line-height: 48rpx; }
 </style>
