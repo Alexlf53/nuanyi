@@ -49,8 +49,6 @@ export class RoutePermissionGuard implements CanActivate {
       }
 
       request.requestContext = session.requestContext;
-      // 后续 controller 仍读取 session header；Bearer 解析结果必须回填，避免同一请求在 guard 通过后又退回不可信 header。
-      this.syncResolvedSessionHeaders(metadata.surface, request.headers ?? {}, session);
     }
 
     this.authorizationPolicy.assertRoutePermission(request.requestContext, routeKey);
@@ -68,16 +66,10 @@ export class RoutePermissionGuard implements CanActivate {
     };
     const authorization = readHeader('authorization');
     const cookie = readHeader('cookie');
-    const usePersistedSession = Boolean(authorization || cookie);
+    if (!authorization && !cookie) {
+      return null;
+    }
     const input = {
-      accountId: readHeader(surface === 'admin' ? 'x-admin-session-account-id' : 'x-enterprise-session-account-id'),
-      roleCode: usePersistedSession
-        ? undefined
-        : readHeader(
-        surface === 'admin' ? 'x-admin-session-role-code' : 'x-enterprise-session-role-code',
-      ),
-      companyId: readHeader('x-enterprise-session-company-id'),
-      userId: readHeader('x-miniapp-session-user-id'),
       authorization,
       cookie,
     };
@@ -98,24 +90,4 @@ export class RoutePermissionGuard implements CanActivate {
       : this.sessionAdapter.resolveMiniapp(input);
   }
 
-  private syncResolvedSessionHeaders(
-    surface: 'admin' | 'enterprise' | 'miniapp',
-    headers: Record<string, string | string[] | undefined>,
-    session: { accountId?: string; companyId?: string; userId?: string; roles?: string[] },
-  ) {
-    if (surface === 'admin' && session.accountId) {
-      headers['x-admin-session-account-id'] = session.accountId;
-      return;
-    }
-
-    if (surface === 'enterprise' && session.accountId && session.companyId) {
-      headers['x-enterprise-session-account-id'] = session.accountId;
-      headers['x-enterprise-session-company-id'] = session.companyId;
-      return;
-    }
-
-    if (surface === 'miniapp' && session.userId) {
-      headers['x-miniapp-session-user-id'] = session.userId;
-    }
-  }
 }

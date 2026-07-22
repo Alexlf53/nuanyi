@@ -12,12 +12,14 @@ import {
 } from './interview.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { RequestContext } from '../../../foundation/auth/request-context';
+import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 
 @Controller('enterprise/interviews')
 export class EnterpriseInterviewController {
   constructor(
     @Inject(EnterpriseInterviewApplicationService)
     private readonly interviewService: EnterpriseInterviewApplicationService,
+    @Inject(EnterpriseSessionService) private readonly enterpriseSessionService: EnterpriseSessionService,
   ) {}
 
   @Get()
@@ -26,7 +28,7 @@ export class EnterpriseInterviewController {
     @Req() request: { requestContext: RequestContext },
     @Query() query: EnterpriseInterviewQueryDto,
   ): Promise<ApiResponseDto<PageResponseDto<EnterpriseInterviewListItemDto>>> {
-    return ok(await this.interviewService.list(enterpriseScope(request), query));
+    return ok(await this.interviewService.list(enterpriseScope(request, this.enterpriseSessionService), query));
   }
 
   @Get(':interviewId')
@@ -35,7 +37,7 @@ export class EnterpriseInterviewController {
     @Param('interviewId') interviewId: string,
     @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<EnterpriseInterviewDetailDto>> {
-    return ok(await this.interviewService.getDetail(enterpriseScope(request), interviewId));
+    return ok(await this.interviewService.getDetail(enterpriseScope(request, this.enterpriseSessionService), interviewId));
   }
 
   @Post(':interviewId/actions/cancel')
@@ -45,7 +47,7 @@ export class EnterpriseInterviewController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: InterviewActionRequestDto,
   ): Promise<ApiResponseDto<InterviewActionResultDto>> {
-    return ok(await this.interviewService.cancel(enterpriseScope(request), interviewId, body));
+    return ok(await this.interviewService.cancel(enterpriseScope(request, this.enterpriseSessionService), interviewId, body));
   }
 
   @Post(':interviewId/actions/mark-pending-interview')
@@ -55,7 +57,7 @@ export class EnterpriseInterviewController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: InterviewActionRequestDto,
   ): Promise<ApiResponseDto<InterviewActionResultDto>> {
-    return ok(await this.interviewService.markPendingInterview(enterpriseScope(request), interviewId, body));
+    return ok(await this.interviewService.markPendingInterview(enterpriseScope(request, this.enterpriseSessionService), interviewId, body));
   }
 
   @Post(':interviewId/actions/complete')
@@ -65,7 +67,7 @@ export class EnterpriseInterviewController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: InterviewActionRequestDto,
   ): Promise<ApiResponseDto<InterviewActionResultDto>> {
-    return ok(await this.interviewService.complete(enterpriseScope(request), interviewId, body));
+    return ok(await this.interviewService.complete(enterpriseScope(request, this.enterpriseSessionService), interviewId, body));
   }
 
   @Post(':interviewId/actions/mark-passed')
@@ -75,7 +77,7 @@ export class EnterpriseInterviewController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: InterviewActionRequestDto,
   ): Promise<ApiResponseDto<InterviewActionResultDto>> {
-    return ok(await this.interviewService.markPassed(enterpriseScope(request), interviewId, body));
+    return ok(await this.interviewService.markPassed(enterpriseScope(request, this.enterpriseSessionService), interviewId, body));
   }
 
   @Post(':interviewId/actions/mark-not-passed')
@@ -85,7 +87,7 @@ export class EnterpriseInterviewController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: InterviewActionRequestDto,
   ): Promise<ApiResponseDto<InterviewActionResultDto>> {
-    return ok(await this.interviewService.markNotPassed(enterpriseScope(request), interviewId, body));
+    return ok(await this.interviewService.markNotPassed(enterpriseScope(request, this.enterpriseSessionService), interviewId, body));
   }
 
   @Post(':interviewId/actions/reinvite')
@@ -95,13 +97,14 @@ export class EnterpriseInterviewController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: InterviewActionRequestDto,
   ): Promise<ApiResponseDto<ReinviteEnterpriseApplicationInterviewResultDto>> {
-    return ok(await this.interviewService.reinvite(enterpriseScope(request), interviewId, body));
+    return ok(await this.interviewService.reinvite(enterpriseScope(request, this.enterpriseSessionService), interviewId, body));
   }
 }
 
-function enterpriseScope(request: { requestContext: RequestContext }) {
+function enterpriseScope(request: { requestContext: RequestContext }, sessionService: EnterpriseSessionService) {
+  const session = sessionService.fromRequestContext(request.requestContext);
   return {
-    companyId: request.requestContext.actor.companyId,
-    accountId: request.requestContext.actor.accountId,
+    companyId: session.companyId,
+    accountId: session.accountId ?? undefined,
   };
 }

@@ -14,12 +14,15 @@ import {
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { MiniappRecordDateQueryDto } from '@nuanyi/shared-kernel';
 import { RequestContext } from '../../../foundation/auth/request-context';
+import { MiniappSessionService } from '../../../foundation/auth/miniapp-session.service';
 
 @Controller('miniapp/applications')
 export class MiniappApplicationController {
   constructor(
     @Inject(MiniappApplicationApplicationService)
     private readonly applicationService: MiniappApplicationApplicationService,
+    @Inject(MiniappSessionService)
+    private readonly miniappSessionService: MiniappSessionService,
   ) {}
 
   @Post('precheck')
@@ -28,7 +31,7 @@ export class MiniappApplicationController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: MiniappApplicationPrecheckRequestDto,
   ): Promise<ApiResponseDto<MiniappApplicationPrecheckResultDto>> {
-    return ok(await this.applicationService.precheck({ userId: request.requestContext.actor.userId }, body));
+    return ok(await this.applicationService.precheck({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, body));
   }
 
   @Get()
@@ -37,7 +40,7 @@ export class MiniappApplicationController {
     @Req() request: { requestContext: RequestContext },
     @Query() query: MiniappRecordDateQueryDto,
   ): Promise<ApiResponseDto<PageResponseDto<MiniappApplicationRecordListItemDto>>> {
-    return this.applicationService.list({ userId: request.requestContext.actor.userId }, query).then(ok);
+    return this.applicationService.list({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, query).then(ok);
   }
 
   @Get(':applicationId')
@@ -46,7 +49,7 @@ export class MiniappApplicationController {
     @Req() request: { requestContext: RequestContext },
     @Param('applicationId') applicationId: string,
   ): Promise<ApiResponseDto<MiniappApplicationRecordDetailDto>> {
-    return this.applicationService.getDetail({ userId: request.requestContext.actor.userId }, applicationId).then(ok);
+    return this.applicationService.getDetail({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, applicationId).then(ok);
   }
 
   @Post()
@@ -55,7 +58,7 @@ export class MiniappApplicationController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: MiniappApplicationCreateRequestDto,
   ): Promise<ApiResponseDto<MiniappApplicationCreateResultDto>> {
-    return ok(await this.applicationService.create({ userId: request.requestContext.actor.userId }, body));
+    return ok(await this.applicationService.create({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, body));
   }
 
   @Post(':applicationId/cancel')
@@ -65,6 +68,6 @@ export class MiniappApplicationController {
     @Param('applicationId') applicationId: string,
     @Body() body: MiniappApplicationCancelRequestDto,
   ): Promise<ApiResponseDto<MiniappApplicationRecordDetailDto>> {
-    return ok(await this.applicationService.cancel({ userId: request.requestContext.actor.userId }, applicationId, body));
+    return ok(await this.applicationService.cancel({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, applicationId, body));
   }
 }

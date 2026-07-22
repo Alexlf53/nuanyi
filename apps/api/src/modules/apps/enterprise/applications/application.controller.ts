@@ -16,12 +16,15 @@ import {
 } from './application.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { RequestContext } from '../../../foundation/auth/request-context';
+import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 
 @Controller('enterprise/applications')
 export class EnterpriseApplicationController {
   constructor(
     @Inject(EnterpriseApplicationApplicationService)
     private readonly applicationService: EnterpriseApplicationApplicationService,
+    @Inject(EnterpriseSessionService)
+    private readonly enterpriseSessionService: EnterpriseSessionService,
   ) {}
 
   @Get()
@@ -58,7 +61,7 @@ export class EnterpriseApplicationController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: MarkEnterpriseApplicationSuitableRequestDto,
   ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
-    return ok(await this.applicationService.markSuitable(enterpriseScope(request), applicationId, body));
+    return ok(await this.applicationService.markSuitable(enterpriseScope(request, this.enterpriseSessionService), applicationId, body));
   }
 
   @Post(':applicationId/actions/mark-viewed')
@@ -68,7 +71,7 @@ export class EnterpriseApplicationController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: MarkEnterpriseApplicationViewedRequestDto,
   ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
-    return ok(await this.applicationService.markViewed(enterpriseScope(request), applicationId, body));
+    return ok(await this.applicationService.markViewed(enterpriseScope(request, this.enterpriseSessionService), applicationId, body));
   }
 
   @Post(':applicationId/actions/mark-not-suitable')
@@ -78,7 +81,7 @@ export class EnterpriseApplicationController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: MarkEnterpriseApplicationNotSuitableRequestDto,
   ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
-    return ok(await this.applicationService.markNotSuitable(enterpriseScope(request), applicationId, body));
+    return ok(await this.applicationService.markNotSuitable(enterpriseScope(request, this.enterpriseSessionService), applicationId, body));
   }
 
   @Post(':applicationId/actions/invite-interview')
@@ -88,7 +91,7 @@ export class EnterpriseApplicationController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: InviteEnterpriseApplicationInterviewRequestDto,
   ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
-    return ok(await this.applicationService.inviteInterview(enterpriseScope(request), applicationId, body));
+    return ok(await this.applicationService.inviteInterview(enterpriseScope(request, this.enterpriseSessionService), applicationId, body));
   }
 
   @Post(':applicationId/actions/cancel')
@@ -98,13 +101,14 @@ export class EnterpriseApplicationController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: CancelEnterpriseApplicationRequestDto,
   ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
-    return ok(await this.applicationService.cancel(enterpriseScope(request), applicationId, body));
+    return ok(await this.applicationService.cancel(enterpriseScope(request, this.enterpriseSessionService), applicationId, body));
   }
 }
 
-function enterpriseScope(request: { requestContext: RequestContext }) {
+function enterpriseScope(request: { requestContext: RequestContext }, sessionService: EnterpriseSessionService) {
+  const session = sessionService.fromRequestContext(request.requestContext);
   return {
-    companyId: request.requestContext.actor.companyId,
-    accountId: request.requestContext.actor.accountId,
+    companyId: session.companyId,
+    accountId: session.accountId ?? undefined,
   };
 }

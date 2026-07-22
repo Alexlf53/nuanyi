@@ -7,18 +7,20 @@ import {
   parseMiniappJobExpectationWriteDto,
 } from './resume.dto';
 import { RequestContext } from '../../../foundation/auth/request-context';
+import { MiniappSessionService } from '../../../foundation/auth/miniapp-session.service';
 
 @Controller('miniapp/job-expectations')
 export class MiniappJobExpectationController {
   constructor(
     @Inject(MiniappResumeApplicationService)
     private readonly applicationService: MiniappResumeApplicationService,
+    @Inject(MiniappSessionService) private readonly miniappSessionService: MiniappSessionService,
   ) {}
 
   @Get()
   @RequireRoutePermission('miniapp.jobExpectations.list')
   list(@Req() request: { requestContext: RequestContext }): Promise<ApiResponseDto<MiniappJobExpectationsDto>> {
-    return this.applicationService.listJobExpectations({ userId: request.requestContext.actor.userId }).then(ok);
+    return this.applicationService.listJobExpectations({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }).then(ok);
   }
 
   @Post()
@@ -27,7 +29,7 @@ export class MiniappJobExpectationController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: unknown,
   ): Promise<ApiResponseDto<MiniappJobExpectationsDto>> {
-    return ok(await this.applicationService.createJobExpectation({ userId: request.requestContext.actor.userId }, parseMiniappJobExpectationWriteDto(body)));
+    return ok(await this.applicationService.createJobExpectation({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, parseMiniappJobExpectationWriteDto(body)));
   }
 
   @Put(':expectationId')
@@ -37,7 +39,7 @@ export class MiniappJobExpectationController {
     @Param('expectationId') expectationId: string,
     @Body() body: unknown,
   ): Promise<ApiResponseDto<MiniappJobExpectationsDto>> {
-    return ok(await this.applicationService.updateJobExpectation({ userId: request.requestContext.actor.userId }, expectationId, parseMiniappJobExpectationWriteDto(body)));
+    return ok(await this.applicationService.updateJobExpectation({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, expectationId, parseMiniappJobExpectationWriteDto(body)));
   }
 
   @Put(':expectationId/current')
@@ -46,7 +48,7 @@ export class MiniappJobExpectationController {
     @Req() request: { requestContext: RequestContext },
     @Param('expectationId') expectationId: string,
   ): Promise<ApiResponseDto<MiniappJobExpectationsDto>> {
-    return ok(await this.applicationService.setCurrentJobExpectation({ userId: request.requestContext.actor.userId }, expectationId));
+    return ok(await this.applicationService.setCurrentJobExpectation({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, expectationId));
   }
 
   @Delete(':expectationId')
@@ -55,6 +57,6 @@ export class MiniappJobExpectationController {
     @Req() request: { requestContext: RequestContext },
     @Param('expectationId') expectationId: string,
   ): Promise<ApiResponseDto<MiniappJobExpectationsDto>> {
-    return ok(await this.applicationService.deleteJobExpectation({ userId: request.requestContext.actor.userId }, expectationId));
+    return ok(await this.applicationService.deleteJobExpectation({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, expectationId));
   }
 }

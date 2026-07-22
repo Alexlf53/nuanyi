@@ -11,12 +11,15 @@ import {
 } from './interview.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { RequestContext } from '../../../foundation/auth/request-context';
+import { MiniappSessionService } from '../../../foundation/auth/miniapp-session.service';
 
 @Controller('miniapp/interviews')
 export class MiniappInterviewController {
   constructor(
     @Inject(MiniappInterviewApplicationService)
     private readonly interviewService: MiniappInterviewApplicationService,
+    @Inject(MiniappSessionService)
+    private readonly miniappSessionService: MiniappSessionService,
   ) {}
 
   @Get()
@@ -25,7 +28,7 @@ export class MiniappInterviewController {
     @Req() request: { requestContext: RequestContext },
     @Query() query: MiniappInterviewQueryDto,
   ): Promise<ApiResponseDto<PageResponseDto<MiniappInterviewListItemDto>>> {
-    return ok(await this.interviewService.list({ userId: request.requestContext.actor.userId }, query));
+    return ok(await this.interviewService.list({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, query));
   }
 
   @Get(':interviewId')
@@ -34,7 +37,7 @@ export class MiniappInterviewController {
     @Param('interviewId') interviewId: string,
     @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<MiniappInterviewDetailDto>> {
-    return ok(await this.interviewService.getDetail({ userId: request.requestContext.actor.userId }, interviewId));
+    return ok(await this.interviewService.getDetail({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, interviewId));
   }
 
   @Post(':interviewId/actions/accept')
@@ -44,7 +47,7 @@ export class MiniappInterviewController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: InterviewActionRequestDto,
   ): Promise<ApiResponseDto<InterviewActionResultDto>> {
-    return ok(await this.interviewService.accept({ userId: request.requestContext.actor.userId }, interviewId, body));
+    return ok(await this.interviewService.accept({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, interviewId, body));
   }
 
   @Post(':interviewId/actions/reject')
@@ -54,6 +57,6 @@ export class MiniappInterviewController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: InterviewActionRequestDto,
   ): Promise<ApiResponseDto<InterviewActionResultDto>> {
-    return ok(await this.interviewService.reject({ userId: request.requestContext.actor.userId }, interviewId, body));
+    return ok(await this.interviewService.reject({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, interviewId, body));
   }
 }

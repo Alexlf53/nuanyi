@@ -9,12 +9,14 @@ import {
 } from '../resume/resume.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { RequestContext } from '../../../foundation/auth/request-context';
+import { MiniappSessionService } from '../../../foundation/auth/miniapp-session.service';
 
 @Controller('miniapp/profile')
 export class MiniappProfileController {
   constructor(
     @Inject(MiniappResumeApplicationService)
     private readonly resumeApplicationService: MiniappResumeApplicationService,
+    @Inject(MiniappSessionService) private readonly miniappSessionService: MiniappSessionService,
   ) {}
 
   @Get('job-expectation')
@@ -22,7 +24,7 @@ export class MiniappProfileController {
   getCurrentJobExpectationProfile(
     @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<MiniappCurrentJobExpectationProfileDto>> {
-    return this.resumeApplicationService.getCurrentJobExpectation({ userId: request.requestContext.actor.userId }).then(ok);
+    return this.resumeApplicationService.getCurrentJobExpectation({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }).then(ok);
   }
 
   @Put('job-expectation')
@@ -31,7 +33,7 @@ export class MiniappProfileController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: SaveMiniappJobExpectationSegmentRequestDto,
   ): Promise<ApiResponseDto<MiniappCurrentJobExpectationProfileDto>> {
-    return ok(await this.resumeApplicationService.saveCurrentJobExpectationSegment({ userId: request.requestContext.actor.userId }, body));
+    return ok(await this.resumeApplicationService.saveCurrentJobExpectationSegment({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, body));
   }
 
   @Get('address')
@@ -39,7 +41,7 @@ export class MiniappProfileController {
   async getCurrentAddressProfile(
     @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<MiniappAddressProfileReadDto>> {
-    return ok(await this.resumeApplicationService.getCurrentAddressProfile({ userId: request.requestContext.actor.userId }));
+    return ok(await this.resumeApplicationService.getCurrentAddressProfile({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }));
   }
 
   @Put('address')
@@ -48,6 +50,6 @@ export class MiniappProfileController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: MiniappAddressProfileDto,
   ): Promise<ApiResponseDto<MiniappAddressProfileDto>> {
-    return ok(await this.resumeApplicationService.saveCurrentAddressProfile({ userId: request.requestContext.actor.userId }, body));
+    return ok(await this.resumeApplicationService.saveCurrentAddressProfile({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, body));
   }
 }

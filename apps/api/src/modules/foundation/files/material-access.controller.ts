@@ -6,6 +6,8 @@ import { MiniappSessionService } from '../auth/miniapp-session.service';
 import { DevMaterialUploadBody, DevMaterialUploadResult } from './material-access';
 import { MaterialAccessService } from './material-access.service';
 import { createAuthHttpException } from '../auth/auth-error-response';
+import { RequireRoutePermission } from '../auth/route-permission.decorator';
+import { RequestContext } from '../auth/request-context';
 
 interface RedirectResponse {
   redirect(status: number, url: string): void;
@@ -20,21 +22,20 @@ export class MaterialAccessController {
     private readonly materialAccessService: MaterialAccessService,
     @Inject(AdminSessionService)
     private readonly adminSessionService: AdminSessionService,
-    @Inject(EnterpriseSessionService)
-    private readonly enterpriseSessionService: EnterpriseSessionService,
     @Inject(MiniappSessionService)
     private readonly miniappSessionService: MiniappSessionService,
+    @Inject(EnterpriseSessionService)
+    private readonly enterpriseSessionService: EnterpriseSessionService = new EnterpriseSessionService(),
   ) {}
 
   @Get(':materialId/admin')
+  @RequireRoutePermission('admin.materials.read')
   async getForAdmin(
     @Param('materialId') materialId: string,
-    @Headers('x-admin-session-account-id') accountId: string | undefined,
-    @Headers('authorization') authorization: string | undefined,
-    @Headers('cookie') cookie: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Res() response: RedirectResponse,
   ): Promise<void> {
-    const session = this.adminSessionService.resolve({ accountId, authorization, cookie });
+    const session = this.adminSessionService.fromRequestContext(request.requestContext);
     const resolved = await this.materialAccessService.resolveControlledRoute({
       materialId,
       actorId: session.accountId,
@@ -46,14 +47,13 @@ export class MaterialAccessController {
   }
 
   @Get(':materialId/miniapp')
+  @RequireRoutePermission('miniapp.materials.read')
   async getForMiniapp(
     @Param('materialId') materialId: string,
-    @Headers('x-miniapp-session-user-id') userId: string | undefined,
-    @Headers('authorization') authorization: string | undefined,
-    @Headers('cookie') cookie: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Res() response: RedirectResponse,
   ): Promise<void> {
-    const session = await this.miniappSessionService.resolveAsync({ userId, authorization, cookie });
+    const session = this.miniappSessionService.fromRequestContext(request.requestContext);
     const resolved = await this.materialAccessService.resolveControlledRoute({
       materialId,
       actorId: session.userId,
@@ -65,20 +65,13 @@ export class MaterialAccessController {
   }
 
   @Get(':materialId/enterprise')
+  @RequireRoutePermission('enterprise.materials.read')
   async getForEnterprise(
     @Param('materialId') materialId: string,
-    @Headers('x-enterprise-session-company-id') companyId: string | undefined,
-    @Headers('x-enterprise-session-account-id') accountId: string | undefined,
-    @Headers('authorization') authorization: string | undefined,
-    @Headers('cookie') cookie: string | undefined,
+    @Req() request: { requestContext: RequestContext },
     @Res() response: RedirectResponse,
   ): Promise<void> {
-    const session = await this.enterpriseSessionService.resolveAsync({
-      companyId,
-      accountId,
-      authorization,
-      cookie,
-    });
+    const session = this.enterpriseSessionService.fromRequestContext(request.requestContext);
     const resolved = await this.materialAccessService.resolveControlledRoute({
       materialId,
       actorId: session.accountId ?? session.companyId,
