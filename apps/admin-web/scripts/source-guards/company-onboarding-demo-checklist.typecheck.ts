@@ -25,7 +25,7 @@ const logDrawerSource = readFileSync(join(adminSrcRoot, 'features/platform-pages
   ['company log safe error toast', auditPageSource, 'messageApi.error(logErrorMessage)'],
   ['company API safe error helper', apiSource, 'export function getSafeCompanyOnboardingAuditErrorMessage('],
   ['company API shared proxy client', apiSource, 'requestAdminJson<T>('],
-  ['company API shared admin base url', apiSource, 'getAdminSessionAccountId'],
+  ['company API Bearer transport', apiSource, 'requireAdminBearer: true'],
   ['company review log drawer shared boundary', logDrawerSource, 'ReviewLogDrawer'],
   ['company audit policy summary field', modelSource, 'auditPolicySummary'],
   ['company third-party flag seam', modelSource, 'enableThirdPartyVerification'],
@@ -64,7 +64,7 @@ if (!apiSource.includes("return '暂无权限查看审核任务，请联系管�
   throw new Error('Company onboarding safe audit error helper must keep safe 403 copy.');
 }
 
-if (!apiSource.includes("return '请重新登录';")) {
+if (!apiSource.includes("return '登录状态已失效，请重新登录';")) {
   throw new Error('Company onboarding safe audit error helper must keep safe 401 copy.');
 }
 

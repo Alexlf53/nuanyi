@@ -14,7 +14,11 @@ import {
   companyOnboardingTabs,
 } from './audit.model';
 import type { CompanyOnboardingReviewRow, CompanyOnboardingTabKey } from './audit.model';
-import { CompanyOnboardingApiError, type CompanyOnboardingListQuery } from './company-onboarding-api';
+import {
+  CompanyOnboardingApiError,
+  getSafeCompanyOnboardingAuditErrorMessage,
+  type CompanyOnboardingListQuery,
+} from './company-onboarding-api';
 import { useCompanyOnboardingAudit } from './use-company-onboarding-audit';
 
 type RejectFormValues = {
@@ -96,7 +100,7 @@ export function AuditPage() {
       if (error.status === 404) {
         return '审核任务加载失败';
       }
-      return '审核任务加载失败';
+      return getSafeCompanyOnboardingAuditErrorMessage(error, '审核任务加载失败');
     }
 
     return '审核任务加载失败';
@@ -113,7 +117,7 @@ export function AuditPage() {
       if (error.status === 409) {
         return '状态已变化';
       }
-      return '操作失败';
+      return getSafeCompanyOnboardingAuditErrorMessage(error, '操作失败');
     }
 
     return '操作失败';

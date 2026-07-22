@@ -3,7 +3,7 @@ const runId = `${Date.now()}`;
 const DEFAULT_OPTIONS = {
   baseUrl: process.env.NUNYI_ADMIN_JOB_AUDIT_SMOKE_BASE_URL ?? 'http://127.0.0.1:3001',
   pageUrl: process.env.NUNYI_ADMIN_JOB_AUDIT_PAGE_URL ?? 'http://127.0.0.1:3003/audit/job-postings',
-  adminAccountId: process.env.NUNYI_ADMIN_JOB_AUDIT_SMOKE_ADMIN_ACCOUNT_ID ?? 'platform-auditor-demo',
+  adminToken: process.env.NUNYI_ADMIN_JOB_AUDIT_SMOKE_TOKEN ?? '',
   companyId: process.env.NUNYI_ADMIN_JOB_AUDIT_SMOKE_COMPANY_ID ?? `company-admin-job-audit-smoke-${runId}`,
   accountId: process.env.NUNYI_ADMIN_JOB_AUDIT_SMOKE_ACCOUNT_ID ?? `enterprise-admin-job-audit-smoke-${runId}`,
   companyName: process.env.NUNYI_ADMIN_JOB_AUDIT_SMOKE_COMPANY_NAME ?? '平台职位审核 Smoke 企业',
@@ -23,6 +23,9 @@ const forbiddenResponseTokens = [
 
 async function main() {
   const options = DEFAULT_OPTIONS;
+  if (!options.adminToken) {
+    throw new Error('NUNYI_ADMIN_JOB_AUDIT_SMOKE_TOKEN is required for Bearer-authenticated job audit smoke.');
+  }
   const companyHeaders = {
     'content-type': 'application/json',
     'x-enterprise-session-company-id': options.companyId,
@@ -31,7 +34,7 @@ async function main() {
     'x-enterprise-session-company-auth-status': 'approved',
   };
   const adminHeaders = {
-    'x-admin-session-account-id': options.adminAccountId,
+    Authorization: `Bearer ${options.adminToken}`,
   };
 
   const health = await requestJson(options.baseUrl, '/api/v1/health');
@@ -157,7 +160,7 @@ async function main() {
     smoke: 'admin-job-audit-real-api',
     baseUrl: options.baseUrl,
     pageUrl: options.pageUrl,
-    adminAccountId: options.adminAccountId,
+    adminAuth: 'Bearer token',
     companyId: options.companyId,
     enterpriseAccountId: options.accountId,
     title: options.title,

@@ -1,8 +1,6 @@
 'use client';
 
 import {
-  ADMIN_SESSION_ACCOUNT_HEADER,
-  getAdminSessionAccountId,
   requestAdminJson,
 } from '../shared/admin-api-client';
 import type {
@@ -39,20 +37,33 @@ export class JobAuditApiError extends Error {
   }
 }
 
+export function getSafeJobAuditErrorMessage(error: unknown, fallbackMessage: string) {
+  if (!(error instanceof JobAuditApiError)) {
+    return fallbackMessage;
+  }
+
+  if (error.status === 401) {
+    return '登录状态已失效，请重新登录';
+  }
+  if (error.status === 403) {
+    return '暂无权限查看审核任务，请联系管理员';
+  }
+
+  return error.message || fallbackMessage;
+}
+
 export function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   return requestAdminJson<T>(path, {
     init,
+    requireAdminBearer: true,
     createError: (message, status) => new JobAuditApiError(message, status),
   });
 }
 
 export function buildReviewRequestInit(result: 'approved' | 'rejected', rejectReason?: string): RequestInit {
-  // 审核人只通过统一 header/session 边界进入，页面不把 reviewerId 写进 body。
+  // 审核人由 requestAdminJson 注入的 Bearer 令牌在 API requestContext 中解析，页面不把 reviewerId 写进 body。
   return {
     method: 'POST',
-    headers: {
-      [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
-    },
     body: JSON.stringify({ result, ...(rejectReason ? { rejectReason } : {}) }),
   };
 }

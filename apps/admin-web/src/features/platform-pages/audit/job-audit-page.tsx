@@ -18,6 +18,7 @@ import { JobAuditLogDrawer } from './job-audit-log-drawer';
 import { JobAuditTable } from './job-audit-table';
 import {
   JobAuditApiError,
+  getSafeJobAuditErrorMessage,
   canApproveJob,
   canRejectJob,
   jobAuditApi,
@@ -101,7 +102,7 @@ function getListErrorMessage(error: unknown) {
       return '加载失败';
     }
 
-    return '加载失败';
+    return getSafeJobAuditErrorMessage(error, '加载失败');
   }
 
   return '加载失败';
@@ -119,7 +120,7 @@ function getReviewErrorMessage(error: unknown) {
       return '状态已变化';
     }
 
-    return '操作失败';
+    return getSafeJobAuditErrorMessage(error, '操作失败');
   }
 
   return '操作失败';
@@ -127,7 +128,7 @@ function getReviewErrorMessage(error: unknown) {
 
 function getLogErrorMessage(error: unknown) {
   if (error instanceof JobAuditApiError) {
-    return '日志加载失败';
+    return getSafeJobAuditErrorMessage(error, '日志加载失败');
   }
 
   return '日志加载失败';

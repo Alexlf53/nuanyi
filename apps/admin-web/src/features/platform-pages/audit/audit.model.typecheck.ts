@@ -8,10 +8,7 @@ import {
   filterCompanyOnboardingRows,
   searchCompanyOnboardingRows,
 } from './audit.model';
-import {
-  ADMIN_SESSION_ACCOUNT_HEADER,
-  companyOnboardingApiEndpoints,
-} from './company-onboarding-api';
+import { companyOnboardingApiEndpoints } from './company-onboarding-api';
 import { AuditStatus } from '@nuanyi/shared-kernel';
 import type { CompanyOnboardingReviewRow, CompanyOnboardingTabKey } from './audit.model';
 import type {
@@ -342,6 +339,6 @@ if (!businessDateTimePattern.test(logEnvelope.data.logs[0].time)) {
   throw new Error('Company onboarding log time must use YYYY-MM-DD HH:mm:ss.');
 }
 
-if (ADMIN_SESSION_ACCOUNT_HEADER !== 'x-admin-session-account-id') {
-  throw new Error('Company onboarding review requests must use x-admin-session-account-id.');
+if (companyOnboardingApiEndpoints.review !== 'POST /api/v1/admin/audit-tasks/:auditTaskId/reviews') {
+  throw new Error('Company onboarding review endpoint contract drifted.');
 }
