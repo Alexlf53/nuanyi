@@ -320,8 +320,12 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
           where: {
             role: {
               surface: input.surface,
-              statusLabel: { not: '停用' },
-              ...(input.surface === 'enterprise' ? { OR: [{ companyId: null }, { companyId: input.companyId ?? null }] } : {}),
+              AND: [
+                buildActiveRoleFilter(),
+                ...(input.surface === 'enterprise'
+                  ? [{ OR: [{ companyId: null }, { companyId: input.companyId ?? null }] }]
+                  : []),
+              ],
             },
           },
           include: {
@@ -560,6 +564,15 @@ function getSurfaceByRoleId(roleId: RbacRoleCode): RbacPermissionSurface {
 
 function mapRoleSurfaceToAccountSurface(surface: RbacPermissionSurface): 'admin' | 'enterprise' {
   return surface === 'platform' ? 'admin' : 'enterprise';
+}
+
+function buildActiveRoleFilter() {
+  return {
+    OR: [
+      { statusLabel: null },
+      { statusLabel: { not: '停用' as const } },
+    ],
+  };
 }
 
 function hasUpsertDelegate(value: unknown): value is { upsert(args: Record<string, unknown>): Promise<unknown> } {

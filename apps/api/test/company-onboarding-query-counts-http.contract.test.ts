@@ -3,6 +3,7 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
+import { PlatformPermissionCode, PlatformRoleCode } from '@nuanyi/shared-kernel';
 import { AppModule } from '../src/app.module';
 import { CompanyOnboardingDomainService } from '../src/modules/domain/company-onboarding/company-onboarding.domain-service';
 import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
@@ -54,12 +55,22 @@ async function createAdminToken(
     },
   });
   await prisma.rbacAccountRole.create({ data: { accountId: account.id, roleId: role.id } });
-  const login = await request<{ token: string }>(baseUrl, '/api/v1/admin/auth/login/password', {
+  const login = await request<{
+    token: string;
+    roles: PlatformRoleCode[];
+    permissions: PlatformPermissionCode[];
+  }>(baseUrl, '/api/v1/admin/auth/login/password', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ credential: account.phone, password: '123456' }),
   });
   assert.equal(login.status, 201, JSON.stringify(login.body));
+  if (roleCode === 'platform_admin') {
+    assert.equal(login.body.roles.includes(PlatformRoleCode.PlatformAdmin), true);
+    assert.equal(login.body.permissions.includes(PlatformPermissionCode.AuditRead), true);
+  } else {
+    assert.equal(login.body.permissions.includes(PlatformPermissionCode.AuditRead), false);
+  }
   return { accountId: account.id, token: login.body.token };
 }
 
