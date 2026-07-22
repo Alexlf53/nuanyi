@@ -58,6 +58,12 @@ if (source.config.includes('name="status"') || source.config.includes('label="Èù
 if (!source.board.includes("status: submittedQuery.status ?? 'pending_interview'")) {
   violations.push('interview search and refresh must preserve the active tab status.');
 }
+if (!source.config.includes("disabled: key === 'exception'")) {
+  violations.push('exception interview tab must remain disabled until API filter support exists.');
+}
+if (!source.board.includes("if (status === 'exception')")) {
+  violations.push('interview board must not request the unsupported exception status.');
+}
 
 for (const requiredToken of [
   'InterviewStatusPanel',

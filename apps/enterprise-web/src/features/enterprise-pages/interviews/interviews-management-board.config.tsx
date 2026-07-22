@@ -37,7 +37,11 @@ export function buildInterviewStatusTabItems(statusCounts: Record<InterviewStatu
     ['exception', '异常'],
   ];
 
-  return labels.map(([key, label]) => ({ key, label: `${label} (${statusCounts[key]})` }));
+  return labels.map(([key, label]) => ({
+    key,
+    label: `${label} (${statusCounts[key]})`,
+    disabled: key === 'exception',
+  }));
 }
 
 export function renderInterviewFilterForm(input: {

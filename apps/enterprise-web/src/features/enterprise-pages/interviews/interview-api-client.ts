@@ -76,6 +76,10 @@ export async function getInterviewDetailFromApi(
 }
 
 export function buildEnterpriseInterviewApiListQuery(query: InterviewListQuery): URLSearchParams {
+  if (query.status === 'exception') {
+    throw new Error('异常面试筛选等待 API 正式契约');
+  }
+
   const queryParams = new URLSearchParams({
     page: String(query.page ?? 1),
     pageSize: String(query.pageSize ?? 5),

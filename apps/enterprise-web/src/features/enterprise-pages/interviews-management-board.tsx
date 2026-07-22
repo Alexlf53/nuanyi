@@ -337,6 +337,9 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   }
 
   async function handleStatusTabChange(status: string) {
+    if (status === 'exception') {
+      return;
+    }
     await loadInterviews({ ...submittedQuery, status: status as InterviewListQuery['status'], page: 1 });
   }
 
