@@ -23,6 +23,8 @@ assert.match(page, /jobs-city-page__primary[\s\S]*var\(--ny-color-primary\)/);
 assert.match(page, /jobs-city-page__columns[\s\S]*height: 0[\s\S]*flex: 1/);
 assert.match(page, /jobs-city-page__column[\s\S]*height: 100%/);
 assert.match(page, /jobs-city-page__primary \{[\s\S]*background: var\(--ny-color-primary\); color: #fff/);
+assert.match(page, /aria-disabled="!selectedCity"/);
+assert.match(page, /padding-bottom: 0 !important/);
 assert.doesNotMatch(page, /jobs-city-page__header|jobs-city-page__back/);
 assert.match(page, /正在加载行政区|行政区加载失败|重试/);
 assert.match(page, /uni\.\$emit\('jobs-city-selection-applied'/);
