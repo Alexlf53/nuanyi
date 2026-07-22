@@ -13,6 +13,8 @@ const detail = ref<CompanyDetailViewModel>();
 const loading = ref(true);
 const runtimeCopy = ref<RuntimeStateCopy>();
 const failedImages = ref<string[]>([]);
+const staticMapImageLoading = ref(false);
+const staticMapImageFailed = ref(false);
 
 const loadingCopy: RuntimeStateCopy = { state: 'loading', title: '正在加载公司资料', description: '正在读取公开公司资料，请稍候。' };
 const contentSections = computed(() => detail.value ? [
@@ -33,8 +35,11 @@ async function refresh() {
   runtimeCopy.value = undefined;
   detail.value = undefined;
   failedImages.value = [];
+  staticMapImageLoading.value = false;
+  staticMapImageFailed.value = false;
   try {
     detail.value = await loadCompanyDetail(companyId.value);
+    staticMapImageLoading.value = detail.value.staticMap.status === 'ready';
   } catch (error) {
     runtimeCopy.value = {
       state: 'error',
@@ -45,6 +50,15 @@ async function refresh() {
   } finally {
     loading.value = false;
   }
+}
+
+function markStaticMapLoaded() {
+  staticMapImageLoading.value = false;
+}
+
+function markStaticMapFailed() {
+  staticMapImageLoading.value = false;
+  staticMapImageFailed.value = true;
 }
 
 function markImageFailed(albumItemId: string) {
@@ -80,6 +94,25 @@ function goBack() {
           </view>
         </view>
       </view>
+      <view class="company-detail-page__section ny-card" role="region" aria-label="公司位置图">
+        <text class="ny-section-title">公司位置</text>
+        <text v-if="!detail.addressDetail" class="company-detail-page__empty">公司暂未公开详细地址。</text>
+        <view v-if="detail.staticMap.status === 'ready'" class="company-detail-page__map">
+          <text v-if="staticMapImageLoading" class="company-detail-page__map-state" role="status">正在加载公司位置图</text>
+          <image
+            v-if="!staticMapImageFailed"
+            class="company-detail-page__map-image"
+            :src="detail.staticMap.imageUrl"
+            mode="aspectFill"
+            :alt="`${companyName}公司位置图`"
+            @load="markStaticMapLoaded"
+            @error="markStaticMapFailed"
+          />
+          <text v-if="staticMapImageFailed" class="company-detail-page__map-state is-error" role="alert">公司位置图加载失败，请稍后重试。</text>
+          <text v-if="!staticMapImageFailed && detail.addressDetail" class="company-detail-page__map-address">{{ detail.addressDetail }}</text>
+        </view>
+        <text v-else class="company-detail-page__empty">公司暂未公开可用位置图。</text>
+      </view>
       <button class="ny-plain-button company-detail-page__back" aria-label="返回职位详情" @tap="goBack">返回职位详情</button>
     </template>
   </view>
@@ -94,8 +127,14 @@ function goBack() {
 .company-detail-page__album { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16rpx; }
 .company-detail-page__album-item { display: flex; min-height: 220rpx; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--ny-radius-control); background: var(--ny-color-filter-bg); }
 .company-detail-page__image { width: 100%; height: 220rpx; }
+.company-detail-page__map { position: relative; display: flex; min-height: 260rpx; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--ny-radius-control); background: var(--ny-color-filter-bg); }
+.company-detail-page__map-image { width: 100%; height: 260rpx; }
+.company-detail-page__map-state { color: var(--ny-color-text-muted); font-size: var(--ny-font-secondary-size); line-height: var(--ny-font-secondary-line); }
+.company-detail-page__map-state.is-error { color: var(--ny-color-danger); }
+.company-detail-page__map-address { position: absolute; top: 24rpx; left: 50%; max-width: 80%; padding: 8rpx 16rpx; transform: translateX(-50%); color: var(--ny-color-title); font-size: var(--ny-font-secondary-size); line-height: var(--ny-font-secondary-line); background: var(--ny-color-surface); border-radius: var(--ny-radius-control); text-align: center; overflow-wrap: anywhere; }
 .company-detail-page__back { align-self: flex-start; }
 .ny-large-text.company-detail-page { gap: 32rpx; }
 .ny-large-text.company-detail-page .company-detail-page__hero, .ny-large-text.company-detail-page .company-detail-page__section { gap: 28rpx; padding: 40rpx 32rpx; }
 .ny-large-text.company-detail-page .company-detail-page__body, .ny-large-text.company-detail-page .company-detail-page__empty { font-size: 40rpx; line-height: 64rpx; }
+.ny-large-text.company-detail-page .company-detail-page__map-address, .ny-large-text.company-detail-page .company-detail-page__map-state { font-size: 36rpx; line-height: 56rpx; }
 </style>

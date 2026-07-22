@@ -13,11 +13,15 @@ import { fetchMiniappCompanyDetail } from './miniapp-company-detail-api';
 
 export interface CompanyDetailViewModel {
   companyId: string;
+  addressDetail: string;
   workSchedule: string[];
   benefits: string[];
   introduction: string[];
   talentDevelopment: string[];
   albumItems: Array<{ albumItemId: string; imageUrl: string; sortOrder: number }>;
+  staticMap:
+    | { status: 'ready'; imageUrl: string; width: number; height: number; mimeType: 'image/png' }
+    | { status: 'unavailable'; reason: 'COMPANY_LOCATION_MISSING' };
 }
 
 export async function loadCompanyDetail(companyId: string): Promise<CompanyDetailViewModel> {
@@ -27,6 +31,7 @@ export async function loadCompanyDetail(companyId: string): Promise<CompanyDetai
 export function mapCompanyDetail(dto: PublicCompanyDetailContentDto): CompanyDetailViewModel {
   return {
     companyId: dto.companyId,
+    addressDetail: mapAddressDetail(dto.address),
     workSchedule: mapWorkSchedule(dto.workSchedule),
     benefits: dto.benefitCodes.map((code) => findCodeLabel(companyBenefitDisplayMeta.groups.flatMap((group) => group.items), code)),
     introduction: mapIntroduction(dto.introduction),
@@ -35,7 +40,20 @@ export function mapCompanyDetail(dto: PublicCompanyDetailContentDto): CompanyDet
       .slice()
       .sort((left, right) => left.sortOrder - right.sortOrder)
       .map((item) => ({ albumItemId: item.albumItemId, imageUrl: buildMpRequestURL(item.readUrl), sortOrder: item.sortOrder })),
+    staticMap: dto.staticMap.status === 'ready'
+      ? {
+          status: 'ready',
+          imageUrl: buildMpRequestURL(dto.staticMap.readUrl),
+          width: dto.staticMap.width,
+          height: dto.staticMap.height,
+          mimeType: dto.staticMap.mimeType,
+        }
+      : dto.staticMap,
   };
+}
+
+export function mapAddressDetail(address: string | null): string {
+  return (address ?? '').trim().replace(/^(?:[^省市区县]{2,8}(?:省|自治区|特别行政区)|[^省市区县]{2,8}市|[^省市区县]{2,8}区|[^省市区县]{2,8}县){1,3}/, '').trim();
 }
 
 function mapWorkSchedule(schedule: CompanyWorkScheduleDto | null): string[] {
