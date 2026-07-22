@@ -3,23 +3,30 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
-import { CompanyAuthStatus } from '@nuanyi/shared-kernel';
+import {
+  CompanyAuthStatus,
+  EnterprisePermissionCode,
+  EnterpriseRoleCode,
+} from '@nuanyi/shared-kernel';
 import { AppModule } from '../src/app.module';
 import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
-
-type EnterpriseLoginResponse = { token: string; accountId: string; companyId: string };
-
-async function request<T>(baseUrl: string, path: string, init?: RequestInit) {
-  const response = await fetch(`${baseUrl}${path}`, init);
-  return { status: response.status, body: await response.json() as T };
-}
 
 async function boot() {
   const app = await NestFactory.create(AppModule, { logger: false });
   app.setGlobalPrefix('api/v1');
   await app.listen(0, '127.0.0.1');
   return { app, baseUrl: await app.getUrl(), prisma: app.get(PrismaService) };
+}
+
+function createTemporaryApiFetchWrapper(baseUrl: string, originalFetch: typeof fetch): typeof fetch {
+  return (input, init) => {
+    if (typeof input === 'string' && input.startsWith('/api/v1/')) {
+      return originalFetch(`${baseUrl}${input}`, init);
+    }
+
+    return originalFetch(input, init);
+  };
 }
 
 function restoreEnvironmentVariable(name: string, value: string | undefined) {
@@ -33,9 +40,8 @@ function restoreEnvironmentVariable(name: string, value: string | undefined) {
 
 async function createEnterpriseLoginFixture(
   prisma: PrismaService,
-  baseUrl: string,
   companyId: string,
-  withJobView: boolean,
+  roleCode: EnterpriseRoleCode,
   accountIds: string[],
 ) {
   const password = createPasswordHash('123456');
@@ -52,22 +58,12 @@ async function createEnterpriseLoginFixture(
   });
   accountIds.push(account.id);
 
-  if (withJobView) {
-    const role = await prisma.rbacRole.findFirstOrThrow({
-      where: { surface: 'enterprise', code: 'enterprise_admin' },
-    });
-    await prisma.rbacAccountRole.create({ data: { accountId: account.id, roleId: role.id } });
-  }
-
-  const login = await request<EnterpriseLoginResponse>(baseUrl, '/api/v1/enterprise/auth/login/password', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ phone: account.phone, password: '123456' }),
+  const role = await prisma.rbacRole.findFirstOrThrow({
+    where: { surface: 'enterprise', code: roleCode },
   });
-  assert.equal(login.status, 201, JSON.stringify(login.body));
-  assert.ok(login.body.token, '企业密码登录必须返回真实 Bearer token');
+  await prisma.rbacAccountRole.create({ data: { accountId: account.id, roleId: role.id } });
 
-  return { accountId: account.id, token: login.body.token };
+  return { accountId: account.id, phone: account.phone };
 }
 
 async function main() {
@@ -81,23 +77,47 @@ async function main() {
   const companyId = `enterprise-runtime-matrix-${randomUUID()}`;
   const accountIds: string[] = [];
   const runtime = await boot();
+  const originalFetch = globalThis.fetch;
   try {
     process.env.NEXT_PUBLIC_API_BASE_URL = runtime.baseUrl;
+    globalThis.fetch = createTemporaryApiFetchWrapper(runtime.baseUrl, originalFetch);
+    const authClient = await import('../../enterprise-web/src/features/enterprise-session/enterprise-auth-client');
     const jobs = await import('../../enterprise-web/src/features/enterprise-pages/jobs/job-management-adapter');
     const transport = await import('../../enterprise-web/src/features/enterprise-session/enterprise-api-transport');
     const { EnterpriseApiError } = await import('../../enterprise-web/src/features/enterprise-session/enterprise-api-error');
 
-    const admin = await createEnterpriseLoginFixture(runtime.prisma, runtime.baseUrl, companyId, true, accountIds);
-    const denied = await createEnterpriseLoginFixture(runtime.prisma, runtime.baseUrl, companyId, false, accountIds);
+    const admin = await createEnterpriseLoginFixture(runtime.prisma, companyId, EnterpriseRoleCode.Admin, accountIds);
+    const denied = await createEnterpriseLoginFixture(runtime.prisma, companyId, EnterpriseRoleCode.Readonly, accountIds);
+    const adminSession = await authClient.loginEnterpriseByPassword({ phone: admin.phone, password: '123456' });
+    assert.ok(adminSession.token, '企业登录 client 必须解析真实 Bearer token');
+    assert.equal(adminSession.companyId, companyId);
+    assert.equal(adminSession.accountId, admin.accountId);
+    assert.deepEqual(adminSession.roles, [EnterpriseRoleCode.Admin]);
+    assert.equal(adminSession.permissions.includes(EnterprisePermissionCode.JobView), true);
+    await assert.rejects(
+      authClient.loginEnterpriseByPassword({ phone: admin.phone, password: 'invalid-password' }),
+      (error: unknown) => error instanceof authClient.EnterpriseAuthApiError
+        && error.status >= 400
+        && error.status < 500
+        && error.message === '账号或密码错误',
+    );
+    const deniedSession = await authClient.loginEnterpriseByPassword({ phone: denied.phone, password: '123456' });
+    assert.deepEqual(deniedSession.roles, [EnterpriseRoleCode.Readonly]);
+    assert.equal(deniedSession.permissions.includes(EnterprisePermissionCode.JobView), false);
 
     const sessionContext = {
-      token: admin.token,
-      companyId,
+      token: adminSession.token,
+      companyId: adminSession.companyId,
       companyName: '运行态矩阵公司',
       companyAuthStatus: CompanyAuthStatus.Approved,
-      accountId: admin.accountId,
+      accountId: adminSession.accountId,
     };
-    const deniedSessionContext = { ...sessionContext, token: denied.token, accountId: denied.accountId };
+    const deniedSessionContext = {
+      ...sessionContext,
+      token: deniedSession.token,
+      companyId: deniedSession.companyId,
+      accountId: deniedSession.accountId,
+    };
 
     const firstDraft = await jobs.saveEnterpriseJobDraft({
       title: '运行矩阵客服甲',
@@ -171,6 +191,7 @@ async function main() {
 
     assert.ok(secondDraft.jobId, '第二页夹具必须由真实职位写接口创建');
   } finally {
+    globalThis.fetch = originalFetch;
     await runtime.prisma.jobAuditHistory.deleteMany({ where: { job: { companyId } } });
     await runtime.prisma.jobAuditTask.deleteMany({ where: { companyId } });
     await runtime.prisma.job.deleteMany({ where: { companyId } });
