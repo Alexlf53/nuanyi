@@ -155,6 +155,8 @@ function closeForgotPassword() {
 }
 
 .auth-page__tab {
+  display: block;
+  width: 100%;
   border: 0;
   border-radius: 16rpx;
   background: transparent;
