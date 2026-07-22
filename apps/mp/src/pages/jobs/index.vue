@@ -38,6 +38,7 @@ const {
   cancelCityPanel,
   applyCitySelection,
   clearCitySelection,
+  clearAllQuery,
   retryCityPanel,
   applyQuery,
   dispose
@@ -77,6 +78,7 @@ function openJob(jobId: string) {
       @cancel-city-panel="cancelCityPanel"
       @apply-city-selection="applyCitySelection"
       @clear-city-selection="clearCitySelection"
+      @clear-all-query="clearAllQuery"
       @retry-city-panel="retryCityPanel"
     />
 

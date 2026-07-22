@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 const source = readFileSync(join(projectRoot, 'src/components/jobs/JobHomeFilters.vue'), 'utf8');
+const controllerSource = readFileSync(join(projectRoot, 'src/pages/jobs/useJobsHomeController.ts'), 'utf8');
+const pageSource = readFileSync(join(projectRoot, 'src/pages/jobs/index.vue'), 'utf8');
 const style = source.slice(source.indexOf('<style'));
 
 const sortRowStart = source.indexOf('<view class="job-home-filters__sort-row"');
@@ -20,5 +22,8 @@ assert.match(style, /\.job-home-filters__city-chip,\s*\.job-home-filters__filter
 assert.doesNotMatch(style, /\.job-home-filters__city-chip,\s*\.job-home-filters__filter-chip\s*\{[\s\S]*color:\s*var\(--ny-color-primary\)/, 'city/filter controls must not use the green primary color');
 assert.match(style, /\.job-home-filters__icon-button\s*\{[\s\S]*background:\s*transparent[\s\S]*color:\s*var\(--ny-color-title\)/, 'add/search icons must use the neutral top-nav treatment');
 assert.match(style, /\.job-home-filters__sort-tab\.is-active\s*\{[\s\S]*border-bottom:\s*4rpx solid var\(--ny-color-title\)/, 'active sorting must use the neutral dark active state');
+assert.match(source, /activePanel === 'filters'[\s\S]*aria-label="清空全部职位条件"[\s\S]*@tap="clearAll"/, 'filter panel must expose clear-all conditions action');
+assert.match(pageSource, /@clear-all-query="clearAllQuery"/, 'job home must wire the clear-all action to the controller');
+assert.match(controllerSource, /function clearAllQuery\(\)[\s\S]*cityDraft\.value = \{\}[\s\S]*activeQuery\.value = \{\}[\s\S]*refreshJobs\(\{ source: 'query' \}\)/, 'clear-all must reset query and city state through page-one refresh');
 
 console.info('miniapp job home BOSS top nav verification passed');

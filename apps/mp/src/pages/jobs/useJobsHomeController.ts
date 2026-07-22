@@ -224,6 +224,18 @@ export function useJobsHomeController() {
     void refreshJobs({ source: 'query' });
   }
 
+  function clearAllQuery() {
+    cityRequestVersion.value += 1;
+    cityDraft.value = {};
+    cityProvinceOptions.value = [];
+    cityCityOptions.value = [];
+    cityDistrictOptions.value = [];
+    cityPanelState.value = 'idle';
+    cityPanelError.value = undefined;
+    activeQuery.value = {};
+    void refreshJobs({ source: 'query' });
+  }
+
   function retryCityPanel() {
     const { province, city } = cityDraft.value;
     if (city) {
@@ -482,6 +494,7 @@ export function useJobsHomeController() {
     cancelCityPanel,
     applyCitySelection,
     clearCitySelection,
+    clearAllQuery,
     retryCityPanel,
     applyQuery,
     dispose

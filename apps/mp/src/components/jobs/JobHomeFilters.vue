@@ -37,6 +37,7 @@ const emit = defineEmits<{
   cancelCityPanel: [];
   applyCitySelection: [];
   clearCitySelection: [];
+  clearAllQuery: [];
   retryCityPanel: [];
 }>();
 
@@ -124,6 +125,11 @@ function resetFilters() {
     experienceRequirement: undefined,
     educationRequirement: undefined,
   });
+  activePanel.value = null;
+}
+
+function clearAll() {
+  emit('clearAllQuery');
   activePanel.value = null;
 }
 
@@ -253,6 +259,7 @@ function openSearchPage() {
       <view class="job-home-filters__filter-actions">
         <button class="job-home-filters__cancel" aria-label="取消职位筛选" @tap="cancelFilters">取消</button>
         <button class="job-home-filters__clear" aria-label="重置职位筛选" @tap="resetFilters">重置</button>
+        <button class="job-home-filters__clear" aria-label="清空全部职位条件" @tap="clearAll">清空全部</button>
         <button class="job-home-filters__apply" aria-label="应用职位筛选条件" @tap="applyFilters">应用筛选</button>
       </view>
     </view>
