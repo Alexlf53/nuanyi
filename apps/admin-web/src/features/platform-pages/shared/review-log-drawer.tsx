@@ -56,6 +56,15 @@ function renderLogRemark(remark: ReactNode) {
   return remark === null || remark === undefined || remark === '' ? '-' : remark;
 }
 
+function renderReviewLogErrorDescription(errorDescription: string, errorMessage: string) {
+  return (
+    <Space direction="vertical" size={4}>
+      <Text strong>{errorDescription}</Text>
+      <Text type="secondary">{errorMessage}</Text>
+    </Space>
+  );
+}
+
 export function ReviewLogDrawer({
   detail,
   emptyDetailDescription,
@@ -88,7 +97,10 @@ export function ReviewLogDrawer({
           <Spin />
         </div>
       ) : errorMessage ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={errorDescription} />
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description={renderReviewLogErrorDescription(errorDescription, errorMessage)}
+        />
       ) : detail ? (
         <Space orientation="vertical" size={18} className="admin-detail-stack">
           <section className="admin-log-profile-card" aria-label={profileAriaLabel ?? profileTitle}>

@@ -19,6 +19,16 @@ const sharedReviewLogSource = readFileSync(
   'utf8',
 );
 
+for (const [name, source, errorProp] of [
+  ['company onboarding audit log drawer', companyLogDrawerSource, 'errorMessage={errorMessage}'],
+  ['job audit log drawer', jobLogDrawerSource, 'errorMessage={errorMessage}'],
+  ['disability certification audit page', disabilityCertificationAuditPageSource, 'errorMessage={logErrorMessage}'],
+] as const) {
+  if (!source.includes(errorProp)) {
+    throw new Error(`${name} must pass its structured log error to ReviewLogDrawer.`);
+  }
+}
+
 [
   ['company onboarding audit log drawer', companyLogDrawerSource],
   ['job audit log drawer', jobLogDrawerSource],
@@ -51,6 +61,7 @@ const sharedReviewLogSource = readFileSync(
   'admin-log-list',
   'admin-log-pagination',
   '日志加载失败',
+  'renderReviewLogErrorDescription(errorDescription, errorMessage)',
   "data-review-log-component={REVIEW_LOG_DRAWER_COMPONENT}",
   "export const REVIEW_LOG_DRAWER_COMPONENT = 'ReviewLogDrawer' as const;",
 ].forEach((requiredToken) => {
