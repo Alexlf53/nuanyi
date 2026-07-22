@@ -11,6 +11,7 @@ const querySource = readMiniapp('src/adapters/miniapp-job-list-query.ts');
 const filterSource = readMiniapp('src/components/jobs/JobHomeFilters.vue');
 const cardSource = readMiniapp('src/components/JobCard.vue');
 const mapperSource = readMiniapp('src/adapters/miniapp-job-mapper.ts');
+const controllerSource = readMiniapp('src/pages/jobs/useJobsHomeController.ts');
 
 assert.deepEqual(buildMiniappJobListRequestData({ sort: 'recommended' }), {
   page: 1,
@@ -28,6 +29,9 @@ assert.match(filterSource, /function selectRecommended\(\)[\s\S]*sort: 'recommen
 assert.match(filterSource, /query\.sort === 'recommended'/);
 assert.match(filterSource, /query\.sort === 'nearby'/);
 assert.match(filterSource, /query\.sort === 'latest'/);
+assert.match(controllerSource, /const DEFAULT_JOB_HOME_QUERY: MiniappJobListQuery = \{ sort: 'recommended' \};/);
+assert.match(controllerSource, /activeQuery = ref<MiniappJobListQuery>\(\{ \.\.\.DEFAULT_JOB_HOME_QUERY \}\)/, 'initial query must explicitly select recommended');
+assert.match(controllerSource, /function clearAllQuery\(\)[\s\S]*activeQuery\.value = \{ \.\.\.DEFAULT_JOB_HOME_QUERY \}/, 'clearing all conditions must return to recommended');
 assert.doesNotMatch(`${querySource}\n${mapperSource}\n${cardSource}`, /updatedAt.*sort|sortRankedJobs|Math\.sqrt|fallback|mock/i);
 
 const mapped = mapMiniappJob({

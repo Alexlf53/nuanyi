@@ -21,9 +21,11 @@ export interface JobHomeCityDraft {
   district?: AdministrativeDivisionDto;
 }
 
+const DEFAULT_JOB_HOME_QUERY: MiniappJobListQuery = { sort: 'recommended' };
+
 export function useJobsHomeController() {
   const homeData = ref(getJobHomeData());
-  const activeQuery = ref<MiniappJobListQuery>({});
+  const activeQuery = ref<MiniappJobListQuery>({ ...DEFAULT_JOB_HOME_QUERY });
   const hasLoadedOnce = ref(false);
   const hasShownOnce = ref(false);
   const isRefreshing = ref(false);
@@ -240,7 +242,7 @@ export function useJobsHomeController() {
     cityDistrictOptions.value = [];
     cityPanelState.value = 'idle';
     cityPanelError.value = undefined;
-    activeQuery.value = {};
+    activeQuery.value = { ...DEFAULT_JOB_HOME_QUERY };
     void refreshJobs({ source: 'query' });
   }
 
