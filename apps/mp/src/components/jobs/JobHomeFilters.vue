@@ -3,12 +3,25 @@ import { ref, watch } from 'vue';
 import { resumeEducationOptions, resumeWorkYearsOptions } from '@nuanyi/shared-kernel';
 import type { MiniappJobListQuery } from '@/adapters/miniapp-job-api';
 
+export interface JobHomeExpectationTab {
+  id: string;
+  title: string;
+  workCity: string;
+  isCurrent: boolean;
+}
+
 const props = defineProps<{
   query: MiniappJobListQuery;
+  expectations: JobHomeExpectationTab[];
+  expectationState: 'loading' | 'ready' | 'error';
+  expectationError?: string;
+  expectationActionPending: boolean;
 }>();
 
 const emit = defineEmits<{
   apply: [query: MiniappJobListQuery];
+  selectExpectation: [expectationId: string];
+  retryExpectations: [];
 }>();
 
 const draftQuery = ref<MiniappJobListQuery>({ ...props.query });
@@ -62,18 +75,38 @@ function selectEducation(event: { detail: { value: number } }) {
   draftQuery.value.educationRequirement = educationOptions[event.detail.value];
 }
 
-function openExpectations() {
-  uni.navigateTo({ url: '/pages/jobs/expectations' });
+function openExpectations(mode: 'manage' | 'add' = 'manage') {
+  const suffix = mode === 'add' ? '?mode=add' : '';
+  uni.navigateTo({ url: `/pages/jobs/expectations${suffix}` });
 }
 </script>
 
 <template>
   <view class="job-home-filters">
     <view class="job-home-filters__expectation-row" aria-label="求职期望">
-      <button class="job-home-filters__expectation-tab is-active" aria-label="管理求职期望" @tap="openExpectations">
-        求职期望
-      </button>
-      <button class="job-home-filters__icon-button" aria-label="新增职位期望" @tap="openExpectations">
+      <view class="job-home-filters__expectation-tabs">
+        <view v-if="expectationState === 'loading'" class="job-home-filters__expectation-state" role="status">正在同步求职期望</view>
+        <view v-else-if="expectationState === 'error'" class="job-home-filters__expectation-state is-error" role="alert">
+          <text>{{ expectationError || '求职期望加载失败' }}</text>
+          <button class="job-home-filters__expectation-retry" aria-label="重试加载求职期望" @tap="emit('retryExpectations')">重试</button>
+        </view>
+        <view v-else-if="!expectations.length" class="job-home-filters__expectation-state">尚未设置求职期望</view>
+        <template v-else>
+          <button
+            v-for="item in expectations"
+            :key="item.id"
+            class="job-home-filters__expectation-tab"
+            :class="{ 'is-active': item.isCurrent, 'is-pending': expectationActionPending }"
+            :aria-label="`${item.title}${item.isCurrent ? '当前期望' : '切换为当前期望'}`"
+            :aria-selected="item.isCurrent"
+            :disabled="expectationActionPending"
+            @tap="emit('selectExpectation', item.id)"
+          >
+            {{ item.title }}<text v-if="item.workCity"> · {{ item.workCity }}</text>
+          </button>
+        </template>
+      </view>
+      <button class="job-home-filters__icon-button" aria-label="新增职位期望" @tap="openExpectations('add')">
         <text aria-hidden="true">+</text>
       </button>
       <button class="job-home-filters__icon-button is-disabled" disabled aria-label="搜索职位（搜索页待接入）">
@@ -136,8 +169,42 @@ function openExpectations() {
 
 .job-home-filters__expectation-row {
   min-height: 72rpx;
+  gap: 12rpx;
+}
+
+.job-home-filters__expectation-tabs {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 12rpx;
   overflow-x: auto;
   white-space: nowrap;
+}
+
+.job-home-filters__expectation-state {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12rpx;
+  color: var(--ny-color-text-muted);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.job-home-filters__expectation-state.is-error {
+  color: var(--ny-color-danger);
+}
+
+.job-home-filters__expectation-retry {
+  min-height: 52rpx;
+  border: 0;
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-filter-bg);
+  color: var(--ny-color-primary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+  padding: 0 16rpx;
 }
 
 .job-home-filters__expectation-tab,

@@ -10,6 +10,10 @@ const { largeTextEnabled } = useLargeText();
 const {
   homeData,
   activeQuery,
+  expectations,
+  expectationState,
+  expectationError,
+  expectationActionPending,
   isLoadingMore,
   loadMoreFailed,
   refreshFeedbackState,
@@ -19,6 +23,8 @@ const {
   setRuntimeState,
   handleRuntimeAction,
   retryLoadMoreJobs,
+  selectExpectation,
+  retryExpectations,
   applyQuery,
   dispose
 } = useJobsHomeController();
@@ -37,7 +43,13 @@ function openJob(jobId: string) {
   <view class="ny-page jobs-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <JobHomeFilters
       :query="activeQuery"
+      :expectations="expectations"
+      :expectation-state="expectationState"
+      :expectation-error="expectationError"
+      :expectation-action-pending="expectationActionPending"
       @apply="applyQuery"
+      @select-expectation="selectExpectation"
+      @retry-expectations="retryExpectations"
     />
 
     <view

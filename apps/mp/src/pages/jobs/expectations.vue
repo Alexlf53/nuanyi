@@ -23,9 +23,11 @@ const runtimeCopy = ref<RuntimeStateCopy | undefined>({
   description: '正在同步你当前的求职期望，请稍候。'
 });
 const operationError = ref<string>();
+const openAddOnLoad = ref(false);
 const { largeTextEnabled } = useLargeText();
 
-onLoad(() => {
+onLoad((options) => {
+  openAddOnLoad.value = options?.mode === 'add';
   void refresh();
 });
 
@@ -40,6 +42,10 @@ async function refresh(nextEditingId?: string) {
   try {
     await loadJobExpectations();
     sync(nextEditingId);
+    if (openAddOnLoad.value) {
+      openAddOnLoad.value = false;
+      startAdd();
+    }
     runtimeCopy.value = undefined;
   } catch (error) {
     runtimeCopy.value = {

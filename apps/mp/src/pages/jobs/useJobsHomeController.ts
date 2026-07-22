@@ -2,6 +2,11 @@ import { ref } from 'vue';
 import { onHide, onLoad, onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app';
 import { JOB_LIST_PAGE_SIZE, getJobHomeData, loadJobHomePageData } from '@/adapters/job-adapter';
 import type { MiniappJobListQuery } from '@/adapters/miniapp-job-api';
+import {
+  loadJobExpectations,
+  markCurrentJobExpectation,
+} from '@/adapters/job-expectation-store';
+import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 
@@ -15,6 +20,12 @@ export function useJobsHomeController() {
   const loadMoreFailed = ref(false);
   const refreshFeedbackState = ref<'idle' | 'loading' | 'updated'>('idle');
   const jobListRequestVersion = ref(0);
+  const expectations = ref<StoredJobExpectation[]>([]);
+  const expectationState = ref<'loading' | 'ready' | 'error'>('loading');
+  const expectationError = ref<string>();
+  const expectationActionPending = ref(false);
+  const pendingExpectationId = ref<string>();
+  const expectationRequestVersion = ref(0);
   let refreshFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
 
   const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(homeData.value.jobListScene.runtimeCopy, {
@@ -22,6 +33,7 @@ export function useJobsHomeController() {
   });
 
   onLoad(() => {
+    void refreshExpectations();
     void refreshJobs({ source: 'initial' });
   });
 
@@ -35,6 +47,7 @@ export function useJobsHomeController() {
       return;
     }
 
+    void refreshExpectations();
     void refreshJobs({ source: 'show' });
   });
 
@@ -48,8 +61,10 @@ export function useJobsHomeController() {
 
   onHide(() => {
     jobListRequestVersion.value += 1;
+    expectationRequestVersion.value += 1;
     isRefreshing.value = false;
     isLoadingMore.value = false;
+    expectationActionPending.value = false;
     clearRefreshFeedbackTimer();
     refreshFeedbackState.value = 'idle';
   });
@@ -63,6 +78,81 @@ export function useJobsHomeController() {
 
   function dispose() {
     clearRefreshFeedbackTimer();
+    expectationRequestVersion.value += 1;
+  }
+
+  async function refreshExpectations() {
+    const requestVersion = expectationRequestVersion.value + 1;
+    expectationRequestVersion.value = requestVersion;
+    expectationState.value = 'loading';
+    expectationError.value = undefined;
+    expectationActionPending.value = false;
+    pendingExpectationId.value = undefined;
+
+    try {
+      const nextExpectations = await loadJobExpectations();
+      if (requestVersion !== expectationRequestVersion.value) {
+        return;
+      }
+
+      expectations.value = nextExpectations;
+      expectationState.value = 'ready';
+    } catch (error) {
+      if (requestVersion !== expectationRequestVersion.value) {
+        return;
+      }
+
+      expectationState.value = 'error';
+      expectationError.value = error instanceof Error ? error.message : '求职期望加载失败，请稍后重试。';
+    }
+  }
+
+  async function selectExpectation(expectationId: string) {
+    if (expectationActionPending.value || (expectationState.value !== 'ready' && expectationId !== pendingExpectationId.value)) {
+      return;
+    }
+
+    const selected = expectations.value.find((item) => item.id === expectationId);
+    if (!selected || selected.isCurrent) {
+      return;
+    }
+
+    const requestVersion = expectationRequestVersion.value + 1;
+    expectationRequestVersion.value = requestVersion;
+    expectationActionPending.value = true;
+    pendingExpectationId.value = expectationId;
+    expectationError.value = undefined;
+
+    try {
+      const nextExpectations = await markCurrentJobExpectation(expectationId);
+      if (requestVersion !== expectationRequestVersion.value) {
+        return;
+      }
+
+      expectations.value = nextExpectations;
+      expectationState.value = 'ready';
+      expectationActionPending.value = false;
+      pendingExpectationId.value = undefined;
+      uni.showToast({ title: '已切换当前期望；职位接口暂不支持按期望筛选', icon: 'none' });
+      void refreshJobs({ source: 'query' });
+    } catch (error) {
+      if (requestVersion !== expectationRequestVersion.value) {
+        return;
+      }
+
+      expectationActionPending.value = false;
+      expectationState.value = 'error';
+      expectationError.value = error instanceof Error ? error.message : '当前期望切换失败，请重试。';
+    }
+  }
+
+  function retryExpectations() {
+    if (pendingExpectationId.value) {
+      void selectExpectation(pendingExpectationId.value);
+      return;
+    }
+
+    void refreshExpectations();
   }
 
   function showUpdatedRefreshFeedback() {
@@ -206,6 +296,10 @@ export function useJobsHomeController() {
   return {
     homeData,
     activeQuery,
+    expectations,
+    expectationState,
+    expectationError,
+    expectationActionPending,
     isLoadingMore,
     loadMoreFailed,
     refreshFeedbackState,
@@ -215,6 +309,8 @@ export function useJobsHomeController() {
     setRuntimeState,
     handleRuntimeAction,
     retryLoadMoreJobs,
+    selectExpectation,
+    retryExpectations,
     applyQuery,
     dispose
   };
