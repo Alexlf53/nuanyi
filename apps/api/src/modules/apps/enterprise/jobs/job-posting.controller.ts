@@ -1,9 +1,13 @@
 import { Body, Controller, Delete, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
-import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { EnterpriseJobPostingApplicationService } from './job-posting.application-service';
-import { EnterpriseJobPostingDto, SaveEnterpriseJobDraftRequestDto } from './job-posting.dto';
+import {
+  EnterpriseJobPostingDto,
+  EnterpriseJobPostingListQuery,
+  EnterpriseJobPostingListResponseDto,
+  SaveEnterpriseJobDraftRequestDto,
+} from './job-posting.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('enterprise/jobs')
@@ -35,8 +39,8 @@ export class EnterpriseJobPostingController {
   @RequireRoutePermission('enterprise.jobs.list')
   async list(
     @Req() request: { requestContext: RequestContext },
-    @Query() query: { page?: string; pageSize?: string; status?: string },
-  ): Promise<ApiResponseDto<PageResponseDto<EnterpriseJobPostingDto>>> {
+    @Query() query: EnterpriseJobPostingListQuery,
+  ): Promise<ApiResponseDto<EnterpriseJobPostingListResponseDto>> {
     return ok(await this.applicationService.list(request.requestContext, query));
   }
 

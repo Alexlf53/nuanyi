@@ -62,6 +62,7 @@ export interface JobPostingPrismaClient extends JobPostingPrismaTransaction {
     findFirst(args: Record<string, unknown>): Promise<PrismaJobRowLike | null>;
     findMany(args: Record<string, unknown>): Promise<PrismaJobRowLike[]>;
     count(args: Record<string, unknown>): Promise<number>;
+    groupBy(args: Record<string, unknown>): Promise<Array<{ status: string; _count: { _all: number } }>>;
   };
   jobAuditTask: JobPostingPrismaTransaction['jobAuditTask'] & {
     findFirst(args: Record<string, unknown>): Promise<PrismaJobAuditTaskRowLike | null>;
@@ -92,7 +93,7 @@ export interface JobPostingPrismaRepositoryPort {
   findByAuditTaskId(auditTaskId: string): Promise<JobPostingRecord | null>;
   findCurrentByAuditTaskId(auditTaskId: string): Promise<JobPostingRecord | null>;
   listByCompany(companyId: string): Promise<JobPostingRecord[]>;
-  listByCompanyPage(input: { companyId: string; page: number; pageSize: number; status?: JobStatus }): Promise<{ items: JobPostingRecord[]; total: number }>;
+  listByCompanyPage(input: { companyId: string; page: number; pageSize: number; status?: JobStatus; keyword?: string }): Promise<{ items: JobPostingRecord[]; total: number; statusCounts: Record<JobStatus, number> }>;
   listPublished(): Promise<JobPostingRecord[]>;
   listPublishedPage(input: PublicJobSearchQueryDto): Promise<{ items: JobPostingRecord[]; total: number }>;
   listAuditTasks(status?: JobStatus): Promise<JobPostingAuditTask[]>;
@@ -240,13 +241,15 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
     return rows.map(mapPrismaJobRowToJobPostingRecord);
   }
 
-  async listByCompanyPage(input: { companyId: string; page: number; pageSize: number; status?: JobStatus }) {
-    const where = visibleJobWhere({ companyId: input.companyId, ...(input.status ? { status: input.status } : {}) });
-    const [rows, total] = await Promise.all([
+  async listByCompanyPage(input: { companyId: string; page: number; pageSize: number; status?: JobStatus; keyword?: string }) {
+    const baseWhere = createCompanyJobWhere({ companyId: input.companyId, keyword: input.keyword });
+    const where = input.status ? { ...baseWhere, status: input.status } : baseWhere;
+    const [rows, total, statusRows] = await Promise.all([
       this.prisma.job.findMany({ where, orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], skip: (input.page - 1) * input.pageSize, take: input.pageSize }),
       this.prisma.job.count({ where }),
+      this.prisma.job.groupBy({ by: ['status'], where: baseWhere, _count: { _all: true } }),
     ]);
-    return { items: rows.map(mapPrismaJobRowToJobPostingRecord), total };
+    return { items: rows.map(mapPrismaJobRowToJobPostingRecord), total, statusCounts: toJobStatusCounts(statusRows) };
   }
 
   async listPublished(): Promise<JobPostingRecord[]> {
@@ -437,6 +440,33 @@ function visibleJobWhere(where: Record<string, unknown>): Record<string, unknown
   };
 }
 
+function createCompanyJobWhere(input: { companyId: string; keyword?: string }): Record<string, unknown> {
+  return visibleJobWhere({
+    companyId: input.companyId,
+    ...(input.keyword ? {
+      OR: [
+        { title: { contains: input.keyword, mode: 'insensitive' } },
+        { standardJobName: { contains: input.keyword, mode: 'insensitive' } },
+      ],
+    } : {}),
+  });
+}
+
+function toJobStatusCounts(rows: Array<{ status: string; _count: { _all: number } }>): Record<JobStatus, number> {
+  const counts: Record<JobStatus, number> = {
+    [JobStatus.Draft]: 0,
+    [JobStatus.PendingAudit]: 0,
+    [JobStatus.AuditRejected]: 0,
+    [JobStatus.Approved]: 0,
+    [JobStatus.Published]: 0,
+    [JobStatus.Offline]: 0,
+  };
+  for (const row of rows) {
+    if (Object.values(JobStatus).includes(row.status as JobStatus)) counts[row.status as JobStatus] = row._count._all;
+  }
+  return counts;
+}
+
 function toDateOrNull(value: string | undefined): Date | null {
   return value ? new Date(value) : null;
 }
@@ -457,6 +487,7 @@ function isJobPostingPrismaClient(value: unknown): value is JobPostingPrismaClie
       typeof candidate.job.findFirst === 'function' &&
       typeof candidate.job.findMany === 'function' &&
       typeof candidate.job.count === 'function' &&
+      typeof candidate.job.groupBy === 'function' &&
       candidate.jobAuditTask &&
       typeof candidate.jobAuditTask.create === 'function' &&
       typeof candidate.jobAuditTask.update === 'function' &&

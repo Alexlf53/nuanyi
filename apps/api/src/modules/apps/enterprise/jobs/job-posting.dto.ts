@@ -3,9 +3,13 @@ import {
   type JobPostingDto,
   type JobSalaryRangeDto,
   type JobSalaryMode,
+  type EnterpriseJobPostingListDto,
+  type EnterpriseJobPostingListQueryDto,
 } from '@nuanyi/shared-kernel';
 
 export type EnterpriseJobPostingDto = JobPostingDto;
+export type EnterpriseJobPostingListResponseDto = EnterpriseJobPostingListDto;
+export type EnterpriseJobPostingListQuery = EnterpriseJobPostingListQueryDto;
 
 export interface SaveEnterpriseJobDraftRequestDto {
   jobId?: string;

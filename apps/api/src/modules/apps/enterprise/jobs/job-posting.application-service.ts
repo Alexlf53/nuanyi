@@ -4,7 +4,7 @@ import {
   JobStatus,
   type AccessibilityTag,
 } from '@nuanyi/shared-kernel';
-import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
+import { toPageMeta } from '../../../../common/dto/pagination.dto';
 import { assertEnterpriseCompanyScope } from '../../../foundation/auth/data-scope-policy';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
@@ -12,7 +12,12 @@ import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain
 import { SubmitJobPostingInput } from '../../../domain/jobs/job-posting.contracts';
 import { JobPostingDomainError, JobPostingErrorCode } from '../../../domain/jobs/job-posting.errors';
 import { mapJobPostingDomainError } from '../../job-posting-error.mapper';
-import { EnterpriseJobPostingDto, SaveEnterpriseJobDraftRequestDto } from './job-posting.dto';
+import {
+  EnterpriseJobPostingDto,
+  EnterpriseJobPostingListQuery,
+  EnterpriseJobPostingListResponseDto,
+  SaveEnterpriseJobDraftRequestDto,
+} from './job-posting.dto';
 
 @Injectable()
 export class EnterpriseJobPostingApplicationService {
@@ -76,25 +81,28 @@ export class EnterpriseJobPostingApplicationService {
 
   list(
     requestContext: RequestContext,
-    query: { page?: string; pageSize?: string; status?: string },
-  ): PageResponseDto<EnterpriseJobPostingDto> | Promise<PageResponseDto<EnterpriseJobPostingDto>> {
+    query: EnterpriseJobPostingListQuery,
+  ): EnterpriseJobPostingListResponseDto | Promise<EnterpriseJobPostingListResponseDto> {
     try {
       const session = this.enterpriseSessionService.fromRequestContext(requestContext);
       const page = this.normalizePositiveInteger(query.page, 1, 'page');
       const pageSize = this.normalizePositiveInteger(query.pageSize, 20, 'pageSize');
       const status = this.normalizeStatus(query.status);
+      const keyword = this.normalizeKeyword(query.keyword);
       const toPage = (jobs: EnterpriseJobPostingDto[]) => {
-        const filtered = jobs.filter((job) => !status || job.status === status);
+        const baseItems = jobs.filter((job) => !keyword || job.title.toLocaleLowerCase().includes(keyword));
+        const filtered = baseItems.filter((job) => !status || job.status === status);
         const start = (page - 1) * pageSize;
 
         return {
           items: filtered.slice(start, start + pageSize),
           pagination: toPageMeta(page, pageSize, filtered.length),
+          statusCounts: this.countStatuses(baseItems),
         };
       };
 
       return this.domainService.usesPrismaRuntime()
-        ? this.domainService.listByCompanyPageRuntime({ companyId: session.companyId, page, pageSize, status }).then((result) => result ? { items: result.items, pagination: toPageMeta(page, pageSize, result.total) } : toPage(this.domainService.listByCompany(session.companyId))).catch((error) => mapJobPostingDomainError(error))
+        ? this.domainService.listByCompanyPageRuntime({ companyId: session.companyId, page, pageSize, status, keyword }).then((result) => result ? { items: result.items, pagination: toPageMeta(page, pageSize, result.total), statusCounts: result.statusCounts } : toPage(this.domainService.listByCompany(session.companyId))).catch((error) => mapJobPostingDomainError(error))
         : toPage(this.domainService.listByCompany(session.companyId));
     } catch (error) {
       mapJobPostingDomainError(error);
@@ -193,6 +201,28 @@ export class EnterpriseJobPostingApplicationService {
     }
 
     throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '职位状态无效');
+  }
+
+  private normalizeKeyword(keyword?: string): string | undefined {
+    if (keyword === undefined) return undefined;
+    const normalized = keyword.trim();
+    if (!normalized || normalized.length > 100) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '职位关键词不合法');
+    }
+    return normalized.toLocaleLowerCase();
+  }
+
+  private countStatuses(jobs: EnterpriseJobPostingDto[]): Record<JobStatus, number> {
+    const counts: Record<JobStatus, number> = {
+      [JobStatus.Draft]: 0,
+      [JobStatus.PendingAudit]: 0,
+      [JobStatus.AuditRejected]: 0,
+      [JobStatus.Approved]: 0,
+      [JobStatus.Published]: 0,
+      [JobStatus.Offline]: 0,
+    };
+    for (const job of jobs) counts[job.status] += 1;
+    return counts;
   }
 
   private normalizePositiveInteger(value: string | undefined, fallback: number, field: 'page' | 'pageSize'): number {

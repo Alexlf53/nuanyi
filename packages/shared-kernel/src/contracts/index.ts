@@ -682,6 +682,26 @@ export interface JobPostingDto extends BaseJobPostingRequestDto {
   offlineAt?: string;
 }
 
+export interface EnterpriseJobPostingListQueryDto {
+  keyword?: string;
+  status?: JobStatus;
+  page?: string;
+  pageSize?: string;
+}
+
+export type EnterpriseJobPostingStatusCountsDto = Record<JobStatus, number>;
+
+export interface EnterpriseJobPostingListDto {
+  items: JobPostingDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+  statusCounts: EnterpriseJobPostingStatusCountsDto;
+}
+
 export interface JobPostingAuditTaskDto {
   auditTaskId: string;
   auditType: AuditType.JobPosting;

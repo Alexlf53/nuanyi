@@ -415,7 +415,7 @@ export class JobPostingDomainService {
     return this.prismaRepository ? this.prismaRepository.listByCompany(companyId) : this.listByCompany(companyId);
   }
 
-  async listByCompanyPageRuntime(input: { companyId: string; page: number; pageSize: number; status?: JobStatus }) {
+  async listByCompanyPageRuntime(input: { companyId: string; page: number; pageSize: number; status?: JobStatus; keyword?: string }) {
     return this.prismaRepository ? this.prismaRepository.listByCompanyPage(input) : null;
   }
 
