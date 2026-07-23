@@ -18,6 +18,7 @@ const smsCode = ref('');
 const captcha = ref('');
 const forgotPasswordOpen = ref(false);
 const { largeTextEnabled } = useLargeText();
+resetMiniappLoginRedirectState();
 
 function switchMode(nextMode: MiniappLoginMode) {
   mode.value = nextMode;
