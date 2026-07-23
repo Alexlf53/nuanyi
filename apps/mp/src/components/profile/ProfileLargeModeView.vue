@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import EntityAvatar from '@/components/EntityAvatar.vue';
+import ProfileActionGrid from '@/components/profile/ProfileActionGrid.vue';
 import ProfileCertificationEntry from '@/components/profile/ProfileCertificationEntry.vue';
 import ProfileLargeTextSwitch from '@/components/profile/ProfileLargeTextSwitch.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import type { MockNavigationTarget, ProfileAction, ProfileOverview } from '@/types/models';
-import { getLargeProfileActionValue } from '@/pages/profile/profile-view';
 
 const props = defineProps<{
   largeTextEnabled: boolean;
@@ -46,25 +46,18 @@ defineEmits<{
       </view>
     </view>
 
-    <view class="profile-large-mode__shortcut ny-card" role="button" tabindex="0" aria-label="查看投递记录" @tap="$emit('actionTap', { type: 'records', tab: '投递' })">
-      <view class="profile-large-mode__shortcut-copy">
-        <text class="profile-large-mode__shortcut-title">投递记录</text>
-        <text class="profile-large-mode__shortcut-desc">查看最近进度，并确认哪些岗位还需要先补资料</text>
-      </view>
-      <text class="profile-large-mode__link">查看</text>
-    </view>
-
     <ProfileCertificationEntry
       :entry="profile.disabilityCertificationEntry"
       :status-text="profile.disabilityAuthStatus"
       @tap="$emit('certificationTap')"
     />
 
+    <view class="profile-large-mode__actions ny-card">
+      <text class="ny-section-title">常用功能</text>
+      <ProfileActionGrid :actions="commonActions" @action-tap="(item) => $emit('actionTap', item.target)" />
+    </view>
+
     <view class="profile-large-mode__list ny-card">
-      <view v-for="item in commonActions" :key="item.id" class="profile-large-mode__row" role="button" tabindex="0" :aria-label="item.label" @tap="$emit('actionTap', item.target)">
-        <text class="profile-large-mode__row-title">{{ item.label }}</text>
-        <text class="profile-large-mode__row-value">{{ getLargeProfileActionValue(item) }}</text>
-      </view>
       <view class="profile-large-mode__row profile-large-mode__row--text" role="button" tabindex="0" aria-label="大字模式设置" @tap="$emit('largeTextTap')">
         <view class="profile-large-mode__row-copy">
           <text class="profile-large-mode__row-title">大字模式</text>
@@ -90,6 +83,7 @@ defineEmits<{
 }
 
 .profile-large-mode__account,
+.profile-large-mode__actions,
 .profile-large-mode__list {
   display: flex;
   width: 100%;
@@ -104,7 +98,6 @@ defineEmits<{
 
 .profile-large-mode__head,
 .profile-large-mode__progress-row,
-.profile-large-mode__shortcut,
 .profile-large-mode__row {
   display: flex;
   width: 100%;
@@ -138,7 +131,6 @@ defineEmits<{
 }
 
 .profile-large-mode__progress-label,
-.profile-large-mode__shortcut-desc,
 .profile-large-mode__row-value {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-secondary-size);
@@ -162,37 +154,11 @@ defineEmits<{
   background: var(--ny-color-primary);
 }
 
-.profile-large-mode__shortcut {
-  width: 100%;
-  min-height: 192rpx;
-  align-self: stretch;
-  justify-content: space-between;
-  gap: 24rpx;
-  padding: 32rpx;
-}
-
-.profile-large-mode__shortcut-copy {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 6rpx;
-}
-
-.profile-large-mode__shortcut-title,
 .profile-large-mode__row-title {
   color: var(--ny-color-title);
   font-size: var(--ny-font-section-size);
   font-weight: 900;
   line-height: var(--ny-font-section-line);
-}
-
-.profile-large-mode__link {
-  flex-shrink: 0;
-  color: var(--ny-color-primary);
-  font-size: var(--ny-font-assist-size);
-  font-weight: 900;
-  line-height: var(--ny-font-assist-line);
 }
 
 .profile-large-mode__list {
@@ -226,7 +192,7 @@ defineEmits<{
 }
 
 :global(.ny-large-text.profile-page) .profile-large-mode__account,
-:global(.ny-large-text.profile-page) .profile-large-mode__shortcut,
+:global(.ny-large-text.profile-page) .profile-large-mode__actions,
 :global(.ny-large-text.profile-page) .profile-large-mode__list {
   width: 100%;
   align-self: stretch;

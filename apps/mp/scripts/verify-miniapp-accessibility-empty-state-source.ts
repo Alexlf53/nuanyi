@@ -166,8 +166,8 @@ assert.match(runtimeMockPanelSource, /空态[\s\S]*错误/, 'runtime mock panel 
 assert.match(profilePageSource, /useLargeText/, 'profile page must keep large text mode state');
 assert.match(profilePageSource, /<ProfileAccountCard[\s\S]*<ProfileCertificationEntry[\s\S]*<ProfileSettingsList/, 'profile normal mode must keep account, certification entry, and settings readable order');
 assert.match(profileLargeModeSource, /大字模式/, 'profile large mode component must render large text setting copy');
-assert.match(profileLargeModeSource, /投递记录/, 'profile large mode must keep seeker shortcut');
-assert.doesNotMatch(profileLargeModeSource, /面试通知|今日待办/, 'profile large mode must not render removed redundant sections');
+assert.match(profileLargeModeSource, /ProfileActionGrid[\s\S]*常用功能/, 'profile large mode must keep common actions in a grid');
+assert.doesNotMatch(profileLargeModeSource, /面试通知|今日待办|投递记录/, 'profile large mode must not render removed redundant sections');
 assert.match(profileLargeModeSource, /ProfileCertificationEntry/, 'profile large mode must keep certification entry visible');
 assert.match(profileLargeModeSource, /profile-large-mode__shortcut[\s\S]*min-height:\s*192rpx/, 'profile large mode shortcuts must keep large touch targets');
 assert.match(profileLargeModeSource, /profile-large-mode__row[\s\S]*min-height:\s*100rpx/, 'profile large mode rows must keep readable touch height');

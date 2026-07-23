@@ -8,7 +8,8 @@ const read = (path: string) => readFileSync(join(root, path), 'utf8');
 const largeModeSource = read('src/components/profile/ProfileLargeModeView.vue');
 const profilePageSource = read('src/pages/profile/index.vue');
 
-assert.doesNotMatch(largeModeSource, /ProfileTodoSummary|今日待办|面试通知|todoSummary/);
+assert.doesNotMatch(largeModeSource, /ProfileTodoSummary|今日待办|面试通知|投递记录|todoSummary/);
+assert.match(largeModeSource, /ProfileActionGrid[\s\S]*常用功能/);
 assert.doesNotMatch(profilePageSource, /loadProfileTodoSummary|todo-summary|todoSummary/);
 assert.match(largeModeSource, /logout: \[\]/);
 assert.match(largeModeSource, /@tap="\$emit\('logout'\)"/);
