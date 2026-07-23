@@ -6,6 +6,7 @@
     "dev": "next dev --turbopack --hostname 127.0.0.1 --port 3003",
     "build": "next build",
     "start": "next start",
+    "smoke:runtime-routes": "node scripts/runtime-route-smoke.mjs",
     "acceptance:lead-readback": "node scripts/acceptance/lead-runtime-readback.mjs",
     "acceptance:lead-action-e2e": "node scripts/acceptance/lead-action-e2e.mjs",
     "acceptance:rbac-role-permission-readback": "node scripts/acceptance/rbac-role-permission-readback.mjs",
