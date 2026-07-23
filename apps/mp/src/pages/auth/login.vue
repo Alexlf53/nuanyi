@@ -6,6 +6,7 @@ import { useLargeText } from '@/composables/useLargeText';
 import {
   loginMiniappByPassword,
   loginMiniappBySms,
+  clearMiniappSession,
   sendMiniappSmsCode,
   type MiniappLoginMode
 } from '@/adapters/miniapp-session';
@@ -17,6 +18,9 @@ const password = ref('');
 const smsCode = ref('');
 const captcha = ref('');
 const forgotPasswordOpen = ref(false);
+const firstPasswordOpen = ref(false);
+const firstPasswordMobile = ref('');
+const loginSubmitting = ref(false);
 const { largeTextEnabled } = useLargeText();
 resetMiniappLoginRedirectState();
 
@@ -40,31 +44,27 @@ async function sendCode() {
 }
 
 async function submitLogin() {
+  if (loginSubmitting.value) return;
+  loginSubmitting.value = true;
   try {
-    let smsRegistration: 'registered' | 'existing' | undefined;
     if (mode.value === 'sms') {
       const result = await loginMiniappBySms({ mobile: mobile.value, smsCode: smsCode.value });
-      smsRegistration = result.registration;
+      if (result.registration === 'registered') {
+        firstPasswordMobile.value = mobile.value.trim();
+        firstPasswordOpen.value = true;
+        uni.showToast({ title: '可设置登录密码，也可稍后设置', icon: 'none' });
+        return;
+      }
     } else {
       await loginMiniappByPassword({ mobile: mobile.value, password: password.value });
     }
 
-    uni.showToast({ title: smsRegistration === 'registered' ? '已自动注册并登录' : '登录成功', icon: 'none' });
-    const pendingRoute = consumeMiniappPendingRoute();
-    resetMiniappLoginRedirectState();
-    if (pendingRoute) {
-      const route = pendingRoute.split('?')[0];
-      if (route === '/pages/jobs/index' || route === '/pages/records/index' || route === '/pages/profile/index') {
-        uni.switchTab({ url: pendingRoute });
-      } else {
-        uni.navigateTo({ url: pendingRoute });
-      }
-      return;
-    }
-
-    uni.switchTab({ url: '/pages/profile/index' });
+    uni.showToast({ title: '登录成功', icon: 'none' });
+    continueAfterLogin();
   } catch (caught) {
     uni.showToast({ title: caught instanceof Error ? caught.message : '登录失败', icon: 'none' });
+  } finally {
+    loginSubmitting.value = false;
   }
 }
 
@@ -74,6 +74,33 @@ function openForgotPassword() {
 
 function closeForgotPassword() {
   forgotPasswordOpen.value = false;
+}
+
+function skipFirstPassword() {
+  firstPasswordOpen.value = false;
+  continueAfterLogin();
+}
+
+function handleFirstPasswordSuccess() {
+  firstPasswordOpen.value = false;
+  clearMiniappSession();
+  uni.showToast({ title: '密码已设置，请重新登录', icon: 'none' });
+  setTimeout(() => uni.reLaunch({ url: '/pages/auth/login' }), 300);
+}
+
+function continueAfterLogin() {
+  const pendingRoute = consumeMiniappPendingRoute();
+  resetMiniappLoginRedirectState();
+  if (pendingRoute) {
+    const route = pendingRoute.split('?')[0];
+    if (route === '/pages/jobs/index' || route === '/pages/records/index' || route === '/pages/profile/index') {
+      uni.switchTab({ url: pendingRoute });
+    } else {
+      uni.navigateTo({ url: pendingRoute });
+    }
+    return;
+  }
+  uni.switchTab({ url: '/pages/profile/index' });
 }
 </script>
 
@@ -107,7 +134,7 @@ function closeForgotPassword() {
 
       <view class="auth-page__actions">
         <button class="auth-page__link ny-plain-button" aria-label="忘记密码" @tap="openForgotPassword">忘记密码</button>
-        <button class="auth-page__submit" aria-label="登录" @tap="submitLogin">登录</button>
+        <button class="auth-page__submit" :disabled="loginSubmitting" aria-label="登录" @tap="submitLogin">{{ loginSubmitting ? '登录中...' : '登录' }}</button>
       </view>
     </view>
 
@@ -121,6 +148,21 @@ function closeForgotPassword() {
           submit-text="确认重置"
           @success="closeForgotPassword"
           @cancel="closeForgotPassword"
+        />
+      </view>
+    </view>
+
+    <view v-if="firstPasswordOpen" class="auth-page__dialog" role="dialog" aria-label="设置登录密码">
+      <view class="auth-page__mask" aria-hidden="true" />
+      <view class="auth-page__sheet ny-card">
+        <ResetPasswordForm
+          title="设置登录密码"
+          helper="可选设置，设置后可使用手机号和密码登录。"
+          :mobile="firstPasswordMobile"
+          submit-text="保存密码"
+          cancel-text="跳过设置"
+          @success="handleFirstPasswordSuccess"
+          @cancel="skipFirstPassword"
         />
       </view>
     </view>
