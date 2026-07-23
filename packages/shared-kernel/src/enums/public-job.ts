@@ -101,7 +101,7 @@ export function normalizePublicJobCompanyNature(value: string | null | undefined
 }
 
 export function normalizeCompanySize(value: string | null | undefined): CompanySize | undefined {
-  const normalized = value?.replaceAll(' ', '').trim();
+  const normalized = value?.replace(/ /g, '').trim();
   if (!normalized) {
     return undefined;
   }
