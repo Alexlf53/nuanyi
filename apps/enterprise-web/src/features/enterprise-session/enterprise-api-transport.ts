@@ -31,6 +31,11 @@ const enterpriseApiBaseUrl = resolveEnterpriseApiBaseUrl(
 );
 let enterpriseLoginRecoveryStarted = false;
 
+/** Test-only isolation hook; browser navigation naturally resets this module state. */
+export function __resetEnterpriseLoginRecoveryForTests() {
+  enterpriseLoginRecoveryStarted = false;
+}
+
 export async function requestEnterpriseApi<T>(
   path: string,
   init: RequestInit & { fallbackMessage: string; sessionContext?: EnterpriseApiSessionContext } & EnterpriseApiRequestOptions,
@@ -160,9 +165,6 @@ function handleEnterpriseLoginExpired(error: ReturnType<typeof createEnterpriseA
   enterpriseLoginRecoveryStarted = true;
   clearEnterpriseSession();
   window.location.assign('/login');
-  queueMicrotask(() => {
-    enterpriseLoginRecoveryStarted = false;
-  });
 }
 
 function toHeaderRecord(headers: HeadersInit | undefined): Record<string, string> {

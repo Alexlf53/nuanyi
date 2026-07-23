@@ -3,7 +3,12 @@ import { afterEach, describe, it } from 'node:test';
 import { EnterprisePermissionCode, EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 
 import { EnterpriseApiError } from '../enterprise-api-error';
-import { buildEnterpriseApiHeaders, requestEnterpriseApiData, requestEnterpriseApiFile } from '../enterprise-api-transport';
+import {
+  __resetEnterpriseLoginRecoveryForTests,
+  buildEnterpriseApiHeaders,
+  requestEnterpriseApiData,
+  requestEnterpriseApiFile,
+} from '../enterprise-api-transport';
 import { saveEnterpriseSession } from '../enterprise-session';
 import { toReadableEnterpriseJobApiError } from '../../enterprise-pages/jobs/job-api-client';
 
@@ -37,6 +42,7 @@ function installBrowserSession() {
 }
 
 afterEach(() => {
+  __resetEnterpriseLoginRecoveryForTests();
   globalThis.fetch = originalFetch;
   if (documentDescriptor) Object.defineProperty(globalThis, 'document', documentDescriptor);
   else Reflect.deleteProperty(globalThis, 'document');
@@ -96,6 +102,22 @@ describe('enterprise API transport browser session boundary', () => {
     assert.deepEqual(browser.redirects, ['/login']);
   });
 
+  it('keeps adjacent JSON and file 401 responses on one recovery navigation', async () => {
+    const browser = installBrowserSession();
+    globalThis.fetch = async () => new Response(JSON.stringify({ error: { code: 'AUTH_REQUEST_CONTEXT_REQUIRED' } }), { status: 401 });
+
+    await assert.rejects(
+      requestEnterpriseApiData('/enterprise/jobs', { method: 'GET', fallbackMessage: '职位列表暂不可用' }),
+      (error: unknown) => error instanceof EnterpriseApiError && error.kind === 'login' && error.status === 401,
+    );
+    await assert.rejects(
+      requestEnterpriseApiFile('/enterprise/files/license', { method: 'GET', fallbackMessage: '文件暂不可用' }),
+      (error: unknown) => error instanceof EnterpriseApiError && error.kind === 'login' && error.status === 401,
+    );
+
+    assert.deepEqual(browser.redirects, ['/login']);
+  });
+
   it('keeps the session on 5xx and network failures', async () => {
     const browser = installBrowserSession();
     globalThis.fetch = async () => new Response(JSON.stringify({ error: { code: 'TEST_UNAVAILABLE' } }), { status: 503 });
@@ -103,6 +125,14 @@ describe('enterprise API transport browser session boundary', () => {
     await assert.rejects(
       requestEnterpriseApiData('/enterprise/jobs', { method: 'GET', fallbackMessage: '职位列表暂不可用' }),
       (error: unknown) => error instanceof EnterpriseApiError && error.kind === 'unavailable' && error.status === 503,
+    );
+
+    assert.doesNotMatch(browser.readCookie(), /Max-Age=0/);
+    assert.deepEqual(browser.redirects, []);
+
+    globalThis.fetch = async () => { throw new Error('network unavailable'); };
+    await assert.rejects(
+      requestEnterpriseApiData('/enterprise/jobs', { method: 'GET', fallbackMessage: '职位列表暂不可用' }),
     );
 
     assert.doesNotMatch(browser.readCookie(), /Max-Age=0/);

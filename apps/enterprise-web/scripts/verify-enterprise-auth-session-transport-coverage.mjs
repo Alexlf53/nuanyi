@@ -19,6 +19,8 @@ assert.match(transport, /error\.status !== 401/);
 assert.match(transport, /enterpriseLoginRecoveryStarted/);
 assert.match(transport, /clearEnterpriseSession\(\)/);
 assert.match(transport, /window\.location\.assign\('\/login'\)/);
+assert.match(transport, /__resetEnterpriseLoginRecoveryForTests/);
+assert.doesNotMatch(transport, /queueMicrotask\(/);
 assert.doesNotMatch(transport, /x-enterprise-session-role-code/);
 assert.match(interview, /requestEnterpriseApi/);
 assert.doesNotMatch(interview, /fetch\(|resolveEnterpriseApiUrl\(|buildEnterpriseApiHeaders\(/);
