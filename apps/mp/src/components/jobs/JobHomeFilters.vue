@@ -270,13 +270,17 @@ function selectRecommended() {
   flex: 0 0 auto;
   border-radius: 0;
   background: transparent;
+  color: var(--ny-color-text-muted);
+  font-size: 26rpx;
+  font-weight: 500;
   padding: 0 8rpx 8rpx;
 }
 
 .job-home-filters__expectation-tab.is-active {
   border-bottom: 4rpx solid var(--ny-color-title);
   color: var(--ny-color-title);
-  font-weight: 700;
+  font-size: 30rpx;
+  font-weight: 800;
 }
 
 .job-home-filters__icon-button {

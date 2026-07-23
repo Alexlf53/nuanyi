@@ -28,6 +28,9 @@ assert.match(pageSource, /v-if="editorMode === 'list'"[\s\S]*<template v-else>/,
 assert.doesNotMatch(pageSource, /job-expectations-page__header|job-expectations-page__description|job-expectations-page__count/, 'list view must only show the expectation list surface');
 assert.match(homeFiltersSource, /aria-label="新增职位期望"[\s\S]*openExpectations/, 'home expectation entry must open the list first');
 assert.doesNotMatch(homeFiltersSource, /openExpectations\(['"]add['"]\)|mode=add/, 'home expectation entry must not bypass the list');
+assert.match(pageSource, /job-expectations-page__edit-arrow/, 'expectation list edit action must be an arrow affordance');
+assert.doesNotMatch(pageSource, /setCurrentAction|makeCurrent|设为当前/, 'expectation UI must not expose current-selection actions');
+assert.match(pageSource, /editorMode === 'edit'[\s\S]*删除当前期望/, 'edit view must expose delete action');
 
 const originalUni = globalThis.uni;
 const storage = new Map<string, unknown>();

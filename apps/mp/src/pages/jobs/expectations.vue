@@ -6,7 +6,6 @@ import {
   createJobExpectationPageViewModel,
   loadJobExpectations,
   listStoredJobExpectations,
-  markCurrentJobExpectation,
   removeStoredJobExpectation,
   saveStoredJobExpectation,
   type JobExpectationFormValues
@@ -122,14 +121,16 @@ async function removeExpectation(expectationId: string) {
   }
 }
 
-async function makeCurrent(expectationId: string) {
+async function deleteEditingExpectation() {
+  if (!editingId.value) return;
+
   try {
-    await markCurrentJobExpectation(expectationId);
+    await removeStoredJobExpectation(editingId.value);
     operationError.value = undefined;
-    uni.showToast({ title: '已设为当前期望', icon: 'none' });
-    await refresh(expectationId);
+    uni.showToast({ title: '期望已删除', icon: 'none' });
+    uni.navigateBack();
   } catch (error) {
-    operationError.value = error instanceof Error ? error.message : '设置失败，请稍后重试。';
+    operationError.value = error instanceof Error ? error.message : '删除失败，请稍后重试。';
   }
 }
 </script>
@@ -166,28 +167,12 @@ async function makeCurrent(expectationId: string) {
             <text class="job-expectations-page__expectation-tag">{{ item.tagText }}</text>
             <view class="job-expectations-page__expectation-actions">
               <button
-                class="job-expectations-page__small-action"
+                class="job-expectations-page__edit-arrow"
                 :aria-label="`${item.title}${item.editAction.text}`"
                 :class="{ 'is-disabled': item.editAction.disabled }"
                 @tap="startEdit(item.id)"
               >
-                {{ item.editAction.text }}
-              </button>
-              <button
-                class="job-expectations-page__small-action is-danger"
-                :aria-label="`${item.title}${item.deleteAction.text}`"
-                :class="{ 'is-disabled': item.deleteAction.disabled }"
-                @tap="item.deleteAction.disabled ? undefined : removeExpectation(item.id)"
-              >
-                {{ item.deleteAction.text }}
-              </button>
-              <button
-                class="job-expectations-page__small-action"
-                :aria-label="`${item.title}${item.setCurrentAction.text}`"
-                :class="{ 'is-disabled': item.setCurrentAction.disabled }"
-                @tap="item.setCurrentAction.disabled ? undefined : makeCurrent(item.id)"
-              >
-                {{ item.setCurrentAction.text }}
+                <text aria-hidden="true">›</text>
               </button>
             </view>
           </view>
@@ -215,6 +200,7 @@ async function makeCurrent(expectationId: string) {
     </view>
 
     <view class="job-expectations-page__bottom">
+      <button v-if="editorMode === 'edit'" class="job-expectations-page__delete" aria-label="删除当前期望" @tap="deleteEditingExpectation">删除</button>
       <button class="job-expectations-page__save" :class="{ 'is-disabled': viewModel.saveAction.disabled }" :aria-label="viewModel.saveAction.text" @tap="submit">
         {{ viewModel.saveAction.text }}
       </button>
@@ -378,6 +364,20 @@ async function makeCurrent(expectationId: string) {
   background: #eef1f4;
 }
 
+.job-expectations-page__edit-arrow {
+  display: inline-flex;
+  width: 64rpx;
+  min-width: 64rpx;
+  min-height: 72rpx;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--ny-color-text-muted);
+  font-size: 44rpx;
+  line-height: 1;
+}
+
 .job-expectations-page__field {
   display: flex;
   flex-direction: column;
@@ -457,19 +457,30 @@ async function makeCurrent(expectationId: string) {
   bottom: 0;
   left: 0;
   display: flex;
-  flex-direction: column;
-  gap: 10rpx;
+  flex-direction: row;
+  align-items: center;
+  gap: 18rpx;
   padding: 20rpx var(--ny-page-padding-x) calc(20rpx + env(safe-area-inset-bottom));
   border-top: 1rpx solid var(--ny-color-border);
   background: rgba(255, 255, 255, 0.96);
 }
 
 .job-expectations-page__save {
-  width: 100%;
+  flex: 1;
   min-height: 88rpx;
   border-radius: var(--ny-radius-control);
   background: var(--ny-color-primary);
   color: #fff;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.job-expectations-page__delete {
+  flex: 0 0 30%;
+  min-height: 88rpx;
+  border-radius: var(--ny-radius-control);
+  background: #f1f2f3;
+  color: #8a8f98;
   font-size: 30rpx;
   font-weight: 700;
 }
