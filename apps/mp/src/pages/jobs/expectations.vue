@@ -214,14 +214,6 @@ async function makeCurrent(expectationId: string) {
       </view>
     </view>
 
-    <view class="job-expectations-page__section">
-      <text class="ny-section-title">{{ viewModel.salaryMode.label }}</text>
-      <view class="job-expectations-page__status-list">
-        <text class="job-expectations-page__status is-selected">{{ viewModel.salaryMode.selected }}</text>
-      </view>
-      <text class="job-expectations-page__helper">{{ viewModel.salaryMode.helperText }}</text>
-    </view>
-
     <view class="job-expectations-page__bottom">
       <button class="job-expectations-page__save" :class="{ 'is-disabled': viewModel.saveAction.disabled }" :aria-label="viewModel.saveAction.text" @tap="submit">
         {{ viewModel.saveAction.text }}
