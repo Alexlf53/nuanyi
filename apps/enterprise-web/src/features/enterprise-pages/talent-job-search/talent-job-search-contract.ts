@@ -18,6 +18,7 @@ export interface TalentJobSearchRecord {
   matchScore?: number;
   matchType?: EnterpriseCandidateByJobListItemDto['matchType'];
   updatedAt: string;
+  shortlisted: boolean;
 }
 
 export interface TalentJobSearchResult {

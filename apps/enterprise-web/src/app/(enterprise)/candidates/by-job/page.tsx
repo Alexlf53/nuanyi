@@ -5,7 +5,7 @@ import { ProtectedEnterprisePage } from '../../../../features/enterprise-shell/p
 export default async function EnterpriseCandidatesByJobPage() {
   return (
     <ProtectedEnterprisePage requiredPermission={EnterprisePermissionCode.ApplicationView}>
-      {() => <TalentJobSearchBoard />}
+      {(session) => <TalentJobSearchBoard session={session} />}
     </ProtectedEnterprisePage>
   );
 }
