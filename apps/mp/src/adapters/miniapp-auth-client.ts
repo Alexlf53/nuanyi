@@ -1,4 +1,5 @@
 import { mpRequest } from './mp-request';
+import type { MiniappSmsLoginResponseDto } from '@nuanyi/shared-kernel';
 
 const MINIAPP_AUTH_SMS_SEND_PATH = '/api/v1/miniapp/auth/send-sms-code';
 const MINIAPP_AUTH_SMS_LOGIN_PATH = '/api/v1/miniapp/auth/login/sms';
@@ -45,7 +46,7 @@ export async function loginMiniappByPasswordApi(mobile: string, password: string
 }
 
 export async function loginMiniappBySmsApi(mobile: string, smsCode: string) {
-  return postAuth<unknown>(
+  return postAuth<MiniappSmsLoginResponseDto>(
     MINIAPP_AUTH_SMS_LOGIN_PATH,
     { phone: mobile, code: smsCode },
     '登录失败',
