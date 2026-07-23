@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import SmsCodeInput from '@/components/SmsCodeInput.vue';
 import {
   resetMiniappPassword,
+  resetMiniappPasswordCurrent,
   sendMiniappSmsCode
 } from '@/adapters/miniapp-session';
 
@@ -12,12 +13,14 @@ const props = withDefaults(defineProps<{
   mobile?: string;
   submitText?: string;
   cancelText?: string;
+  currentSession?: boolean;
 }>(), {
   title: '重置密码',
   helper: '通过账号获取验证码后，重新设置登录密码。',
   mobile: '',
   submitText: '确认重置',
-  cancelText: '取消'
+  cancelText: '取消',
+  currentSession: false
 });
 
 const emit = defineEmits<{
@@ -50,7 +53,7 @@ async function sendCode() {
 }
 
 async function submitReset() {
-  if (!/^1\d{10}$/.test(account.value.trim())) {
+  if (!props.currentSession && !/^1\d{10}$/.test(account.value.trim())) {
     uni.showToast({ title: '请输入正确手机号', icon: 'none' });
     return;
   }
@@ -65,11 +68,11 @@ async function submitReset() {
 
   submitting.value = true;
   try {
-    await resetMiniappPassword({
-      mobile: account.value,
-      smsCode: smsCode.value,
-      newPassword: newPassword.value
-    });
+    if (props.currentSession) {
+      await resetMiniappPasswordCurrent({ smsCode: smsCode.value, newPassword: newPassword.value });
+    } else {
+      await resetMiniappPassword({ mobile: account.value, smsCode: smsCode.value, newPassword: newPassword.value });
+    }
     uni.showToast({ title: '密码已重置', icon: 'none' });
     emit('success');
   } catch (caught) {
@@ -88,8 +91,10 @@ async function submitReset() {
     </view>
 
     <view class="reset-password-form__field">
-      <text class="reset-password-form__label">账号</text>
-      <input v-model="account" class="reset-password-form__input" type="number" maxlength="11" aria-label="账号手机号" placeholder="请输入账号手机号" />
+      <template v-if="!currentSession">
+        <text class="reset-password-form__label">账号</text>
+        <input v-model="account" class="reset-password-form__input" type="number" maxlength="11" aria-label="账号手机号" placeholder="请输入账号手机号" />
+      </template>
     </view>
 
     <view class="reset-password-form__field">

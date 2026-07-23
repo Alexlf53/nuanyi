@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import ResetPasswordForm from '@/components/ResetPasswordForm.vue';
 import { useLargeText } from '@/composables/useLargeText';
+import { clearMiniappSession, readMiniappSessionMobile } from '@/adapters/miniapp-session';
 
 const scene = ref<'forgot' | 'reset'>('forgot');
 const { largeTextEnabled } = useLargeText();
@@ -13,12 +14,20 @@ const helper = computed(() => (
     ? '登录后按当前账号手机号获取验证码，完成密码重置。'
     : '登录前通过绑定手机号获取验证码，重新设置密码。'
 ));
+const mobile = ref('');
 
 onLoad((query) => {
   scene.value = query?.scene === 'reset' ? 'reset' : 'forgot';
+  mobile.value = readMiniappSessionMobile() ?? '';
 });
 
 function handleSuccess() {
+  clearMiniappSession();
+  uni.showToast({ title: '密码已重置，请重新登录', icon: 'none' });
+  setTimeout(() => uni.reLaunch({ url: '/pages/auth/login' }), 300);
+}
+
+function handleCancel() {
   uni.navigateBack();
 }
 </script>
@@ -29,9 +38,11 @@ function handleSuccess() {
       <ResetPasswordForm
         :title="title"
         :helper="helper"
+        :mobile="mobile"
+        :current-session="scene === 'reset'"
         submit-text="确认重置"
         @success="handleSuccess"
-        @cancel="handleSuccess"
+        @cancel="handleCancel"
       />
     </view>
   </view>
