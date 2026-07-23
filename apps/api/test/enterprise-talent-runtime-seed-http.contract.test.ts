@@ -19,6 +19,14 @@ async function main() {
   assertSeedRejected(command, { DATABASE_URL, NUNYI_LOCAL_DEV_SEED: '', NODE_ENV: 'test' }, /NUNYI_LOCAL_DEV_SEED=1 is required/);
   assertSeedRejected(command, { DATABASE_URL, NUNYI_LOCAL_DEV_SEED: '1', NODE_ENV: 'production' }, /disabled in production/);
   assertSeedRejected(command, { DATABASE_URL: '', NUNYI_LOCAL_DEV_SEED: '1', NODE_ENV: 'test' }, /DATABASE_URL is required/);
+  const invalidDatabaseUrl = 'not-a-database-url-with-runtime-seed-secret';
+  const invalidDatabaseOutput = seedFailureOutput(command, {
+    DATABASE_URL: invalidDatabaseUrl,
+    NUNYI_LOCAL_DEV_SEED: '1',
+    NODE_ENV: 'test',
+  });
+  assert.match(invalidDatabaseOutput, /enterprise talent runtime seed failed/);
+  assert.doesNotMatch(invalidDatabaseOutput, /not-a-database-url|runtime-seed-secret/);
 
   const first = runSeed(command);
   const second = runSeed(command);
@@ -84,20 +92,23 @@ function runSeed(command: string[]): string {
 }
 
 function assertSeedRejected(command: string[], overrides: NodeJS.ProcessEnv, expectedMessage: RegExp): void {
-  assert.throws(
-    () => execFileSync('pnpm', command, {
+  assert.match(seedFailureOutput(command, overrides), expectedMessage);
+}
+
+function seedFailureOutput(command: string[], overrides: NodeJS.ProcessEnv): string {
+  try {
+    execFileSync('pnpm', command, {
       cwd: process.cwd(),
       env: { ...process.env, ...overrides },
       encoding: 'utf8',
       stdio: 'pipe',
-    }),
-    (error: unknown) => {
-      const stderr = error && typeof error === 'object' && 'stderr' in error
-        ? String((error as { stderr?: unknown }).stderr)
-        : '';
-      return expectedMessage.test(stderr);
-    },
-  );
+    });
+  } catch (error) {
+    if (error && typeof error === 'object' && 'stderr' in error) {
+      return String((error as { stderr?: unknown }).stderr);
+    }
+  }
+  throw new Error('seed command unexpectedly succeeded');
 }
 
 async function request<T>(baseUrl: string, path: string, init?: RequestInit) {

@@ -11,19 +11,21 @@ const ROLE_ID = 'enterprise:enterprise_admin';
 const PHONE = '13812345678';
 const PASSWORD = '123456';
 
+class SeedCommandError extends Error {}
+
 function assertLocalDevelopmentSeedAllowed(): void {
   if (process.env.NODE_ENV === 'production') {
-    throw new Error('enterprise talent runtime seed is disabled in production');
+    throw new SeedCommandError('enterprise talent runtime seed is disabled in production');
   }
   if (process.env.NUNYI_LOCAL_DEV_SEED !== '1') {
-    throw new Error('NUNYI_LOCAL_DEV_SEED=1 is required for enterprise talent runtime seed');
+    throw new SeedCommandError('NUNYI_LOCAL_DEV_SEED=1 is required for enterprise talent runtime seed');
   }
 }
 
 function requireDatabaseUrl(): string {
   const databaseUrl = process.env.DATABASE_URL?.trim();
   if (!databaseUrl) {
-    throw new Error('DATABASE_URL is required for enterprise talent runtime seed');
+    throw new SeedCommandError('DATABASE_URL is required for enterprise talent runtime seed');
   }
   return databaseUrl;
 }
@@ -41,7 +43,7 @@ async function main() {
         select: { accountKey: true },
       });
       if (phoneOwner && phoneOwner.accountKey !== ACCOUNT_KEY) {
-        throw new Error('enterprise talent runtime phone is already owned by another account');
+        throw new SeedCommandError('enterprise talent runtime phone is already owned by another account');
       }
 
       for (const code of Object.values(EnterprisePermissionCode)) {
@@ -181,6 +183,8 @@ function candidateResume(now: Date) {
 }
 
 void main().catch((error) => {
-  console.error(error instanceof Error ? error.message : 'enterprise talent runtime seed failed');
+  console.error(error instanceof SeedCommandError
+    ? error.message
+    : 'enterprise talent runtime seed failed; verify local database availability and seed prerequisites');
   process.exitCode = 1;
 });
