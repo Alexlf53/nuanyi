@@ -12,6 +12,7 @@ const service = readFileSync(
 
 assert.match(controller, /@Get\('by-job\/:candidateId'\)[\s\S]*candidateByJobService\.getDetail/);
 assert.match(service, /findCandidateByPublishedJobMatch/);
+assert.match(service, /updatedAt: item\.updatedAt/);
 assert.doesNotMatch(service, /getEnterpriseCandidateRead/);
 
 console.log('enterprise candidate by-job detail source guard passed');

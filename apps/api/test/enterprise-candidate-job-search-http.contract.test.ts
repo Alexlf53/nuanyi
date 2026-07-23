@@ -16,7 +16,7 @@ type CandidateSearchResponse = {
       candidateName?: string;
       matchScore?: number;
       matchType?: 'exact' | 'expanded';
-      updatedAt?: string;
+      updatedAt: string;
     }>;
     pagination: {
       page: number;
@@ -319,6 +319,32 @@ async function main() {
         },
       ],
     });
+    await Promise.all([
+      runtime.prisma.candidateProfile.update({
+        where: { userId: candidates.exact },
+        data: { updatedAt: new Date('2026-07-23T08:00:00.000Z') },
+      }),
+      runtime.prisma.candidateProfile.update({
+        where: { userId: candidates.alias },
+        data: { updatedAt: new Date('2026-07-23T10:00:00.000Z') },
+      }),
+      runtime.prisma.candidateProfile.update({
+        where: { userId: candidates.category },
+        data: { updatedAt: new Date('2026-07-23T09:00:00.000Z') },
+      }),
+      runtime.prisma.candidateProfile.update({
+        where: { userId: candidates.adminExact },
+        data: { updatedAt: new Date('2026-07-23T07:00:00.000Z') },
+      }),
+      runtime.prisma.candidateProfile.update({
+        where: { userId: candidates.adminExpanded },
+        data: { updatedAt: new Date('2026-07-23T06:00:00.000Z') },
+      }),
+      runtime.prisma.candidateProfile.update({
+        where: { userId: candidates.miss },
+        data: { updatedAt: new Date('2026-07-23T12:00:00.000Z') },
+      }),
+    ]);
 
     assert.equal((await request<unknown>(runtime.baseUrl, candidatePath({ keyword: searchKeyword, page: '1', pageSize: '10' }))).status, 401);
     assert.equal(
@@ -347,11 +373,27 @@ async function main() {
         candidateId: item.candidateId,
         matchScore: item.matchScore,
         matchType: item.matchType,
+        updatedAt: item.updatedAt,
       })),
       [
-        { candidateId: candidates.exact, matchScore: 2, matchType: 'exact' },
-        { candidateId: candidates.alias, matchScore: 1, matchType: 'expanded' },
-        { candidateId: candidates.category, matchScore: 1, matchType: 'expanded' },
+        {
+          candidateId: candidates.exact,
+          matchScore: 2,
+          matchType: 'exact',
+          updatedAt: '2026-07-23T08:00:00.000Z',
+        },
+        {
+          candidateId: candidates.alias,
+          matchScore: 1,
+          matchType: 'expanded',
+          updatedAt: '2026-07-23T10:00:00.000Z',
+        },
+        {
+          candidateId: candidates.category,
+          matchScore: 1,
+          matchType: 'expanded',
+          updatedAt: '2026-07-23T09:00:00.000Z',
+        },
       ],
     );
 
@@ -418,8 +460,15 @@ async function main() {
     assert.equal(updatedSort.status, 200, JSON.stringify(updatedSort.body));
     assert.equal(updatedSort.body.data.activeSort, 'updated_at');
     assert.deepEqual(
-      updatedSort.body.data.items.map((item) => item.candidateId),
-      [candidates.alias, candidates.category, candidates.exact],
+      updatedSort.body.data.items.map((item) => ({
+        candidateId: item.candidateId,
+        updatedAt: item.updatedAt,
+      })),
+      [
+        { candidateId: candidates.alias, updatedAt: '2026-07-23T10:00:00.000Z' },
+        { candidateId: candidates.category, updatedAt: '2026-07-23T09:00:00.000Z' },
+        { candidateId: candidates.exact, updatedAt: '2026-07-23T08:00:00.000Z' },
+      ],
     );
 
     const pageTwo = await request<CandidateSearchResponse>(

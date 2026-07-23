@@ -1531,6 +1531,7 @@ export interface EnterpriseCandidateListItemDto {
 export interface EnterpriseCandidateByJobListItemDto extends EnterpriseCandidateListItemDto {
   matchScore?: number;
   matchType?: 'exact' | 'expanded';
+  updatedAt: string;
 }
 
 export interface EnterpriseCandidateByJobMatchedJobDto {

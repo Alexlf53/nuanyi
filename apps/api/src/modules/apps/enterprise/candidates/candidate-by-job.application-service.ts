@@ -50,6 +50,7 @@ export class EnterpriseCandidateByJobApplicationService {
         candidateId: item.candidateId,
         matchScore: item.matchScore,
         matchType: item.matchType,
+        updatedAt: item.updatedAt,
       })),
       pagination: toPageMeta(page, pageSize, result.total),
       jobOptions,

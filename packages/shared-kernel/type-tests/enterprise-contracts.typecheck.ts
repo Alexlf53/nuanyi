@@ -209,6 +209,7 @@ const candidateByJobResponse: EnterpriseCandidateByJobListResponseDto = {
       expectedPosition: '售后客服专员',
       matchScore: 2,
       matchType: 'exact',
+      updatedAt: '2026-07-23T10:00:00.000Z',
     },
   ],
   pagination: {
