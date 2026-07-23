@@ -42,11 +42,17 @@ async function main() {
     const otherList = await request<{ data: { items: Expectation[] } }>(baseUrl, '/api/v1/miniapp/job-expectations', { headers: headers(otherToken) });
     assert.equal(otherList.status, 200, JSON.stringify(otherList.body));
     assert.deepEqual(otherList.body.data.items, []);
-    await request(baseUrl, `/api/v1/miniapp/job-expectations/${ids.early}`, { method: 'PUT', headers: headers(ownerToken), body: JSON.stringify({ title: '已更新较早项', cities: ['杭州市'] }) });
+    const updated = await request<{ data: { items: Expectation[] } }>(baseUrl, `/api/v1/miniapp/job-expectations/${ids.early}`, { method: 'PUT', headers: headers(ownerToken), body: JSON.stringify({ title: '已更新较早项', cities: ['杭州市'] }) });
+    assert.equal(updated.status, 200, JSON.stringify(updated.body));
+    assert.equal(updated.body.data.items.find((item) => item.expectationId === ids.early)?.title, '已更新较早项');
     await assertOrder(baseUrl, headers(ownerToken), [ids.early, ids.tieA, ids.tieB], [early, tied, tied]);
-    await request(baseUrl, `/api/v1/miniapp/job-expectations/${ids.tieB}/current`, { method: 'PUT', headers: headers(ownerToken) });
+    const setCurrent = await request<{ data: { items: Expectation[] } }>(baseUrl, `/api/v1/miniapp/job-expectations/${ids.tieB}/current`, { method: 'PUT', headers: headers(ownerToken) });
+    assert.equal(setCurrent.status, 200, JSON.stringify(setCurrent.body));
+    assert.deepEqual(setCurrent.body.data.items.filter((item) => item.isCurrent).map((item) => item.expectationId), [ids.tieB]);
     await assertOrder(baseUrl, headers(ownerToken), [ids.early, ids.tieA, ids.tieB], [early, tied, tied]);
-    await request(baseUrl, `/api/v1/miniapp/job-expectations/${ids.early}`, { method: 'DELETE', headers: headers(ownerToken) });
+    const deleted = await request<{ data: { items: Expectation[] } }>(baseUrl, `/api/v1/miniapp/job-expectations/${ids.early}`, { method: 'DELETE', headers: headers(ownerToken) });
+    assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
+    assert.equal(deleted.body.data.items.some((item) => item.expectationId === ids.early), false);
     await assertOrder(baseUrl, headers(ownerToken), [ids.tieA, ids.tieB], [tied, tied]);
   } finally {
     await prisma.miniappJobExpectation.deleteMany({ where: { userId: { in: [owner, other] } } });
