@@ -142,6 +142,18 @@ async function main() {
       data: { accountId: externalRoleBindingAccount.id, roleId: readonlyRole.id },
     });
     try {
+      const beforeReadonlyAccount = await prisma.authAccount.findUniqueOrThrow({
+        where: { id: readonlyAccount.id },
+        select: {
+          phone: true,
+          passwordHash: true,
+          passwordSalt: true,
+          status: true,
+          mustChangePassword: true,
+          companyId: true,
+          displayName: true,
+        },
+      });
       const beforeRole = await prisma.rbacRole.findUniqueOrThrow({
         where: { id: readonlyRole.id },
         select: { name: true, companyId: true, statusLabel: true },
@@ -157,6 +169,21 @@ async function main() {
         NODE_ENV: 'test',
       });
       assert.match(rejectedOutput, /readonly role is already bound to another account/);
+      assert.deepEqual(
+        await prisma.authAccount.findUniqueOrThrow({
+          where: { id: readonlyAccount.id },
+          select: {
+            phone: true,
+            passwordHash: true,
+            passwordSalt: true,
+            status: true,
+            mustChangePassword: true,
+            companyId: true,
+            displayName: true,
+          },
+        }),
+        beforeReadonlyAccount,
+      );
       assert.deepEqual(
         await prisma.rbacRole.findUniqueOrThrow({
           where: { id: readonlyRole.id },

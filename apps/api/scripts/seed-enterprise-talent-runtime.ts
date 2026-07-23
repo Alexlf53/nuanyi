@@ -25,6 +25,7 @@ type SeedPersistenceStage =
   | 'ensuring_role_permissions'
   | 'ensuring_account'
   | 'ensuring_role_binding'
+  | 'checking_readonly_role_bindings'
   | 'ensuring_readonly_role'
   | 'ensuring_readonly_role_permissions'
   | 'ensuring_readonly_account'
@@ -132,6 +133,26 @@ async function main() {
       create: { accountId: account.id, roleId: role.id },
       update: {},
     });
+    stage = 'checking_readonly_role_bindings';
+    const existingReadonlyAccount = await prisma.authAccount.findUnique({
+      where: { accountKey: READONLY_ACCOUNT_KEY },
+      select: { id: true },
+    });
+    const existingReadonlyRole = await prisma.rbacRole.findUnique({
+      where: { surface_code: { surface: 'enterprise', code: READONLY_ROLE_CODE } },
+      select: { id: true },
+    });
+    if (existingReadonlyRole) {
+      const otherRoleBindings = await prisma.rbacAccountRole.count({
+        where: {
+          roleId: existingReadonlyRole.id,
+          accountId: existingReadonlyAccount ? { not: existingReadonlyAccount.id } : undefined,
+        },
+      });
+      if (otherRoleBindings > 0) {
+        throw new SeedCommandError('enterprise talent runtime readonly role is already bound to another account');
+      }
+    }
     stage = 'ensuring_readonly_account';
     const readonlyAccount = await prisma.authAccount.upsert({
       where: { accountKey: READONLY_ACCOUNT_KEY },
@@ -157,18 +178,6 @@ async function main() {
       },
     });
     stage = 'ensuring_readonly_role';
-    const existingReadonlyRole = await prisma.rbacRole.findUnique({
-      where: { surface_code: { surface: 'enterprise', code: READONLY_ROLE_CODE } },
-      select: { id: true },
-    });
-    if (existingReadonlyRole) {
-      const otherRoleBindings = await prisma.rbacAccountRole.count({
-        where: { roleId: existingReadonlyRole.id, accountId: { not: readonlyAccount.id } },
-      });
-      if (otherRoleBindings > 0) {
-        throw new SeedCommandError('enterprise talent runtime readonly role is already bound to another account');
-      }
-    }
     const readonlyRole = await prisma.rbacRole.upsert({
       where: { surface_code: { surface: 'enterprise', code: READONLY_ROLE_CODE } },
       create: { id: READONLY_ROLE_ID, surface: 'enterprise', code: READONLY_ROLE_CODE, name: '本地人才搜索受限账号' },
