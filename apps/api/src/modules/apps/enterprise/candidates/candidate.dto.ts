@@ -1,6 +1,8 @@
 export type {
   EnterpriseCandidateByJobListItemDto,
   EnterpriseCandidateByJobListResponseDto,
+  EnterpriseCandidateByJobDetailDto,
+  EnterpriseCandidateByJobMatchedJobDto,
   EnterpriseCandidateByJobOptionDto,
   EnterpriseCandidateByJobQueryDto,
   EnterpriseCandidateDetailDto,

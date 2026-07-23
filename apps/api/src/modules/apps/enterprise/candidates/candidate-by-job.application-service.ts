@@ -1,7 +1,9 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { toPageMeta } from '../../../../common/dto/pagination.dto';
-import { toEnterpriseCandidateListItem } from '../../resume-lead.mapper';
+import { toEnterpriseCandidateDetail, toEnterpriseCandidateListItem } from '../../resume-lead.mapper';
+import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
 import {
+  EnterpriseCandidateByJobDetailDto,
   EnterpriseCandidateByJobListResponseDto,
   EnterpriseCandidateByJobQueryDto,
 } from './candidate.dto';
@@ -53,6 +55,27 @@ export class EnterpriseCandidateByJobApplicationService {
       jobOptions,
       activeJobId: activeJob.jobId,
       activeSort: sort,
+    };
+  }
+
+  async getDetail(
+    scope: { companyId: string | undefined },
+    candidateId: string,
+  ): Promise<EnterpriseCandidateByJobDetailDto> {
+    const companyId = requireCompanyId(scope.companyId);
+    const result = await this.jobSearchRepository.findCandidateByPublishedJobMatch(companyId, candidateId);
+
+    if (result.kind === 'not_found') {
+      throw new NotFoundException('候选人不存在');
+    }
+    if (result.kind === 'not_matched') {
+      throw createDataScopeDeniedException();
+    }
+
+    return {
+      ...toEnterpriseCandidateDetail(result.resume),
+      candidateId,
+      matchingJobs: result.matchingJobs,
     };
   }
 }

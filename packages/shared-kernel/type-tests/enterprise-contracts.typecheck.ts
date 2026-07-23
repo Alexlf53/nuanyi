@@ -10,6 +10,7 @@ import {
   type EnterpriseTalentKeywordSearchResponseDto,
   type EnterpriseCandidateByJobQueryDto,
   type EnterpriseCandidateByJobListResponseDto,
+  type EnterpriseCandidateByJobDetailDto,
   EnterprisePermissionCode,
   EnterpriseRoleCode,
   getCompanyAuthStatusMeta,
@@ -229,6 +230,15 @@ const candidateByJobResponse: EnterpriseCandidateByJobListResponseDto = {
   activeSort: 'match',
 };
 
+const candidateByJobDetail: EnterpriseCandidateByJobDetailDto = {
+  candidateId: 'candidate-1',
+  accessibilityTags: [],
+  skills: [],
+  educationSummary: [],
+  workSummary: [],
+  matchingJobs: [{ jobId: 'job-1', title: '客服专员', matchType: 'exact' }],
+};
+
 void adminIsAdmin;
 void hrCanManageRbac;
 void approvedMeta;
@@ -241,3 +251,4 @@ void talentKeywordSearchQuery;
 void talentKeywordSearchResponse;
 void candidateByJobQuery;
 void candidateByJobResponse;
+void candidateByJobDetail;

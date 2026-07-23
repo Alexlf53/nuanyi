@@ -36,6 +36,15 @@ type CandidateSearchResponse = {
   };
 };
 
+type CandidateByJobDetailResponse = {
+  data: {
+    candidateId: string;
+    candidateName?: string;
+    mobile?: string;
+    matchingJobs: Array<{ jobId: string; title: string; matchType: 'exact' | 'expanded' }>;
+  };
+};
+
 async function request<T>(baseUrl: string, path: string, init?: RequestInit) {
   const response = await fetch(`${baseUrl}${path}`, init);
   return { status: response.status, body: (await response.json()) as T };
@@ -137,6 +146,10 @@ function candidatePath(query: Record<string, string>) {
   return `/api/v1/enterprise/candidates/by-job?${params.toString()}`;
 }
 
+function candidateDetailPath(candidateId: string) {
+  return `/api/v1/enterprise/candidates/by-job/${candidateId}`;
+}
+
 async function main() {
   assert.ok(process.env.DATABASE_URL, 'DATABASE_URL is required');
   process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real';
@@ -168,7 +181,8 @@ async function main() {
     const admin = await enterpriseToken(runtime.prisma, runtime.baseUrl, companyId);
     const denied = await enterpriseToken(runtime.prisma, runtime.baseUrl, companyId, false);
     const noJobs = await enterpriseToken(runtime.prisma, runtime.baseUrl, `candidate-job-search-empty-${suffix}`);
-    accounts.push(admin.accountId, denied.accountId, noJobs.accountId);
+    const otherAdmin = await enterpriseToken(runtime.prisma, runtime.baseUrl, otherCompanyId);
+    accounts.push(admin.accountId, denied.accountId, noJobs.accountId, otherAdmin.accountId);
 
     await runtime.prisma.job.createMany({
       data: [
@@ -204,9 +218,9 @@ async function main() {
           id: jobIds.other,
           companyId: otherCompanyId,
           companyName: '其他企业',
-          title: '其他企业客服',
-          standardJobCode: 'OCC-CS-001',
-          standardJobName: '售后客服专员',
+          title: '其他企业文员',
+          standardJobCode: 'OCC-WY-001',
+          standardJobName: '文员',
           updatedAt: '2026-07-23T12:30:00.000Z',
         }),
       ],
@@ -217,7 +231,12 @@ async function main() {
         {
           userId: candidates.exact,
           resume: {
-            basicInfo: { name: `精确匹配候选人-${searchKeyword}`, highestEducation: '本科', workYears: '3-5年' },
+            basicInfo: {
+              name: `精确匹配候选人-${searchKeyword}`,
+              mobile: '13812345678',
+              highestEducation: '本科',
+              workYears: '3-5年',
+            },
             jobExpectations: [{ expectationId: 'exp-1', title: '售后客服专员', standardJobCode: 'OCC-CS-001', cities: ['杭州市'] }],
             experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] },
             disabilityInfo: {},
@@ -336,6 +355,49 @@ async function main() {
       ],
     );
 
+    assert.equal((await request<unknown>(runtime.baseUrl, candidateDetailPath(candidates.exact))).status, 401);
+    assert.equal(
+      (await request<unknown>(runtime.baseUrl, candidateDetailPath(candidates.exact), {
+        headers: { authorization: `Bearer ${denied.token}` },
+      })).status,
+      403,
+    );
+    const detail = await request<CandidateByJobDetailResponse>(
+      runtime.baseUrl,
+      candidateDetailPath(candidates.exact),
+      { headers: { authorization: `Bearer ${admin.token}` } },
+    );
+    assert.equal(detail.status, 200, JSON.stringify(detail.body));
+    assert.equal(detail.body.data.candidateId, candidates.exact);
+    assert.equal(detail.body.data.mobile, '13812345678');
+    assert.deepEqual(detail.body.data.matchingJobs, [
+      { jobId: jobIds.latest, title: '客服专员（无障碍）', matchType: 'exact' },
+    ]);
+    assert.equal(
+      (await request<unknown>(runtime.baseUrl, candidateDetailPath(candidates.miss), {
+        headers: { authorization: `Bearer ${admin.token}` },
+      })).status,
+      403,
+    );
+    assert.equal(
+      (await request<unknown>(runtime.baseUrl, candidateDetailPath(`missing-${suffix}`), {
+        headers: { authorization: `Bearer ${admin.token}` },
+      })).status,
+      404,
+    );
+    assert.equal(
+      (await request<unknown>(runtime.baseUrl, candidateDetailPath(candidates.exact), {
+        headers: { authorization: `Bearer ${otherAdmin.token}` },
+      })).status,
+      403,
+    );
+    assert.equal(
+      (await request<unknown>(runtime.baseUrl, `/api/v1/enterprise/candidates/${candidates.exact}`, {
+        headers: { authorization: `Bearer ${admin.token}` },
+      })).status,
+      404,
+    );
+
     const adminMatch = await request<CandidateSearchResponse>(
       runtime.baseUrl,
       candidatePath({ keyword: searchKeyword, jobId: jobIds.older, page: '1', pageSize: '10' }),
@@ -384,6 +446,17 @@ async function main() {
     assert.deepEqual(emptyCompanyJobs.body.data.jobOptions, []);
     assert.equal(emptyCompanyJobs.body.data.activeJobId, undefined);
     assert.equal(emptyCompanyJobs.body.data.pagination.totalItems, 0);
+
+    await runtime.prisma.job.update({
+      where: { id: jobIds.latest },
+      data: { status: 'offline', offlineAt: new Date('2026-07-23T12:00:00.000Z') },
+    });
+    assert.equal(
+      (await request<unknown>(runtime.baseUrl, candidateDetailPath(candidates.exact), {
+        headers: { authorization: `Bearer ${admin.token}` },
+      })).status,
+      403,
+    );
   } finally {
     await runtime.prisma.candidateProfile.deleteMany({
       where: { userId: { in: Object.values(candidates) } },

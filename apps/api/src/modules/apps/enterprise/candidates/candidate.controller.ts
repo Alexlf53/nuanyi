@@ -5,6 +5,7 @@ import { EnterpriseCandidateApplicationService } from './candidate.application-s
 import { EnterpriseCandidateByJobApplicationService } from './candidate-by-job.application-service';
 import {
   EnterpriseCandidateByJobListResponseDto,
+  EnterpriseCandidateByJobDetailDto,
   EnterpriseCandidateByJobQueryDto,
   EnterpriseCandidateDetailDto,
   EnterpriseCandidateListItemDto,
@@ -40,6 +41,18 @@ export class EnterpriseCandidateController {
     @Query() query: EnterpriseCandidateByJobQueryDto,
   ): Promise<ApiResponseDto<EnterpriseCandidateByJobListResponseDto>> {
     return ok(await this.candidateByJobService.list(enterpriseScope(request, this.enterpriseSessionService), query));
+  }
+
+  @Get('by-job/:candidateId')
+  @RequireRoutePermission('enterprise.resumes.detail')
+  async getByJobDetail(
+    @Param('candidateId') candidateId: string,
+    @Req() request: { requestContext: RequestContext },
+  ): Promise<ApiResponseDto<EnterpriseCandidateByJobDetailDto>> {
+    return ok(await this.candidateByJobService.getDetail(
+      enterpriseScope(request, this.enterpriseSessionService),
+      candidateId,
+    ));
   }
 
   @Get(':candidateId')

@@ -1533,6 +1533,12 @@ export interface EnterpriseCandidateByJobListItemDto extends EnterpriseCandidate
   matchType?: 'exact' | 'expanded';
 }
 
+export interface EnterpriseCandidateByJobMatchedJobDto {
+  jobId: string;
+  title: string;
+  matchType: 'exact' | 'expanded';
+}
+
 export interface EnterpriseCandidateDetailDto extends EnterpriseCandidateListItemDto {
   mobile?: string;
   disabilityInfo?: {
@@ -1559,6 +1565,10 @@ export interface EnterpriseCandidateByJobListResponseDto {
   jobOptions: EnterpriseCandidateByJobOptionDto[];
   activeJobId?: string;
   activeSort: 'match' | 'updated_at';
+}
+
+export interface EnterpriseCandidateByJobDetailDto extends EnterpriseCandidateDetailDto {
+  matchingJobs: EnterpriseCandidateByJobMatchedJobDto[];
 }
 
 export interface AdminApplicationLeadQueryDto {

@@ -21,6 +21,19 @@ export interface EnterpriseCandidateJobMatchRow {
   matchType: 'exact' | 'expanded';
 }
 
+export type EnterpriseCandidateByJobDetailLookup =
+  | { kind: 'not_found' }
+  | { kind: 'not_matched' }
+  | {
+      kind: 'matched';
+      resume: ResumeRecord;
+      matchingJobs: Array<{
+        jobId: string;
+        title: string;
+        matchType: 'exact' | 'expanded';
+      }>;
+    };
+
 interface CandidateJobSearchInput {
   activeJob: EnterpriseCandidateJobOptionRecord;
   keyword?: string;
@@ -110,6 +123,74 @@ export class EnterpriseCandidateJobSearchRepository {
       })),
       total: Number(count[0]?.total ?? 0),
     };
+  }
+
+  async findCandidateByPublishedJobMatch(
+    companyId: string,
+    candidateId: string,
+  ): Promise<EnterpriseCandidateByJobDetailLookup> {
+    const candidate = await this.prisma.candidateProfile.findUnique({
+      where: { userId: candidateId },
+      select: { resume: true },
+    });
+    if (!candidate) {
+      return { kind: 'not_found' };
+    }
+
+    const jobs = await this.listPublishedJobs(companyId);
+    const matchingJobs = await this.findCandidateJobMatches(candidateId, jobs);
+
+    if (matchingJobs.length === 0) {
+      return { kind: 'not_matched' };
+    }
+
+    return {
+      kind: 'matched',
+      resume: candidate.resume as unknown as ResumeRecord,
+      matchingJobs,
+    };
+  }
+
+  private async findCandidateJobMatches(
+    candidateId: string,
+    jobs: EnterpriseCandidateJobOptionRecord[],
+  ) {
+    if (jobs.length === 0) {
+      return [];
+    }
+
+    const rows = await this.prisma.$queryRaw<Array<{
+      jobId: string;
+      title: string;
+      matchScore: number;
+    }>>(
+      Prisma.sql`${Prisma.join(jobs.map((job) => {
+        const standardItem = findStandardJobItem(job.standardJobCode, job.standardJobName);
+        const exactMatch = buildExactMatchCondition(job.standardJobCode);
+        const expandedMatch = buildExpandedMatchCondition(job, standardItem);
+
+        return Prisma.sql`
+          SELECT
+            ${job.jobId} AS "jobId",
+            ${job.title} AS title,
+            CASE
+              WHEN ${exactMatch} THEN 2
+              WHEN ${expandedMatch} THEN 1
+              ELSE 0
+            END AS "matchScore"
+          FROM candidate_profiles cp
+          WHERE cp."userId" = ${candidateId}
+        `;
+      }), ' UNION ALL ')}`,
+    );
+
+    return rows
+      .filter((row) => Number(row.matchScore) > 0)
+      .map((row) => ({
+        jobId: row.jobId,
+        title: row.title,
+        matchType: Number(row.matchScore) >= 2 ? 'exact' as const : 'expanded' as const,
+      }));
   }
 }
 
