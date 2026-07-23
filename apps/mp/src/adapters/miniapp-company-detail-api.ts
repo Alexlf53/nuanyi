@@ -14,6 +14,7 @@ export async function fetchMiniappCompanyDetail(companyId: string): Promise<Publ
 
   const response = await mpRequest<MiniappApiEnvelope<PublicCompanyDetailContentDto>>({
     path: `/api/v1/miniapp/companies/${encodeURIComponent(normalizedCompanyId)}`,
+    auth: 'anonymous',
     errorTitle: '公司资料加载失败',
     preserveErrorMessage: true,
   });

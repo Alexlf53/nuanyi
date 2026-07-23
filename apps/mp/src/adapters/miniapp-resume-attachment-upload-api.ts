@@ -26,6 +26,7 @@ function unwrap<T>(response: ApiResponse<T>, title: string): T {
 export async function prepareMiniappResumeAttachmentUpload(data: PrepareMiniappResumeAttachmentUploadRequestDto) {
   const response = await mpRequest<ApiResponse<FileUploadPreparationDto>>({
     path: `${MINIAPP_RESUME_ATTACHMENTS_PATH}/prepare`,
+    auth: 'protected',
     method: 'POST',
     data,
     header: createMiniappSessionHeader(),
@@ -53,6 +54,7 @@ export function uploadPreparedMiniappResumeAttachment(
 export async function commitMiniappResumeAttachmentUpload(data: CommitMiniappResumeAttachmentUploadRequestDto) {
   const response = await mpRequest<ApiResponse<ResumeAttachmentReadDto>>({
     path: MINIAPP_RESUME_ATTACHMENTS_PATH,
+    auth: 'protected',
     method: 'POST',
     data,
     header: createMiniappSessionHeader(),

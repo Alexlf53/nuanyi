@@ -9,7 +9,7 @@ const requestSource = read('src/adapters/mp-request.ts');
 const gateSource = read('src/adapters/miniapp-auth-gate.ts');
 const sessionSource = read('src/adapters/miniapp-session.ts');
 
-assert.match(requestSource, /response\.statusCode === 401 && options\.header\?\.Authorization/);
+assert.match(requestSource, /response\.statusCode === 401 && options\.auth === 'protected'/);
 assert.match(requestSource, /recoverMiniappSessionFrom401\(\)/);
 assert.doesNotMatch(requestSource, /statusCode === 403[\s\S]*recoverMiniappSessionFrom401/);
 assert.match(gateSource, /clearMiniappSession\(\)[\s\S]*redirectToMiniappLogin/);
@@ -40,35 +40,35 @@ globalThis.setTimeout = ((callback: () => void) => { callback(); return 0 as unk
 try {
   await import('../src/adapters/miniapp-auth-gate.ts');
   const { mpRequest } = await import('../src/adapters/mp-request.ts');
-  await assert.rejects(mpRequest({ path: '/protected', header: { Authorization: 'Bearer expired' } }));
+  await assert.rejects(mpRequest({ path: '/protected', auth: 'protected', header: { Authorization: 'Bearer expired' } }));
   assert.equal(storage.has('nuanyi-miniapp-session'), false, 'protected 401 must clear the local session');
   assert.deepEqual(navigation, ['/pages/auth/login'], 'protected 401 must relaunch login once');
 
   statusCode = 403;
   storage.set('nuanyi-miniapp-session', { token: 'valid', userId: 'u1' });
   navigation.length = 0;
-  await assert.rejects(mpRequest({ path: '/protected', header: { Authorization: 'Bearer valid' } }));
+  await assert.rejects(mpRequest({ path: '/protected', auth: 'protected', header: { Authorization: 'Bearer valid' } }));
   assert.equal(storage.has('nuanyi-miniapp-session'), true, '403 must not clear the local session');
   assert.deepEqual(navigation, []);
 
   for (const failureStatus of [500, 503]) {
     statusCode = failureStatus;
     navigation.length = 0;
-    await assert.rejects(mpRequest({ path: '/protected', header: { Authorization: 'Bearer valid' } }));
+    await assert.rejects(mpRequest({ path: '/protected', auth: 'protected', header: { Authorization: 'Bearer valid' } }));
     assert.equal(storage.has('nuanyi-miniapp-session'), true, `${failureStatus} must not clear the local session`);
     assert.deepEqual(navigation, []);
   }
 
   networkFailure = true;
   navigation.length = 0;
-  await assert.rejects(mpRequest({ path: '/protected', header: { Authorization: 'Bearer valid' } }));
+  await assert.rejects(mpRequest({ path: '/protected', auth: 'protected', header: { Authorization: 'Bearer valid' } }));
   assert.equal(storage.has('nuanyi-miniapp-session'), true, 'network failure must not clear the local session');
   assert.deepEqual(navigation, []);
   networkFailure = false;
 
   statusCode = 401;
   navigation.length = 0;
-  await assert.rejects(mpRequest({ path: '/public-login' }));
+  await assert.rejects(mpRequest({ path: '/public-login', auth: 'anonymous' }));
   assert.equal(storage.has('nuanyi-miniapp-session'), true, 'anonymous 401 must not clear an existing session');
   assert.deepEqual(navigation, []);
 } finally {

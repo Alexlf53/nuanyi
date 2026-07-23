@@ -22,6 +22,7 @@ const MINIAPP_DISABILITY_CERTIFICATION_CURRENT_PATH = '/api/v1/miniapp/disabilit
 export async function fetchMiniappDisabilityCertification(): Promise<DisabilityCertificationPendingViewModel> {
   const response = await mpRequest<MiniappDisabilityCertificationResponse>({
     path: MINIAPP_DISABILITY_CERTIFICATION_CURRENT_PATH,
+    auth: 'protected',
     header: createMiniappSessionHeader(),
     errorTitle: '认证信息加载失败'
   });
