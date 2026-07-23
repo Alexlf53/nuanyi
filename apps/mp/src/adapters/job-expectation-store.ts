@@ -7,6 +7,7 @@ import {
 } from './miniapp-preference-api';
 import {
   MAX_EXPECTATIONS,
+  sortStoredExpectations,
   type StoredJobExpectation,
   toDto,
   toStoredExpectation,
@@ -49,7 +50,7 @@ const jobExpectationsApiSeam = {
 };
 
 function syncApiItems(items: MiniappJobExpectationDto[]) {
-  const expectations = items.map(toStoredExpectation);
+  const expectations = sortStoredExpectations(items.map(toStoredExpectation));
   writeStoredExpectations(expectations);
   return expectations;
 }
@@ -86,11 +87,10 @@ export async function removeStoredJobExpectation(expectationId: string) {
 }
 
 export function createJobExpectationPageViewModel(editingId?: string): JobExpectationPageViewModel {
-  const expectations = readStoredExpectations();
+  const expectations = sortStoredExpectations(readStoredExpectations());
   const selected = expectations.find((item) => item.id === editingId)
     ?? expectations.find((item) => item.isCurrent)
-    ?? expectations[0]
-    ?? { id: '', title: '', workCity: '', salaryRange: '', industry: '', isCurrent: false, otherCities: [] };
+    ?? expectations[0];
 
   return {
     countText: `${expectations.length}/${MAX_EXPECTATIONS}`,
@@ -108,11 +108,11 @@ export function createJobExpectationPageViewModel(editingId?: string): JobExpect
       editAction: { text: '编辑', disabled: false, unavailableText: '' },
     })),
     formFields: [
-      { id: 'workCity', label: '工作城市', value: selected.workCity, required: true, placeholder: '请输入工作城市', helperText: '必填，先填写主要工作城市。' },
-      { id: 'jobTitle', label: '期望职位', value: selected.title, required: true, placeholder: '请输入期望职位', helperText: '必填，可写岗位名称或岗位方向。' },
-      { id: 'interestedCities', label: '其他感兴趣城市', value: selected.otherCities.join('、'), required: false, placeholder: '多个城市用顿号分隔', helperText: '选填，没有可留空。' },
-      { id: 'salaryRange', label: '薪资要求', value: selected.salaryRange, required: true, placeholder: '如 8k-12k 或 面议', helperText: '必填，请填写薪资或面议。' },
-      { id: 'industry', label: '期望行业', value: selected.industry, required: false, placeholder: '如 不限', helperText: '选填，不填默认不限。' },
+      { id: 'workCity', label: '工作城市', value: selected?.workCity ?? '', required: true, placeholder: '请输入工作城市', helperText: '必填，先填写主要工作城市。' },
+      { id: 'jobTitle', label: '期望职位', value: selected?.title ?? '', required: true, placeholder: '请输入期望职位', helperText: '必填，可写岗位名称或岗位方向。' },
+      { id: 'interestedCities', label: '其他感兴趣城市', value: selected?.otherCities.join('、') ?? '', required: false, placeholder: '多个城市用顿号分隔', helperText: '选填，没有可留空。' },
+      { id: 'salaryRange', label: '薪资要求', value: selected?.salaryRange ?? '', required: true, placeholder: '如 8k-12k 或 面议', helperText: '必填，请填写薪资或面议。' },
+      { id: 'industry', label: '期望行业', value: selected?.industry ?? '', required: false, placeholder: '如 不限', helperText: '选填，不填默认不限。' },
     ],
   };
 }

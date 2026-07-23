@@ -52,8 +52,8 @@ globalThis.uni = {
 storage.set('nuanyi-miniapp-session', { userId: 'candidate-crud', token: 'token-crud' });
 
 let apiItems = [
-  { expectationId: 'expectation-1', title: '数据标注员', cities: ['杭州市'], salaryExpectation: '6000-8000', industries: ['互联网'], isCurrent: true },
-  { expectationId: 'expectation-2', title: '客服专员', cities: ['绍兴市'], salaryExpectation: '5000-7000', industries: ['服务业'], isCurrent: false },
+  { expectationId: 'expectation-1', title: '数据标注员', cities: ['杭州市'], salaryExpectation: '6000-8000', industries: ['互联网'], isCurrent: true, createdAt: '2026-07-01T00:00:00.000Z' },
+  { expectationId: 'expectation-2', title: '客服专员', cities: ['绍兴市'], salaryExpectation: '5000-7000', industries: ['服务业'], isCurrent: false, createdAt: '2026-07-02T00:00:00.000Z' },
 ];
 
 const api = __jobExpectationStoreTestSeams.jobExpectationsApiSeam;
@@ -61,9 +61,9 @@ const originalApi = { ...api };
 const actionApi = __jobExpectationActionTestSeams.jobExpectationActionApiSeam;
 const originalActionApi = { ...actionApi };
 
-api.fetch = async () => apiItems;
+api.fetch = async () => [...apiItems].reverse();
 api.create = async (payload) => {
-  apiItems = [...apiItems, { expectationId: 'expectation-3', ...payload, isCurrent: false }];
+  apiItems = [...apiItems, { expectationId: 'expectation-3', ...payload, isCurrent: false, createdAt: '2026-07-03T00:00:00.000Z' }];
   return apiItems;
 };
 api.update = async (expectationId, payload) => {
@@ -80,6 +80,7 @@ actionApi.setCurrent = async (expectationId) => {
 };
 
 assert.equal((await loadJobExpectations()).length, 2, 'list must read all expectation rows from the API');
+assert.deepEqual((await loadJobExpectations()).map((item) => item.id), ['expectation-1', 'expectation-2'], 'list readback must sort by createdAt ascending');
 assert.equal((await loadJobExpectations())[1]?.isCurrent, false, 'current state must preserve the API isCurrent field');
 
 const created = await saveStoredJobExpectation({
