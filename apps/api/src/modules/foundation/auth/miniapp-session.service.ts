@@ -3,7 +3,6 @@ import { createAuthHttpException } from './auth-error-response';
 import { RequestActor, RequestContext } from './request-context';
 import {
   FailClosedSessionAdapter,
-  HeaderSessionAdapter,
   SESSION_ADAPTER,
   SessionAdapterPort,
   SessionHeaderInput,
@@ -41,22 +40,15 @@ export class MiniappSessionService {
   }
 
   async resolveAsync(headers: SessionHeaderInput): Promise<MiniappSessionScope> {
-    if ((headers.authorization?.trim() || headers.cookie?.trim()) && this.sessionAdapter.resolveMiniappAsync) {
+    const hasCredential = Boolean(headers.authorization?.trim() || headers.cookie?.trim());
+    if (hasCredential && this.sessionAdapter.resolveMiniappAsync) {
       const session = await this.sessionAdapter.resolveMiniappAsync(headers);
-      if (session) {
-        return session;
-      }
+      if (session) return session;
+      throw createAuthHttpException(401, 'AUTH_MINIAPP_SESSION_REQUIRED', '小程序登录状态必填');
     }
 
-    const headerSession = new HeaderSessionAdapter().resolveMiniapp(headers);
-    if (headerSession) {
-      return headerSession;
-    }
-
-    const fallback = this.sessionAdapter.resolveMiniapp(headers);
-    if (fallback) {
-      return fallback;
-    }
+    const session = this.sessionAdapter.resolveMiniapp(headers);
+    if (session) return session;
 
     throw createAuthHttpException(401, 'AUTH_MINIAPP_SESSION_REQUIRED', '小程序登录状态必填');
   }

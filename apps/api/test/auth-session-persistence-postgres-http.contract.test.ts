@@ -82,8 +82,9 @@ async function main() {
     const enterpriseRole = await first.prisma.rbacRole.findFirstOrThrow({ where: { surface: 'enterprise', code: EnterpriseRoleCode.Admin } });
     const admin = await first.prisma.authAccount.create({ data: { surface: 'admin', accountKey: `session-persistence-admin-${suffix}`, phone: phones.admin, passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active' } });
     const enterprise = await first.prisma.authAccount.create({ data: { surface: 'enterprise', accountKey: `session-persistence-enterprise-${suffix}`, phone: phones.enterprise, passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active', companyId } });
+    const enterpriseDenied = await first.prisma.authAccount.create({ data: { surface: 'enterprise', accountKey: `session-persistence-enterprise-denied-${suffix}`, phone: `136${phoneBase}`, passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active', companyId } });
     const miniapp = await first.prisma.authAccount.create({ data: { surface: 'miniapp', accountKey: `session-persistence-miniapp-${suffix}`, phone: phones.miniapp, passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active', userId: `session-persistence-user-${suffix}` } });
-    accountIds.push(admin.id, enterprise.id, miniapp.id);
+    accountIds.push(admin.id, enterprise.id, enterpriseDenied.id, miniapp.id);
     await first.prisma.rbacAccountRole.createMany({ data: [
       { accountId: admin.id, roleId: platformRole.id },
       { accountId: enterprise.id, roleId: enterpriseRole.id },
@@ -94,13 +95,29 @@ async function main() {
       enterprise: await login(first.baseUrl, 'enterprise', phones.enterprise),
       miniapp: await login(first.baseUrl, 'miniapp', phones.miniapp),
     };
+    const deniedToken = randomUUID();
+    await first.prisma.authSession.create({ data: { token: deniedToken, surface: 'enterprise', accountId: enterpriseDenied.id, companyId, mustChangePassword: false } });
 
     second = await createApp();
     for (const surface of ['admin', 'enterprise', 'miniapp'] as const) {
       assert.equal((await protectedRead(second.baseUrl, surface, tokens[surface])).status, 200, `${surface} cross-instance bearer read`);
+      const forgedHeaders = surface === 'admin'
+        ? { 'x-admin-session-account-id': admin.id, 'x-admin-session-role-code': PlatformRoleCode.PlatformAdmin }
+        : surface === 'enterprise'
+          ? { 'x-enterprise-session-account-id': enterprise.id, 'x-enterprise-session-company-id': companyId, 'x-enterprise-session-role-code': EnterpriseRoleCode.Admin }
+          : { 'x-miniapp-session-account-id': miniapp.id, 'x-miniapp-session-user-id': miniapp.userId! };
+      const invalidBearer = await request(second.baseUrl, surface === 'admin'
+        ? '/api/v1/admin/workbench/summary'
+        : surface === 'enterprise'
+          ? '/api/v1/enterprise/workbench/summary'
+          : '/api/v1/miniapp/job-expectations', {
+        headers: { authorization: `Bearer ${randomUUID()}`, ...forgedHeaders },
+      });
+      assert.equal(invalidBearer.status, 401, `${surface} invalid bearer cannot fall back to identity headers`);
       await resetPassword(first.baseUrl, surface, phones[surface]);
       assert.equal((await protectedRead(second.baseUrl, surface, tokens[surface])).status, 401, `${surface} revoked bearer rejected across instances`);
     }
+    assert.equal((await protectedRead(second.baseUrl, 'enterprise', deniedToken)).status, 403, 'valid enterprise bearer without permissions remains forbidden');
   } finally {
     const prisma = first?.prisma ?? second?.prisma;
     if (prisma && accountIds.length > 0) {
