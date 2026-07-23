@@ -40,12 +40,14 @@ export interface AuthSessionRecord {
 
 export interface AuthRepositoryPort {
   findAccountByPhone(surface: AuthSurface, phone: string): Promise<AuthAccountRecord | null>;
+  findAccountByUserId(surface: Extract<AuthSurface, 'miniapp'>, userId: string): Promise<AuthAccountRecord | null>;
   findOrCreateMiniappAccount(phone: string): Promise<{ account: AuthAccountRecord; created: boolean }>;
   findAdminAccountByCredential(credential: string): Promise<AuthAccountRecord | null>;
   saveVerificationCode(code: AuthVerificationCodeRecord): Promise<AuthVerificationCodeRecord>;
   getLatestVerificationCode(surface: AuthSurface, scene: AuthScene, phone: string): Promise<AuthVerificationCodeRecord | null>;
   consumeVerificationCode(id: string, consumedAt: string): Promise<void>;
   updatePassword(surface: AuthSurface, accountId: string, passwordHash: string, passwordSalt: string): Promise<void>;
+  deleteSessionsForAccount(accountId: string): Promise<void>;
   saveSession(session: AuthSessionRecord): Promise<void>;
   getSession(token: string): Promise<AuthSessionRecord | null>;
 }

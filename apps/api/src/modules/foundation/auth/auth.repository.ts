@@ -49,6 +49,17 @@ export class AuthRepository implements AuthRepositoryPort {
     return [...this.accounts.values()].find((item) => item.surface === surface && item.phone === phone) ?? null;
   }
 
+  async findAccountByUserId(surface: Extract<AuthSurface, 'miniapp'>, userId: string) {
+    if (this.hasDatabase()) {
+      const account = await this.prisma!.authAccount.findFirst({
+        where: { surface, userId },
+        orderBy: { createdAt: 'asc' },
+      });
+      return account ? toAccount(account) : null;
+    }
+    return [...this.accounts.values()].find((item) => item.surface === surface && item.userId === userId) ?? null;
+  }
+
   async findOrCreateMiniappAccount(phone: string): Promise<{ account: AuthAccountRecord; created: boolean }> {
     const existing = await this.findAccountByPhone('miniapp', phone);
     if (existing) return { account: existing, created: false };
@@ -122,6 +133,15 @@ export class AuthRepository implements AuthRepositoryPort {
     const current = this.accounts.get(accountId);
     if (current) {
       this.accounts.set(accountId, { ...current, passwordHash, passwordSalt, mustChangePassword: false });
+    }
+  }
+
+  async deleteSessionsForAccount(accountId: string) {
+    for (const [token, session] of this.sessions) {
+      if (session.accountId === accountId) this.sessions.delete(token);
+    }
+    if (this.hasDatabase()) {
+      await this.prisma!.authSession.deleteMany({ where: { accountId } });
     }
   }
 
