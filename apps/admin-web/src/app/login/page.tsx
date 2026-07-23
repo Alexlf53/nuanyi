@@ -4,7 +4,7 @@ import { LockOutlined, MobileOutlined, UserOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Form, Input, Modal, Segmented, Space, Typography } from 'antd';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { SmsCodeField } from '../../features/admin-auth/sms-code-field';
 import { AdminAuthApiError, adminAuthClient } from '../../features/platform-pages/shared/admin-auth-client';
@@ -54,6 +54,12 @@ export default function AdminLoginPage() {
   const [resetTip, setResetTip] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [sendingResetCode, setSendingResetCode] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('reason') === 'session-expired') {
+      setError('登录状态已失效，请重新登录');
+    }
+  }, []);
 
   const pushRedirect = () => {
     const redirect = new URLSearchParams(window.location.search).get('redirect');
