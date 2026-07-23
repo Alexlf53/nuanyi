@@ -1,4 +1,4 @@
-import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 
 import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
@@ -122,7 +122,12 @@ async function main() {
       update: {},
     });
     stage = 'ensuring_job';
-    await upsertPublishedJob(prisma, jobData(now, account.id));
+    const job = jobData(now, account.id);
+    await prisma.job.upsert({
+      where: { id: JOB_ID },
+      create: job,
+      update: job,
+    });
     stage = 'ensuring_candidate';
     await prisma.candidateProfile.upsert({
       where: { userId: CANDIDATE_ID },
@@ -188,65 +193,6 @@ function jobData(now: Date, accountId: string) {
     latestUpdatedAt: now,
     updatedAt: now,
   };
-}
-
-async function upsertPublishedJob(
-  prisma: PrismaClient,
-  job: ReturnType<typeof jobData>,
-): Promise<void> {
-  await prisma.$executeRaw(Prisma.sql`
-    INSERT INTO jobs (
-      "id", "jobGroupId", "companyId", "companyName", "publisherAccountId", "title",
-      "standardJobCode", "standardJobName", "salaryMode", "salaryMin", "salaryMax",
-      "salaryMonths", "headcount", "experienceRequirement", "educationRequirement", "tags",
-      "accessibilityTags", "benefits", "description", "province", "city", "district", "address",
-      "latitude", "longitude", "coordinateSystem", "status", "rejectReason", "submittedAt",
-      "reviewedAt", "publishedAt", "offlineAt", "currentAuditTaskId", "latestUpdatedAt", "updatedAt"
-    ) VALUES (
-      ${job.id}, ${job.jobGroupId}, ${job.companyId}, ${job.companyName}, ${job.publisherAccountId}, ${job.title},
-      ${job.standardJobCode}, ${job.standardJobName}, ${job.salaryMode}, ${job.salaryMin}, ${job.salaryMax},
-      ${job.salaryMonths}, ${job.headcount}, ${job.experienceRequirement}, ${job.educationRequirement},
-      ${JSON.stringify(job.tags)}::jsonb, ${JSON.stringify(job.accessibilityTags)}::jsonb,
-      ${JSON.stringify(job.benefits)}::jsonb, ${job.description}, ${job.province}, ${job.city}, ${job.district},
-      ${job.address}, ${job.latitude}, ${job.longitude}, ${job.coordinateSystem}, ${job.status},
-      ${job.rejectReason}, ${job.submittedAt}, ${job.reviewedAt}, ${job.publishedAt}, ${job.offlineAt},
-      ${job.currentAuditTaskId}, ${job.latestUpdatedAt}, ${job.updatedAt}
-    ) ON CONFLICT ("id") DO UPDATE SET
-      "jobGroupId" = EXCLUDED."jobGroupId",
-      "companyId" = EXCLUDED."companyId",
-      "companyName" = EXCLUDED."companyName",
-      "publisherAccountId" = EXCLUDED."publisherAccountId",
-      "title" = EXCLUDED."title",
-      "standardJobCode" = EXCLUDED."standardJobCode",
-      "standardJobName" = EXCLUDED."standardJobName",
-      "salaryMode" = EXCLUDED."salaryMode",
-      "salaryMin" = EXCLUDED."salaryMin",
-      "salaryMax" = EXCLUDED."salaryMax",
-      "salaryMonths" = EXCLUDED."salaryMonths",
-      "headcount" = EXCLUDED."headcount",
-      "experienceRequirement" = EXCLUDED."experienceRequirement",
-      "educationRequirement" = EXCLUDED."educationRequirement",
-      "tags" = EXCLUDED."tags",
-      "accessibilityTags" = EXCLUDED."accessibilityTags",
-      "benefits" = EXCLUDED."benefits",
-      "description" = EXCLUDED."description",
-      "province" = EXCLUDED."province",
-      "city" = EXCLUDED."city",
-      "district" = EXCLUDED."district",
-      "address" = EXCLUDED."address",
-      "latitude" = EXCLUDED."latitude",
-      "longitude" = EXCLUDED."longitude",
-      "coordinateSystem" = EXCLUDED."coordinateSystem",
-      "status" = EXCLUDED."status",
-      "rejectReason" = EXCLUDED."rejectReason",
-      "submittedAt" = EXCLUDED."submittedAt",
-      "reviewedAt" = EXCLUDED."reviewedAt",
-      "publishedAt" = EXCLUDED."publishedAt",
-      "offlineAt" = EXCLUDED."offlineAt",
-      "currentAuditTaskId" = EXCLUDED."currentAuditTaskId",
-      "latestUpdatedAt" = EXCLUDED."latestUpdatedAt",
-      "updatedAt" = EXCLUDED."updatedAt"
-  `);
 }
 
 function candidateResume(now: Date) {
