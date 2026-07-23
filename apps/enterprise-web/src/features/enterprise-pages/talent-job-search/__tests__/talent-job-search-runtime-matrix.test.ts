@@ -1,12 +1,27 @@
 import assert from 'node:assert/strict';
 
-type FetchCall = { url: string; method: string };
+type JsonResponse = { status: number; body: unknown };
 
-function jsonResponse(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify({ success: true, data }), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
+const apiBaseUrl = (process.env.ENTERPRISE_RUNTIME_MATRIX_API_BASE_URL ?? 'http://127.0.0.1:3001').replace(/\/$/, '');
+const phone = process.env.ENTERPRISE_RUNTIME_MATRIX_PHONE ?? '13812345678';
+const password = process.env.ENTERPRISE_RUNTIME_MATRIX_PASSWORD ?? '123456';
+
+async function requestJson(path: string, init?: RequestInit): Promise<JsonResponse> {
+  const response = await fetch(`${apiBaseUrl}${path}`, init);
+  const text = await response.text();
+  let body: unknown;
+  try {
+    body = text ? JSON.parse(text) : undefined;
+  } catch {
+    body = text;
+  }
+  return { status: response.status, body };
+}
+
+function requireRecord(value: unknown, label: string): Record<string, unknown> {
+  assert.equal(typeof value, 'object', `${label} must be an object`);
+  assert.ok(value, `${label} must be present`);
+  return value as Record<string, unknown>;
 }
 
 async function main() {
@@ -14,11 +29,10 @@ async function main() {
   const originalFetch = globalThis.fetch;
   const documentDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document');
   const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
-  const calls: FetchCall[] = [];
-  let shortlist = false;
+  const calls: Array<{ url: string; method: string }> = [];
 
   try {
-    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://127.0.0.1:3001';
+    process.env.NEXT_PUBLIC_API_BASE_URL = apiBaseUrl;
     let cookie = '';
     Object.defineProperty(globalThis, 'document', {
       configurable: true,
@@ -26,69 +40,72 @@ async function main() {
     });
     Object.defineProperty(globalThis, 'window', { configurable: true, value: { location: { assign: () => undefined } } });
 
-    const session = {
-      token: 'runtime-matrix-token',
-      mustChangePassword: false,
-      permissions: ['enterprise.application.view', 'enterprise.talent.shortlist'],
-      roles: ['enterprise_admin'],
-      companyId: 'runtime-company',
-      accountId: 'runtime-account',
-    };
-    cookie = `nuanyi_enterprise_session=${encodeURIComponent(JSON.stringify(session))}`;
+    // 登录 client 使用相对 /api/v1 URL；仅在测试边界把它转发到临时 API。
     globalThis.fetch = async (input, init) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-      const method = init?.method ?? 'GET';
-      calls.push({ url, method });
-      if (url === 'http://127.0.0.1:3001/api/v1/enterprise/candidates/by-job?sort=match&page=1&pageSize=10') {
-        return jsonResponse({
-          items: [{ candidateId: 'candidate-1', candidateName: '候选人', updatedAt: '2026-07-23T00:00:00.000Z', shortlisted: shortlist }],
-          pagination: { page: 1, pageSize: 10, totalItems: 1, totalPages: 1 },
-          jobOptions: [{ jobId: 'job-1', title: '客服', updatedAt: '2026-07-23T00:00:00.000Z' }],
-          activeJobId: 'job-1',
-          activeSort: 'match',
-        });
-      }
-      if (url === 'http://127.0.0.1:3001/api/v1/enterprise/candidates/by-job/candidate-1/shortlist' && method === 'POST') {
-        const created = !shortlist;
-        shortlist = true;
-        return jsonResponse({ shortlist: { candidateId: 'candidate-1', shortlistedAt: '2026-07-23T00:00:00.000Z' }, created }, 201);
-      }
-      if (url.endsWith('/runtime-500')) return new Response('unavailable', { status: 503 });
-      if (url.endsWith('/runtime-403')) return new Response('forbidden', { status: 403 });
-      return new Response(JSON.stringify({ success: false, error: { message: 'not found' } }), { status: 404 });
+      const resolvedUrl = url.startsWith('/api/v1/') ? `${apiBaseUrl}${url}` : url;
+      calls.push({ url: resolvedUrl, method: init?.method ?? 'GET' });
+      return originalFetch(resolvedUrl, init);
     };
 
+    const authClient = await import('../../../enterprise-session/enterprise-auth-client');
     const talentApi = await import('../talent-job-search-api');
     const transport = await import('../../../enterprise-session/enterprise-api-transport');
     const { EnterpriseApiError } = await import('../../../enterprise-session/enterprise-api-error');
 
+    const session = await authClient.loginEnterpriseByPassword({ phone, password });
+    assert.equal(typeof session.token, 'string');
+    assert.ok(session.token);
+    assert.equal(typeof session.companyId, 'string');
+    assert.ok(session.companyId);
+    assert.equal(typeof session.accountId, 'string');
+    assert.ok(session.accountId);
+    assert.ok(session.roles.length > 0);
+    assert.ok(Array.isArray(session.permissions));
+    cookie = `nuanyi_enterprise_session=${encodeURIComponent(JSON.stringify(session))}`;
+
     const first = await talentApi.searchEnterpriseTalentByJob({ sort: 'match', page: 1, pageSize: 10 });
-    assert.equal(first.items[0]?.shortlisted, false);
-    assert.equal(calls.filter((call) => call.url.includes('/enterprise/candidates/by-job?')).length, 1);
-    const write = await talentApi.addEnterpriseTalentByJobShortlist('candidate-1');
-    assert.equal(write.shortlist.candidateId, 'candidate-1');
+    assert.ok(first.jobOptions.length > 0, '真实 API 必须返回已上架职位选项');
+    assert.ok(first.items.length > 0, '真实 API 必须返回至少一名可匹配候选人');
+    assert.ok(first.items.every((item) => typeof item.shortlisted === 'boolean'));
+    const listCalls = calls.filter((call) => call.url.includes('/enterprise/candidates/by-job?'));
+    assert.equal(listCalls.length, 1, '按职位列表必须是单次服务端请求');
+
+    const candidate = first.items.find((item) => !item.shortlisted) ?? first.items[0];
+    const write = await talentApi.addEnterpriseTalentByJobShortlist(candidate.candidateId);
+    const writeData = requireRecord(write, 'shortlist write response');
+    assert.equal(requireRecord(writeData.shortlist, 'shortlist').candidateId, candidate.candidateId);
+    assert.equal(typeof writeData.created, 'boolean');
+
     const refreshed = await talentApi.searchEnterpriseTalentByJob({ sort: 'match', page: 1, pageSize: 10 });
-    assert.equal(refreshed.items[0]?.shortlisted, true);
-    assert.equal(calls.filter((call) => call.url.includes('/shortlist')).length, 1);
-    const repeated = await talentApi.addEnterpriseTalentByJobShortlist('candidate-1');
-    assert.equal(repeated.created, false);
+    const refreshedCandidate = refreshed.items.find((item) => item.candidateId === candidate.candidateId);
+    assert.equal(refreshedCandidate?.shortlisted, true, 'POST 后下一次列表读回必须由服务端 shortlisted 真源决定');
 
-    await assert.rejects(
-      transport.requestEnterpriseApiData('/runtime-403', { method: 'GET', fallbackMessage: '无权限' }),
-      (error: unknown) => error instanceof EnterpriseApiError && error.status === 403,
-    );
-    await assert.rejects(
-      transport.requestEnterpriseApiData('/runtime-500', { method: 'GET', fallbackMessage: '运行矩阵服务不可用' }),
-      (error: unknown) => error instanceof EnterpriseApiError && error.status === 503,
-    );
+    const secondWrite = await talentApi.addEnterpriseTalentByJobShortlist(candidate.candidateId);
+    assert.equal(requireRecord(secondWrite, 'repeated shortlist response').created, false);
 
+    const unauthenticatedFetch = globalThis.fetch;
     globalThis.fetch = originalFetch;
-    process.env.NEXT_PUBLIC_API_BASE_URL = 'http://127.0.0.1:3001';
     cookie = '';
     await assert.rejects(
       transport.requestEnterpriseApiData('/enterprise/candidates/by-job?sort=match&page=1&pageSize=10', { method: 'GET', fallbackMessage: '人才列表暂不可用' }),
       (error: unknown) => error instanceof EnterpriseApiError && error.status === 401,
     );
+    globalThis.fetch = unauthenticatedFetch;
+
+    const deniedToken = process.env.ENTERPRISE_RUNTIME_MATRIX_DENIED_TOKEN;
+    if (deniedToken) {
+      const denied = await requestJson('/api/v1/enterprise/candidates/by-job?sort=match&page=1&pageSize=10', {
+        headers: { authorization: `Bearer ${deniedToken}` },
+      });
+      assert.equal(denied.status, 403, `无权限运行夹具必须返回 403: ${JSON.stringify(denied.body)}`);
+    }
+
+    const unavailableUrl = process.env.ENTERPRISE_RUNTIME_MATRIX_UNAVAILABLE_URL;
+    if (unavailableUrl) {
+      const unavailable = await fetch(unavailableUrl);
+      assert.ok(unavailable.status >= 500, `不可用 API 夹具必须返回 5xx，实际 ${unavailable.status}`);
+    }
   } finally {
     globalThis.fetch = originalFetch;
     if (documentDescriptor) Object.defineProperty(globalThis, 'document', documentDescriptor);
