@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
+import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
+
+import { startEnterpriseTalentRuntimeServiceUnavailableFixture } from '../../../../../../api/test/helpers/enterprise-talent-runtime-error-fixtures';
 
 type JsonResponse = { status: number; body: unknown };
 
 const apiBaseUrl = (process.env.ENTERPRISE_RUNTIME_MATRIX_API_BASE_URL ?? 'http://127.0.0.1:3001').replace(/\/$/, '');
 const phone = process.env.ENTERPRISE_RUNTIME_MATRIX_PHONE ?? '13812345678';
 const password = process.env.ENTERPRISE_RUNTIME_MATRIX_PASSWORD ?? '123456';
+const readonlyPhone = process.env.ENTERPRISE_RUNTIME_MATRIX_READONLY_PHONE ?? '13812345679';
+const readonlyPassword = process.env.ENTERPRISE_RUNTIME_MATRIX_READONLY_PASSWORD ?? '123456';
 
 async function requestJson(path: string, init?: RequestInit): Promise<JsonResponse> {
   const response = await fetch(`${apiBaseUrl}${path}`, init);
@@ -30,6 +35,8 @@ async function main() {
   const documentDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document');
   const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
   const calls: Array<{ url: string; method: string }> = [];
+  let unavailableFixture: Awaited<ReturnType<typeof startEnterpriseTalentRuntimeServiceUnavailableFixture>> | undefined;
+  const previousSeedFlag = process.env.NUNYI_LOCAL_DEV_SEED;
 
   try {
     process.env.NEXT_PUBLIC_API_BASE_URL = apiBaseUrl;
@@ -84,9 +91,6 @@ async function main() {
     const secondWrite = await talentApi.addEnterpriseTalentByJobShortlist(candidate.candidateId);
     assert.equal(requireRecord(secondWrite, 'repeated shortlist response').created, false);
 
-    const readonlyPhone = process.env.ENTERPRISE_RUNTIME_MATRIX_READONLY_PHONE;
-    const readonlyPassword = process.env.ENTERPRISE_RUNTIME_MATRIX_READONLY_PASSWORD;
-    assert.ok(readonlyPhone && readonlyPassword, '真实 403 夹具必须由受控 seed 提供 ENTERPRISE_RUNTIME_MATRIX_READONLY_PHONE/PASSWORD');
     const readonlyLogin = await requestJson('/api/v1/enterprise/auth/login/password', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -97,6 +101,8 @@ async function main() {
     assert.equal(typeof readonlySession.token, 'string');
     assert.equal(typeof readonlySession.companyId, 'string');
     assert.equal(typeof readonlySession.accountId, 'string');
+    assert.deepEqual(readonlySession.roles, ['enterprise_talent_runtime_readonly']);
+    assert.deepEqual(readonlySession.permissions, [EnterprisePermissionCode.DashboardView]);
     const readonlyList = await requestJson('/api/v1/enterprise/candidates/by-job?sort=match&page=1&pageSize=10', {
       headers: { authorization: `Bearer ${String(readonlySession.token)}` },
     });
@@ -111,20 +117,23 @@ async function main() {
     );
     globalThis.fetch = unauthenticatedFetch;
 
-    const deniedToken = process.env.ENTERPRISE_RUNTIME_MATRIX_DENIED_TOKEN;
-    if (deniedToken) {
-      const denied = await requestJson('/api/v1/enterprise/candidates/by-job?sort=match&page=1&pageSize=10', {
-        headers: { authorization: `Bearer ${deniedToken}` },
-      });
-      assert.equal(denied.status, 403, `无权限运行夹具必须返回 403: ${JSON.stringify(denied.body)}`);
-    }
-
-    const unavailableUrl = process.env.ENTERPRISE_RUNTIME_MATRIX_UNAVAILABLE_URL;
-    if (unavailableUrl) {
-      const unavailable = await fetch(unavailableUrl);
-      assert.ok(unavailable.status >= 500, `不可用 API 夹具必须返回 5xx，实际 ${unavailable.status}`);
-    }
+    process.env.NUNYI_LOCAL_DEV_SEED = '1';
+    unavailableFixture = await startEnterpriseTalentRuntimeServiceUnavailableFixture();
+    const transportFetch = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.startsWith(apiBaseUrl)) {
+        return originalFetch(unavailableFixture!.baseUrl, init);
+      }
+      return transportFetch(input, init);
+    };
+    await assert.rejects(
+      transport.requestEnterpriseApiData('/enterprise/candidates/by-job?sort=match&page=1&pageSize=10', { method: 'GET', fallbackMessage: '人才列表暂不可用' }),
+      (error: unknown) => error instanceof EnterpriseApiError && error.kind === 'unavailable' && error.status === 503,
+    );
+    globalThis.fetch = transportFetch;
   } finally {
+    if (unavailableFixture) await unavailableFixture.close();
     globalThis.fetch = originalFetch;
     if (documentDescriptor) Object.defineProperty(globalThis, 'document', documentDescriptor);
     else Reflect.deleteProperty(globalThis, 'document');
@@ -132,6 +141,8 @@ async function main() {
     else Reflect.deleteProperty(globalThis, 'window');
     if (previousBaseUrl === undefined) delete process.env.NEXT_PUBLIC_API_BASE_URL;
     else process.env.NEXT_PUBLIC_API_BASE_URL = previousBaseUrl;
+    if (previousSeedFlag === undefined) delete process.env.NUNYI_LOCAL_DEV_SEED;
+    else process.env.NUNYI_LOCAL_DEV_SEED = previousSeedFlag;
   }
 }
 
