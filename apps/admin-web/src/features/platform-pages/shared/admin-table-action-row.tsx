@@ -20,6 +20,7 @@ export function AdminTableActionRow({ children }: AdminTableActionRowProps) {
 
 type AdminTableActionButtonProps = {
   children: ReactNode;
+  className?: string;
   confirm?: {
     cancelText?: string;
     okText?: string;
@@ -32,10 +33,12 @@ type AdminTableActionButtonProps = {
   loading?: boolean;
   onClick?: ButtonProps['onClick'];
   target?: ButtonProps['target'];
+  type?: ButtonProps['type'];
 };
 
 export function AdminTableActionButton({
   children,
+  className,
   confirm,
   danger,
   disabled,
@@ -43,15 +46,30 @@ export function AdminTableActionButton({
   loading,
   onClick,
   target,
+  type = 'link',
 }: AdminTableActionButtonProps) {
-  const button = (
+  const button = type === 'link' ? (
     <Button
+      className={className}
       danger={danger}
       disabled={disabled}
       href={href}
       loading={loading}
       target={target}
       type="link"
+      onClick={onClick}
+    >
+      {children}
+    </Button>
+  ) : (
+    <Button
+      className={className}
+      danger={danger}
+      disabled={disabled}
+      href={href}
+      loading={loading}
+      target={target}
+      type={type}
       onClick={onClick}
     >
       {children}
