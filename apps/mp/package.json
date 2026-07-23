@@ -12,6 +12,7 @@
     "verify:preflight": "tsx scripts/verify-miniapp-verification-preflight.ts",
     "verify:runtime:job-preview": "tsx scripts/verify-miniapp-job-real-api-preview-smoke.ts",
     "verify:runtime:auth": "pnpm --filter @nuanyi/api exec tsx ../../apps/mp/scripts/verify-miniapp-auth-api-consumption-runtime.ts",
+    "verify:runtime:auth-session-matrix": "pnpm --filter @nuanyi/api exec tsx --tsconfig ../../apps/mp/tsconfig.json ../../apps/mp/scripts/verify-miniapp-auth-session-runtime-matrix.ts",
     "verify:runtime:application": "pnpm --filter @nuanyi/api exec tsx ../../apps/mp/scripts/verify-miniapp-application-runtime-e2e.ts",
     "verify:runtime:disability": "tsx scripts/verify-miniapp-disability-certification-runtime.ts",
     "verify:weixin-preview": "node scripts/verify-miniapp-weixin-preview-config.mjs",
