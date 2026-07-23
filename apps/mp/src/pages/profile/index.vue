@@ -7,19 +7,21 @@ import ProfileCertificationEntry from '@/components/profile/ProfileCertification
 import ProfileLargeModeView from '@/components/profile/ProfileLargeModeView.vue';
 import ProfileResumeCard from '@/components/profile/ProfileResumeCard.vue';
 import ProfileSettingsList from '@/components/profile/ProfileSettingsList.vue';
-import ProfileTodoSummary from '@/components/profile/ProfileTodoSummary.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
-import { loadProfileTodoSummary } from '@/adapters/me-overview-adapter';
 import { clearMiniappSession } from '@/adapters/miniapp-session';
 import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
 import { loadProfileOverviewWithCertificationStatus } from '@/adapters/profile-adapter';
 import { runMockNavigation } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
-import type { ProfileAction, ProfileOverview, ProfileTodoSummary as ProfileTodoSummaryViewModel, RuntimeStateCopy } from '@/types/models';
+import type { ProfileAction, ProfileOverview, RuntimeStateCopy } from '@/types/models';
 
 const profile = ref<ProfileOverview>();
-const todoSummary = ref<ProfileTodoSummaryViewModel>();
-const commonActions: ProfileAction[] = [];
+const commonActions: ProfileAction[] = [
+  { id: 'online-resume', label: '在线简历', target: { type: 'resume' } },
+  { id: 'attachment-resume', label: '附件简历', target: { type: 'resume' } },
+  { id: 'expectations', label: '求职期望', target: { type: 'jobExpectations' } },
+  { id: 'address', label: '住址管理', target: { type: 'address' } },
+];
 const settings: ProfileAction[] = [
   { id: 'large-text', label: '大字模式', target: { type: 'toast', title: '' } },
   { id: 'logout', label: '退出登录', target: { type: 'login' } }
@@ -51,9 +53,7 @@ async function refreshProfileRuntime() {
   };
   try {
     const nextProfile = await loadProfileOverviewWithCertificationStatus();
-    const nextTodoSummary = await loadProfileTodoSummary(nextProfile);
     profile.value = nextProfile;
-    todoSummary.value = nextTodoSummary;
     profileRuntimeCopy.value = undefined;
   } catch {
     profileRuntimeCopy.value = {
@@ -92,39 +92,22 @@ function handleSettingTap(item: (typeof settings)[number]) {
   <view class="ny-page profile-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <RuntimeState v-if="profileRuntimeCopy" :copy="profileRuntimeCopy" @action="retryProfileRuntime" />
 
-    <template v-else-if="profile && todoSummary && largeTextEnabled">
+    <template v-else-if="profile && largeTextEnabled">
       <ProfileLargeModeView
         :common-actions="commonActions"
         :large-text-enabled="largeTextEnabled"
         :profile="profile"
-        :todo-summary="todoSummary"
         @action-tap="runMockNavigation"
         @certification-tap="runMockNavigation(profile.disabilityCertificationEntry.target)"
-        @todo-tap="(item) => runMockNavigation(item.target)"
         @large-text-tap="handleSettingTap({ id: 'large-text', label: '大字模式', target: { type: 'toast', title: '' } })"
         @toggle-large-text="toggleLargeTextMode"
         @logout="handleSettingTap({ id: 'logout', label: '退出登录', target: { type: 'login' } })"
       />
     </template>
 
-    <template v-else-if="profile && todoSummary">
+    <template v-else-if="profile">
       <ProfileAccountCard :profile="profile" />
       <ProfileResumeCard :completeness="profile.resumeCompleteness" />
-
-      <ProfileTodoSummary :summary="todoSummary" @item-tap="(item) => runMockNavigation(item.target)" />
-
-      <text class="profile-page__module-tip">先看求职准备度，再补齐认证和简历资料，后续查看投递进度会更清楚。</text>
-
-      <view
-        class="profile-page__section profile-page__interview-entry ny-card"
-        role="button"
-        tabindex="0"
-        aria-label="面试安排，查看待确认、待面试和结果状态"
-        @tap="runMockNavigation({ type: 'records', tab: '面试' })"
-      >
-        <text class="ny-section-title">面试安排</text>
-        <text class="profile-page__entry-copy">去记录里的面试分组查看待确认、待面试和结果状态。</text>
-      </view>
 
       <ProfileCertificationEntry
         :entry="profile.disabilityCertificationEntry"
@@ -169,22 +152,6 @@ function handleSettingTap(item: (typeof settings)[number]) {
   flex: 1;
   flex-direction: column;
   gap: 18rpx;
-}
-
-.profile-page__module-tip {
-  color: var(--ny-color-text-secondary);
-  font-size: var(--ny-font-assist-size);
-  line-height: var(--ny-font-assist-line);
-}
-
-.profile-page__interview-entry {
-  gap: 12rpx;
-}
-
-.profile-page__entry-copy {
-  color: var(--ny-color-text-secondary);
-  font-size: var(--ny-font-assist-size);
-  line-height: var(--ny-font-assist-line);
 }
 
 .ny-large-text.profile-page {

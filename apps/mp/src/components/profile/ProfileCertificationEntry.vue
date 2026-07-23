@@ -23,7 +23,6 @@ defineEmits<{
     <view class="profile-cert-entry__head">
       <view class="profile-cert-entry__copy">
         <text class="profile-cert-entry__title">{{ entry.title }}</text>
-        <text v-if="entry.description" class="profile-cert-entry__desc">{{ entry.description }}</text>
       </view>
       <StatusBadge :text="statusText" :tone="entry.statusTone ?? 'warning'" />
     </view>
@@ -78,7 +77,6 @@ defineEmits<{
   line-height: var(--ny-font-section-line);
 }
 
-.profile-cert-entry__desc,
 .profile-cert-entry__pending {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
@@ -111,7 +109,6 @@ defineEmits<{
   line-height: 52rpx;
 }
 
-:global(.ny-large-text.profile-page) .profile-cert-entry__desc,
 :global(.ny-large-text.profile-page) .profile-cert-entry__pending,
 :global(.ny-large-text.profile-page) .profile-cert-entry__action {
   font-size: 30rpx;

@@ -6,6 +6,7 @@ export const MAX_EXPECTATIONS = 3;
 
 export interface StoredJobExpectation extends JobExpectation {
   otherCities: string[];
+  createdAt: string;
 }
 
 export function normalizeStoredExpectations(value: unknown): StoredJobExpectation[] {
@@ -20,7 +21,7 @@ export function normalizeStoredExpectations(value: unknown): StoredJobExpectatio
       }
 
       const candidate = item as Partial<StoredJobExpectation>;
-      if (!candidate.title || !candidate.workCity || !candidate.salaryRange) {
+      if (!candidate.title || !candidate.workCity || !candidate.salaryRange || !candidate.createdAt) {
         return undefined;
       }
 
@@ -31,7 +32,8 @@ export function normalizeStoredExpectations(value: unknown): StoredJobExpectatio
         salaryRange: candidate.salaryRange,
         industry: candidate.industry || '不限',
         isCurrent: Boolean(candidate.isCurrent),
-        otherCities: Array.isArray(candidate.otherCities) ? candidate.otherCities.filter(Boolean) : []
+        otherCities: Array.isArray(candidate.otherCities) ? candidate.otherCities.filter(Boolean) : [],
+        createdAt: candidate.createdAt,
       } satisfies StoredJobExpectation;
     })
     .filter((item): item is StoredJobExpectation => Boolean(item))
@@ -40,16 +42,21 @@ export function normalizeStoredExpectations(value: unknown): StoredJobExpectatio
   return normalized;
 }
 
-export function toStoredExpectation(dto: MiniappJobExpectationDto, index: number): StoredJobExpectation {
+export function toStoredExpectation(dto: MiniappJobExpectationDto): StoredJobExpectation {
   return {
-    id: dto.expectationId || `exp-${index + 1}`,
+    id: dto.expectationId,
     title: dto.title,
     workCity: dto.cities[0] ?? '',
     salaryRange: dto.salaryExpectation ?? '面议',
     industry: dto.industries?.[0] ?? '不限',
     isCurrent: dto.isCurrent,
-    otherCities: dto.cities.slice(1)
+    otherCities: dto.cities.slice(1),
+    createdAt: dto.createdAt,
   };
+}
+
+export function sortStoredExpectations(items: StoredJobExpectation[]) {
+  return [...items].sort((left, right) => left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id));
 }
 
 export function toDto(input: JobExpectationFormValues): MiniappJobExpectationWriteDto {

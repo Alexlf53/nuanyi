@@ -23,7 +23,8 @@ assert.doesNotMatch(certificationApi, /catch\s*\{/, 'certification API failure m
 assert.match(profileAdapter, /loadDisabilityCertificationView\(\)/, 'profile certification read must reuse the same fail-closed API seam');
 assert.doesNotMatch(overviewAdapter, /getProfileOverview\(\)/, 'profile overview must not recover from profile fixtures');
 assert.match(profilePage, /RuntimeState[\s\S]*profileRuntimeCopy/, 'profile page must expose formal loading or error state when profile API data is unavailable');
-assert.match(profilePage, /loadProfileOverviewWithCertificationStatus[\s\S]*loadProfileTodoSummary/, 'profile page must only build the overview after profile API data is available');
+assert.match(profilePage, /loadProfileOverviewWithCertificationStatus\(\)/, 'profile page must build the overview from the profile API');
+assert.doesNotMatch(profilePage, /loadProfileTodoSummary|todoSummary/, 'profile page must not render removed todo sections');
 assert.match(profilePage, /function retryProfileRuntime\(\)[\s\S]*refreshProfileRuntime\(\)/, 'profile error retry must reuse the profile runtime read flow');
 
 console.info('miniapp profile runtime truth verification passed');

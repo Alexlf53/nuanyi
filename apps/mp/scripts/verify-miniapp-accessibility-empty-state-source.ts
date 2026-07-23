@@ -166,9 +166,9 @@ assert.match(runtimeMockPanelSource, /空态[\s\S]*错误/, 'runtime mock panel 
 assert.match(profilePageSource, /useLargeText/, 'profile page must keep large text mode state');
 assert.match(profilePageSource, /<ProfileAccountCard[\s\S]*<ProfileCertificationEntry[\s\S]*<ProfileSettingsList/, 'profile normal mode must keep account, certification entry, and settings readable order');
 assert.match(profileLargeModeSource, /大字模式/, 'profile large mode component must render large text setting copy');
-assert.match(profileLargeModeSource, /投递记录[\s\S]*面试通知/, 'profile large mode must keep seeker shortcuts');
+assert.match(profileLargeModeSource, /ProfileActionGrid[\s\S]*常用功能/, 'profile large mode must keep common actions in a grid');
+assert.doesNotMatch(profileLargeModeSource, /面试通知|今日待办|投递记录/, 'profile large mode must not render removed redundant sections');
 assert.match(profileLargeModeSource, /ProfileCertificationEntry/, 'profile large mode must keep certification entry visible');
-assert.match(profileLargeModeSource, /profile-large-mode__shortcut[\s\S]*min-height:\s*192rpx/, 'profile large mode shortcuts must keep large touch targets');
 assert.match(profileLargeModeSource, /profile-large-mode__row[\s\S]*min-height:\s*100rpx/, 'profile large mode rows must keep readable touch height');
 assert.match(profileAccountCardSource, /profile-account-card__badges[\s\S]*flex-wrap:\s*wrap/, 'profile account badges must wrap instead of squeezing certification text');
 assert.match(profileAccountCardSource, /profile\.realNameAuthStatusTone[\s\S]*profile\.disabilityAuthStatusTone/, 'profile account badge tones must come from the profile view model instead of page-local hardcoded status rules');
@@ -176,7 +176,8 @@ assert.match(profileLargeModeSource, /profile\.disabilityAuthStatusTone/, 'profi
 assert.doesNotMatch(profileAccountCardSource, /tone="warning"/, 'profile account card must not hardcode certification badge tones');
 assert.doesNotMatch(profileLargeModeSource, /tone="warning"/, 'profile large mode must not hardcode certification badge tone');
 assert.match(profileCertificationEntrySource, /aria-label/, 'profile certification entry must keep readable aria label');
-assert.match(profileCertificationEntrySource, /entry\.description[\s\S]*entry\.pendingCopy/, 'profile certification entry must render explanation and pending copy');
+assert.doesNotMatch(profileCertificationEntrySource, /entry\.description/, 'profile certification entry must not render redundant description copy');
+assert.match(profileCertificationEntrySource, /entry\.pendingCopy[\s\S]*entry\.actionText/, 'profile certification entry must keep pending and action copy');
 assert.match(profileCertificationEntrySource, /entry\.statusTone \?\? ['"]warning['"]/, 'profile certification entry must keep a readable status tone fallback');
 assert.match(profileFixtureSource, /realNameAuthStatusTone:\s*['"]warning['"][\s\S]*disabilityAuthStatusTone:\s*['"]warning['"]/, 'profile fixture must keep certification badge tones inside the adapter-backed view model');
 assert.match(profileFixtureSource, /附件简历暂不可用[\s\S]*type: ['"]jobExpectations['"][\s\S]*住址管理/, 'profile fixture must route job expectations through the navigation facade and keep unavailable copy user-facing');

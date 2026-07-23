@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { onLoad, onShow } from '@dcloudio/uni-app';
 import RuntimeState from '@/components/RuntimeState.vue';
 import {
   createJobExpectationPageViewModel,
   loadJobExpectations,
   listStoredJobExpectations,
-  markCurrentJobExpectation,
   removeStoredJobExpectation,
   saveStoredJobExpectation,
   type JobExpectationFormValues
@@ -15,6 +14,7 @@ import { useLargeText } from '@/composables/useLargeText';
 import type { RuntimeStateCopy } from '@/types/models';
 
 const editingId = ref<string | undefined>();
+const editorMode = ref<'list' | 'add' | 'edit'>('list');
 const viewModel = ref(createJobExpectationPageViewModel());
 const formFields = ref(viewModel.value.formFields.map((field) => ({ ...field })));
 const runtimeCopy = ref<RuntimeStateCopy | undefined>({
@@ -23,12 +23,20 @@ const runtimeCopy = ref<RuntimeStateCopy | undefined>({
   description: '正在同步你当前的求职期望，请稍候。'
 });
 const operationError = ref<string>();
-const openAddOnLoad = ref(false);
+const hasLoaded = ref(false);
 const { largeTextEnabled } = useLargeText();
 
 onLoad((options) => {
-  openAddOnLoad.value = options?.mode === 'add';
+  const mode = options?.mode === 'edit' && options.id ? 'edit' : options?.mode === 'add' ? 'add' : 'list';
+  editorMode.value = mode;
+  editingId.value = options?.id;
   void refresh();
+});
+
+onShow(() => {
+  if (hasLoaded.value && editorMode.value === 'list') {
+    void refresh();
+  }
 });
 
 async function refresh(nextEditingId?: string) {
@@ -41,10 +49,10 @@ async function refresh(nextEditingId?: string) {
 
   try {
     await loadJobExpectations();
-    sync(nextEditingId);
-    if (openAddOnLoad.value) {
-      openAddOnLoad.value = false;
-      startAdd();
+    sync(nextEditingId ?? editingId.value);
+    hasLoaded.value = true;
+    if (editorMode.value === 'add') {
+      prepareAdd();
     }
     runtimeCopy.value = undefined;
   } catch (error) {
@@ -70,12 +78,16 @@ function startAdd() {
     return;
   }
 
+  uni.navigateTo({ url: '/pages/jobs/expectations?mode=add' });
+}
+
+function prepareAdd() {
   editingId.value = undefined;
   formFields.value = viewModel.value.formFields.map((field: (typeof viewModel.value.formFields)[number]) => ({ ...field, value: '' }));
 }
 
 function startEdit(expectationId: string) {
-  sync(expectationId);
+  uni.navigateTo({ url: `/pages/jobs/expectations?mode=edit&id=${encodeURIComponent(expectationId)}` });
 }
 
 function retryRuntime() {
@@ -92,31 +104,22 @@ async function submit() {
     await saveStoredJobExpectation(payload, editingId.value);
     operationError.value = undefined;
     uni.showToast({ title: editingId.value ? '期望已更新' : '期望已保存', icon: 'none' });
-    await refresh(editingId.value);
+    uni.navigateBack();
   } catch (error) {
     operationError.value = error instanceof Error ? error.message : '保存失败，请稍后重试。';
   }
 }
 
-async function removeExpectation(expectationId: string) {
+async function deleteEditingExpectation() {
+  if (!editingId.value) return;
+
   try {
-    await removeStoredJobExpectation(expectationId);
+    await removeStoredJobExpectation(editingId.value);
     operationError.value = undefined;
     uni.showToast({ title: '期望已删除', icon: 'none' });
-    await refresh();
+    uni.navigateBack();
   } catch (error) {
     operationError.value = error instanceof Error ? error.message : '删除失败，请稍后重试。';
-  }
-}
-
-async function makeCurrent(expectationId: string) {
-  try {
-    await markCurrentJobExpectation(expectationId);
-    operationError.value = undefined;
-    uni.showToast({ title: '已设为当前期望', icon: 'none' });
-    await refresh(expectationId);
-  } catch (error) {
-    operationError.value = error instanceof Error ? error.message : '设置失败，请稍后重试。';
   }
 }
 </script>
@@ -126,21 +129,16 @@ async function makeCurrent(expectationId: string) {
     <RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" @action="retryRuntime" />
 
     <template v-else>
-    <view class="job-expectations-page__header">
-      <text class="job-expectations-page__title">{{ viewModel.title }}</text>
-      <text class="job-expectations-page__description">{{ viewModel.description }}</text>
-      <text class="job-expectations-page__count">{{ viewModel.countText }}</text>
-    </view>
-
     <view v-if="operationError" class="job-expectations-page__operation-error" role="alert">
       <text>{{ operationError }}</text>
     </view>
 
-    <view class="job-expectations-page__section">
+    <view v-if="editorMode === 'list'" class="job-expectations-page__section">
       <view class="job-expectations-page__section-head">
         <text class="ny-section-title">{{ viewModel.currentSectionTitle }}</text>
+        <text class="job-expectations-page__count" aria-label="已创建期望数量">{{ viewModel.countText }}</text>
       </view>
-      <button class="job-expectations-page__add" :class="{ 'is-disabled': viewModel.addAction.disabled }" :aria-label="viewModel.addAction.text" @tap="startAdd">
+      <button v-if="!viewModel.addAction.disabled" class="job-expectations-page__add" :aria-label="viewModel.addAction.text" @tap="startAdd">
         {{ viewModel.addAction.text }}
       </button>
       <view class="job-expectations-page__expectation-list">
@@ -156,31 +154,14 @@ async function makeCurrent(expectationId: string) {
             <text v-if="item.otherCities.length" class="job-expectations-page__expectation-extra">也考虑：{{ item.otherCities.join('、') }}</text>
           </view>
           <view class="job-expectations-page__expectation-side">
-            <text class="job-expectations-page__expectation-tag">{{ item.tagText }}</text>
             <view class="job-expectations-page__expectation-actions">
               <button
-                class="job-expectations-page__small-action"
+                class="job-expectations-page__edit-arrow"
                 :aria-label="`${item.title}${item.editAction.text}`"
                 :class="{ 'is-disabled': item.editAction.disabled }"
                 @tap="startEdit(item.id)"
               >
-                {{ item.editAction.text }}
-              </button>
-              <button
-                class="job-expectations-page__small-action is-danger"
-                :aria-label="`${item.title}${item.deleteAction.text}`"
-                :class="{ 'is-disabled': item.deleteAction.disabled }"
-                @tap="item.deleteAction.disabled ? undefined : removeExpectation(item.id)"
-              >
-                {{ item.deleteAction.text }}
-              </button>
-              <button
-                class="job-expectations-page__small-action"
-                :aria-label="`${item.title}${item.setCurrentAction.text}`"
-                :class="{ 'is-disabled': item.setCurrentAction.disabled }"
-                @tap="item.setCurrentAction.disabled ? undefined : makeCurrent(item.id)"
-              >
-                {{ item.setCurrentAction.text }}
+                <text aria-hidden="true">›</text>
               </button>
             </view>
           </view>
@@ -188,6 +169,7 @@ async function makeCurrent(expectationId: string) {
       </view>
     </view>
 
+    <template v-else>
     <view class="job-expectations-page__section">
       <view class="job-expectations-page__section-head">
         <text class="ny-section-title">{{ viewModel.editorSectionTitle }}</text>
@@ -206,34 +188,13 @@ async function makeCurrent(expectationId: string) {
       </view>
     </view>
 
-    <view class="job-expectations-page__section">
-      <text class="ny-section-title">{{ viewModel.salaryMode.label }}</text>
-      <view class="job-expectations-page__status-list">
-        <text class="job-expectations-page__status is-selected">{{ viewModel.salaryMode.selected }}</text>
-      </view>
-      <text class="job-expectations-page__helper">{{ viewModel.salaryMode.helperText }}</text>
-    </view>
-
-    <view class="job-expectations-page__section">
-      <text class="ny-section-title">{{ viewModel.boundaryRulesTitle }}</text>
-      <view class="job-expectations-page__rule-list">
-        <view v-for="rule in viewModel.boundaryRules" :key="rule.id" class="job-expectations-page__rule">
-          <text class="job-expectations-page__rule-title">{{ rule.title }}</text>
-          <text class="job-expectations-page__rule-description">{{ rule.description }}</text>
-        </view>
-      </view>
-    </view>
-
-    <view class="job-expectations-page__notice">
-      <text v-for="line in viewModel.guidance" :key="line" class="job-expectations-page__notice-line">{{ line }}</text>
-    </view>
-
     <view class="job-expectations-page__bottom">
+      <button v-if="editorMode === 'edit'" class="job-expectations-page__delete" aria-label="删除当前期望" @tap="deleteEditingExpectation">删除</button>
       <button class="job-expectations-page__save" :class="{ 'is-disabled': viewModel.saveAction.disabled }" :aria-label="viewModel.saveAction.text" @tap="submit">
         {{ viewModel.saveAction.text }}
       </button>
-      <text class="job-expectations-page__save-note">最多 3 条，当前期望以服务端读回为准。</text>
     </view>
+    </template>
     </template>
   </view>
 </template>
@@ -245,9 +206,7 @@ async function makeCurrent(expectationId: string) {
   background: var(--ny-color-page-bg);
 }
 
-.job-expectations-page__header,
-.job-expectations-page__section,
-.job-expectations-page__notice {
+.job-expectations-page__section {
   border: 1rpx solid var(--ny-color-border);
   border-radius: var(--ny-radius-card);
   background: var(--ny-color-card-bg);
@@ -264,41 +223,16 @@ async function makeCurrent(expectationId: string) {
   padding: 22rpx 26rpx;
 }
 
-.job-expectations-page__header {
-  display: flex;
-  flex-direction: column;
-  gap: 12rpx;
-  padding: 30rpx;
-}
-
-.job-expectations-page__title {
-  color: var(--ny-color-text-strong);
-  font-size: 38rpx;
-  font-weight: 700;
-  line-height: 1.28;
-}
-
-.job-expectations-page__description,
-.job-expectations-page__count,
 .job-expectations-page__section-note,
 .job-expectations-page__expectation-meta,
 .job-expectations-page__expectation-extra,
-.job-expectations-page__helper,
-.job-expectations-page__rule-description,
-.job-expectations-page__notice-line,
-.job-expectations-page__save-note {
+.job-expectations-page__helper {
   color: var(--ny-color-text-muted);
   font-size: 26rpx;
   line-height: 1.55;
 }
 
-.job-expectations-page__count {
-  color: var(--ny-color-primary);
-  font-weight: 600;
-}
-
-.job-expectations-page__section,
-.job-expectations-page__notice {
+.job-expectations-page__section {
   margin-top: 20rpx;
   padding: 26rpx;
 }
@@ -316,11 +250,16 @@ async function makeCurrent(expectationId: string) {
   text-align: right;
 }
 
+.job-expectations-page__count {
+  flex-shrink: 0;
+  color: var(--ny-color-text-secondary);
+  font-size: 26rpx;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .job-expectations-page__expectation-list,
-.job-expectations-page__form,
-.job-expectations-page__status-list,
-.job-expectations-page__rule-list,
-.job-expectations-page__notice {
+.job-expectations-page__form {
   display: flex;
   flex-direction: column;
   gap: 18rpx;
@@ -369,20 +308,11 @@ async function makeCurrent(expectationId: string) {
   line-height: 1.36;
 }
 
-.job-expectations-page__expectation-tag,
 .job-expectations-page__required,
-.job-expectations-page__optional,
-.job-expectations-page__status {
+.job-expectations-page__optional {
   border-radius: 999rpx;
   font-size: 24rpx;
   line-height: 1.35;
-}
-
-.job-expectations-page__expectation-tag {
-  flex-shrink: 0;
-  padding: 8rpx 14rpx;
-  color: var(--ny-color-primary);
-  background: rgba(16, 167, 163, 0.12);
 }
 
 .job-expectations-page__expectation-side,
@@ -394,25 +324,18 @@ async function makeCurrent(expectationId: string) {
   gap: 12rpx;
 }
 
-.job-expectations-page__small-action {
-  min-width: 112rpx;
-  min-height: 64rpx;
-  border: 1rpx solid var(--ny-color-border);
-  border-radius: var(--ny-radius-control);
-  background: #fff;
-  color: var(--ny-color-primary);
-  font-size: 26rpx;
-  font-weight: 700;
-}
-
-.job-expectations-page__small-action.is-danger {
-  color: #d83b01;
-}
-
-.job-expectations-page__small-action.is-disabled,
-.job-expectations-page__add.is-disabled {
+.job-expectations-page__edit-arrow {
+  display: inline-flex;
+  width: 64rpx;
+  min-width: 64rpx;
+  min-height: 72rpx;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
   color: var(--ny-color-text-muted);
-  background: #eef1f4;
+  font-size: 44rpx;
+  line-height: 1;
 }
 
 .job-expectations-page__field {
@@ -458,55 +381,36 @@ async function makeCurrent(expectationId: string) {
   font-size: 30rpx;
 }
 
-.job-expectations-page__status {
-  display: inline-flex;
-  width: fit-content;
-  padding: 12rpx 18rpx;
-  color: var(--ny-color-text);
-  background: #eef1f4;
-}
-
-.job-expectations-page__status.is-selected {
-  color: #fff;
-  background: var(--ny-color-primary);
-}
-
-.job-expectations-page__rule {
-  display: flex;
-  flex-direction: column;
-  gap: 6rpx;
-  padding: 18rpx;
-  border: 1rpx solid var(--ny-color-border);
-  border-radius: var(--ny-radius-control);
-  background: #f9fafb;
-}
-
-.job-expectations-page__rule-title {
-  color: var(--ny-color-text-strong);
-  font-size: 28rpx;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
 .job-expectations-page__bottom {
   position: fixed;
   right: 0;
   bottom: 0;
   left: 0;
   display: flex;
-  flex-direction: column;
-  gap: 10rpx;
+  flex-direction: row;
+  align-items: center;
+  gap: 18rpx;
   padding: 20rpx var(--ny-page-padding-x) calc(20rpx + env(safe-area-inset-bottom));
   border-top: 1rpx solid var(--ny-color-border);
   background: rgba(255, 255, 255, 0.96);
 }
 
 .job-expectations-page__save {
-  width: 100%;
+  flex: 1;
   min-height: 88rpx;
   border-radius: var(--ny-radius-control);
   background: var(--ny-color-primary);
   color: #fff;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.job-expectations-page__delete {
+  flex: 0 0 30%;
+  min-height: 88rpx;
+  border-radius: var(--ny-radius-control);
+  background: #f1f2f3;
+  color: #8a8f98;
   font-size: 30rpx;
   font-weight: 700;
 }
@@ -518,10 +422,6 @@ async function makeCurrent(expectationId: string) {
 .job-expectations-page__save[disabled] {
   background: #c8d1d6;
   color: #fff;
-}
-
-.job-expectations-page__save-note {
-  text-align: center;
 }
 
 :global(.ny-large-text.job-expectations-page) {

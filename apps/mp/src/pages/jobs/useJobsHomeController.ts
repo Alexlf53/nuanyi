@@ -6,8 +6,8 @@ import { listMiniappAdministrativeDivisions } from '@/adapters/miniapp-administr
 import type { AdministrativeDivisionDto } from '@nuanyi/shared-kernel';
 import {
   loadJobExpectations,
-  markCurrentJobExpectation,
 } from '@/adapters/job-expectation-store';
+import { setCurrentJobExpectation } from '@/adapters/job-expectation-actions';
 import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
 import { showMockToast } from '@/adapters/mp-navigation';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
@@ -310,7 +310,7 @@ export function useJobsHomeController() {
     expectationError.value = undefined;
 
     try {
-      const nextExpectations = await markCurrentJobExpectation(expectationId);
+      const nextExpectations = await setCurrentJobExpectation(expectationId);
       if (requestVersion !== expectationRequestVersion.value) {
         return;
       }
