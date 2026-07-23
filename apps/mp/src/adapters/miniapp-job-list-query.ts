@@ -6,6 +6,11 @@ export interface MiniappJobListQuery {
   city?: string;
   experienceRequirement?: string;
   educationRequirement?: string;
+  salaryRange?: string;
+  companyNature?: string;
+  companySize?: string;
+  disabilityType?: string;
+  disabilityLevel?: string;
 }
 
 export interface MiniappJobListRequestData {
@@ -16,6 +21,11 @@ export interface MiniappJobListRequestData {
   city?: string;
   experienceRequirement?: string;
   educationRequirement?: string;
+  salaryRange?: string;
+  companyNature?: string;
+  companySize?: string;
+  disabilityType?: string;
+  disabilityLevel?: string;
 }
 
 function normalizeQueryText(value?: string) {
@@ -36,6 +46,11 @@ export function buildMiniappJobListRequestData(query: MiniappJobListQuery = {}):
   const city = normalizeQueryText(query.city);
   const experienceRequirement = normalizeQueryText(query.experienceRequirement);
   const educationRequirement = normalizeQueryText(query.educationRequirement);
+  const salaryRange = normalizeQueryText(query.salaryRange);
+  const companyNature = normalizeQueryText(query.companyNature);
+  const companySize = normalizeQueryText(query.companySize);
+  const disabilityType = normalizeQueryText(query.disabilityType);
+  const disabilityLevel = normalizeQueryText(query.disabilityLevel);
 
   if (keyword) {
     data.keyword = keyword;
@@ -52,6 +67,12 @@ export function buildMiniappJobListRequestData(query: MiniappJobListQuery = {}):
   if (educationRequirement) {
     data.educationRequirement = educationRequirement;
   }
+
+  if (salaryRange) data.salaryRange = salaryRange;
+  if (companyNature) data.companyNature = companyNature;
+  if (companySize) data.companySize = companySize;
+  if (disabilityType) data.disabilityType = disabilityType;
+  if (disabilityLevel) data.disabilityLevel = disabilityLevel;
 
   return data;
 }

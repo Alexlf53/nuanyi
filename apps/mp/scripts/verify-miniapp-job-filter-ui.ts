@@ -33,13 +33,13 @@ assert.match(advanced, /jobs-filters-page__actions[\s\S]*jobs-filters-page__seco
 for (const label of ['薪资待遇', '经验要求', '学历要求', '公司性质', '公司规模', '残障类别', '残障等级']) {
   assert.match(advanced, new RegExp(label), `advanced filters must list ${label}`);
 }
-assert.match(advanced, /supported: false/);
+assert.match(advanced, /supported: true/);
 assert.match(advanced, /:disabled="!activeCategoryConfig\.supported"/);
 assert.match(advanced, /if \(!category\.supported\) return/);
-for (const key of ['salary', 'companyNature', 'companySize', 'disabilityType', 'disabilityLevel']) {
-  assert.match(advanced, new RegExp(`key: '${key}'[^\\n]*options: \\[\\]`), `${key} must have no local option catalog`);
+for (const field of ['salaryRange', 'companyNature', 'companySize', 'disabilityType', 'disabilityLevel']) {
+  assert.match(advanced, new RegExp(`${field}\\.value`), `${field} must have a draft value`);
+  assert.match(advanced, new RegExp(`${field}: ${field}\\.value`), `${field} must be applied to the query`);
 }
-assert.doesNotMatch(advanced, /3K以下|3-5K|5-10K|10-20K|20K以上|国有|私营|外资|集体|混合所有制|0-20人|20-99人|100-500人|视力残疾|听力残疾|言语残疾|肢体残疾|智力残疾|精神残疾|多重残疾|2级及以下|3级及以下|4级及以下/);
 assert.doesNotMatch(advanced, /等待职位 API 契约|jobList|filter\(/);
 assert.doesNotMatch(city, /jobs-city-page__header|jobs-city-page__back/);
 assert.doesNotMatch(advanced, /jobs-filters-page__header|jobs-filters-page__back/);

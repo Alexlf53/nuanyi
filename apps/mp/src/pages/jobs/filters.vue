@@ -1,40 +1,63 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
-import { resumeEducationOptions, resumeWorkYearsOptions } from '@nuanyi/shared-kernel';
+import {
+  companySizeOptions,
+  publicJobCompanyNatureOptions,
+  publicJobDisabilityLevelOptions,
+  publicJobSalaryRangeOptions,
+  resumeEducationOptions,
+  resumeWorkYearsOptions,
+} from '@nuanyi/shared-kernel';
 import { useLargeText } from '@/composables/useLargeText';
 import { parseJobFilterRouteQuery } from './job-filter-route-query';
 
-type SupportedCategory = 'experience' | 'education';
-type CategoryKey = SupportedCategory | 'salary' | 'companyNature' | 'companySize' | 'disabilityType' | 'disabilityLevel';
+type SupportedCategory = 'experience' | 'education' | 'salaryRange' | 'companyNature' | 'companySize' | 'disabilityType' | 'disabilityLevel';
+type CategoryKey = SupportedCategory;
 type Category = { key: CategoryKey; label: string; options: readonly string[]; supported: boolean };
 
 const { largeTextEnabled } = useLargeText();
 const allOption = '全部';
+const disabilityTypeOptions = ['视力残疾', '听力残疾', '言语残疾', '肢体残疾', '智力残疾', '精神残疾', '多重残疾'] as const;
 const categories: readonly Category[] = [
-  { key: 'salary', label: '薪资待遇', options: [], supported: false },
+  { key: 'salaryRange', label: '薪资待遇', options: [allOption, ...publicJobSalaryRangeOptions], supported: true },
   { key: 'experience', label: '经验要求', options: [allOption, ...resumeWorkYearsOptions], supported: true },
   { key: 'education', label: '学历要求', options: [allOption, ...resumeEducationOptions], supported: true },
-  { key: 'companyNature', label: '公司性质', options: [], supported: false },
-  { key: 'companySize', label: '公司规模', options: [], supported: false },
-  { key: 'disabilityType', label: '残障类别', options: [], supported: false },
-  { key: 'disabilityLevel', label: '残障等级', options: [], supported: false },
+  { key: 'companyNature', label: '公司性质', options: [allOption, ...publicJobCompanyNatureOptions], supported: true },
+  { key: 'companySize', label: '公司规模', options: [allOption, ...companySizeOptions], supported: true },
+  { key: 'disabilityType', label: '残障类别', options: [allOption, ...disabilityTypeOptions], supported: true },
+  { key: 'disabilityLevel', label: '残障等级', options: [allOption, ...publicJobDisabilityLevelOptions], supported: true },
 ];
 
-const activeCategory = ref<CategoryKey>('salary');
+const activeCategory = ref<CategoryKey>('salaryRange');
 const experienceRequirement = ref<string>();
 const educationRequirement = ref<string>();
+const salaryRange = ref<string>();
+const companyNature = ref<string>();
+const companySize = ref<string>();
+const disabilityType = ref<string>();
+const disabilityLevel = ref<string>();
 const activeCategoryConfig = computed(() => categories.find((item) => item.key === activeCategory.value) ?? categories[0]);
 
 onLoad((query) => {
   const value = parseJobFilterRouteQuery(query?.query);
   experienceRequirement.value = value.experienceRequirement;
   educationRequirement.value = value.educationRequirement;
+  salaryRange.value = value.salaryRange;
+  companyNature.value = value.companyNature;
+  companySize.value = value.companySize;
+  disabilityType.value = value.disabilityType;
+  disabilityLevel.value = value.disabilityLevel;
 });
 
 function selectedValue(key: CategoryKey) {
   if (key === 'experience') return experienceRequirement.value ?? allOption;
   if (key === 'education') return educationRequirement.value ?? allOption;
+  if (key === 'salaryRange') return salaryRange.value ?? allOption;
+  if (key === 'companyNature') return companyNature.value ?? allOption;
+  if (key === 'companySize') return companySize.value ?? allOption;
+  if (key === 'disabilityType') return disabilityType.value ?? allOption;
+  if (key === 'disabilityLevel') return disabilityLevel.value ?? allOption;
   return allOption;
 }
 
@@ -47,12 +70,22 @@ function selectOption(category: Category, option: string) {
   const value = option === allOption ? undefined : option;
   if (category.key === 'experience') experienceRequirement.value = value;
   if (category.key === 'education') educationRequirement.value = value;
+  if (category.key === 'salaryRange') salaryRange.value = value;
+  if (category.key === 'companyNature') companyNature.value = value;
+  if (category.key === 'companySize') companySize.value = value;
+  if (category.key === 'disabilityType') disabilityType.value = value;
+  if (category.key === 'disabilityLevel') disabilityLevel.value = value;
 }
 
 function applyFilters() {
   uni.$emit('jobs-filter-selection-applied', {
     experienceRequirement: experienceRequirement.value,
     educationRequirement: educationRequirement.value,
+    salaryRange: salaryRange.value,
+    companyNature: companyNature.value,
+    companySize: companySize.value,
+    disabilityType: disabilityType.value,
+    disabilityLevel: disabilityLevel.value,
   });
   uni.navigateBack();
 }
@@ -60,6 +93,11 @@ function applyFilters() {
 function clearAll() {
   experienceRequirement.value = undefined;
   educationRequirement.value = undefined;
+  salaryRange.value = undefined;
+  companyNature.value = undefined;
+  companySize.value = undefined;
+  disabilityType.value = undefined;
+  disabilityLevel.value = undefined;
 }
 </script>
 
