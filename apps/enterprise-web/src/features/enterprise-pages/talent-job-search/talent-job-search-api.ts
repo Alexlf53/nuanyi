@@ -1,6 +1,7 @@
 import type {
   EnterpriseCandidateByJobDetailDto,
   EnterpriseCandidateByJobListResponseDto,
+  EnterpriseCandidateByJobShortlistWriteResponseDto,
 } from '@nuanyi/shared-kernel';
 
 import { requestEnterpriseApiData } from '../../enterprise-session/enterprise-api-transport';
@@ -30,18 +31,21 @@ export async function searchEnterpriseTalentByJob(query: TalentJobSearchQuery): 
     { method: 'GET', cache: 'no-store', fallbackMessage: '按职位搜索暂不可用，请稍后重试。' },
   );
 
+  const items = payload.items.map((item) => ({
+    candidateId: item.candidateId,
+    candidateName: item.candidateName ?? '未命名候选人',
+    highestEducation: item.highestEducation ?? '未填写',
+    workYears: item.workYears ?? '未填写',
+    expectedSalary: item.expectedSalary ?? '未填写',
+    city: item.city ?? '未填写',
+    matchScore: item.matchScore,
+    matchType: item.matchType,
+    updatedAt: item.updatedAt,
+    shortlisted: item.shortlisted,
+  }));
+
   return {
-    items: payload.items.map((item) => ({
-      candidateId: item.candidateId,
-      candidateName: item.candidateName ?? '未命名候选人',
-      highestEducation: item.highestEducation ?? '未填写',
-      workYears: item.workYears ?? '未填写',
-      expectedSalary: item.expectedSalary ?? '未填写',
-      city: item.city ?? '未填写',
-      matchScore: item.matchScore,
-      matchType: item.matchType,
-      updatedAt: item.updatedAt,
-    })),
+    items,
     page: payload.pagination.page,
     pageSize: payload.pagination.pageSize,
     total: payload.pagination.totalItems,
@@ -56,5 +60,12 @@ export async function getEnterpriseTalentByJobDetail(candidateId: string): Promi
   return requestEnterpriseApiData<EnterpriseCandidateByJobDetailDto>(
     `/enterprise/candidates/by-job/${encodeURIComponent(candidateId)}`,
     { method: 'GET', cache: 'no-store', fallbackMessage: '简历详情暂不可用，请稍后重试。' },
+  );
+}
+
+export function addEnterpriseTalentByJobShortlist(candidateId: string): Promise<EnterpriseCandidateByJobShortlistWriteResponseDto> {
+  return requestEnterpriseApiData<EnterpriseCandidateByJobShortlistWriteResponseDto>(
+    `/enterprise/candidates/by-job/${encodeURIComponent(candidateId)}/shortlist`,
+    { method: 'POST', cache: 'no-store', fallbackMessage: '加入待定失败，请稍后重试。' },
   );
 }
