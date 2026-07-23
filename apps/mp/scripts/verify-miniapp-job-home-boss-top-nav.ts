@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 const source = readFileSync(join(projectRoot, 'src/components/jobs/JobHomeFilters.vue'), 'utf8');
+const filterPageSource = readFileSync(join(projectRoot, 'src/pages/jobs/filters.vue'), 'utf8');
 const controllerSource = readFileSync(join(projectRoot, 'src/pages/jobs/useJobsHomeController.ts'), 'utf8');
-const pageSource = readFileSync(join(projectRoot, 'src/pages/jobs/index.vue'), 'utf8');
 const style = source.slice(source.indexOf('<style'));
 
 const sortRowStart = source.indexOf('<view class="job-home-filters__sort-row"');
@@ -27,8 +27,7 @@ assert.match(style, /\.job-home-filters__sort-tab\.is-active\s*\{[\s\S]*font-wei
 assert.doesNotMatch(style, /\.job-home-filters__sort-tab\.is-active\s*\{[\s\S]*border-bottom/, 'active sorting must not use an underline block');
 assert.match(source, /请先添加职位期望/, 'missing login or expectations must use the add-expectation placeholder');
 assert.match(controllerSource, /MiniappRequestError[\s\S]*expectationState\.value = 'empty'/, 'unauthenticated expectation reads must use the placeholder state');
-assert.match(source, /activePanel === 'filters'[\s\S]*aria-label="清空全部职位条件"[\s\S]*@tap="clearAll"/, 'filter panel must expose clear-all conditions action');
-assert.match(pageSource, /@clear-all-query="clearAllQuery"/, 'job home must wire the clear-all action to the controller');
-assert.match(controllerSource, /function clearAllQuery\(\)[\s\S]*cityDraft\.value = \{\}[\s\S]*activeQuery\.value = \{\}[\s\S]*refreshJobs\(\{ source: 'query' \}\)/, 'clear-all must reset query and city state through page-one refresh');
+assert.match(filterPageSource, /aria-label="清空全部职位条件"[\s\S]*@tap="clearAll"/, 'filter page must expose clear-all conditions action');
+assert.match(filterPageSource, /function clearAll\(\)[\s\S]*experienceRequirement\.value = undefined[\s\S]*disabilityLevel\.value = undefined/, 'clear-all must reset every filter draft');
 
 console.info('miniapp job home BOSS top nav verification passed');
