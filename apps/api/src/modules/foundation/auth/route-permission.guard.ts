@@ -48,10 +48,16 @@ export class RoutePermissionGuard implements CanActivate {
           return true;
         }
 
-        await this.auditLogWriter.write({
-          category: 'authSessionActions', actorKind: 'system', resourceKind: 'session', action: 'invalidate', outcome: 'rejected',
-          module: '认证会话', actionLabel: '拒绝无效会话', targetObject: metadata.surface, result: '会话无效',
-        });
+        if (hasBearerCredential(request.headers?.authorization)) {
+          try {
+            await this.auditLogWriter.write({
+              category: 'authSessionActions', actorKind: 'system', resourceKind: 'session', action: 'invalidate', outcome: 'rejected',
+              module: '认证会话', actionLabel: '拒绝无效会话', targetObject: metadata.surface, result: '会话无效',
+            });
+          } catch {
+            // Audit evidence must never weaken the authentication fail-closed boundary.
+          }
+        }
         throw createAuthHttpException(401, 'AUTH_SESSION_INVALID', '登录状态已失效');
       }
 
@@ -97,4 +103,9 @@ export class RoutePermissionGuard implements CanActivate {
       : this.sessionAdapter.resolveMiniapp(input);
   }
 
+}
+
+function hasBearerCredential(value: string | string[] | undefined) {
+  const authorization = Array.isArray(value) ? value[0] : value;
+  return /^Bearer\s+\S+$/i.test(authorization?.trim() ?? '');
 }
