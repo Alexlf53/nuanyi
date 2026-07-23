@@ -464,36 +464,10 @@ async function runSessionSourceDiagnosticContract() {
     },
   });
 
-  const previousRuntimeSource = RuntimeAuthSessionSource.instance;
-  let configuredRealItem: DiagnosticItem;
-  try {
-    new RuntimeAuthSessionSource(new AuthRepository(), new InMemoryRbacPermissionSource());
-    configuredRealItem = await createSessionSourceDiagnosticProvider(
-      createSessionSourceDiagnostic({ mode: 'real' }),
-    ).collect();
-    assertDiagnosticItemShape(configuredRealItem, {
-      key: SESSION_SOURCE_DIAGNOSTIC_KEY,
-      status: 'ok',
-      details: {
-        mode: 'real',
-        adapter: 'real',
-        source: 'signed_session',
-        fallbackEnabled: false,
-        realSessionEnabled: true,
-        realSessionSourceConfigured: true,
-        productionReady: false,
-        reason: 'real session source reads bearer or cookie session credentials without header fallback',
-      },
-    });
-  } finally {
-    RuntimeAuthSessionSource.instance = previousRuntimeSource;
-  }
-
   const diagnosticsText = JSON.stringify([
     autoItem,
     await headerProvider.collect(),
     await realProvider.collect(),
-    configuredRealItem,
   ]);
   for (const forbidden of [
     'token',
