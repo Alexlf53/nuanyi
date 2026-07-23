@@ -63,6 +63,7 @@ function unwrap<T>(input: ApiEnvelope<T> | T, fallbackTitle: string): T {
 export async function precheckMiniappApplication(data: MiniappApplicationPrecheckRequestDto) {
   const response = await mpRequest<MiniappApplicationPrecheckResponse>({
     path: MINIAPP_APPLICATION_PRECHECK_PATH,
+    auth: 'protected',
     method: 'POST',
     data,
     header: createMiniappSessionHeader(),
@@ -75,6 +76,7 @@ export async function precheckMiniappApplication(data: MiniappApplicationPrechec
 export async function createMiniappApplication(data: MiniappApplicationCreateRequestDto) {
   const response = await mpRequest<MiniappApplicationCreateResponse>({
     path: MINIAPP_APPLICATIONS_PATH,
+    auth: 'protected',
     method: 'POST',
     data,
     header: createMiniappSessionHeader(),
@@ -87,6 +89,7 @@ export async function createMiniappApplication(data: MiniappApplicationCreateReq
 export async function fetchMiniappApplicationRecords(query: MiniappApplicationRecordQuery = {}) {
   const response = await mpRequest<ApiEnvelope<MiniappApplicationRecordPageDto> | MiniappApplicationRecordPageDto>({
     path: MINIAPP_APPLICATIONS_PATH,
+    auth: 'protected',
     data: {
       page: query.page ?? 1,
       pageSize: query.pageSize ?? 20,
@@ -104,6 +107,7 @@ export async function fetchMiniappApplicationRecords(query: MiniappApplicationRe
 export async function fetchMiniappApplicationRecordDetail(applicationId: string) {
   const response = await mpRequest<ApiEnvelope<MiniappApplicationRecordDetailDto> | MiniappApplicationRecordDetailDto>({
     path: `${MINIAPP_APPLICATIONS_PATH}/${encodeURIComponent(applicationId)}`,
+    auth: 'protected',
     header: createMiniappSessionHeader(),
     errorTitle: '投递详情加载失败'
   });

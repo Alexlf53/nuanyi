@@ -20,6 +20,7 @@ const MINIAPP_RESUME_CURRENT_PATH = '/api/v1/miniapp/resume/current';
 export async function fetchMiniappCurrentResume() {
   const response = await mpRequest<MiniappResumeResponse>({
     path: MINIAPP_RESUME_CURRENT_PATH,
+    auth: 'protected',
     header: createMiniappSessionHeader(),
     errorTitle: '简历加载失败'
   });
@@ -30,6 +31,7 @@ export async function fetchMiniappCurrentResume() {
 export async function saveMiniappCurrentResume(data: SaveMiniappResumeRequestDto) {
   const response = await mpRequest<MiniappResumeResponse>({
     path: MINIAPP_RESUME_CURRENT_PATH,
+    auth: 'protected',
     method: 'PUT',
     data,
     header: createMiniappSessionHeader(),

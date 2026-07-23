@@ -126,6 +126,7 @@ export const __miniappProfileJobExpectationTestSeams = {
 export async function fetchMiniappJobExpectations() {
   const response = await mpRequest<MiniappApiEnvelope<MiniappJobExpectationsDto> | MiniappJobExpectationsDto>({
     path: MINIAPP_JOB_EXPECTATIONS_PATH,
+    auth: 'protected',
     header: createMiniappSessionHeader(),
     errorTitle: '求职期望加载失败'
   });
@@ -136,6 +137,7 @@ export async function fetchMiniappJobExpectations() {
 export async function fetchMiniappProfileJobExpectation() {
   const response = await mpRequest<MiniappApiEnvelope<MiniappCurrentJobExpectationProfileDto> | MiniappCurrentJobExpectationProfileDto>({
     path: MINIAPP_PROFILE_JOB_EXPECTATION_PATH,
+    auth: 'protected',
     header: createMiniappSessionHeader(),
     errorTitle: '求职期望加载失败'
   });
@@ -146,6 +148,7 @@ export async function fetchMiniappProfileJobExpectation() {
 export async function saveMiniappProfileJobExpectation(data: SaveMiniappJobExpectationSegmentRequestDto) {
   const response = await mpRequest<MiniappApiEnvelope<MiniappCurrentJobExpectationProfileDto> | MiniappCurrentJobExpectationProfileDto>({
     path: MINIAPP_PROFILE_JOB_EXPECTATION_PATH,
+    auth: 'protected',
     method: 'PUT',
     data: createMiniappProfileJobExpectationPayload(data),
     header: createMiniappSessionHeader(),
@@ -158,6 +161,7 @@ export async function saveMiniappProfileJobExpectation(data: SaveMiniappJobExpec
 export async function createMiniappJobExpectation(data: MiniappJobExpectationWriteDto) {
   const response = await mpRequest<MiniappApiEnvelope<MiniappJobExpectationsDto> | MiniappJobExpectationsDto>({
     path: MINIAPP_JOB_EXPECTATIONS_PATH,
+    auth: 'protected',
     method: 'POST',
     data,
     header: createMiniappSessionHeader(),
@@ -170,6 +174,7 @@ export async function createMiniappJobExpectation(data: MiniappJobExpectationWri
 export async function updateMiniappJobExpectation(expectationId: string, data: MiniappJobExpectationWriteDto) {
   const response = await mpRequest<MiniappApiEnvelope<MiniappJobExpectationsDto> | MiniappJobExpectationsDto>({
     path: `${MINIAPP_JOB_EXPECTATIONS_PATH}/${encodeURIComponent(expectationId)}`,
+    auth: 'protected',
     method: 'PUT',
     data,
     header: createMiniappSessionHeader(),
@@ -182,6 +187,7 @@ export async function updateMiniappJobExpectation(expectationId: string, data: M
 export async function deleteMiniappJobExpectation(expectationId: string) {
   const response = await mpRequest<MiniappApiEnvelope<MiniappJobExpectationsDto> | MiniappJobExpectationsDto>({
     path: `${MINIAPP_JOB_EXPECTATIONS_PATH}/${encodeURIComponent(expectationId)}`,
+    auth: 'protected',
     method: 'DELETE',
     header: createMiniappSessionHeader(),
     errorTitle: '求职期望删除失败'
@@ -193,6 +199,7 @@ export async function deleteMiniappJobExpectation(expectationId: string) {
 export async function setCurrentMiniappJobExpectation(expectationId: string) {
   const response = await mpRequest<MiniappApiEnvelope<MiniappJobExpectationsDto> | MiniappJobExpectationsDto>({
     path: `${MINIAPP_JOB_EXPECTATIONS_PATH}/${encodeURIComponent(expectationId)}/current`,
+    auth: 'protected',
     method: 'PUT',
     header: createMiniappSessionHeader(),
     errorTitle: '当前期望设置失败'
@@ -204,6 +211,7 @@ export async function setCurrentMiniappJobExpectation(expectationId: string) {
 export async function fetchMiniappAddress() {
   const response = await mpRequest<MiniappApiEnvelope<MiniappAddressDto | null> | MiniappAddressDto | null>({
     path: MINIAPP_PROFILE_ADDRESS_PATH,
+    auth: 'protected',
     header: createMiniappSessionHeader(),
     errorTitle: '住址加载失败'
   });
@@ -215,6 +223,7 @@ export async function fetchMiniappAddress() {
 export async function saveMiniappAddress(data: MiniappAddressContract) {
   const response = await mpRequest<MiniappApiEnvelope<MiniappAddressDto> | MiniappAddressDto>({
     path: MINIAPP_PROFILE_ADDRESS_PATH,
+    auth: 'protected',
     method: 'PUT',
     data: createMiniappAddressPayload(data),
     header: createMiniappSessionHeader(),

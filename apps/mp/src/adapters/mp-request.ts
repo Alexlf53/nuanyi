@@ -7,6 +7,7 @@ type MpRequestHeaders = Record<string, string>;
 
 interface MpRequestOptions {
   path: string;
+  auth?: 'protected' | 'anonymous';
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   data?: MpRequestPayload;
   header?: MpRequestHeaders;
@@ -62,7 +63,7 @@ export function mpRequest<T>(options: MpRequestOptions): Promise<T> {
           ? resolveResponseErrorTitle(response.data, fallbackTitle)
           : fallbackTitle;
         showRequestError(errorTitle);
-        if (response.statusCode === 401 && options.header?.Authorization) {
+        if (response.statusCode === 401 && options.auth === 'protected') {
           recoverMiniappSessionFrom401();
         }
         reject(createMiniappRequestError(errorTitle, response.statusCode));

@@ -30,6 +30,7 @@ export async function listMiniappAdministrativeDivisions(parentCode?: string): P
   const normalizedParentCode = parentCode?.trim();
   const response = await mpRequest<AdministrativeDivisionApiEnvelope>({
     path: ADMINISTRATIVE_DIVISIONS_PATH,
+    auth: 'anonymous',
     data: normalizedParentCode ? { parentCode: normalizedParentCode } : undefined,
     errorTitle: '行政区划加载失败',
     preserveErrorMessage: true,

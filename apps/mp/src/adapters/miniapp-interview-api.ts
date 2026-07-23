@@ -43,6 +43,7 @@ const MINIAPP_INTERVIEW_ACTION_PATHS = {
 export async function fetchMiniappInterviews(query: MiniappInterviewListQuery = {}) {
   const response = await mpRequest<MiniappInterviewListResponse>({
     path: MINIAPP_INTERVIEWS_PATH,
+    auth: 'protected',
     data: {
       page: query.page ?? 1,
       pageSize: query.pageSize ?? 20,
@@ -62,6 +63,7 @@ export async function fetchMiniappInterviews(query: MiniappInterviewListQuery = 
 export async function fetchMiniappInterviewDetail(interviewId: string) {
   const response = await mpRequest<MiniappInterviewDetailResponse>({
     path: `/api/v1/miniapp/interviews/${encodeURIComponent(interviewId)}`,
+    auth: 'protected',
     header: createMiniappSessionHeader(),
     errorTitle: '面试详情加载失败'
   });
@@ -72,6 +74,7 @@ export async function fetchMiniappInterviewDetail(interviewId: string) {
 async function submitMiniappInterviewAction(interviewId: string, action: 'accept' | 'reject') {
   const response = await mpRequest<MiniappInterviewActionResponse>({
     path: MINIAPP_INTERVIEW_ACTION_PATHS[action](interviewId),
+    auth: 'protected',
     method: 'POST',
     data: {},
     header: createMiniappSessionHeader(),

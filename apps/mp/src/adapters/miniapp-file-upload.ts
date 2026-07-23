@@ -45,5 +45,10 @@ export async function uploadMiniappPreparedFile(input: MiniappPreparedFileUpload
 }
 
 export function downloadMiniappFile(url: string, header: Record<string, string>): Promise<string> {
-  return new Promise((resolve, reject) => uni.downloadFile({ url, header, success: ({ statusCode, tempFilePath }) => statusCode >= 200 && statusCode < 300 && tempFilePath ? resolve(tempFilePath) : reject(new Error('附件下载失败')), fail: () => reject(new Error('附件下载失败')) }));
+  return new Promise((resolve, reject) => uni.downloadFile({ url, header, success: ({ statusCode, tempFilePath }) => {
+    if (statusCode === 401 && header.Authorization) {
+      import('./miniapp-session-recovery').then(({ recoverMiniappSessionFrom401 }) => recoverMiniappSessionFrom401());
+    }
+    statusCode >= 200 && statusCode < 300 && tempFilePath ? resolve(tempFilePath) : reject(new Error('附件下载失败'));
+  }, fail: () => reject(new Error('附件下载失败')) }));
 }
