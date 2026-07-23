@@ -13,8 +13,10 @@ const expectationsPageSource = readMiniapp('src/pages/jobs/expectations.vue');
 const preferenceApiSource = readMiniapp('src/adapters/miniapp-preference-api.ts');
 const storeSource = readMiniapp('src/adapters/job-expectation-store.ts');
 const querySource = readMiniapp('src/adapters/miniapp-job-list-query.ts');
+const citySource = readMiniapp('src/pages/jobs/city.vue');
 const sharedSource = readFileSync(join(miniappRoot, '..', '..', 'packages/shared-kernel/src/contracts/index.ts'), 'utf8');
 const expectationContract = sharedSource.slice(sharedSource.indexOf('export interface MiniappJobExpectationDto'), sharedSource.indexOf('export interface MiniappJobExpectationsDto'));
+const resumeExpectationContract = sharedSource.slice(sharedSource.indexOf('export interface ResumeJobExpectationDto'), sharedSource.indexOf('export const MINIAPP_JOB_EXPECTATION_MAX_ITEMS'));
 
 assert.match(preferenceApiSource, /fetchMiniappJobExpectations[\s\S]*MINIAPP_JOB_EXPECTATIONS_PATH/, 'home expectations must use the formal list API');
 assert.match(preferenceApiSource, /setCurrentMiniappJobExpectation[\s\S]*\/current[\s\S]*method: 'PUT'/, 'home expectation switching must use the formal current API');
@@ -24,8 +26,6 @@ assert.doesNotMatch(controllerSource, /expectationId.*page|fetchMiniappJobs|fall
 assert.match(filtersSource, /expectations: JobHomeExpectationTab\[\]/, 'home filters must receive API-backed expectation tabs');
 assert.match(filtersSource, /expectationState: 'loading' \| 'ready' \| 'empty' \| 'error'/, 'home filters must expose expectation loading/empty/error state');
 assert.match(filtersSource, /@tap="emit\('selectExpectation', item\.id\)"/, 'expectation tabs must dispatch a real selection action');
-assert.match(filtersSource, /currentExpectationCity = computed/, 'city entry must read the current expectation city');
-assert.match(filtersSource, /props\.query\.city \|\| currentExpectationCity\.value/, 'explicit city query must win while empty query uses current expectation city');
 assert.doesNotMatch(filtersSource, /\{\{ item\.title \}\}<text v-if="item\.workCity"/, 'expectation tabs must show the job title only');
 assert.match(filtersSource, /uni\.navigateTo\(\{ url: '\/pages\/jobs\/expectations' \}\)/, 'add expectation icon must enter the existing real management flow');
 assert.match(filtersSource, /重试加载求职期望/, 'expectation loading failure must expose retry');
@@ -37,6 +37,10 @@ assert.match(readMiniapp('src/adapters/job-expectation-actions.ts'), /setCurrent
 assert.match(controllerSource, /expectationRequestVersion/, 'expectation requests must have a version seam');
 assert.match(controllerSource, /requestVersion !== expectationRequestVersion\.value/, 'late expectation responses must not overwrite current state');
 assert.match(expectationContract, /createdAt: string/, 'API DTO must expose the creation-time source');
+assert.match(resumeExpectationContract, /cities: string\[\]/, 'current expectation contract only exposes city names');
+assert.doesNotMatch(resumeExpectationContract, /(?:province|city)(?:Code|Id)/, 'city default selection must not invent missing administrative codes');
+assert.doesNotMatch(filtersSource, /currentExpectationCity|workCity.*city/, 'city default remains blocked until a stable code or lookup contract exists');
+assert.doesNotMatch(citySource, /restoreInitialCitySelection|for \(const province of provinceOptions/, 'city page must not scan every province to infer a city');
 assert.match(readMiniapp('src/adapters/job-expectation-mapper.ts'), /createdAt: dto\.createdAt[\s\S]*sortStoredExpectations/, 'mapper must carry createdAt and expose the shared ordering function');
 assert.match(storeSource, /sortStoredExpectations\(items\.map\(toStoredExpectation\)\)/, 'store API readback must use creation-time ordering');
 assert.match(readMiniapp('src/adapters/job-expectation-actions.ts'), /sortStoredExpectations\(items\.map\(toStoredExpectation\)\)/, 'current action readback must use creation-time ordering');

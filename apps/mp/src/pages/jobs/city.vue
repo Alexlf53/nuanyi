@@ -22,32 +22,11 @@ onLoad((query) => {
   void loadProvinces();
 });
 
-function cityNameMatches(left: string, right: string) {
-  return left === right || left.replace(/市$/, '') === right.replace(/市$/, '');
-}
-
-async function restoreInitialCitySelection() {
-  if (!initialCity.value) return;
-
-  for (const province of provinceOptions.value) {
-    const cities = await listMiniappAdministrativeDivisions(province.code);
-    const city = cities.find((item) => cityNameMatches(item.name, initialCity.value));
-    if (!city) continue;
-
-    selectedProvince.value = province;
-    selectedCity.value = city;
-    cityOptions.value = cities;
-    districtOptions.value = [];
-    return;
-  }
-}
-
 async function loadProvinces() {
   state.value = 'loading';
   errorMessage.value = '';
   try {
     provinceOptions.value = await listMiniappAdministrativeDivisions();
-    await restoreInitialCitySelection();
     state.value = provinceOptions.value.length ? 'ready' : 'empty';
   } catch (error) {
     state.value = 'error';
