@@ -2,6 +2,7 @@ import 'reflect-metadata';
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { NestFactory } from '@nestjs/core';
 
 import { AppModule } from '../src/app.module';
@@ -15,6 +16,10 @@ const JOB_ID = 'local-enterprise-talent-runtime-job';
 
 async function main() {
   assert.ok(DATABASE_URL, 'DATABASE_URL is required');
+  const seedSource = readFileSync('scripts/seed-enterprise-talent-runtime.ts', 'utf8');
+  assert.match(seedSource, /prisma\.job\.upsert\(/);
+  assert.doesNotMatch(seedSource, /Prisma\.sql|\$executeRaw/);
+
   const command = ['--filter', '@nuanyi/api', 'seed:enterprise-talent-runtime'];
   assertSeedRejected(command, { DATABASE_URL, NUNYI_LOCAL_DEV_SEED: '', NODE_ENV: 'test' }, /NUNYI_LOCAL_DEV_SEED=1 is required/);
   assertSeedRejected(command, { DATABASE_URL, NUNYI_LOCAL_DEV_SEED: '1', NODE_ENV: 'production' }, /disabled in production/);
