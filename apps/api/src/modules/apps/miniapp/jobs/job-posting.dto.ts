@@ -3,6 +3,7 @@ import {
   type JobSalaryMode,
   type JobSalaryRangeDto,
   type JobStatus,
+  type PublicJobDisabilityType,
   type PublicJobRecommendationReasonDto,
 } from '@nuanyi/shared-kernel';
 
@@ -50,6 +51,6 @@ export interface MiniappJobPostingQueryDto {
   salaryRange?: string;
   companyNature?: string;
   companySize?: string;
-  disabilityType?: string;
+  disabilityType?: PublicJobDisabilityType;
   disabilityLevel?: string;
 }

@@ -294,6 +294,12 @@ async function main() {
     );
     assert.equal(invalidCompanySize.status, 400);
 
+    const invalidDisabilityType = await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+      runtime.baseUrl,
+      `/api/v1/miniapp/jobs?disabilityType=${encodeURIComponent('未知残障')}`,
+    );
+    assert.equal(invalidDisabilityType.status, 400);
+
     const invalidDisabilityLevel = await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
       runtime.baseUrl,
       `/api/v1/miniapp/jobs?disabilityLevel=${encodeURIComponent('三级')}`,

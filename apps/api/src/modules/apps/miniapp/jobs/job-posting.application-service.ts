@@ -7,6 +7,7 @@ import {
   PublicJobSearchQueryDto,
   publicJobCompanyNatureOptions,
   publicJobDisabilityLevelOptions,
+  publicJobDisabilityTypeOptions,
   publicJobSalaryRangeOptions,
   resumeEducationOptions,
   resumeWorkYearsOptions,
@@ -72,6 +73,7 @@ export class MiniappJobPostingApplicationService {
     this.normalizeSalaryRange(query.salaryRange);
     this.normalizeCompanyNature(query.companyNature);
     this.normalizeCompanySize(query.companySize);
+    this.normalizeDisabilityType(query.disabilityType);
     this.normalizeDisabilityLevel(query.disabilityLevel);
 
     return {
@@ -95,7 +97,9 @@ export class MiniappJobPostingApplicationService {
       ...(query.companySize?.trim()
         ? { companySize: query.companySize.trim() as PublicJobSearchQueryDto['companySize'] }
         : {}),
-      ...(query.disabilityType?.trim() ? { disabilityType: query.disabilityType.trim() } : {}),
+      ...(query.disabilityType?.trim()
+        ? { disabilityType: query.disabilityType.trim() as PublicJobSearchQueryDto['disabilityType'] }
+        : {}),
       ...(query.disabilityLevel?.trim()
         ? { disabilityLevel: query.disabilityLevel.trim() as PublicJobSearchQueryDto['disabilityLevel'] }
         : {}),
@@ -268,6 +272,12 @@ export class MiniappJobPostingApplicationService {
     if (!value?.trim()) return;
     if (publicJobDisabilityLevelOptions.includes(value.trim() as typeof publicJobDisabilityLevelOptions[number])) return;
     throw new BadRequestException('公开职位残障等级无效');
+  }
+
+  private normalizeDisabilityType(value?: string): void {
+    if (!value?.trim()) return;
+    if (publicJobDisabilityTypeOptions.includes(value.trim() as typeof publicJobDisabilityTypeOptions[number])) return;
+    throw new BadRequestException('公开职位残障类别无效');
   }
 }
 
