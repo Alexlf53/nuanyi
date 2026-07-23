@@ -89,10 +89,10 @@ export async function loginMiniappByPassword(
 
 export async function loginMiniappBySms(input: MiniappSmsLoginInput): Promise<MiniappSmsLoginResult> {
   const response = await loginMiniappBySmsApi(input.mobile.trim(), input.smsCode.trim());
-  const session = saveMiniappSession(response);
   if (response.registration !== 'registered' && response.registration !== 'existing') {
     throw new Error('登录响应缺少注册状态');
   }
+  const session = saveMiniappSession(response);
   return {
     ...session,
     registration: response.registration,

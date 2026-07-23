@@ -14,6 +14,7 @@ assert.match(client, /login\/sms/);
 assert.match(session, /registration !== 'registered' && response\.registration !== 'existing'/);
 assert.match(session, /registration: response\.registration/);
 assert.match(session, /saveMiniappSession\(response\)/);
+assert.match(session, /registration !== 'registered' && response\.registration !== 'existing'[\s\S]*saveMiniappSession\(response\)/, 'registration must be validated before session persistence');
 assert.match(session, /Authorization: `Bearer \$\{session\.token\}`/);
 assert.doesNotMatch(session, /create.*account|register.*account|fallback|mock|fixture/i);
 assert.match(login, /result\.registration/);
