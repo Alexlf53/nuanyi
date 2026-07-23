@@ -24,8 +24,6 @@ const routePermissionRequirements: Record<string, PlatformPermissionCode> = {
   leads: PlatformPermissionCode.LeadRead,
   'company-onboarding-leads': PlatformPermissionCode.LeadRead,
   'disability-registration-leads': PlatformPermissionCode.LeadRead,
-  'lead-interviews': PlatformPermissionCode.LeadRead,
-  interviews: PlatformPermissionCode.LeadRead,
   'member-company': PlatformPermissionCode.AccountWrite,
   'member-disability': PlatformPermissionCode.AccountWrite,
   roles: PlatformPermissionCode.RoleWrite,

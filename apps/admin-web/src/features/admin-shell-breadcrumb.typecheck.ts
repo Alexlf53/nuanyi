@@ -74,7 +74,6 @@ const requiredFullBreadcrumbChains = {
   '/audit/company-onboarding': ['审核中心', '公司入驻审核'],
   '/leads/company-onboarding': ['线索管理', '公司入驻线索'],
   '/leads/disability-registration': ['线索管理', '残障注册线索'],
-  '/leads/interviews': ['线索管理', '面试记录池'],
   '/leads': ['线索管理', '简历匹配线索'],
   '/settings/roles': ['系统设置', '角色权限'],
   '/settings/logs': ['系统设置', '操作日志'],
@@ -110,7 +109,6 @@ const routesWithClickableParent = [
   '/audit/disability-certifications',
   '/leads/company-onboarding',
   '/leads/disability-registration',
-  '/leads/interviews',
   '/leads',
   '/settings/logs',
   '/settings/accounts',
@@ -127,7 +125,6 @@ routesWithClickableParent.forEach((route) => {
 [
   '/leads/company-onboarding',
   '/leads/disability-registration',
-  '/leads/interviews',
   '/leads',
 ].forEach((route) => {
   const parent = adminRouteMeta[route as keyof typeof requiredFullBreadcrumbChains].breadcrumb[0];

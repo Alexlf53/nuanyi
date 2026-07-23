@@ -10,8 +10,6 @@ const requiredAdminRoutes = [
   '/leads',
   '/leads/company-onboarding',
   '/leads/disability-registration',
-  '/leads/interviews',
-  '/interviews',
   '/settings/roles',
   '/settings/logs',
   '/settings/accounts',
@@ -25,7 +23,6 @@ const requiredAdminMenuRoutes = [
   '/leads/company-onboarding',
   '/leads/disability-registration',
   '/leads',
-  '/leads/interviews',
   '/settings/roles',
   '/settings/logs',
   '/settings/accounts',
@@ -96,7 +93,6 @@ const expectedBreadcrumbChains = {
   '/leads': ['线索管理', '简历匹配线索'],
   '/leads/company-onboarding': ['线索管理', '公司入驻线索'],
   '/leads/disability-registration': ['线索管理', '残障注册线索'],
-  '/leads/interviews': ['线索管理', '面试记录池'],
   '/settings/roles': ['系统设置', '角色权限'],
   '/settings/logs': ['系统设置', '操作日志'],
   '/settings/accounts': ['系统设置', '账号管理'],
@@ -122,7 +118,6 @@ Object.entries(expectedBreadcrumbChains).forEach(([route, expectedChain]) => {
 [
   '/leads/company-onboarding',
   '/leads/disability-registration',
-  '/leads/interviews',
   '/leads',
 ].forEach((route) => {
   const parentBreadcrumb = adminRouteMeta[route as keyof typeof expectedBreadcrumbChains].breadcrumb[0];
@@ -171,6 +166,6 @@ const leadMenuLabels = adminMenuRouteItems
   .filter((item) => item.section === 'leads')
   .map((item) => item.label);
 
-if (leadMenuLabels.join('/') !== '公司入驻线索/残障注册线索/面试记录池/简历匹配线索') {
+if (leadMenuLabels.join('/') !== '公司入驻线索/残障注册线索/简历匹配线索') {
   throw new Error(`Lead management menu labels drifted: ${leadMenuLabels.join(' / ')}`);
 }

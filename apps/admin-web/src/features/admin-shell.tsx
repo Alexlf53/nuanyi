@@ -87,28 +87,12 @@ export const adminRouteMatrix = [
     menu: { section: 'leads', label: '残障注册线索' },
   },
   {
-    path: '/leads/interviews',
-    key: 'lead-interviews',
-    title: '面试记录池',
-    breadcrumb: [{ title: '线索管理', path: '/leads' }, { title: '面试记录池' }],
-    breadcrumbRule: 'section-page',
-    menu: { section: 'leads', label: '面试记录池' },
-  },
-  {
     path: '/leads',
     key: 'leads',
     title: '简历匹配线索',
     breadcrumb: [{ title: '线索管理', path: '/leads' }, { title: '简历匹配线索' }],
     breadcrumbRule: 'section-page',
     menu: { section: 'leads', label: '简历匹配线索' },
-  },
-  {
-    path: '/interviews',
-    key: 'interviews',
-    title: '面试记录池',
-    breadcrumb: [{ title: '线索管理', path: '/leads' }, { title: '面试记录池' }],
-    breadcrumbRule: 'section-page',
-    menu: null,
   },
   {
     path: '/candidates',
@@ -266,9 +250,7 @@ function getOpenKeys(route: AdminRouteMeta) {
   if (
     route.key === 'company-onboarding-leads' ||
     route.key === 'disability-registration-leads' ||
-    route.key === 'lead-interviews' ||
-    route.key === 'leads' ||
-    route.key === 'interviews'
+    route.key === 'leads'
   ) {
     return ['lead-management'];
   }
