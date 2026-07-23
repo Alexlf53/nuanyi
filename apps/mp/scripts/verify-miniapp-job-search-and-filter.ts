@@ -9,6 +9,7 @@ function readSource(relativePath: string) {
 }
 
 const filtersSource = readSource('src/components/jobs/JobHomeFilters.vue');
+const advancedFiltersSource = readSource('src/pages/jobs/filters.vue');
 const searchPageSource = readSource('src/pages/jobs/search.vue');
 const controllerSource = readSource('src/pages/jobs/useJobSearchController.ts');
 const adapterSource = readSource('src/adapters/job-adapter.ts');
@@ -17,10 +18,11 @@ assert.match(filtersSource, /@tap="openSearchPage"/, 'job home must enter the in
 assert.match(searchPageSource, /v-model="inputKeyword"/, 'search page must own the keyword input');
 assert.match(searchPageSource, /@tap="clearSearch"/, 'search page must expose keyword clearing');
 assert.match(searchPageSource, /@tap="submitSearch"|@confirm="submitSearch"/, 'search page must submit the keyword');
-assert.match(filtersSource, /resumeWorkYearsOptions[\s\S]*experienceOptions/, 'job home must constrain experience filters to the API contract');
-assert.match(filtersSource, /resumeEducationOptions[\s\S]*educationOptions/, 'job home must constrain education filters to the API contract');
-assert.match(filtersSource, /@change="selectExperience"/, 'job home must apply the selected experience filter');
-assert.match(filtersSource, /@change="selectEducation"/, 'job home must apply the selected education filter');
+assert.match(advancedFiltersSource, /resumeWorkYearsOptions/, 'advanced filter page must consume the shared experience options');
+assert.match(advancedFiltersSource, /resumeEducationOptions/, 'advanced filter page must consume the shared education options');
+for (const field of ['salaryRange', 'companyNature', 'companySize', 'disabilityType', 'disabilityLevel']) {
+  assert.match(advancedFiltersSource, new RegExp(`${field}: ${field}\\.value`), `${field} must be submitted by the advanced filter page`);
+}
 assert.doesNotMatch(filtersSource, /搜索职位（搜索页待接入）|搜索职位功能暂不可用/, 'job home must not retain the old unavailable search action');
 
 assert.match(controllerSource, /function submitSearch\(\)/, 'search controller must expose a submit action');

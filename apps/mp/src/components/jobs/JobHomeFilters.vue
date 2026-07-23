@@ -40,6 +40,11 @@ function openFilterPage() {
     city: props.query.city,
     experienceRequirement: props.query.experienceRequirement,
     educationRequirement: props.query.educationRequirement,
+    salaryRange: props.query.salaryRange,
+    companyNature: props.query.companyNature,
+    companySize: props.query.companySize,
+    disabilityType: props.query.disabilityType,
+    disabilityLevel: props.query.disabilityLevel,
   }));
   uni.navigateTo({ url: `/pages/jobs/filters?query=${query}` });
 }

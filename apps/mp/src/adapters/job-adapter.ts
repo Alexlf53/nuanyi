@@ -16,6 +16,7 @@ export interface JobHomeViewModel {
   page: number;
   pageSize: number;
   hasMore: boolean;
+  totalItems: number;
 }
 
 export interface JobHomePageLoadOptions {
@@ -26,6 +27,11 @@ export interface JobHomePageLoadOptions {
   city?: string;
   experienceRequirement?: string;
   educationRequirement?: string;
+  salaryRange?: string;
+  companyNature?: string;
+  companySize?: string;
+  disabilityType?: string;
+  disabilityLevel?: string;
 }
 
 export interface LoadableJobDetailViewModel {
@@ -53,7 +59,8 @@ function createJobHomeData(jobItems: JobSummary[]): JobHomeViewModel {
     selectedFilterCount: 0,
     page: 1,
     pageSize: JOB_LIST_PAGE_SIZE,
-    hasMore: false
+    hasMore: false,
+    totalItems: 0
   };
 }
 
@@ -68,7 +75,8 @@ function createJobHomePageData(result: MiniappJobListPageViewModel): JobHomeView
     selectedFilterCount: 0,
     page: result.pagination.page,
     pageSize: result.pagination.pageSize,
-    hasMore: result.pagination.hasMore
+    hasMore: result.pagination.hasMore,
+    totalItems: result.pagination.totalItems
   };
 }
 
@@ -84,7 +92,12 @@ export async function loadJobHomePageData(options: JobHomePageLoadOptions = {}):
     keyword: options.keyword,
     city: options.city,
     experienceRequirement: options.experienceRequirement,
-    educationRequirement: options.educationRequirement
+    educationRequirement: options.educationRequirement,
+    salaryRange: options.salaryRange,
+    companyNature: options.companyNature,
+    companySize: options.companySize,
+    disabilityType: options.disabilityType,
+    disabilityLevel: options.disabilityLevel
   }));
 }
 

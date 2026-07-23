@@ -36,7 +36,15 @@ function handleCitySelection(data: { city?: string }) {
   applyQuery({ ...activeQuery.value, city: data.city });
 }
 
-function handleFilterSelection(data: { experienceRequirement?: string; educationRequirement?: string }) {
+function handleFilterSelection(data: {
+  experienceRequirement?: string;
+  educationRequirement?: string;
+  salaryRange?: string;
+  companyNature?: string;
+  companySize?: string;
+  disabilityType?: string;
+  disabilityLevel?: string;
+}) {
   applyQuery({ ...activeQuery.value, ...data });
 }
 
