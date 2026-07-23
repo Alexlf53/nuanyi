@@ -170,6 +170,40 @@ async function main() {
         educationRequirement: '大专',
         disabilityType: '肢体残疾',
         disabilityLevel: '三级',
+        publishedAt: new Date('2026-07-23T10:01:00.000Z'),
+        latestUpdatedAt: new Date('2026-07-23T10:01:00.000Z'),
+      },
+    });
+    await seedPublishedJob(runtime.prisma, {
+      companyId: firstCompanyId,
+      companyName: firstCompanyName,
+      title: `${title}-page-2`,
+      job: {
+        salaryMin: 7000,
+        salaryMax: 10000,
+        salaryMonths: 13,
+        experienceRequirement: '1-3年',
+        educationRequirement: '大专',
+        disabilityType: '肢体残疾',
+        disabilityLevel: '三级',
+        publishedAt: new Date('2026-07-23T10:02:00.000Z'),
+        latestUpdatedAt: new Date('2026-07-23T10:02:00.000Z'),
+      },
+    });
+    await seedPublishedJob(runtime.prisma, {
+      companyId: firstCompanyId,
+      companyName: firstCompanyName,
+      title: `${title}-page-3`,
+      job: {
+        salaryMin: 7000,
+        salaryMax: 10000,
+        salaryMonths: 13,
+        experienceRequirement: '1-3年',
+        educationRequirement: '大专',
+        disabilityType: '肢体残疾',
+        disabilityLevel: '三级',
+        publishedAt: new Date('2026-07-23T10:03:00.000Z'),
+        latestUpdatedAt: new Date('2026-07-23T10:03:00.000Z'),
       },
     });
     await seedPublishedJob(runtime.prisma, {
@@ -190,12 +224,12 @@ async function main() {
     const filtered = assertSuccess<PageResponse<JobPostingDto>>(
       await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
         runtime.baseUrl,
-        `/api/v1/miniapp/jobs?keyword=${encodeURIComponent(title)}&city=${encodeURIComponent('杭州市')}&experienceRequirement=${encodeURIComponent('1-3年')}&educationRequirement=${encodeURIComponent('大专')}&salaryRange=${encodeURIComponent('5K-10K')}&companyNature=${encodeURIComponent('私营')}&companySize=${encodeURIComponent('100-500人')}&disabilityType=${encodeURIComponent('肢体残疾')}&disabilityLevel=${encodeURIComponent('3级及以下')}&page=1&pageSize=20`,
+        `/api/v1/miniapp/jobs?keyword=${encodeURIComponent(title)}&city=${encodeURIComponent('杭州市')}&experienceRequirement=${encodeURIComponent('1-3年')}&educationRequirement=${encodeURIComponent('大专')}&salaryRange=${encodeURIComponent('5K-10K')}&companyNature=${encodeURIComponent('私营')}&companySize=${encodeURIComponent('100-500人')}&disabilityType=${encodeURIComponent('肢体残疾')}&disabilityLevel=${encodeURIComponent('3级及以下')}&page=2&pageSize=1`,
       ),
     );
-    assert.equal(filtered.pagination.totalItems, 1);
+    assert.equal(filtered.pagination.totalItems, 3);
     assert.equal(filtered.items.length, 1);
-    assert.equal(filtered.items[0]?.title, title);
+    assert.equal(filtered.items[0]?.title, `${title}-page-2`);
 
     const invalidCompanyNature = await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
       runtime.baseUrl,
