@@ -49,6 +49,38 @@ export class AuthRepository implements AuthRepositoryPort {
     return [...this.accounts.values()].find((item) => item.surface === surface && item.phone === phone) ?? null;
   }
 
+  async findOrCreateMiniappAccount(phone: string): Promise<{ account: AuthAccountRecord; created: boolean }> {
+    const existing = await this.findAccountByPhone('miniapp', phone);
+    if (existing) return { account: existing, created: false };
+
+    const accountKey = `miniapp-sms-${phone}`;
+    if (this.hasDatabase()) {
+      try {
+        const account = await this.prisma!.authAccount.create({
+          data: {
+            surface: 'miniapp', accountKey, phone,
+            // Empty values explicitly represent an account without password login configured.
+            passwordHash: '', passwordSalt: '', status: 'active',
+            userId: `miniapp-user-${phone}`, mustChangePassword: false,
+          },
+        });
+        return { account: toAccount(account), created: true };
+      } catch (error) {
+        const concurrent = await this.findAccountByPhone('miniapp', phone);
+        if (concurrent) return { account: concurrent, created: false };
+        throw error;
+      }
+    }
+
+    const account: AuthAccountRecord = {
+      id: `miniapp-account-sms-${phone}`, surface: 'miniapp', accountKey, phone,
+      passwordHash: '', passwordSalt: '', status: 'active', userId: `miniapp-user-${phone}`,
+      mustChangePassword: false,
+    };
+    this.accounts.set(account.id, account);
+    return { account, created: true };
+  }
+
   async findAdminAccountByCredential(credential: string) {
     if (this.hasDatabase()) {
       const account = await this.prisma!.authAccount.findFirst({

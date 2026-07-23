@@ -69,6 +69,21 @@ export interface ApiErrorResponse {
   };
 }
 
+export const miniappSmsLoginRegistrationOptions = ['registered', 'existing'] as const;
+
+export type MiniappSmsLoginRegistration = (typeof miniappSmsLoginRegistrationOptions)[number];
+
+export interface MiniappSmsLoginResponseDto {
+  token: string;
+  surface: 'miniapp';
+  accountId: string;
+  userId: string;
+  mustChangePassword: boolean;
+  roles: string[];
+  permissions: string[];
+  registration: MiniappSmsLoginRegistration;
+}
+
 export interface RiskRecordDto {
   riskId: string;
   objectType: RiskObjectType;

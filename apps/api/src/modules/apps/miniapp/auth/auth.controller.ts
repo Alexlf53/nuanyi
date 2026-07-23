@@ -3,6 +3,7 @@ import { AuthDomainService } from '../../../domain/auth/auth.domain-service';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { MiniappSessionService } from '../../../foundation/auth/miniapp-session.service';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
+import { MiniappSmsLoginResponseDto } from '@nuanyi/shared-kernel';
 
 @Controller('miniapp/auth')
 export class MiniappAuthController {
@@ -24,8 +25,8 @@ export class MiniappAuthController {
   }
 
   @Post('login/sms')
-  loginWithSms(@Body() body: { phone: string; code: string }) {
-    return this.auth.loginWithCode('miniapp', body.phone, body.code);
+  loginWithSms(@Body() body: { phone: string; code: string }): Promise<MiniappSmsLoginResponseDto> {
+    return this.auth.loginMiniappWithCode(body.phone, body.code);
   }
 
   @Post('reset-password')

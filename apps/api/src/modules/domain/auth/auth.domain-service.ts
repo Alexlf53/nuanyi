@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
 import {
   EnterpriseRoleCode,
+  MiniappSmsLoginResponseDto,
   PlatformRoleCode,
   enterpriseAdminPermissions,
   PLATFORM_ROLE_PERMISSION_PRESETS,
@@ -50,6 +51,17 @@ export class AuthDomainService {
       throw new BadRequestException('手机号或验证码错误');
     }
     return this.createSession(account);
+  }
+
+  async loginMiniappWithCode(phone: string, code: string): Promise<MiniappSmsLoginResponseDto> {
+    const normalizedPhone = normalizePhone(phone);
+    await this.verifyCode('miniapp', 'login', normalizedPhone, code);
+    const { account, created } = await this.repository.findOrCreateMiniappAccount(normalizedPhone);
+    if (account.status !== 'active' || !account.userId) {
+      throw new BadRequestException('手机号或验证码错误');
+    }
+    const session = await this.createSession(account);
+    return { ...session, surface: 'miniapp', userId: account.userId, registration: created ? 'registered' : 'existing' };
   }
 
   async resetPasswordByCode(surface: AuthSurface, phone: string, code: string, nextPassword: string) {
