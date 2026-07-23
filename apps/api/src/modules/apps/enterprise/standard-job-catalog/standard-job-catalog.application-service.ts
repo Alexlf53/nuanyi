@@ -35,8 +35,15 @@ export class EnterpriseStandardJobCatalogApplicationService {
     keyword: string | undefined,
     category: string | undefined,
   ): boolean {
+    const matchedKeyword =
+      !keyword ||
+      item.name.includes(keyword) ||
+      item.category.includes(keyword) ||
+      item.code.includes(keyword) ||
+      item.aliases?.some((alias) => alias.includes(keyword)) === true;
+
     return (
-      (!keyword || item.name.includes(keyword) || item.category.includes(keyword) || item.code.includes(keyword)) &&
+      matchedKeyword &&
       (!category || item.category === category)
     );
   }

@@ -15,6 +15,7 @@ interface StandardJobCatalogItemDto {
   code: string;
   name: string;
   category: string;
+  aliases?: string[];
 }
 
 interface StandardJobCatalogListDto {
@@ -84,7 +85,10 @@ async function runStandardJobCatalogContract() {
     assert.equal(searchResponse.body.data.items.length > 0, true);
     assert.equal(
       searchResponse.body.data.items.every(
-        (item) => item.name.includes('客服') || item.category.includes('客服'),
+        (item) =>
+          item.name.includes('客服') ||
+          item.category.includes('客服') ||
+          item.aliases?.some((alias) => alias.includes('客服')) === true,
       ),
       true,
     );
@@ -110,7 +114,7 @@ async function runStandardJobCatalogContract() {
     );
 
     for (const item of categoryResponse.body.data.items) {
-      assert.deepEqual(Object.keys(item).sort(), ['category', 'code', 'name']);
+      assert.deepEqual(Object.keys(item).sort(), ['aliases', 'category', 'code', 'name']);
     }
 
     const codeSearchResponse = await requestJson<ApiSuccess<StandardJobCatalogListDto>>(
@@ -121,6 +125,7 @@ async function runStandardJobCatalogContract() {
     assert.equal(codeSearchResponse.body.success, true);
     assert.deepEqual(codeSearchResponse.body.data.items, [
       {
+        aliases: ['客服专员', '售后客服', '客服'],
         code: 'OCC-CS-001',
         name: '售后客服专员',
         category: '客服',
@@ -134,6 +139,7 @@ async function runStandardJobCatalogContract() {
     assert.equal(detailResponse.status, 200);
     assert.equal(detailResponse.body.success, true);
     assert.deepEqual(detailResponse.body.data, {
+      aliases: ['客服专员', '售后客服', '客服'],
       code: 'OCC-CS-001',
       name: '售后客服专员',
       category: '客服',

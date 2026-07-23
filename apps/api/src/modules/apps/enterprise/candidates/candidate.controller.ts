@@ -1,10 +1,9 @@
 import { Controller, Get, Inject, Param, Query, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
-import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { EnterpriseCandidateApplicationService } from './candidate.application-service';
 import {
   EnterpriseCandidateDetailDto,
-  EnterpriseCandidateListItemDto,
+  EnterpriseCandidateListResponseDto,
   EnterpriseCandidateQueryDto,
 } from './candidate.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
@@ -24,7 +23,7 @@ export class EnterpriseCandidateController {
   async list(
     @Req() request: { requestContext: RequestContext },
     @Query() query: EnterpriseCandidateQueryDto,
-  ): Promise<ApiResponseDto<PageResponseDto<EnterpriseCandidateListItemDto>>> {
+  ): Promise<ApiResponseDto<EnterpriseCandidateListResponseDto>> {
     return ok(await this.candidateService.list(enterpriseScope(request, this.enterpriseSessionService), query));
   }
 

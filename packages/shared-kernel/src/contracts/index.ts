@@ -871,6 +871,8 @@ export interface ResumeDisabilityInfoDto {
 export interface ResumeJobExpectationDto {
   expectationId: string;
   title: string;
+  standardJobCode?: string;
+  standardJobName?: string;
   cities: string[];
   salaryExpectation?: string;
   industries?: string[];
@@ -1461,8 +1463,18 @@ export interface EnterpriseApplicationAttachmentDownloadDto {
 
 export interface EnterpriseCandidateQueryDto {
   keyword?: string;
+  jobId?: string;
+  sort?: 'match' | 'updated_at';
   page?: number | string;
   pageSize?: number | string;
+}
+
+export interface EnterpriseCandidateJobOptionDto {
+  jobId: string;
+  title: string;
+  standardJobCode?: string;
+  standardJobName?: string;
+  updatedAt: string;
 }
 
 export interface EnterpriseTalentKeywordSearchQueryDto {
@@ -1508,6 +1520,8 @@ export interface EnterpriseCandidateListItemDto {
   expectedSalary?: string;
   certificationStatus?: string;
   attachmentResumeName?: string;
+  matchScore?: number;
+  matchType?: 'exact' | 'expanded';
 }
 
 export interface EnterpriseCandidateDetailDto extends EnterpriseCandidateListItemDto {
@@ -1523,6 +1537,19 @@ export interface EnterpriseCandidateDetailDto extends EnterpriseCandidateListIte
   workSummary: string[];
   detailContactNote?: string;
   attachmentResumeUrl?: string;
+}
+
+export interface EnterpriseCandidateListResponseDto {
+  items: EnterpriseCandidateListItemDto[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+  jobOptions: EnterpriseCandidateJobOptionDto[];
+  activeJobId?: string;
+  activeSort: 'match' | 'updated_at';
 }
 
 export interface AdminApplicationLeadQueryDto {

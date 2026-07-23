@@ -2,6 +2,7 @@ export interface StandardJobCatalogItemDto {
   code: string;
   name: string;
   category: string;
+  aliases?: string[];
 }
 
 export interface StandardJobCatalogListDto {
@@ -9,15 +10,15 @@ export interface StandardJobCatalogListDto {
 }
 
 export const standardJobCatalogItems = [
-  { code: 'OCC-CS-001', name: '售后客服专员', category: '客服' },
-  { code: 'OCC-CS-002', name: '在线客服专员', category: '客服' },
-  { code: 'OCC-CS-003', name: '电话客服专员', category: '客服' },
+  { code: 'OCC-CS-001', name: '售后客服专员', category: '客服', aliases: ['客服专员', '售后客服', '客服'] },
+  { code: 'OCC-CS-002', name: '在线客服专员', category: '客服', aliases: ['客服专员', '在线客服', '客服'] },
+  { code: 'OCC-CS-003', name: '电话客服专员', category: '客服', aliases: ['客服专员', '电话客服', '客服'] },
   { code: 'OCC-WY-001', name: '文员', category: '文员' },
   { code: 'OCC-WY-002', name: '数据录入文员', category: '文员' },
   { code: 'OCC-WY-003', name: '档案文员', category: '文员' },
-  { code: 'OCC-XZ-001', name: '行政专员', category: '行政' },
-  { code: 'OCC-XZ-002', name: '前台行政', category: '行政' },
-  { code: 'OCC-XZ-003', name: '行政助理', category: '行政' },
+  { code: 'OCC-XZ-001', name: '行政专员', category: '行政', aliases: ['行政', '行政岗'] },
+  { code: 'OCC-XZ-002', name: '前台行政', category: '行政', aliases: ['前台', '行政前台'] },
+  { code: 'OCC-XZ-003', name: '行政助理', category: '行政', aliases: ['行政', '行政岗'] },
   { code: 'OCC-HR-001', name: '招聘专员', category: '人事' },
   { code: 'OCC-HR-002', name: '人事专员', category: '人事' },
   { code: 'OCC-HR-003', name: '薪酬绩效助理', category: '人事' },

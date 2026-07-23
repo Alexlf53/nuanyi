@@ -8,6 +8,8 @@ import {
   EnterpriseDataScope,
   type EnterpriseTalentKeywordSearchQueryDto,
   type EnterpriseTalentKeywordSearchResponseDto,
+  type EnterpriseCandidateQueryDto,
+  type EnterpriseCandidateListResponseDto,
   EnterprisePermissionCode,
   EnterpriseRoleCode,
   getCompanyAuthStatusMeta,
@@ -190,6 +192,43 @@ const talentKeywordSearchResponse: EnterpriseTalentKeywordSearchResponseDto = {
   },
 };
 
+const candidateSearchQuery: EnterpriseCandidateQueryDto = {
+  keyword: '客服',
+  jobId: 'job-1',
+  sort: 'match',
+  page: 2,
+  pageSize: '20',
+};
+
+const candidateSearchResponse: EnterpriseCandidateListResponseDto = {
+  items: [
+    {
+      candidateId: 'candidate-1',
+      candidateName: '张双技',
+      expectedPosition: '售后客服专员',
+      matchScore: 2,
+      matchType: 'exact',
+    },
+  ],
+  pagination: {
+    page: 2,
+    pageSize: 20,
+    totalItems: 1,
+    totalPages: 1,
+  },
+  jobOptions: [
+    {
+      jobId: 'job-1',
+      title: '客服专员',
+      standardJobCode: 'OCC-CS-001',
+      standardJobName: '售后客服专员',
+      updatedAt: '2026-07-23T10:00:00.000Z',
+    },
+  ],
+  activeJobId: 'job-1',
+  activeSort: 'match',
+};
+
 void adminIsAdmin;
 void hrCanManageRbac;
 void approvedMeta;
@@ -200,3 +239,5 @@ void negotiableJobPostingInput;
 void enterpriseJobAdapterFields;
 void talentKeywordSearchQuery;
 void talentKeywordSearchResponse;
+void candidateSearchQuery;
+void candidateSearchResponse;
