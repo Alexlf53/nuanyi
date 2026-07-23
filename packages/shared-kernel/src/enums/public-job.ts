@@ -29,6 +29,18 @@ export const publicJobSalaryRangeOptions = [
 
 export type PublicJobSalaryRange = (typeof publicJobSalaryRangeOptions)[number];
 
+export const publicJobDisabilityTypeOptions = [
+  '视力残疾',
+  '听力残疾',
+  '言语残疾',
+  '肢体残疾',
+  '智力残疾',
+  '精神残疾',
+  '多重残疾',
+] as const;
+
+export type PublicJobDisabilityType = (typeof publicJobDisabilityTypeOptions)[number];
+
 export const publicJobDisabilityLevelOptions = [
   '2级及以下',
   '3级及以下',

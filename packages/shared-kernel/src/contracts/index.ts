@@ -9,6 +9,7 @@ import {
   CompanySize,
   PublicJobCompanyNature,
   PublicJobDisabilityLevel,
+  PublicJobDisabilityType,
   PublicJobSalaryRange,
   ResumeEducation,
   ResumeWorkYears,
@@ -35,6 +36,7 @@ export {
   companySizeOptions,
   publicJobCompanyNatureOptions,
   publicJobDisabilityLevelOptions,
+  publicJobDisabilityTypeOptions,
   publicJobSalaryRangeOptions,
 } from '../enums';
 export { standardJobCatalogItems } from '../enums';
@@ -176,7 +178,7 @@ export interface PublicJobSearchQueryDto {
   salaryRange?: PublicJobSalaryRange;
   companyNature?: PublicJobCompanyNature;
   companySize?: CompanySize;
-  disabilityType?: string;
+  disabilityType?: PublicJobDisabilityType;
   disabilityLevel?: PublicJobDisabilityLevel;
 }
 
