@@ -79,9 +79,9 @@ function assertSuccess<T>({ status, body }: { status: number; body: ApiSuccess<T
 
 async function createApprovedCompanyProfile(
   prisma: PrismaService,
-  input: { companyId: string; companyName: string; companyNature: string; companySize: string },
+  input: { companyId: string; companyName: string; companyNature: string; companySize: string; latestUpdatedAt?: Date },
 ) {
-  const now = new Date();
+  const now = input.latestUpdatedAt ?? new Date();
   await prisma.companyOnboardingAuditTask.create({
     data: {
       id: `public-job-filter-company-${randomUUID()}`,
@@ -105,7 +105,7 @@ async function createApprovedCompanyProfile(
       submittedAt: now,
       reviewedAt: now,
       latestUpdatedAt: now,
-      uniqueKey: `public-job-filter-${input.companyId}`,
+      uniqueKey: `public-job-filter-${input.companyId}-${randomUUID()}`,
     } as never,
   });
 }
@@ -261,6 +261,25 @@ async function main() {
       assert.equal(result.pagination.totalItems, 3, sort);
       assert.equal(result.items.length, 1, sort);
       assert.equal(result.items[0]?.title, `${title}-page-2`, sort);
+    }
+
+    await createApprovedCompanyProfile(runtime.prisma, {
+      companyId: firstCompanyId,
+      companyName: firstCompanyName,
+      companyNature: '国有企业',
+      companySize: '1000人以上',
+      latestUpdatedAt: new Date('2030-01-01T00:00:00.000Z'),
+    });
+    for (const sort of ['latest', 'nearby', 'recommended']) {
+      const result = assertSuccess<PageResponse<JobPostingDto>>(
+        await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+          runtime.baseUrl,
+          `/api/v1/miniapp/jobs?sort=${sort}&keyword=${encodeURIComponent(title)}&companyNature=${encodeURIComponent('私营')}&companySize=${encodeURIComponent('100-500人')}&page=1&pageSize=1`,
+          { headers: authHeaders },
+        ),
+      );
+      assert.equal(result.pagination.totalItems, 0, `${sort} latest approved profile`);
+      assert.equal(result.items.length, 0, `${sort} latest approved profile`);
     }
 
     const invalidCompanyNature = await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
