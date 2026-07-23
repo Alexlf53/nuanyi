@@ -2,8 +2,10 @@
 import './styles/tokens.scss';
 import './styles/global.scss';
 import { useLargeText } from './composables/useLargeText';
+import { installMiniappNavigationGate } from './adapters/miniapp-auth-gate';
 
 const { largeTextEnabled } = useLargeText();
+installMiniappNavigationGate();
 </script>
 
 <template>

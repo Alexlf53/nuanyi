@@ -5,6 +5,7 @@ import JobHomeFilters from '@/components/jobs/JobHomeFilters.vue';
 import JobListSection from '@/components/jobs/JobListSection.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import { useLargeText } from '@/composables/useLargeText';
+import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
 import { useJobsHomeController } from './useJobsHomeController';
 
 const { largeTextEnabled } = useLargeText();
@@ -23,7 +24,7 @@ const {
   runtimeMockVisible,
   runtimeCopy,
   setRuntimeState,
-  handleRuntimeAction,
+  handleRuntimeAction: runRuntimeAction,
   retryLoadMoreJobs,
   selectExpectation,
   retryExpectations,
@@ -37,6 +38,36 @@ function handleCitySelection(data: { city?: string }) {
 
 function handleFilterSelection(data: { experienceRequirement?: string; educationRequirement?: string }) {
   applyQuery({ ...activeQuery.value, ...data });
+}
+
+function handleQueryApply(query: Parameters<typeof applyQuery>[0]) {
+  if (requireMiniappLogin('/pages/jobs/index')) {
+    applyQuery(query);
+  }
+}
+
+function handleExpectationSelect(expectationId: string) {
+  if (requireMiniappLogin('/pages/jobs/index')) {
+    selectExpectation(expectationId);
+  }
+}
+
+function handleExpectationsRetry() {
+  if (requireMiniappLogin('/pages/jobs/index')) {
+    retryExpectations();
+  }
+}
+
+function handleLoadMoreRetry() {
+  if (requireMiniappLogin('/pages/jobs/index')) {
+    retryLoadMoreJobs();
+  }
+}
+
+function handleRuntimeAction() {
+  if (requireMiniappLogin('/pages/jobs/index')) {
+    runRuntimeAction();
+  }
 }
 
 function handleClearAllQuery() {
@@ -71,9 +102,9 @@ function openJob(jobId: string) {
       :expectation-error="expectationError"
       :expectation-action-pending="expectationActionPending"
       :nearby-available="nearbyAvailable"
-      @apply="applyQuery"
-      @select-expectation="selectExpectation"
-      @retry-expectations="retryExpectations"
+      @apply="handleQueryApply"
+      @select-expectation="handleExpectationSelect"
+      @retry-expectations="handleExpectationsRetry"
     />
 
     <view
@@ -101,7 +132,7 @@ function openJob(jobId: string) {
       :load-more-failed="loadMoreFailed"
       :runtime-copy="runtimeCopy"
       @job-tap="openJob"
-      @load-more-retry="retryLoadMoreJobs"
+      @load-more-retry="handleLoadMoreRetry"
       @runtime-action="handleRuntimeAction"
     />
   </view>

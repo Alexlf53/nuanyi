@@ -9,6 +9,7 @@ import {
   sendMiniappSmsCode,
   type MiniappLoginMode
 } from '@/adapters/miniapp-session';
+import { consumeMiniappPendingRoute, resetMiniappLoginRedirectState } from '@/adapters/miniapp-auth-gate';
 
 const mode = ref<MiniappLoginMode>('password');
 const mobile = ref('');
@@ -46,6 +47,18 @@ async function submitLogin() {
     }
 
     uni.showToast({ title: '登录成功', icon: 'none' });
+    const pendingRoute = consumeMiniappPendingRoute();
+    resetMiniappLoginRedirectState();
+    if (pendingRoute) {
+      const route = pendingRoute.split('?')[0];
+      if (route === '/pages/jobs/index' || route === '/pages/records/index' || route === '/pages/profile/index') {
+        uni.switchTab({ url: pendingRoute });
+      } else {
+        uni.navigateTo({ url: pendingRoute });
+      }
+      return;
+    }
+
     uni.switchTab({ url: '/pages/profile/index' });
   } catch (caught) {
     uni.showToast({ title: caught instanceof Error ? caught.message : '登录失败', icon: 'none' });

@@ -1,0 +1,80 @@
+import { hasMiniappSession } from './miniapp-session';
+
+const MINIAPP_PENDING_ROUTE_STORAGE_KEY = 'nuanyi-miniapp-pending-route';
+const AUTH_ROUTES = new Set(['/pages/auth/login', '/pages/auth/reset-password']);
+
+let redirectingToLogin = false;
+
+function normalizeRoute(url: string) {
+  const route = url.trim().split('?')[0] ?? '';
+  return route.startsWith('/') ? route : `/${route}`;
+}
+
+export function isPublicNavigation(url: string) {
+  const route = normalizeRoute(url);
+  return route === '/pages/jobs/index' || AUTH_ROUTES.has(route);
+}
+
+export function rememberMiniappPendingRoute(url: string) {
+  if (!url.trim() || isPublicNavigation(url) && normalizeRoute(url) === '/pages/auth/login') {
+    return;
+  }
+
+  uni.setStorageSync(MINIAPP_PENDING_ROUTE_STORAGE_KEY, url);
+}
+
+export function consumeMiniappPendingRoute() {
+  const value = uni.getStorageSync(MINIAPP_PENDING_ROUTE_STORAGE_KEY);
+  uni.removeStorageSync(MINIAPP_PENDING_ROUTE_STORAGE_KEY);
+  return typeof value === 'string' && value.trim() ? value : undefined;
+}
+
+export function requireMiniappLogin(targetUrl = '/pages/jobs/index') {
+  if (hasMiniappSession()) {
+    return true;
+  }
+
+  rememberMiniappPendingRoute(targetUrl);
+  redirectToMiniappLogin();
+  return false;
+}
+
+export function redirectToMiniappLogin(targetUrl?: string) {
+  if (targetUrl) {
+    rememberMiniappPendingRoute(targetUrl);
+  }
+
+  if (redirectingToLogin) {
+    return;
+  }
+
+  redirectingToLogin = true;
+  uni.showToast({ title: '请先登录', icon: 'none' });
+  uni.reLaunch({ url: '/pages/auth/login' });
+}
+
+export function resetMiniappLoginRedirectState() {
+  redirectingToLogin = false;
+}
+
+export function installMiniappNavigationGate() {
+  type NavigationArgs = { url: string };
+  type NavigationInterceptor = { invoke: (args: NavigationArgs) => NavigationArgs | false };
+  type UniWithInterceptors = typeof uni & { addInterceptor: (name: 'navigateTo' | 'switchTab' | 'redirectTo' | 'reLaunch', interceptor: NavigationInterceptor) => void };
+  const runtime = uni as UniWithInterceptors;
+  const guard: NavigationInterceptor = {
+    invoke(args) {
+      if (hasMiniappSession() || isPublicNavigation(args.url)) {
+        return args;
+      }
+
+      redirectToMiniappLogin(args.url);
+      return false;
+    },
+  };
+
+  runtime.addInterceptor('navigateTo', guard);
+  runtime.addInterceptor('switchTab', guard);
+  runtime.addInterceptor('redirectTo', guard);
+  runtime.addInterceptor('reLaunch', guard);
+}

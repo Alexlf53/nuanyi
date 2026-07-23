@@ -58,6 +58,11 @@ export function readMiniappSessionSubject() {
   return userId || undefined;
 }
 
+export function hasMiniappSession() {
+  const stored = uni.getStorageSync(MINIAPP_SESSION_STORAGE_KEY) as Partial<MiniappSessionContext> | undefined;
+  return typeof stored?.token === 'string' && stored.token.trim().length > 0;
+}
+
 export function clearMiniappSession() {
   uni.removeStorageSync(MINIAPP_SESSION_STORAGE_KEY);
 }

@@ -224,6 +224,17 @@ export class AuthRepository implements AuthRepositoryPort {
       userId: 'user-demo-1',
       displayName: '小程序演示账号',
     });
+    if (process.env.NODE_ENV !== 'production') {
+      seedAccount({
+        surface: 'miniapp',
+        accountKey: 'miniapp-user-local-15967110540',
+        phone: '15967110540',
+        password: '123456',
+        status: 'active',
+        userId: 'user-demo-1',
+        displayName: '本地求职者账号',
+      });
+    }
   }
 }
 
