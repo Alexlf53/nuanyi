@@ -37,6 +37,7 @@ export class EnterpriseCandidateByJobApplicationService {
 
     const activeJob = resolveActiveJob(jobOptions, query.jobId);
     const result = await this.jobSearchRepository.search({
+      companyId,
       activeJob,
       keyword: query.keyword,
       sort,
@@ -51,6 +52,7 @@ export class EnterpriseCandidateByJobApplicationService {
         matchScore: item.matchScore,
         matchType: item.matchType,
         updatedAt: item.updatedAt,
+        shortlisted: item.shortlisted,
       })),
       pagination: toPageMeta(page, pageSize, result.total),
       jobOptions,

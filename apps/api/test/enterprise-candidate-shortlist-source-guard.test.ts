@@ -13,6 +13,10 @@ const repository = readFileSync(
   new URL('../src/modules/apps/enterprise/candidates/candidate-shortlist.repository.ts', import.meta.url),
   'utf8',
 );
+const jobSearchRepository = readFileSync(
+  new URL('../src/modules/apps/enterprise/candidates/candidate-job-search.repository.ts', import.meta.url),
+  'utf8',
+);
 const schema = readFileSync(
   new URL('../../../prisma/schema.prisma', import.meta.url),
   'utf8',
@@ -27,6 +31,9 @@ assert.match(controller, /@Get\('by-job\/:candidateId\/shortlist'\)[\s\S]*candid
 assert.match(service, /findCandidateByPublishedJobMatch/);
 assert.match(service, /AUDIT_LOG_WRITER/);
 assert.match(repository, /enterpriseTalentShortlist\.create/);
+assert.match(jobSearchRepository, /FROM enterprise_talent_shortlists ets/);
+assert.match(jobSearchRepository, /ets\."companyId" = \$\{input\.companyId\}/);
+assert.doesNotMatch(jobSearchRepository, /EnterpriseCandidateShortlistRepository/);
 assert.match(schema, /model EnterpriseTalentShortlist[\s\S]*@@unique\(\[companyId, candidateId\]\)/);
 assert.match(sharedContracts, /interface EnterpriseCandidateByJobShortlistWriteResponseDto/);
 

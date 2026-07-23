@@ -19,6 +19,7 @@ export interface EnterpriseCandidateJobMatchRow {
   updatedAt: string;
   matchScore: number;
   matchType: 'exact' | 'expanded';
+  shortlisted: boolean;
 }
 
 export type EnterpriseCandidateByJobDetailLookup =
@@ -35,6 +36,7 @@ export type EnterpriseCandidateByJobDetailLookup =
     };
 
 interface CandidateJobSearchInput {
+  companyId: string;
   activeJob: EnterpriseCandidateJobOptionRecord;
   keyword?: string;
   sort: 'match' | 'updated_at';
@@ -90,13 +92,24 @@ export class EnterpriseCandidateJobSearchRepository {
         : Prisma.sql`${matchScore} DESC, cp."updatedAt" DESC, cp."userId" ASC`;
 
     const [rows, count] = await Promise.all([
-      this.prisma.$queryRaw<Array<{ candidateId: string; resume: ResumeRecord; updatedAt: Date; matchScore: number }>>(
+      this.prisma.$queryRaw<Array<{
+        candidateId: string;
+        resume: ResumeRecord;
+        updatedAt: Date;
+        matchScore: number;
+        shortlisted: boolean;
+      }>>(
         Prisma.sql`
           SELECT
             cp."userId" AS "candidateId",
             cp.resume,
             cp."updatedAt" AS "updatedAt",
-            ${matchScore} AS "matchScore"
+            ${matchScore} AS "matchScore",
+            EXISTS (
+              SELECT 1
+              FROM enterprise_talent_shortlists ets
+              WHERE ets."companyId" = ${input.companyId} AND ets."candidateId" = cp."userId"
+            ) AS shortlisted
           FROM candidate_profiles cp
           ${where}
           ORDER BY ${order}
@@ -120,6 +133,7 @@ export class EnterpriseCandidateJobSearchRepository {
         updatedAt: row.updatedAt.toISOString(),
         matchScore: Number(row.matchScore),
         matchType: Number(row.matchScore) >= 2 ? 'exact' : 'expanded',
+        shortlisted: row.shortlisted,
       })),
       total: Number(count[0]?.total ?? 0),
     };

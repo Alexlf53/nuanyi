@@ -17,6 +17,7 @@ type CandidateSearchResponse = {
       matchScore?: number;
       matchType?: 'exact' | 'expanded';
       updatedAt: string;
+      shortlisted: boolean;
     }>;
     pagination: {
       page: number;
@@ -360,6 +361,13 @@ async function main() {
         data: { updatedAt: new Date('2026-07-23T12:00:00.000Z') },
       }),
     ]);
+    await runtime.prisma.enterpriseTalentShortlist.create({
+      data: {
+        companyId: otherCompanyId,
+        candidateId: candidates.alias,
+        createdByAccountId: otherAdmin.accountId,
+      },
+    });
 
     assert.equal((await request<unknown>(runtime.baseUrl, candidatePath({ keyword: searchKeyword, page: '1', pageSize: '10' }))).status, 401);
     assert.equal(
@@ -389,6 +397,7 @@ async function main() {
         matchScore: item.matchScore,
         matchType: item.matchType,
         updatedAt: item.updatedAt,
+        shortlisted: item.shortlisted,
       })),
       [
         {
@@ -396,18 +405,21 @@ async function main() {
           matchScore: 2,
           matchType: 'exact',
           updatedAt: '2026-07-23T08:00:00.000Z',
+          shortlisted: false,
         },
         {
           candidateId: candidates.alias,
           matchScore: 1,
           matchType: 'expanded',
           updatedAt: '2026-07-23T10:00:00.000Z',
+          shortlisted: false,
         },
         {
           candidateId: candidates.category,
           matchScore: 1,
           matchType: 'expanded',
           updatedAt: '2026-07-23T09:00:00.000Z',
+          shortlisted: false,
         },
       ],
     );
@@ -469,6 +481,23 @@ async function main() {
     assert.equal(firstShortlist.body.data.created, true);
     assert.equal(firstShortlist.body.data.shortlist.candidateId, candidates.exact);
     assert.match(firstShortlist.body.data.shortlist.shortlistedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+    const shortlistStatusReadback = await request<CandidateSearchResponse>(
+      runtime.baseUrl,
+      candidatePath({ keyword: searchKeyword, page: '1', pageSize: '10' }),
+      { headers: { authorization: `Bearer ${admin.token}` } },
+    );
+    assert.equal(shortlistStatusReadback.status, 200, JSON.stringify(shortlistStatusReadback.body));
+    assert.deepEqual(
+      shortlistStatusReadback.body.data.items.map((item) => ({
+        candidateId: item.candidateId,
+        shortlisted: item.shortlisted,
+      })),
+      [
+        { candidateId: candidates.exact, shortlisted: true },
+        { candidateId: candidates.alias, shortlisted: false },
+        { candidateId: candidates.category, shortlisted: false },
+      ],
+    );
 
     const repeatedShortlist = await request<CandidateShortlistWriteResponse>(
       runtime.baseUrl,
@@ -521,7 +550,7 @@ async function main() {
     );
     assert.equal(
       await runtime.prisma.enterpriseTalentShortlist.count({ where: { companyId: otherCompanyId } }),
-      0,
+      1,
     );
     assert.equal(
       (await request<unknown>(runtime.baseUrl, `/api/v1/enterprise/candidates/${candidates.exact}`, {
