@@ -37,16 +37,18 @@ import type { RbacPermissionSourcePort } from './rbac-permission-source';
     {
       provide: SESSION_ADAPTER,
       useFactory: (authRepository: AuthRepository, rbacPermissionSource: RbacPermissionSourcePort) => {
-        new RuntimeAuthSessionSource(authRepository, rbacPermissionSource);
+        const realSessionSource = new RuntimeAuthSessionSource(authRepository, rbacPermissionSource);
         const mode = resolveSessionSourceMode();
 
-        return createSessionAdapterForMode(mode);
+        return createSessionAdapterForMode(mode, process.env, realSessionSource);
       },
       inject: [AuthRepository, RBAC_PERMISSION_SOURCE],
     },
     {
       provide: SESSION_SOURCE_DIAGNOSTIC,
-      useFactory: () => createSessionSourceDiagnostic(),
+      inject: [AuthRepository, RBAC_PERMISSION_SOURCE],
+      useFactory: (authRepository: AuthRepository, rbacPermissionSource: RbacPermissionSourcePort) =>
+        createSessionSourceDiagnostic({ realSessionSource: new RuntimeAuthSessionSource(authRepository, rbacPermissionSource) }),
     },
     {
       provide: PRODUCTION_POLICY_SOURCE,
