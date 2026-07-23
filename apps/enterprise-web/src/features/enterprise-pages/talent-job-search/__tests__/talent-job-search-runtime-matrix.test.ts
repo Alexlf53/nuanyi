@@ -84,6 +84,31 @@ async function main() {
     const secondWrite = await talentApi.addEnterpriseTalentByJobShortlist(candidate.candidateId);
     assert.equal(requireRecord(secondWrite, 'repeated shortlist response').created, false);
 
+    const readonlyPhone = `1${String(Date.now()).slice(-10)}`;
+    const createdReadonly = await requestJson('/api/v1/enterprise/accounts', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${session.token}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ name: '人才运行矩阵只读账号', phone: readonlyPhone, roleCode: 'enterprise_readonly' }),
+    });
+    assert.equal(createdReadonly.status, 201, `只读账号创建失败: ${JSON.stringify(createdReadonly.body)}`);
+    const readonlyLogin = await requestJson('/api/v1/enterprise/auth/login/password', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ phone: readonlyPhone, password: '123456' }),
+    });
+    assert.equal(readonlyLogin.status, 201, `只读账号登录失败: ${JSON.stringify(readonlyLogin.body)}`);
+    const readonlySession = requireRecord(readonlyLogin.body, 'readonly login session');
+    assert.equal(typeof readonlySession.token, 'string');
+    assert.equal(typeof readonlySession.companyId, 'string');
+    assert.equal(typeof readonlySession.accountId, 'string');
+    const readonlyList = await requestJson('/api/v1/enterprise/candidates/by-job?sort=match&page=1&pageSize=10', {
+      headers: { authorization: `Bearer ${String(readonlySession.token)}` },
+    });
+    assert.equal(readonlyList.status, 403, `只读账号必须被真实 API 拒绝: ${JSON.stringify(readonlyList.body)}`);
+
     const unauthenticatedFetch = globalThis.fetch;
     globalThis.fetch = originalFetch;
     cookie = '';
