@@ -110,17 +110,6 @@ async function submit() {
   }
 }
 
-async function removeExpectation(expectationId: string) {
-  try {
-    await removeStoredJobExpectation(expectationId);
-    operationError.value = undefined;
-    uni.showToast({ title: '期望已删除', icon: 'none' });
-    await refresh();
-  } catch (error) {
-    operationError.value = error instanceof Error ? error.message : '删除失败，请稍后重试。';
-  }
-}
-
 async function deleteEditingExpectation() {
   if (!editingId.value) return;
 
@@ -237,17 +226,13 @@ async function deleteEditingExpectation() {
 .job-expectations-page__section-note,
 .job-expectations-page__expectation-meta,
 .job-expectations-page__expectation-extra,
-.job-expectations-page__helper,
-.job-expectations-page__rule-description,
-.job-expectations-page__notice-line,
-.job-expectations-page__save-note {
+.job-expectations-page__helper {
   color: var(--ny-color-text-muted);
   font-size: 26rpx;
   line-height: 1.55;
 }
 
-.job-expectations-page__section,
-.job-expectations-page__notice {
+.job-expectations-page__section {
   margin-top: 20rpx;
   padding: 26rpx;
 }
@@ -274,10 +259,7 @@ async function deleteEditingExpectation() {
 }
 
 .job-expectations-page__expectation-list,
-.job-expectations-page__form,
-.job-expectations-page__status-list,
-.job-expectations-page__rule-list,
-.job-expectations-page__notice {
+.job-expectations-page__form {
   display: flex;
   flex-direction: column;
   gap: 18rpx;
@@ -327,8 +309,7 @@ async function deleteEditingExpectation() {
 }
 
 .job-expectations-page__required,
-.job-expectations-page__optional,
-.job-expectations-page__status {
+.job-expectations-page__optional {
   border-radius: 999rpx;
   font-size: 24rpx;
   line-height: 1.35;
@@ -341,27 +322,6 @@ async function deleteEditingExpectation() {
   align-items: flex-end;
   flex-direction: column;
   gap: 12rpx;
-}
-
-.job-expectations-page__small-action {
-  min-width: 112rpx;
-  min-height: 64rpx;
-  border: 1rpx solid var(--ny-color-border);
-  border-radius: var(--ny-radius-control);
-  background: #fff;
-  color: var(--ny-color-primary);
-  font-size: 26rpx;
-  font-weight: 700;
-}
-
-.job-expectations-page__small-action.is-danger {
-  color: #d83b01;
-}
-
-.job-expectations-page__small-action.is-disabled,
-.job-expectations-page__add.is-disabled {
-  color: var(--ny-color-text-muted);
-  background: #eef1f4;
 }
 
 .job-expectations-page__edit-arrow {
@@ -421,36 +381,6 @@ async function deleteEditingExpectation() {
   font-size: 30rpx;
 }
 
-.job-expectations-page__status {
-  display: inline-flex;
-  width: fit-content;
-  padding: 12rpx 18rpx;
-  color: var(--ny-color-text);
-  background: #eef1f4;
-}
-
-.job-expectations-page__status.is-selected {
-  color: #fff;
-  background: var(--ny-color-primary);
-}
-
-.job-expectations-page__rule {
-  display: flex;
-  flex-direction: column;
-  gap: 6rpx;
-  padding: 18rpx;
-  border: 1rpx solid var(--ny-color-border);
-  border-radius: var(--ny-radius-control);
-  background: #f9fafb;
-}
-
-.job-expectations-page__rule-title {
-  color: var(--ny-color-text-strong);
-  font-size: 28rpx;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
 .job-expectations-page__bottom {
   position: fixed;
   right: 0;
@@ -492,10 +422,6 @@ async function deleteEditingExpectation() {
 .job-expectations-page__save[disabled] {
   background: #c8d1d6;
   color: #fff;
-}
-
-.job-expectations-page__save-note {
-  text-align: center;
 }
 
 :global(.ny-large-text.job-expectations-page) {

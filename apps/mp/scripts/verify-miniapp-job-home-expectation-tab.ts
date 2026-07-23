@@ -28,7 +28,8 @@ assert.match(filtersSource, /重试加载求职期望/, 'expectation loading fai
 assert.match(controllerSource, /职位接口暂不支持按期望筛选|职位筛选暂不支持按期望/, 'unsupported expectation filtering must keep an accurate stop line');
 
 assert.match(controllerSource, /loadJobExpectations\(\)/, 'home controller must load current expectations from the API');
-assert.match(controllerSource, /markCurrentJobExpectation\(expectationId\)/, 'home controller must switch current expectation through the API');
+assert.match(controllerSource, /setCurrentJobExpectation\(expectationId\)/, 'home controller must switch current expectation through the API action');
+assert.match(readMiniapp('src/adapters/job-expectation-actions.ts'), /setCurrentMiniappJobExpectation/, 'current switching must remain a formal API action');
 assert.match(controllerSource, /expectationRequestVersion/, 'expectation requests must have a version seam');
 assert.match(controllerSource, /requestVersion !== expectationRequestVersion\.value/, 'late expectation responses must not overwrite current state');
 assert.doesNotMatch(storeSource, /previous = readStoredExpectations|existingIds|preserveExpectationOrder/, 'without createdAt the client must not use local history as the creation-order source');

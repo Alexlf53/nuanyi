@@ -5,10 +5,10 @@ import { fileURLToPath } from 'node:url';
 import {
   __jobExpectationStoreTestSeams,
   loadJobExpectations,
-  markCurrentJobExpectation,
   removeStoredJobExpectation,
   saveStoredJobExpectation,
 } from '../src/adapters/job-expectation-store.ts';
+import { __jobExpectationActionTestSeams, setCurrentJobExpectation } from '../src/adapters/job-expectation-actions.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const readSource = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -19,7 +19,8 @@ const homeFiltersSource = readSource('src/components/jobs/JobHomeFilters.vue');
 
 assert.match(apiSource, /fetchMiniappJobExpectations[\s\S]*MINIAPP_JOB_EXPECTATIONS_PATH/, 'list must use the miniapp job expectations API');
 assert.match(apiSource, /setCurrentMiniappJobExpectation[\s\S]*\/current[\s\S]*method: 'PUT'/, 'set current must use the API current endpoint');
-assert.match(storeSource, /fetchMiniappJobExpectations[\s\S]*createMiniappJobExpectation[\s\S]*updateMiniappJobExpectation[\s\S]*deleteMiniappJobExpectation[\s\S]*setCurrentMiniappJobExpectation/, 'store must route all CRUD actions through the API seam');
+assert.match(storeSource, /fetchMiniappJobExpectations[\s\S]*createMiniappJobExpectation[\s\S]*updateMiniappJobExpectation[\s\S]*deleteMiniappJobExpectation/, 'store must route list/create/update/delete through the API seam');
+assert.match(readSource('src/adapters/job-expectation-actions.ts'), /setCurrentMiniappJobExpectation[\s\S]*setCurrentJobExpectation/, 'current switching must use a separate action seam');
 assert.doesNotMatch(storeSource, /fetchMiniappProfileJobExpectation|saveMiniappProfileJobExpectation|shouldUseLocalFallback/, 'store must not fall back to the profile route or local success data');
 assert.match(pageSource, /operationError[\s\S]*role="alert"/, 'page must expose API mutation failures as a readable error state');
 assert.match(pageSource, /editorMode = ref<'list' \| 'add' \| 'edit'>\('list'\)/, 'expectation page must default to list mode');
@@ -57,6 +58,8 @@ let apiItems = [
 
 const api = __jobExpectationStoreTestSeams.jobExpectationsApiSeam;
 const originalApi = { ...api };
+const actionApi = __jobExpectationActionTestSeams.jobExpectationActionApiSeam;
+const originalActionApi = { ...actionApi };
 
 api.fetch = async () => apiItems;
 api.create = async (payload) => {
@@ -71,7 +74,7 @@ api.remove = async (expectationId) => {
   apiItems = apiItems.filter((item) => item.expectationId !== expectationId);
   return apiItems;
 };
-api.setCurrent = async (expectationId) => {
+actionApi.setCurrent = async (expectationId) => {
   apiItems = apiItems.map((item) => ({ ...item, isCurrent: item.expectationId === expectationId }));
   return apiItems;
 };
@@ -89,7 +92,7 @@ const updated = await saveStoredJobExpectation({
 }, 'expectation-2');
 assert.equal(updated.find((item) => item.id === 'expectation-2')?.title, '客服主管', 'edit must use the API readback');
 
-const current = await markCurrentJobExpectation('expectation-2');
+const current = await setCurrentJobExpectation('expectation-2');
 assert.equal(current.find((item) => item.id === 'expectation-2')?.isCurrent, true, 'set current must use the API current endpoint readback');
 
 const removed = await removeStoredJobExpectation('expectation-1');
@@ -102,6 +105,7 @@ api.fetch = async () => {
 await assert.rejects(() => loadJobExpectations(), /求职期望加载失败/, 'API list failure must not present cached expectations as successful data');
 
 Object.assign(api, originalApi);
+Object.assign(actionApi, originalActionApi);
 globalThis.uni = originalUni;
 
 console.info('miniapp job expectation CRUD verification passed');
