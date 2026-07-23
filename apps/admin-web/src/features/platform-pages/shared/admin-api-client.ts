@@ -27,6 +27,7 @@ export type AdminRequestJsonOptions = {
 export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
 const ADMIN_API_DEFAULT_ORIGIN = 'http://127.0.0.1:3001';
 const ADMIN_SESSION_STORAGE_KEY = 'nuanyi.admin.session';
+let hasRedirectedForExpiredSession = false;
 
 export type AdminSession = {
   token: string;
@@ -59,6 +60,23 @@ export function saveAdminSession(session: AdminSession) {
   if (typeof window !== 'undefined') {
     window.localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(session));
   }
+}
+
+export function clearAdminSession() {
+  if (typeof window !== 'undefined') {
+    window.localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+  }
+}
+
+function redirectToAdminLoginAfter401() {
+  if (typeof window === 'undefined' || hasRedirectedForExpiredSession) {
+    return;
+  }
+
+  hasRedirectedForExpiredSession = true;
+  clearAdminSession();
+  const redirect = `${window.location.pathname}${window.location.search}`;
+  window.location.assign(`/login?reason=session-expired&redirect=${encodeURIComponent(redirect)}`);
 }
 
 function isPermissionCode(value: string): value is PlatformPermissionCode {
@@ -171,6 +189,9 @@ export async function requestAdminJson<T>(
   });
 
   if (!response.ok) {
+    if (response.status === 401) {
+      redirectToAdminLoginAfter401();
+    }
     throw createError(await readAdminApiErrorMessage(response), response.status);
   }
 

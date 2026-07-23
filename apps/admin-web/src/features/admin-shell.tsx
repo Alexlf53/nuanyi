@@ -16,6 +16,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import type { MouseEvent as ReactMouseEvent, PropsWithChildren } from 'react';
 import { AdminInlineLoadingState } from './platform-pages/shared/admin-loading-state';
+import { clearAdminSession } from './platform-pages/shared/admin-api-client';
 import { AdminRbacVisibilityProvider, useAdminRbacVisibility } from './platform-pages/shared/admin-rbac-visibility';
 
 const { Content, Header, Sider } = Layout;
@@ -382,7 +383,15 @@ function AdminShellContent({ children }: PropsWithChildren) {
               <Button aria-label="通知" icon={<BellOutlined />} />
             </Badge>
             <Tag color="blue">平台管理员</Tag>
-            <Button icon={<LogoutOutlined />}>退出</Button>
+            <Button
+              icon={<LogoutOutlined />}
+              onClick={() => {
+                clearAdminSession();
+                router.replace('/login');
+              }}
+            >
+              退出
+            </Button>
           </Space>
         </Header>
         <Content className="admin-content">
