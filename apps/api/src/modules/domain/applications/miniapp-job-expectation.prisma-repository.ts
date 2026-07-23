@@ -8,6 +8,7 @@ export interface MiniappJobExpectationRow {
   salaryExpectation: string | null;
   industries: string[];
   isCurrent: boolean;
+  createdAt: Date;
 }
 
 export interface MiniappJobExpectationPrismaClient {
@@ -29,7 +30,7 @@ export class MiniappJobExpectationPrismaRepository {
   async list(userId: string): Promise<MiniappJobExpectationDto[]> {
     const rows = await this.prisma.miniappJobExpectation.findMany({
       where: { userId },
-      orderBy: [{ isCurrent: 'desc' }, { updatedAt: 'desc' }],
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
     return rows.map(toDto);
   }
@@ -76,7 +77,7 @@ export class MiniappJobExpectationPrismaRepository {
       if (row.isCurrent) {
         const next = await tx.miniappJobExpectation.findFirst({
           where: { userId },
-          orderBy: { updatedAt: 'desc' },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         });
         if (next) {
           await tx.miniappJobExpectation.update({ where: { id: next.id }, data: { isCurrent: true } });
@@ -102,5 +103,6 @@ function toDto(row: MiniappJobExpectationRow): MiniappJobExpectationDto {
     salaryExpectation: row.salaryExpectation ?? undefined,
     industries: row.industries.length > 0 ? row.industries : undefined,
     isCurrent: row.isCurrent,
+    createdAt: row.createdAt.toISOString(),
   };
 }
