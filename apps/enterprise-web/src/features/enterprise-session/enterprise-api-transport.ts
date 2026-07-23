@@ -22,16 +22,20 @@ export interface EnterpriseApiSessionContext {
   accountId?: string;
 }
 
+export interface EnterpriseApiRequestOptions {
+  baseUrl?: string;
+}
+
 const enterpriseApiBaseUrl = resolveEnterpriseApiBaseUrl(
   process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
 );
 
 export async function requestEnterpriseApi<T>(
   path: string,
-  init: RequestInit & { fallbackMessage: string; sessionContext?: EnterpriseApiSessionContext },
+  init: RequestInit & { fallbackMessage: string; sessionContext?: EnterpriseApiSessionContext } & EnterpriseApiRequestOptions,
 ): Promise<EnterpriseApiResponse<T>> {
-  const { fallbackMessage, sessionContext, ...requestInit } = init;
-  const response = await fetch(resolveEnterpriseApiUrl(path), {
+  const { fallbackMessage, sessionContext, baseUrl, ...requestInit } = init;
+  const response = await fetch(resolveEnterpriseApiUrl(path, baseUrl), {
     ...requestInit,
     headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext),
   });
@@ -47,7 +51,7 @@ export async function requestEnterpriseApi<T>(
 
 export async function requestEnterpriseApiData<T>(
   path: string,
-  init: RequestInit & { fallbackMessage: string; sessionContext?: EnterpriseApiSessionContext },
+  init: RequestInit & { fallbackMessage: string; sessionContext?: EnterpriseApiSessionContext } & EnterpriseApiRequestOptions,
 ): Promise<T> {
   const payload = await requestEnterpriseApi<T>(path, init);
   if (!payload.success || payload.data === undefined) {
@@ -62,7 +66,7 @@ export async function requestEnterpriseApiData<T>(
 
 export async function requestEnterpriseApiDataWithError<T>(
   path: string,
-  init: RequestInit & { fallbackMessage: string; sessionContext?: EnterpriseApiSessionContext; mapError: (message: string) => string },
+  init: RequestInit & { fallbackMessage: string; sessionContext?: EnterpriseApiSessionContext; mapError: (message: string) => string } & EnterpriseApiRequestOptions,
 ): Promise<T> {
   const { mapError, ...requestInit } = init;
   try {
@@ -126,12 +130,13 @@ export function resolveEnterpriseApiBaseUrl(value: string | undefined): string {
   return baseUrl.endsWith('/api') ? `${baseUrl}/v1` : `${baseUrl}/api/v1`;
 }
 
-export function resolveEnterpriseApiUrl(path: string): string {
+export function resolveEnterpriseApiUrl(path: string, baseUrl = enterpriseApiBaseUrl): string {
   const apiPath = path.startsWith('/') ? path : `/${path}`;
+  const resolvedBaseUrl = baseUrl ? resolveEnterpriseApiBaseUrl(baseUrl) : '';
   if (apiPath.startsWith('/api/v1/')) {
-    return enterpriseApiBaseUrl ? `${enterpriseApiBaseUrl}${apiPath.slice('/api/v1'.length)}` : apiPath;
+    return resolvedBaseUrl ? `${resolvedBaseUrl}${apiPath.slice('/api/v1'.length)}` : apiPath;
   }
-  return enterpriseApiBaseUrl ? `${enterpriseApiBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
+  return resolvedBaseUrl ? `${resolvedBaseUrl}${apiPath}` : `/api/v1${apiPath}`;
 }
 
 function readEnterpriseBrowserSession() {
