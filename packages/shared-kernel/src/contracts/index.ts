@@ -1463,13 +1463,19 @@ export interface EnterpriseApplicationAttachmentDownloadDto {
 
 export interface EnterpriseCandidateQueryDto {
   keyword?: string;
+  page?: number | string;
+  pageSize?: number | string;
+}
+
+export interface EnterpriseCandidateByJobQueryDto {
+  keyword?: string;
   jobId?: string;
   sort?: 'match' | 'updated_at';
   page?: number | string;
   pageSize?: number | string;
 }
 
-export interface EnterpriseCandidateJobOptionDto {
+export interface EnterpriseCandidateByJobOptionDto {
   jobId: string;
   title: string;
   standardJobCode?: string;
@@ -1520,6 +1526,9 @@ export interface EnterpriseCandidateListItemDto {
   expectedSalary?: string;
   certificationStatus?: string;
   attachmentResumeName?: string;
+}
+
+export interface EnterpriseCandidateByJobListItemDto extends EnterpriseCandidateListItemDto {
   matchScore?: number;
   matchType?: 'exact' | 'expanded';
 }
@@ -1539,15 +1548,15 @@ export interface EnterpriseCandidateDetailDto extends EnterpriseCandidateListIte
   attachmentResumeUrl?: string;
 }
 
-export interface EnterpriseCandidateListResponseDto {
-  items: EnterpriseCandidateListItemDto[];
+export interface EnterpriseCandidateByJobListResponseDto {
+  items: EnterpriseCandidateByJobListItemDto[];
   pagination: {
     page: number;
     pageSize: number;
     totalItems: number;
     totalPages: number;
   };
-  jobOptions: EnterpriseCandidateJobOptionDto[];
+  jobOptions: EnterpriseCandidateByJobOptionDto[];
   activeJobId?: string;
   activeSort: 'match' | 'updated_at';
 }

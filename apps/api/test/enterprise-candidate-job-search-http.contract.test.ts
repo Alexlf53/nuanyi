@@ -134,7 +134,7 @@ function jobData(input: {
 
 function candidatePath(query: Record<string, string>) {
   const params = new URLSearchParams(query);
-  return `/api/v1/enterprise/candidates?${params.toString()}`;
+  return `/api/v1/enterprise/candidates/by-job?${params.toString()}`;
 }
 
 async function main() {

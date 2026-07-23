@@ -8,8 +8,8 @@ import {
   EnterpriseDataScope,
   type EnterpriseTalentKeywordSearchQueryDto,
   type EnterpriseTalentKeywordSearchResponseDto,
-  type EnterpriseCandidateQueryDto,
-  type EnterpriseCandidateListResponseDto,
+  type EnterpriseCandidateByJobQueryDto,
+  type EnterpriseCandidateByJobListResponseDto,
   EnterprisePermissionCode,
   EnterpriseRoleCode,
   getCompanyAuthStatusMeta,
@@ -192,7 +192,7 @@ const talentKeywordSearchResponse: EnterpriseTalentKeywordSearchResponseDto = {
   },
 };
 
-const candidateSearchQuery: EnterpriseCandidateQueryDto = {
+const candidateByJobQuery: EnterpriseCandidateByJobQueryDto = {
   keyword: '客服',
   jobId: 'job-1',
   sort: 'match',
@@ -200,7 +200,7 @@ const candidateSearchQuery: EnterpriseCandidateQueryDto = {
   pageSize: '20',
 };
 
-const candidateSearchResponse: EnterpriseCandidateListResponseDto = {
+const candidateByJobResponse: EnterpriseCandidateByJobListResponseDto = {
   items: [
     {
       candidateId: 'candidate-1',
@@ -239,5 +239,5 @@ void negotiableJobPostingInput;
 void enterpriseJobAdapterFields;
 void talentKeywordSearchQuery;
 void talentKeywordSearchResponse;
-void candidateSearchQuery;
-void candidateSearchResponse;
+void candidateByJobQuery;
+void candidateByJobResponse;

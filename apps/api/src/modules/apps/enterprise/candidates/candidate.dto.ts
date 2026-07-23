@@ -1,7 +1,9 @@
 export type {
+  EnterpriseCandidateByJobListItemDto,
+  EnterpriseCandidateByJobListResponseDto,
+  EnterpriseCandidateByJobOptionDto,
+  EnterpriseCandidateByJobQueryDto,
   EnterpriseCandidateDetailDto,
-  EnterpriseCandidateJobOptionDto,
   EnterpriseCandidateListItemDto,
-  EnterpriseCandidateListResponseDto,
   EnterpriseCandidateQueryDto,
 } from '@nuanyi/shared-kernel';

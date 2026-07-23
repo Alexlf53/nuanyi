@@ -14,6 +14,7 @@ import { EnterpriseApplicationApplicationService } from '../enterprise/applicati
 import { EnterpriseApplicationController } from '../enterprise/applications/application.controller';
 import { EnterpriseAuthController } from '../enterprise/auth/auth.controller';
 import { EnterpriseCandidateApplicationService } from '../enterprise/candidates/candidate.application-service';
+import { EnterpriseCandidateByJobApplicationService } from '../enterprise/candidates/candidate-by-job.application-service';
 import { EnterpriseCandidateJobSearchRepository } from '../enterprise/candidates/candidate-job-search.repository';
 import { EnterpriseCandidateController } from '../enterprise/candidates/candidate.controller';
 import { TalentKeywordSearchController } from '../enterprise/talent-search/talent-keyword-search.controller';
@@ -77,6 +78,7 @@ import { DatabaseModule } from '../../foundation/database/database.module';
     EnterpriseJobPostingApplicationService,
     EnterpriseApplicationApplicationService,
     EnterpriseCandidateApplicationService,
+    EnterpriseCandidateByJobApplicationService,
     EnterpriseCandidateJobSearchRepository,
     TalentKeywordSearchApplicationService,
     TalentKeywordSearchRepository,

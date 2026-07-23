@@ -443,6 +443,24 @@ export class ResumeLeadDomainService {
     return resume;
   }
 
+  async getEnterpriseCandidateRead(scope: EnterpriseApplicationScope, candidateId: string): Promise<ResumeRecord> {
+    if (!this.readRepository) {
+      return this.getEnterpriseCandidate(scope, candidateId);
+    }
+
+    const companyId = this.requireEnterpriseScope(scope);
+    const application = await this.readRepository.getEnterpriseCandidateReadModel(companyId, candidateId);
+    if (application) {
+      return application.resumeSnapshot;
+    }
+
+    if (await this.readRepository.hasCandidateReadModel(candidateId)) {
+      throw new Error('Candidate access denied');
+    }
+
+    throw new Error('Candidate not found');
+  }
+
   listAdminLeads(scope: AdminLeadScope, query: AdminLeadQuery) {
     return this.adminLeadService.listAdminLeads(scope, query);
   }

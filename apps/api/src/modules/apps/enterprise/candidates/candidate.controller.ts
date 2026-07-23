@@ -1,9 +1,13 @@
 import { Controller, Get, Inject, Param, Query, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
+import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { EnterpriseCandidateApplicationService } from './candidate.application-service';
+import { EnterpriseCandidateByJobApplicationService } from './candidate-by-job.application-service';
 import {
+  EnterpriseCandidateByJobListResponseDto,
+  EnterpriseCandidateByJobQueryDto,
   EnterpriseCandidateDetailDto,
-  EnterpriseCandidateListResponseDto,
+  EnterpriseCandidateListItemDto,
   EnterpriseCandidateQueryDto,
 } from './candidate.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
@@ -15,6 +19,8 @@ export class EnterpriseCandidateController {
   constructor(
     @Inject(EnterpriseCandidateApplicationService)
     private readonly candidateService: EnterpriseCandidateApplicationService,
+    @Inject(EnterpriseCandidateByJobApplicationService)
+    private readonly candidateByJobService: EnterpriseCandidateByJobApplicationService,
     @Inject(EnterpriseSessionService) private readonly enterpriseSessionService: EnterpriseSessionService,
   ) {}
 
@@ -23,17 +29,26 @@ export class EnterpriseCandidateController {
   async list(
     @Req() request: { requestContext: RequestContext },
     @Query() query: EnterpriseCandidateQueryDto,
-  ): Promise<ApiResponseDto<EnterpriseCandidateListResponseDto>> {
+  ): Promise<ApiResponseDto<PageResponseDto<EnterpriseCandidateListItemDto>>> {
     return ok(await this.candidateService.list(enterpriseScope(request, this.enterpriseSessionService), query));
+  }
+
+  @Get('by-job')
+  @RequireRoutePermission('enterprise.resumes.list')
+  async listByJob(
+    @Req() request: { requestContext: RequestContext },
+    @Query() query: EnterpriseCandidateByJobQueryDto,
+  ): Promise<ApiResponseDto<EnterpriseCandidateByJobListResponseDto>> {
+    return ok(await this.candidateByJobService.list(enterpriseScope(request, this.enterpriseSessionService), query));
   }
 
   @Get(':candidateId')
   @RequireRoutePermission('enterprise.resumes.detail')
-  get(
+  async get(
     @Param('candidateId') candidateId: string,
     @Req() request: { requestContext: RequestContext },
-  ): ApiResponseDto<EnterpriseCandidateDetailDto> {
-    return ok(this.candidateService.getDetail(enterpriseScope(request, this.enterpriseSessionService), candidateId));
+  ): Promise<ApiResponseDto<EnterpriseCandidateDetailDto>> {
+    return ok(await this.candidateService.getDetail(enterpriseScope(request, this.enterpriseSessionService), candidateId));
   }
 }
 
