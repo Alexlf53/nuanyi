@@ -155,12 +155,11 @@ function selectRecommended() {
 }
 
 .job-home-filters__expectation-tabs {
-  display: flex;
   box-sizing: border-box;
   min-width: 0;
   flex: 1;
-  align-items: center;
-  gap: 12rpx;
+  width: 0;
+  height: 72rpx;
   white-space: nowrap;
 }
 
@@ -274,6 +273,8 @@ function selectRecommended() {
 }
 
 .job-home-filters__expectation-tab {
+  display: inline-flex;
+  vertical-align: middle;
   flex: 0 0 auto;
   border-radius: 0;
   background: transparent;

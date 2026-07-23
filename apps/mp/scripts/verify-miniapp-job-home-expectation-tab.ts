@@ -32,6 +32,9 @@ assert.match(controllerSource, /requestVersion !== expectationRequestVersion\.va
 assert.match(controllerSource, /preserveExpectationOrder[\s\S]*nextById[\s\S]*existingIds/, 'switching an expectation must preserve the tab order while updating API state');
 assert.match(filtersSource, /scroll-view[\s\S]*scroll-into-view="activeExpectationTabId"/, 'expectation tabs must scroll to the selected item');
 assert.match(filtersSource, /:id="`expectation-tab-\$\{item\.id\}`"/, 'expectation tabs must expose stable scroll targets');
+assert.match(filtersSource, /height: 72rpx[\s\S]*white-space: nowrap/, 'expectation tabs must remain a single horizontal row');
+assert.match(filtersSource, /\.job-home-filters__expectation-tab \{[\s\S]*display: inline-flex/, 'expectation tabs must scroll horizontally instead of stacking');
+assert.match(storeSource, /previous = readStoredExpectations\(\)[\s\S]*existingIds[\s\S]*next\.filter/, 'expectation readback must preserve creation order for existing tabs');
 assert.match(controllerSource, /refreshJobs\(\{ source: 'query' \}\)/, 'switching expectation must reset the jobs query through the page-1 refresh path');
 assert.match(controllerSource, /page:\s*1[\s\S]*pageSize:\s*JOB_LIST_PAGE_SIZE/, 'query refresh must read the first server page');
 assert.match(controllerSource, /已切换当前期望；职位接口暂不支持按期望筛选/, 'switch feedback must not claim unsupported filtered results');
