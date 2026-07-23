@@ -15,6 +15,7 @@ const readSource = (path: string) => readFileSync(join(root, path), 'utf8');
 const apiSource = readSource('src/adapters/miniapp-preference-api.ts');
 const storeSource = readSource('src/adapters/job-expectation-store.ts');
 const pageSource = readSource('src/pages/jobs/expectations.vue');
+const homeFiltersSource = readSource('src/components/jobs/JobHomeFilters.vue');
 
 assert.match(apiSource, /fetchMiniappJobExpectations[\s\S]*MINIAPP_JOB_EXPECTATIONS_PATH/, 'list must use the miniapp job expectations API');
 assert.match(apiSource, /setCurrentMiniappJobExpectation[\s\S]*\/current[\s\S]*method: 'PUT'/, 'set current must use the API current endpoint');
@@ -25,6 +26,8 @@ assert.match(pageSource, /editorMode = ref<'list' \| 'add' \| 'edit'>\('list'\)/
 assert.match(pageSource, /editorMode\.value === 'list'[\s\S]*startAdd[\s\S]*navigateTo\(\{ url: '\/pages\/jobs\/expectations\?mode=add'/, 'new expectation must open a separate editor route from the list');
 assert.match(pageSource, /v-if="editorMode === 'list'"[\s\S]*<template v-else>/, 'list and editor must not render on the same default view');
 assert.doesNotMatch(pageSource, /job-expectations-page__header|job-expectations-page__description|job-expectations-page__count/, 'list view must only show the expectation list surface');
+assert.match(homeFiltersSource, /aria-label="新增职位期望"[\s\S]*openExpectations/, 'home expectation entry must open the list first');
+assert.doesNotMatch(homeFiltersSource, /openExpectations\(['"]add['"]\)|mode=add/, 'home expectation entry must not bypass the list');
 
 const originalUni = globalThis.uni;
 const storage = new Map<string, unknown>();

@@ -38,9 +38,8 @@ function openFilterPage() {
   uni.navigateTo({ url: `/pages/jobs/filters?query=${query}` });
 }
 
-function openExpectations(mode: 'manage' | 'add' = 'manage') {
-  const suffix = mode === 'add' ? '?mode=add' : '';
-  uni.navigateTo({ url: `/pages/jobs/expectations${suffix}` });
+function openExpectations() {
+  uni.navigateTo({ url: '/pages/jobs/expectations' });
 }
 
 function openSearchPage() {
@@ -90,7 +89,7 @@ function selectRecommended() {
           </button>
         </template>
       </view>
-      <button class="job-home-filters__icon-button" aria-label="新增职位期望" @tap="openExpectations('add')">
+      <button class="job-home-filters__icon-button" aria-label="新增职位期望" @tap="openExpectations">
         <text aria-hidden="true">+</text>
       </button>
       <button class="job-home-filters__icon-button" aria-label="搜索职位" @tap="openSearchPage">
