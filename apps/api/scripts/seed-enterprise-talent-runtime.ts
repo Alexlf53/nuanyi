@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 
 import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
@@ -12,6 +12,22 @@ const PHONE = '13812345678';
 const PASSWORD = '123456';
 
 class SeedCommandError extends Error {}
+
+type SeedPersistenceStage =
+  | 'initializing'
+  | 'ensuring_permissions'
+  | 'ensuring_role'
+  | 'ensuring_role_permissions'
+  | 'ensuring_account'
+  | 'ensuring_role_binding'
+  | 'ensuring_job'
+  | 'ensuring_candidate';
+
+class SeedPersistenceError extends Error {
+  constructor(stage: SeedPersistenceStage, category: string) {
+    super(`enterprise talent runtime seed failed during ${stage} (${category})`);
+  }
+}
 
 function assertLocalDevelopmentSeedAllowed(): void {
   if (process.env.NODE_ENV === 'production') {
@@ -35,86 +51,103 @@ async function main() {
   const prisma = new PrismaClient({ datasources: { db: { url: requireDatabaseUrl() } } });
   const password = createPasswordHash(PASSWORD);
   const now = new Date();
+  let stage: SeedPersistenceStage = 'initializing';
 
   try {
-    await prisma.$transaction(async (tx) => {
-      const phoneOwner = await tx.authAccount.findFirst({
-        where: { surface: 'enterprise', phone: PHONE },
-        select: { accountKey: true },
-      });
-      if (phoneOwner && phoneOwner.accountKey !== ACCOUNT_KEY) {
-        throw new SeedCommandError('enterprise talent runtime phone is already owned by another account');
-      }
-
-      for (const code of Object.values(EnterprisePermissionCode)) {
-        await tx.rbacPermission.upsert({
-          where: { code },
-          create: {
-            code,
-            surface: 'enterprise',
-            name: code,
-            type: 'button',
-            description: '本地企业人才运行验收权限',
-          },
-          update: {},
-        });
-      }
-      const role = await tx.rbacRole.upsert({
-        where: { surface_code: { surface: 'enterprise', code: 'enterprise_admin' } },
-        create: { id: ROLE_ID, surface: 'enterprise', code: 'enterprise_admin', name: '企业管理员' },
-        update: {},
-      });
-      for (const permissionCode of Object.values(EnterprisePermissionCode)) {
-        await tx.rbacRolePermission.upsert({
-          where: { roleId_permissionCode: { roleId: role.id, permissionCode } },
-          create: { roleId: role.id, permissionCode },
-          update: {},
-        });
-      }
-
-      const account = await tx.authAccount.upsert({
-        where: { accountKey: ACCOUNT_KEY },
-        create: {
-          surface: 'enterprise',
-          accountKey: ACCOUNT_KEY,
-          phone: PHONE,
-          passwordHash: password.passwordHash,
-          passwordSalt: password.passwordSalt,
-          status: 'active',
-          mustChangePassword: false,
-          companyId: COMPANY_ID,
-          displayName: '本地企业人才演示账号',
-        },
-        update: {
-          phone: PHONE,
-          passwordHash: password.passwordHash,
-          passwordSalt: password.passwordSalt,
-          status: 'active',
-          mustChangePassword: false,
-          companyId: COMPANY_ID,
-          displayName: '本地企业人才演示账号',
-        },
-      });
-      await tx.rbacAccountRole.upsert({
-        where: { accountId_roleId: { accountId: account.id, roleId: role.id } },
-        create: { accountId: account.id, roleId: role.id },
-        update: {},
-      });
-      await tx.job.upsert({
-        where: { id: JOB_ID },
-        create: jobData(now, account.id),
-        update: jobData(now, account.id),
-      });
-      await tx.candidateProfile.upsert({
-        where: { userId: CANDIDATE_ID },
-        create: { userId: CANDIDATE_ID, resume: candidateResume(now) },
-        update: { resume: candidateResume(now) },
-      });
+    const phoneOwner = await prisma.authAccount.findFirst({
+      where: { surface: 'enterprise', phone: PHONE },
+      select: { accountKey: true },
     });
-    console.log('enterprise talent runtime seed completed');
+    if (phoneOwner && phoneOwner.accountKey !== ACCOUNT_KEY) {
+      throw new SeedCommandError('enterprise talent runtime phone is already owned by another account');
+    }
+
+    stage = 'ensuring_permissions';
+    for (const code of Object.values(EnterprisePermissionCode)) {
+      await prisma.rbacPermission.upsert({
+        where: { code },
+        create: {
+          code,
+          surface: 'enterprise',
+          name: code,
+          type: 'button',
+          description: '本地企业人才运行验收权限',
+        },
+        update: {},
+      });
+    }
+    stage = 'ensuring_role';
+    const role = await prisma.rbacRole.upsert({
+      where: { surface_code: { surface: 'enterprise', code: 'enterprise_admin' } },
+      create: { id: ROLE_ID, surface: 'enterprise', code: 'enterprise_admin', name: '企业管理员' },
+      update: {},
+    });
+    stage = 'ensuring_role_permissions';
+    for (const permissionCode of Object.values(EnterprisePermissionCode)) {
+      await prisma.rbacRolePermission.upsert({
+        where: { roleId_permissionCode: { roleId: role.id, permissionCode } },
+        create: { roleId: role.id, permissionCode },
+        update: {},
+      });
+    }
+
+    stage = 'ensuring_account';
+    const account = await prisma.authAccount.upsert({
+      where: { accountKey: ACCOUNT_KEY },
+      create: {
+        surface: 'enterprise',
+        accountKey: ACCOUNT_KEY,
+        phone: PHONE,
+        passwordHash: password.passwordHash,
+        passwordSalt: password.passwordSalt,
+        status: 'active',
+        mustChangePassword: false,
+        companyId: COMPANY_ID,
+        displayName: '本地企业人才演示账号',
+      },
+      update: {
+        phone: PHONE,
+        passwordHash: password.passwordHash,
+        passwordSalt: password.passwordSalt,
+        status: 'active',
+        mustChangePassword: false,
+        companyId: COMPANY_ID,
+        displayName: '本地企业人才演示账号',
+      },
+    });
+    stage = 'ensuring_role_binding';
+    await prisma.rbacAccountRole.upsert({
+      where: { accountId_roleId: { accountId: account.id, roleId: role.id } },
+      create: { accountId: account.id, roleId: role.id },
+      update: {},
+    });
+    stage = 'ensuring_job';
+    await upsertPublishedJob(prisma, jobData(now, account.id));
+    stage = 'ensuring_candidate';
+    await prisma.candidateProfile.upsert({
+      where: { userId: CANDIDATE_ID },
+      create: { userId: CANDIDATE_ID, resume: candidateResume(now) },
+      update: { resume: candidateResume(now) },
+    });
+  } catch (error) {
+    if (error instanceof SeedCommandError) {
+      throw error;
+    }
+    throw new SeedPersistenceError(stage, errorCategory(error));
   } finally {
     await prisma.$disconnect();
   }
+
+  console.log('enterprise talent runtime seed completed');
+}
+
+function errorCategory(error: unknown): string {
+  if (!error || typeof error !== 'object') {
+    return 'unexpected';
+  }
+  const candidate = error as { code?: unknown; meta?: { code?: unknown } };
+  const code = String(candidate.meta?.code ?? candidate.code);
+  return /^[A-Z]\d{4}$/.test(code) || /^\d{5}$/.test(code) ? `code-${code}` : 'unexpected';
 }
 
 function jobData(now: Date, accountId: string) {
@@ -153,7 +186,67 @@ function jobData(now: Date, accountId: string) {
     offlineAt: null,
     currentAuditTaskId: null,
     latestUpdatedAt: now,
+    updatedAt: now,
   };
+}
+
+async function upsertPublishedJob(
+  prisma: PrismaClient,
+  job: ReturnType<typeof jobData>,
+): Promise<void> {
+  await prisma.$executeRaw(Prisma.sql`
+    INSERT INTO jobs (
+      "id", "jobGroupId", "companyId", "companyName", "publisherAccountId", "title",
+      "standardJobCode", "standardJobName", "salaryMode", "salaryMin", "salaryMax",
+      "salaryMonths", "headcount", "experienceRequirement", "educationRequirement", "tags",
+      "accessibilityTags", "benefits", "description", "province", "city", "district", "address",
+      "latitude", "longitude", "coordinateSystem", "status", "rejectReason", "submittedAt",
+      "reviewedAt", "publishedAt", "offlineAt", "currentAuditTaskId", "latestUpdatedAt", "updatedAt"
+    ) VALUES (
+      ${job.id}, ${job.jobGroupId}, ${job.companyId}, ${job.companyName}, ${job.publisherAccountId}, ${job.title},
+      ${job.standardJobCode}, ${job.standardJobName}, ${job.salaryMode}, ${job.salaryMin}, ${job.salaryMax},
+      ${job.salaryMonths}, ${job.headcount}, ${job.experienceRequirement}, ${job.educationRequirement},
+      ${JSON.stringify(job.tags)}::jsonb, ${JSON.stringify(job.accessibilityTags)}::jsonb,
+      ${JSON.stringify(job.benefits)}::jsonb, ${job.description}, ${job.province}, ${job.city}, ${job.district},
+      ${job.address}, ${job.latitude}, ${job.longitude}, ${job.coordinateSystem}, ${job.status},
+      ${job.rejectReason}, ${job.submittedAt}, ${job.reviewedAt}, ${job.publishedAt}, ${job.offlineAt},
+      ${job.currentAuditTaskId}, ${job.latestUpdatedAt}, ${job.updatedAt}
+    ) ON CONFLICT ("id") DO UPDATE SET
+      "jobGroupId" = EXCLUDED."jobGroupId",
+      "companyId" = EXCLUDED."companyId",
+      "companyName" = EXCLUDED."companyName",
+      "publisherAccountId" = EXCLUDED."publisherAccountId",
+      "title" = EXCLUDED."title",
+      "standardJobCode" = EXCLUDED."standardJobCode",
+      "standardJobName" = EXCLUDED."standardJobName",
+      "salaryMode" = EXCLUDED."salaryMode",
+      "salaryMin" = EXCLUDED."salaryMin",
+      "salaryMax" = EXCLUDED."salaryMax",
+      "salaryMonths" = EXCLUDED."salaryMonths",
+      "headcount" = EXCLUDED."headcount",
+      "experienceRequirement" = EXCLUDED."experienceRequirement",
+      "educationRequirement" = EXCLUDED."educationRequirement",
+      "tags" = EXCLUDED."tags",
+      "accessibilityTags" = EXCLUDED."accessibilityTags",
+      "benefits" = EXCLUDED."benefits",
+      "description" = EXCLUDED."description",
+      "province" = EXCLUDED."province",
+      "city" = EXCLUDED."city",
+      "district" = EXCLUDED."district",
+      "address" = EXCLUDED."address",
+      "latitude" = EXCLUDED."latitude",
+      "longitude" = EXCLUDED."longitude",
+      "coordinateSystem" = EXCLUDED."coordinateSystem",
+      "status" = EXCLUDED."status",
+      "rejectReason" = EXCLUDED."rejectReason",
+      "submittedAt" = EXCLUDED."submittedAt",
+      "reviewedAt" = EXCLUDED."reviewedAt",
+      "publishedAt" = EXCLUDED."publishedAt",
+      "offlineAt" = EXCLUDED."offlineAt",
+      "currentAuditTaskId" = EXCLUDED."currentAuditTaskId",
+      "latestUpdatedAt" = EXCLUDED."latestUpdatedAt",
+      "updatedAt" = EXCLUDED."updatedAt"
+  `);
 }
 
 function candidateResume(now: Date) {
@@ -185,6 +278,8 @@ function candidateResume(now: Date) {
 void main().catch((error) => {
   console.error(error instanceof SeedCommandError
     ? error.message
-    : 'enterprise talent runtime seed failed; verify local database availability and seed prerequisites');
+    : error instanceof SeedPersistenceError
+      ? error.message
+      : 'enterprise talent runtime seed failed; verify local database availability and seed prerequisites');
   process.exitCode = 1;
 });
