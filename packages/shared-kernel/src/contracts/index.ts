@@ -909,6 +909,7 @@ export interface MiniappJobExpectationWriteDto {
 
 export interface MiniappJobExpectationDto extends ResumeJobExpectationDto {
   isCurrent: boolean;
+  createdAt: string;
 }
 
 export interface MiniappJobExpectationsDto {
