@@ -1,4 +1,5 @@
-import { hasMiniappSession } from './miniapp-session';
+import { clearMiniappSession, hasMiniappSession } from './miniapp-session';
+import { registerMiniappSession401Recovery } from './miniapp-session-recovery';
 
 const MINIAPP_PENDING_ROUTE_STORAGE_KEY = 'nuanyi-miniapp-pending-route';
 const MINIAPP_LOGIN_TOAST_DURATION = 1500;
@@ -18,12 +19,29 @@ export function isPublicNavigation(url: string) {
 }
 
 export function rememberMiniappPendingRoute(url: string) {
-  if (!url.trim() || isPublicNavigation(url) && normalizeRoute(url) === '/pages/auth/login') {
+  const normalized = normalizeRoute(url);
+  if (!url.trim() || !normalized.startsWith('/pages/') || AUTH_ROUTES.has(normalized)) {
     return;
   }
 
   uni.setStorageSync(MINIAPP_PENDING_ROUTE_STORAGE_KEY, url);
 }
+
+function resolveCurrentRoute() {
+  const runtime = globalThis as typeof globalThis & {
+    getCurrentPages?: () => Array<{ route?: string; $page?: { fullPath?: string } }>;
+  };
+  const pages = runtime.getCurrentPages?.() ?? [];
+  const current = pages[pages.length - 1];
+  return current?.$page?.fullPath || (current?.route ? `/${current.route}` : '/pages/jobs/index');
+}
+
+export function recoverMiniappSessionFrom401() {
+  clearMiniappSession();
+  redirectToMiniappLogin(resolveCurrentRoute());
+}
+
+registerMiniappSession401Recovery(recoverMiniappSessionFrom401);
 
 export function consumeMiniappPendingRoute() {
   const value = uni.getStorageSync(MINIAPP_PENDING_ROUTE_STORAGE_KEY);
