@@ -12,13 +12,13 @@ type Category = { key: CategoryKey; label: string; options: readonly string[]; s
 const { largeTextEnabled } = useLargeText();
 const allOption = '全部';
 const categories: readonly Category[] = [
-  { key: 'salary', label: '薪资待遇', options: [allOption, '3K以下', '3-5K', '5-10K', '10-20K', '20K以上'], supported: false },
+  { key: 'salary', label: '薪资待遇', options: [], supported: false },
   { key: 'experience', label: '经验要求', options: [allOption, ...resumeWorkYearsOptions], supported: true },
   { key: 'education', label: '学历要求', options: [allOption, ...resumeEducationOptions], supported: true },
-  { key: 'companyNature', label: '公司性质', options: [allOption, '国有', '私营', '外资', '集体', '混合所有制'], supported: false },
-  { key: 'companySize', label: '公司规模', options: [allOption, '0-20人', '20-99人', '100-500人', '500人-1000人', '1000人以上'], supported: false },
-  { key: 'disabilityType', label: '残障类别', options: [allOption, '视力残疾', '听力残疾', '言语残疾', '肢体残疾', '智力残疾', '精神残疾', '多重残疾'], supported: false },
-  { key: 'disabilityLevel', label: '残障等级', options: [allOption, '2级及以下', '3级及以下', '4级及以下'], supported: false },
+  { key: 'companyNature', label: '公司性质', options: [], supported: false },
+  { key: 'companySize', label: '公司规模', options: [], supported: false },
+  { key: 'disabilityType', label: '残障类别', options: [], supported: false },
+  { key: 'disabilityLevel', label: '残障等级', options: [], supported: false },
 ];
 
 const activeCategory = ref<CategoryKey>('salary');
