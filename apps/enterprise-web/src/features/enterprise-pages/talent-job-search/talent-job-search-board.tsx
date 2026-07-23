@@ -1,14 +1,14 @@
 'use client';
 
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
-import { Button, Card, Empty, Form, Input, Select, Space, Table, Tag, Tabs, message } from 'antd';
+import { Button, Card, Descriptions, Drawer, Empty, Form, Input, Select, Space, Table, Tag, Tabs, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useRef, useState } from 'react';
 
 import { formatEnterpriseJobTime } from '../jobs/job-mapper';
 import { useEnterpriseListRequestSequence } from '../list-request-sequence';
-import { searchEnterpriseTalentByJob } from './talent-job-search-api';
-import type { TalentJobSearchQuery, TalentJobSearchRecord } from './talent-job-search-contract';
+import { getEnterpriseTalentByJobDetail, searchEnterpriseTalentByJob } from './talent-job-search-api';
+import type { TalentJobSearchDetail, TalentJobSearchQuery, TalentJobSearchRecord } from './talent-job-search-contract';
 
 const initialQuery: TalentJobSearchQuery = { sort: 'match', page: 1, pageSize: 10 };
 
@@ -22,6 +22,10 @@ export function TalentJobSearchBoard() {
   const [pageInfo, setPageInfo] = useState({ page: 1, pageSize: 10, total: 0 });
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string>();
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string>();
+  const [detail, setDetail] = useState<TalentJobSearchDetail>();
   const [messageApi, messageContextHolder] = message.useMessage();
   const { beginRequest, invalidate, isLatestRequest } = useEnterpriseListRequestSequence();
 
@@ -68,6 +72,22 @@ export function TalentJobSearchBoard() {
     };
   }, []);
 
+  async function openDetail(candidateId: string) {
+    setDetailOpen(true);
+    setDetailLoading(true);
+    setDetailError(undefined);
+    setDetail(undefined);
+    try {
+      setDetail(await getEnterpriseTalentByJobDetail(candidateId));
+    } catch (error) {
+      const text = error instanceof Error ? error.message : '简历详情暂不可用，请稍后重试';
+      setDetailError(text);
+      messageApi.error(text);
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
   const columns: ColumnsType<TalentJobSearchRecord> = [
     { title: '候选人', dataIndex: 'candidateName', key: 'candidateName' },
     { title: '学历', dataIndex: 'highestEducation', key: 'highestEducation' },
@@ -83,6 +103,7 @@ export function TalentJobSearchBoard() {
     },
     { title: '匹配度', dataIndex: 'matchScore', key: 'matchScore', render: (value?: number) => value === undefined ? '未提供' : value },
     { title: '简历更新时间', key: 'updatedAt', render: (_, row) => formatEnterpriseJobTime(row.updatedAt) },
+    { title: '操作', key: 'actions', render: (_, row) => <Button type="link" onClick={() => void openDetail(row.candidateId)}>查看简历</Button> },
   ];
 
   const emptyContent = loading
@@ -139,6 +160,19 @@ export function TalentJobSearchBoard() {
           />
         </Card>
       </Space>
+      <Drawer title="简历详情" open={detailOpen} onClose={() => setDetailOpen(false)} loading={detailLoading} width={760}>
+        {detailError ? <Empty description={detailError} /> : detail ? (
+          <Descriptions bordered column={1}>
+            <Descriptions.Item label="候选人">{detail.candidateName ?? '未命名候选人'}</Descriptions.Item>
+            <Descriptions.Item label="学历">{detail.highestEducation ?? '未填写'}</Descriptions.Item>
+            <Descriptions.Item label="工作年限">{detail.workYears ?? '未填写'}</Descriptions.Item>
+            <Descriptions.Item label="期望职位">{detail.expectedPosition ?? '未填写'}</Descriptions.Item>
+            <Descriptions.Item label="期望薪资">{detail.expectedSalary ?? '未填写'}</Descriptions.Item>
+            <Descriptions.Item label="技能">{detail.skills.join('、') || '未填写'}</Descriptions.Item>
+            <Descriptions.Item label="匹配职位">{detail.matchingJobs.map((job) => `${job.title}（${job.matchType === 'exact' ? '精确匹配' : '扩展匹配'}）`).join('、') || '未填写'}</Descriptions.Item>
+          </Descriptions>
+        ) : <Empty description="暂无简历详情" />}
+      </Drawer>
     </>
   );
 }

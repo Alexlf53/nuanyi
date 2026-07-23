@@ -1,10 +1,12 @@
 import type {
   EnterpriseCandidateByJobListItemDto,
+  EnterpriseCandidateByJobDetailDto,
   EnterpriseCandidateByJobOptionDto,
   EnterpriseCandidateByJobQueryDto,
 } from '@nuanyi/shared-kernel';
 
 export type TalentJobSearchQuery = EnterpriseCandidateByJobQueryDto;
+export type TalentJobSearchDetail = EnterpriseCandidateByJobDetailDto;
 
 export interface TalentJobSearchRecord {
   candidateId: string;

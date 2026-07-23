@@ -1,4 +1,7 @@
-import type { EnterpriseCandidateByJobListResponseDto } from '@nuanyi/shared-kernel';
+import type {
+  EnterpriseCandidateByJobDetailDto,
+  EnterpriseCandidateByJobListResponseDto,
+} from '@nuanyi/shared-kernel';
 
 import { requestEnterpriseApiData } from '../../enterprise-session/enterprise-api-transport';
 import type { TalentJobSearchQuery, TalentJobSearchResult } from './talent-job-search-contract';
@@ -47,4 +50,11 @@ export async function searchEnterpriseTalentByJob(query: TalentJobSearchQuery): 
     activeJobId: payload.activeJobId,
     activeSort: payload.activeSort,
   };
+}
+
+export async function getEnterpriseTalentByJobDetail(candidateId: string): Promise<EnterpriseCandidateByJobDetailDto> {
+  return requestEnterpriseApiData<EnterpriseCandidateByJobDetailDto>(
+    `/enterprise/candidates/by-job/${encodeURIComponent(candidateId)}`,
+    { method: 'GET', cache: 'no-store', fallbackMessage: '简历详情暂不可用，请稍后重试。' },
+  );
 }

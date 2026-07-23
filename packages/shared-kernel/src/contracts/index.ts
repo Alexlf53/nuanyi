@@ -1516,7 +1516,6 @@ export interface EnterpriseTalentKeywordSearchResponseDto {
 
 export interface EnterpriseCandidateListItemDto {
   candidateId: string;
-  updatedAt?: string;
   candidateName?: string;
   maskedMobile?: string;
   city?: string;
@@ -1530,7 +1529,6 @@ export interface EnterpriseCandidateListItemDto {
 }
 
 export interface EnterpriseCandidateByJobListItemDto extends EnterpriseCandidateListItemDto {
-  updatedAt: string;
   matchScore?: number;
   matchType?: 'exact' | 'expanded';
   updatedAt: string;

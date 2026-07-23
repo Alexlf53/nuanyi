@@ -8,6 +8,7 @@ const route = readFileSync('src/app/(enterprise)/candidates/by-job/page.tsx', 'u
 
 assert.match(api, /enterprise\/candidates\/by-job/);
 assert.match(api, /EnterpriseCandidateByJobListResponseDto/);
+assert.match(api, /enterprise\/candidates\/by-job\/\$\{encodeURIComponent\(candidateId\)\}/);
 assert.match(contract, /EnterpriseCandidateByJobQueryDto/);
 assert.match(board, /jobOptions/);
 assert.match(board, /activeJobId/);
@@ -17,7 +18,10 @@ assert.match(board, /扩展匹配/);
 assert.match(board, /value: 'updated_at'/);
 assert.match(board, /pagination/);
 assert.match(board, /Button href="\/jobs"/);
-assert.doesNotMatch(board, /getEnterpriseCandidate|listEnterpriseCandidates|查看简历|加入待定/);
+assert.match(board, /getEnterpriseTalentByJobDetail/);
+assert.match(board, /查看简历/);
+assert.doesNotMatch(board, /getEnterpriseCandidate|listEnterpriseCandidates|加入待定/);
+assert.match(board, /formatEnterpriseJobTime\(row\.updatedAt\)/);
 assert.doesNotMatch(board, /\.filter\(|\.slice\(/);
 assert.match(route, /TalentJobSearchBoard/);
 
