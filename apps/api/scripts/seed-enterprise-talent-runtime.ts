@@ -157,6 +157,18 @@ async function main() {
       },
     });
     stage = 'ensuring_readonly_role';
+    const existingReadonlyRole = await prisma.rbacRole.findUnique({
+      where: { surface_code: { surface: 'enterprise', code: READONLY_ROLE_CODE } },
+      select: { id: true },
+    });
+    if (existingReadonlyRole) {
+      const otherRoleBindings = await prisma.rbacAccountRole.count({
+        where: { roleId: existingReadonlyRole.id, accountId: { not: readonlyAccount.id } },
+      });
+      if (otherRoleBindings > 0) {
+        throw new SeedCommandError('enterprise talent runtime readonly role is already bound to another account');
+      }
+    }
     const readonlyRole = await prisma.rbacRole.upsert({
       where: { surface_code: { surface: 'enterprise', code: READONLY_ROLE_CODE } },
       create: { id: READONLY_ROLE_ID, surface: 'enterprise', code: READONLY_ROLE_CODE, name: '本地人才搜索受限账号' },

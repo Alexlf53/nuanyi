@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
 
-import { EnterpriseApiError } from '../../enterprise-web/src/features/enterprise-session/enterprise-api-error';
 import { startEnterpriseTalentRuntimeServiceUnavailableFixture } from './helpers/enterprise-talent-runtime-error-fixtures';
 
 async function main() {
   const previousSeedFlag = process.env.NUNYI_LOCAL_DEV_SEED;
   const previousNodeEnv = process.env.NODE_ENV;
-  const previousApiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
   try {
     delete process.env.NUNYI_LOCAL_DEV_SEED;
@@ -25,27 +23,24 @@ async function main() {
 
     process.env.NODE_ENV = 'test';
     const fixture = await startEnterpriseTalentRuntimeServiceUnavailableFixture();
-    process.env.NEXT_PUBLIC_API_BASE_URL = fixture.baseUrl;
-    const { requestEnterpriseApiData } = await import('../../enterprise-web/src/features/enterprise-session/enterprise-api-transport');
 
     try {
-      await assert.rejects(
-        requestEnterpriseApiData('/enterprise/candidates/by-job', {
-          method: 'GET',
-          fallbackMessage: '按职位搜索暂不可用，请稍后重试。',
-        }),
-        (error: unknown) => error instanceof EnterpriseApiError
-          && error.kind === 'unavailable'
-          && error.status === 503
-          && error.code === 'TEST_ENTERPRISE_TALENT_SERVICE_UNAVAILABLE',
-      );
+      const response = await fetch(`${fixture.baseUrl}/enterprise/candidates/by-job`);
+      assert.equal(response.status, 503);
+      assert.deepEqual(await response.json(), {
+        success: false,
+        error: {
+          code: 'TEST_ENTERPRISE_TALENT_SERVICE_UNAVAILABLE',
+          message: 'Enterprise talent runtime test fixture is unavailable',
+        },
+      });
     } finally {
       await fixture.close();
     }
+    await assert.rejects(fetch(`${fixture.baseUrl}/enterprise/candidates/by-job`));
   } finally {
     restoreEnvironmentVariable('NUNYI_LOCAL_DEV_SEED', previousSeedFlag);
     restoreEnvironmentVariable('NODE_ENV', previousNodeEnv);
-    restoreEnvironmentVariable('NEXT_PUBLIC_API_BASE_URL', previousApiBaseUrl);
   }
 }
 

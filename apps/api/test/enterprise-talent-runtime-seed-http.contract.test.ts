@@ -2,6 +2,7 @@ import 'reflect-metadata';
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { NestFactory } from '@nestjs/core';
 import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
@@ -125,6 +126,60 @@ async function main() {
     );
     assert.equal(readonlyShortlist.status, 403, JSON.stringify(readonlyShortlist.body));
     assert.equal(readonlyShortlist.body.error.code, 'AUTH_PERMISSION_DENIED');
+
+    const externalRoleBindingAccount = await prisma.authAccount.create({
+      data: {
+        surface: 'enterprise',
+        accountKey: `enterprise-talent-runtime-role-guard-${randomUUID()}`,
+        phone: '13800000000',
+        passwordHash: 'fixture',
+        passwordSalt: 'fixture',
+        status: 'active',
+        companyId: COMPANY_ID,
+      },
+    });
+    await prisma.rbacAccountRole.create({
+      data: { accountId: externalRoleBindingAccount.id, roleId: readonlyRole.id },
+    });
+    try {
+      const beforeRole = await prisma.rbacRole.findUniqueOrThrow({
+        where: { id: readonlyRole.id },
+        select: { name: true, companyId: true, statusLabel: true },
+      });
+      const beforePermissions = await prisma.rbacRolePermission.findMany({
+        where: { roleId: readonlyRole.id },
+        select: { permissionCode: true },
+        orderBy: { permissionCode: 'asc' },
+      });
+      const rejectedOutput = seedFailureOutput(command, {
+        DATABASE_URL,
+        NUNYI_LOCAL_DEV_SEED: '1',
+        NODE_ENV: 'test',
+      });
+      assert.match(rejectedOutput, /readonly role is already bound to another account/);
+      assert.deepEqual(
+        await prisma.rbacRole.findUniqueOrThrow({
+          where: { id: readonlyRole.id },
+          select: { name: true, companyId: true, statusLabel: true },
+        }),
+        beforeRole,
+      );
+      assert.deepEqual(
+        await prisma.rbacRolePermission.findMany({
+          where: { roleId: readonlyRole.id },
+          select: { permissionCode: true },
+          orderBy: { permissionCode: 'asc' },
+        }),
+        beforePermissions,
+      );
+      assert.equal(
+        await prisma.rbacAccountRole.count({ where: { roleId: readonlyRole.id } }),
+        2,
+      );
+    } finally {
+      await prisma.rbacAccountRole.deleteMany({ where: { accountId: externalRoleBindingAccount.id } });
+      await prisma.authAccount.delete({ where: { id: externalRoleBindingAccount.id } });
+    }
   } finally {
     await app.close();
     delete process.env.NUNYI_API_SESSION_SOURCE_MODE;
