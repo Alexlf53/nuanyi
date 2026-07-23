@@ -24,14 +24,18 @@ const storage = new Map<string, unknown>([['nuanyi-miniapp-session', { token: 'e
 const navigation: string[] = [];
 let statusCode = 401;
 let networkFailure = false;
+let downloadStatusCode = 401;
+let downloadNetworkFailure = false;
 Object.assign(globalThis, {
   uni: {
     getStorageSync: (key: string) => storage.get(key),
     setStorageSync: (key: string, value: unknown) => storage.set(key, value),
     removeStorageSync: (key: string) => storage.delete(key),
+    getFileSystemManager: () => ({ readFile: (options: { success: (result: { data: ArrayBuffer }) => void }) => options.success({ data: new ArrayBuffer(0) }) }),
     showToast: () => undefined,
     reLaunch: ({ url }: { url: string }) => navigation.push(url),
     request: (options: { success: (response: { statusCode: number; data: unknown }) => void; fail: () => void }) => networkFailure ? options.fail() : options.success({ statusCode, data: {} }),
+    downloadFile: (options: { success: (response: { statusCode: number; tempFilePath?: string }) => void; fail: () => void }) => downloadNetworkFailure ? options.fail() : options.success({ statusCode: downloadStatusCode }),
   },
   getCurrentPages: () => [{ route: 'pages/records/index' }],
 });
@@ -71,6 +75,35 @@ try {
   await assert.rejects(mpRequest({ path: '/public-login', auth: 'anonymous' }));
   assert.equal(storage.has('nuanyi-miniapp-session'), true, 'anonymous 401 must not clear an existing session');
   assert.deepEqual(navigation, []);
+
+  const { downloadMiniappFile, uploadMiniappPreparedFile } = await import('../src/adapters/miniapp-file-upload.ts');
+  storage.set('nuanyi-miniapp-session', { token: 'valid', userId: 'u1' });
+  navigation.length = 0;
+  const resetGate = await import('../src/adapters/miniapp-auth-gate.ts');
+  resetGate.resetMiniappLoginRedirectState();
+  downloadStatusCode = 401;
+  await assert.rejects(downloadMiniappFile('/protected-file', 'protected', { Authorization: 'Bearer valid' }));
+  assert.equal(storage.has('nuanyi-miniapp-session'), false, 'protected download 401 must clear the local session');
+  assert.deepEqual(navigation, ['/pages/auth/login'], 'protected download 401 must relaunch login once');
+
+  for (const failureStatus of [401, 403, 500]) {
+    storage.set('nuanyi-miniapp-session', { token: 'valid', userId: 'u1' });
+    navigation.length = 0;
+    resetGate.resetMiniappLoginRedirectState();
+    downloadStatusCode = failureStatus;
+    await assert.rejects(downloadMiniappFile('/anonymous-file', 'anonymous', { Authorization: 'Bearer valid' }));
+    assert.equal(storage.has('nuanyi-miniapp-session'), true, `anonymous download ${failureStatus} must not clear the local session`);
+    assert.deepEqual(navigation, []);
+  }
+
+  downloadNetworkFailure = true;
+  await assert.rejects(downloadMiniappFile('/anonymous-file', 'anonymous', {}));
+  assert.equal(storage.has('nuanyi-miniapp-session'), true, 'anonymous download network failure must not clear the local session');
+  downloadNetworkFailure = false;
+
+  const uploadTask = uploadMiniappPreparedFile({ uploadUrl: '/upload', uploadToken: 'upload-token', headers: {}, filePath: '/tmp/missing' });
+  await assert.rejects(uploadTask);
+  assert.equal(storage.has('nuanyi-miniapp-session'), true, 'upload-token requests must not clear the local session');
 } finally {
   globalThis.setTimeout = originalSetTimeout;
 }

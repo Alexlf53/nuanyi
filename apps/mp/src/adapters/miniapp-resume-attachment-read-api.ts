@@ -52,6 +52,7 @@ export async function downloadMiniappResumeAttachment(id: string) {
 
   return downloadMiniappFile(
     buildMpRequestURL(unwrap(response, '附件下载失败').downloadUrl),
+    'protected',
     createMiniappSessionHeader(),
   );
 }
