@@ -26,6 +26,7 @@ export function TalentJobSearchBoard() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string>();
   const [detail, setDetail] = useState<TalentJobSearchDetail>();
+  const detailRequestIdRef = useRef(0);
   const [messageApi, messageContextHolder] = message.useMessage();
   const { beginRequest, invalidate, isLatestRequest } = useEnterpriseListRequestSequence();
 
@@ -73,19 +74,32 @@ export function TalentJobSearchBoard() {
   }, []);
 
   async function openDetail(candidateId: string) {
+    const requestId = detailRequestIdRef.current + 1;
+    detailRequestIdRef.current = requestId;
     setDetailOpen(true);
     setDetailLoading(true);
     setDetailError(undefined);
     setDetail(undefined);
     try {
-      setDetail(await getEnterpriseTalentByJobDetail(candidateId));
+      const nextDetail = await getEnterpriseTalentByJobDetail(candidateId);
+      if (detailRequestIdRef.current !== requestId) return;
+      setDetail(nextDetail);
     } catch (error) {
+      if (detailRequestIdRef.current !== requestId) return;
       const text = error instanceof Error ? error.message : '简历详情暂不可用，请稍后重试';
       setDetailError(text);
       messageApi.error(text);
     } finally {
-      setDetailLoading(false);
+      if (detailRequestIdRef.current === requestId) setDetailLoading(false);
     }
+  }
+
+  function closeDetail() {
+    detailRequestIdRef.current += 1;
+    setDetailOpen(false);
+    setDetailLoading(false);
+    setDetail(undefined);
+    setDetailError(undefined);
   }
 
   const columns: ColumnsType<TalentJobSearchRecord> = [
@@ -160,7 +174,7 @@ export function TalentJobSearchBoard() {
           />
         </Card>
       </Space>
-      <Drawer title="简历详情" open={detailOpen} onClose={() => setDetailOpen(false)} loading={detailLoading} width={760}>
+      <Drawer title="简历详情" open={detailOpen} onClose={closeDetail} loading={detailLoading} width={760}>
         {detailError ? <Empty description={detailError} /> : detail ? (
           <Descriptions bordered column={1}>
             <Descriptions.Item label="候选人">{detail.candidateName ?? '未命名候选人'}</Descriptions.Item>
