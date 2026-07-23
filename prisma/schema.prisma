@@ -768,6 +768,19 @@ model CandidateProfile {
   @@map("candidate_profiles")
 }
 
+model EnterpriseTalentShortlist {
+  id                 String   @id @default(cuid())
+  companyId          String
+  candidateId        String
+  createdByAccountId String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([companyId, candidateId])
+  @@index([companyId, createdAt(sort: Desc)])
+  @@map("enterprise_talent_shortlists")
+}
+
 model DisabledMemberTierChangeLog {
   id                String                @id @default(cuid())
   userId            String

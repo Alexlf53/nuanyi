@@ -30,8 +30,8 @@ export interface AuditLogWriteEvent {
   category: keyof AuditLogPreflightCounts;
   correlationId?: string;
   actorKind?: 'admin' | 'enterprise' | 'miniapp' | 'system';
-  resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview' | 'role' | 'riskEvent' | 'riskRule' | 'systemConfig';
-  action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite';
+  resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview' | 'role' | 'riskEvent' | 'riskRule' | 'systemConfig' | 'candidate';
+  action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite' | 'shortlist';
   outcome?: 'accepted' | 'rejected' | 'degraded' | 'denied';
   operatorName?: string;
   module?: string;
@@ -48,8 +48,8 @@ export interface AuditLogWriteEventEnvelope {
   schemaVersion: 1;
   correlationIdPresent: boolean;
   actorKind?: 'admin' | 'enterprise' | 'miniapp' | 'system';
-  resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview' | 'role' | 'riskEvent' | 'riskRule' | 'systemConfig';
-  action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite';
+  resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview' | 'role' | 'riskEvent' | 'riskRule' | 'systemConfig' | 'candidate';
+  action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite' | 'shortlist';
   outcome?: 'accepted' | 'rejected' | 'degraded' | 'denied';
   operatorName?: string;
   module?: string;

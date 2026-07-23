@@ -1,12 +1,15 @@
-import { Controller, Get, Inject, Param, Query, Req } from '@nestjs/common';
+import { Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { EnterpriseCandidateApplicationService } from './candidate.application-service';
 import { EnterpriseCandidateByJobApplicationService } from './candidate-by-job.application-service';
+import { EnterpriseCandidateShortlistApplicationService } from './candidate-shortlist.application-service';
 import {
   EnterpriseCandidateByJobListResponseDto,
   EnterpriseCandidateByJobDetailDto,
   EnterpriseCandidateByJobQueryDto,
+  EnterpriseCandidateByJobShortlistDto,
+  EnterpriseCandidateByJobShortlistWriteResponseDto,
   EnterpriseCandidateDetailDto,
   EnterpriseCandidateListItemDto,
   EnterpriseCandidateQueryDto,
@@ -22,6 +25,8 @@ export class EnterpriseCandidateController {
     private readonly candidateService: EnterpriseCandidateApplicationService,
     @Inject(EnterpriseCandidateByJobApplicationService)
     private readonly candidateByJobService: EnterpriseCandidateByJobApplicationService,
+    @Inject(EnterpriseCandidateShortlistApplicationService)
+    private readonly candidateShortlistService: EnterpriseCandidateShortlistApplicationService,
     @Inject(EnterpriseSessionService) private readonly enterpriseSessionService: EnterpriseSessionService,
   ) {}
 
@@ -50,6 +55,30 @@ export class EnterpriseCandidateController {
     @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<EnterpriseCandidateByJobDetailDto>> {
     return ok(await this.candidateByJobService.getDetail(
+      enterpriseScope(request, this.enterpriseSessionService),
+      candidateId,
+    ));
+  }
+
+  @Post('by-job/:candidateId/shortlist')
+  @RequireRoutePermission('enterprise.resumes.shortlist')
+  async shortlistByJobCandidate(
+    @Param('candidateId') candidateId: string,
+    @Req() request: { requestContext: RequestContext },
+  ): Promise<ApiResponseDto<EnterpriseCandidateByJobShortlistWriteResponseDto>> {
+    return ok(await this.candidateShortlistService.create(
+      enterpriseScope(request, this.enterpriseSessionService),
+      candidateId,
+    ));
+  }
+
+  @Get('by-job/:candidateId/shortlist')
+  @RequireRoutePermission('enterprise.resumes.detail')
+  async getByJobCandidateShortlist(
+    @Param('candidateId') candidateId: string,
+    @Req() request: { requestContext: RequestContext },
+  ): Promise<ApiResponseDto<EnterpriseCandidateByJobShortlistDto>> {
+    return ok(await this.candidateShortlistService.get(
       enterpriseScope(request, this.enterpriseSessionService),
       candidateId,
     ));

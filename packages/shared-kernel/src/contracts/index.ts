@@ -1572,6 +1572,16 @@ export interface EnterpriseCandidateByJobDetailDto extends EnterpriseCandidateDe
   matchingJobs: EnterpriseCandidateByJobMatchedJobDto[];
 }
 
+export interface EnterpriseCandidateByJobShortlistDto {
+  candidateId: string;
+  shortlistedAt: string;
+}
+
+export interface EnterpriseCandidateByJobShortlistWriteResponseDto {
+  shortlist: EnterpriseCandidateByJobShortlistDto;
+  created: boolean;
+}
+
 export interface AdminApplicationLeadQueryDto {
   keyword?: string;
   candidateNameOrMobile?: string;

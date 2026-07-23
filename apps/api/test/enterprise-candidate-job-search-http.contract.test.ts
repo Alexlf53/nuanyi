@@ -45,6 +45,17 @@ type CandidateByJobDetailResponse = {
   };
 };
 
+type CandidateShortlistWriteResponse = {
+  data: {
+    shortlist: { candidateId: string; shortlistedAt: string };
+    created: boolean;
+  };
+};
+
+type CandidateShortlistReadResponse = {
+  data: { candidateId: string; shortlistedAt: string };
+};
+
 async function request<T>(baseUrl: string, path: string, init?: RequestInit) {
   const response = await fetch(`${baseUrl}${path}`, init);
   return { status: response.status, body: (await response.json()) as T };
@@ -148,6 +159,10 @@ function candidatePath(query: Record<string, string>) {
 
 function candidateDetailPath(candidateId: string) {
   return `/api/v1/enterprise/candidates/by-job/${candidateId}`;
+}
+
+function candidateShortlistPath(candidateId: string) {
+  return `/api/v1/enterprise/candidates/by-job/${candidateId}/shortlist`;
 }
 
 async function main() {
@@ -433,6 +448,81 @@ async function main() {
       })).status,
       403,
     );
+
+    assert.equal(
+      (await request<unknown>(runtime.baseUrl, candidateShortlistPath(candidates.exact), { method: 'POST' })).status,
+      401,
+    );
+    assert.equal(
+      (await request<unknown>(runtime.baseUrl, candidateShortlistPath(candidates.exact), {
+        method: 'POST',
+        headers: { authorization: `Bearer ${denied.token}` },
+      })).status,
+      403,
+    );
+    const firstShortlist = await request<CandidateShortlistWriteResponse>(
+      runtime.baseUrl,
+      candidateShortlistPath(candidates.exact),
+      { method: 'POST', headers: { authorization: `Bearer ${admin.token}` } },
+    );
+    assert.equal(firstShortlist.status, 201, JSON.stringify(firstShortlist.body));
+    assert.equal(firstShortlist.body.data.created, true);
+    assert.equal(firstShortlist.body.data.shortlist.candidateId, candidates.exact);
+    assert.match(firstShortlist.body.data.shortlist.shortlistedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+
+    const repeatedShortlist = await request<CandidateShortlistWriteResponse>(
+      runtime.baseUrl,
+      candidateShortlistPath(candidates.exact),
+      { method: 'POST', headers: { authorization: `Bearer ${admin.token}` } },
+    );
+    assert.equal(repeatedShortlist.status, 201, JSON.stringify(repeatedShortlist.body));
+    assert.deepEqual(repeatedShortlist.body.data, {
+      shortlist: firstShortlist.body.data.shortlist,
+      created: false,
+    });
+    assert.equal(
+      await runtime.prisma.enterpriseTalentShortlist.count({
+        where: { companyId, candidateId: candidates.exact },
+      }),
+      1,
+    );
+    assert.equal(
+      await runtime.prisma.auditLog.count({
+        where: {
+          category: 'leadWriteActions',
+          module: 'enterprise.talent-pool',
+          targetObject: candidates.exact,
+          action: 'shortlist',
+          outcome: 'accepted',
+        },
+      }),
+      2,
+    );
+    const shortlistReadback = await request<CandidateShortlistReadResponse>(
+      runtime.baseUrl,
+      candidateShortlistPath(candidates.exact),
+      { headers: { authorization: `Bearer ${admin.token}` } },
+    );
+    assert.equal(shortlistReadback.status, 200, JSON.stringify(shortlistReadback.body));
+    assert.deepEqual(shortlistReadback.body.data, firstShortlist.body.data.shortlist);
+    assert.equal(
+      (await request<unknown>(runtime.baseUrl, candidateShortlistPath(candidates.miss), {
+        method: 'POST',
+        headers: { authorization: `Bearer ${admin.token}` },
+      })).status,
+      403,
+    );
+    assert.equal(
+      (await request<unknown>(runtime.baseUrl, candidateShortlistPath(candidates.exact), {
+        method: 'POST',
+        headers: { authorization: `Bearer ${otherAdmin.token}` },
+      })).status,
+      403,
+    );
+    assert.equal(
+      await runtime.prisma.enterpriseTalentShortlist.count({ where: { companyId: otherCompanyId } }),
+      0,
+    );
     assert.equal(
       (await request<unknown>(runtime.baseUrl, `/api/v1/enterprise/candidates/${candidates.exact}`, {
         headers: { authorization: `Bearer ${admin.token}` },
@@ -506,7 +596,26 @@ async function main() {
       })).status,
       403,
     );
+    assert.equal(
+      (await request<unknown>(runtime.baseUrl, candidateShortlistPath(candidates.exact), {
+        method: 'POST',
+        headers: { authorization: `Bearer ${admin.token}` },
+      })).status,
+      403,
+    );
+    assert.equal(
+      (await request<unknown>(runtime.baseUrl, candidateShortlistPath(candidates.exact), {
+        headers: { authorization: `Bearer ${admin.token}` },
+      })).status,
+      403,
+    );
   } finally {
+    await runtime.prisma.enterpriseTalentShortlist.deleteMany({
+      where: { companyId: { in: [companyId, otherCompanyId] } },
+    });
+    await runtime.prisma.auditLog.deleteMany({
+      where: { module: 'enterprise.talent-pool', targetObject: { in: Object.values(candidates) } },
+    });
     await runtime.prisma.candidateProfile.deleteMany({
       where: { userId: { in: Object.values(candidates) } },
     });
