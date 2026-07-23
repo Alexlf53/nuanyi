@@ -2,6 +2,7 @@ import {
   loginMiniappByPasswordApi,
   loginMiniappBySmsApi,
   resetMiniappPasswordByApi,
+  resetMiniappPasswordCurrentByApi,
   sendMiniappSmsCodeByApi
 } from './miniapp-auth-client';
 import { createMiniappUnauthenticatedError } from './mp-request-error';
@@ -12,6 +13,7 @@ const MINIAPP_SESSION_STORAGE_KEY = 'nuanyi-miniapp-session';
 export interface MiniappSessionContext {
   userId: string;
   token: string;
+  mobile?: string;
   header: Record<string, string>;
 }
 
@@ -64,6 +66,11 @@ export function readMiniappSessionSubject() {
   return userId || undefined;
 }
 
+export function readMiniappSessionMobile() {
+  const stored = uni.getStorageSync(MINIAPP_SESSION_STORAGE_KEY) as Partial<MiniappSessionContext> | undefined;
+  return typeof stored?.mobile === 'string' && stored.mobile.trim() ? stored.mobile.trim() : undefined;
+}
+
 export function hasMiniappSession() {
   const stored = uni.getStorageSync(MINIAPP_SESSION_STORAGE_KEY) as Partial<MiniappSessionContext> | undefined;
   return typeof stored?.token === 'string' && stored.token.trim().length > 0;
@@ -84,7 +91,7 @@ export async function sendMiniappSmsCode(mobile: string, scene: 'login' | 'reset
 export async function loginMiniappByPassword(
   input: MiniappPasswordLoginInput,
 ): Promise<MiniappSessionContext> {
-  return saveMiniappSession(await loginMiniappByPasswordApi(input.mobile.trim(), input.password));
+  return saveMiniappSession(await loginMiniappByPasswordApi(input.mobile.trim(), input.password), input.mobile.trim());
 }
 
 export async function loginMiniappBySms(input: MiniappSmsLoginInput): Promise<MiniappSmsLoginResult> {
@@ -92,7 +99,7 @@ export async function loginMiniappBySms(input: MiniappSmsLoginInput): Promise<Mi
   if (response.registration !== 'registered' && response.registration !== 'existing') {
     throw new Error('登录响应缺少注册状态');
   }
-  const session = saveMiniappSession(response);
+  const session = saveMiniappSession(response, input.mobile.trim());
   return {
     ...session,
     registration: response.registration,
@@ -108,7 +115,11 @@ export async function resetMiniappPassword(input: MiniappResetPasswordInput): Pr
   await resetMiniappPasswordByApi(input.mobile.trim(), input.smsCode.trim(), input.newPassword);
 }
 
-function saveMiniappSession(response: unknown): MiniappSessionContext {
+export async function resetMiniappPasswordCurrent(input: Omit<MiniappResetPasswordInput, 'mobile'>): Promise<void> {
+  await resetMiniappPasswordCurrentByApi(input.smsCode.trim(), input.newPassword, createMiniappSessionHeader());
+}
+
+function saveMiniappSession(response: unknown, mobile?: string): MiniappSessionContext {
   if (!response || typeof response !== 'object') {
     throw new Error('登录响应缺少会话信息');
   }
@@ -121,6 +132,7 @@ function saveMiniappSession(response: unknown): MiniappSessionContext {
   const context: MiniappSessionContext = {
     userId: session.userId,
     token: session.token,
+    ...(mobile ? { mobile } : {}),
     header: {
       Authorization: `Bearer ${session.token}`,
     },

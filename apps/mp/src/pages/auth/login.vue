@@ -76,6 +76,13 @@ function closeForgotPassword() {
   forgotPasswordOpen.value = false;
 }
 
+function handleForgotPasswordSuccess() {
+  forgotPasswordOpen.value = false;
+  clearMiniappSession();
+  uni.showToast({ title: '密码已重置，请重新登录', icon: 'none' });
+  setTimeout(() => uni.reLaunch({ url: '/pages/auth/login' }), 300);
+}
+
 function skipFirstPassword() {
   firstPasswordOpen.value = false;
   continueAfterLogin();
@@ -146,7 +153,7 @@ function continueAfterLogin() {
           helper=""
           :mobile="mobile"
           submit-text="确认重置"
-          @success="closeForgotPassword"
+          @success="handleForgotPasswordSuccess"
           @cancel="closeForgotPassword"
         />
       </view>

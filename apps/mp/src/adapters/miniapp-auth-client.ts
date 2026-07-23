@@ -5,6 +5,7 @@ const MINIAPP_AUTH_SMS_SEND_PATH = '/api/v1/miniapp/auth/send-sms-code';
 const MINIAPP_AUTH_SMS_LOGIN_PATH = '/api/v1/miniapp/auth/login/sms';
 const MINIAPP_AUTH_PASSWORD_LOGIN_PATH = '/api/v1/miniapp/auth/login/password';
 const MINIAPP_AUTH_PASSWORD_RESET_PATH = '/api/v1/miniapp/auth/reset-password';
+const MINIAPP_AUTH_CURRENT_PASSWORD_RESET_PATH = '/api/v1/miniapp/auth/reset-password/current';
 
 interface MiniappApiResponse<T> {
   success?: boolean;
@@ -14,11 +15,12 @@ interface MiniappApiResponse<T> {
   };
 }
 
-async function postAuth<T>(path: string, data: object, fallbackTitle: string): Promise<T> {
+async function postAuth<T>(path: string, data: object, fallbackTitle: string, header?: Record<string, string>): Promise<T> {
   const response = await mpRequest<MiniappApiResponse<T> | T>({
     path,
     method: 'POST',
     data,
+    header,
     errorTitle: fallbackTitle,
   });
 
@@ -58,5 +60,14 @@ export async function resetMiniappPasswordByApi(mobile: string, smsCode: string,
     MINIAPP_AUTH_PASSWORD_RESET_PATH,
     { phone: mobile, code: smsCode, nextPassword: newPassword },
     '密码重置失败',
+  );
+}
+
+export async function resetMiniappPasswordCurrentByApi(smsCode: string, newPassword: string, header: Record<string, string>) {
+  await postAuth<void>(
+    MINIAPP_AUTH_CURRENT_PASSWORD_RESET_PATH,
+    { code: smsCode, nextPassword: newPassword },
+    '当前密码重置失败',
+    header,
   );
 }
