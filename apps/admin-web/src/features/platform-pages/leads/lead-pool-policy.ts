@@ -37,7 +37,6 @@ export const leadPoolForbiddenApiQueryKeys = [
   'appliedEndDate',
 ] as const;
 export const LEAD_POOL_API_BASE_PATH = '/api/v1';
-export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
 
 export class LeadPoolApiError extends Error {
   constructor(

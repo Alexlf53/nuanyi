@@ -24,7 +24,6 @@ export type AdminRequestJsonOptions = {
   createError: AdminApiErrorFactory;
 };
 
-export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
 const ADMIN_API_DEFAULT_ORIGIN = 'http://127.0.0.1:3001';
 const ADMIN_SESSION_STORAGE_KEY = 'nuanyi.admin.session';
 let hasRedirectedForExpiredSession = false;
@@ -50,10 +49,6 @@ export function getAdminApiBaseUrl() {
 
 export function buildAdminApiUrl(path: string, basePath = '') {
   return `${getAdminApiBaseUrl()}${basePath}${path}`;
-}
-
-export function getAdminSessionAccountId() {
-  return getAdminSession().accountId;
 }
 
 export function saveAdminSession(session: AdminSession) {
@@ -178,6 +173,29 @@ export async function requestAdminJson<T>(
     createError,
   }: AdminRequestJsonOptions,
 ): Promise<T> {
+  const response = await requestAdminResponse(path, { basePath, init, requireAdminBearer });
+
+  if (!response.ok) {
+    throw createError(await readAdminApiErrorMessage(response), response.status);
+  }
+
+  const body = (await response.json()) as unknown;
+
+  if (!isAdminApiResponseEnvelope<T>(body)) {
+    throw createError(invalidEnvelopeMessage, 502);
+  }
+
+  return body.data;
+}
+
+export async function requestAdminResponse(
+  path: string,
+  {
+    basePath = '',
+    init,
+    requireAdminBearer = false,
+  }: Pick<AdminRequestJsonOptions, 'basePath' | 'init' | 'requireAdminBearer'> = {},
+): Promise<Response> {
   const session = requireAdminBearer ? getAdminSession() : null;
   const response = await fetch(buildAdminApiUrl(path, basePath), {
     ...init,
@@ -192,14 +210,7 @@ export async function requestAdminJson<T>(
     if (response.status === 401) {
       redirectToAdminLoginAfter401();
     }
-    throw createError(await readAdminApiErrorMessage(response), response.status);
   }
 
-  const body = (await response.json()) as unknown;
-
-  if (!isAdminApiResponseEnvelope<T>(body)) {
-    throw createError(invalidEnvelopeMessage, 502);
-  }
-
-  return body.data;
+  return response;
 }

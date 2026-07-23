@@ -1,11 +1,7 @@
 'use client';
 
 import type { CompanyMemberTierCode, MemberTierOptionDto, MemberTierOptionsResponseDto } from '@nuanyi/shared-kernel';
-import {
-  ADMIN_SESSION_ACCOUNT_HEADER,
-  getAdminSessionAccountId,
-  requestAdminJson,
-} from '../shared/admin-api-client';
+import { requestAdminJson } from '../shared/admin-api-client';
 
 type AdminCompanyMemberTierDto = {
   code: CompanyMemberTierCode;
@@ -93,25 +89,13 @@ export const adminCompanyMemberEndpoints = {
   tierOptions: 'GET /api/v1/admin/member-tiers',
 } as const;
 
-function createHeaders() {
-  return {
-    [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
-  };
-}
-
 function requestCompanyMemberJson<T>(
   path: string,
   init?: RequestInit,
   invalidEnvelopeMessage = '企业会员接口响应格式错误',
 ) {
   return requestAdminJson<T>(path, {
-    init: {
-      ...init,
-      headers: {
-        ...createHeaders(),
-        ...init?.headers,
-      },
-    },
+    init,
     requireAdminBearer: true,
     invalidEnvelopeMessage,
     createError: (message, status) => new AdminCompanyMemberApiError(message, status),
