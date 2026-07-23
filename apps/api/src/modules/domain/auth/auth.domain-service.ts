@@ -67,22 +67,26 @@ export class AuthDomainService {
   async resetPasswordByCode(surface: AuthSurface, phone: string, code: string, nextPassword: string) {
     const normalizedPhone = normalizePhone(phone);
     const account = await this.repository.findAccountByPhone(surface, normalizedPhone);
+    assertPassword(nextPassword);
     await this.verifyCode(surface, 'reset', normalizedPhone, code);
     if (!account || account.status !== 'active') {
       throw new BadRequestException('手机号或验证码错误');
     }
     const hashed = createPasswordHash(nextPassword);
     await this.repository.updatePassword(surface, account.id, hashed.passwordHash, hashed.passwordSalt);
+    await this.repository.deleteSessionsForAccount(account.id);
   }
 
-  async resetPasswordWithSession(surface: Extract<AuthSurface, 'miniapp'>, userId: string, code: string, nextPassword: string) {
-    const account = await this.repository.findAccountByPhone(surface, normalizePhone('13712345678'));
-    if (!account || account.userId !== userId) {
+  async resetPasswordWithSession(surface: Extract<AuthSurface, 'miniapp'>, accountId: string, userId: string, code: string, nextPassword: unknown) {
+    const account = await this.repository.findActiveMiniappAccount(accountId, userId);
+    if (!account) {
       throw new BadRequestException('当前账号不可重置密码');
     }
+    assertPassword(nextPassword);
     await this.verifyCode(surface, 'reset', account.phone, code);
     const hashed = createPasswordHash(nextPassword);
     await this.repository.updatePassword(surface, account.id, hashed.passwordHash, hashed.passwordSalt);
+    await this.repository.deleteSessionsForAccount(account.id);
   }
 
   private async verifyCode(surface: AuthSurface, scene: AuthScene, phone: string, code: string) {
@@ -153,4 +157,10 @@ function normalizePhone(phone: string) {
     throw new BadRequestException('手机号格式不正确');
   }
   return normalized;
+}
+
+function assertPassword(password: unknown): asserts password is string {
+  if (typeof password !== 'string' || password.length < 6 || password.length > 64) {
+    throw new BadRequestException('密码长度应为 6-64 位');
+  }
 }
