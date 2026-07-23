@@ -2,6 +2,7 @@ import { hasMiniappSession } from './miniapp-session';
 
 const MINIAPP_PENDING_ROUTE_STORAGE_KEY = 'nuanyi-miniapp-pending-route';
 const MINIAPP_LOGIN_TOAST_DURATION = 1500;
+const MINIAPP_LOGIN_REDIRECT_DELAY = MINIAPP_LOGIN_TOAST_DURATION + 100;
 const AUTH_ROUTES = new Set(['/pages/auth/login', '/pages/auth/reset-password']);
 
 let redirectingToLogin = false;
@@ -50,10 +51,12 @@ export function redirectToMiniappLogin(targetUrl?: string) {
   }
 
   redirectingToLogin = true;
-  uni.showToast({ title: '请先登录', icon: 'none', duration: MINIAPP_LOGIN_TOAST_DURATION });
+  setTimeout(() => {
+    uni.showToast({ title: '请先登录', icon: 'none', duration: MINIAPP_LOGIN_TOAST_DURATION, mask: true });
+  }, 0);
   setTimeout(() => {
     uni.reLaunch({ url: '/pages/auth/login' });
-  }, MINIAPP_LOGIN_TOAST_DURATION);
+  }, MINIAPP_LOGIN_REDIRECT_DELAY);
 }
 
 export function resetMiniappLoginRedirectState() {
