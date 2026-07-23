@@ -147,7 +147,7 @@ async function makeCurrent(expectationId: string) {
       <view class="job-expectations-page__section-head">
         <text class="ny-section-title">{{ viewModel.currentSectionTitle }}</text>
       </view>
-      <button class="job-expectations-page__add" :class="{ 'is-disabled': viewModel.addAction.disabled }" :aria-label="viewModel.addAction.text" @tap="startAdd">
+      <button v-if="!viewModel.addAction.disabled" class="job-expectations-page__add" :aria-label="viewModel.addAction.text" @tap="startAdd">
         {{ viewModel.addAction.text }}
       </button>
       <view class="job-expectations-page__expectation-list">
