@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const matrix = readFileSync('../api/test/enterprise-talent-job-search-runtime-matrix.test.ts', 'utf8');
+const matrix = readFileSync('src/features/enterprise-pages/talent-job-search/__tests__/talent-job-search-runtime-matrix.test.ts', 'utf8');
 const api = readFileSync('src/features/enterprise-pages/talent-job-search/talent-job-search-api.ts', 'utf8');
 
 assert.match(matrix, /runtime-matrix-token/);

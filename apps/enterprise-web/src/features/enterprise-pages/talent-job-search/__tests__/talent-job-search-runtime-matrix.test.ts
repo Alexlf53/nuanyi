@@ -58,9 +58,9 @@ async function main() {
       return new Response(JSON.stringify({ success: false, error: { message: 'not found' } }), { status: 404 });
     };
 
-    const talentApi = await import('../../enterprise-web/src/features/enterprise-pages/talent-job-search/talent-job-search-api');
-    const transport = await import('../../enterprise-web/src/features/enterprise-session/enterprise-api-transport');
-    const { EnterpriseApiError } = await import('../../enterprise-web/src/features/enterprise-session/enterprise-api-error');
+    const talentApi = await import('../talent-job-search-api');
+    const transport = await import('../../../enterprise-session/enterprise-api-transport');
+    const { EnterpriseApiError } = await import('../../../enterprise-session/enterprise-api-error');
 
     const first = await talentApi.searchEnterpriseTalentByJob({ sort: 'match', page: 1, pageSize: 10 });
     assert.equal(first.items[0]?.shortlisted, false);
