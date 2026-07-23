@@ -21,6 +21,9 @@ assert.match(apiSource, /setCurrentMiniappJobExpectation[\s\S]*\/current[\s\S]*m
 assert.match(storeSource, /fetchMiniappJobExpectations[\s\S]*createMiniappJobExpectation[\s\S]*updateMiniappJobExpectation[\s\S]*deleteMiniappJobExpectation[\s\S]*setCurrentMiniappJobExpectation/, 'store must route all CRUD actions through the API seam');
 assert.doesNotMatch(storeSource, /fetchMiniappProfileJobExpectation|saveMiniappProfileJobExpectation|shouldUseLocalFallback/, 'store must not fall back to the profile route or local success data');
 assert.match(pageSource, /operationError[\s\S]*role="alert"/, 'page must expose API mutation failures as a readable error state');
+assert.match(pageSource, /editorMode = ref<'list' \| 'add' \| 'edit'>\('list'\)/, 'expectation page must default to list mode');
+assert.match(pageSource, /editorMode\.value === 'list'[\s\S]*startAdd[\s\S]*navigateTo\(\{ url: '\/pages\/jobs\/expectations\?mode=add'/, 'new expectation must open a separate editor route from the list');
+assert.match(pageSource, /v-if="editorMode === 'list'"[\s\S]*<template v-else>/, 'list and editor must not render on the same default view');
 
 const originalUni = globalThis.uni;
 const storage = new Map<string, unknown>();
