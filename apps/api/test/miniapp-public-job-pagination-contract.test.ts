@@ -24,7 +24,7 @@ assert.match(application, /query\.companySize/);
 assert.match(application, /query\.disabilityType/);
 assert.match(application, /query\.disabilityLevel/);
 assert.match(application, /PublicJobSearchQueryDto/);
-assert.match(sharedContracts, /publicJobSortOptions = \['latest', 'nearby'\] as const/);
+assert.match(sharedContracts, /publicJobSortOptions = \['latest', 'nearby', 'recommended'\] as const/);
 assert.match(sharedContracts, /export type PublicJobSort = \(typeof publicJobSortOptions\)\[number\]/);
 assert.match(sharedContracts, /sort\?: PublicJobSort;/);
 assert.equal(application.includes('matchesQuery'), false);

@@ -7,6 +7,7 @@ import { NestFactory } from '@nestjs/core';
 import { JobStatus } from '@nuanyi/shared-kernel';
 
 import { AppModule } from '../src/app.module';
+import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 
 interface ApiSuccess<T> {
@@ -43,6 +44,7 @@ async function createApp(): Promise<{ app: INestApplication; baseUrl: string; pr
   process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
   process.env.NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION = '0';
   process.env.NUNYI_API_PERSISTENCE_MODE = 'prisma';
+  process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real';
 
   const app = await NestFactory.create(AppModule, { logger: false });
   app.setGlobalPrefix('api/v1');
@@ -56,6 +58,16 @@ async function requestJson<T>(baseUrl: string, path: string, init?: RequestInit)
   const body = await response.json() as T;
 
   return { status: response.status, body };
+}
+
+async function createMiniappSession(prisma: PrismaService, baseUrl: string, userId: string) {
+  const password = 'AdvancedFilter2026';
+  const hash = createPasswordHash(password);
+  const phone = `1${String(Date.now()).slice(-10)}`;
+  await prisma.authAccount.create({ data: { surface: 'miniapp', accountKey: `advanced-filter-${userId}`, phone, passwordHash: hash.passwordHash, passwordSalt: hash.passwordSalt, status: 'active', mustChangePassword: false, userId, displayName: userId } });
+  const response = await requestJson<{ token: string }>(baseUrl, '/api/v1/miniapp/auth/login/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, password }) });
+  assert.equal(response.status, 201, JSON.stringify(response.body));
+  return response.body.token;
 }
 
 function assertSuccess<T>({ status, body }: { status: number; body: ApiSuccess<T> | ApiFailure }): T {
@@ -126,6 +138,7 @@ async function seedPublishedJob(
       address: '公开职位高级筛选路 1 号',
       latitude: 30.2,
       longitude: 120.1,
+      coordinateSystem: 'BD-09',
       status: JobStatus.Published,
       publishedAt: now,
       latestUpdatedAt: now,
@@ -142,9 +155,15 @@ async function main() {
   const firstCompanyName = '公开高级筛选甲企业';
   const secondCompanyName = '公开高级筛选乙企业';
   const title = `公开高级筛选职位-${Date.now()}`;
+  const userId = `advanced-filter-user-${randomUUID()}`;
   const runtime = await createApp();
 
   try {
+    const token = await createMiniappSession(runtime.prisma, runtime.baseUrl, userId);
+    const authHeaders = { authorization: `Bearer ${token}`, 'x-miniapp-session-user-id': userId };
+    await runtime.prisma.candidateProfile.create({
+      data: { userId, resume: { userId, basicInfo: { highestEducation: '大专', workYears: '1-3年' }, expectedJob: { expectedTitle: '数据标注员', expectedCities: ['杭州市'] }, currentAddress: { address: '杭州市西湖区筛选路', longitude: 120.1, latitude: 30.2, coordinateSystem: 'BD-09' } } as never },
+    });
     await createApprovedCompanyProfile(runtime.prisma, {
       companyId: firstCompanyId,
       companyName: firstCompanyName,
@@ -230,6 +249,19 @@ async function main() {
     assert.equal(filtered.pagination.totalItems, 3);
     assert.equal(filtered.items.length, 1);
     assert.equal(filtered.items[0]?.title, `${title}-page-2`);
+
+    for (const sort of ['latest', 'nearby', 'recommended']) {
+      const result = assertSuccess<PageResponse<JobPostingDto>>(
+        await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
+          runtime.baseUrl,
+          `/api/v1/miniapp/jobs?sort=${sort}&keyword=${encodeURIComponent(title)}&city=${encodeURIComponent('杭州市')}&experienceRequirement=${encodeURIComponent('1-3年')}&educationRequirement=${encodeURIComponent('大专')}&salaryRange=${encodeURIComponent('5K-10K')}&companyNature=${encodeURIComponent('私营')}&companySize=${encodeURIComponent('100-500人')}&disabilityType=${encodeURIComponent('肢体残疾')}&disabilityLevel=${encodeURIComponent('3级及以下')}&page=2&pageSize=1`,
+          { headers: authHeaders },
+        ),
+      );
+      assert.equal(result.pagination.totalItems, 3, sort);
+      assert.equal(result.items.length, 1, sort);
+      assert.equal(result.items[0]?.title, `${title}-page-2`, sort);
+    }
 
     const invalidCompanyNature = await requestJson<ApiSuccess<PageResponse<JobPostingDto>> | ApiFailure>(
       runtime.baseUrl,
