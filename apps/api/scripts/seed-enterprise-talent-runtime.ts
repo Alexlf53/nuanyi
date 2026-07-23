@@ -5,11 +5,16 @@ import { createPasswordHash } from '../src/modules/foundation/auth/auth.reposito
 
 const COMPANY_ID = 'local-enterprise-talent-runtime-company';
 const ACCOUNT_KEY = 'local-enterprise-talent-runtime-admin';
+const READONLY_ACCOUNT_KEY = 'local-enterprise-talent-runtime-readonly';
 const CANDIDATE_ID = 'local-enterprise-talent-runtime-candidate';
 const JOB_ID = 'local-enterprise-talent-runtime-job';
 const ROLE_ID = 'enterprise:enterprise_admin';
+const READONLY_ROLE_CODE = 'enterprise_talent_runtime_readonly';
+const READONLY_ROLE_ID = `enterprise:${READONLY_ROLE_CODE}`;
 const PHONE = '13812345678';
+const READONLY_PHONE = '13812345679';
 const PASSWORD = '123456';
+const READONLY_PERMISSION_CODES = [EnterprisePermissionCode.DashboardView];
 
 class SeedCommandError extends Error {}
 
@@ -20,6 +25,10 @@ type SeedPersistenceStage =
   | 'ensuring_role_permissions'
   | 'ensuring_account'
   | 'ensuring_role_binding'
+  | 'ensuring_readonly_role'
+  | 'ensuring_readonly_role_permissions'
+  | 'ensuring_readonly_account'
+  | 'ensuring_readonly_role_binding'
   | 'ensuring_job'
   | 'ensuring_candidate';
 
@@ -54,12 +63,14 @@ async function main() {
   let stage: SeedPersistenceStage = 'initializing';
 
   try {
-    const phoneOwner = await prisma.authAccount.findFirst({
-      where: { surface: 'enterprise', phone: PHONE },
-      select: { accountKey: true },
-    });
-    if (phoneOwner && phoneOwner.accountKey !== ACCOUNT_KEY) {
-      throw new SeedCommandError('enterprise talent runtime phone is already owned by another account');
+    for (const [phone, accountKey] of [[PHONE, ACCOUNT_KEY], [READONLY_PHONE, READONLY_ACCOUNT_KEY]]) {
+      const phoneOwner = await prisma.authAccount.findFirst({
+        where: { surface: 'enterprise', phone },
+        select: { accountKey: true },
+      });
+      if (phoneOwner && phoneOwner.accountKey !== accountKey) {
+        throw new SeedCommandError('enterprise talent runtime phone is already owned by another account');
+      }
     }
 
     stage = 'ensuring_permissions';
@@ -119,6 +130,56 @@ async function main() {
     await prisma.rbacAccountRole.upsert({
       where: { accountId_roleId: { accountId: account.id, roleId: role.id } },
       create: { accountId: account.id, roleId: role.id },
+      update: {},
+    });
+    stage = 'ensuring_readonly_account';
+    const readonlyAccount = await prisma.authAccount.upsert({
+      where: { accountKey: READONLY_ACCOUNT_KEY },
+      create: {
+        surface: 'enterprise',
+        accountKey: READONLY_ACCOUNT_KEY,
+        phone: READONLY_PHONE,
+        passwordHash: password.passwordHash,
+        passwordSalt: password.passwordSalt,
+        status: 'active',
+        mustChangePassword: false,
+        companyId: COMPANY_ID,
+        displayName: '本地人才搜索受限账号',
+      },
+      update: {
+        phone: READONLY_PHONE,
+        passwordHash: password.passwordHash,
+        passwordSalt: password.passwordSalt,
+        status: 'active',
+        mustChangePassword: false,
+        companyId: COMPANY_ID,
+        displayName: '本地人才搜索受限账号',
+      },
+    });
+    stage = 'ensuring_readonly_role';
+    const readonlyRole = await prisma.rbacRole.upsert({
+      where: { surface_code: { surface: 'enterprise', code: READONLY_ROLE_CODE } },
+      create: { id: READONLY_ROLE_ID, surface: 'enterprise', code: READONLY_ROLE_CODE, name: '本地人才搜索受限账号' },
+      update: { companyId: null, statusLabel: '启用' },
+    });
+    stage = 'ensuring_readonly_role_permissions';
+    await prisma.rbacRolePermission.deleteMany({
+      where: { roleId: readonlyRole.id, permissionCode: { notIn: READONLY_PERMISSION_CODES } },
+    });
+    for (const permissionCode of READONLY_PERMISSION_CODES) {
+      await prisma.rbacRolePermission.upsert({
+        where: { roleId_permissionCode: { roleId: readonlyRole.id, permissionCode } },
+        create: { roleId: readonlyRole.id, permissionCode },
+        update: {},
+      });
+    }
+    stage = 'ensuring_readonly_role_binding';
+    await prisma.rbacAccountRole.deleteMany({
+      where: { accountId: readonlyAccount.id, roleId: { not: readonlyRole.id } },
+    });
+    await prisma.rbacAccountRole.upsert({
+      where: { accountId_roleId: { accountId: readonlyAccount.id, roleId: readonlyRole.id } },
+      create: { accountId: readonlyAccount.id, roleId: readonlyRole.id },
       update: {},
     });
     stage = 'ensuring_job';
