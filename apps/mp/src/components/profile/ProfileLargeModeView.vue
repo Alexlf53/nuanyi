@@ -1,27 +1,21 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import EntityAvatar from '@/components/EntityAvatar.vue';
 import ProfileCertificationEntry from '@/components/profile/ProfileCertificationEntry.vue';
 import ProfileLargeTextSwitch from '@/components/profile/ProfileLargeTextSwitch.vue';
-import ProfileTodoSummary from '@/components/profile/ProfileTodoSummary.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
-import type { MockNavigationTarget, ProfileAction, ProfileOverview, ProfileTodoSummaryItem, ProfileTodoSummary as ProfileTodoSummaryViewModel } from '@/types/models';
-import { getLargeProfileActionValue, getProfileTodoItemValue } from '@/pages/profile/profile-view';
+import type { MockNavigationTarget, ProfileAction, ProfileOverview } from '@/types/models';
+import { getLargeProfileActionValue } from '@/pages/profile/profile-view';
 
 const props = defineProps<{
   largeTextEnabled: boolean;
   profile: ProfileOverview;
   commonActions: ProfileAction[];
-  todoSummary: ProfileTodoSummaryViewModel;
 }>();
-
-const interviewTodoValue = computed(() => getProfileTodoItemValue(props.todoSummary, 'interviews'));
 
 defineEmits<{
   actionTap: [target: MockNavigationTarget];
   certificationTap: [];
   largeTextTap: [];
-  todoTap: [item: ProfileTodoSummaryItem];
   logout: [];
   toggleLargeText: [];
 }>();
@@ -53,20 +47,10 @@ defineEmits<{
       <text class="profile-large-mode__progress-hint">先补齐资料，再去看投递记录和认证入口，会更容易判断下一步。</text>
     </view>
 
-    <ProfileTodoSummary :summary="todoSummary" @item-tap="(item) => $emit('todoTap', item)" />
-
     <view class="profile-large-mode__shortcut ny-card" role="button" tabindex="0" aria-label="查看投递记录" @tap="$emit('actionTap', { type: 'records', tab: '投递' })">
       <view class="profile-large-mode__shortcut-copy">
         <text class="profile-large-mode__shortcut-title">投递记录</text>
         <text class="profile-large-mode__shortcut-desc">查看最近进度，并确认哪些岗位还需要先补资料</text>
-      </view>
-      <text class="profile-large-mode__link">查看</text>
-    </view>
-
-    <view class="profile-large-mode__shortcut ny-card" role="button" tabindex="0" aria-label="查看面试通知" @tap="$emit('actionTap', { type: 'records', tab: '面试' })">
-      <view class="profile-large-mode__shortcut-copy">
-        <text class="profile-large-mode__shortcut-title">面试通知</text>
-        <text class="profile-large-mode__shortcut-desc">{{ interviewTodoValue }}</text>
       </view>
       <text class="profile-large-mode__link">查看</text>
     </view>
