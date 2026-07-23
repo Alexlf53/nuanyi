@@ -1,6 +1,7 @@
 import { FileSearchOutlined, VideoCameraOutlined } from '@ant-design/icons';
 import { Button, Empty, Form, Input, Select, Space, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
+import type { EnterpriseInterviewStatusCountsDto } from '@nuanyi/shared-kernel';
 
 import {
   getInterviewActionDescriptors,
@@ -27,7 +28,7 @@ export const interviewInitialQuery: InterviewListQuery = {
 
 export type InterviewStatusTabKey = 'all' | 'pending_confirmation' | 'pending_interview' | 'passed' | 'not_passed' | 'exception';
 
-export function buildInterviewStatusTabItems(statusCounts: Record<InterviewStatusTabKey, number>) {
+export function buildInterviewStatusTabItems(statusCounts: EnterpriseInterviewStatusCountsDto) {
   const labels: Array<[InterviewStatusTabKey, string]> = [
     ['all', '全部'],
     ['pending_confirmation', '待确认'],
@@ -40,7 +41,6 @@ export function buildInterviewStatusTabItems(statusCounts: Record<InterviewStatu
   return labels.map(([key, label]) => ({
     key,
     label: `${label} (${statusCounts[key]})`,
-    disabled: key === 'exception',
   }));
 }
 

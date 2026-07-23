@@ -150,6 +150,15 @@ if (queryParams.get('method') !== null) {
   throw new Error('Interview query builder must not invent unsupported method query params.');
 }
 
+const exceptionQueryParams = buildEnterpriseInterviewApiListQuery({
+  status: 'exception',
+  page: 2,
+  pageSize: 2,
+});
+if (exceptionQueryParams.get('statusGroup') !== 'exception' || exceptionQueryParams.get('status') !== null) {
+  throw new Error('Exception interview tab must use statusGroup=exception instead of status=exception.');
+}
+
 const detailPromise = getInterviewDetail('interview-20260702-001');
 if (!(detailPromise instanceof Promise)) {
   throw new Error('Interview detail accessor must stay async for API integration.');

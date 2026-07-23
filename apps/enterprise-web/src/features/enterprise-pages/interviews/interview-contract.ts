@@ -10,6 +10,7 @@ export interface EnterpriseInterviewSessionContext {
 export interface InterviewListQuery {
   keyword?: string;
   status?: InterviewStatus | 'all' | 'pending_confirmation' | 'pending_interview' | 'passed' | 'not_passed' | 'exception';
+  statusGroup?: 'exception';
   method?: InterviewMethod | 'all';
   page?: number;
   pageSize?: number;

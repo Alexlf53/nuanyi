@@ -186,7 +186,8 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   async function refreshInterviewsAndDetail(nextInterviewId?: string) {
     const currentQuery: InterviewListQuery = normalizeEnterpriseListFilter({
       keyword: queryForm.getFieldValue('keyword')?.trim(),
-      status: submittedQuery.status ?? 'pending_interview',
+      status: submittedQuery.statusGroup ? undefined : submittedQuery.status ?? 'pending_interview',
+      statusGroup: submittedQuery.statusGroup,
       method: queryForm.getFieldValue('method') ?? 'all',
       page: pageInfo.page,
       pageSize: pageInfo.pageSize,
@@ -324,7 +325,8 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   async function handleSearch(values: InterviewListQuery) {
     await loadInterviews(normalizeEnterpriseListFilter({
       keyword: values.keyword?.trim(),
-      status: submittedQuery.status ?? 'pending_interview',
+      status: submittedQuery.statusGroup ? undefined : submittedQuery.status ?? 'pending_interview',
+      statusGroup: submittedQuery.statusGroup,
       method: values.method ?? 'all',
       page: 1,
       pageSize: pageInfo.pageSize,
@@ -338,9 +340,20 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
 
   async function handleStatusTabChange(status: string) {
     if (status === 'exception') {
+      await loadInterviews({
+        ...submittedQuery,
+        status: undefined,
+        statusGroup: 'exception',
+        page: 1,
+      });
       return;
     }
-    await loadInterviews({ ...submittedQuery, status: status as InterviewListQuery['status'], page: 1 });
+    await loadInterviews({
+      ...submittedQuery,
+      status: status as InterviewListQuery['status'],
+      statusGroup: undefined,
+      page: 1,
+    });
   }
 
   return (
@@ -349,7 +362,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
       <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
         {statusCounts ? (
           <Tabs
-            activeKey={submittedQuery.status ?? 'pending_interview'}
+            activeKey={submittedQuery.statusGroup === 'exception' ? 'exception' : submittedQuery.status ?? 'pending_interview'}
             items={buildInterviewStatusTabItems(statusCounts)}
             onChange={(key) => void handleStatusTabChange(key)}
           />

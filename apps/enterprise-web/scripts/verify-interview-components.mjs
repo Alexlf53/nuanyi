@@ -16,6 +16,7 @@ const files = {
   policy: 'src/features/enterprise-pages/interviews/interview-policy.ts',
   actions: 'src/features/enterprise-pages/interviews/interview-actions.ts',
   adapter: 'src/features/enterprise-pages/interviews/interview-management-adapter.ts',
+  apiClient: 'src/features/enterprise-pages/interviews/interview-api-client.ts',
   mock: 'src/features/enterprise-pages/interviews/interview-mock.ts',
   globals: 'src/app/globals.css',
 };
@@ -55,14 +56,17 @@ if (source.board.includes('renderInterviewSummaryCards')) {
 if (source.config.includes('name="status"') || source.config.includes('label="面试状态"')) {
   violations.push('interview filter must not duplicate the status UI; tabs are the single status source.');
 }
-if (!source.board.includes("status: submittedQuery.status ?? 'pending_interview'")) {
-  violations.push('interview search and refresh must preserve the active tab status.');
+if (!source.board.includes('statusGroup: submittedQuery.statusGroup')) {
+  violations.push('interview search and refresh must preserve the active tab status or status group.');
 }
-if (!source.config.includes("disabled: key === 'exception'")) {
-  violations.push('exception interview tab must remain disabled until API filter support exists.');
+if (source.config.includes("disabled: key === 'exception'")) {
+  violations.push('exception interview tab must be enabled after the formal statusGroup contract lands.');
 }
-if (!source.board.includes("if (status === 'exception')")) {
-  violations.push('interview board must not request the unsupported exception status.');
+if (!source.board.includes("statusGroup: 'exception'")) {
+  violations.push('exception interview tab must request the formal statusGroup=exception query.');
+}
+if (!source.apiClient.includes("queryParams.set('statusGroup', 'exception')") || source.apiClient.includes("queryParams.set('status', 'exception')")) {
+  violations.push('interview API query must encode exception as statusGroup, never status=exception.');
 }
 
 for (const requiredToken of [

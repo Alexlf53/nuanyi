@@ -1,6 +1,7 @@
 export interface EnterpriseListFilterContract {
   keyword?: string;
   status?: string;
+  statusGroup?: string;
   method?: string;
 }
 

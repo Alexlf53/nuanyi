@@ -76,10 +76,6 @@ export async function getInterviewDetailFromApi(
 }
 
 export function buildEnterpriseInterviewApiListQuery(query: InterviewListQuery): URLSearchParams {
-  if (query.status === 'exception') {
-    throw new Error('异常面试筛选等待 API 正式契约');
-  }
-
   const queryParams = new URLSearchParams({
     page: String(query.page ?? 1),
     pageSize: String(query.pageSize ?? 5),
@@ -87,7 +83,11 @@ export function buildEnterpriseInterviewApiListQuery(query: InterviewListQuery):
   });
 
   appendTrimmedQueryParam(queryParams, 'keyword', query.keyword);
-  appendSelectQueryParam(queryParams, 'status', query.status);
+  if (query.status === 'exception' || query.statusGroup === 'exception') {
+    queryParams.set('statusGroup', 'exception');
+  } else {
+    appendSelectQueryParam(queryParams, 'status', query.status);
+  }
   appendSelectQueryParam(queryParams, 'method', query.method);
 
   return queryParams;
