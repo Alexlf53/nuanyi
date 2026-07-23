@@ -14,19 +14,8 @@ import {
   fromEnterpriseInterviewListItemDto,
 } from './interview-mapper';
 import {
-  buildEnterpriseApiHeaders,
-  resolveEnterpriseApiUrl,
+  requestEnterpriseApi,
 } from '../../enterprise-session/enterprise-api-transport';
-
-interface InterviewApiResponse<T> {
-  success: boolean;
-  data?: T;
-  error?: {
-    code?: string;
-    message?: string;
-    details?: unknown;
-  };
-}
 
 export function ensureEnterpriseInterviewSessionContext(
   sessionContext: EnterpriseInterviewSessionContext | undefined,
@@ -98,16 +87,11 @@ export async function requestEnterpriseInterviewApi<T>(
   init: RequestInit & { sessionContext: EnterpriseInterviewSessionContext },
 ): Promise<T> {
   const { sessionContext, ...requestInit } = init;
-  const response = await fetch(resolveEnterpriseApiUrl(path), {
+  const payload = await requestEnterpriseApi<T>(path, {
     ...requestInit,
-    headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext),
+    fallbackMessage: '面试接口请求失败，请稍后重试。',
+    sessionContext,
   });
-
-  if (!response.ok) {
-    throw new Error(await resolveEnterpriseInterviewApiErrorMessage(response));
-  }
-
-  const payload = await response.json() as InterviewApiResponse<T>;
   if (!payload.success) {
     throw new Error(toReadableEnterpriseInterviewApiError(payload.error?.message ?? '面试接口返回失败'));
   }
@@ -160,15 +144,4 @@ function appendSelectQueryParam(
 
   queryParams.set(key, value);
   return true;
-}
-
-async function resolveEnterpriseInterviewApiErrorMessage(response: Response): Promise<string> {
-  try {
-    const payload = await response.json() as { message?: string; error?: { message?: string } };
-    return toReadableEnterpriseInterviewApiError(
-      payload.error?.message ?? payload.message ?? `面试接口请求失败：${response.status}`,
-    );
-  } catch {
-    return `面试接口请求失败：${response.status}`;
-  }
 }
