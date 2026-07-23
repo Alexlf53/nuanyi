@@ -15,17 +15,11 @@ const JOB_ID = 'local-enterprise-talent-runtime-job';
 
 async function main() {
   assert.ok(DATABASE_URL, 'DATABASE_URL is required');
-  assert.throws(
-    () => execFileSync('pnpm', ['--filter', '@nuanyi/api', 'seed:enterprise-talent-runtime'], {
-      cwd: process.cwd(),
-      env: { ...process.env, DATABASE_URL: '' },
-      encoding: 'utf8',
-      stdio: 'pipe',
-    }),
-    /DATABASE_URL is required/,
-  );
-
   const command = ['--filter', '@nuanyi/api', 'seed:enterprise-talent-runtime'];
+  assertSeedRejected(command, { DATABASE_URL, NUNYI_LOCAL_DEV_SEED: '', NODE_ENV: 'test' }, /NUNYI_LOCAL_DEV_SEED=1 is required/);
+  assertSeedRejected(command, { DATABASE_URL, NUNYI_LOCAL_DEV_SEED: '1', NODE_ENV: 'production' }, /disabled in production/);
+  assertSeedRejected(command, { DATABASE_URL: '', NUNYI_LOCAL_DEV_SEED: '1', NODE_ENV: 'test' }, /DATABASE_URL is required/);
+
   const first = runSeed(command);
   const second = runSeed(command);
   assert.equal(first.trim().split('\n').at(-1), 'enterprise talent runtime seed completed');
@@ -84,9 +78,26 @@ async function main() {
 function runSeed(command: string[]): string {
   return execFileSync('pnpm', command, {
     cwd: process.cwd(),
-    env: { ...process.env, DATABASE_URL },
+    env: { ...process.env, DATABASE_URL, NUNYI_LOCAL_DEV_SEED: '1', NODE_ENV: 'test' },
     encoding: 'utf8',
   });
+}
+
+function assertSeedRejected(command: string[], overrides: NodeJS.ProcessEnv, expectedMessage: RegExp): void {
+  assert.throws(
+    () => execFileSync('pnpm', command, {
+      cwd: process.cwd(),
+      env: { ...process.env, ...overrides },
+      encoding: 'utf8',
+      stdio: 'pipe',
+    }),
+    (error: unknown) => {
+      const stderr = error && typeof error === 'object' && 'stderr' in error
+        ? String((error as { stderr?: unknown }).stderr)
+        : '';
+      return expectedMessage.test(stderr);
+    },
+  );
 }
 
 async function request<T>(baseUrl: string, path: string, init?: RequestInit) {

@@ -11,6 +11,15 @@ const ROLE_ID = 'enterprise:enterprise_admin';
 const PHONE = '13812345678';
 const PASSWORD = '123456';
 
+function assertLocalDevelopmentSeedAllowed(): void {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('enterprise talent runtime seed is disabled in production');
+  }
+  if (process.env.NUNYI_LOCAL_DEV_SEED !== '1') {
+    throw new Error('NUNYI_LOCAL_DEV_SEED=1 is required for enterprise talent runtime seed');
+  }
+}
+
 function requireDatabaseUrl(): string {
   const databaseUrl = process.env.DATABASE_URL?.trim();
   if (!databaseUrl) {
@@ -20,6 +29,7 @@ function requireDatabaseUrl(): string {
 }
 
 async function main() {
+  assertLocalDevelopmentSeedAllowed();
   const prisma = new PrismaClient({ datasources: { db: { url: requireDatabaseUrl() } } });
   const password = createPasswordHash(PASSWORD);
   const now = new Date();
