@@ -34,7 +34,7 @@ assert.match(querySource, /page: query\.page \?\? 1[\s\S]*pageSize: query\.pageS
 assert.match(querySource, /normalizeQueryText[\s\S]*data\.keyword = keyword[\s\S]*data\.city = city[\s\S]*data\.experienceRequirement = experienceRequirement[\s\S]*data\.educationRequirement = educationRequirement/, 'supported optional filters must be normalized before transport');
 assert.match(querySource, /sort\?: 'latest' \| 'nearby' \| 'recommended';/, 'miniapp query must expose only formal server sort values');
 for (const field of ['salaryRange', 'companyNature', 'companySize', 'disabilityType', 'disabilityLevel']) {
-  assert.match(apiQueryDto, new RegExp(`${field}\\?: string`), `API query DTO must expose ${field}`);
+  assert.match(apiQueryDto, new RegExp(`${field}\\?: (?:string|PublicJobDisabilityType)`), `API query DTO must expose ${field}`);
   assert.match(querySource, new RegExp(`${field}\\?: string`), `miniapp query must expose ${field}`);
 }
 

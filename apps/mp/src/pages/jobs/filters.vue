@@ -5,6 +5,7 @@ import {
   companySizeOptions,
   publicJobCompanyNatureOptions,
   publicJobDisabilityLevelOptions,
+  publicJobDisabilityTypeOptions,
   publicJobSalaryRangeOptions,
   resumeEducationOptions,
   resumeWorkYearsOptions,
@@ -18,14 +19,13 @@ type Category = { key: CategoryKey; label: string; options: readonly string[]; s
 
 const { largeTextEnabled } = useLargeText();
 const allOption = '全部';
-const disabilityTypeOptions = ['视力残疾', '听力残疾', '言语残疾', '肢体残疾', '智力残疾', '精神残疾', '多重残疾'] as const;
 const categories: readonly Category[] = [
   { key: 'salaryRange', label: '薪资待遇', options: [allOption, ...publicJobSalaryRangeOptions], supported: true },
   { key: 'experience', label: '经验要求', options: [allOption, ...resumeWorkYearsOptions], supported: true },
   { key: 'education', label: '学历要求', options: [allOption, ...resumeEducationOptions], supported: true },
   { key: 'companyNature', label: '公司性质', options: [allOption, ...publicJobCompanyNatureOptions], supported: true },
   { key: 'companySize', label: '公司规模', options: [allOption, ...companySizeOptions], supported: true },
-  { key: 'disabilityType', label: '残障类别', options: [allOption, ...disabilityTypeOptions], supported: true },
+  { key: 'disabilityType', label: '残障类别', options: [allOption, ...publicJobDisabilityTypeOptions], supported: true },
   { key: 'disabilityLevel', label: '残障等级', options: [allOption, ...publicJobDisabilityLevelOptions], supported: true },
 ];
 
