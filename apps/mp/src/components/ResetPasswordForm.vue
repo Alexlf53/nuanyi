@@ -90,12 +90,14 @@ async function submitReset() {
       <text v-if="helper" class="reset-password-form__desc">{{ helper }}</text>
     </view>
 
-    <view class="reset-password-form__field">
-      <template v-if="!currentSession">
+    <view v-if="!currentSession || !account" class="reset-password-form__field">
+      <template>
         <text class="reset-password-form__label">账号</text>
+        <text v-if="currentSession" class="reset-password-form__desc">当前会话未保存手机号，仅用于发送验证码；重置仍校验当前 Bearer 账号。</text>
         <input v-model="account" class="reset-password-form__input" type="number" maxlength="11" aria-label="账号手机号" placeholder="请输入账号手机号" />
       </template>
     </view>
+    <view v-else class="reset-password-form__session-phone" role="status">将向当前账号绑定手机号发送验证码</view>
 
     <view class="reset-password-form__field">
       <text class="reset-password-form__label">新密码</text>
