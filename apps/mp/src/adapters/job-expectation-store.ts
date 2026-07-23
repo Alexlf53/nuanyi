@@ -34,7 +34,6 @@ export interface JobExpectationPageViewModel {
   saveAction: { text: string; disabled: boolean; unavailableText: string };
   salaryMode: { label: string; selected: string; helperText: string };
   expectations: Array<StoredJobExpectation & {
-    tagText: string;
     editAction: { text: string; disabled: boolean; unavailableText: string };
     deleteAction: { text: string; disabled: boolean; unavailableText: string };
     setCurrentAction: { text: string; disabled: boolean; unavailableText: string };
@@ -110,7 +109,7 @@ export function createJobExpectationPageViewModel(editingId?: string): JobExpect
   return {
     title: '求职期望',
     description: '管理期望职位、城市、薪资和行业。保存后以平台最新读回为准。',
-    countText: `已添加 ${expectations.length}/${MAX_EXPECTATIONS} 项`,
+    countText: `${expectations.length}/${MAX_EXPECTATIONS}`,
     currentSectionTitle: '期望列表',
     editorSectionTitle: editingId ? '编辑期望' : '新增期望',
     boundaryRulesTitle: '填写边界',
@@ -128,7 +127,6 @@ export function createJobExpectationPageViewModel(editingId?: string): JobExpect
     },
     expectations: expectations.map((item) => ({
       ...item,
-      tagText: item.isCurrent ? '当前使用' : '备选',
       editAction: { text: '编辑', disabled: false, unavailableText: '' },
       deleteAction: { text: '删除', disabled: false, unavailableText: '' },
       setCurrentAction: { text: item.isCurrent ? '当前期望' : '设为当前', disabled: item.isCurrent, unavailableText: '' },

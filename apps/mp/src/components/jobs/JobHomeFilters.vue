@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { MiniappJobListQuery } from '@/adapters/miniapp-job-api';
 
 export interface JobHomeExpectationTab {
@@ -22,6 +23,11 @@ const emit = defineEmits<{
   selectExpectation: [expectationId: string];
   retryExpectations: [];
 }>();
+
+const activeExpectationTabId = computed(() => {
+  const selected = props.expectations.find((item) => item.isCurrent);
+  return selected ? `expectation-tab-${selected.id}` : '';
+});
 
 function openCityPage() {
   const city = encodeURIComponent(props.query.city || '');
@@ -67,7 +73,7 @@ function selectRecommended() {
 <template>
   <view class="job-home-filters">
     <view class="job-home-filters__expectation-row" aria-label="求职期望">
-      <view class="job-home-filters__expectation-tabs">
+      <scroll-view class="job-home-filters__expectation-tabs" scroll-x :scroll-into-view="activeExpectationTabId" scroll-with-animation>
         <view v-if="expectationState === 'loading'" class="job-home-filters__expectation-state" role="status">正在同步求职期望</view>
         <view v-else-if="expectationState === 'error'" class="job-home-filters__expectation-state is-error" role="alert">
           <text>{{ expectationError || '求职期望加载失败' }}</text>
@@ -77,6 +83,7 @@ function selectRecommended() {
         <template v-else>
           <button
             v-for="item in expectations"
+            :id="`expectation-tab-${item.id}`"
             :key="item.id"
             class="job-home-filters__expectation-tab"
             :class="{ 'is-active': item.isCurrent, 'is-pending': expectationActionPending }"
@@ -88,7 +95,7 @@ function selectRecommended() {
             {{ item.title }}<text v-if="item.workCity"> · {{ item.workCity }}</text>
           </button>
         </template>
-      </view>
+      </scroll-view>
       <button class="job-home-filters__icon-button" aria-label="新增职位期望" @tap="openExpectations">
         <text aria-hidden="true">+</text>
       </button>
@@ -149,11 +156,11 @@ function selectRecommended() {
 
 .job-home-filters__expectation-tabs {
   display: flex;
+  box-sizing: border-box;
   min-width: 0;
   flex: 1;
   align-items: center;
   gap: 12rpx;
-  overflow-x: auto;
   white-space: nowrap;
 }
 

@@ -147,6 +147,7 @@ async function deleteEditingExpectation() {
     <view v-if="editorMode === 'list'" class="job-expectations-page__section">
       <view class="job-expectations-page__section-head">
         <text class="ny-section-title">{{ viewModel.currentSectionTitle }}</text>
+        <text class="job-expectations-page__count" aria-label="已创建期望数量">{{ viewModel.countText }}</text>
       </view>
       <button v-if="!viewModel.addAction.disabled" class="job-expectations-page__add" :aria-label="viewModel.addAction.text" @tap="startAdd">
         {{ viewModel.addAction.text }}
@@ -164,7 +165,6 @@ async function deleteEditingExpectation() {
             <text v-if="item.otherCities.length" class="job-expectations-page__expectation-extra">也考虑：{{ item.otherCities.join('、') }}</text>
           </view>
           <view class="job-expectations-page__expectation-side">
-            <text class="job-expectations-page__expectation-tag">{{ item.tagText }}</text>
             <view class="job-expectations-page__expectation-actions">
               <button
                 class="job-expectations-page__edit-arrow"
@@ -265,6 +265,14 @@ async function deleteEditingExpectation() {
   text-align: right;
 }
 
+.job-expectations-page__count {
+  flex-shrink: 0;
+  color: var(--ny-color-text-secondary);
+  font-size: 26rpx;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .job-expectations-page__expectation-list,
 .job-expectations-page__form,
 .job-expectations-page__status-list,
@@ -318,20 +326,12 @@ async function deleteEditingExpectation() {
   line-height: 1.36;
 }
 
-.job-expectations-page__expectation-tag,
 .job-expectations-page__required,
 .job-expectations-page__optional,
 .job-expectations-page__status {
   border-radius: 999rpx;
   font-size: 24rpx;
   line-height: 1.35;
-}
-
-.job-expectations-page__expectation-tag {
-  flex-shrink: 0;
-  padding: 8rpx 14rpx;
-  color: var(--ny-color-primary);
-  background: rgba(16, 167, 163, 0.12);
 }
 
 .job-expectations-page__expectation-side,

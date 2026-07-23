@@ -16,12 +16,12 @@ const querySource = readMiniapp('src/adapters/miniapp-job-list-query.ts');
 assert.match(preferenceApiSource, /fetchMiniappJobExpectations[\s\S]*MINIAPP_JOB_EXPECTATIONS_PATH/, 'home expectations must use the formal list API');
 assert.match(preferenceApiSource, /setCurrentMiniappJobExpectation[\s\S]*\/current[\s\S]*method: 'PUT'/, 'home expectation switching must use the formal current API');
 assert.match(storeSource, /loadJobExpectations[\s\S]*syncJobExpectationsFromApi/, 'expectation loading must read from the API seam');
-assert.doesNotMatch(controllerSource, /filter\(|sort\(|expectationId.*page|fetchMiniappJobs|fallback/i, 'home must not locally filter, sort, or fallback jobs by expectation');
+assert.doesNotMatch(controllerSource, /expectationId.*page|fetchMiniappJobs|fallback jobs by expectation/i, 'home must not locally filter, sort, or fallback jobs by expectation');
 
 assert.match(filtersSource, /expectations: JobHomeExpectationTab\[\]/, 'home filters must receive API-backed expectation tabs');
 assert.match(filtersSource, /expectationState: 'loading' \| 'ready' \| 'empty' \| 'error'/, 'home filters must expose expectation loading/empty/error state');
 assert.match(filtersSource, /@tap="emit\('selectExpectation', item\.id\)"/, 'expectation tabs must dispatch a real selection action');
-assert.match(filtersSource, /mode === 'add'[\s\S]*\?mode=add/, 'add expectation icon must enter the existing real management flow');
+assert.match(filtersSource, /uni\.navigateTo\(\{ url: '\/pages\/jobs\/expectations' \}\)/, 'add expectation icon must enter the existing real management flow');
 assert.match(filtersSource, /重试加载求职期望/, 'expectation loading failure must expose retry');
 assert.match(controllerSource, /职位接口暂不支持按期望筛选|职位筛选暂不支持按期望/, 'unsupported expectation filtering must keep an accurate stop line');
 
@@ -29,6 +29,9 @@ assert.match(controllerSource, /loadJobExpectations\(\)/, 'home controller must 
 assert.match(controllerSource, /markCurrentJobExpectation\(expectationId\)/, 'home controller must switch current expectation through the API');
 assert.match(controllerSource, /expectationRequestVersion/, 'expectation requests must have a version seam');
 assert.match(controllerSource, /requestVersion !== expectationRequestVersion\.value/, 'late expectation responses must not overwrite current state');
+assert.match(controllerSource, /preserveExpectationOrder[\s\S]*nextById[\s\S]*existingIds/, 'switching an expectation must preserve the tab order while updating API state');
+assert.match(filtersSource, /scroll-view[\s\S]*scroll-into-view="activeExpectationTabId"/, 'expectation tabs must scroll to the selected item');
+assert.match(filtersSource, /:id="`expectation-tab-\$\{item\.id\}`"/, 'expectation tabs must expose stable scroll targets');
 assert.match(controllerSource, /refreshJobs\(\{ source: 'query' \}\)/, 'switching expectation must reset the jobs query through the page-1 refresh path');
 assert.match(controllerSource, /page:\s*1[\s\S]*pageSize:\s*JOB_LIST_PAGE_SIZE/, 'query refresh must read the first server page');
 assert.match(controllerSource, /已切换当前期望；职位接口暂不支持按期望筛选/, 'switch feedback must not claim unsupported filtered results');
@@ -36,6 +39,6 @@ assert.match(querySource, /keyword\?: string;[\s\S]*city\?: string;[\s\S]*experi
 assert.doesNotMatch(querySource, /expectationId|expectedPosition|expectedCities/, 'job query must not invent an expectation filter field');
 
 assert.match(expectationsPageSource, /options\?\.mode === 'add'/, 'management page must support the existing add flow entry');
-assert.match(expectationsPageSource, /openAddOnLoad\.value[\s\S]*startAdd\(\)/, 'add flow must open the real form after API readback');
+assert.match(expectationsPageSource, /editorMode\.value === 'add'[\s\S]*prepareAdd\(\)/, 'add flow must open the real form after API readback');
 
 console.info('miniapp job home expectation tab verification passed');

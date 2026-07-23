@@ -25,7 +25,8 @@ assert.match(pageSource, /operationError[\s\S]*role="alert"/, 'page must expose 
 assert.match(pageSource, /editorMode = ref<'list' \| 'add' \| 'edit'>\('list'\)/, 'expectation page must default to list mode');
 assert.match(pageSource, /editorMode\.value === 'list'[\s\S]*startAdd[\s\S]*navigateTo\(\{ url: '\/pages\/jobs\/expectations\?mode=add'/, 'new expectation must open a separate editor route from the list');
 assert.match(pageSource, /v-if="editorMode === 'list'"[\s\S]*<template v-else>/, 'list and editor must not render on the same default view');
-assert.doesNotMatch(pageSource, /job-expectations-page__header|job-expectations-page__description|job-expectations-page__count/, 'list view must only show the expectation list surface');
+assert.match(pageSource, /job-expectations-page__count[\s\S]*viewModel\.countText/, 'list view must show the created expectation count');
+assert.doesNotMatch(pageSource, /当前使用|备选|item\.tagText/, 'list view must not show expectation status tags');
 assert.match(homeFiltersSource, /aria-label="新增职位期望"[\s\S]*openExpectations/, 'home expectation entry must open the list first');
 assert.doesNotMatch(homeFiltersSource, /openExpectations\(['"]add['"]\)|mode=add/, 'home expectation entry must not bypass the list');
 assert.match(pageSource, /job-expectations-page__edit-arrow/, 'expectation list edit action must be an arrow affordance');
