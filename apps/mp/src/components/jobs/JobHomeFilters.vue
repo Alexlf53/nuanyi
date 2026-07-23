@@ -131,7 +131,6 @@ function selectRecommended() {
   position: sticky;
   z-index: 10;
   top: 0;
-  border-bottom: 1rpx solid rgba(229, 231, 235, 0.68);
   background: var(--ny-color-card-bg);
   padding: 12rpx 28rpx 16rpx;
 }
