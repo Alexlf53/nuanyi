@@ -11,11 +11,13 @@ const props = withDefaults(defineProps<{
   helper?: string;
   mobile?: string;
   submitText?: string;
+  cancelText?: string;
 }>(), {
   title: '重置密码',
   helper: '通过账号获取验证码后，重新设置登录密码。',
   mobile: '',
-  submitText: '确认重置'
+  submitText: '确认重置',
+  cancelText: '取消'
 });
 
 const emit = defineEmits<{
@@ -48,6 +50,14 @@ async function sendCode() {
 }
 
 async function submitReset() {
+  if (!/^1\d{10}$/.test(account.value.trim())) {
+    uni.showToast({ title: '请输入正确手机号', icon: 'none' });
+    return;
+  }
+  if (newPassword.value.length < 6 || newPassword.value.length > 64) {
+    uni.showToast({ title: '密码长度需为 6-64 位', icon: 'none' });
+    return;
+  }
   if (newPassword.value !== confirmPassword.value) {
     uni.showToast({ title: '两次输入的新密码不一致', icon: 'none' });
     return;
@@ -98,8 +108,8 @@ async function submitReset() {
     </view>
 
     <view class="reset-password-form__actions">
-      <button v-if="canCancel" class="reset-password-form__secondary" aria-label="取消" @tap="emit('cancel')">取消</button>
-      <button class="reset-password-form__submit" :aria-label="submitText" @tap="submitReset">{{ submitting ? '提交中...' : submitText }}</button>
+      <button v-if="canCancel" class="reset-password-form__secondary" :aria-label="cancelText" @tap="emit('cancel')">{{ cancelText }}</button>
+      <button class="reset-password-form__submit" :disabled="submitting" :aria-label="submitText" @tap="submitReset">{{ submitting ? '提交中...' : submitText }}</button>
     </view>
   </view>
 </template>
