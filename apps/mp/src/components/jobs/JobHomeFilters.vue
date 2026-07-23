@@ -296,7 +296,6 @@ function selectRecommended() {
   min-height: 76rpx;
   justify-content: space-between;
   gap: 16rpx;
-  border-top: 1rpx solid rgba(229, 231, 235, 0.68);
   padding-top: 8rpx;
 }
 

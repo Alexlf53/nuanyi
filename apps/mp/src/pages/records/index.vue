@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { onHide, onReachBottom, onShow } from '@dcloudio/uni-app';
+import { onHide, onReachBottom, onShow, onTabItemTap } from '@dcloudio/uni-app';
 import RecordCard from '@/components/records/RecordCard.vue';
 import RecordDateFilter from '@/components/records/RecordDateFilter.vue';
 import RecordTabs from '@/components/records/RecordTabs.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { getRecordData } from '@/adapters/application-adapter';
+import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
 import { useLargeText } from '@/composables/useLargeText';
 import { formatRecordMonth, getApplicationDetailUrl, recordTabs, type RecordTab } from './record-view';
 import { useRecordCenterController } from './useRecordCenterController';
@@ -47,8 +48,17 @@ const emptyCopy = computed(() => !recordLoading.value && !recordNotice.value && 
 let refreshPromise: Promise<void> | undefined;
 
 onShow(() => {
+  if (!requireMiniappLogin('/pages/records/index')) {
+    invalidateRecordRequests();
+    return;
+  }
+
   recordData.value = getRecordData();
   void refreshRecords();
+});
+
+onTabItemTap(() => {
+  requireMiniappLogin('/pages/records/index');
 });
 
 onHide(() => {

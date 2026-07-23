@@ -9,6 +9,8 @@ const gate = read('src/adapters/miniapp-auth-gate.ts');
 const app = read('src/App.vue');
 const login = read('src/pages/auth/login.vue');
 const jobs = read('src/pages/jobs/index.vue');
+const records = read('src/pages/records/index.vue');
+const profile = read('src/pages/profile/index.vue');
 const auth = read('../api/src/modules/foundation/auth/auth.repository.ts');
 
 assert.match(gate, /pages\/jobs\/index/);
@@ -20,6 +22,8 @@ assert.match(app, /installMiniappNavigationGate\(\)/);
 assert.match(login, /consumeMiniappPendingRoute\(\)/);
 assert.match(login, /pendingRoute\.split\('\?'\)/);
 assert.match(jobs, /requireMiniappLogin\('\/pages\/jobs\/index'\)/);
+assert.match(records, /onTabItemTap[\s\S]*requireMiniappLogin\('\/pages\/records\/index'\)/);
+assert.match(profile, /onTabItemTap[\s\S]*requireMiniappLogin\('\/pages\/profile\/index'\)/);
 assert.match(auth, /miniapp-user-local-15967110540/);
 assert.match(auth, /NODE_ENV !== 'production'/);
 

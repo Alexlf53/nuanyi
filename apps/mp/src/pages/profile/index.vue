@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { onShow, onTabItemTap } from '@dcloudio/uni-app';
 import ProfileActionGrid from '@/components/profile/ProfileActionGrid.vue';
 import ProfileAccountCard from '@/components/profile/ProfileAccountCard.vue';
 import ProfileCertificationEntry from '@/components/profile/ProfileCertificationEntry.vue';
@@ -11,6 +11,7 @@ import ProfileTodoSummary from '@/components/profile/ProfileTodoSummary.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { loadProfileTodoSummary } from '@/adapters/me-overview-adapter';
 import { clearMiniappSession } from '@/adapters/miniapp-session';
+import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
 import { loadProfileOverviewWithCertificationStatus } from '@/adapters/profile-adapter';
 import { runMockNavigation } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
@@ -30,8 +31,16 @@ const profileRuntimeCopy = ref<RuntimeStateCopy | undefined>({
 });
 const { largeTextEnabled, toggleLargeText } = useLargeText();
 
-onLoad(() => {
+onShow(() => {
+  if (!requireMiniappLogin('/pages/profile/index')) {
+    return;
+  }
+
   void refreshProfileRuntime();
+});
+
+onTabItemTap(() => {
+  requireMiniappLogin('/pages/profile/index');
 });
 
 async function refreshProfileRuntime() {
