@@ -65,7 +65,7 @@ async function main() {
 
     const concurrentCode = await sendCode(baseUrl, phone);
     const concurrent = await Promise.all([login(baseUrl, phone, concurrentCode), login(baseUrl, phone, concurrentCode)]);
-    assert.deepEqual(concurrent.map((response) => response.status), [201, 201]);
+    assert.deepEqual(concurrent.map((response) => response.status).sort(), [201, 400]);
     assert.equal((await prisma.authAccount.count({ where: { surface: 'miniapp', phone } })), 1);
 
     const invalid = await login(baseUrl, phone, '000000');
