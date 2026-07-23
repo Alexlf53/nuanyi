@@ -15,6 +15,8 @@ const page = read('src/features/platform-pages/settings/roles-page.tsx');
   'async save(payload: AdminRoleSavePayload)',
   'const { roleId, ...update } = payload',
   'JSON.stringify(update)',
+  'return this.detail(roleId)',
+  'createError: (message, status) => new AdminRbacApiError(message, status)',
   'roleName',
   'scopeLabel',
   'permissionCodes',
@@ -51,6 +53,7 @@ const page = read('src/features/platform-pages/settings/roles-page.tsx');
   '重新加载',
   'destroyOnClose',
   'okButtonProps={{ disabled: isEditLoading || !editingRole || !canEditRoles }}',
+  "messageApi.error(getSafeAdminRbacErrorMessage(error, '角色保存失败，请稍后重试'))",
 ].forEach((requiredToken) => {
   if (!page.includes(requiredToken)) {
     throw new Error(
@@ -66,6 +69,10 @@ if (
   throw new Error(
     'Admin role edit success copy must follow backend readback and permission refresh.',
   );
+}
+
+if (page.includes('disabled={editingRole.protected}')) {
+  throw new Error('Protected-role edit behavior must remain owned by the API response, not a frontend shortcut.');
 }
 
 console.log('admin role edit modal runtime guard passed');
