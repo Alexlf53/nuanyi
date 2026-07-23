@@ -99,6 +99,7 @@ async function main() {
     await first.prisma.authSession.create({ data: { token: deniedToken, surface: 'enterprise', accountId: enterpriseDenied.id, companyId, mustChangePassword: false } });
 
     second = await createApp();
+    const invalidAuditCountBefore = await second.prisma.auditLog.count({ where: { module: '认证会话', result: '会话无效' } });
     for (const surface of ['admin', 'enterprise', 'miniapp'] as const) {
       assert.equal((await protectedRead(second.baseUrl, surface, tokens[surface])).status, 200, `${surface} cross-instance bearer read`);
       const forgedHeaders = surface === 'admin'
@@ -118,10 +119,19 @@ async function main() {
       assert.equal((await protectedRead(second.baseUrl, surface, tokens[surface])).status, 401, `${surface} revoked bearer rejected across instances`);
     }
     assert.equal((await protectedRead(second.baseUrl, 'enterprise', deniedToken)).status, 403, 'valid enterprise bearer without permissions remains forbidden');
+    const lifecycleEvents = await second.prisma.auditLog.findMany({
+      where: { module: '认证会话', operatorName: { in: accountIds } },
+      select: { action: true, result: true, operatorName: true, targetObject: true },
+    });
+    assert.equal(lifecycleEvents.filter((event) => event.action === 'login' && event.result === '成功').length, 3, 'three login creation audits');
+    assert.equal(lifecycleEvents.filter((event) => event.action === 'invalidate' && event.result === '成功').length, 3, 'three password reset invalidation audits');
+    assert.equal(JSON.stringify(lifecycleEvents).includes('dev-token-'), false, 'audit evidence must not expose session credentials');
+    assert.equal(await second.prisma.auditLog.count({ where: { module: '认证会话', result: '会话无效' } }), invalidAuditCountBefore + 6, 'unknown and reset-invalidated bearers are audited');
   } finally {
     const prisma = first?.prisma ?? second?.prisma;
     if (prisma && accountIds.length > 0) {
       await prisma.authSession.deleteMany({ where: { accountId: { in: accountIds } } });
+      await prisma.auditLog.deleteMany({ where: { module: '认证会话', operatorName: { in: accountIds } } });
       await prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accountIds } } });
       await prisma.authAccount.deleteMany({ where: { id: { in: accountIds } } });
     }

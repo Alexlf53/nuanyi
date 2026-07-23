@@ -10,6 +10,7 @@ import { RequestContext } from './request-context';
 import { RbacP0RouteKey, getRoutePermissionMetadata } from './route-permission-registry';
 import { FailClosedSessionAdapter, SESSION_ADAPTER, SessionAdapterPort } from './session-adapter';
 import { Inject } from '@nestjs/common';
+import { AUDIT_LOG_WRITER, AuditLogWriterPort, InProcessAuditLogWriter } from '../audit-log/audit-log-writer';
 
 @Injectable()
 export class RoutePermissionGuard implements CanActivate {
@@ -20,6 +21,8 @@ export class RoutePermissionGuard implements CanActivate {
     private readonly authorizationPolicy: AuthorizationPolicyService,
     @Inject(SESSION_ADAPTER)
     private readonly sessionAdapter: SessionAdapterPort = new FailClosedSessionAdapter(),
+    @Inject(AUDIT_LOG_WRITER)
+    private readonly auditLogWriter: AuditLogWriterPort = new InProcessAuditLogWriter(),
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -45,7 +48,11 @@ export class RoutePermissionGuard implements CanActivate {
           return true;
         }
 
-        throw createAuthHttpException(401, 'AUTH_REQUEST_CONTEXT_REQUIRED', '登录状态已失效');
+        await this.auditLogWriter.write({
+          category: 'authSessionActions', actorKind: 'system', resourceKind: 'session', action: 'invalidate', outcome: 'rejected',
+          module: '认证会话', actionLabel: '拒绝无效会话', targetObject: metadata.surface, result: '会话无效',
+        });
+        throw createAuthHttpException(401, 'AUTH_SESSION_INVALID', '登录状态已失效');
       }
 
       request.requestContext = session.requestContext;

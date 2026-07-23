@@ -2,6 +2,7 @@ export const AUDIT_LOG_WRITER = Symbol('AUDIT_LOG_WRITER');
 export const AUDIT_LOG_WRITER_DIAGNOSTIC = Symbol('AUDIT_LOG_WRITER_DIAGNOSTIC');
 
 export interface AuditLogPreflightCounts {
+  authSessionActions: number;
   auditReviewActions: number;
   materialViewActions: number;
   leadWriteActions: number;
@@ -30,8 +31,8 @@ export interface AuditLogWriteEvent {
   category: keyof AuditLogPreflightCounts;
   correlationId?: string;
   actorKind?: 'admin' | 'enterprise' | 'miniapp' | 'system';
-  resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview' | 'role' | 'riskEvent' | 'riskRule' | 'systemConfig' | 'candidate';
-  action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite' | 'shortlist';
+  resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview' | 'role' | 'riskEvent' | 'riskRule' | 'systemConfig' | 'candidate' | 'session';
+  action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite' | 'shortlist' | 'login' | 'invalidate';
   outcome?: 'accepted' | 'rejected' | 'degraded' | 'denied';
   operatorName?: string;
   module?: string;
@@ -48,8 +49,8 @@ export interface AuditLogWriteEventEnvelope {
   schemaVersion: 1;
   correlationIdPresent: boolean;
   actorKind?: 'admin' | 'enterprise' | 'miniapp' | 'system';
-  resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview' | 'role' | 'riskEvent' | 'riskRule' | 'systemConfig' | 'candidate';
-  action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite' | 'shortlist';
+  resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview' | 'role' | 'riskEvent' | 'riskRule' | 'systemConfig' | 'candidate' | 'session';
+  action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite' | 'shortlist' | 'login' | 'invalidate';
   outcome?: 'accepted' | 'rejected' | 'degraded' | 'denied';
   operatorName?: string;
   module?: string;
@@ -179,6 +180,7 @@ export class InProcessAuditLogWriter implements AuditLogWriterPort {
     return createAuditLogWriterDiagnostic({
       configured: true,
       satisfiedEvidenceCounts: {
+        authSessionActions: 1,
         auditReviewActions: 1,
         materialViewActions: 1,
         leadWriteActions: 1,
@@ -216,6 +218,7 @@ export class ProductionAuditLogWriterAdapter implements AuditLogWriterPort {
     return createAuditLogWriterDiagnostic({
       configured: true,
       satisfiedEvidenceCounts: {
+        authSessionActions: 1,
         auditReviewActions: 1,
         materialViewActions: 1,
         leadWriteActions: 1,
@@ -253,13 +256,15 @@ export function createAuditLogWriterDiagnostic(
   return {
     configured: input.configured ?? false,
     productionReady: false,
-    requiredEvidenceCounts: input.requiredEvidenceCounts ?? {
+      requiredEvidenceCounts: input.requiredEvidenceCounts ?? {
+      authSessionActions: 1,
       auditReviewActions: 1,
       materialViewActions: 1,
       leadWriteActions: 1,
       enterpriseApplicationInterviewActions: 1,
     },
     satisfiedEvidenceCounts: input.satisfiedEvidenceCounts ?? {
+      authSessionActions: 0,
       auditReviewActions: 0,
       materialViewActions: 0,
       leadWriteActions: 0,

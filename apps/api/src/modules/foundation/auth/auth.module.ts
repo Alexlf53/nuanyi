@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuditLogModule } from '../audit-log/audit-log.module';
 import { AdminSessionService } from './admin-session.service';
 import { PrismaService } from '../database/prisma.service';
 import { DatabaseModule } from '../database/database.module';
@@ -32,7 +33,7 @@ import {
 import type { RbacPermissionSourcePort } from './rbac-permission-source';
 
 @Module({
-  imports: [DatabaseModule],
+  imports: [DatabaseModule, AuditLogModule],
   providers: [
     {
       provide: SESSION_ADAPTER,
