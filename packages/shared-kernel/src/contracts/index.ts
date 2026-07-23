@@ -6,6 +6,10 @@ import {
 import {
   CompanyIndustry,
   CompanyNature,
+  CompanySize,
+  PublicJobCompanyNature,
+  PublicJobDisabilityLevel,
+  PublicJobSalaryRange,
   ResumeEducation,
   ResumeWorkYears,
 } from '../enums';
@@ -25,7 +29,14 @@ import {
   RiskStatus,
 } from '../status';
 
-export { companyIndustryOptions, companyNatureOptions } from '../enums';
+export {
+  companyIndustryOptions,
+  companyNatureOptions,
+  companySizeOptions,
+  publicJobCompanyNatureOptions,
+  publicJobDisabilityLevelOptions,
+  publicJobSalaryRangeOptions,
+} from '../enums';
 export { standardJobCatalogItems } from '../enums';
 export type { StandardJobCatalogItemDto, StandardJobCatalogListDto } from '../enums';
 export * from './system-config';
@@ -162,6 +173,11 @@ export interface PublicJobSearchQueryDto {
   city?: string;
   experienceRequirement?: string;
   educationRequirement?: string;
+  salaryRange?: PublicJobSalaryRange;
+  companyNature?: PublicJobCompanyNature;
+  companySize?: CompanySize;
+  disabilityType?: string;
+  disabilityLevel?: PublicJobDisabilityLevel;
 }
 
 export interface PaginatedResponse<TItem> {
@@ -299,6 +315,7 @@ export interface CompanyOnboardingProfileDto {
   unifiedSocialCreditCode: string;
   legalPersonName: string;
   companyNature: CompanyNature;
+  companySize?: CompanySize;
   industry: CompanyIndustry;
   registeredAddress: string;
   accessibilityTags: AccessibilityTag[];
@@ -705,6 +722,8 @@ export interface BaseJobPostingRequestDto {
   headcount: number;
   experienceRequirement: string;
   educationRequirement: string;
+  disabilityType?: string;
+  disabilityLevel?: string;
   tags?: string[];
   accessibilityTags?: AccessibilityTag[];
   description: string;

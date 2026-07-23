@@ -26,6 +26,8 @@ export interface SaveEnterpriseJobDraftRequestDto {
   headcount?: number;
   experienceRequirement?: string;
   educationRequirement?: string;
+  disabilityType?: string;
+  disabilityLevel?: string;
   tags?: string[];
   accessibilityTags?: AccessibilityTag[] | string[];
   description?: string;

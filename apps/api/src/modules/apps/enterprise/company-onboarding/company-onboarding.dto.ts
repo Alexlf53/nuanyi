@@ -11,6 +11,7 @@ export interface SubmitCompanyOnboardingRequestDto {
   unifiedSocialCreditCode: string;
   legalPersonName: string;
   companyNature: string;
+  companySize?: string;
   industry: string;
   registeredAddress: string;
   accessibilityTags?: string[];
@@ -51,6 +52,7 @@ export interface EnterpriseCompanyOnboardingDto {
     unifiedSocialCreditCode: string;
     legalPersonName: string;
     companyNature: string;
+    companySize?: string;
     industry: string;
     registeredAddress: string;
     accessibilityTags: string[];

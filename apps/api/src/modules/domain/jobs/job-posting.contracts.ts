@@ -2,12 +2,14 @@ import {
   type AccessibilityTag,
   type BaseJobPostingRequestDto,
   type CoordinateSystem,
+  type CompanySize,
   type JobSalaryRangeDto,
   type JobPostingAuditLogEntryDto,
   type JobPostingAuditLogsDto,
   type JobPostingAuditTaskDto,
   type JobPostingDto,
   type JobPostingLogOperation,
+  type PublicJobCompanyNature,
   type PublicJobSearchQueryDto,
   type JobPostingReviewResult,
   JobStatus,
@@ -54,6 +56,8 @@ export interface ReviewJobPostingInput {
 export interface JobPostingRecord extends JobPostingDto {
   auditTaskId?: string;
   auditType?: 'job_posting';
+  companyNature?: PublicJobCompanyNature;
+  companySize?: CompanySize;
   latestUpdatedAt: string;
 }
 

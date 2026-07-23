@@ -1,9 +1,13 @@
 import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
 import {
   DEFAULT_COORDINATE_SYSTEM,
+  companySizeOptions,
   JobStatus,
   publicJobSortOptions,
   PublicJobSearchQueryDto,
+  publicJobCompanyNatureOptions,
+  publicJobDisabilityLevelOptions,
+  publicJobSalaryRangeOptions,
   resumeEducationOptions,
   resumeWorkYearsOptions,
 } from '@nuanyi/shared-kernel';
@@ -65,6 +69,10 @@ export class MiniappJobPostingApplicationService {
     const pageSize = this.toPositiveInt(query.pageSize, 20, 'pageSize', 100);
     this.normalizeExperienceRequirement(query.experienceRequirement);
     this.normalizeEducationRequirement(query.educationRequirement);
+    this.normalizeSalaryRange(query.salaryRange);
+    this.normalizeCompanyNature(query.companyNature);
+    this.normalizeCompanySize(query.companySize);
+    this.normalizeDisabilityLevel(query.disabilityLevel);
 
     return {
       page,
@@ -77,6 +85,19 @@ export class MiniappJobPostingApplicationService {
         : {}),
       ...(query.educationRequirement?.trim()
         ? { educationRequirement: query.educationRequirement.trim() }
+        : {}),
+      ...(query.salaryRange?.trim()
+        ? { salaryRange: query.salaryRange.trim() as PublicJobSearchQueryDto['salaryRange'] }
+        : {}),
+      ...(query.companyNature?.trim()
+        ? { companyNature: query.companyNature.trim() as PublicJobSearchQueryDto['companyNature'] }
+        : {}),
+      ...(query.companySize?.trim()
+        ? { companySize: query.companySize.trim() as PublicJobSearchQueryDto['companySize'] }
+        : {}),
+      ...(query.disabilityType?.trim() ? { disabilityType: query.disabilityType.trim() } : {}),
+      ...(query.disabilityLevel?.trim()
+        ? { disabilityLevel: query.disabilityLevel.trim() as PublicJobSearchQueryDto['disabilityLevel'] }
         : {}),
     };
   }
@@ -223,6 +244,30 @@ export class MiniappJobPostingApplicationService {
       ...input,
       recommendationProfile: await this.recommendationProfileDomainService.getCurrent({ userId: session.userId }),
     };
+  }
+
+  private normalizeSalaryRange(value?: string): void {
+    if (!value?.trim()) return;
+    if (publicJobSalaryRangeOptions.includes(value.trim() as typeof publicJobSalaryRangeOptions[number])) return;
+    throw new BadRequestException('公开职位薪资范围无效');
+  }
+
+  private normalizeCompanyNature(value?: string): void {
+    if (!value?.trim()) return;
+    if (publicJobCompanyNatureOptions.includes(value.trim() as typeof publicJobCompanyNatureOptions[number])) return;
+    throw new BadRequestException('公开职位企业性质无效');
+  }
+
+  private normalizeCompanySize(value?: string): void {
+    if (!value?.trim()) return;
+    if (companySizeOptions.includes(value.trim() as typeof companySizeOptions[number])) return;
+    throw new BadRequestException('公开职位公司规模无效');
+  }
+
+  private normalizeDisabilityLevel(value?: string): void {
+    if (!value?.trim()) return;
+    if (publicJobDisabilityLevelOptions.includes(value.trim() as typeof publicJobDisabilityLevelOptions[number])) return;
+    throw new BadRequestException('公开职位残障等级无效');
   }
 }
 

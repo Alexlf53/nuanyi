@@ -47,4 +47,9 @@ export interface MiniappJobPostingQueryDto {
   city?: string;
   experienceRequirement?: string;
   educationRequirement?: string;
+  salaryRange?: string;
+  companyNature?: string;
+  companySize?: string;
+  disabilityType?: string;
+  disabilityLevel?: string;
 }

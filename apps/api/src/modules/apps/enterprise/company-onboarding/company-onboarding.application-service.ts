@@ -4,6 +4,7 @@ import {
   CompanyOnboardingAuditTask,
   CompanyIndustry,
   CompanyNature,
+  CompanySize,
   FileAssetDto,
   SubmitCompanyOnboardingInput
 } from '../../../domain/company-onboarding/company-onboarding.contracts';
@@ -141,6 +142,7 @@ export class EnterpriseCompanyOnboardingApplicationService {
       companyId,
       adminMobile,
       companyNature: input.companyNature as CompanyNature,
+      companySize: input.companySize as CompanySize | undefined,
       industry: input.industry as CompanyIndustry,
       accessibilityTags: (input.accessibilityTags ?? []) as AccessibilityTag[]
     };
@@ -159,6 +161,7 @@ export class EnterpriseCompanyOnboardingApplicationService {
       unifiedSocialCreditCode: input.unifiedSocialCreditCode ?? company?.unifiedSocialCreditCode ?? '',
       legalPersonName: input.legalPersonName ?? company?.legalPersonName ?? '',
       companyNature: input.companyNature ?? company?.companyNature ?? '',
+      companySize: input.companySize ?? company?.companySize ?? undefined,
       industry: input.industry ?? company?.industry ?? '',
       registeredAddress: input.registeredAddress ?? company?.registeredAddress ?? '',
       accessibilityTags: input.accessibilityTags ?? company?.accessibilityTags ?? [],
@@ -207,6 +210,7 @@ export class EnterpriseCompanyOnboardingApplicationService {
         unifiedSocialCreditCode: task.company.unifiedSocialCreditCode,
         legalPersonName: task.company.legalPersonName,
         companyNature: task.company.companyNature,
+        companySize: task.company.companySize,
         industry: task.company.industry,
         registeredAddress: task.company.registeredAddress,
         accessibilityTags: task.company.accessibilityTags,

@@ -264,6 +264,8 @@ export class EnterpriseJobPostingApplicationService {
       headcount: this.normalizePositiveIntegerValue(raw.headcount, 1, '招聘人数必须为正整数'),
       experienceRequirement: raw.experienceRequirement ?? '',
       educationRequirement: raw.educationRequirement ?? '',
+      disabilityType: this.normalizeOptionalText(raw.disabilityType),
+      disabilityLevel: this.normalizeOptionalText(raw.disabilityLevel),
       tags: raw.tags ?? [],
       accessibilityTags: this.normalizeAccessibilityTags(raw.accessibilityTags),
       description: this.normalizeRequiredText(raw.description, '职位详情必填'),
@@ -330,6 +332,11 @@ export class EnterpriseJobPostingApplicationService {
     }
 
     throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, message);
+  }
+
+  private normalizeOptionalText(value: unknown): string | undefined {
+    const text = typeof value === 'string' ? value.trim() : '';
+    return text || undefined;
   }
 
   private normalizePositiveIntegerValue(value: unknown, fallback: number, message: string): number {

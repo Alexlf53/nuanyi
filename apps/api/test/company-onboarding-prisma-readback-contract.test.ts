@@ -12,6 +12,7 @@ const taskRow = {
   unifiedSocialCreditCode: '91330100A04FILE001',
   legalPersonName: '梁启明',
   companyNature: '民营企业',
+  companySize: '100-500人',
   industry: '互联网/软件/信息技术',
   registeredAddress: '杭州市西湖区暖益路 1 号',
   accessibilityTags: ['可远程'],
@@ -87,6 +88,7 @@ async function main() {
   const current = await repository.findLatestByCompanyIdWithFiles('company-1');
 
   assert.equal(current?.company.logoFile, null);
+  assert.equal(current?.company.companySize, '100-500人');
   assert.equal(current?.company.businessLicenseFile?.fileId, 'file-license-2');
   assert.equal(current?.company.businessLicenseFile?.fileName, 'business-license-v2.pdf');
   assert.equal(current?.company.businessLicenseFile?.fileUrl, '/materials/dev/company-1/business-license-v2.pdf');

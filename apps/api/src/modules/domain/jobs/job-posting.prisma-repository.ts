@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import {
   AuditType,
+  getPublicJobDisabilityLevelUpperBound,
+  getPublicJobSalaryRangeBounds,
   JobStatus,
   PublicJobSearchQueryDto,
   resumeEducationOptions,
@@ -280,6 +282,9 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
     if (input.sort === 'recommended') {
       return this.listPublishedRecommendedPage(input);
     }
+    if (input.companyNature || input.companySize) {
+      return this.listPublishedLatestPage(input);
+    }
     const where = createPublishedJobWhere(input);
     const [rows, total] = await Promise.all([
       this.prisma.job.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }], skip: (input.page - 1) * input.pageSize, take: input.pageSize }),
@@ -288,21 +293,27 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
     return { items: rows.map(mapPrismaJobRowToJobPostingRecord), total };
   }
 
+  private async listPublishedLatestPage(input: PublishedJobPageInput) {
+    const baseWhere = createPublishedRawWhere(input);
+    const offset = (input.page - 1) * input.pageSize;
+    const [rows, countRows] = await Promise.all([
+      this.prisma.$queryRaw<PrismaJobRowLike[]>(Prisma.sql`
+        SELECT job.* ${baseWhere}
+        ORDER BY job."publishedAt" DESC, job."id" ASC
+        LIMIT ${input.pageSize} OFFSET ${offset}
+      `),
+      this.prisma.$queryRaw<Array<{ total: bigint }>>(Prisma.sql`
+        SELECT COUNT(*)::bigint AS total ${baseWhere}
+      `),
+    ]);
+    return { items: rows.map(mapPrismaJobRowToJobPostingRecord), total: Number(countRows[0]?.total ?? 0) };
+  }
+
   private async listPublishedNearbyPage(input: PublishedJobPageInput) {
     if (!input.viewerLocation) {
       throw new Error('Nearby public job search requires viewer location');
     }
-    const keywordFilter = input.keyword
-      ? Prisma.sql`AND (job."title" ILIKE ${`%${input.keyword}%`} OR job."companyName" ILIKE ${`%${input.keyword}%`})`
-      : Prisma.empty;
-    const cityFilter = input.city ? Prisma.sql`AND job."city" = ${input.city}` : Prisma.empty;
-    const experienceFilter = input.experienceRequirement
-      ? Prisma.sql`AND job."experienceRequirement" = ${input.experienceRequirement}`
-      : Prisma.empty;
-    const educationFilter = input.educationRequirement
-      ? Prisma.sql`AND job."educationRequirement" = ${input.educationRequirement}`
-      : Prisma.empty;
-    const baseWhere = Prisma.sql`
+    const baseWhere = createPublishedRawWhere(input, Prisma.sql`
       FROM "jobs" job
       WHERE job."deletedAt" IS NULL
         AND job."archivedAt" IS NULL
@@ -313,11 +324,7 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
         AND job."latitude" IS NOT NULL
         AND CAST(job."longitude" AS double precision) BETWEEN -180 AND 180
         AND CAST(job."latitude" AS double precision) BETWEEN -90 AND 90
-        ${cityFilter}
-        ${experienceFilter}
-        ${educationFilter}
-        ${keywordFilter}
-    `;
+    `);
     // MVP 当前在筛选结果内实时计算距离并使用 OFFSET 分页；尚未做空间索引、游标分页或预计算等排序性能优化。
     const distanceSql = createNearbyDistanceSql(input.viewerLocation.longitude, input.viewerLocation.latitude);
     const offset = (input.page - 1) * input.pageSize;
@@ -338,6 +345,9 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
 
   private async listPublishedRecommendedPage(input: PublishedJobPageInput) {
     if (!input.recommendationProfile) {
+      if (input.companyNature || input.companySize) {
+        return this.listPublishedLatestPage(input);
+      }
       const where = createPublishedJobWhere(input);
       const [rows, total] = await Promise.all([
         this.prisma.job.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }], skip: (input.page - 1) * input.pageSize, take: input.pageSize }),
@@ -469,6 +479,7 @@ function createNearbyDistanceSql(longitude: number, latitude: number) {
 }
 
 function createPublishedJobWhere(input: PublishedJobPageInput): Record<string, unknown> {
+  const salaryBounds = input.salaryRange ? getPublicJobSalaryRangeBounds(input.salaryRange) : null;
   return visibleJobWhere({
     status: JobStatus.Published,
     publishedAt: { not: null },
@@ -478,10 +489,17 @@ function createPublishedJobWhere(input: PublishedJobPageInput): Record<string, u
     ...(input.keyword
       ? { OR: [{ title: { contains: input.keyword, mode: 'insensitive' } }, { companyName: { contains: input.keyword, mode: 'insensitive' } }] }
       : {}),
+    ...(input.disabilityType ? { disabilityType: input.disabilityType } : {}),
+    ...(input.disabilityLevel ? { disabilityLevel: { in: getDisabilityLevelsAtOrBelow(input.disabilityLevel) } } : {}),
+    ...(salaryBounds ? {
+      salaryMode: 'range',
+      ...(salaryBounds.min != null ? { salaryMax: { gte: salaryBounds.min } } : {}),
+      ...(salaryBounds.max != null ? { salaryMin: { lte: salaryBounds.max } } : {}),
+    } : {}),
   });
 }
 
-function createPublishedRawWhere(input: PublishedJobPageInput) {
+function createPublishedRawWhere(input: PublishedJobPageInput, baseWhere?: Prisma.Sql) {
   const keywordFilter = input.keyword
     ? Prisma.sql`AND (job."title" ILIKE ${`%${input.keyword}%`} OR job."companyName" ILIKE ${`%${input.keyword}%`})`
     : Prisma.empty;
@@ -490,20 +508,75 @@ function createPublishedRawWhere(input: PublishedJobPageInput) {
     ? Prisma.sql`AND job."experienceRequirement" = ${input.experienceRequirement}`
     : Prisma.empty;
   const educationFilter = input.educationRequirement
-    ? Prisma.sql`AND job."educationRequirement" = ${input.educationRequirement}`
+      ? Prisma.sql`AND job."educationRequirement" = ${input.educationRequirement}`
+      : Prisma.empty;
+  const salaryBounds = input.salaryRange ? getPublicJobSalaryRangeBounds(input.salaryRange) : null;
+  const salaryFilter = salaryBounds
+    ? Prisma.sql`AND job."salaryMode" = 'range'
+      ${salaryBounds.min != null ? Prisma.sql`AND job."salaryMax" >= ${salaryBounds.min}` : Prisma.empty}
+      ${salaryBounds.max != null ? Prisma.sql`AND job."salaryMin" <= ${salaryBounds.max}` : Prisma.empty}`
+    : Prisma.empty;
+  const companyFilter = createLatestApprovedCompanyProfileFilter(input);
+  const disabilityTypeFilter = input.disabilityType ? Prisma.sql`AND job."disabilityType" = ${input.disabilityType}` : Prisma.empty;
+  const disabilityLevelFilter = input.disabilityLevel
+    ? Prisma.sql`AND job."disabilityLevel" = ANY(${createTextArraySql(getDisabilityLevelsAtOrBelow(input.disabilityLevel))})`
     : Prisma.empty;
 
   return Prisma.sql`
-    FROM "jobs" job
-    WHERE job."deletedAt" IS NULL
-      AND job."archivedAt" IS NULL
-      AND job."status" = 'published'
-      AND job."publishedAt" IS NOT NULL
+    ${baseWhere ?? Prisma.sql`
+      FROM "jobs" job
+      WHERE job."deletedAt" IS NULL
+        AND job."archivedAt" IS NULL
+        AND job."status" = 'published'
+        AND job."publishedAt" IS NOT NULL
+    `}
       ${cityFilter}
       ${experienceFilter}
       ${educationFilter}
       ${keywordFilter}
+      ${salaryFilter}
+      ${companyFilter}
+      ${disabilityTypeFilter}
+      ${disabilityLevelFilter}
   `;
+}
+
+function createLatestApprovedCompanyProfileFilter(input: Pick<PublishedJobPageInput, 'companyNature' | 'companySize'>): Prisma.Sql {
+  if (!input.companyNature && !input.companySize) {
+    return Prisma.empty;
+  }
+
+  const companyNatureSql = Prisma.sql`CASE profile."companyNature"
+    WHEN '国有' THEN '国有' WHEN '国有企业' THEN '国有' WHEN '事业单位' THEN '国有'
+    WHEN '私营' THEN '私营' WHEN '民营企业' THEN '私营' WHEN '个体工商户' THEN '私营'
+    WHEN '外资' THEN '外资' WHEN '外资企业' THEN '外资'
+    WHEN '集体' THEN '集体' WHEN '社会组织' THEN '集体'
+    WHEN '混合所有制' THEN '混合所有制' WHEN '中外合资' THEN '混合所有制' WHEN '上市公司' THEN '混合所有制' WHEN '其他' THEN '混合所有制'
+    ELSE NULL END`;
+  const companySizeSql = Prisma.sql`CASE REPLACE(profile."companySize", ' ', '')
+    WHEN '0-20人' THEN '0-20人' WHEN '20-99人' THEN '20-99人' WHEN '100-500人' THEN '100-500人'
+    WHEN '500人-1000人' THEN '500人-1000人' WHEN '1000人以上' THEN '1000人以上'
+    WHEN '100-499人' THEN '100-500人' WHEN '500-999人' THEN '500人-1000人'
+    ELSE NULL END`;
+  const natureFilter = input.companyNature ? Prisma.sql`AND ${companyNatureSql} = ${input.companyNature}` : Prisma.empty;
+  const sizeFilter = input.companySize ? Prisma.sql`AND ${companySizeSql} = ${input.companySize}` : Prisma.empty;
+
+  return Prisma.sql`AND EXISTS (
+    SELECT 1
+    FROM (
+      SELECT DISTINCT ON (task."companyId") task."companyId", task."companyNature", task."companySize"
+      FROM "company_onboarding_audit_tasks" task
+      WHERE task."status" = 'approved'
+      ORDER BY task."companyId" ASC, task."latestUpdatedAt" DESC, task."id" DESC
+    ) profile
+    WHERE profile."companyId" = job."companyId"
+    ${natureFilter}
+    ${sizeFilter}
+  )`;
+}
+
+function getDisabilityLevelsAtOrBelow(disabilityLevel: NonNullable<PublicJobSearchQueryDto['disabilityLevel']>): string[] {
+  return ['一级', '二级', '三级', '四级'].slice(0, getPublicJobDisabilityLevelUpperBound(disabilityLevel));
 }
 
 function createRecommendationTotalScoreSql(profile: NonNullable<PublishedJobPageInput['recommendationProfile']>) {

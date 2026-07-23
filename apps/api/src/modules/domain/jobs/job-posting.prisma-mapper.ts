@@ -27,6 +27,8 @@ export interface PrismaJobRowLike {
   headcount: number;
   experienceRequirement: string;
   educationRequirement: string;
+  disabilityType: string | null;
+  disabilityLevel: string | null;
   tags: unknown;
   accessibilityTags: unknown;
   description: string;
@@ -73,6 +75,8 @@ export function createJobPrismaData(job: Omit<JobPostingRecord, 'jobId'> & { job
     headcount: job.headcount,
     experienceRequirement: job.experienceRequirement,
     educationRequirement: job.educationRequirement,
+    disabilityType: job.disabilityType ?? null,
+    disabilityLevel: job.disabilityLevel ?? null,
     tags: job.tags ?? [],
     accessibilityTags: job.accessibilityTags ?? [],
     description: job.description,
@@ -123,6 +127,8 @@ export function mapPrismaJobRowToJobPostingRecord(row: PrismaJobRowLike): JobPos
     headcount: row.headcount,
     experienceRequirement: row.experienceRequirement,
     educationRequirement: row.educationRequirement,
+    disabilityType: row.disabilityType ?? undefined,
+    disabilityLevel: row.disabilityLevel ?? undefined,
     tags: normalizeStringArray(row.tags),
     accessibilityTags: normalizeAccessibilityTags(row.accessibilityTags),
     description: row.description,
