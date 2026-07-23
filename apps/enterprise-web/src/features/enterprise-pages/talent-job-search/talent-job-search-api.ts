@@ -1,11 +1,9 @@
 import type {
   EnterpriseCandidateByJobDetailDto,
   EnterpriseCandidateByJobListResponseDto,
-  EnterpriseCandidateByJobShortlistDto,
   EnterpriseCandidateByJobShortlistWriteResponseDto,
 } from '@nuanyi/shared-kernel';
 
-import { EnterpriseApiError } from '../../enterprise-session/enterprise-api-error';
 import { requestEnterpriseApiData } from '../../enterprise-session/enterprise-api-transport';
 import type { TalentJobSearchQuery, TalentJobSearchResult } from './talent-job-search-contract';
 
@@ -33,7 +31,7 @@ export async function searchEnterpriseTalentByJob(query: TalentJobSearchQuery): 
     { method: 'GET', cache: 'no-store', fallbackMessage: '按职位搜索暂不可用，请稍后重试。' },
   );
 
-  const items = await Promise.all(payload.items.map(async (item) => ({
+  const items = payload.items.map((item) => ({
     candidateId: item.candidateId,
     candidateName: item.candidateName ?? '未命名候选人',
     highestEducation: item.highestEducation ?? '未填写',
@@ -43,8 +41,8 @@ export async function searchEnterpriseTalentByJob(query: TalentJobSearchQuery): 
     matchScore: item.matchScore,
     matchType: item.matchType,
     updatedAt: item.updatedAt,
-    shortlisted: (await getEnterpriseTalentByJobShortlist(item.candidateId)) !== undefined,
-  })));
+    shortlisted: item.shortlisted,
+  }));
 
   return {
     items,
@@ -63,18 +61,6 @@ export async function getEnterpriseTalentByJobDetail(candidateId: string): Promi
     `/enterprise/candidates/by-job/${encodeURIComponent(candidateId)}`,
     { method: 'GET', cache: 'no-store', fallbackMessage: '简历详情暂不可用，请稍后重试。' },
   );
-}
-
-export async function getEnterpriseTalentByJobShortlist(candidateId: string): Promise<EnterpriseCandidateByJobShortlistDto | undefined> {
-  try {
-    return await requestEnterpriseApiData<EnterpriseCandidateByJobShortlistDto>(
-      `/enterprise/candidates/by-job/${encodeURIComponent(candidateId)}/shortlist`,
-      { method: 'GET', cache: 'no-store', fallbackMessage: '待定状态暂不可用，请稍后重试。' },
-    );
-  } catch (error) {
-    if (error instanceof EnterpriseApiError && error.status === 404) return undefined;
-    throw error;
-  }
 }
 
 export function addEnterpriseTalentByJobShortlist(candidateId: string): Promise<EnterpriseCandidateByJobShortlistWriteResponseDto> {

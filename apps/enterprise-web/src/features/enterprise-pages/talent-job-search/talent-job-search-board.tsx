@@ -8,7 +8,7 @@ import { EnterprisePermissionCode, type EnterpriseSession } from '@nuanyi/shared
 
 import { formatEnterpriseJobTime } from '../jobs/job-mapper';
 import { useEnterpriseListRequestSequence } from '../list-request-sequence';
-import { addEnterpriseTalentByJobShortlist, getEnterpriseTalentByJobDetail, getEnterpriseTalentByJobShortlist, searchEnterpriseTalentByJob } from './talent-job-search-api';
+import { addEnterpriseTalentByJobShortlist, getEnterpriseTalentByJobDetail, searchEnterpriseTalentByJob } from './talent-job-search-api';
 import type { TalentJobSearchDetail, TalentJobSearchQuery, TalentJobSearchRecord } from './talent-job-search-contract';
 
 const initialQuery: TalentJobSearchQuery = { sort: 'match', page: 1, pageSize: 10 };
@@ -121,10 +121,9 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
     setShortlistLoading((current) => ({ ...current, [candidateId]: true }));
     setShortlistErrors((current) => ({ ...current, [candidateId]: undefined }));
     try {
-      await addEnterpriseTalentByJobShortlist(candidateId);
-      const readback = await getEnterpriseTalentByJobShortlist(candidateId);
+      const writeResult = await addEnterpriseTalentByJobShortlist(candidateId);
       if (shortlistRequestIdsRef.current.get(candidateId) !== requestId) return;
-      if (!readback || readback.candidateId !== candidateId) throw new Error('待定状态读回异常，请稍后重试。');
+      if (writeResult.shortlist.candidateId !== candidateId) throw new Error('待定状态写入异常，请稍后重试。');
       setRows((current) => current.map((row) => row.candidateId === candidateId ? { ...row, shortlisted: true } : row));
     } catch (error) {
       if (shortlistRequestIdsRef.current.get(candidateId) !== requestId) return;
