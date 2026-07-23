@@ -29,8 +29,10 @@ const activeExpectationTabId = computed(() => {
   return selected ? `expectation-tab-${selected.id}` : '';
 });
 
+const currentExpectationCity = computed(() => props.expectations.find((item) => item.isCurrent)?.workCity || '');
+
 function openCityPage() {
-  const city = encodeURIComponent(props.query.city || '');
+  const city = encodeURIComponent(props.query.city || currentExpectationCity.value);
   uni.navigateTo({ url: `/pages/jobs/city?city=${city}` });
 }
 
@@ -97,7 +99,7 @@ function selectRecommended() {
             :disabled="expectationActionPending"
             @tap="emit('selectExpectation', item.id)"
           >
-            {{ item.title }}<text v-if="item.workCity"> · {{ item.workCity }}</text>
+            {{ item.title }}
           </button>
         </template>
       </scroll-view>
