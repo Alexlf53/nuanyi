@@ -58,8 +58,8 @@ function applyFilters() {
 }
 
 function clearAll() {
-  uni.$emit('jobs-query-clear-all');
-  uni.navigateBack();
+  experienceRequirement.value = undefined;
+  educationRequirement.value = undefined;
 }
 </script>
 
