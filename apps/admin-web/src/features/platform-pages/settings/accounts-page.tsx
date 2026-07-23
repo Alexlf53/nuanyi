@@ -1,6 +1,6 @@
 'use client';
 
-import { LinkOutlined, PlusOutlined, ReloadOutlined, StopOutlined } from '@ant-design/icons';
+import { LinkOutlined, PlusOutlined, StopOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Checkbox, Form, Input, Modal, Popconfirm, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -59,8 +59,6 @@ export function AccountsPage() {
     const timer = window.setTimeout(() => void loadAccounts(initialPagination), 0);
     return () => window.clearTimeout(timer);
   }, [loadAccounts]);
-
-  const refresh = () => void loadAccounts({ page: pagination.page, pageSize: pagination.pageSize });
 
   const handleTableChange = (next: TablePaginationConfig) => {
     void loadAccounts({ page: next.current ?? 1, pageSize: next.pageSize ?? pagination.pageSize });
@@ -144,12 +142,9 @@ export function AccountsPage() {
 
   return <AdminPageShell>
     {contextHolder}
-    <Space size={8} wrap>
-      <Button icon={<ReloadOutlined />} loading={loading} onClick={refresh}>刷新</Button>
-    </Space>
     <Card title="账号列表" extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>新增账号</Button>} className="admin-fill-card">
-      {errorMessage ? <Alert type="error" showIcon message={errorMessage} action={<Button size="small" onClick={refresh}>重新加载</Button>} style={{ marginBottom: 16 }} /> : null}
-      <Table columns={columns} dataSource={rows} loading={loading} rowKey="key" locale={{ emptyText: errorMessage ? '账号列表加载失败，请重新加载。' : '暂无平台账号。' }} pagination={{ current: pagination.page, pageSize: pagination.pageSize, total: pagination.totalItems, showSizeChanger: true, showTotal: (total) => `共 ${total} 个账号` }} onChange={handleTableChange} />
+      {errorMessage ? <Alert type="error" showIcon message={errorMessage} style={{ marginBottom: 16 }} /> : null}
+      <Table columns={columns} dataSource={rows} loading={loading} rowKey="key" locale={{ emptyText: errorMessage ? '账号列表加载失败。' : '暂无平台账号。' }} pagination={{ current: pagination.page, pageSize: pagination.pageSize, total: pagination.totalItems, showSizeChanger: true, showTotal: (total) => `共 ${total} 个账号` }} onChange={handleTableChange} />
     </Card>
     <Modal title="新增账号" open={createOpen} onOk={() => void handleCreate()} onCancel={() => { setCreateOpen(false); createForm.resetFields(); }} confirmLoading={creating} okText="创建" cancelText="取消"><Form form={createForm} layout="vertical"><Form.Item label="姓名" name="name" rules={[{ required: true, message: '请输入姓名' }]}><Input /></Form.Item><Form.Item label="手机号" name="phone" rules={[{ required: true, message: '请输入手机号' }]}><Input /></Form.Item><Form.Item label="角色编码" name="roleId" rules={[{ required: true, message: '请输入角色编码' }]}><Input /></Form.Item></Form></Modal>
     <Modal title={editingAccount ? `账号角色绑定：${editingAccount.name}` : '账号角色绑定'} open={roleOpen} onOk={() => void handleSaveRoles()} onCancel={() => { setRoleOpen(false); setEditingAccount(null); }} confirmLoading={savingRoles} okText="保存" cancelText="取消"><Checkbox.Group value={selectedRoleIds} onChange={(values) => setSelectedRoleIds(values as string[])}><Space orientation="vertical">{activeRoleOptions.map((role) => <Checkbox key={role.roleId} value={role.roleId}>{role.roleName}（{role.roleId}）</Checkbox>)}</Space></Checkbox.Group></Modal>

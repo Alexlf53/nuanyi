@@ -1,6 +1,6 @@
 'use client';
 
-import { EditOutlined, HistoryOutlined, ReloadOutlined } from '@ant-design/icons';
+import { EditOutlined, HistoryOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Descriptions, Empty, Form, Modal, Select, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -257,14 +257,6 @@ export function DisabledMembersPage() {
   return (
     <AdminPageShell>
       {contextHolder}
-      <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
-        <Space direction="vertical" size={0}>
-          <Text strong>残疾人会员</Text>
-        </Space>
-        <Button type="primary" icon={<ReloadOutlined />} loading={loading} onClick={() => void loadMembers(listData.pagination.page, listData.pagination.pageSize)}>
-          重新拉取
-        </Button>
-      </Space>
       {loading && listData.items.length === 0 && !errorMessage ? (
         <AdminInlineLoadingState
           title="正在加载残疾人会员列表"
