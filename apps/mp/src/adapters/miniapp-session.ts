@@ -5,6 +5,7 @@ import {
   sendMiniappSmsCodeByApi
 } from './miniapp-auth-client';
 import { createMiniappUnauthenticatedError } from './mp-request-error';
+import type { MiniappSmsLoginRegistration, MiniappSmsLoginResponseDto } from '@nuanyi/shared-kernel';
 
 const MINIAPP_SESSION_STORAGE_KEY = 'nuanyi-miniapp-session';
 
@@ -12,6 +13,11 @@ export interface MiniappSessionContext {
   userId: string;
   token: string;
   header: Record<string, string>;
+}
+
+export interface MiniappSmsLoginResult extends MiniappSessionContext {
+  registration: MiniappSmsLoginRegistration;
+  mustChangePassword: boolean;
 }
 
 export type MiniappLoginMode = 'password' | 'sms';
@@ -81,8 +87,17 @@ export async function loginMiniappByPassword(
   return saveMiniappSession(await loginMiniappByPasswordApi(input.mobile.trim(), input.password));
 }
 
-export async function loginMiniappBySms(input: MiniappSmsLoginInput): Promise<MiniappSessionContext> {
-  return saveMiniappSession(await loginMiniappBySmsApi(input.mobile.trim(), input.smsCode.trim()));
+export async function loginMiniappBySms(input: MiniappSmsLoginInput): Promise<MiniappSmsLoginResult> {
+  const response = await loginMiniappBySmsApi(input.mobile.trim(), input.smsCode.trim());
+  const session = saveMiniappSession(response);
+  if (response.registration !== 'registered' && response.registration !== 'existing') {
+    throw new Error('登录响应缺少注册状态');
+  }
+  return {
+    ...session,
+    registration: response.registration,
+    mustChangePassword: response.mustChangePassword,
+  };
 }
 
 export async function resetMiniappPassword(input: MiniappResetPasswordInput): Promise<void> {

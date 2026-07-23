@@ -41,13 +41,15 @@ async function sendCode() {
 
 async function submitLogin() {
   try {
+    let smsRegistration: 'registered' | 'existing' | undefined;
     if (mode.value === 'sms') {
-      await loginMiniappBySms({ mobile: mobile.value, smsCode: smsCode.value });
+      const result = await loginMiniappBySms({ mobile: mobile.value, smsCode: smsCode.value });
+      smsRegistration = result.registration;
     } else {
       await loginMiniappByPassword({ mobile: mobile.value, password: password.value });
     }
 
-    uni.showToast({ title: '登录成功', icon: 'none' });
+    uni.showToast({ title: smsRegistration === 'registered' ? '已自动注册并登录' : '登录成功', icon: 'none' });
     const pendingRoute = consumeMiniappPendingRoute();
     resetMiniappLoginRedirectState();
     if (pendingRoute) {
