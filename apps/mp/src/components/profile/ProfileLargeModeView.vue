@@ -61,7 +61,6 @@ defineEmits<{
       <view class="profile-large-mode__row profile-large-mode__row--text" role="button" tabindex="0" aria-label="大字模式设置" @tap="$emit('largeTextTap')">
         <view class="profile-large-mode__row-copy">
           <text class="profile-large-mode__row-title">大字模式</text>
-          <text class="profile-large-mode__row-desc">适合需要更大文字和更少信息密度的阅读场景</text>
         </view>
         <ProfileLargeTextSwitch :active="largeTextEnabled" @toggle="$emit('toggleLargeText')" />
       </view>
@@ -183,12 +182,6 @@ defineEmits<{
   flex: 1;
   flex-direction: column;
   gap: 6rpx;
-}
-
-.profile-large-mode__row-desc {
-  color: var(--ny-color-text-muted);
-  font-size: 28rpx;
-  line-height: 40rpx;
 }
 
 :global(.ny-large-text.profile-page) .profile-large-mode__account,

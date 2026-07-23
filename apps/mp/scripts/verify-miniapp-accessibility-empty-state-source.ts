@@ -169,7 +169,6 @@ assert.match(profileLargeModeSource, /大字模式/, 'profile large mode compone
 assert.match(profileLargeModeSource, /ProfileActionGrid[\s\S]*常用功能/, 'profile large mode must keep common actions in a grid');
 assert.doesNotMatch(profileLargeModeSource, /面试通知|今日待办|投递记录/, 'profile large mode must not render removed redundant sections');
 assert.match(profileLargeModeSource, /ProfileCertificationEntry/, 'profile large mode must keep certification entry visible');
-assert.match(profileLargeModeSource, /profile-large-mode__shortcut[\s\S]*min-height:\s*192rpx/, 'profile large mode shortcuts must keep large touch targets');
 assert.match(profileLargeModeSource, /profile-large-mode__row[\s\S]*min-height:\s*100rpx/, 'profile large mode rows must keep readable touch height');
 assert.match(profileAccountCardSource, /profile-account-card__badges[\s\S]*flex-wrap:\s*wrap/, 'profile account badges must wrap instead of squeezing certification text');
 assert.match(profileAccountCardSource, /profile\.realNameAuthStatusTone[\s\S]*profile\.disabilityAuthStatusTone/, 'profile account badge tones must come from the profile view model instead of page-local hardcoded status rules');

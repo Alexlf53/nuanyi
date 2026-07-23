@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { onLoad, onShow } from '@dcloudio/uni-app';
 import RuntimeState from '@/components/RuntimeState.vue';
 import {
   createJobExpectationPageViewModel,
@@ -15,6 +15,7 @@ import { useLargeText } from '@/composables/useLargeText';
 import type { RuntimeStateCopy } from '@/types/models';
 
 const editingId = ref<string | undefined>();
+const editorMode = ref<'list' | 'add' | 'edit'>('list');
 const viewModel = ref(createJobExpectationPageViewModel());
 const formFields = ref(viewModel.value.formFields.map((field) => ({ ...field })));
 const runtimeCopy = ref<RuntimeStateCopy | undefined>({
@@ -23,12 +24,20 @@ const runtimeCopy = ref<RuntimeStateCopy | undefined>({
   description: '正在同步你当前的求职期望，请稍候。'
 });
 const operationError = ref<string>();
-const openAddOnLoad = ref(false);
+const hasLoaded = ref(false);
 const { largeTextEnabled } = useLargeText();
 
 onLoad((options) => {
-  openAddOnLoad.value = options?.mode === 'add';
+  const mode = options?.mode === 'edit' && options.id ? 'edit' : options?.mode === 'add' ? 'add' : 'list';
+  editorMode.value = mode;
+  editingId.value = options?.id;
   void refresh();
+});
+
+onShow(() => {
+  if (hasLoaded.value && editorMode.value === 'list') {
+    void refresh();
+  }
 });
 
 async function refresh(nextEditingId?: string) {
@@ -41,10 +50,10 @@ async function refresh(nextEditingId?: string) {
 
   try {
     await loadJobExpectations();
-    sync(nextEditingId);
-    if (openAddOnLoad.value) {
-      openAddOnLoad.value = false;
-      startAdd();
+    sync(nextEditingId ?? editingId.value);
+    hasLoaded.value = true;
+    if (editorMode.value === 'add') {
+      prepareAdd();
     }
     runtimeCopy.value = undefined;
   } catch (error) {
@@ -70,12 +79,16 @@ function startAdd() {
     return;
   }
 
+  uni.navigateTo({ url: '/pages/jobs/expectations?mode=add' });
+}
+
+function prepareAdd() {
   editingId.value = undefined;
   formFields.value = viewModel.value.formFields.map((field: (typeof viewModel.value.formFields)[number]) => ({ ...field, value: '' }));
 }
 
 function startEdit(expectationId: string) {
-  sync(expectationId);
+  uni.navigateTo({ url: `/pages/jobs/expectations?mode=edit&id=${encodeURIComponent(expectationId)}` });
 }
 
 function retryRuntime() {
@@ -92,7 +105,7 @@ async function submit() {
     await saveStoredJobExpectation(payload, editingId.value);
     operationError.value = undefined;
     uni.showToast({ title: editingId.value ? '期望已更新' : '期望已保存', icon: 'none' });
-    await refresh(editingId.value);
+    uni.navigateBack();
   } catch (error) {
     operationError.value = error instanceof Error ? error.message : '保存失败，请稍后重试。';
   }
@@ -128,15 +141,13 @@ async function makeCurrent(expectationId: string) {
     <template v-else>
     <view class="job-expectations-page__header">
       <text class="job-expectations-page__title">{{ viewModel.title }}</text>
-      <text class="job-expectations-page__description">{{ viewModel.description }}</text>
-      <text class="job-expectations-page__count">{{ viewModel.countText }}</text>
     </view>
 
     <view v-if="operationError" class="job-expectations-page__operation-error" role="alert">
       <text>{{ operationError }}</text>
     </view>
 
-    <view class="job-expectations-page__section">
+    <view v-if="editorMode === 'list'" class="job-expectations-page__section">
       <view class="job-expectations-page__section-head">
         <text class="ny-section-title">{{ viewModel.currentSectionTitle }}</text>
       </view>
@@ -188,6 +199,7 @@ async function makeCurrent(expectationId: string) {
       </view>
     </view>
 
+    <template v-else>
     <view class="job-expectations-page__section">
       <view class="job-expectations-page__section-head">
         <text class="ny-section-title">{{ viewModel.editorSectionTitle }}</text>
@@ -214,26 +226,12 @@ async function makeCurrent(expectationId: string) {
       <text class="job-expectations-page__helper">{{ viewModel.salaryMode.helperText }}</text>
     </view>
 
-    <view class="job-expectations-page__section">
-      <text class="ny-section-title">{{ viewModel.boundaryRulesTitle }}</text>
-      <view class="job-expectations-page__rule-list">
-        <view v-for="rule in viewModel.boundaryRules" :key="rule.id" class="job-expectations-page__rule">
-          <text class="job-expectations-page__rule-title">{{ rule.title }}</text>
-          <text class="job-expectations-page__rule-description">{{ rule.description }}</text>
-        </view>
-      </view>
-    </view>
-
-    <view class="job-expectations-page__notice">
-      <text v-for="line in viewModel.guidance" :key="line" class="job-expectations-page__notice-line">{{ line }}</text>
-    </view>
-
     <view class="job-expectations-page__bottom">
       <button class="job-expectations-page__save" :class="{ 'is-disabled': viewModel.saveAction.disabled }" :aria-label="viewModel.saveAction.text" @tap="submit">
         {{ viewModel.saveAction.text }}
       </button>
-      <text class="job-expectations-page__save-note">最多 3 条，当前期望以服务端读回为准。</text>
     </view>
+    </template>
     </template>
   </view>
 </template>
