@@ -44,7 +44,6 @@ defineEmits<{
           <view class="profile-large-mode__progress-fill" :style="{ width: `${profile.resumeCompleteness}%` }" />
         </view>
       </view>
-      <text class="profile-large-mode__progress-hint">先补齐资料，再去看投递记录和认证入口，会更容易判断下一步。</text>
     </view>
 
     <view class="profile-large-mode__shortcut ny-card" role="button" tabindex="0" aria-label="查看投递记录" @tap="$emit('actionTap', { type: 'records', tab: '投递' })">
@@ -144,12 +143,6 @@ defineEmits<{
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-secondary-size);
   line-height: var(--ny-font-secondary-line);
-}
-
-.profile-large-mode__progress-hint {
-  color: var(--ny-color-text-muted);
-  font-size: var(--ny-font-assist-size);
-  line-height: var(--ny-font-assist-line);
 }
 
 .profile-large-mode__progress {
