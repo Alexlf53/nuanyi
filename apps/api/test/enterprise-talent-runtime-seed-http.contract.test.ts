@@ -1,0 +1,102 @@
+import 'reflect-metadata';
+
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { NestFactory } from '@nestjs/core';
+
+import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/modules/foundation/database/prisma.service';
+
+const DATABASE_URL = process.env.DATABASE_URL?.trim();
+const ACCOUNT_KEY = 'local-enterprise-talent-runtime-admin';
+const COMPANY_ID = 'local-enterprise-talent-runtime-company';
+const CANDIDATE_ID = 'local-enterprise-talent-runtime-candidate';
+const JOB_ID = 'local-enterprise-talent-runtime-job';
+
+async function main() {
+  assert.ok(DATABASE_URL, 'DATABASE_URL is required');
+  assert.throws(
+    () => execFileSync('pnpm', ['--filter', '@nuanyi/api', 'seed:enterprise-talent-runtime'], {
+      cwd: process.cwd(),
+      env: { ...process.env, DATABASE_URL: '' },
+      encoding: 'utf8',
+      stdio: 'pipe',
+    }),
+    /DATABASE_URL is required/,
+  );
+
+  const command = ['--filter', '@nuanyi/api', 'seed:enterprise-talent-runtime'];
+  const first = runSeed(command);
+  const second = runSeed(command);
+  assert.equal(first.trim().split('\n').at(-1), 'enterprise talent runtime seed completed');
+  assert.equal(second.trim().split('\n').at(-1), 'enterprise talent runtime seed completed');
+  assert.doesNotMatch(`${first}\n${second}`, /123456|DATABASE_URL|token/i);
+
+  process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real';
+  process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
+  const app = await NestFactory.create(AppModule, { logger: false });
+  app.setGlobalPrefix('api/v1');
+  await app.listen(0, '127.0.0.1');
+
+  try {
+    const baseUrl = await app.getUrl();
+    const prisma = app.get(PrismaService);
+    assert.equal(await prisma.authAccount.count({ where: { accountKey: ACCOUNT_KEY } }), 1);
+    assert.equal(await prisma.job.count({ where: { id: JOB_ID } }), 1);
+    assert.equal(await prisma.candidateProfile.count({ where: { userId: CANDIDATE_ID } }), 1);
+    await prisma.enterpriseTalentShortlist.deleteMany({ where: { companyId: COMPANY_ID, candidateId: CANDIDATE_ID } });
+
+    const login = await request<{ token: string }>(baseUrl, '/api/v1/enterprise/auth/login/password', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ phone: '13812345678', password: '123456' }),
+    });
+    assert.equal(login.status, 201, JSON.stringify(login.body));
+    const headers = { authorization: `Bearer ${login.body.token}` };
+    const listed = await request<{
+      data: { items: Array<{ candidateId: string; shortlisted: boolean }>; jobOptions: Array<{ jobId: string }> };
+    }>(baseUrl, `/api/v1/enterprise/candidates/by-job?jobId=${JOB_ID}&page=1&pageSize=20`, { headers });
+    assert.equal(listed.status, 200, JSON.stringify(listed.body));
+    assert.equal(listed.body.data.jobOptions.some((job) => job.jobId === JOB_ID), true);
+    assert.equal(listed.body.data.items.find((item) => item.candidateId === CANDIDATE_ID)?.shortlisted, false);
+
+    const shortlisted = await request<{ data: { shortlist: { candidateId: string } } }>(
+      baseUrl,
+      `/api/v1/enterprise/candidates/by-job/${CANDIDATE_ID}/shortlist`,
+      { method: 'POST', headers },
+    );
+    assert.equal(shortlisted.status, 201, JSON.stringify(shortlisted.body));
+    assert.equal(shortlisted.body.data.shortlist.candidateId, CANDIDATE_ID);
+    const readback = await request<{ data: { items: Array<{ candidateId: string; shortlisted: boolean }> } }>(
+      baseUrl,
+      `/api/v1/enterprise/candidates/by-job?jobId=${JOB_ID}&page=1&pageSize=20`,
+      { headers },
+    );
+    assert.equal(readback.status, 200, JSON.stringify(readback.body));
+    assert.equal(readback.body.data.items.find((item) => item.candidateId === CANDIDATE_ID)?.shortlisted, true);
+  } finally {
+    await app.close();
+    delete process.env.NUNYI_API_SESSION_SOURCE_MODE;
+    delete process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED;
+  }
+}
+
+function runSeed(command: string[]): string {
+  return execFileSync('pnpm', command, {
+    cwd: process.cwd(),
+    env: { ...process.env, DATABASE_URL },
+    encoding: 'utf8',
+  });
+}
+
+async function request<T>(baseUrl: string, path: string, init?: RequestInit) {
+  const response = await fetch(`${baseUrl}${path}`, init);
+  return { status: response.status, body: await response.json() as T };
+}
+
+void main()
+  .then(() => console.log('enterprise talent runtime seed HTTP contract passed'))
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });

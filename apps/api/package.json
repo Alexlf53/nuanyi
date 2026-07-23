@@ -19,7 +19,8 @@
     "administrative-divisions:sync": "tsx scripts/sync-administrative-divisions.ts",
     "test:administrative-divisions": "tsx test/administrative-divisions-contract.test.ts",
     "test:http:administrative-divisions": "tsx test/administrative-divisions-http.contract.test.ts"
-    ,"seed:d06-runtime-auth": "tsx scripts/seed-d06-runtime-auth.ts"
+    ,"seed:d06-runtime-auth": "tsx scripts/seed-d06-runtime-auth.ts",
+    "seed:enterprise-talent-runtime": "tsx scripts/seed-enterprise-talent-runtime.ts"
   },
   "dependencies": {
     "@nuanyi/shared-kernel": "workspace:*",
