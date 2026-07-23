@@ -1,11 +1,8 @@
 'use client';
 
 import { PermissionType, PlatformPermissionCode, platformPermissionDefinitions } from '@nuanyi/shared-kernel';
-import {
-  ADMIN_SESSION_ACCOUNT_HEADER,
-  getAdminSessionAccountId,
-  requestAdminJson,
-} from '../shared/admin-api-client';
+import type { AdminRoleDto as SharedAdminRoleDto, AdminRoleUpdateDto } from '@nuanyi/shared-kernel';
+import { requestAdminJson } from '../shared/admin-api-client';
 
 export type AdminRoleViewModel = {
   key: string;
@@ -14,6 +11,7 @@ export type AdminRoleViewModel = {
   protected: boolean;
   roleStatus: 'active' | 'disabled';
   scope: string;
+  scopeLabel: string;
   permissionCodes: PlatformPermissionCode[];
   updatedAt: string;
 };
@@ -22,8 +20,7 @@ export type AdminRoleDetailViewModel = AdminRoleViewModel;
 
 export type AdminRoleSavePayload = {
   roleId: string;
-  permissionCodes: PlatformPermissionCode[];
-};
+} & AdminRoleUpdateDto;
 
 export type AdminRoleCreatePayload = {
   roleId: string;
@@ -32,16 +29,7 @@ export type AdminRoleCreatePayload = {
   permissionCodes: PlatformPermissionCode[];
 };
 
-type AdminRoleDto = {
-  roleId: string;
-  roleName: string;
-  memberCount: number;
-  protected: boolean;
-  roleStatus: 'active' | 'disabled';
-  scopeLabel: string;
-  permissionCodes: string[];
-  updatedAtLabel: string;
-};
+type AdminRoleDto = SharedAdminRoleDto;
 
 type AdminRoleListResponse = {
   items: AdminRoleDto[];
@@ -113,6 +101,7 @@ function toRoleViewModel(role: AdminRoleDto): AdminRoleViewModel {
     protected: role.protected,
     roleStatus: role.roleStatus,
     scope: role.scopeLabel || '未配置',
+    scopeLabel: role.scopeLabel,
     permissionCodes: role.permissionCodes as PlatformPermissionCode[],
     updatedAt: role.updatedAtLabel || '-',
   };
@@ -120,13 +109,7 @@ function toRoleViewModel(role: AdminRoleDto): AdminRoleViewModel {
 
 function requestJson<T>(path: string, init?: RequestInit) {
   return requestAdminJson<T>(path, {
-    init: {
-      ...init,
-      headers: {
-        [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
-        ...init?.headers,
-      },
-    },
+    init,
     requireAdminBearer: true,
     invalidEnvelopeMessage: '角色权限接口响应格式错误',
     createError: (message, status) => new AdminRbacApiError(message, status),
@@ -147,11 +130,12 @@ export const adminRbacClient = {
     return toRoleViewModel(data);
   },
   async save(payload: AdminRoleSavePayload) {
-    await requestJson<unknown>(`/api/v1/admin/settings/roles/${encodeURIComponent(payload.roleId)}`, {
+    const { roleId, ...update } = payload;
+    await requestJson<unknown>(`/api/v1/admin/settings/roles/${encodeURIComponent(roleId)}`, {
       method: 'PUT',
-      body: JSON.stringify({ permissionCodes: payload.permissionCodes }),
+      body: JSON.stringify(update),
     });
-    return this.detail(payload.roleId);
+    return this.detail(roleId);
   },
   async create(payload: AdminRoleCreatePayload) {
     return toRoleViewModel(await requestJson<AdminRoleDto>('/api/v1/admin/settings/roles', {

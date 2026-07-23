@@ -1,7 +1,7 @@
 'use client';
 
-import { DeleteOutlined, PlusOutlined, SaveOutlined, SearchOutlined, StopOutlined, UserSwitchOutlined } from '@ant-design/icons';
-import { Button, Card, Checkbox, Col, Empty, Form, Input, Modal, Popconfirm, Row, Space, Table, Tag, Typography, message } from 'antd';
+import { DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined, StopOutlined, UserSwitchOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Checkbox, Col, Empty, Form, Input, Modal, Popconfirm, Row, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
@@ -15,15 +15,17 @@ import {
   adminRbacClient,
   adminRbacPermissionOptions,
   adminRbacPermissionOptionsByCode,
-  AdminRbacApiError,
   getAdminRbacPermissionSectionTitle,
   getSafeAdminRbacErrorMessage,
   type AdminRoleCreatePayload,
+  type AdminRoleSavePayload,
   type AdminPermissionOption,
   type AdminRoleViewModel,
 } from './admin-rbac-client';
 
 const { Paragraph, Text } = Typography;
+
+type AdminRoleEditFormValues = Omit<AdminRoleSavePayload, 'roleId'>;
 
 const permissionSections = adminRbacPermissionOptions.reduce<Array<{ title: string; permissions: AdminPermissionOption[] }>>(
   (sections, permission) => {
@@ -66,6 +68,7 @@ const roleColumns: ColumnsType<AdminRoleViewModel> = [
 
 export function RolesPage() {
   const [createForm] = Form.useForm<AdminRoleCreatePayload>();
+  const [editForm] = Form.useForm<AdminRoleEditFormValues>();
   const { canAccess, refresh } = useAdminRbacVisibility();
   const canEditRoles = canAccess(PlatformPermissionCode.RoleWrite);
   const [roleRows, setRoleRows] = useState<AdminRoleViewModel[]>([]);
@@ -76,6 +79,11 @@ export function RolesPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingRole, setEditingRole] = useState<AdminRoleViewModel | null>(null);
+  const [editingRoleKey, setEditingRoleKey] = useState('');
+  const [isEditLoading, setIsEditLoading] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   const [pendingRoleActionKey, setPendingRoleActionKey] = useState<string>('');
   const [messageApi, contextHolder] = message.useMessage();
 
@@ -115,27 +123,58 @@ export function RolesPage() {
   const selectedRole = visibleRows.find((row) => row.key === selectedRoleKey) ?? roleRows.find((row) => row.key === selectedRoleKey) ?? roleRows[0] ?? null;
   const selectedPermissions = selectedRole ? (draftPermissions[selectedRole.key] ?? selectedRole.permissionCodes) : [];
 
-  const handleSave = async () => {
-    if (!selectedRole) {
+  const loadEditingRole = useCallback(async (roleKey: string) => {
+    setIsEditLoading(true);
+    setEditError(null);
+    try {
+      const currentRole = await adminRbacClient.detail(roleKey);
+      setEditingRole(currentRole);
+      editForm.setFieldsValue({
+        roleName: currentRole.role,
+        scopeLabel: currentRole.scopeLabel,
+        permissionCodes: currentRole.permissionCodes,
+      });
+    } catch (error) {
+      setEditError(getSafeAdminRbacErrorMessage(error, '角色详情加载失败，请稍后重试'));
+    } finally {
+      setIsEditLoading(false);
+    }
+  }, [editForm]);
+
+  const handleOpenEdit = (role: AdminRoleViewModel) => {
+    setSelectedRoleKey(role.key);
+    setEditingRoleKey(role.key);
+    setEditingRole(null);
+    setEditError(null);
+    editForm.resetFields();
+    setIsEditModalOpen(true);
+    void loadEditingRole(role.key);
+  };
+
+  const handleEditSave = async () => {
+    if (!editingRole || isEditLoading) {
       return;
     }
+
+    const values = await editForm.validateFields();
     setIsSaving(true);
     try {
       const refreshedRole = await adminRbacClient.save({
-        roleId: selectedRole.key,
-        permissionCodes: selectedPermissions,
+        roleId: editingRole.key,
+        roleName: values.roleName.trim(),
+        scopeLabel: values.scopeLabel?.trim() || undefined,
+        permissionCodes: values.permissionCodes,
       });
       setRoleRows((current) => current.map((role) => role.key === refreshedRole.key ? refreshedRole : role));
       setDraftPermissions((current) => ({ ...current, [refreshedRole.key]: refreshedRole.permissionCodes }));
       setSelectedRoleKey(refreshedRole.key);
+      setEditingRole(refreshedRole);
+      setIsEditModalOpen(false);
+      editForm.resetFields();
       await refresh();
-      messageApi.success('角色权限已保存');
+      messageApi.success('角色资料已保存');
     } catch (error) {
-      messageApi.error(
-        error instanceof AdminRbacApiError
-          ? error.message
-          : '角色保存失败，请稍后重试',
-      );
+      messageApi.error(getSafeAdminRbacErrorMessage(error, '角色保存失败，请稍后重试'));
     } finally {
       setIsSaving(false);
     }
@@ -211,12 +250,15 @@ export function RolesPage() {
           </Button>
           <Button
             type="primary"
-            icon={<SaveOutlined />}
-            loading={isSaving}
+            icon={<EditOutlined />}
             disabled={!selectedRole || isLoading}
-            onClick={handleSave}
+            onClick={() => {
+              if (selectedRole) {
+                handleOpenEdit(selectedRole);
+              }
+            }}
           >
-            保存角色
+            编辑角色
           </Button>
         </Space>
       ) : null}
@@ -250,6 +292,11 @@ export function RolesPage() {
                       <Button type="link" onClick={() => setSelectedRoleKey(row.key)}>
                         查看权限
                       </Button>
+                      {canEditRoles ? (
+                        <Button type="link" icon={<EditOutlined />} onClick={() => handleOpenEdit(row)}>
+                          编辑
+                        </Button>
+                      ) : null}
                       {canEditRoles ? (
                         <Button
                           type="link"
@@ -316,18 +363,7 @@ export function RolesPage() {
                           <Checkbox
                             key={permission.code}
                             checked={selectedPermissions.includes(permission.code)}
-                            disabled={!canEditRoles}
-                            onChange={(event) => {
-                              setDraftPermissions((current) => {
-                                const next = new Set(current[selectedRole.key] ?? selectedRole.permissionCodes);
-                                if (event.target.checked) {
-                                  next.add(permission.code);
-                                } else {
-                                  next.delete(permission.code);
-                                }
-                                return { ...current, [selectedRole.key]: [...next] };
-                              });
-                            }}
+                            disabled
                           >
                             <Space direction="vertical" size={0}>
                               <Text>{permission.name}</Text>
@@ -387,6 +423,75 @@ export function RolesPage() {
             <Input placeholder="例如 平台全局" />
           </Form.Item>
         </Form>
+      </Modal>
+      <Modal
+        title={editingRole ? `编辑角色：${editingRole.role}` : '编辑角色'}
+        open={isEditModalOpen}
+        onOk={() => void handleEditSave()}
+        onCancel={() => {
+          setIsEditModalOpen(false);
+          setEditingRole(null);
+          setEditingRoleKey('');
+          setEditError(null);
+          editForm.resetFields();
+        }}
+        confirmLoading={isSaving}
+        okButtonProps={{ disabled: isEditLoading || !editingRole || !canEditRoles }}
+        okText="保存"
+        cancelText="取消"
+        destroyOnClose
+      >
+        {isEditLoading ? (
+          <AdminInlineLoadingState title="正在读取角色资料" description="角色名称、范围和权限以接口当前值为准。" />
+        ) : editError ? (
+          <Alert
+            type="error"
+            showIcon
+            message={editError}
+            action={
+              <Button type="link" onClick={() => void loadEditingRole(editingRoleKey)}>
+                重新加载
+              </Button>
+            }
+          />
+        ) : editingRole ? (
+          <Form form={editForm} layout="vertical">
+            <Form.Item
+              label="角色名称"
+              name="roleName"
+              rules={[
+                { required: true, message: '请输入角色名称' },
+                { validator: (_, value: string) => value?.trim() ? Promise.resolve() : Promise.reject(new Error('角色名称不能为空')) },
+              ]}
+            >
+              <Input />
+            </Form.Item>
+            <Form.Item label="范围说明" name="scopeLabel">
+              <Input placeholder="例如 平台全局" />
+            </Form.Item>
+            <Form.Item label="权限配置" name="permissionCodes">
+              <Checkbox.Group style={{ width: '100%' }}>
+                <Space direction="vertical" size={16} style={{ width: '100%' }}>
+                  {permissionSections.map((section) => (
+                    <div key={section.title}>
+                      <Text strong>{section.title}</Text>
+                      <div className="admin-page-stack">
+                        {section.permissions.map((permission) => (
+                          <Checkbox key={permission.code} value={permission.code}>
+                            <Space direction="vertical" size={0}>
+                              <Text>{permission.name}</Text>
+                              <Text type="secondary">{permission.description}</Text>
+                            </Space>
+                          </Checkbox>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </Space>
+              </Checkbox.Group>
+            </Form.Item>
+          </Form>
+        ) : null}
       </Modal>
     </AdminPageShell>
   );
