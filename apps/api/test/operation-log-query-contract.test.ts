@@ -73,7 +73,11 @@ async function runOperationLogQueryContract() {
       {
         method: 'PUT',
         headers,
-        body: JSON.stringify({ permissionCodes: [PlatformPermissionCode.DashboardRead] }),
+        body: JSON.stringify({
+          roleName: '运营客服-日志更新',
+          scopeLabel: '日志范围',
+          permissionCodes: [PlatformPermissionCode.DashboardRead],
+        }),
       },
     );
     assert.equal(savedRole.status, 200);

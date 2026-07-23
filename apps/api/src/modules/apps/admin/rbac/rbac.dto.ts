@@ -1,34 +1,20 @@
-import type { PlatformPermissionCode } from '@nuanyi/shared-kernel';
+import type {
+  AdminRoleCreateDto as SharedAdminRoleCreateDto,
+  AdminRoleDto as SharedAdminRoleDto,
+  AdminRoleListDto as SharedAdminRoleListDto,
+  AdminRoleStatusUpdateDto as SharedAdminRoleStatusUpdateDto,
+  AdminRoleUpdateDto as SharedAdminRoleUpdateDto,
+} from '@nuanyi/shared-kernel';
 
-export interface AdminRoleDto {
-  roleId: string;
-  roleName: string;
-  memberCount: number;
-  protected: boolean;
-  roleStatus: 'active' | 'disabled';
-  scopeLabel: string;
-  permissionCodes: PlatformPermissionCode[];
-  updatedAtLabel: string;
-}
+export type AdminRoleDto = SharedAdminRoleDto;
 
-export interface AdminRoleListDto {
-  items: AdminRoleDto[];
-}
+export type AdminRoleListDto = SharedAdminRoleListDto;
 
-export interface AdminRoleSaveDto {
-  permissionCodes: PlatformPermissionCode[];
-}
+export type AdminRoleSaveDto = Partial<SharedAdminRoleUpdateDto> & Pick<SharedAdminRoleUpdateDto, 'permissionCodes'>;
 
-export interface AdminRoleCreateDto {
-  roleId: string;
-  roleName: string;
-  scopeLabel?: string;
-  permissionCodes?: PlatformPermissionCode[];
-}
+export type AdminRoleCreateDto = SharedAdminRoleCreateDto;
 
-export interface AdminRoleStatusUpdateDto {
-  roleStatus: 'active' | 'disabled';
-}
+export type AdminRoleStatusUpdateDto = SharedAdminRoleStatusUpdateDto;
 
 export interface AdminAccountRoleDto {
   roleId: string;

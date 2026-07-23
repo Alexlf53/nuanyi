@@ -31,7 +31,7 @@ export class AdminRbacController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: AdminRoleSaveDto,
   ) {
-    return ok(await this.applicationService.saveRole(roleId, requirePermissionCodes(body), request.requestContext));
+    return ok(await this.applicationService.saveRole(roleId, requireRoleUpdateBody(body), request.requestContext));
   }
 
   @Post()
@@ -68,9 +68,11 @@ function requireBody<T>(body: T | undefined | null): T {
   return body;
 }
 
-function requirePermissionCodes(body: AdminRoleSaveDto | undefined | null): AdminRoleSaveDto['permissionCodes'] {
+function requireRoleUpdateBody(body: AdminRoleSaveDto | undefined | null): AdminRoleSaveDto {
   if (!body || !Array.isArray(body.permissionCodes)) throw invalidRbacBody();
-  return body.permissionCodes;
+  if (body.roleName !== undefined && typeof body.roleName !== 'string') throw invalidRbacBody();
+  if (body.scopeLabel !== undefined && typeof body.scopeLabel !== 'string') throw invalidRbacBody();
+  return body;
 }
 
 function requireRoleStatus(body: AdminRoleStatusUpdateDto | undefined | null): AdminRoleStatusUpdateDto['roleStatus'] {

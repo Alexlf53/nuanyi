@@ -16,6 +16,7 @@ interface ApiSuccess<T> {
 interface AdminRoleDto {
   roleId: string;
   roleName: string;
+  scopeLabel: string;
   permissionCodes: string[];
 }
 
@@ -33,6 +34,8 @@ export async function runRbacPermissionSourcePrismaContract() {
 
   const first = await createApp();
   let originalPermissionCodes: string[] = [];
+  let originalRoleName = '';
+  let originalScopeLabel = '';
 
   try {
     const list = await requestJson<ApiSuccess<{ items: AdminRoleDto[] }>>(
@@ -41,7 +44,10 @@ export async function runRbacPermissionSourcePrismaContract() {
     );
     assert.equal(list.status, 200);
     assert.equal(list.body.data.items.some((role) => role.roleId === PlatformRoleCode.PlatformAdmin), true);
-    originalPermissionCodes = list.body.data.items.find((role) => role.roleId === PlatformRoleCode.ServiceStaff)?.permissionCodes ?? [];
+    const originalRole = list.body.data.items.find((role) => role.roleId === PlatformRoleCode.ServiceStaff);
+    originalPermissionCodes = originalRole?.permissionCodes ?? [];
+    originalRoleName = originalRole?.roleName ?? '';
+    originalScopeLabel = originalRole?.scopeLabel ?? '';
 
     const saved = await requestJson<ApiSuccess<AdminRoleDto>>(
       first.baseUrl,
@@ -52,11 +58,24 @@ export async function runRbacPermissionSourcePrismaContract() {
           'content-type': 'application/json',
           'x-admin-session-account-id': 'admin-rbac-prisma-1',
         },
-        body: JSON.stringify({ permissionCodes: [PlatformPermissionCode.DashboardRead] }),
+        body: JSON.stringify({
+          roleName: '运营客服-持久化更新',
+          scopeLabel: 'Prisma 读回范围',
+          permissionCodes: [PlatformPermissionCode.DashboardRead],
+        }),
       },
     );
     assert.equal(saved.status, 200);
+    assert.equal(saved.body.data.roleName, '运营客服-持久化更新');
+    assert.equal(saved.body.data.scopeLabel, 'Prisma 读回范围');
     assert.deepEqual(saved.body.data.permissionCodes, [PlatformPermissionCode.DashboardRead]);
+
+    const roleRow = await first.prisma.rbacRole.findUniqueOrThrow({
+      where: { id: `platform:${PlatformRoleCode.ServiceStaff}` },
+      select: { name: true, scopeLabel: true },
+    });
+    assert.equal(roleRow.name, '运营客服-持久化更新');
+    assert.equal(roleRow.scopeLabel, 'Prisma 读回范围');
 
     const rows = await first.prisma.$queryRawUnsafe<Array<{ permissionCode: string }>>(
       'select "permissionCode" from rbac_role_permissions where "roleId" = $1 order by "permissionCode"',
@@ -75,6 +94,8 @@ export async function runRbacPermissionSourcePrismaContract() {
       `/api/v1/admin/settings/roles/${PlatformRoleCode.ServiceStaff}`,
     );
     assert.equal(persisted.status, 200);
+    assert.equal(persisted.body.data.roleName, '运营客服-持久化更新');
+    assert.equal(persisted.body.data.scopeLabel, 'Prisma 读回范围');
     assert.deepEqual(persisted.body.data.permissionCodes, [PlatformPermissionCode.DashboardRead]);
   } finally {
     if (originalPermissionCodes.length > 0) {
@@ -84,7 +105,11 @@ export async function runRbacPermissionSourcePrismaContract() {
         {
           method: 'PUT',
           headers: { 'content-type': 'application/json', 'x-admin-session-account-id': 'admin-rbac-prisma-restore' },
-          body: JSON.stringify({ permissionCodes: originalPermissionCodes }),
+          body: JSON.stringify({
+            roleName: originalRoleName,
+            scopeLabel: originalScopeLabel,
+            permissionCodes: originalPermissionCodes,
+          }),
         },
       );
     }

@@ -30,6 +30,7 @@ export { standardJobCatalogItems } from '../enums';
 export type { StandardJobCatalogItemDto, StandardJobCatalogListDto } from '../enums';
 export * from './system-config';
 export * from './administrative-division';
+export * from './admin-rbac';
 export {
   companyMemberTierOptions,
   disabledMemberTierOptions,

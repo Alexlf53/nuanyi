@@ -48,6 +48,15 @@ export interface RbacPermissionSourcePort {
     roleId: string,
     permissionCodes: readonly RbacPermissionCode[],
   ): Promise<RbacRoleRecord | null>;
+  updateRoleProfile(
+    surface: RbacPermissionSurface,
+    roleId: string,
+    input: {
+      roleName: string;
+      permissionCodes: readonly RbacPermissionCode[];
+      scopeLabel?: string;
+    },
+  ): Promise<RbacRoleRecord | null>;
   createRole(
     surface: RbacPermissionSurface,
     input: {
@@ -188,6 +197,31 @@ export class InMemoryRbacPermissionSource implements RbacPermissionSourcePort {
     };
     this.roles.set(roleKey(surface, roleId), updated);
 
+    return updated;
+  }
+
+  async updateRoleProfile(
+    surface: RbacPermissionSurface,
+    roleId: string,
+    input: {
+      roleName: string;
+      permissionCodes: readonly RbacPermissionCode[];
+      scopeLabel?: string;
+    },
+  ): Promise<RbacRoleRecord | null> {
+    const role = this.roles.get(roleKey(surface, roleId));
+    if (!role) {
+      return null;
+    }
+
+    const updated = {
+      ...role,
+      roleName: input.roleName,
+      scopeLabel: input.scopeLabel,
+      permissionCodes: [...input.permissionCodes],
+      updatedAtLabel: '刚刚',
+    };
+    this.roles.set(roleKey(surface, roleId), updated);
     return updated;
   }
 
@@ -373,6 +407,50 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
           permissionCode,
         })),
       });
+    });
+
+    const updated = await this.prisma.rbacRole.findFirst({
+      where: { surface, code: roleId },
+      include: { rolePermissions: true },
+    });
+
+    return updated ? mapRoleRow(updated) : null;
+  }
+
+  async updateRoleProfile(
+    surface: RbacPermissionSurface,
+    roleId: string,
+    input: {
+      roleName: string;
+      permissionCodes: readonly RbacPermissionCode[];
+      scopeLabel?: string;
+    },
+  ): Promise<RbacRoleRecord | null> {
+    const role = await this.prisma.rbacRole.findFirst({
+      where: { surface, code: roleId },
+      include: { rolePermissions: true },
+    });
+    if (!role) {
+      return null;
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.rbacRole.update({
+        where: { id: role.id },
+        data: {
+          name: input.roleName,
+          scopeLabel: input.scopeLabel ?? null,
+        },
+      });
+      await tx.rbacRolePermission.deleteMany({ where: { roleId: role.id } });
+      if (input.permissionCodes.length > 0) {
+        await tx.rbacRolePermission.createMany({
+          data: input.permissionCodes.map((permissionCode) => ({
+            roleId: role.id,
+            permissionCode,
+          })),
+        });
+      }
     });
 
     const updated = await this.prisma.rbacRole.findFirst({

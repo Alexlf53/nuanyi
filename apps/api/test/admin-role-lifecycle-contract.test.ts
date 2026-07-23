@@ -172,6 +172,9 @@ async function runMemberBindingProtectionContract() {
     async saveRolePermissions() {
       return null;
     },
+    async updateRoleProfile() {
+      return null;
+    },
     async createRole() {
       throw new Error('not used');
     },
