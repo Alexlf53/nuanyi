@@ -59,14 +59,7 @@ const jobExpectationsApiSeam = {
 };
 
 function syncApiItems(items: MiniappJobExpectationDto[]) {
-  const previous = readStoredExpectations();
-  const next = items.map(toStoredExpectation);
-  const nextById = new Map(next.map((item) => [item.id, item]));
-  const existing = previous
-    .map((item) => nextById.get(item.id))
-    .filter((item): item is StoredJobExpectation => Boolean(item));
-  const existingIds = new Set(existing.map((item) => item.id));
-  const expectations = [...existing, ...next.filter((item) => !existingIds.has(item.id))];
+  const expectations = items.map(toStoredExpectation);
   writeStoredExpectations(expectations);
   return expectations;
 }

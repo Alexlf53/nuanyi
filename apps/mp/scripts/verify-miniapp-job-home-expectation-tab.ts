@@ -12,6 +12,8 @@ const expectationsPageSource = readMiniapp('src/pages/jobs/expectations.vue');
 const preferenceApiSource = readMiniapp('src/adapters/miniapp-preference-api.ts');
 const storeSource = readMiniapp('src/adapters/job-expectation-store.ts');
 const querySource = readMiniapp('src/adapters/miniapp-job-list-query.ts');
+const sharedSource = readFileSync(join(miniappRoot, '..', '..', 'packages/shared-kernel/src/contracts/index.ts'), 'utf8');
+const expectationContract = sharedSource.slice(sharedSource.indexOf('export interface MiniappJobExpectationDto'), sharedSource.indexOf('export interface MiniappJobExpectationsDto'));
 
 assert.match(preferenceApiSource, /fetchMiniappJobExpectations[\s\S]*MINIAPP_JOB_EXPECTATIONS_PATH/, 'home expectations must use the formal list API');
 assert.match(preferenceApiSource, /setCurrentMiniappJobExpectation[\s\S]*\/current[\s\S]*method: 'PUT'/, 'home expectation switching must use the formal current API');
@@ -29,12 +31,13 @@ assert.match(controllerSource, /loadJobExpectations\(\)/, 'home controller must 
 assert.match(controllerSource, /markCurrentJobExpectation\(expectationId\)/, 'home controller must switch current expectation through the API');
 assert.match(controllerSource, /expectationRequestVersion/, 'expectation requests must have a version seam');
 assert.match(controllerSource, /requestVersion !== expectationRequestVersion\.value/, 'late expectation responses must not overwrite current state');
-assert.match(controllerSource, /preserveExpectationOrder[\s\S]*nextById[\s\S]*existingIds/, 'switching an expectation must preserve the tab order while updating API state');
+assert.doesNotMatch(storeSource, /previous = readStoredExpectations|existingIds|preserveExpectationOrder/, 'without createdAt the client must not use local history as the creation-order source');
+assert.doesNotMatch(controllerSource, /preserveExpectationOrder|nextById|existingIds/, 'without createdAt the controller must not invent a local creation-order source');
+assert.doesNotMatch(expectationContract, /createdAt/, 'current API DTO has no createdAt; creation-time ordering is an API stop line');
 assert.match(filtersSource, /scroll-view[\s\S]*scroll-into-view="activeExpectationTabId"/, 'expectation tabs must scroll to the selected item');
 assert.match(filtersSource, /:id="`expectation-tab-\$\{item\.id\}`"/, 'expectation tabs must expose stable scroll targets');
 assert.match(filtersSource, /height: 72rpx[\s\S]*white-space: nowrap/, 'expectation tabs must remain a single horizontal row');
 assert.match(filtersSource, /\.job-home-filters__expectation-tab \{[\s\S]*display: inline-flex/, 'expectation tabs must scroll horizontally instead of stacking');
-assert.match(storeSource, /previous = readStoredExpectations\(\)[\s\S]*existingIds[\s\S]*next\.filter/, 'expectation readback must preserve creation order for existing tabs');
 assert.match(controllerSource, /refreshJobs\(\{ source: 'query' \}\)/, 'switching expectation must reset the jobs query through the page-1 refresh path');
 assert.match(controllerSource, /page:\s*1[\s\S]*pageSize:\s*JOB_LIST_PAGE_SIZE/, 'query refresh must read the first server page');
 assert.match(controllerSource, /已切换当前期望；职位接口暂不支持按期望筛选/, 'switch feedback must not claim unsupported filtered results');

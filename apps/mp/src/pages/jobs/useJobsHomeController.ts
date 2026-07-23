@@ -48,19 +48,6 @@ export function useJobsHomeController() {
   const cityRequestVersion = ref(0);
   let refreshFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function preserveExpectationOrder(nextExpectations: StoredJobExpectation[]) {
-    if (!expectations.value.length) {
-      return nextExpectations;
-    }
-
-    const nextById = new Map(nextExpectations.map((item) => [item.id, item]));
-    const existing = expectations.value
-      .map((item) => nextById.get(item.id))
-      .filter((item): item is StoredJobExpectation => Boolean(item));
-    const existingIds = new Set(existing.map((item) => item.id));
-    return [...existing, ...nextExpectations.filter((item) => !existingIds.has(item.id))];
-  }
-
   const { runtimeState, runtimeMockVisible, runtimeCopy: baseRuntimeCopy, setRuntimeState, showLoading } = useRuntimeMock(homeData.value.jobListScene.runtimeCopy, {
     getEmpty: () => homeData.value.jobListScene.items.length === 0
   });
@@ -288,7 +275,7 @@ export function useJobsHomeController() {
         return;
       }
 
-      expectations.value = preserveExpectationOrder(nextExpectations);
+      expectations.value = nextExpectations;
       expectationState.value = 'ready';
     } catch (error) {
       if (requestVersion !== expectationRequestVersion.value) {
@@ -328,7 +315,7 @@ export function useJobsHomeController() {
         return;
       }
 
-      expectations.value = preserveExpectationOrder(nextExpectations);
+      expectations.value = nextExpectations;
       expectationState.value = 'ready';
       expectationActionPending.value = false;
       pendingExpectationId.value = undefined;
