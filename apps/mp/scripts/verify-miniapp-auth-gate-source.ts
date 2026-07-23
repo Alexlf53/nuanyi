@@ -17,6 +17,8 @@ assert.match(gate, /pages\/jobs\/index/);
 assert.match(gate, /rememberMiniappPendingRoute/);
 assert.match(gate, /addInterceptor\('navigateTo'/);
 assert.match(gate, /addInterceptor\('switchTab'/);
+assert.match(gate, /duration: MINIAPP_LOGIN_TOAST_DURATION/);
+assert.match(gate, /setTimeout\(\(\) => \{[\s\S]*reLaunch\(\{ url: '\/pages\/auth\/login' \}\)/);
 assert.match(gate, /reLaunch\(\{ url: '\/pages\/auth\/login' \}\)/);
 assert.match(app, /installMiniappNavigationGate\(\)/);
 assert.match(login, /consumeMiniappPendingRoute\(\)/);
