@@ -1,0 +1,190 @@
+import { PrismaClient } from '@prisma/client';
+import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
+
+import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
+
+const COMPANY_ID = 'local-enterprise-talent-runtime-company';
+const ACCOUNT_KEY = 'local-enterprise-talent-runtime-admin';
+const CANDIDATE_ID = 'local-enterprise-talent-runtime-candidate';
+const JOB_ID = 'local-enterprise-talent-runtime-job';
+const ROLE_ID = 'enterprise:enterprise_admin';
+const PHONE = '13812345678';
+const PASSWORD = '123456';
+
+class SeedCommandError extends Error {}
+
+function assertLocalDevelopmentSeedAllowed(): void {
+  if (process.env.NODE_ENV === 'production') {
+    throw new SeedCommandError('enterprise talent runtime seed is disabled in production');
+  }
+  if (process.env.NUNYI_LOCAL_DEV_SEED !== '1') {
+    throw new SeedCommandError('NUNYI_LOCAL_DEV_SEED=1 is required for enterprise talent runtime seed');
+  }
+}
+
+function requireDatabaseUrl(): string {
+  const databaseUrl = process.env.DATABASE_URL?.trim();
+  if (!databaseUrl) {
+    throw new SeedCommandError('DATABASE_URL is required for enterprise talent runtime seed');
+  }
+  return databaseUrl;
+}
+
+async function main() {
+  assertLocalDevelopmentSeedAllowed();
+  const prisma = new PrismaClient({ datasources: { db: { url: requireDatabaseUrl() } } });
+  const password = createPasswordHash(PASSWORD);
+  const now = new Date();
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const phoneOwner = await tx.authAccount.findFirst({
+        where: { surface: 'enterprise', phone: PHONE },
+        select: { accountKey: true },
+      });
+      if (phoneOwner && phoneOwner.accountKey !== ACCOUNT_KEY) {
+        throw new SeedCommandError('enterprise talent runtime phone is already owned by another account');
+      }
+
+      for (const code of Object.values(EnterprisePermissionCode)) {
+        await tx.rbacPermission.upsert({
+          where: { code },
+          create: {
+            code,
+            surface: 'enterprise',
+            name: code,
+            type: 'button',
+            description: '本地企业人才运行验收权限',
+          },
+          update: {},
+        });
+      }
+      const role = await tx.rbacRole.upsert({
+        where: { surface_code: { surface: 'enterprise', code: 'enterprise_admin' } },
+        create: { id: ROLE_ID, surface: 'enterprise', code: 'enterprise_admin', name: '企业管理员' },
+        update: {},
+      });
+      for (const permissionCode of Object.values(EnterprisePermissionCode)) {
+        await tx.rbacRolePermission.upsert({
+          where: { roleId_permissionCode: { roleId: role.id, permissionCode } },
+          create: { roleId: role.id, permissionCode },
+          update: {},
+        });
+      }
+
+      const account = await tx.authAccount.upsert({
+        where: { accountKey: ACCOUNT_KEY },
+        create: {
+          surface: 'enterprise',
+          accountKey: ACCOUNT_KEY,
+          phone: PHONE,
+          passwordHash: password.passwordHash,
+          passwordSalt: password.passwordSalt,
+          status: 'active',
+          mustChangePassword: false,
+          companyId: COMPANY_ID,
+          displayName: '本地企业人才演示账号',
+        },
+        update: {
+          phone: PHONE,
+          passwordHash: password.passwordHash,
+          passwordSalt: password.passwordSalt,
+          status: 'active',
+          mustChangePassword: false,
+          companyId: COMPANY_ID,
+          displayName: '本地企业人才演示账号',
+        },
+      });
+      await tx.rbacAccountRole.upsert({
+        where: { accountId_roleId: { accountId: account.id, roleId: role.id } },
+        create: { accountId: account.id, roleId: role.id },
+        update: {},
+      });
+      await tx.job.upsert({
+        where: { id: JOB_ID },
+        create: jobData(now, account.id),
+        update: jobData(now, account.id),
+      });
+      await tx.candidateProfile.upsert({
+        where: { userId: CANDIDATE_ID },
+        create: { userId: CANDIDATE_ID, resume: candidateResume(now) },
+        update: { resume: candidateResume(now) },
+      });
+    });
+    console.log('enterprise talent runtime seed completed');
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+function jobData(now: Date, accountId: string) {
+  return {
+    id: JOB_ID,
+    jobGroupId: 'local-enterprise-talent-runtime-job-group',
+    companyId: COMPANY_ID,
+    companyName: '本地人才演示企业',
+    publisherAccountId: accountId,
+    title: '售后客服专员（本地人才演示）',
+    standardJobCode: 'OCC-CS-001',
+    standardJobName: '售后客服专员',
+    salaryMode: 'range',
+    salaryMin: 5000,
+    salaryMax: 8000,
+    salaryMonths: 12,
+    headcount: 1,
+    experienceRequirement: '不限',
+    educationRequirement: '不限',
+    tags: ['本地演示'],
+    accessibilityTags: ['无障碍办公'],
+    benefits: [],
+    description: '仅用于本地企业按职位人才搜索和待定验收。',
+    province: '浙江省',
+    city: '杭州市',
+    district: '西湖区',
+    address: '暖益路 3001 号',
+    latitude: 30.2,
+    longitude: 120.1,
+    coordinateSystem: 'BD-09',
+    status: 'published',
+    rejectReason: null,
+    submittedAt: now,
+    reviewedAt: now,
+    publishedAt: now,
+    offlineAt: null,
+    currentAuditTaskId: null,
+    latestUpdatedAt: now,
+  };
+}
+
+function candidateResume(now: Date) {
+  return {
+    resumeId: 'local-enterprise-talent-runtime-resume',
+    userId: CANDIDATE_ID,
+    basicInfo: {
+      name: '本地人才演示候选人',
+      mobile: '13900003001',
+      highestEducation: '大专',
+      workYears: '1-3年',
+    },
+    jobExpectations: [{
+      expectationId: 'local-enterprise-talent-runtime-expectation',
+      title: '售后客服专员',
+      standardJobCode: 'OCC-CS-001',
+      cities: ['杭州市'],
+    }],
+    experienceSummary: { educationExperiences: [], workExperiences: [], skills: ['客户服务'] },
+    disabilityInfo: {},
+    accessibilityTags: [],
+    attachments: [],
+    completenessScore: 100,
+    missingRequiredFields: [],
+    updatedAt: now.toISOString(),
+  };
+}
+
+void main().catch((error) => {
+  console.error(error instanceof SeedCommandError
+    ? error.message
+    : 'enterprise talent runtime seed failed; verify local database availability and seed prerequisites');
+  process.exitCode = 1;
+});
