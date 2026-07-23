@@ -12,6 +12,7 @@ import {
   accessibilityTagOptions,
   companyIndustryOptions,
   companyNatureOptions,
+  companySizeOptions,
   defaultCompanyOnboardingAuditConfig,
   ReviewCompanyOnboardingInput,
   SubmitCompanyOnboardingInput
@@ -425,6 +426,9 @@ export class CompanyOnboardingDomainService {
 
     if (!companyNatureOptions.includes(input.companyNature)) {
       throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'companyNature is invalid');
+    }
+    if (input.companySize && !companySizeOptions.includes(input.companySize)) {
+      throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'companySize is invalid');
     }
 
     if (!companyIndustryOptions.includes(input.industry)) {

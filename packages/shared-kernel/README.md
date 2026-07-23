@@ -93,8 +93,9 @@ packages/shared-kernel/
 15. 文件材料共享契约：`FileAssetDto` 统一返回文件标识、名称、URL、MIME、大小和创建时间；`FileAssetPatchDto` 用 `clear/replace` 明确区分清除、替换与请求字段缺省时的未修改语义。
 16. 系统配置共享契约：`systemConfigDefinitions` 是配置 key、模块、作用域、值类型、展示/脱敏规则和默认边界的唯一注册表；运行时读 DTO 仅返回 `displayValue`，写 DTO 按 key 约束值类型，后续 API 持久化不得另造页面私有键。
 17. 企业相册共享契约：`CompanyAlbumItemDto`、上传 prepare/submit、删除和排序 DTO 与 `companyAlbumDisplayMeta` 统一约束企业相册图片元数据、格式、大小和数量边界。
-18. 小程序公开职位查询契约：`PublicJobSearchQueryDto.sort` 当前只接受 `latest`，稳定排序口径为 `publishedAt DESC, id ASC`；`publishedAt` 缺失的职位不得进入公开列表。
+18. 小程序公开职位查询契约：`PublicJobSearchQueryDto.sort` 接受 `latest/nearby/recommended`；`latest` 稳定按 `publishedAt DESC, id ASC`，`nearby/recommended` 保留各自的认证、坐标和评分规则；`publishedAt` 缺失的职位不得进入公开列表。
 19. 平台 RBAC 角色资料契约：`AdminRoleDto` / `AdminRoleUpdateDto` / `AdminRoleCreateDto` / `AdminRoleStatusUpdateDto` 统一约束平台角色详情、编辑弹窗写入和状态更新；角色正式更新体允许原子提交 `roleName`、`scopeLabel`、`permissionCodes`，不再只靠单独权限数组表达。
+20. 公开职位高级筛选共享契约：`publicJobSalaryRangeOptions`、`publicJobCompanyNatureOptions`、`companySizeOptions`、`publicJobDisabilityLevelOptions` 与 `PublicJobSearchQueryDto.salaryRange/companyNature/companySize/disabilityType/disabilityLevel` 统一作为小程序公开职位高级筛选真源；“全部”只能由前端清空 query 表达，不得作为 API 枚举值。历史企业性质与公司规模兼容归一统一收口到 `normalizePublicJobCompanyNature` / `normalizeCompanySize`，避免多端各自映射。
 
 
 ## 7. 简历/投递/线索隐私契约

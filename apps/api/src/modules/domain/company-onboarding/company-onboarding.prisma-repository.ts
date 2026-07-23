@@ -54,6 +54,7 @@ interface PrismaCompanyOnboardingAuditTaskRow {
   unifiedSocialCreditCode: string;
   legalPersonName: string;
   companyNature: string;
+  companySize: string | null;
   industry: string;
   registeredAddress: string;
   accessibilityTags: string[];
@@ -199,6 +200,7 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
           unifiedSocialCreditCode: saved.company.unifiedSocialCreditCode,
           legalPersonName: saved.company.legalPersonName,
           companyNature: saved.company.companyNature,
+          companySize: saved.company.companySize ?? null,
           industry: saved.company.industry,
           registeredAddress: saved.company.registeredAddress,
           accessibilityTags: saved.company.accessibilityTags,
@@ -467,6 +469,7 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
         unifiedSocialCreditCode: task.unifiedSocialCreditCode,
         legalPersonName: task.legalPersonName,
         companyNature: task.companyNature as CompanyOnboardingAuditTask['company']['companyNature'],
+        companySize: task.companySize as CompanyOnboardingAuditTask['company']['companySize'],
         industry: task.industry as CompanyOnboardingAuditTask['company']['industry'],
         registeredAddress: task.registeredAddress,
         accessibilityTags: task.accessibilityTags as CompanyOnboardingAuditTask['company']['accessibilityTags'],

@@ -4,9 +4,11 @@ import {
   type CompanyOnboardingAuditLogsDto,
   type CompanyOnboardingLogOperation,
   type CompanyNature,
+  type CompanySize,
   type FileAssetDto as SharedFileAssetDto,
   companyIndustryOptions,
-  companyNatureOptions
+  companyNatureOptions,
+  companySizeOptions
 } from '@nuanyi/shared-kernel';
 
 export const CompanyOnboardingAuditType = 'company_onboarding';
@@ -32,8 +34,8 @@ export const defaultCompanyOnboardingAuditConfig: CompanyOnboardingAuditConfig =
   enablePlatformAudit: true
 };
 
-export { companyIndustryOptions, companyNatureOptions };
-export type { CompanyIndustry, CompanyNature };
+export { companyIndustryOptions, companyNatureOptions, companySizeOptions };
+export type { CompanyIndustry, CompanyNature, CompanySize };
 
 export const accessibilityTagOptions = [
   '可远程',
@@ -55,6 +57,7 @@ export interface SubmitCompanyOnboardingInput {
   unifiedSocialCreditCode: string;
   legalPersonName: string;
   companyNature: CompanyNature;
+  companySize?: CompanySize;
   industry: CompanyIndustry;
   registeredAddress: string;
   accessibilityTags: AccessibilityTag[];
@@ -79,6 +82,7 @@ export interface CompanyOnboardingCompanySnapshot {
   unifiedSocialCreditCode: string;
   legalPersonName: string;
   companyNature: CompanyNature;
+  companySize?: CompanySize;
   industry: CompanyIndustry;
   registeredAddress: string;
   accessibilityTags: AccessibilityTag[];

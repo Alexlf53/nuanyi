@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { AuditType, JobStatus, PublicJobSearchQueryDto } from '@nuanyi/shared-kernel';
+import {
+  AuditType,
+  getPublicJobDisabilityLevelUpperBound,
+  getPublicJobSalaryRangeBounds,
+  JobStatus,
+  PublicJobSearchQueryDto,
+} from '@nuanyi/shared-kernel';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import {
@@ -326,6 +332,8 @@ function comparePublicRecommendedJobPostingRecords(
 
 function matchesPublicJobSearchQuery(job: JobPostingRecord, query: PublicJobSearchQueryDto) {
   const keyword = query.keyword?.toLocaleLowerCase();
+  const salaryMatches = !query.salaryRange || matchesSalaryRange(job, query.salaryRange);
+  const disabilityLevelMatches = !query.disabilityLevel || matchesDisabilityLevel(job, query.disabilityLevel);
 
   return (
     (!keyword ||
@@ -333,7 +341,12 @@ function matchesPublicJobSearchQuery(job: JobPostingRecord, query: PublicJobSear
       job.companyName.toLocaleLowerCase().includes(keyword)) &&
     (!query.city || job.city === query.city) &&
     (!query.experienceRequirement || job.experienceRequirement === query.experienceRequirement) &&
-    (!query.educationRequirement || job.educationRequirement === query.educationRequirement)
+    (!query.educationRequirement || job.educationRequirement === query.educationRequirement) &&
+    salaryMatches &&
+    (!query.companyNature || job.companyNature === query.companyNature) &&
+    (!query.companySize || job.companySize === query.companySize) &&
+    (!query.disabilityType || job.disabilityType === query.disabilityType) &&
+    disabilityLevelMatches
   );
 }
 
@@ -367,6 +380,52 @@ function hasValidBd09Coordinate(
 
 function degreesToRadians(value: number) {
   return value * (Math.PI / 180);
+}
+
+function matchesSalaryRange(
+  job: Pick<JobPostingRecord, 'salaryMode' | 'salaryMin' | 'salaryMax'>,
+  salaryRange: NonNullable<PublicJobSearchQueryDto['salaryRange']>,
+): boolean {
+  if (job.salaryMode !== 'range' || job.salaryMin == null || job.salaryMax == null) {
+    return false;
+  }
+
+  const bounds = getPublicJobSalaryRangeBounds(salaryRange);
+  return (bounds.max == null || job.salaryMin <= bounds.max) && (bounds.min == null || job.salaryMax >= bounds.min);
+}
+
+function matchesDisabilityLevel(
+  job: Pick<JobPostingRecord, 'disabilityLevel'>,
+  disabilityLevel: NonNullable<PublicJobSearchQueryDto['disabilityLevel']>,
+): boolean {
+  const jobLevel = parseDisabilityLevel(job.disabilityLevel);
+  if (jobLevel == null) {
+    return false;
+  }
+
+  return jobLevel <= getPublicJobDisabilityLevelUpperBound(disabilityLevel);
+}
+
+function parseDisabilityLevel(value: string | undefined): number | null {
+  const normalized = value?.trim();
+  if (!normalized) {
+    return null;
+  }
+
+  if (normalized.includes('一级') || normalized.includes('1级')) {
+    return 1;
+  }
+  if (normalized.includes('二级') || normalized.includes('2级')) {
+    return 2;
+  }
+  if (normalized.includes('三级') || normalized.includes('3级')) {
+    return 3;
+  }
+  if (normalized.includes('四级') || normalized.includes('4级')) {
+    return 4;
+  }
+
+  return null;
 }
 
 function isJobPostingRecord(value: unknown): value is JobPostingRecord {
