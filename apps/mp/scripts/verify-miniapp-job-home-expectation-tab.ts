@@ -24,6 +24,9 @@ assert.doesNotMatch(controllerSource, /expectationId.*page|fetchMiniappJobs|fall
 assert.match(filtersSource, /expectations: JobHomeExpectationTab\[\]/, 'home filters must receive API-backed expectation tabs');
 assert.match(filtersSource, /expectationState: 'loading' \| 'ready' \| 'empty' \| 'error'/, 'home filters must expose expectation loading/empty/error state');
 assert.match(filtersSource, /@tap="emit\('selectExpectation', item\.id\)"/, 'expectation tabs must dispatch a real selection action');
+assert.match(filtersSource, /currentExpectationCity = computed/, 'city entry must read the current expectation city');
+assert.match(filtersSource, /props\.query\.city \|\| currentExpectationCity\.value/, 'explicit city query must win while empty query uses current expectation city');
+assert.doesNotMatch(filtersSource, /\{\{ item\.title \}\}<text v-if="item\.workCity"/, 'expectation tabs must show the job title only');
 assert.match(filtersSource, /uni\.navigateTo\(\{ url: '\/pages\/jobs\/expectations' \}\)/, 'add expectation icon must enter the existing real management flow');
 assert.match(filtersSource, /重试加载求职期望/, 'expectation loading failure must expose retry');
 assert.match(controllerSource, /职位接口暂不支持按期望筛选|职位筛选暂不支持按期望/, 'unsupported expectation filtering must keep an accurate stop line');
