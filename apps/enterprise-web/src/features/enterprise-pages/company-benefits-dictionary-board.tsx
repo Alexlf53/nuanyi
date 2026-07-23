@@ -2,12 +2,11 @@
 
 import { SaveOutlined } from '@ant-design/icons';
 import { companyBenefitDisplayMeta } from '@nuanyi/shared-kernel';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Card, Empty, Flex, Skeleton, Space, Tag, Typography } from 'antd';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Button, Card, Divider, Flex, Skeleton, Space, Typography } from 'antd';
 
 import { toEnterpriseApiErrorMessage } from '../enterprise-session/enterprise-api-error';
 import { getCompanyProfileContent, updateCompanyProfileContent } from './company/company-profile-content-api-adapter';
-import { PageSection } from './page-section';
 
 interface CompanyBenefitsDictionaryBoardProps {
   canEdit: boolean;
@@ -20,12 +19,6 @@ export function CompanyBenefitsDictionaryBoard({ canEdit }: CompanyBenefitsDicti
   const [saveError, setSaveError] = useState<string>();
   const [selectionError, setSelectionError] = useState<string>();
   const [saving, setSaving] = useState(false);
-
-  const benefitItems = useMemo(
-    () => companyBenefitDisplayMeta.groups.flatMap((group) => group.items),
-    [],
-  );
-  const selectedItems = benefitItems.filter((item) => benefitCodes.includes(item.code));
 
   const applyBenefits = useCallback((codes: string[]) => {
     setBenefitCodes(codes);
@@ -80,53 +73,41 @@ export function CompanyBenefitsDictionaryBoard({ canEdit }: CompanyBenefitsDicti
   }
 
   return (
-    <Space className="enterprise-page-stack" direction="vertical" size={16} style={{ width: '100%' }}>
-      <PageSection title="福利待遇" description="维护对求职者公开的福利待遇。" />
+    <Space className="enterprise-page-stack enterprise-company-content-stack" direction="vertical" size={16} style={{ width: '100%' }}>
       {loading ? <Card><Skeleton active paragraph={{ rows: 6 }} /></Card> : null}
       {loadError ? <Alert type="error" showIcon message="福利待遇加载失败" description={loadError} action={<Button size="small" onClick={() => void loadBenefits()}>重新加载</Button>} /> : null}
       {saveError ? <Alert type="error" showIcon message="福利待遇保存失败" description={saveError} /> : null}
       {selectionError ? <Alert type="warning" showIcon message={selectionError} /> : null}
       {!loading && !loadError ? (
-        <Card title="福利项目">
-          <Space direction="vertical" size={16} style={{ width: '100%' }}>
-            {!canEdit ? <Alert type="info" showIcon message="当前账号仅可查看福利待遇" /> : null}
-            {selectedItems.length === 0 ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂未设置福利待遇" /> : null}
-            {selectedItems.length > 0 ? (
-              <Space direction="vertical" size={8}>
-                <Typography.Text strong>{`已选择 ${selectedItems.length} 项`}</Typography.Text>
-                <Space wrap size={[8, 8]}>
-                  {selectedItems.map((item) => (
-                    <Tag key={item.code} closable={canEdit} onClose={canEdit ? () => updateSelection(item.code, false) : undefined}>
-                      {item.label}
-                    </Tag>
-                  ))}
-                </Space>
-              </Space>
-            ) : null}
-            {canEdit ? companyBenefitDisplayMeta.groups.map((group) => (
-              <section key={group.code}>
-                <Typography.Text strong>{group.label}</Typography.Text>
-                <Space wrap size={[8, 8]} style={{ display: 'flex', marginTop: 8 }}>
-                  {group.items.map((item) => (
-                    <Tag.CheckableTag
-                      key={item.code}
-                      checked={benefitCodes.includes(item.code)}
-                      onChange={(checked) => updateSelection(item.code, checked)}
-                    >
-                      {item.label}
-                    </Tag.CheckableTag>
-                  ))}
-                </Space>
-              </section>
-            )) : null}
-            {canEdit ? (
-              <Flex justify="flex-end">
-                <Button type="primary" loading={saving} icon={<SaveOutlined />} onClick={() => void saveBenefits()}>
-                  保存福利待遇
-                </Button>
-              </Flex>
-            ) : null}
-          </Space>
+        <Card className="enterprise-company-content-card" title="福利项目">
+          <div className="enterprise-company-content-scroll">
+            <Space direction="vertical" size={16} style={{ width: '100%' }}>
+              {!canEdit ? <Alert type="info" showIcon message="当前账号仅可查看福利待遇" /> : null}
+              {companyBenefitDisplayMeta.groups.map((group, index) => (
+                <div key={group.code}>
+                  <section className="enterprise-company-choice-section">
+                    <Typography.Text className="enterprise-company-choice-heading">{group.label}</Typography.Text>
+                    <Space wrap size={[12, 12]} style={{ display: 'flex', marginTop: 12 }}>
+                      {group.items.map((item) => (
+                        <button
+                          key={item.code}
+                          type="button"
+                          className={`enterprise-company-choice${benefitCodes.includes(item.code) ? ' is-selected' : ''}`}
+                          aria-pressed={benefitCodes.includes(item.code)}
+                          disabled={!canEdit}
+                          onClick={canEdit ? () => updateSelection(item.code, !benefitCodes.includes(item.code)) : undefined}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </Space>
+                  </section>
+                  {index < companyBenefitDisplayMeta.groups.length - 1 ? <Divider className="enterprise-company-choice-divider" /> : null}
+                </div>
+              ))}
+            </Space>
+          </div>
+          {canEdit ? <div className="enterprise-company-action-footer"><Flex justify="flex-end" gap={12}><Button onClick={() => { setBenefitCodes([]); setSelectionError(undefined); }} disabled={benefitCodes.length === 0}>清空</Button><Button type="primary" loading={saving} icon={<SaveOutlined />} onClick={() => void saveBenefits()}>保存</Button></Flex></div> : null}
         </Card>
       ) : null}
     </Space>

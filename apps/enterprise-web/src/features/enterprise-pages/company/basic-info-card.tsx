@@ -173,6 +173,7 @@ function LogoUploadControl({
         type="file"
         accept=".jpg,.jpeg,.png"
         hidden
+        style={{ display: 'none' }}
         onChange={(event) => {
           onUpload(event.target.files?.[0]);
           event.currentTarget.value = '';

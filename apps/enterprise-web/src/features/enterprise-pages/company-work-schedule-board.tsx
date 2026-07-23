@@ -11,10 +11,9 @@ import {
   companyWorkScheduleMinuteStep,
 } from '@nuanyi/shared-kernel';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Card, Empty, Flex, Form, Input, Select, Skeleton, Space } from 'antd';
+import { Alert, Button, Card, Divider, Flex, Form, Input, Skeleton, Space, Typography } from 'antd';
 
 import { toEnterpriseApiErrorMessage } from '../enterprise-session/enterprise-api-error';
-import { PageSection } from './page-section';
 import { getCompanyProfileContent, updateCompanyProfileContent } from './company/company-profile-content-api-adapter';
 
 interface WorkScheduleFormValues {
@@ -34,15 +33,15 @@ interface CompanyWorkScheduleBoardProps {
 
 export function CompanyWorkScheduleBoard({ canEdit }: CompanyWorkScheduleBoardProps) {
   const [form] = Form.useForm<WorkScheduleFormValues>();
+  const overtimePolicy = Form.useWatch('overtimePolicy', form);
+  const restSchedule = Form.useWatch('restSchedule', form);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string>();
   const [saveError, setSaveError] = useState<string>();
   const [saving, setSaving] = useState(false);
-  const [isEmpty, setIsEmpty] = useState(false);
 
   const applySchedule = useCallback((workSchedule: CompanyWorkScheduleDto | null) => {
     form.setFieldsValue(workSchedule ?? {});
-    setIsEmpty(workSchedule === null || Object.keys(workSchedule).length === 0);
   }, [form]);
 
   async function loadWorkSchedule() {
@@ -105,39 +104,69 @@ export function CompanyWorkScheduleBoard({ canEdit }: CompanyWorkScheduleBoardPr
   }
 
   return (
-    <Space className="enterprise-page-stack" direction="vertical" size={16} style={{ width: '100%' }}>
-      <PageSection title="工作时间" description="维护对求职者公开的工作安排。" />
+    <Space className="enterprise-page-stack enterprise-company-content-stack" direction="vertical" size={16} style={{ width: '100%' }}>
       {loading ? <Card><Skeleton active paragraph={{ rows: 4 }} /></Card> : null}
       {loadError ? <Alert type="error" showIcon message="工作时间加载失败" description={loadError} action={<Button size="small" onClick={() => void loadWorkSchedule()}>重新加载</Button>} /> : null}
       {saveError ? <Alert type="error" showIcon message="工作时间保存失败" description={saveError} /> : null}
       {!loading && !loadError ? (
         <Form form={form} layout="vertical" onFinish={canEdit ? saveWorkSchedule : undefined}>
-          <Card title="工作安排">
-            <Space direction="vertical" size={16} style={{ width: '100%' }}>
-              {!canEdit ? <Alert type="info" showIcon message="当前账号仅可查看工作时间" /> : null}
-              {isEmpty ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂未设置工作时间" /> : null}
-              <Flex gap={16} wrap>
-                <Form.Item label="上班时间" name="workStartTime" rules={[{ validator: (_, value) => isFiveMinuteTime(value) ? Promise.resolve() : Promise.reject(new Error('请选择 5 分钟粒度的时间')) }]} style={{ minWidth: 208, marginBottom: 0 }}>
-                  <Input type="time" step={companyWorkScheduleMinuteStep * 60} aria-label="上班时间" disabled={!canEdit} />
-                </Form.Item>
-                <Form.Item label="下班时间" name="workEndTime" rules={[{ validator: (_, value) => isFiveMinuteTime(value) ? Promise.resolve() : Promise.reject(new Error('请选择 5 分钟粒度的时间')) }]} style={{ minWidth: 208, marginBottom: 0 }}>
-                  <Input type="time" step={companyWorkScheduleMinuteStep * 60} aria-label="下班时间" disabled={!canEdit} />
-                </Form.Item>
-              </Flex>
-              <Flex gap={16} wrap>
-                <Form.Item label="加班情况" name="overtimePolicy" style={{ minWidth: 208, marginBottom: 0 }}>
-                  <Select allowClear options={[...companyOvertimePolicyOptions]} placeholder="请选择" disabled={!canEdit} />
-                </Form.Item>
-                <Form.Item label="休息时间" name="restSchedule" style={{ minWidth: 208, marginBottom: 0 }}>
-                  <Select allowClear options={[...companyRestScheduleOptions]} placeholder="请选择" disabled={!canEdit} />
-                </Form.Item>
-              </Flex>
-              {canEdit ? (
-                <Flex justify="flex-end">
-                  <Button type="primary" htmlType="submit" loading={saving} icon={<SaveOutlined />}>保存工作时间</Button>
-                </Flex>
-              ) : null}
-            </Space>
+          <Card className="enterprise-company-content-card" title="工作安排">
+            <div className="enterprise-company-content-scroll">
+              <Space direction="vertical" size={16} style={{ width: '100%' }}>
+                {!canEdit ? <Alert type="info" showIcon message="当前账号仅可查看工作时间" /> : null}
+                <section className="enterprise-company-choice-section">
+                  <Typography.Text className="enterprise-company-choice-heading">工作时间</Typography.Text>
+                  <div className="enterprise-company-choice-content">
+                    <Flex align="center" className="enterprise-work-time-fields" gap={10}>
+                      <Form.Item name="workStartTime" noStyle rules={[{ validator: (_, value) => isFiveMinuteTime(value) ? Promise.resolve() : Promise.reject(new Error('请选择 5 分钟粒度的时间')) }]}>
+                        <Input type="time" step={companyWorkScheduleMinuteStep * 60} aria-label="上班时间" disabled={!canEdit} />
+                      </Form.Item>
+                      <span aria-hidden="true">至</span>
+                      <Form.Item name="workEndTime" noStyle rules={[{ validator: (_, value) => isFiveMinuteTime(value) ? Promise.resolve() : Promise.reject(new Error('请选择 5 分钟粒度的时间')) }]}>
+                        <Input type="time" step={companyWorkScheduleMinuteStep * 60} aria-label="下班时间" disabled={!canEdit} />
+                      </Form.Item>
+                    </Flex>
+                  </div>
+                </section>
+                <Divider className="enterprise-company-choice-divider" />
+                <section className="enterprise-company-choice-section">
+                  <Typography.Text className="enterprise-company-choice-heading">加班情况</Typography.Text>
+                  <Space wrap size={[12, 12]} className="enterprise-company-choice-content" style={{ display: 'flex' }}>
+                    {companyOvertimePolicyOptions.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        className={`enterprise-company-choice${overtimePolicy === option.value ? ' is-selected' : ''}`}
+                        aria-pressed={overtimePolicy === option.value}
+                        disabled={!canEdit}
+                        onClick={() => form.setFieldValue('overtimePolicy', option.value)}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </Space>
+                </section>
+                <Divider className="enterprise-company-choice-divider" />
+                <section className="enterprise-company-choice-section">
+                  <Typography.Text className="enterprise-company-choice-heading">休息时间</Typography.Text>
+                  <Space wrap size={[12, 12]} className="enterprise-company-choice-content" style={{ display: 'flex' }}>
+                    {companyRestScheduleOptions.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        className={`enterprise-company-choice${restSchedule === option.value ? ' is-selected' : ''}`}
+                        aria-pressed={restSchedule === option.value}
+                        disabled={!canEdit}
+                        onClick={() => form.setFieldValue('restSchedule', option.value)}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </Space>
+                </section>
+              </Space>
+            </div>
+            {canEdit ? <div className="enterprise-company-action-footer"><Flex justify="flex-end"><Button type="primary" htmlType="submit" loading={saving} icon={<SaveOutlined />}>保存工作时间</Button></Flex></div> : null}
           </Card>
         </Form>
       ) : null}

@@ -2,7 +2,7 @@
 
 import { DeleteOutlined, DragOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
 import type { CompanyAlbumItemDto } from '@nuanyi/shared-kernel';
-import { Alert, Button, Card, Empty, Image, Progress, Space, Spin, Upload, message } from 'antd';
+import { Alert, Button, Card, Flex, Image, Progress, Space, Spin, Upload, message } from 'antd';
 import { useEffect, useState, type DragEvent } from 'react';
 
 import { deleteCompanyAlbumItem, listCompanyAlbum, readCompanyAlbumPreview, reorderCompanyAlbum, uploadCompanyAlbumFile } from './company/company-album-api-adapter';
@@ -88,16 +88,17 @@ export function CompanyAlbumBoard({ canEdit }: CompanyAlbumBoardProps) {
       setMutatingId(undefined);
     }
   }
-  return <Space className="enterprise-page-stack" direction="vertical" size={16} style={{ width: '100%' }}>{holder}
-    <Card title="公司相册" extra={canEdit ? <Upload accept="image/png,image/jpeg,image/webp" showUploadList={false} beforeUpload={upload} disabled={uploading || items.length >= maxItems}><Button type="primary" icon={<UploadOutlined />} loading={uploading}>上传图片</Button></Upload> : null}>
-      <Space direction="vertical" style={{ width: '100%' }} size={16}>{uploading ? <Progress percent={uploadProgress} status="active" /> : null}
+  return <Space className="enterprise-page-stack enterprise-company-content-stack" direction="vertical" size={16} style={{ width: '100%' }}>{holder}
+    <Card className="enterprise-company-content-card" title="公司相册">
+      <div className="enterprise-company-content-scroll"><Space direction="vertical" style={{ width: '100%' }} size={16}>{uploading ? <Progress percent={uploadProgress} status="active" /> : null}
         {!canEdit ? <Alert type="info" showIcon message="当前账号仅可查看公司相册" /> : null}
         {error ? <Alert type="error" showIcon message={error} action={<Button size="small" icon={<ReloadOutlined />} onClick={() => void load()}>重试</Button>} /> : null}
         {loading ? <Spin tip="正在加载公司相册..." /> : null}
         {previewError ? <Alert type="error" showIcon message={previewError} action={<Button size="small" onClick={() => void load()}>重试</Button>} /> : null}
-        {!loading && !error && !items.length ? <Empty description="暂无公司相册图片" /> : null}
         {!loading && !error && items.length ? <div className="enterprise-company-album-grid">{items.map((item) => <div key={item.albumItemId} className={`enterprise-company-album-item${draggingId === item.albumItemId ? ' is-dragging' : ''}`} draggable={canEdit && !mutatingId} onDragStart={(event) => handleDragStart(event, item.albumItemId)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => void handleDrop(event, item.albumItemId)} onDragEnd={() => setDraggingId(undefined)}><Card size="small" loading={!previewUrls[item.albumItemId]} cover={previewUrls[item.albumItemId] ? <Image alt={item.fileName} src={previewUrls[item.albumItemId]} preview /> : undefined}><Space direction="vertical" style={{ width: '100%' }}><Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}><span>{item.fileName}</span>{canEdit ? <DragOutlined aria-label="拖拽排序" /> : null}</Space>{canEdit ? <Button size="small" danger icon={<DeleteOutlined />} loading={mutatingId === item.albumItemId} onClick={() => void remove(item)}>删除</Button> : null}</Space></Card></div>)}</div> : null}
       </Space>
+      </div>
+      {canEdit ? <div className="enterprise-company-action-footer"><Flex justify="flex-end"><Upload accept="image/png,image/jpeg,image/webp" showUploadList={false} beforeUpload={upload} disabled={uploading || items.length >= maxItems}><Button type="primary" icon={<UploadOutlined />} loading={uploading}>上传图片</Button></Upload></Flex></div> : null}
     </Card>
   </Space>;
 }
