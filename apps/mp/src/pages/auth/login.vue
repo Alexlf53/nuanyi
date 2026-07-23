@@ -160,8 +160,10 @@ function closeForgotPassword() {
 }
 
 .auth-page__tab {
-  display: block;
+  display: flex;
   width: 100%;
+  align-items: center;
+  justify-content: center;
   border: 0;
   border-radius: 16rpx;
   background: transparent;

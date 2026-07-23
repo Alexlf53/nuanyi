@@ -57,17 +57,8 @@ function applyFilters() {
   uni.navigateBack();
 }
 
-function resetFilters() {
-  experienceRequirement.value = undefined;
-  educationRequirement.value = undefined;
-}
-
 function clearAll() {
   uni.$emit('jobs-query-clear-all');
-  uni.navigateBack();
-}
-
-function goBack() {
   uni.navigateBack();
 }
 </script>
@@ -82,19 +73,16 @@ function goBack() {
             :key="category.key"
             class="jobs-filters-page__category"
             :class="{ 'is-active': category.key === activeCategory }"
-            :aria-label="category.label"
+            :aria-label="`${category.label}${selectedValue(category.key) !== allOption ? '，已选择' : ''}`"
             @tap="selectCategory(category.key)"
           >
             <text>{{ category.label }}</text>
-            <text v-if="selectedValue(category.key) !== allOption" class="jobs-filters-page__category-mark">已选</text>
+            <text v-if="selectedValue(category.key) !== allOption" class="jobs-filters-page__category-mark" aria-hidden="true" />
           </button>
         </scroll-view>
 
         <scroll-view class="jobs-filters-page__options" scroll-y>
-          <view class="jobs-filters-page__options-title">
-            <text>{{ activeCategoryConfig.label }}</text>
-            <text v-if="!activeCategoryConfig.supported" class="jobs-filters-page__disabled-label">暂不可用</text>
-          </view>
+          <view v-if="!activeCategoryConfig.supported" class="jobs-filters-page__disabled-state" role="status">暂不可用</view>
           <button
             v-for="option in activeCategoryConfig.options"
             :key="option"
@@ -110,10 +98,6 @@ function goBack() {
         </scroll-view>
       </view>
 
-      <view class="jobs-filters-page__utility-actions">
-        <button class="jobs-filters-page__utility" aria-label="取消职位筛选" @tap="goBack">取消</button>
-        <button class="jobs-filters-page__utility" aria-label="重置职位筛选" @tap="resetFilters">重置</button>
-      </view>
     </view>
 
     <view class="jobs-filters-page__actions" aria-label="职位筛选操作">
@@ -124,26 +108,26 @@ function goBack() {
 </template>
 
 <style scoped lang="scss">
-.jobs-filters-page { min-height: 100vh; background: var(--ny-color-page-bg); padding-bottom: calc(180rpx + env(safe-area-inset-bottom)); }
-.jobs-filters-page__body { display: flex; min-height: calc(100vh - 180rpx); flex-direction: column; padding: 24rpx var(--ny-page-padding-x) 0; }
+.jobs-filters-page { display: flex; height: 100vh; flex-direction: column; background: var(--ny-color-page-bg); padding-bottom: 0 !important; }
+.jobs-filters-page__body { display: flex; min-height: 0; flex: 1; flex-direction: column; padding: 24rpx var(--ny-page-padding-x) 0; }
 .jobs-filters-page__columns { display: flex; min-height: 0; flex: 1; overflow: hidden; border: 1rpx solid var(--ny-color-border); border-radius: var(--ny-radius-card); background: var(--ny-color-card-bg); }
 .jobs-filters-page__categories { width: 30%; min-width: 220rpx; background: var(--ny-color-filter-bg); }
 .jobs-filters-page__options { min-width: 0; flex: 1; padding: 0 24rpx 48rpx; }
 .jobs-filters-page__category { display: flex; width: 100%; min-height: 92rpx; align-items: center; justify-content: space-between; border: 0; border-radius: 0; background: transparent; color: var(--ny-color-text-secondary); padding: 0 20rpx; font-size: var(--ny-font-body-size); line-height: var(--ny-font-body-line); text-align: left; }
 .jobs-filters-page__category::after, .jobs-filters-page__option::after { border: 0; }
 .jobs-filters-page__category.is-active { background: var(--ny-color-card-bg); color: var(--ny-color-title); font-weight: 800; }
-.jobs-filters-page__category-mark { color: var(--ny-color-primary); font-size: var(--ny-font-assist-size); }
-.jobs-filters-page__options-title { display: flex; min-height: 92rpx; align-items: center; justify-content: space-between; color: var(--ny-color-title); font-size: var(--ny-font-body-size); font-weight: 800; }
-.jobs-filters-page__disabled-label { color: var(--ny-color-text-secondary); font-size: var(--ny-font-assist-size); font-weight: 400; }
+.jobs-filters-page__category-mark { width: 12rpx; height: 12rpx; flex: 0 0 12rpx; border-radius: 999rpx; background: var(--ny-color-primary); }
+.jobs-filters-page__disabled-state { padding-top: 24rpx; color: var(--ny-color-text-secondary); font-size: var(--ny-font-assist-size); line-height: var(--ny-font-assist-line); }
 .jobs-filters-page__option { display: flex; width: 100%; min-height: 88rpx; align-items: center; justify-content: space-between; border: 0; border-bottom: 1rpx solid var(--ny-color-border); border-radius: 0; background: transparent; color: var(--ny-color-title); padding: 0; font-size: var(--ny-font-body-size); line-height: var(--ny-font-body-line); text-align: left; }
 .jobs-filters-page__option[disabled] { color: var(--ny-color-text-secondary); opacity: 0.7; }
 .jobs-filters-page__option.is-selected { color: var(--ny-color-primary); font-weight: 800; }
 .jobs-filters-page__check { font-size: 34rpx; font-weight: 800; }
-.jobs-filters-page__utility-actions { display: flex; justify-content: flex-end; gap: 14rpx; margin-top: 12rpx; padding-bottom: 20rpx; }
-.jobs-filters-page__utility { border: 0; background: transparent; color: var(--ny-color-text-secondary); font-size: var(--ny-font-assist-size); line-height: var(--ny-font-assist-line); padding: 10rpx 18rpx; }
-.jobs-filters-page__actions { position: fixed; z-index: 20; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: 30% 1fr; align-items: center; gap: 18rpx; min-height: 116rpx; background: var(--ny-color-card-bg); box-shadow: 0 -6rpx 18rpx rgba(15, 23, 42, 0.06); padding: 12rpx var(--ny-page-padding-x) calc(12rpx + env(safe-area-inset-bottom)); }
-.jobs-filters-page__secondary, .jobs-filters-page__primary { display: block; width: 100%; min-height: 68rpx; border: 0; border-radius: var(--ny-radius-control); padding: 0 22rpx; font-size: var(--ny-font-assist-size); font-weight: 700; line-height: var(--ny-font-assist-line); }
+.jobs-filters-page__actions { position: fixed; z-index: 20; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: stretch; gap: 18rpx; min-height: 116rpx; background: var(--ny-color-card-bg); box-shadow: 0 -6rpx 18rpx rgba(15, 23, 42, 0.06); padding: 12rpx var(--ny-page-padding-x) calc(12rpx + env(safe-area-inset-bottom)); }
+.jobs-filters-page__secondary, .jobs-filters-page__primary { display: inline-flex; align-items: center; justify-content: center; min-width: 220rpx; min-height: 72rpx; border: 0; border-radius: var(--ny-radius-control); padding: 0 28rpx; font-size: var(--ny-font-secondary-size); font-weight: 800; line-height: var(--ny-font-secondary-line); }
 .jobs-filters-page__secondary { background: #f1f2f3; color: #8a8f98; }
-.jobs-filters-page__primary { background: var(--ny-color-primary); color: #fff; }
+.jobs-filters-page__secondary { flex: 0 0 30%; }
+.jobs-filters-page__primary { flex: 1; background: var(--ny-color-primary); color: #fff; }
 :global(.ny-large-text.jobs-filters-page) .jobs-filters-page__category, :global(.ny-large-text.jobs-filters-page) .jobs-filters-page__option { min-height: 104rpx; font-size: 32rpx; line-height: 48rpx; }
+:global(.ny-large-text.jobs-filters-page) .jobs-filters-page__secondary,
+:global(.ny-large-text.jobs-filters-page) .jobs-filters-page__primary { min-height: 88rpx; font-size: 32rpx; line-height: 48rpx; }
 </style>

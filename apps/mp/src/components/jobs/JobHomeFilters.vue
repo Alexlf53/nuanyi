@@ -314,7 +314,9 @@ function selectRecommended() {
 }
 
 .job-home-filters__sort-tab {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
   min-height: 0;
   border-radius: 0;

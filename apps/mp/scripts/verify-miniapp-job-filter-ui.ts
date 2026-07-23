@@ -26,6 +26,9 @@ assert.match(city, /uni\.\$emit\('jobs-city-selection-applied'/);
 assert.match(advanced, /uni\.\$emit\('jobs-filter-selection-applied'/);
 assert.match(advanced, /uni\.\$emit\('jobs-query-clear-all'/);
 assert.match(advanced, /jobs-filters-page__categories[\s\S]*jobs-filters-page__options/);
+assert.match(advanced, /jobs-filters-page__category-mark/);
+assert.doesNotMatch(advanced, /jobs-filters-page__options-title|jobs-filters-page__utility-actions|>取消<|>重置</);
+assert.match(advanced, /jobs-filters-page__actions[\s\S]*jobs-filters-page__secondary[\s\S]*jobs-filters-page__primary/);
 for (const label of ['薪资待遇', '经验要求', '学历要求', '公司性质', '公司规模', '残障类别', '残障等级']) {
   assert.match(advanced, new RegExp(label), `advanced filters must list ${label}`);
 }
