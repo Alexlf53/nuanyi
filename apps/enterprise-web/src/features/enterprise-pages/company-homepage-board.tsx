@@ -5,7 +5,7 @@ import { Button, Card, Space, Typography } from 'antd';
 
 export function CompanyHomepageBoard() {
   return (
-    <div className="enterprise-page-stack">
+    <div className="enterprise-page-stack enterprise-company-homepage-layout">
       <Card title="工作时间">
         <Space orientation="vertical" size={20} style={{ width: '100%' }}>
           <Typography.Paragraph type="secondary" style={{ margin: 0 }}>

@@ -13,13 +13,13 @@ import {
   Space,
   Statistic,
   Typography,
+  Alert,
 } from 'antd';
 import {
   CalendarOutlined,
   EyeOutlined,
   FileDoneOutlined,
   PlusOutlined,
-  ReloadOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
 
@@ -59,23 +59,7 @@ export function DashboardSummaryCards(input: {
   loading: boolean;
   errorMessage?: string;
   summary?: EnterpriseWorkbenchSummaryViewModel;
-  onReload: () => void;
 }) {
-  if (input.errorMessage) {
-    return (
-      <Card>
-        <Empty
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description={input.errorMessage}
-        >
-          <Button icon={<ReloadOutlined />} onClick={input.onReload}>
-            重新加载
-          </Button>
-        </Empty>
-      </Card>
-    );
-  }
-
   const summary = input.summary;
   const cards = summary?.cards ?? dashboardLoadingCards.map((item) => ({
     ...item,
@@ -83,21 +67,9 @@ export function DashboardSummaryCards(input: {
     suffix: '',
   }));
 
-  if (!input.loading && !summary) {
-    return (
-      <Card>
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无工作台数据">
-          <Space wrap>
-            <Button type="primary" href="/jobs/new">发布职位</Button>
-            <Button href="/applications">查看收到的简历</Button>
-          </Space>
-        </Empty>
-      </Card>
-    );
-  }
-
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      {input.errorMessage ? <Alert type="error" showIcon message={input.errorMessage} /> : null}
       <Row gutter={[16, 16]} className="enterprise-dashboard-main-grid">
         <Col xs={24} xl={16}>
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
@@ -113,7 +85,7 @@ export function DashboardSummaryCards(input: {
                         <Card key={item.key} loading={input.loading} className="enterprise-dashboard-overview-card">
                           <Statistic
                             title={item.title}
-                            value={item.value ?? 0}
+                            value={item.value ?? '-'}
                             suffix={item.suffix}
                             prefix={dashboardIconMap[item.key]}
                           />
@@ -128,7 +100,6 @@ export function DashboardSummaryCards(input: {
             <Card
               title="待办入口"
               loading={input.loading}
-              extra={<Button icon={<ReloadOutlined />} onClick={input.onReload}>刷新</Button>}
             >
               {summary ? (
                 <Space orientation="vertical" size={0} style={{ width: '100%' }}>

@@ -10,6 +10,7 @@
     "test:protection": "tsx --test src/features/enterprise-shell/__tests__/enterprise-protection.test.ts",
     "test:auth-jobs-context": "tsx --test src/features/enterprise-session/__tests__/enterprise-api-transport.test.ts",
     "verify:auth-session-transport-coverage": "node ./scripts/verify-enterprise-auth-session-transport-coverage.mjs",
+    "verify:runtime-error-surface": "node ./scripts/verify-enterprise-runtime-error-surface.mjs",
     "test:company-certification-upload-ux": "node ./scripts/verify-enterprise-company-certification-upload-ux.mjs",
     "test:company-profile-completion": "node ./scripts/verify-enterprise-company-profile-completion.mjs",
     "test:empty-control-truth": "tsx --test src/features/enterprise-pages/company/readonly-profile-cards.test.tsx",
