@@ -139,10 +139,6 @@ async function makeCurrent(expectationId: string) {
     <RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" @action="retryRuntime" />
 
     <template v-else>
-    <view class="job-expectations-page__header">
-      <text class="job-expectations-page__title">{{ viewModel.title }}</text>
-    </view>
-
     <view v-if="operationError" class="job-expectations-page__operation-error" role="alert">
       <text>{{ operationError }}</text>
     </view>
@@ -243,9 +239,7 @@ async function makeCurrent(expectationId: string) {
   background: var(--ny-color-page-bg);
 }
 
-.job-expectations-page__header,
-.job-expectations-page__section,
-.job-expectations-page__notice {
+.job-expectations-page__section {
   border: 1rpx solid var(--ny-color-border);
   border-radius: var(--ny-radius-card);
   background: var(--ny-color-card-bg);
@@ -262,22 +256,6 @@ async function makeCurrent(expectationId: string) {
   padding: 22rpx 26rpx;
 }
 
-.job-expectations-page__header {
-  display: flex;
-  flex-direction: column;
-  gap: 12rpx;
-  padding: 30rpx;
-}
-
-.job-expectations-page__title {
-  color: var(--ny-color-text-strong);
-  font-size: 38rpx;
-  font-weight: 700;
-  line-height: 1.28;
-}
-
-.job-expectations-page__description,
-.job-expectations-page__count,
 .job-expectations-page__section-note,
 .job-expectations-page__expectation-meta,
 .job-expectations-page__expectation-extra,
@@ -288,11 +266,6 @@ async function makeCurrent(expectationId: string) {
   color: var(--ny-color-text-muted);
   font-size: 26rpx;
   line-height: 1.55;
-}
-
-.job-expectations-page__count {
-  color: var(--ny-color-primary);
-  font-weight: 600;
 }
 
 .job-expectations-page__section,

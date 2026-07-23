@@ -24,6 +24,7 @@ assert.match(pageSource, /operationError[\s\S]*role="alert"/, 'page must expose 
 assert.match(pageSource, /editorMode = ref<'list' \| 'add' \| 'edit'>\('list'\)/, 'expectation page must default to list mode');
 assert.match(pageSource, /editorMode\.value === 'list'[\s\S]*startAdd[\s\S]*navigateTo\(\{ url: '\/pages\/jobs\/expectations\?mode=add'/, 'new expectation must open a separate editor route from the list');
 assert.match(pageSource, /v-if="editorMode === 'list'"[\s\S]*<template v-else>/, 'list and editor must not render on the same default view');
+assert.doesNotMatch(pageSource, /job-expectations-page__header|job-expectations-page__description|job-expectations-page__count/, 'list view must only show the expectation list surface');
 
 const originalUni = globalThis.uni;
 const storage = new Map<string, unknown>();
