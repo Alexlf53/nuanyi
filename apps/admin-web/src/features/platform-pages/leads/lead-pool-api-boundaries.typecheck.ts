@@ -98,9 +98,8 @@ if (!leadPoolActionApiSource.includes('requestJson<ApplicationLeadDto>')) {
 
 [
   'leadPoolApi.assign',
-  'leadPoolApi.followup',
+  'leadPoolApi.unifiedFollowup',
   'leadPoolApi.complete',
-  'leadPoolApi.overrideStatus',
   'messageApi.error(getSafeLeadPoolActionErrorMessage(error))',
   'getSafeLeadPoolReadErrorMessage(error)',
   'const [pagination, setPagination] = useState(',

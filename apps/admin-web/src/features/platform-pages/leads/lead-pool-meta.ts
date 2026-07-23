@@ -66,13 +66,13 @@ export const leadSourceLabelMap: Record<LeadPoolSource, string> = {
   operation_recommend: '运营推荐',
 };
 
-export type LeadPoolActionKey = 'assign' | 'reassign' | 'followup' | 'complete' | 'overrideStatus' | 'view';
+export type LeadPoolActionKey = 'assign' | 'reassign' | 'unifiedFollowup' | 'complete' | 'view';
 
 export const leadPoolActionMatrix: Record<LeadPoolStatus, readonly LeadPoolActionKey[]> = {
-  pending_assignment: ['assign', 'overrideStatus', 'view'],
-  pending_follow: ['reassign', 'followup', 'overrideStatus', 'view'],
-  following: ['followup', 'complete', 'overrideStatus', 'view'],
-  completed: ['overrideStatus', 'view'],
+  pending_assignment: ['assign', 'unifiedFollowup', 'view'],
+  pending_follow: ['reassign', 'unifiedFollowup', 'view'],
+  following: ['unifiedFollowup', 'complete', 'view'],
+  completed: ['unifiedFollowup', 'view'],
 };
 
 export const leadPoolCompletionReasonLabelMap: Record<LeadPoolCompletionReason, string> = {

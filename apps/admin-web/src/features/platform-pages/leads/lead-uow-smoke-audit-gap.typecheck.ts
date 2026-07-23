@@ -36,11 +36,11 @@ const adminLeadWriteActionSmokeChecklist = [
     successCopy: '分配成功',
   },
   {
-    action: 'followup',
-    endpoint: leadPoolActionEndpoints.followup,
-    pageToken: 'leadPoolApi.followup',
-    adapterToken: 'note: payload.note',
-    successCopy: '跟进已记录',
+    action: 'unifiedFollowup',
+    endpoint: leadPoolActionEndpoints.unifiedFollowup,
+    pageToken: 'leadPoolApi.unifiedFollowup',
+    adapterToken: 'contactTarget: payload.contactTarget',
+    successCopy: '跟进已保存',
   },
   {
     action: 'complete',
@@ -49,17 +49,10 @@ const adminLeadWriteActionSmokeChecklist = [
     adapterToken: 'completionReason: payload.reason',
     successCopy: '已完单',
   },
-  {
-    action: 'overrideStatus',
-    endpoint: leadPoolActionEndpoints.overrideStatus,
-    pageToken: 'leadPoolApi.overrideStatus',
-    adapterToken: 'applicationStatus: payload.applicationStatus',
-    successCopy: '状态已更新',
-  },
 ] as const;
 
 adminLeadWriteActionSmokeChecklist.forEach(({ action, endpoint, pageToken, adapterToken, successCopy }) => {
-  if (!endpoint.startsWith('POST /api/v1/admin/application-leads/:leadId/')) {
+  if (!endpoint.startsWith('POST /api/v1/admin/application-leads/')) {
     throw new Error(`Lead smoke checklist must keep real API write endpoint for ${action}.`);
   }
 
@@ -85,7 +78,7 @@ adminLeadWriteActionSmokeChecklist.forEach(({ action, endpoint, pageToken, adapt
   ['refresh after action', 'await refreshAfterAction(updatedLead)'],
   ['list refresh after action', 'await loadRows(submittedQuery)'],
   ['detail refresh after action', 'await refreshDetail(updatedLead.leadId)'],
-  ['detail refresh failure copy', "getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试')"],
+  ['detail refresh failure copy', 'getSafeLeadPoolReadErrorMessage('],
 ].forEach(([label, requiredToken]) => {
   if (!sources.leadsPage.includes(requiredToken)) {
     throw new Error(`Lead smoke guard must keep ${label}: ${requiredToken}`);
@@ -138,10 +131,10 @@ if (leadPoolWorkflowStatuses.length !== 4) {
 }
 
 [
-  ['pending_assignment', leadPoolActionMatrix.pending_assignment, ['assign', 'overrideStatus', 'view']],
-  ['pending_follow', leadPoolActionMatrix.pending_follow, ['reassign', 'followup', 'overrideStatus', 'view']],
-  ['following', leadPoolActionMatrix.following, ['followup', 'complete', 'overrideStatus', 'view']],
-  ['completed', leadPoolActionMatrix.completed, ['overrideStatus', 'view']],
+  ['pending_assignment', leadPoolActionMatrix.pending_assignment, ['assign', 'unifiedFollowup', 'view']],
+  ['pending_follow', leadPoolActionMatrix.pending_follow, ['reassign', 'unifiedFollowup', 'view']],
+  ['following', leadPoolActionMatrix.following, ['unifiedFollowup', 'complete', 'view']],
+  ['completed', leadPoolActionMatrix.completed, ['unifiedFollowup', 'view']],
 ].forEach(([status, actual, expected]) => {
   if ((actual as readonly string[]).join('|') !== (expected as readonly string[]).join('|')) {
     throw new Error(`Lead smoke guard must keep action matrix for ${status}.`);

@@ -1,12 +1,31 @@
 'use client';
 
 import { SearchOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Empty, Form, Input, Select, Space, Table, Tabs, message } from 'antd';
+import {
+  Alert,
+  Button,
+  Card,
+  Empty,
+  Form,
+  Input,
+  Select,
+  Space,
+  Table,
+  Tabs,
+  message,
+} from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
+import {
+  ApplicationStatus,
+  PlatformPermissionCode,
+} from '@nuanyi/shared-kernel';
 import { AdminInlineLoadingState } from '../shared/admin-loading-state';
 import { AdminPageShell } from '../shared/admin-page-shell';
-import { buildAdminTabItems, buildCountedAdminTabItems, type AdminTabCountMap } from '../shared/admin-tabs';
+import {
+  buildAdminTabItems,
+  buildCountedAdminTabItems,
+  type AdminTabCountMap,
+} from '../shared/admin-tabs';
 import { AdminTimeRangeFilter } from '../shared/admin-time-filter';
 import { useAdminRbacVisibility } from '../shared/admin-rbac-visibility';
 import { SearchCard } from '../shared/filter-card';
@@ -18,13 +37,17 @@ import {
   getSafeLeadPoolReadErrorMessage,
   leadPoolApi,
 } from './lead-pool-api';
-import type { LeadPoolDetail, LeadPoolListQuery, LeadPoolRow, LeadPoolStatus } from './lead-pool-api';
+import type {
+  LeadPoolDetail,
+  LeadPoolListQuery,
+  LeadPoolRow,
+  LeadPoolStatus,
+} from './lead-pool-api';
 import {
   LeadPoolActionDialogs,
   type LeadPoolAssignFormValues,
   type LeadPoolCompleteFormValues,
-  type LeadPoolFollowupFormValues,
-  type LeadPoolOverrideStatusFormValues,
+  type LeadPoolUnifiedFollowupFormValues,
 } from './lead-pool-action-dialogs';
 import { LeadPoolActionRenderer } from './lead-pool-action-renderer';
 import { LeadPoolDetailDrawer } from './lead-pool-detail-drawer';
@@ -52,64 +75,82 @@ export function LeadsPage() {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [isActionSubmitting, setIsActionSubmitting] = useState(false);
-  const [actionLead, setActionLead] = useState<LeadPoolRow | LeadPoolDetail | null>(null);
+  const [actionLead, setActionLead] = useState<
+    LeadPoolRow | LeadPoolDetail | null
+  >(null);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
   const [isFollowupOpen, setIsFollowupOpen] = useState(false);
   const [isCompleteOpen, setIsCompleteOpen] = useState(false);
-  const [isOverrideStatusOpen, setIsOverrideStatusOpen] = useState(false);
-  const [activeStatusTab, setActiveStatusTab] = useState<LeadPoolStatus | 'all'>('all');
-  const [submittedQuery, setSubmittedQuery] = useState<LeadPoolListQuery>(initialLeadPoolQuery);
-  const [tabCounts, setTabCounts] = useState<AdminTabCountMap<LeadPoolStatus | 'all'> | null>(null);
+  const [activeStatusTab, setActiveStatusTab] = useState<
+    LeadPoolStatus | 'all'
+  >('all');
+  const [submittedQuery, setSubmittedQuery] =
+    useState<LeadPoolListQuery>(initialLeadPoolQuery);
+  const [tabCounts, setTabCounts] = useState<AdminTabCountMap<
+    LeadPoolStatus | 'all'
+  > | null>(null);
   const [form] = Form.useForm<LeadPoolFilterValues>();
   const [messageApi, contextHolder] = message.useMessage();
   const permissionSession = useMemo(
-    () => permissionStatus === 'ready'
-      ? { permissions: Object.values(PlatformPermissionCode).filter(canAccess) }
-      : null,
+    () =>
+      permissionStatus === 'ready'
+        ? {
+            permissions: Object.values(PlatformPermissionCode).filter(
+              canAccess,
+            ),
+          }
+        : null,
     [canAccess, permissionStatus],
   );
   const statusTabItems = useMemo(
-    () => tabCounts
-      ? buildCountedAdminTabItems(leadStatusTabItems, tabCounts)
-      : buildAdminTabItems(leadStatusTabItems),
+    () =>
+      tabCounts
+        ? buildCountedAdminTabItems(leadStatusTabItems, tabCounts)
+        : buildAdminTabItems(leadStatusTabItems),
     [tabCounts],
   );
-  const listPagination = useMemo(() => ({
-    page: submittedQuery.page ?? DEFAULT_PAGE,
-    pageSize: submittedQuery.pageSize ?? DEFAULT_PAGE_SIZE,
-    total: 0,
-    totalItems: 0,
-    totalPages: 0,
-    hasMore: false,
-  }), [submittedQuery.page, submittedQuery.pageSize]);
+  const listPagination = useMemo(
+    () => ({
+      page: submittedQuery.page ?? DEFAULT_PAGE,
+      pageSize: submittedQuery.pageSize ?? DEFAULT_PAGE_SIZE,
+      total: 0,
+      totalItems: 0,
+      totalPages: 0,
+      hasMore: false,
+    }),
+    [submittedQuery.page, submittedQuery.pageSize],
+  );
   const [pagination, setPagination] = useState(listPagination);
 
-  const loadRows = useCallback(async (query: LeadPoolListQuery) => {
-    setIsLoading(true);
-    setListReadError(null);
-    try {
-      const result = await leadPoolApi.list(query);
-      setRows(result.rows);
-      setPagination(result.pagination);
-      setTabCounts(result.statusCounts);
-    } catch (error) {
-      setRows([]);
-      setTabCounts(null);
-      setPagination({
-        page: query.page ?? DEFAULT_PAGE,
-        pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
-        total: 0,
-        totalItems: 0,
-        totalPages: 0,
-        hasMore: false,
-      });
-      const errorMessage = getSafeLeadPoolReadErrorMessage(error);
-      setListReadError(errorMessage);
-      messageApi.error(errorMessage);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [messageApi]);
+  const loadRows = useCallback(
+    async (query: LeadPoolListQuery) => {
+      setIsLoading(true);
+      setListReadError(null);
+      try {
+        const result = await leadPoolApi.list(query);
+        setRows(result.rows);
+        setPagination(result.pagination);
+        setTabCounts(result.statusCounts);
+      } catch (error) {
+        setRows([]);
+        setTabCounts(null);
+        setPagination({
+          page: query.page ?? DEFAULT_PAGE,
+          pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
+          total: 0,
+          totalItems: 0,
+          totalPages: 0,
+          hasMore: false,
+        });
+        const errorMessage = getSafeLeadPoolReadErrorMessage(error);
+        setListReadError(errorMessage);
+        messageApi.error(errorMessage);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [messageApi],
+  );
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -120,8 +161,15 @@ export function LeadsPage() {
   }, [loadRows]);
 
   const buildCurrentListQuery = useCallback(
-    (leadStatus: LeadPoolStatus | 'all', page = DEFAULT_PAGE, pageSize = submittedQuery.pageSize ?? DEFAULT_PAGE_SIZE) =>
-      ({ ...toListQuery(form.getFieldsValue(), leadStatus), page, pageSize }),
+    (
+      leadStatus: LeadPoolStatus | 'all',
+      page = DEFAULT_PAGE,
+      pageSize = submittedQuery.pageSize ?? DEFAULT_PAGE_SIZE,
+    ) => ({
+      ...toListQuery(form.getFieldsValue(), leadStatus),
+      page,
+      pageSize,
+    }),
     [form, submittedQuery.pageSize],
   );
 
@@ -134,7 +182,10 @@ export function LeadsPage() {
       const nextDetail = await leadPoolApi.detail(leadId);
       setDetail(nextDetail);
     } catch (error) {
-      const errorMessage = getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试');
+      const errorMessage = getSafeLeadPoolReadErrorMessage(
+        error,
+        '详情刷新失败，请稍后重试',
+      );
       setDetailReadError(errorMessage);
       messageApi.error(errorMessage);
     } finally {
@@ -244,18 +295,17 @@ export function LeadsPage() {
     setIsCompleteOpen(true);
   };
 
-  const openOverrideStatus = (row: LeadPoolRow | LeadPoolDetail) => {
-    setActionLead(row);
-    setIsOverrideStatusOpen(true);
-  };
-
   const submitAssign = async (values: LeadPoolAssignFormValues) => {
     if (!actionLead) {
       return;
     }
 
     const updatedLead = await runLeadAction(
-      () => leadPoolApi.assign({ leadId: actionLead.leadId, assignedTo: values.assignedTo }),
+      () =>
+        leadPoolApi.assign({
+          leadId: actionLead.leadId,
+          assignedTo: values.assignedTo,
+        }),
       '分配成功',
     );
 
@@ -265,20 +315,61 @@ export function LeadsPage() {
     }
   };
 
-  const submitFollowup = async (values: LeadPoolFollowupFormValues) => {
+  const submitFollowup = async (values: LeadPoolUnifiedFollowupFormValues) => {
     if (!actionLead) {
+      return;
+    }
+
+    const note = values.note?.trim();
+    const isStatusChanged =
+      values.applicationStatus !== actionLead.applicationStatus;
+    const hasInterviewUpdate =
+      values.applicationStatus === ApplicationStatus.InterviewInvited &&
+      Boolean(
+        values.interviewTime ||
+        values.interviewMethod ||
+        values.interviewAddress ||
+        values.contactName ||
+        values.contactMobile,
+      );
+
+    if (!isStatusChanged && !note && !hasInterviewUpdate) {
+      messageApi.info('本次跟进无实质状态或内容变更，未保存。');
       return;
     }
 
     const updatedLead = await runLeadAction(
       () =>
-      leadPoolApi.followup({
-        leadId: actionLead.leadId,
-        contactTarget: values.contactTarget,
-        note: values.note,
-        nextFollowAt: values.nextFollowAt,
-      }),
-      '跟进已记录',
+        leadPoolApi.unifiedFollowup({
+          applicationId: actionLead.applicationId,
+          contactTarget: values.contactTarget,
+          ...(note ? { note } : {}),
+          ...(isStatusChanged || hasInterviewUpdate
+            ? { applicationStatus: values.applicationStatus }
+            : {}),
+          ...(hasInterviewUpdate
+            ? {
+                interviewInfo: {
+                  ...(values.interviewTime
+                    ? { interviewTime: values.interviewTime }
+                    : {}),
+                  ...(values.interviewMethod
+                    ? { interviewMethod: values.interviewMethod }
+                    : {}),
+                  ...(values.interviewAddress
+                    ? { interviewAddress: values.interviewAddress }
+                    : {}),
+                  ...(values.contactName
+                    ? { contactName: values.contactName }
+                    : {}),
+                  ...(values.contactMobile
+                    ? { contactMobile: values.contactMobile }
+                    : {}),
+                },
+              }
+            : {}),
+        }),
+      '跟进已保存',
     );
 
     if (updatedLead) {
@@ -294,41 +385,15 @@ export function LeadsPage() {
 
     const updatedLead = await runLeadAction(
       () =>
-      leadPoolApi.complete({
-        leadId: actionLead.leadId,
-        reason: values.reason,
-      }),
+        leadPoolApi.complete({
+          leadId: actionLead.leadId,
+          reason: values.reason,
+        }),
       '已完单',
     );
 
     if (updatedLead) {
       setIsCompleteOpen(false);
-      setActionLead(null);
-    }
-  };
-
-  const submitOverrideStatus = async (values: LeadPoolOverrideStatusFormValues) => {
-    if (!actionLead) {
-      return;
-    }
-
-    const updatedLead = await runLeadAction(
-      () =>
-        leadPoolApi.overrideStatus({
-          leadId: actionLead.leadId,
-          applicationStatus: values.applicationStatus,
-          contactTarget: values.contactTarget,
-          note: values.note,
-          interviewStatus: values.interviewStatus,
-          interviewAt: values.interviewAt,
-          interviewMode: values.interviewMode,
-          interviewLocation: values.interviewLocation,
-        }),
-      '状态已更新',
-    );
-
-    if (updatedLead) {
-      setIsOverrideStatusOpen(false);
       setActionLead(null);
     }
   };
@@ -339,9 +404,8 @@ export function LeadsPage() {
       isSubmitting={isActionSubmitting}
       onView={(nextRow) => void openDetail(nextRow)}
       onAssign={openAssign}
-      onFollowup={openFollowup}
+      onUnifiedFollowup={openFollowup}
       onComplete={openComplete}
-      onOverrideStatus={openOverrideStatus}
       permissionSession={permissionSession}
     />
   );
@@ -356,7 +420,11 @@ export function LeadsPage() {
         formProps={{ form, initialValues: { city: 'all', slaStatus: 'all' } }}
         rowClassName="admin-lead-filter-grid"
       >
-        <Form.Item className="admin-lead-filter-item" label="求职者姓名/手机号" name="keyword">
+        <Form.Item
+          className="admin-lead-filter-item"
+          label="求职者姓名/手机号"
+          name="keyword"
+        >
           <Input
             allowClear
             prefix={<SearchOutlined />}
@@ -364,19 +432,43 @@ export function LeadsPage() {
             onPressEnter={handleSearch}
           />
         </Form.Item>
-        <Form.Item className="admin-lead-filter-item" label="公司名称" name="companyName">
-          <Input allowClear placeholder="输入公司名称" onPressEnter={handleSearch} />
+        <Form.Item
+          className="admin-lead-filter-item"
+          label="公司名称"
+          name="companyName"
+        >
+          <Input
+            allowClear
+            placeholder="输入公司名称"
+            onPressEnter={handleSearch}
+          />
         </Form.Item>
-        <Form.Item className="admin-lead-filter-item" label="职位名称" name="jobTitle">
-          <Input allowClear placeholder="输入职位名称" onPressEnter={handleSearch} />
+        <Form.Item
+          className="admin-lead-filter-item"
+          label="职位名称"
+          name="jobTitle"
+        >
+          <Input
+            allowClear
+            placeholder="输入职位名称"
+            onPressEnter={handleSearch}
+          />
         </Form.Item>
         <Form.Item className="admin-lead-filter-item" label="城市" name="city">
           <Select options={cityOptions} />
         </Form.Item>
-        <Form.Item className="admin-lead-filter-item" label="投递时间" name="dateRange">
+        <Form.Item
+          className="admin-lead-filter-item"
+          label="投递时间"
+          name="dateRange"
+        >
           <AdminTimeRangeFilter />
         </Form.Item>
-        <Form.Item className="admin-lead-filter-item" label="SLA 提醒" name="slaStatus">
+        <Form.Item
+          className="admin-lead-filter-item"
+          label="SLA 提醒"
+          name="slaStatus"
+        >
           <Select options={slaStatusOptions} />
         </Form.Item>
         <div className="admin-lead-filter-actions">
@@ -401,7 +493,11 @@ export function LeadsPage() {
           message={listReadError}
           type="error"
           showIcon
-          action={<Button size="small" onClick={retryListRead}>重试</Button>}
+          action={
+            <Button size="small" onClick={retryListRead}>
+              重试
+            </Button>
+          }
         />
       ) : null}
       <Card className="admin-page-fill">
@@ -415,7 +511,12 @@ export function LeadsPage() {
           dataSource={rows}
           loading={isLoading}
           locale={{
-            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无简历匹配线索" />,
+            emptyText: (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description="暂无简历匹配线索"
+              />
+            ),
           }}
           pagination={{
             current: pagination.page,
@@ -449,18 +550,19 @@ export function LeadsPage() {
         isAssignOpen={isAssignOpen}
         isFollowupOpen={isFollowupOpen}
         isCompleteOpen={isCompleteOpen}
-        isOverrideStatusOpen={isOverrideStatusOpen}
         isSubmitting={isActionSubmitting}
         onAssignCancel={() => setIsAssignOpen(false)}
         onFollowupCancel={() => setIsFollowupOpen(false)}
         onCompleteCancel={() => setIsCompleteOpen(false)}
-        onOverrideStatusCancel={() => setIsOverrideStatusOpen(false)}
         onAssignSubmit={(values) => void submitAssign(values)}
         onFollowupSubmit={(values) => void submitFollowup(values)}
         onCompleteSubmit={(values) => void submitComplete(values)}
-        onOverrideStatusSubmit={(values) => void submitOverrideStatus(values)}
       />
-      <span hidden data-api-source={LEAD_POOL_API_SOURCE} data-search-trigger={LEAD_POOL_SEARCH_TRIGGER} />
+      <span
+        hidden
+        data-api-source={LEAD_POOL_API_SOURCE}
+        data-search-trigger={LEAD_POOL_SEARCH_TRIGGER}
+      />
     </AdminPageShell>
   );
 }

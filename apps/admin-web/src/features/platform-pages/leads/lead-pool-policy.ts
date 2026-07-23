@@ -7,10 +7,9 @@ export const leadPoolApiEndpoints = {
   detail: 'GET /admin/application-leads/:leadId',
 } as const;
 export const leadPoolActionEndpoints = {
-  followup: 'POST /api/v1/admin/application-leads/:leadId/follow-records',
+  unifiedFollowup: 'POST /api/v1/admin/application-leads/applications/:applicationId/follow-up',
   complete: 'POST /api/v1/admin/application-leads/:leadId/complete',
   assign: 'POST /api/v1/admin/application-leads/:leadId/assign',
-  overrideStatus: 'POST /api/v1/admin/application-leads/:leadId/override-status',
 } as const;
 export const LEAD_POOL_ACTION_REAL_API_POLICY = {
   source: 'api',
@@ -19,7 +18,6 @@ export const LEAD_POOL_ACTION_REAL_API_POLICY = {
 } as const;
 export const LEAD_POOL_RBAC_PERMISSION_DENIED_ERROR_CODE = 'AUTH_PERMISSION_DENIED' as const;
 export const LEAD_POOL_RBAC_FORBIDDEN_ACTION_COPY = '暂无权限执行该操作，请联系管理员' as const;
-export const followupActionUnavailableMessage = '暂未接入';
 export const leadPoolApiQueryKeys = [
   'keyword',
   'candidateNameOrMobile',
@@ -53,11 +51,15 @@ export class LeadPoolApiError extends Error {
 
 export function getSafeLeadPoolActionErrorMessage(error: unknown) {
   if (error instanceof LeadPoolApiError && error.status === 401) {
-    return '请重新登录';
+    return '登录状态已失效，请重新登录';
   }
 
   if (error instanceof LeadPoolApiError && error.status === 403) {
     return LEAD_POOL_RBAC_FORBIDDEN_ACTION_COPY;
+  }
+
+  if (error instanceof LeadPoolApiError && error.status === 400) {
+    return error.message;
   }
 
   return '操作失败，请稍后重试';

@@ -34,16 +34,12 @@ if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.reassign !== PlatformPermissionCode
   throw new Error('Lead reassign action must reuse shared-kernel LeadAssign permission.');
 }
 
-if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.followup !== PlatformPermissionCode.LeadFollow) {
+if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.unifiedFollowup !== PlatformPermissionCode.LeadFollow) {
   throw new Error('Lead followup action must reuse shared-kernel LeadFollow permission.');
 }
 
 if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.complete !== PlatformPermissionCode.LeadFollow) {
   throw new Error('Lead complete action must reuse shared-kernel LeadFollow permission until a dedicated complete permission exists.');
-}
-
-if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.overrideStatus !== PlatformPermissionCode.ApplicationOverrideStatus) {
-  throw new Error('Lead override status action must reuse shared-kernel ApplicationOverrideStatus permission.');
 }
 
 if (ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS.view !== PlatformPermissionCode.LeadRead) {
@@ -68,9 +64,8 @@ if (
 [
   ['assign without session', canUseLeadActionPermission('assign')],
   ['reassign without session', canUseLeadActionPermission('reassign')],
-  ['followup without session', canUseLeadActionPermission('followup')],
+  ['unifiedFollowup without session', canUseLeadActionPermission('unifiedFollowup')],
   ['complete without session', canUseLeadActionPermission('complete')],
-  ['overrideStatus without session', canUseLeadActionPermission('overrideStatus')],
   ['view without session', canUseLeadActionPermission('view')],
 ].forEach(([label, allowed]) => {
   if (allowed) {
@@ -81,7 +76,6 @@ if (
 [
   ['assign denied by follow-only', canUseLeadActionPermission('assign', { permissions: [PlatformPermissionCode.LeadFollow] })],
   ['complete denied by assign-only', canUseLeadActionPermission('complete', { permissions: [PlatformPermissionCode.LeadAssign] })],
-  ['overrideStatus denied by follow-only', canUseLeadActionPermission('overrideStatus', { permissions: [PlatformPermissionCode.LeadFollow] })],
   ['view denied by assign-only', canUseLeadActionPermission('view', { permissions: [PlatformPermissionCode.LeadAssign] })],
 ].forEach(([label, allowed]) => {
   if (allowed) {
@@ -93,7 +87,6 @@ if (
   'ADMIN_LEAD_ACTION_PERMISSION_ENTRYPOINTS',
   'PlatformPermissionCode.LeadAssign',
   'PlatformPermissionCode.LeadFollow',
-  'PlatformPermissionCode.ApplicationOverrideStatus',
   'PlatformPermissionCode.LeadRead',
   'canUseLeadActionPermission',
 ].forEach((requiredToken) => {
@@ -113,17 +106,17 @@ if (
   }
 });
 
-if (!sources.actionRenderer.includes("if (action === 'overrideStatus')")) {
-  throw new Error('Lead action renderer must render overrideStatus independently from complete.');
+if (!sources.actionRenderer.includes("if (action === 'unifiedFollowup')")) {
+  throw new Error('Lead action renderer must render unifiedFollowup through the shared permission facade.');
 }
 
 [
-  "assign' | 'reassign' | 'followup' | 'complete' | 'overrideStatus' | 'view'",
+  "assign' | 'reassign' | 'unifiedFollowup' | 'complete' | 'view'",
   'leadPoolActionMatrix',
-  "pending_assignment: ['assign', 'overrideStatus', 'view']",
-  "pending_follow: ['reassign', 'followup', 'overrideStatus', 'view']",
-  "following: ['followup', 'complete', 'overrideStatus', 'view']",
-  "completed: ['overrideStatus', 'view']",
+  "pending_assignment: ['assign', 'unifiedFollowup', 'view']",
+  "pending_follow: ['reassign', 'unifiedFollowup', 'view']",
+  "following: ['unifiedFollowup', 'complete', 'view']",
+  "completed: ['unifiedFollowup', 'view']",
 ].forEach((requiredToken) => {
   if (!sources.leadMeta.includes(requiredToken)) {
     throw new Error(`Lead action business-state matrix must stay in lead-pool-meta: ${requiredToken}`);
@@ -146,11 +139,9 @@ if (!sources.actionRenderer.includes("if (action === 'overrideStatus')")) {
   'const submitAssign = async',
   'const submitFollowup = async',
   'const submitComplete = async',
-  'const submitOverrideStatus = async',
   'leadPoolApi.assign',
-  'leadPoolApi.followup',
+  'leadPoolApi.unifiedFollowup',
   'leadPoolApi.complete',
-  'leadPoolApi.overrideStatus',
 ].forEach((requiredToken) => {
   if (!sources.leadsPage.includes(requiredToken)) {
     throw new Error(`Lead pool write actions must keep safe error handling in the page orchestrator: ${requiredToken}`);

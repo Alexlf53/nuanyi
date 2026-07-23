@@ -76,8 +76,8 @@ if (leadPoolWorkflowStatuses.join(',') !== expectedLeadStatuses.join(',')) {
   throw new Error('Lead pool truth gate: lead pool status set must stay as MVP lead workflow statuses only.');
 }
 
-if (JSON.stringify(leadPoolActionMatrix.completed) !== JSON.stringify(['overrideStatus', 'view'])) {
-  throw new Error('Lead pool truth gate: completed leads must keep platform override and view actions.');
+if (JSON.stringify(leadPoolActionMatrix.completed) !== JSON.stringify(['unifiedFollowup', 'view'])) {
+  throw new Error('Lead pool truth gate: completed leads must keep unified followup and view actions.');
 }
 
 [

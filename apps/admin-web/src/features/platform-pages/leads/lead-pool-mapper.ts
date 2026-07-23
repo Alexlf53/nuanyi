@@ -282,6 +282,12 @@ export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPool
     isResumeSlaOverdue: isResumeMatchingSlaOverdue(applicationStatus, statusDurationHours),
     currentStaff: toNonEmptyText(lead.currentStaff ?? lead.assignedTo ?? lead.assignedStaffName, '待分配'),
     completionReason: lead.completionReason,
+    latestInterview: lead.latestInterview
+      ? {
+          ...lead.latestInterview,
+          interviewTime: formatBusinessDateTime(lead.latestInterview.interviewTime),
+        }
+      : undefined,
     resumeSummary: {
       education: toNonEmptyText(resumeSummary.education ?? candidate.education),
       experience: toNonEmptyText(resumeSummary.experience ?? candidate.experience),

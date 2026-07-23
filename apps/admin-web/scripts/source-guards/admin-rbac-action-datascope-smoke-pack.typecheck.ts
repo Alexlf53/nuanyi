@@ -181,13 +181,13 @@ Object.entries(auditPageSources).forEach(([label, source]) => {
 
 [
   ['lead assign action', pageSources.leadsPage, 'leadPoolApi.assign'],
-  ['lead follow action', pageSources.leadsPage, 'leadPoolApi.followup'],
+  ['lead follow action', pageSources.leadsPage, 'leadPoolApi.unifiedFollowup'],
   ['lead complete action', pageSources.leadsPage, 'leadPoolApi.complete'],
   ['lead action refresh', pageSources.leadsPage, 'await refreshAfterAction(updatedLead)'],
   ['lead list refresh', pageSources.leadsPage, 'await loadRows(submittedQuery)'],
   ['lead detail refresh', pageSources.leadsPage, 'await refreshDetail(updatedLead.leadId)'],
   ['lead safe action error', pageSources.leadsPage, 'messageApi.error(getSafeLeadPoolActionErrorMessage(error))'],
-  ['lead safe read error', pageSources.leadsPage, "getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试')"],
+  ['lead safe read error', pageSources.leadsPage, 'getSafeLeadPoolReadErrorMessage('],
   ['lead action renderer', pageSources.leadActionRenderer, 'canUseLeadActionPermission(action, permissionSession)'],
   ['lead detail follow records', pageSources.leadDetailPanel, "renderTimeline(detail.followRecords, '暂无跟进记录')"],
   ['lead detail operation logs', pageSources.leadDetailPanel, "renderTimeline(detail.operationLogs, '暂无操作记录')"],

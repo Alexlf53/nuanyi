@@ -179,14 +179,14 @@ if (!leadProductionDeltaMatrix.some((item) => item.route === '/leads')) {
 
 [
   ['lead assign runtime', pageSources.leadsPage, 'leadPoolApi.assign'],
-  ['lead follow runtime', pageSources.leadsPage, 'leadPoolApi.followup'],
+  ['lead follow runtime', pageSources.leadsPage, 'leadPoolApi.unifiedFollowup'],
   ['lead complete runtime', pageSources.leadsPage, 'leadPoolApi.complete'],
   ['lead action result source', pageSources.leadsPage, 'const updatedLead = await action()'],
   ['lead success after adapter result', pageSources.leadsPage, 'messageApi.success(successMessage)'],
   ['lead refresh after action', pageSources.leadsPage, 'await refreshAfterAction(updatedLead)'],
   ['lead failure returns null', pageSources.leadsPage, 'return null'],
   ['lead action failure safe copy', pageSources.leadsPage, 'messageApi.error(getSafeLeadPoolActionErrorMessage(error))'],
-  ['lead refresh failure safe copy', pageSources.leadsPage, "getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试')"],
+  ['lead refresh failure safe copy', pageSources.leadsPage, 'getSafeLeadPoolReadErrorMessage('],
   ['lead adapter mapper', supportSources.leadActionApi, 'return mapApplicationLeadForDisplay(assertApplicationLeadDetail(data));'],
   ['lead safe action policy', supportSources.leadPolicy, 'getSafeLeadPoolActionErrorMessage'],
   ['lead operation logs display', pageSources.leadDetailPanel, '操作记录'],

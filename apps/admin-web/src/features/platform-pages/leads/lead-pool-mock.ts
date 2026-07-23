@@ -9,7 +9,6 @@ import type {
 import { toRow } from './lead-pool-mapper';
 import {
   LeadPoolApiError,
-  followupActionUnavailableMessage,
 } from './lead-pool-policy';
 
 const mockLeadDetails: LeadPoolDetail[] = [
@@ -255,7 +254,7 @@ function inDateRange(value: string, dateRange?: [string, string] | null) {
 }
 
 function rejectUnavailableAction(): Promise<never> {
-  return Promise.reject(new LeadPoolApiError(followupActionUnavailableMessage, 501));
+  return Promise.reject(new LeadPoolApiError('模拟数据不支持写入操作', 501));
 }
 
 export const mockLeadPoolApi: LeadPoolApiAdapter = {
@@ -308,8 +307,7 @@ export const mockLeadPoolApi: LeadPoolApiAdapter = {
     return detail;
   },
 
-  followup: rejectUnavailableAction,
+  unifiedFollowup: rejectUnavailableAction,
   complete: rejectUnavailableAction,
   assign: rejectUnavailableAction,
-  overrideStatus: rejectUnavailableAction,
 };

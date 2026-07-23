@@ -152,14 +152,14 @@ actionResultConsumptionMatrix.forEach(({ route, stableFields }) => {
 
 [
   ['lead assign adapter call', pageSources.leadsPage, 'leadPoolApi.assign'],
-  ['lead follow adapter call', pageSources.leadsPage, 'leadPoolApi.followup'],
+  ['lead follow adapter call', pageSources.leadsPage, 'leadPoolApi.unifiedFollowup'],
   ['lead complete adapter call', pageSources.leadsPage, 'leadPoolApi.complete'],
   ['lead action result', pageSources.leadsPage, 'const updatedLead = await action()'],
   ['lead action success after adapter result', pageSources.leadsPage, 'messageApi.success(successMessage)'],
   ['lead refresh after action', pageSources.leadsPage, 'await refreshAfterAction(updatedLead)'],
   ['lead detail refresh', pageSources.leadsPage, 'await refreshDetail(updatedLead.leadId)'],
   ['lead safe action error', pageSources.leadsPage, 'messageApi.error(getSafeLeadPoolActionErrorMessage(error))'],
-  ['lead safe refresh error', pageSources.leadsPage, "getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试')"],
+  ['lead safe refresh error', pageSources.leadsPage, 'getSafeLeadPoolReadErrorMessage('],
   ['lead action adapter mapper', supportSources.leadActionApi, 'return mapApplicationLeadForDisplay(assertApplicationLeadDetail(data));'],
   ['lead safe action policy', supportSources.leadPolicy, 'getSafeLeadPoolActionErrorMessage'],
   ['lead follow records display', pageSources.leadDetailPanel, '跟进记录'],

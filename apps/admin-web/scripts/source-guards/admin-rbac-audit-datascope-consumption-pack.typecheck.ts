@@ -166,7 +166,7 @@ const guardedPageSources = {
 
 [
   ['lead assign action', pageSources.leadsPage, 'leadPoolApi.assign'],
-  ['lead follow action', pageSources.leadsPage, 'leadPoolApi.followup'],
+  ['lead follow action', pageSources.leadsPage, 'leadPoolApi.unifiedFollowup'],
   ['lead complete action', pageSources.leadsPage, 'leadPoolApi.complete'],
   ['lead action safe error', pageSources.leadsPage, 'messageApi.error(getSafeLeadPoolActionErrorMessage(error))'],
   ['lead action refresh', pageSources.leadsPage, 'await refreshAfterAction(updatedLead)'],

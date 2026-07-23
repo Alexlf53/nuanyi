@@ -91,6 +91,18 @@ export function LeadPoolDetailPanel({ detail }: { detail: LeadPoolDetail }) {
           <Descriptions.Item label="详细地址" span={2}>{detail.jobInfo.address}</Descriptions.Item>
         </Descriptions>
       </Card>
+      <Card size="small" title="最近面试">
+        {detail.latestInterview ? (
+          <Descriptions column={2} size="small">
+            <Descriptions.Item label="面试时间">{detail.latestInterview.interviewTime ?? '-'}</Descriptions.Item>
+            <Descriptions.Item label="面试方式">{detail.latestInterview.interviewMethod ?? '-'}</Descriptions.Item>
+            <Descriptions.Item label="地点 / 链接" span={2}>{detail.latestInterview.interviewAddress ?? '-'}</Descriptions.Item>
+            <Descriptions.Item label="联系人">{detail.latestInterview.contactName ?? '-'}</Descriptions.Item>
+            <Descriptions.Item label="联系电话">{detail.latestInterview.contactMobile ?? '-'}</Descriptions.Item>
+            {detail.latestInterview.remark ? <Descriptions.Item label="备注" span={2}>{detail.latestInterview.remark}</Descriptions.Item> : null}
+          </Descriptions>
+        ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无面试记录" />}
+      </Card>
       <Card size="small" title="投递记录">
         {renderTimeline(detail.deliveryRecord, '暂无投递记录')}
       </Card>

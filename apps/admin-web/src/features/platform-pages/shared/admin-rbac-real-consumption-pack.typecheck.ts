@@ -166,7 +166,7 @@ if (!leadRealConsumptionMatrix.some((item) => item.route === '/leads')) {
 
 [
   ['lead assign adapter call', pageSources.leadsPage, 'leadPoolApi.assign'],
-  ['lead follow adapter call', pageSources.leadsPage, 'leadPoolApi.followup'],
+  ['lead follow adapter call', pageSources.leadsPage, 'leadPoolApi.unifiedFollowup'],
   ['lead complete adapter call', pageSources.leadsPage, 'leadPoolApi.complete'],
   ['lead adapter mapped result', supportSources.leadActionApi, 'return mapApplicationLeadForDisplay(assertApplicationLeadDetail(data));'],
   ['lead action result source', pageSources.leadsPage, 'const updatedLead = await action()'],

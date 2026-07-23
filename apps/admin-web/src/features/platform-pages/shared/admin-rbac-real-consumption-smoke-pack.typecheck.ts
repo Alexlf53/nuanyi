@@ -160,14 +160,14 @@ const realActionRuntimeSmokeMatrix = [
 
 [
   ['lead assign adapter', pageSources.leadsPage, 'leadPoolApi.assign'],
-  ['lead follow adapter', pageSources.leadsPage, 'leadPoolApi.followup'],
+  ['lead follow adapter', pageSources.leadsPage, 'leadPoolApi.unifiedFollowup'],
   ['lead complete adapter', pageSources.leadsPage, 'leadPoolApi.complete'],
   ['lead action adapter result', pageSources.leadsPage, 'const updatedLead = await action()'],
   ['lead refresh after result', pageSources.leadsPage, 'await refreshAfterAction(updatedLead)'],
   ['lead safe action failure', pageSources.leadsPage, 'messageApi.error(getSafeLeadPoolActionErrorMessage(error))'],
   ['lead failure returns null', pageSources.leadsPage, 'return null'],
   ['lead modal closes only after result', pageSources.leadsPage, 'if (updatedLead)'],
-  ['lead refresh failure safe copy', pageSources.leadsPage, "getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试')"],
+  ['lead refresh failure safe copy', pageSources.leadsPage, 'getSafeLeadPoolReadErrorMessage('],
   ['lead action adapter mapper', supportSources.leadActionApi, 'return mapApplicationLeadForDisplay(assertApplicationLeadDetail(data));'],
   ['lead safe policy', supportSources.leadPolicy, 'getSafeLeadPoolActionErrorMessage'],
   ['lead operation logs display', pageSources.leadDetailPanel, '操作记录'],

@@ -25,9 +25,8 @@ if (!page.includes('useAdminRbacVisibility') || !page.includes('permissionSessio
   'getSafeLeadPoolActionErrorMessage(error)',
   'await refreshAfterAction(updatedLead)',
   'leadPoolApi.assign',
-  'leadPoolApi.followup',
+  'leadPoolApi.unifiedFollowup',
   'leadPoolApi.complete',
-  'leadPoolApi.overrideStatus',
 ].forEach((token) => {
   if (!page.includes(token)) {
     throw new Error(`Lead action API/error boundary is missing: ${token}`);

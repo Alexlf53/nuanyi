@@ -13,9 +13,8 @@ type LeadPoolActionRendererProps = {
   isSubmitting: boolean;
   onView: (row: LeadPoolRow | LeadPoolDetail) => void;
   onAssign: (row: LeadPoolRow | LeadPoolDetail) => void;
-  onFollowup: (row: LeadPoolRow | LeadPoolDetail) => void;
+  onUnifiedFollowup: (row: LeadPoolRow | LeadPoolDetail) => void;
   onComplete: (row: LeadPoolRow | LeadPoolDetail) => void;
-  onOverrideStatus: (row: LeadPoolRow | LeadPoolDetail) => void;
   permissionSession?: AdminPermissionSession | null;
 };
 
@@ -24,9 +23,8 @@ export function LeadPoolActionRenderer({
   isSubmitting,
   onView,
   onAssign,
-  onFollowup,
+  onUnifiedFollowup,
   onComplete,
-  onOverrideStatus,
   permissionSession,
 }: LeadPoolActionRendererProps) {
   const visibleActions = leadPoolActionMatrix[row.leadStatus].filter((action) =>
@@ -52,18 +50,10 @@ export function LeadPoolActionRenderer({
           );
         }
 
-        if (action === 'followup') {
+        if (action === 'unifiedFollowup') {
           return (
-            <AdminTableActionButton key="followup" disabled={isSubmitting} onClick={() => onFollowup(row)}>
-              {row.leadStatus === 'following' ? '记录跟进' : '开始跟进'}
-            </AdminTableActionButton>
-          );
-        }
-
-        if (action === 'overrideStatus') {
-          return (
-            <AdminTableActionButton key="override-status" disabled={isSubmitting} onClick={() => onOverrideStatus(row)}>
-              代录状态
+            <AdminTableActionButton key="unified-followup" disabled={isSubmitting} onClick={() => onUnifiedFollowup(row)}>
+              跟进
             </AdminTableActionButton>
           );
         }

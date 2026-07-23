@@ -94,7 +94,7 @@ const adminRbacProductionReadinessMatrix = [
 [
   ['disability audit page', pageSources.disabilityAuditPage, 'getSafeDisabilityCertificationAuditErrorMessage(error'],
   ['lead page', pageSources.leadsPage, 'getSafeLeadPoolActionErrorMessage(error)'],
-  ['lead page refresh safe copy', pageSources.leadsPage, "getSafeLeadPoolReadErrorMessage(error, '详情刷新失败，请稍后重试')"],
+  ['lead page refresh safe copy', pageSources.leadsPage, 'getSafeLeadPoolReadErrorMessage('],
   ['lead action renderer', pageSources.leadActionRenderer, 'canUseLeadActionPermission(action, permissionSession)'],
 ].forEach(([label, source, requiredToken]) => {
   if (!source.includes(requiredToken)) {

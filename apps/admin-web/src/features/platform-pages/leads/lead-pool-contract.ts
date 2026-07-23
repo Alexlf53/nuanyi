@@ -41,6 +41,16 @@ export type LeadPoolRow = {
 };
 
 export type LeadPoolDetail = LeadPoolRow & {
+  latestInterview?: {
+    interviewId?: string;
+    status?: string;
+    interviewTime?: string;
+    interviewMethod?: string;
+    interviewAddress?: string;
+    contactName?: string;
+    contactMobile?: string;
+    remark?: string;
+  };
   resumeSummary: {
     education: string;
     experience: string;
@@ -111,11 +121,18 @@ export type LeadPoolListResult = {
   statusCounts: LeadPoolStatusCounts;
 };
 
-export type LeadPoolFollowupPayload = {
-  leadId: string;
-  note: string;
-  contactTarget?: 'candidate' | 'enterprise';
-  nextFollowAt?: string;
+export type LeadPoolUnifiedFollowupPayload = {
+  applicationId: string;
+  contactTarget: 'candidate' | 'enterprise';
+  note?: string;
+  applicationStatus?: DeliveryStatus;
+  interviewInfo?: {
+    interviewTime?: string;
+    interviewMethod?: string;
+    interviewAddress?: string;
+    contactName?: string;
+    contactMobile?: string;
+  };
 };
 
 export type LeadPoolCompletePayload = {
@@ -129,24 +146,12 @@ export type LeadPoolAssignPayload = {
   assignedTo: string;
 };
 
-export type LeadPoolOverrideStatusPayload = {
-  leadId: string;
-  applicationStatus: DeliveryStatus;
-  contactTarget: 'candidate' | 'enterprise';
-  note: string;
-  interviewStatus?: LeadPoolInterviewStatus;
-  interviewAt?: string;
-  interviewMode?: string;
-  interviewLocation?: string;
-};
-
 export type LeadPoolApiAdapter = {
   list(query?: LeadPoolListQuery): Promise<LeadPoolListResult>;
   detail(leadId: string): Promise<LeadPoolDetail>;
-  followup(payload: LeadPoolFollowupPayload): Promise<LeadPoolDetail>;
+  unifiedFollowup(payload: LeadPoolUnifiedFollowupPayload): Promise<LeadPoolDetail>;
   complete(payload: LeadPoolCompletePayload): Promise<LeadPoolDetail>;
   assign(payload: LeadPoolAssignPayload): Promise<LeadPoolDetail>;
-  overrideStatus(payload: LeadPoolOverrideStatusPayload): Promise<LeadPoolDetail>;
 };
 
 export type ApplicationLeadDto = {
@@ -213,6 +218,7 @@ export type ApplicationLeadDto = {
   followRecords?: ApplicationLeadFollowRecordDto[];
   followUpRecords?: ApplicationLeadFollowRecordDto[];
   operationLogs?: LeadPoolDetail['operationLogs'];
+  latestInterview?: LeadPoolDetail['latestInterview'];
 };
 
 export type ApplicationLeadFollowRecordDto = {
