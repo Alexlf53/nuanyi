@@ -31,7 +31,7 @@ async function main() {
 
   try {
     const smsCode = await sendCode(baseUrl, phone, 'login');
-    const registered = await request<{ token: string; userId: string; registration: string }>(baseUrl, '/api/v1/miniapp/auth/login/sms', {
+    const registered = await request<{ token: string; accountId: string; userId: string; registration: string }>(baseUrl, '/api/v1/miniapp/auth/login/sms', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, code: smsCode }),
     });
     assert.equal(registered.status, 201, JSON.stringify(registered.body));
@@ -42,6 +42,12 @@ async function main() {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, code: weakCode, nextPassword: '12345' }),
     });
     assert.equal(weak.status, 400);
+    assert.equal((await request(baseUrl, '/api/v1/miniapp/auth/reset-password', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, code: weakCode }),
+    })).status, 400);
+    assert.equal((await request(baseUrl, '/api/v1/miniapp/auth/reset-password', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, code: weakCode, nextPassword: 123456 }),
+    })).status, 400);
 
     const initialPassword = 'InitialPass2026';
     const firstSet = await request(baseUrl, '/api/v1/miniapp/auth/reset-password', {
@@ -78,7 +84,21 @@ async function main() {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, password: recoveryPassword }),
     });
     assert.equal(recovered.status, 201, JSON.stringify(recovered.body));
+    const otherPhone = '13698765431';
+    const otherSms = await sendCode(baseUrl, otherPhone, 'login');
+    const other = await request<{ token: string; accountId: string }>(baseUrl, '/api/v1/miniapp/auth/login/sms', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: otherPhone, code: otherSms }),
+    });
+    assert.equal(other.status, 201, JSON.stringify(other.body));
+    // Reproduce legacy duplicate userId data without changing the Bearer account binding.
+    const accounts = (repository as unknown as { accounts: Map<string, { userId?: string }> }).accounts;
+    const sessions = (repository as unknown as { sessions: Map<string, { userId?: string }> }).sessions;
+    accounts.get(other.body.accountId)!.userId = registered.body.userId;
+    sessions.get(other.body.token)!.userId = registered.body.userId;
     const currentCode = await sendCode(baseUrl, phone, 'reset');
+    assert.equal((await request(baseUrl, '/api/v1/miniapp/auth/reset-password/current', {
+      method: 'POST', headers: { authorization: `Bearer ${other.body.token}`, 'content-type': 'application/json' }, body: JSON.stringify({ code: currentCode, nextPassword: 'OtherAccountPass2026' }),
+    })).status, 400);
     assert.equal((await request(baseUrl, '/api/v1/miniapp/auth/reset-password/current', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: currentCode, nextPassword: 'CurrentPass2026' }),
     })).status, 401);

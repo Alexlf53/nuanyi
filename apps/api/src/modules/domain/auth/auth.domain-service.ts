@@ -77,9 +77,9 @@ export class AuthDomainService {
     await this.repository.deleteSessionsForAccount(account.id);
   }
 
-  async resetPasswordWithSession(surface: Extract<AuthSurface, 'miniapp'>, userId: string, code: string, nextPassword: string) {
-    const account = await this.repository.findAccountByUserId(surface, userId);
-    if (!account || account.userId !== userId) {
+  async resetPasswordWithSession(surface: Extract<AuthSurface, 'miniapp'>, accountId: string, userId: string, code: string, nextPassword: unknown) {
+    const account = await this.repository.findActiveMiniappAccount(accountId, userId);
+    if (!account) {
       throw new BadRequestException('当前账号不可重置密码');
     }
     assertPassword(nextPassword);
@@ -159,8 +159,8 @@ function normalizePhone(phone: string) {
   return normalized;
 }
 
-function assertPassword(password: string) {
-  if (password.length < 6 || password.length > 64) {
+function assertPassword(password: unknown): asserts password is string {
+  if (typeof password !== 'string' || password.length < 6 || password.length > 64) {
     throw new BadRequestException('密码长度应为 6-64 位');
   }
 }

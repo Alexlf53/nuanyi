@@ -40,6 +40,7 @@ export class MiniappAuthController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: { code: string; nextPassword: string },
   ) {
-    return this.auth.resetPasswordWithSession('miniapp', this.miniappSessionService.fromRequestContext(request.requestContext).userId, body.code, body.nextPassword);
+    const session = this.miniappSessionService.fromRequestContext(request.requestContext);
+    return this.auth.resetPasswordWithSession('miniapp', session.accountId, session.userId, body.code, body.nextPassword);
   }
 }

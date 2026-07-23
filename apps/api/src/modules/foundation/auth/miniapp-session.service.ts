@@ -10,6 +10,7 @@ import {
 } from './session-adapter';
 
 export interface MiniappSessionScope {
+  accountId: string;
   userId: string;
   actor: RequestActor;
   requestContext: RequestContext;
@@ -33,10 +34,10 @@ export class MiniappSessionService {
   }
 
   fromRequestContext(requestContext: RequestContext): MiniappSessionScope {
-    if (requestContext.source !== 'miniapp' || !requestContext.actor.userId) {
+    if (requestContext.source !== 'miniapp' || !requestContext.actor.accountId || !requestContext.actor.userId) {
       throw createAuthHttpException(401, 'AUTH_MINIAPP_SESSION_REQUIRED', '小程序登录状态必填');
     }
-    return { userId: requestContext.actor.userId, actor: requestContext.actor, requestContext };
+    return { accountId: requestContext.actor.accountId, userId: requestContext.actor.userId, actor: requestContext.actor, requestContext };
   }
 
   async resolveAsync(headers: SessionHeaderInput): Promise<MiniappSessionScope> {

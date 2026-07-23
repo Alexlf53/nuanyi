@@ -51,6 +51,7 @@ export interface EnterpriseSessionRecord {
 }
 
 export interface MiniappSessionRecord {
+  accountId: string;
   userId: string;
   actor: RequestActor;
   requestContext: RequestContext;
@@ -103,6 +104,7 @@ type RealSessionRecord =
     }
   | {
       surface: 'miniapp';
+      accountId: string;
       userId: string;
     };
 
@@ -247,19 +249,22 @@ export class HeaderSessionAdapter implements SessionAdapterPort {
   }
 
   resolveMiniapp(headers: SessionHeaderInput): MiniappSessionRecord | null {
+    const accountId = headers.accountId?.trim();
     const userId = headers.userId?.trim();
 
-    if (!userId) {
+    if (!accountId || !userId) {
       return null;
     }
 
     const actor: RequestActor = {
       actorId: userId,
       actorType: 'miniapp_user',
+      accountId,
       userId,
     };
 
     return {
+      accountId,
       userId,
       actor,
       requestContext: createRequestContext({
@@ -330,9 +335,11 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
     const actor: RequestActor = {
       actorId: session.userId,
       actorType: 'miniapp_user',
+      accountId: session.accountId,
       userId: session.userId,
     };
     return {
+      accountId: session.accountId,
       userId: session.userId,
       actor,
       requestContext: createRequestContext({ actor, source: 'miniapp' }),
@@ -579,10 +586,12 @@ export class EnvRealSessionSource implements RealSessionSourcePort {
     const actor: RequestActor = {
       actorId: record.userId,
       actorType: 'miniapp_user',
+      accountId: record.accountId,
       userId: record.userId,
     };
 
     return {
+      accountId: record.accountId,
       userId: record.userId,
       actor,
       requestContext: createRequestContext({
@@ -752,9 +761,10 @@ function normalizeRealSessionRecord(record: unknown): RealSessionRecord | null {
       accountId: candidate.accountId,
     };
   }
-  if (candidate.surface === 'miniapp' && typeof candidate.userId === 'string') {
+  if (candidate.surface === 'miniapp' && typeof candidate.accountId === 'string' && typeof candidate.userId === 'string') {
     return {
       surface: 'miniapp',
+      accountId: candidate.accountId,
       userId: candidate.userId,
     };
   }

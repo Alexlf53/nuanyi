@@ -40,7 +40,7 @@ export interface AuthSessionRecord {
 
 export interface AuthRepositoryPort {
   findAccountByPhone(surface: AuthSurface, phone: string): Promise<AuthAccountRecord | null>;
-  findAccountByUserId(surface: Extract<AuthSurface, 'miniapp'>, userId: string): Promise<AuthAccountRecord | null>;
+  findActiveMiniappAccount(accountId: string, userId: string): Promise<AuthAccountRecord | null>;
   findOrCreateMiniappAccount(phone: string): Promise<{ account: AuthAccountRecord; created: boolean }>;
   findAdminAccountByCredential(credential: string): Promise<AuthAccountRecord | null>;
   saveVerificationCode(code: AuthVerificationCodeRecord): Promise<AuthVerificationCodeRecord>;
