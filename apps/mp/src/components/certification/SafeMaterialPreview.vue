@@ -6,6 +6,7 @@ const props = defineProps<{
   materials: DisabilityCertificationPendingViewModel['requiredMaterials'];
   busyKey?: string;
   error?: string;
+  disabled?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -20,7 +21,7 @@ const materialCards = computed(() => [
 ]);
 
 function isBusy(materialType: string, materialId?: string) {
-  return props.busyKey === `${materialType}:${materialId ?? 'new'}`;
+  return Boolean(props.busyKey) || props.busyKey === `${materialType}:${materialId ?? 'new'}`;
 }
 </script>
 
@@ -31,7 +32,7 @@ function isBusy(materialType: string, materialId?: string) {
         <text class="safe-material-preview__title">{{ card.title }}</text>
         <button
           class="safe-material-preview__add"
-          :disabled="card.items.length >= (card.materialType === 'supplementary' ? 5 : 1)"
+          :disabled="disabled || card.items.length >= (card.materialType === 'supplementary' ? 5 : 1) || Boolean(busyKey)"
           :aria-label="`上传${card.title}`"
           @tap="emit('upload', card.materialType)"
         >
@@ -45,8 +46,8 @@ function isBusy(materialType: string, materialId?: string) {
           <text class="safe-material-preview__state">{{ isBusy(card.materialType, item.materialId) ? '处理中...' : item.stateText }}</text>
         </view>
         <view class="safe-material-preview__actions">
-          <button class="safe-material-preview__action" :disabled="isBusy(card.materialType, item.materialId)" @tap="emit('upload', card.materialType, item.materialId)">替换</button>
-          <button v-if="item.materialId" class="safe-material-preview__action is-danger" :disabled="isBusy(card.materialType, item.materialId)" @tap="emit('remove', item.materialId)">删除</button>
+          <button class="safe-material-preview__action" :disabled="disabled || isBusy(card.materialType, item.materialId)" @tap="emit('upload', card.materialType, item.materialId)">替换</button>
+          <button v-if="item.materialId" class="safe-material-preview__action is-danger" :disabled="disabled || isBusy(card.materialType, item.materialId)" @tap="emit('remove', item.materialId)">删除</button>
         </view>
       </view>
       <text v-if="card.materialType === 'supplementary'" class="safe-material-preview__hint">支持图片或 PDF，最多 5 份</text>

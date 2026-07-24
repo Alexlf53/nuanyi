@@ -139,11 +139,11 @@ onLoad(async () => {
     <template v-else-if="!loading">
       <CertificationProgressPanel :status="view.status" />
       <view class="disability-cert-page__form ny-card">
-        <label class="disability-cert-page__field"><text class="disability-cert-page__label">残障类别</text><input v-model="disabilityType" class="disability-cert-page__input" placeholder="请输入残障类别" /></label>
-        <label class="disability-cert-page__field"><text class="disability-cert-page__label">残障等级</text><input v-model="disabilityLevel" class="disability-cert-page__input" placeholder="请输入残障等级" /></label>
-        <label class="disability-cert-page__field"><text class="disability-cert-page__label">残疾证号</text><input v-model="certificateNumber" class="disability-cert-page__input" placeholder="请输入残疾证号" /></label>
+        <label class="disability-cert-page__field"><text class="disability-cert-page__label">残障类别</text><input v-model="disabilityType" :disabled="view.actionDisabled" class="disability-cert-page__input" placeholder="请输入残障类别" /></label>
+        <label class="disability-cert-page__field"><text class="disability-cert-page__label">残障等级</text><input v-model="disabilityLevel" :disabled="view.actionDisabled" class="disability-cert-page__input" placeholder="请输入残障等级" /></label>
+        <label class="disability-cert-page__field"><text class="disability-cert-page__label">残疾证号</text><input v-model="certificateNumber" :disabled="view.actionDisabled" class="disability-cert-page__input" placeholder="请输入残疾证号" /></label>
       </view>
-      <SafeMaterialPreview :materials="view.requiredMaterials" :busy-key="busyKey" :error="error" @upload="handleUpload" @remove="handleRemove" />
+      <SafeMaterialPreview :materials="view.requiredMaterials" :busy-key="busyKey" :error="error" :disabled="view.actionDisabled" @upload="handleUpload" @remove="handleRemove" />
     </template>
     <BottomActionBar v-if="!loading && view.pendingNotice.state !== 'error' && !view.actionDisabled" aria-label="残障认证操作" :primary-text="view.actionText" :primary-disabled="saving || Boolean(busyKey)" @primary="handleSubmit" />
   </view>

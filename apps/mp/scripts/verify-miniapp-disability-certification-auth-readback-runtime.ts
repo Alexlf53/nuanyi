@@ -15,6 +15,7 @@ const mapperSource = readSource('src/adapters/miniapp-disability-certification-m
 const apiSource = readSource('src/adapters/miniapp-disability-certification-api.ts');
 const uploadAdapterSource = readSource('src/adapters/disability-certification-upload-adapter.ts');
 const materialViewSource = readSource('src/adapters/disability-certification-material-view.ts');
+const materialPreviewSource = readSource('src/components/certification/SafeMaterialPreview.vue');
 
 for (const component of ['CertificationProgressPanel', 'SafeMaterialPreview', 'RuntimeState']) {
   assert.match(pageSource, new RegExp(component), `certification page must render ${component} for readback runtime states`);
@@ -27,6 +28,8 @@ for (const field of ['view.status', 'view.pendingNotice', 'view.requiredMaterial
 assert.match(pageSource, /submitMiniappDisabilityCertification[\s\S]*view\.value = await/, 'certification submit must use the formal adapter result as readback');
 assert.match(pageSource, /BottomActionBar[\s\S]*view\.pendingNotice\.state !== ['"]error['"]/, 'certification write controls must stay hidden when current readback failed');
 assert.match(pageSource, /BottomActionBar[\s\S]*view\.actionDisabled/, 'certification write controls must respect server-derived write availability');
+assert.match(pageSource, /:disabled="view\.actionDisabled"[\s\S]*SafeMaterialPreview[\s\S]*:disabled="view\.actionDisabled"/, 'certification metadata and material controls must both lock after submission');
+assert.match(materialPreviewSource, /disabled\?: boolean[\s\S]*:disabled="disabled/, 'material preview must respect the page write lock');
 assert.doesNotMatch(pageSource, /\/api\/v1|uni\.request|OSS|objectKey|bucket|signedUrl|storageRef/i, 'certification page must not own API paths or storage internals');
 assert.doesNotMatch(
   pageSource,
