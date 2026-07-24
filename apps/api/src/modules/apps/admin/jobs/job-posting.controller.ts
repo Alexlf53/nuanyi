@@ -10,14 +10,12 @@ import {
 } from './job-posting.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { RequestContext } from '../../../foundation/auth/request-context';
-import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
 
 @Controller('admin/job-posting-audit-tasks')
 export class AdminJobPostingController {
   constructor(
     @Inject(AdminJobPostingApplicationService)
     private readonly applicationService: AdminJobPostingApplicationService,
-    @Inject(AdminSessionService) private readonly adminSessionService: AdminSessionService,
   ) {}
 
   @Get()
@@ -41,8 +39,7 @@ export class AdminJobPostingController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: ReviewAdminJobPostingRequestDto,
   ): Promise<ApiResponseDto<AdminJobPostingDetailDto>> {
-    const session = this.adminSessionService.fromRequestContext(request.requestContext);
-    return ok(await this.applicationService.review(auditTaskId, { accountId: session.accountId }, body));
+    return ok(await this.applicationService.review(auditTaskId, request.requestContext, body));
   }
 
   @Get(':auditTaskId/logs')

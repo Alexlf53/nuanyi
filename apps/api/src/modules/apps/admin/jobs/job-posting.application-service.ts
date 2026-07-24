@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { JobStatus } from '@nuanyi/shared-kernel';
 import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
+import { RequestContext } from '../../../foundation/auth/request-context';
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
 import { mapJobPostingDomainError } from '../../job-posting-error.mapper';
 import {
@@ -85,11 +86,11 @@ export class AdminJobPostingApplicationService {
 
   review(
     auditTaskId: string,
-    headers: { accountId?: string },
+    requestContext: RequestContext,
     body: ReviewAdminJobPostingRequestDto,
   ): AdminJobPostingDetailDto | Promise<AdminJobPostingDetailDto> {
     try {
-      const session = this.adminSessionService.resolve(headers);
+      const session = this.adminSessionService.fromRequestContext(requestContext);
       this.adminSessionService.assertReviewerScope(session, body.reviewerId);
 
       const input = {
