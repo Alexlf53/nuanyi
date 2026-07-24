@@ -103,6 +103,8 @@ export type MiniappRbacP0RouteKey =
   | 'miniapp.resume.save'
   | 'miniapp.resume.attachments.read'
   | 'miniapp.resume.attachments.write'
+  | 'miniapp.profile.avatar.read'
+  | 'miniapp.profile.avatar.write'
   | 'miniapp.jobExpectations.list'
   | 'miniapp.jobExpectations.create'
   | 'miniapp.jobExpectations.update'
@@ -253,6 +255,8 @@ export const MINIAPP_RBAC_P0_ROUTE_PERMISSIONS = {
   'miniapp.resume.save': [],
   'miniapp.resume.attachments.read': [],
   'miniapp.resume.attachments.write': [],
+  'miniapp.profile.avatar.read': [],
+  'miniapp.profile.avatar.write': [],
   'miniapp.jobExpectations.list': [],
   'miniapp.jobExpectations.create': [],
   'miniapp.jobExpectations.update': [],
@@ -349,6 +353,7 @@ const WRITE_ACTION_ROUTE_KEYS = [
   'enterprise.accountSettings.manage',
   'miniapp.resume.save',
   'miniapp.resume.attachments.write',
+  'miniapp.profile.avatar.write',
   'miniapp.jobExpectations.create',
   'miniapp.jobExpectations.update',
   'miniapp.jobExpectations.delete',

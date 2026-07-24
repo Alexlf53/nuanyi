@@ -8,6 +8,7 @@ import { RequestContext } from '../../../foundation/auth/request-context';
 import { PrismaService } from '../../../foundation/database/prisma.service';
 import { AddressCoordinateResolverService, createLocationGeocodingHttpException } from '../../../foundation/location/location-geocoding.provider';
 import { toPublicResume } from '../../resume-lead.mapper';
+import { MiniappProfileAvatarApplicationService } from '../profile/profile-avatar.application-service';
 import {
   CreateMiniappResumeAttachmentRequestDto,
   PrepareMiniappResumeAttachmentRequestDto,
@@ -42,22 +43,26 @@ export class MiniappResumeApplicationService {
     private readonly jobExpectationService: MiniappJobExpectationDomainService,
     @Inject(AddressCoordinateResolverService)
     private readonly coordinateResolver: AddressCoordinateResolverService,
+    @Inject(MiniappProfileAvatarApplicationService)
+    private readonly avatarApplicationService: MiniappProfileAvatarApplicationService,
   ) {}
 
   getCurrent(scope: { userId: string | undefined }): MiniappResumeDto {
-    return toPublicResume(this.domainService.getCurrentResume(scope));
+    return toPublicResume(this.domainService.getCurrentResume(scope), null);
   }
 
   async getCurrentRuntime(scope: { userId: string | undefined }): Promise<MiniappResumeDto> {
-    return toPublicResume(await this.domainService.getCurrentResumeRuntime(scope));
+    const resume = await this.domainService.getCurrentResumeRuntime(scope);
+    return toPublicResume(resume, await this.avatarApplicationService.getByUserId(resume.userId));
   }
 
   saveCurrent(scope: { userId: string | undefined }, body: SaveMiniappResumeRequestDto): MiniappResumeDto {
-    return toPublicResume(this.domainService.saveCurrentResume(scope, body));
+    return toPublicResume(this.domainService.saveCurrentResume(scope, body), null);
   }
 
   async saveCurrentRuntime(scope: { userId: string | undefined }, body: SaveMiniappResumeRequestDto): Promise<MiniappResumeDto> {
-    return toPublicResume(await this.domainService.saveCurrentResumeRuntime(scope, body));
+    const resume = await this.domainService.saveCurrentResumeRuntime(scope, body);
+    return toPublicResume(resume, await this.avatarApplicationService.getByUserId(resume.userId));
   }
 
   async listJobExpectations(scope: { userId: string | undefined }): Promise<MiniappJobExpectationsDto> {
