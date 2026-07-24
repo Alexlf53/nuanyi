@@ -14,7 +14,7 @@ function createProfileOverview(resume: ResumeCenterViewModel): ProfileOverview {
     disabilityAuthStatus: '认证状态待同步',
     disabilityAuthStatusTone: 'warning',
     disabilityCertificationEntry: {
-      title: '残疾人认证',
+      title: '残障认证',
       description: '认证状态以平台审核结果为准。',
       pendingCopy: '认证状态暂未同步，可进入认证页查看',
       actionText: '查看认证',

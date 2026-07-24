@@ -8,6 +8,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const readSource = (path: string) => readFileSync(join(root, path), 'utf8');
 const adapterSource = readSource('src/adapters/address-adapter.ts');
 const jobViewSource = readSource('src/pages/jobs/job-view.ts');
+const jobHomeFiltersSource = readSource('src/components/jobs/JobHomeFilters.vue');
 const storage = new Map<string, unknown>();
 globalThis.uni = {
   getStorageSync(key: string) { return storage.get(key); },
@@ -20,6 +21,8 @@ assert.match(adapterSource, /const address = readStructuredAddressCache\(subject
 assert.match(adapterSource, /hasValidNearbyCoordinates\(address\)/, 'nearby dependency must require both valid coordinates');
 assert.match(jobViewSource, /请先去住址管理维护常用住址，再查看附近职位/, 'nearby entry must guide users without an address');
 assert.match(jobViewSource, /当前住址缺少有效经纬度，附近职位暂不可用/, 'nearby entry must fail closed without coordinates');
+assert.match(jobHomeFiltersSource, /requireMiniappLogin\('\/pages\/jobs\/index'\)[\s\S]*\/pages\/profile\/address/, 'unauthenticated nearby entry must return to the jobs page after login instead of preserving the address route');
+assert.match(jobHomeFiltersSource, /uni\.showModal\([\s\S]*暂未维护家庭住址信息，是否前往添加住址？[\s\S]*confirmText: '前往添加住址'[\s\S]*uni\.navigateTo\(\{ url: '\/pages\/profile\/address' \}\)/, 'nearby without valid address must ask before opening address management');
 assert.deepEqual(getNearbyJobDependencyState(), { state: 'missing-address' });
 __addressStorageTestSeams.writeStructuredAddressCache('candidate-nearby', { province: '浙江省', city: '杭州市', district: '西湖区', detailAddress: '文三路 1 号', summaryAddress: '浙江省杭州市西湖区文三路 1 号', longitude: '', latitude: '' });
 assert.deepEqual(getNearbyJobDependencyState(), { state: 'missing-coordinates' });

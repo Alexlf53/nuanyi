@@ -3,7 +3,6 @@ import EntityAvatar from '@/components/EntityAvatar.vue';
 import ProfileActionGrid from '@/components/profile/ProfileActionGrid.vue';
 import ProfileCertificationEntry from '@/components/profile/ProfileCertificationEntry.vue';
 import ProfileLargeTextSwitch from '@/components/profile/ProfileLargeTextSwitch.vue';
-import StatusBadge from '@/components/StatusBadge.vue';
 import type { MockNavigationTarget, ProfileAction, ProfileOverview } from '@/types/models';
 
 const props = defineProps<{
@@ -14,6 +13,7 @@ const props = defineProps<{
 
 defineEmits<{
   actionTap: [target: MockNavigationTarget];
+  accountTap: [];
   certificationTap: [];
   largeTextTap: [];
   logout: [];
@@ -23,9 +23,10 @@ defineEmits<{
 
 <template>
   <view class="profile-large-mode">
-    <view class="profile-large-mode__account ny-card">
+    <view class="profile-large-mode__account ny-card" role="button" tabindex="0" aria-label="编辑个人信息" @tap="$emit('accountTap')">
       <view class="profile-large-mode__head">
         <EntityAvatar
+          @tap.stop
           :fallback-text="profile.avatarText"
           :image-url="profile.avatarUrl"
           kind="user"
@@ -35,11 +36,11 @@ defineEmits<{
         />
         <view class="profile-large-mode__account-copy">
           <text class="profile-large-mode__name">{{ profile.name }}</text>
-          <StatusBadge :text="profile.disabilityAuthStatus" :tone="profile.disabilityAuthStatusTone" />
         </view>
+        <text class="profile-large-mode__chevron" aria-hidden="true">›</text>
       </view>
     <view class="profile-large-mode__progress-row">
-        <text class="profile-large-mode__progress-label">求职准备度 {{ profile.resumeCompleteness }}%</text>
+        <text class="profile-large-mode__progress-label">在线简历完善度 {{ profile.resumeCompleteness }}%</text>
         <view class="profile-large-mode__progress">
           <view class="profile-large-mode__progress-fill" :style="{ width: `${profile.resumeCompleteness}%` }" />
         </view>
@@ -91,6 +92,10 @@ defineEmits<{
   padding: 32rpx;
 }
 
+.profile-large-mode__actions {
+  padding-bottom: 20rpx;
+}
+
 .profile-large-mode__account {
   gap: 36rpx;
 }
@@ -106,6 +111,13 @@ defineEmits<{
 
 .profile-large-mode__head {
   gap: 32rpx;
+}
+
+.profile-large-mode__chevron {
+  flex: none;
+  color: var(--ny-color-text-muted);
+  font-size: 56rpx;
+  line-height: 1;
 }
 
 .profile-large-mode__account-copy {
@@ -162,6 +174,7 @@ defineEmits<{
 
 .profile-large-mode__list {
   gap: 0;
+  padding-bottom: 16rpx;
 }
 
 .profile-large-mode__row {

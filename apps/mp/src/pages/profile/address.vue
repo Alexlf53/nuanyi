@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { readPrimaryAddressWithState, savePrimaryAddress } from '@/adapters/address-adapter';
@@ -20,12 +20,32 @@ const addressRuntimeCopy = ref<RuntimeStateCopy | undefined>({
   title: '正在加载住址',
   description: '正在同步你保存的常用住址，请稍候。'
 });
-const addressEmptyNotice = ref('');
 const { largeTextEnabled } = useLargeText();
+const regionLabel = computed(() => {
+  const value = [form.province, form.city, form.district].filter(Boolean).join(' / ');
+  return value || '请选择省、市、区县';
+});
 
 onLoad(() => {
+  uni.$on('address-city-selection-applied', handleRegionSelection);
   void refreshAddressRuntime();
 });
+
+onBeforeUnmount(() => {
+  uni.$off('address-city-selection-applied', handleRegionSelection);
+});
+
+function handleRegionSelection(data: { province: string; city: string; district: string }) {
+  form.province = data.province;
+  form.city = data.city;
+  form.district = data.district;
+  form.longitude = '';
+  form.latitude = '';
+}
+
+function openRegionPicker() {
+  uni.navigateTo({ url: '/pages/jobs/city?target=address' });
+}
 
 async function refreshAddressRuntime() {
   addressRuntimeCopy.value = {
@@ -33,7 +53,6 @@ async function refreshAddressRuntime() {
     title: '正在加载住址',
     description: '正在同步你保存的常用住址，请稍候。'
   };
-  addressEmptyNotice.value = '';
 
   const result = await readPrimaryAddressWithState();
   if (result.source === 'error') {
@@ -49,7 +68,6 @@ async function refreshAddressRuntime() {
     form.summaryAddress = '';
     form.longitude = '';
     form.latitude = '';
-    addressEmptyNotice.value = '暂未保存住址，请填写省、市、区县和详细地址后保存。';
     addressRuntimeCopy.value = undefined;
     return;
   }
@@ -89,44 +107,19 @@ function retryAddressRuntime() {
   <view class="address-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <RuntimeState v-if="addressRuntimeCopy" :copy="addressRuntimeCopy" @action="retryAddressRuntime" />
 
-    <view v-else class="address-page__card ny-card" role="form" aria-label="住址管理表单，依次填写省、市、区县和详细地址">
+    <view v-else class="address-page__card ny-card" role="form" aria-label="住址管理表单，选择所在地区并填写详细地址">
       <text class="address-page__title" aria-label="住址管理">住址管理</text>
-      <text class="address-page__desc" aria-label="省、市、区县和详细地址共同组成汇总地址，保存后会重新读取最新地址">省、市、区县和详细地址共同组成汇总地址，保存后会重新读取最新地址。</text>
-      <text v-if="addressEmptyNotice" class="address-page__notice" role="status" aria-label="当前未保存住址">{{ addressEmptyNotice }}</text>
-
       <label class="address-page__field">
-        <text class="address-page__label">省</text>
-        <input v-model="form.province" class="address-page__input" aria-label="省，结构化住址第1项，必填，最多32个字" placeholder="如：浙江省" maxlength="32" />
-      </label>
-
-      <label class="address-page__field">
-        <text class="address-page__label">市</text>
-        <input v-model="form.city" class="address-page__input" aria-label="市，结构化住址第2项，必填，最多32个字" placeholder="如：杭州市" maxlength="32" />
-      </label>
-
-      <label class="address-page__field">
-        <text class="address-page__label">区县</text>
-        <input v-model="form.district" class="address-page__input" aria-label="区县，结构化住址第3项，必填，最多32个字" placeholder="如：西湖区" maxlength="32" />
+        <text class="address-page__label">所在地区</text>
+        <button class="address-page__region-picker" aria-label="选择省、市、区县" @tap="openRegionPicker">
+          <text :class="{ 'is-placeholder': !form.province || !form.city || !form.district }">{{ regionLabel }}</text>
+          <text class="address-page__region-caret" aria-hidden="true" />
+        </button>
       </label>
 
       <label class="address-page__field">
         <text class="address-page__label">详细地址</text>
         <textarea v-model="form.detailAddress" class="address-page__textarea" aria-label="详细地址，结构化住址第4项，必填，最多200个字" placeholder="如：文三路 1 号某单元 502 室" auto-height maxlength="200" />
-      </label>
-
-      <label class="address-page__field">
-        <text class="address-page__label">汇总地址</text>
-        <textarea :value="form.summaryAddress || '保存后会生成汇总地址'" class="address-page__textarea address-page__textarea--summary" aria-label="汇总地址，保存后会按省市区县和详细地址生成" auto-height disabled />
-      </label>
-
-      <label class="address-page__field">
-        <text class="address-page__label">经度</text>
-        <input v-model="form.longitude" class="address-page__input" aria-label="经度，可选，如120.1551" placeholder="可选，如 120.1551" maxlength="16" />
-      </label>
-
-      <label class="address-page__field">
-        <text class="address-page__label">纬度</text>
-        <input v-model="form.latitude" class="address-page__input" aria-label="纬度，可选，如30.2741" placeholder="可选，如 30.2741" maxlength="16" />
       </label>
 
       <button class="address-page__submit" aria-label="保存结构化住址并重新读取最新地址" @tap="submit">保存住址</button>
@@ -170,9 +163,7 @@ function retryAddressRuntime() {
   padding: 40rpx 32rpx;
 }
 
-.address-page__desc,
-.address-page__label,
-.address-page__notice {
+.address-page__label {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
@@ -180,8 +171,8 @@ function retryAddressRuntime() {
   word-break: break-word;
 }
 
-.address-page__input,
-.address-page__textarea {
+.address-page__textarea,
+.address-page__region-picker {
   width: 100%;
   box-sizing: border-box;
   border: 1rpx solid var(--ny-color-border);
@@ -193,13 +184,33 @@ function retryAddressRuntime() {
   line-height: var(--ny-font-body-line);
 }
 
-.address-page__textarea {
-  min-height: 160rpx;
+.address-page__region-picker {
+  display: flex;
+  width: 100%;
+  min-height: 80rpx;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
 }
 
-.address-page__textarea--summary {
-  color: var(--ny-color-text-secondary);
-  opacity: 1;
+.address-page__region-picker::after {
+  border: 0;
+}
+
+.address-page__region-picker .is-placeholder {
+  color: var(--ny-color-text-muted);
+}
+
+.address-page__region-caret {
+  width: 14rpx;
+  height: 14rpx;
+  border-right: 2rpx solid var(--ny-color-text-muted);
+  border-bottom: 2rpx solid var(--ny-color-text-muted);
+  transform: rotate(-45deg);
+}
+
+.address-page__textarea {
+  min-height: 160rpx;
 }
 
 .address-page__submit {
@@ -227,14 +238,13 @@ function retryAddressRuntime() {
   line-height: 64rpx;
 }
 
-.ny-large-text.address-page .address-page__desc,
 .ny-large-text.address-page .address-page__label {
   font-size: 32rpx;
   line-height: 46rpx;
 }
 
-.ny-large-text.address-page .address-page__input,
-.ny-large-text.address-page .address-page__textarea {
+.ny-large-text.address-page .address-page__textarea,
+.ny-large-text.address-page .address-page__region-picker {
   padding: 26rpx 28rpx;
   font-size: 34rpx;
   line-height: 48rpx;

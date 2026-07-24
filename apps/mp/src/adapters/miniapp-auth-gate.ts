@@ -7,6 +7,7 @@ const MINIAPP_LOGIN_REDIRECT_DELAY = MINIAPP_LOGIN_TOAST_DURATION + 100;
 const AUTH_ROUTES = new Set(['/pages/auth/login', '/pages/auth/reset-password']);
 
 let redirectingToLogin = false;
+let redirectResetTimer: ReturnType<typeof setTimeout> | undefined;
 
 function normalizeRoute(url: string) {
   const route = url.trim().split('?')[0] ?? '';
@@ -69,16 +70,31 @@ export function redirectToMiniappLogin(targetUrl?: string) {
   }
 
   redirectingToLogin = true;
+  if (redirectResetTimer) {
+    clearTimeout(redirectResetTimer);
+  }
+  uni.showToast({ title: '请先登录', icon: 'none', duration: MINIAPP_LOGIN_TOAST_DURATION, mask: true });
   setTimeout(() => {
-    uni.showToast({ title: '请先登录', icon: 'none', duration: MINIAPP_LOGIN_TOAST_DURATION, mask: true });
-  }, 0);
-  setTimeout(() => {
-    uni.reLaunch({ url: '/pages/auth/login' });
+    uni.reLaunch({
+      url: '/pages/auth/login',
+      fail: () => {
+        // 让微信工具/原生 Tab 导航失败后仍可再次触发登录引导。
+        redirectingToLogin = false;
+      },
+    });
   }, MINIAPP_LOGIN_REDIRECT_DELAY);
+  redirectResetTimer = setTimeout(() => {
+    redirectingToLogin = false;
+    redirectResetTimer = undefined;
+  }, MINIAPP_LOGIN_REDIRECT_DELAY + 500);
 }
 
 export function resetMiniappLoginRedirectState() {
   redirectingToLogin = false;
+  if (redirectResetTimer) {
+    clearTimeout(redirectResetTimer);
+    redirectResetTimer = undefined;
+  }
 }
 
 export function installMiniappNavigationGate() {

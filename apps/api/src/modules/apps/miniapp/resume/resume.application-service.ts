@@ -28,6 +28,13 @@ import {
   normalizeCoordinateSystem,
 } from './resume.dto';
 
+function validateMiniappResumeInput(body: SaveMiniappResumeRequestDto) {
+  const wechat = body.basicInfo?.wechat;
+  if (wechat !== undefined && wechat.length > 20) {
+    throw new BadRequestException('微信号不能超过20个字符');
+  }
+}
+
 @Injectable()
 export class MiniappResumeApplicationService {
   constructor(
@@ -57,10 +64,12 @@ export class MiniappResumeApplicationService {
   }
 
   saveCurrent(scope: { userId: string | undefined }, body: SaveMiniappResumeRequestDto): MiniappResumeDto {
+    validateMiniappResumeInput(body);
     return toPublicResume(this.domainService.saveCurrentResume(scope, body), null);
   }
 
   async saveCurrentRuntime(scope: { userId: string | undefined }, body: SaveMiniappResumeRequestDto): Promise<MiniappResumeDto> {
+    validateMiniappResumeInput(body);
     const resume = await this.domainService.saveCurrentResumeRuntime(scope, body);
     return toPublicResume(resume, await this.avatarApplicationService.getByUserId(resume.userId));
   }

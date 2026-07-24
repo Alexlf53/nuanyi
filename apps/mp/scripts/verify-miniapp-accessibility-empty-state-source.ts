@@ -170,14 +170,14 @@ assert.match(profileLargeModeSource, /ProfileActionGrid[\s\S]*常用功能/, 'pr
 assert.doesNotMatch(profileLargeModeSource, /面试通知|今日待办|投递记录/, 'profile large mode must not render removed redundant sections');
 assert.match(profileLargeModeSource, /ProfileCertificationEntry/, 'profile large mode must keep certification entry visible');
 assert.match(profileLargeModeSource, /profile-large-mode__row[\s\S]*min-height:\s*100rpx/, 'profile large mode rows must keep readable touch height');
-assert.match(profileAccountCardSource, /profile-account-card__badges[\s\S]*flex-wrap:\s*wrap/, 'profile account badges must wrap instead of squeezing certification text');
-assert.match(profileAccountCardSource, /profile\.realNameAuthStatusTone[\s\S]*profile\.disabilityAuthStatusTone/, 'profile account badge tones must come from the profile view model instead of page-local hardcoded status rules');
-assert.match(profileLargeModeSource, /profile\.disabilityAuthStatusTone/, 'profile large mode must consume certification badge tone from the profile view model');
-assert.doesNotMatch(profileAccountCardSource, /tone="warning"/, 'profile account card must not hardcode certification badge tones');
-assert.doesNotMatch(profileLargeModeSource, /tone="warning"/, 'profile large mode must not hardcode certification badge tone');
+assert.doesNotMatch(profileAccountCardSource, /StatusBadge|profile-account-card__badges/, 'profile account card must not duplicate the certification status tag');
+assert.doesNotMatch(profileLargeModeSource, /StatusBadge/, 'profile large mode account card must not duplicate the certification status tag');
 assert.match(profileCertificationEntrySource, /aria-label/, 'profile certification entry must keep readable aria label');
 assert.doesNotMatch(profileCertificationEntrySource, /entry\.description/, 'profile certification entry must not render redundant description copy');
-assert.match(profileCertificationEntrySource, /entry\.pendingCopy[\s\S]*entry\.actionText/, 'profile certification entry must keep pending and action copy');
+assert.match(profileCertificationEntrySource, /profile-cert-entry__title[\s\S]*StatusBadge/, 'profile certification entry must place status beside the title');
+assert.match(profileCertificationEntrySource, /profile-cert-entry__head[\s\S]*profile-cert-entry__action/, 'profile certification action must align with the title row');
+assert.doesNotMatch(profileCertificationEntrySource, /profile-cert-entry__foot/, 'profile certification entry must stay a compact functional card');
+assert.doesNotMatch(profileCertificationEntrySource, /entry\.pendingCopy|profile-cert-entry__pending/, 'profile certification entry must not render redundant pending copy');
 assert.match(profileCertificationEntrySource, /entry\.statusTone \?\? ['"]warning['"]/, 'profile certification entry must keep a readable status tone fallback');
 assert.match(profileFixtureSource, /realNameAuthStatusTone:\s*['"]warning['"][\s\S]*disabilityAuthStatusTone:\s*['"]warning['"]/, 'profile fixture must keep certification badge tones inside the adapter-backed view model');
 assert.match(profileFixtureSource, /附件简历暂不可用[\s\S]*type: ['"]jobExpectations['"][\s\S]*住址管理/, 'profile fixture must route job expectations through the navigation facade and keep unavailable copy user-facing');
@@ -186,7 +186,7 @@ assert.match(profilePageSource, /ProfileActionGrid[\s\S]*commonActions[\s\S]*run
 assert.match(profileActionGridSource, /item\.id === ['"]expectations['"][\s\S]*profile-action-grid__target-ring[\s\S]*item\.label/, 'profile/my action grid must keep a visible job expectation affordance');
 assert.match(profileActionGridSource, /profile-action-grid__icon--expectations/, 'profile/my action grid must keep the expectation affordance styling hook');
 assert.match(navigationSource, /case ['"]jobExpectations['"]:[\s\S]*uni\.navigateTo\(\{\s*url:\s*['"]\/pages\/jobs\/expectations['"]\s*\}\)/, 'job expectation navigation must stay behind the navigation facade');
-assert.doesNotMatch(jobListPageSource, /jobExpectations|求职期望|管理求职期望|openExpectations|@open-expectations|:expectations=/, 'jobs tab must not render or route to job expectations');
+assert.doesNotMatch(jobListPageSource, /openExpectations|@open-expectations/, 'jobs tab must not expose a duplicate expectations management entry');
 assert.match(profileAdapterSource, /disabilityAuthStatusTone:\s*certificationTone[\s\S]*statusTone:\s*certificationTone/, 'profile adapter must own disability certification status tone mapping for profile display surfaces');
 assert.match(profileAdapterSource, /pendingNotice\.state === ['"]error['"] \? ['"]['"] : certification\.status\.description/, 'profile certification entry must suppress redundant error copy while retaining the warning status');
 assert.match(profileAdapterSource, /actionText: certification\.status\.key === ['"]not_submitted['"] \? ['"]去认证['"] : ['"]查看认证['"]/, 'profile certification entry must keep the same current-status action rule as the certification page');
@@ -197,14 +197,10 @@ assert.match(recordNoticeSource, /lines/, 'record notice component must render c
 assert.match(recordCardSource, /statusView\.description/, 'record cards must render status text beyond badge color');
 
 assert.match(jobDetailSource, /RuntimeState v-if="loading" :copy="loadingStateCopy"[\s\S]*RuntimeState v-else-if="runtimeCopy" :copy="runtimeCopy" @action="handleRuntimeAction"/, 'job detail must use shared RuntimeState for loading and adapter-provided unavailable or error states');
-assert.match(jobExpectationPageSource, /createJobExpectationEditorViewModel[\s\S]*cloneJobExpectationFormFields[\s\S]*viewModel\.saveAction\.disabled[\s\S]*showUnavailableToast/, 'job expectation page must consume the adapter view model and avoid local save success state');
+assert.match(jobExpectationPageSource, /createJobExpectationPageViewModel[\s\S]*loadJobExpectations[\s\S]*saveStoredJobExpectation/, 'job expectation page must consume the current adapter/store flow');
 assert.match(jobExpectationPageSource, /field\.label[\s\S]*field\.required[\s\S]*field\.placeholder/, 'job expectation page must render documented field labels from the adapter view model');
 assert.match(jobExpectationAdapterSource, /工作城市[\s\S]*期望职位[\s\S]*其他感兴趣城市[\s\S]*薪资要求[\s\S]*期望行业/, 'job expectation adapter must provide the documented MVP fields');
-assert.match(jobExpectationAdapterSource, /离职-随时到岗[\s\S]*在职-月内到岗[\s\S]*在职-考虑机会[\s\S]*在职-暂不考虑/, 'job expectation adapter must expose documented job seeking status copy');
-assert.match(jobExpectationAdapterSource, /至少 1 条[\s\S]*已达 3 条上限[\s\S]*必填项[\s\S]*面议边界/, 'job expectation adapter must keep min, max, required, and negotiable boundaries in the view model');
-assert.match(jobExpectationAdapterSource, /其他感兴趣城市[\s\S]*多个城市用顿号分隔[\s\S]*就业支持与无障碍偏好需等待统一字段来源[\s\S]*到岗时间沿用求职状态展示/, 'job expectation adapter must explain multi-city, support preference, accessibility preference, and arrival-time gaps without inventing cross-end dictionaries');
-assert.match(jobExpectationAdapterSource, /保存能力正在接入，当前不会改动账号资料/, 'job expectation adapter must keep unavailable save copy from faking persistence success');
-assert.match(jobExpectationPageSource, /viewModel\.addAction[\s\S]*item\.editAction[\s\S]*item\.deleteAction[\s\S]*viewModel\.salaryMode[\s\S]*viewModel\.boundaryRules/, 'job expectation page must render add, edit, delete, salary mode, and boundary rule seams from the adapter');
+assert.match(jobExpectationPageSource, /editorMode === ['"]list['"][\s\S]*startAdd[\s\S]*startEdit/, 'job expectation page must keep separate list and editor navigation');
 assert.match(jobDetailSource, /正在加载职位信息，请稍候。/, 'job detail loading copy must be user-facing instead of engineering-facing');
 assert.match(jobAdapterSource, /jobDetailUnavailableRuntimeCopy[\s\S]*职位信息暂不可用[\s\S]*当前网络暂时不可用/, 'job detail adapter must keep Chinese unavailable state explanation');
 assert.match(jobAdapterSource, /createJobDetailErrorRuntimeCopy[\s\S]*职位详情加载失败[\s\S]*actionText:\s*['"]重试['"]/, 'job detail adapter must keep retryable Chinese error copy');

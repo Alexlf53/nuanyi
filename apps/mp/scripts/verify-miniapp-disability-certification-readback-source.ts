@@ -10,9 +10,12 @@ const api = read('src/adapters/miniapp-disability-certification-api.ts');
 const mapper = read('src/adapters/miniapp-disability-certification-mapper.ts');
 const upload = read('src/adapters/disability-certification-upload-adapter.ts');
 
-for (const component of ['CertificationStatusHero', 'CertificationProgressPanel', 'SafeMaterialPreview', 'RuntimeState']) {
+for (const component of ['CertificationProgressPanel', 'SafeMaterialPreview', 'RuntimeState']) {
   assert.ok(page.includes(component), `certification readback page must render ${component}`);
 }
+assert.match(page, /setNavigationBarTitle\(\{ title: ['"]残障认证['"] \}\)/, 'certification page must use the candidate-facing title');
+assert.match(page, /:status="view\.status"/, 'progress card must show the current certification status tag');
+assert.doesNotMatch(page, /CertificationStatusHero|disability-cert-page__header|disability-cert-page__unavailable/, 'certification page must not render the removed duplicate cards');
 
 assert.match(api, /header: createMiniappSessionHeader\(\)[\s\S]*return mapMiniappDisabilityCertificationResponse/, 'current certification read must use the unified API transport');
 assert.doesNotMatch(api, /fallback|catch \{|mp-fixture/, 'API read failure must not return fixture or fallback data');

@@ -33,7 +33,13 @@ export function runMockNavigation(target: MockNavigationTarget) {
       uni.navigateTo({ url: '/pages/auth/login' });
       return;
     case 'resume':
-      uni.navigateTo({ url: '/pages/resume/index' });
+      uni.navigateTo({
+        url: target.section === 'attachment'
+          ? '/pages/resume/edit?section=attachment&action=edit'
+          : target.section === 'basic'
+            ? '/pages/resume/edit?section=basic&action=edit'
+            : '/pages/resume/index'
+      });
       return;
     case 'resetPassword':
       uni.navigateTo({ url: '/pages/auth/reset-password?scene=reset' });

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { MiniappJobListQuery } from '@/adapters/miniapp-job-api';
+import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
 
 export interface JobHomeExpectationTab {
   id: string;
@@ -70,7 +71,21 @@ function selectLatest() {
 
 function selectNearby() {
   if (!props.nearbyAvailable) {
-    uni.navigateTo({ url: '/pages/profile/address' });
+    if (!requireMiniappLogin('/pages/jobs/index')) {
+      return;
+    }
+
+    uni.showModal({
+      title: '住址提醒',
+      content: '暂未维护家庭住址信息，是否前往添加住址？',
+      cancelText: '取消',
+      confirmText: '前往添加住址',
+      success: ({ confirm }) => {
+        if (confirm) {
+          uni.navigateTo({ url: '/pages/profile/address' });
+        }
+      }
+    });
     return;
   }
 

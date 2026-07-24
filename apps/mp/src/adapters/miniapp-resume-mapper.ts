@@ -1,4 +1,5 @@
 import type { ResumeCenterViewModel, ResumeEditForm } from '@/types/models';
+import type { ResumeGender } from '@nuanyi/shared-kernel';
 import type {
   PrepareMiniappResumeAttachmentUploadRequestDto,
   ResumeAttachmentReadDto,
@@ -20,7 +21,7 @@ export interface ResumeBasicInfoDto {
   mobile?: string;
   mobileMasked?: string;
   wechat?: string;
-  gender?: string;
+  gender?: ResumeGender;
   birthMonth?: string;
   highestEducation?: string;
   workYears?: string;
@@ -176,6 +177,7 @@ export function mapMiniappResumeResponse(response: MiniappResumeResponse): Resum
       name: firstText(basicInfo.name) ?? '姓名待补充',
       mobile: firstText(basicInfo.mobile),
       mobileMasked: firstText(basicInfo.mobileMasked, basicInfo.mobile) ?? '手机号待补充',
+      wechat: firstText(basicInfo.wechat),
       wechatMasked: maskWechat(basicInfo.wechat),
       genderText: firstText(basicInfo.gender) ?? '性别待补充',
       birthMonth: firstText(basicInfo.birthMonth),

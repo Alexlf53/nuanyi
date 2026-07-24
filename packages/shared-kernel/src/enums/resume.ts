@@ -1,3 +1,7 @@
+export const resumeGenderOptions = ['男', '女'] as const;
+
+export type ResumeGender = (typeof resumeGenderOptions)[number];
+
 export const resumeEducationOptions = [
   '初中及以下',
   '中专/中技',

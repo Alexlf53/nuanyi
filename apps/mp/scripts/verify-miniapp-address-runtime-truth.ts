@@ -22,8 +22,8 @@ assert.match(adapterSource, /function createMissingSessionRuntimeCopy\(\)[\s\S]*
 assert.match(adapterSource, /if \(!response \|\| !response\.address\.trim\(\)\) \{[\s\S]*source: 'empty'/, 'API no-address response must be distinct from API failures');
 assert.match(adapterSource, /cachedAddress\?\.summaryAddress\.trim\(\) === response\.address\.trim\(\)/, 'structured cache may only preserve fields when the API summary matches');
 assert.match(adapterSource, /getNearbyJobDependencyState[\s\S]*readStructuredAddressCache\(subject\)/, 'nearby dependency must read only the current subject structured cache');
-assert.match(pageSource, /省、市、区县和详细地址共同组成汇总地址/, 'address page must explain its structured input group');
-assert.match(pageSource, /aria-label="省，结构化住址第1项，必填，最多32个字"/, 'address page must expose structured province semantics');
+assert.match(pageSource, /所在地区[\s\S]*aria-label="选择省、市、区县"/, 'address page must expose the structured region picker');
+assert.doesNotMatch(pageSource, /省、市、区县和详细地址共同组成汇总地址|汇总地址|经度|纬度/, 'address page must not expose summary or coordinate copy');
 assert.match(jobsSource, /getNearbyJobDependencyState\(\)/, 'nearby jobs must continue to use the address dependency seam');
 
 console.info('miniapp address runtime truth verification passed');

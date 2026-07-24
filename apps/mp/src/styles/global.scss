@@ -13,6 +13,21 @@ button {
   box-sizing: border-box;
 }
 
+input,
+textarea {
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+input {
+  min-height: 88rpx;
+  line-height: var(--ny-font-body-line);
+}
+
+textarea {
+  line-height: var(--ny-font-body-line);
+}
+
 button {
   display: flex;
   align-items: center;

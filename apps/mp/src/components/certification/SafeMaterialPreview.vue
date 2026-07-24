@@ -1,118 +1,85 @@
 <script setup lang="ts">
-import CertificationMaterialStatePanel from '@/components/certification/CertificationMaterialStatePanel.vue';
+import { computed } from 'vue';
 import type { DisabilityCertificationPendingViewModel } from '@/types/models';
 
-defineProps<{
-  title: string;
-  description: string;
-  hint: string;
+const props = defineProps<{
   materials: DisabilityCertificationPendingViewModel['requiredMaterials'];
-  showActions?: boolean;
 }>();
 
-const emit = defineEmits<{
-  (event: 'material-action', material: DisabilityCertificationPendingViewModel['requiredMaterials'][number]): void;
-}>();
-
-function handleStatePanelAction(material: DisabilityCertificationPendingViewModel['requiredMaterials'][number]) {
-  emit('material-action', material);
-}
+const materialCards = computed(() => {
+  const certificateMaterials = props.materials.filter((item) => item.id.startsWith('certificate-material'));
+  const fallback = { stateText: '待上传', description: '认证材料状态待同步。' };
+  return [
+    { title: '残疾证人像面', material: certificateMaterials[0] ?? fallback },
+    { title: '残疾证背面', material: certificateMaterials[1] ?? fallback },
+    { title: '补充资料', material: certificateMaterials[2] ?? fallback },
+  ];
+});
 </script>
 
 <template>
-  <view class="safe-material-preview ny-card">
-    <text class="ny-section-title">{{ title }}</text>
-    <text class="safe-material-preview__hint">{{ description }}</text>
-    <view class="safe-material-preview__list">
-      <view v-for="item in materials" :key="item.id" class="safe-material-preview__item">
-        <view class="safe-material-preview__copy">
-          <text class="safe-material-preview__title">{{ item.label }}</text>
-          <text class="safe-material-preview__desc">{{ item.description }}</text>
-        </view>
-        <CertificationMaterialStatePanel v-if="showActions" :material="item" @action="handleStatePanelAction" />
-        <text v-else class="safe-material-preview__state">{{ item.stateText }}</text>
-      </view>
+  <view class="safe-material-preview">
+    <view v-for="item in materialCards" :key="item.title" class="safe-material-preview__card ny-card">
+      <text class="safe-material-preview__title">{{ item.title }}</text>
+      <view class="safe-material-preview__placeholder" aria-hidden="true">+</view>
+      <text class="safe-material-preview__desc">{{ item.material.description }}</text>
     </view>
-    <text class="safe-material-preview__hint">{{ hint }}</text>
   </view>
 </template>
 
 <style scoped lang="scss">
 .safe-material-preview {
   display: flex;
-  min-width: 0;
   flex-direction: column;
-  gap: 20rpx;
-  padding: 32rpx;
+  gap: 16rpx;
 }
 
-.safe-material-preview__hint,
-.safe-material-preview__desc {
-  color: var(--ny-color-text-secondary);
-  font-size: var(--ny-font-assist-size);
-  line-height: var(--ny-font-assist-line);
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.safe-material-preview__list {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.safe-material-preview__item {
+.safe-material-preview__card {
   display: flex;
   min-width: 0;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 24rpx;
-  border-bottom: 1rpx solid var(--ny-color-border);
-  padding: 22rpx 0;
-}
-
-.safe-material-preview__item:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-.safe-material-preview__copy {
-  display: flex;
-  min-width: 0;
-  flex: 1;
   flex-direction: column;
-  gap: 8rpx;
+  align-items: stretch;
+  gap: 12rpx;
+  padding: 24rpx;
+}
+
+.safe-material-preview__placeholder {
+  display: flex;
+  width: 100%;
+  height: 260rpx;
+  align-items: center;
+  justify-content: center;
+  border: 2rpx dashed var(--ny-color-border);
+  border-radius: var(--ny-radius-control);
+  color: var(--ny-color-text-muted);
+  font-size: 64rpx;
+  font-weight: 300;
 }
 
 .safe-material-preview__title {
+  align-self: flex-start;
   color: var(--ny-color-title);
-  font-size: var(--ny-font-body-size);
+  font-size: var(--ny-font-assist-size);
   font-weight: 800;
-  line-height: var(--ny-font-body-line);
+  line-height: var(--ny-font-assist-line);
+  text-align: left;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 
-.safe-material-preview__state {
-  flex-shrink: 0;
-  border-radius: var(--ny-radius-pill);
-  background: var(--ny-color-filter-bg);
-  color: var(--ny-color-text-secondary);
-  font-size: var(--ny-font-tag-size);
-  font-weight: 800;
-  line-height: var(--ny-font-tag-line);
-  padding: 4rpx 16rpx;
+.safe-material-preview__desc {
+  display: none;
 }
 
 :global(.ny-large-text.disability-cert-page) .safe-material-preview {
-  border-radius: 40rpx;
-  padding: 40rpx 32rpx;
+  gap: 20rpx;
 }
 
-:global(.ny-large-text.disability-cert-page) .safe-material-preview__item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+:global(.ny-large-text.disability-cert-page) .safe-material-preview__card {
+  padding: 28rpx;
+}
+
+:global(.ny-large-text.disability-cert-page) .safe-material-preview__placeholder {
+  height: 320rpx;
 }
 </style>

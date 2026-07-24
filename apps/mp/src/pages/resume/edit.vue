@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import { resumeEducationOptions, resumeGenderOptions, resumeWorkYearsOptions } from '@nuanyi/shared-kernel';
+import type { ResumeGender } from '@nuanyi/shared-kernel';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { useLargeText } from '@/composables/useLargeText';
+import { readMiniappSessionMobile } from '@/adapters/miniapp-session';
 import { loadCurrentResume, saveCurrentResume } from '@/adapters/resume-adapter';
 import type { ResumeCenterViewModel } from '@/types/models';
 import type {
@@ -34,6 +37,7 @@ import {
 const section = ref<ResumeEditSection>('basic');
 const { largeTextEnabled } = useLargeText();
 const action = ref<ResumeEditAction>('edit');
+const requestedIndex = ref(-1);
 const returnTo = ref('');
 const returnJobId = ref('');
 const resume = ref<ResumeCenterViewModel | undefined>();
@@ -60,14 +64,28 @@ const {
   validateEducationDraft: validateEducationDraftInput,
 } = createResumeExperienceEditor();
 
-const basicForm = reactive({
+const basicForm = reactive<{
+  name: string;
+  mobile: string;
+  wechat: string;
+  gender: ResumeGender | '';
+  birthMonth: string;
+  workYears: string;
+  highestEducation: string;
+}>({
   name: '',
   mobile: '',
+  wechat: '',
   gender: '',
   birthMonth: '',
   workYears: '',
   highestEducation: ''
 });
+
+const genderOptions = [...resumeGenderOptions] as ResumeGender[];
+const workYearsOptions = [...resumeWorkYearsOptions];
+const educationOptions = [...resumeEducationOptions];
+const defaultBirthMonth = '1988-08';
 
 const expectationForm = reactive({
   title: '',
@@ -85,11 +103,6 @@ const skillsForm = reactive({
 });
 
 const pageTitle = computed(() => getResumeEditPageTitle(section.value, action.value));
-const completionText = computed(() => {
-  const score = resume.value?.completion?.score ?? 0;
-  const missing = resume.value?.completion?.missingItems?.[0];
-  return missing ? `当前完成度 ${score}%，先补 ${missing}。` : `当前完成度 ${score}%，分段保存后会同步回简历与投递校验。`;
-});
 
 const workItems = computed(() => resume.value?.workExperiences ?? []);
 const educationItems = computed(() => resume.value?.educationExperiences ?? []);
@@ -137,6 +150,8 @@ async function loadResume() {
 onLoad((query) => {
   section.value = normalizeResumeEditSection(query?.section);
   action.value = normalizeResumeEditAction(query?.action);
+  const parsedIndex = Number(query?.index);
+  requestedIndex.value = Number.isInteger(parsedIndex) && parsedIndex >= 0 ? parsedIndex : -1;
   returnTo.value = typeof query?.returnTo === 'string' ? query.returnTo : '';
   returnJobId.value = typeof query?.jobId === 'string' ? query.jobId : '';
   uni.setNavigationBarTitle({ title: pageTitle.value });
@@ -147,11 +162,12 @@ onLoad((query) => {
 function hydrateForms(currentResume: ResumeCenterViewModel | undefined) {
   saveSucceeded.value = false;
   basicForm.name = normalizeText(currentResume?.basicInfo.name, '姓名待补充');
-  basicForm.mobile = currentResume?.basicInfo.mobile ?? '';
-  basicForm.gender = normalizeText(currentResume?.basicInfo.genderText, '性别待补充');
+  basicForm.mobile = currentResume?.basicInfo.mobile ?? readMiniappSessionMobile() ?? '';
+  basicForm.wechat = currentResume?.basicInfo.wechat ?? '';
+  basicForm.gender = normalizeOption(currentResume?.basicInfo.genderText, genderOptions);
   basicForm.birthMonth = currentResume?.basicInfo.birthMonth ?? '';
-  basicForm.workYears = normalizeText(currentResume?.basicInfo.workYears, '工作年限待补充');
-  basicForm.highestEducation = normalizeText(currentResume?.basicInfo.highestEducation, '学历待补充');
+  basicForm.workYears = normalizeOption(currentResume?.basicInfo.workYears, workYearsOptions);
+  basicForm.highestEducation = normalizeOption(currentResume?.basicInfo.highestEducation, educationOptions);
 
   expectationForm.title = normalizeText(currentResume?.expectation?.title, '岗位期望待补充');
   expectationForm.city = currentResume?.expectation?.cities?.join('、') ?? '';
@@ -167,6 +183,8 @@ function hydrateForms(currentResume: ResumeCenterViewModel | undefined) {
   if (section.value === 'work' || section.value === 'education') {
     if (action.value === 'add') {
       startAddExperience(section.value);
+    } else if (requestedIndex.value >= 0 && ((section.value === 'work' && requestedIndex.value < workItems.value.length) || (section.value === 'education' && requestedIndex.value < educationItems.value.length))) {
+      startEditExperience(section.value, requestedIndex.value, currentResume);
     } else {
       experienceMode.value = 'list';
       editingIndex.value = -1;
@@ -176,6 +194,10 @@ function hydrateForms(currentResume: ResumeCenterViewModel | undefined) {
 
 function normalizeText(value: string | undefined, placeholder: string) {
   return value === placeholder ? '' : value ?? '';
+}
+
+function normalizeOption<T extends string>(value: string | undefined, options: readonly T[]): T | '' {
+  return value && options.includes(value as T) ? value as T : '';
 }
 
 function normalizeAdvantage(value: string | undefined) {
@@ -189,11 +211,33 @@ function parseMultilineList(value: string) {
     .filter(Boolean);
 }
 
+function pickerIndex(options: string[], value: string) {
+  const index = options.indexOf(value);
+  return index >= 0 ? index : 0;
+}
+
+function setGender(event: { detail: { value: number } }) {
+  basicForm.gender = genderOptions[event.detail.value] ?? genderOptions[genderOptions.length - 1];
+}
+
+function setWorkYears(event: { detail: { value: number } }) {
+  basicForm.workYears = workYearsOptions[event.detail.value] ?? workYearsOptions[0];
+}
+
+function setHighestEducation(event: { detail: { value: number } }) {
+  basicForm.highestEducation = educationOptions[event.detail.value] ?? educationOptions[0];
+}
+
+function setBirthMonth(event: { detail: { value: string } }) {
+  basicForm.birthMonth = event.detail.value;
+}
+
 function buildBasicInfoPayload(): ResumeBasicInfoDto {
   return {
     name: basicForm.name.trim(),
     mobile: basicForm.mobile.trim(),
-    gender: basicForm.gender.trim() || undefined,
+    wechat: basicForm.wechat.trim(),
+    gender: basicForm.gender || undefined,
     birthMonth: basicForm.birthMonth.trim() || undefined,
     workYears: basicForm.workYears.trim() || undefined,
     highestEducation: basicForm.highestEducation.trim() || undefined
@@ -245,6 +289,10 @@ function validateBasic() {
     showError('请先填写手机号');
     return false;
   }
+  if (basicForm.wechat.trim().length > 20) {
+    showError('微信号不能超过20个字符');
+    return false;
+  }
   return true;
 }
 
@@ -290,9 +338,9 @@ function showError(title: string) {
   uni.showToast({ title, icon: 'none' });
 }
 
-async function submitSave(payload: SaveMiniappResumeRequestDto, successText = '已保存') {
+async function submitSave(payload: SaveMiniappResumeRequestDto, successText = '已保存', reloadAfterSave = true) {
   if (saving.value) {
-    return;
+    return false;
   }
 
   saving.value = true;
@@ -300,12 +348,22 @@ async function submitSave(payload: SaveMiniappResumeRequestDto, successText = '�
     await saveCurrentResume(payload);
     saveSucceeded.value = true;
     uni.showToast({ title: successText, icon: 'none' });
-    await loadResume();
+    if (reloadAfterSave) {
+      await loadResume();
+    }
+    return true;
   } catch (error) {
     console.error(error);
     showError('保存失败，请稍后重试');
+    return false;
   } finally {
     saving.value = false;
+  }
+}
+
+async function submitAndReturn(payload: SaveMiniappResumeRequestDto, successText: string) {
+  if (await submitSave(payload, successText, false)) {
+    uni.navigateBack();
   }
 }
 
@@ -322,7 +380,7 @@ async function handleSave() {
       }
       const workExperiences = buildWorkPayload();
       applyWorkDraft(workExperiences);
-      await submitSave({ workExperiences }, editingIndex.value >= 0 ? '工作经历已更新' : '工作经历已添加');
+      await submitAndReturn({ workExperiences }, editingIndex.value >= 0 ? '工作经历已更新' : '工作经历已添加');
       return;
     }
 
@@ -331,7 +389,7 @@ async function handleSave() {
     }
     const educationExperiences = buildEducationPayload();
     applyEducationDraft(educationExperiences);
-    await submitSave({ educationExperiences }, editingIndex.value >= 0 ? '教育经历已更新' : '教育经历已添加');
+    await submitAndReturn({ educationExperiences }, editingIndex.value >= 0 ? '教育经历已更新' : '教育经历已添加');
     return;
   }
 
@@ -339,7 +397,7 @@ async function handleSave() {
     if (!validateBasic()) {
       return;
     }
-    await submitSave({ basicInfo: buildBasicInfoPayload() }, '基础信息已保存');
+    await submitAndReturn({ basicInfo: buildBasicInfoPayload() }, '基础信息已保存');
     return;
   }
 
@@ -347,12 +405,12 @@ async function handleSave() {
     if (!validateExpectation()) {
       return;
     }
-    await submitSave({ jobExpectations: buildExpectationPayload() }, '求职期望已保存');
+    await submitAndReturn({ jobExpectations: buildExpectationPayload() }, '求职期望已保存');
     return;
   }
 
   if (section.value === 'advantage') {
-    await submitSave({ personalAdvantage: advantageForm.value.trim() }, '个人优势已保存');
+    await submitAndReturn({ personalAdvantage: advantageForm.value.trim() }, '个人优势已保存');
     return;
   }
 
@@ -360,7 +418,7 @@ async function handleSave() {
     if (!validateSkills()) {
       return;
     }
-    await submitSave({ skills: skillTags.value }, '技能已保存');
+    await submitAndReturn({ skills: skillTags.value }, '技能已保存');
     return;
   }
 
@@ -440,7 +498,6 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
     <template v-else>
       <view class="resume-edit-page__card">
         <text class="resume-edit-page__title">{{ pageTitle }}</text>
-        <text class="resume-edit-page__summary">{{ completionText }}</text>
       </view>
 
       <view v-if="section === 'basic'" class="resume-edit-page__card resume-edit-page__form-card">
@@ -453,20 +510,32 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
           <input v-model="basicForm.mobile" class="resume-edit-page__input" type="number" maxlength="11" aria-label="手机号" placeholder="请输入手机号" />
         </label>
         <label class="resume-edit-page__field">
-          <text class="resume-edit-page__label">性别</text>
-          <input v-model="basicForm.gender" class="resume-edit-page__input" aria-label="性别" placeholder="如：男 / 女" />
+          <text class="resume-edit-page__label">微信号</text>
+          <input v-model="basicForm.wechat" class="resume-edit-page__input" maxlength="20" aria-label="微信号" placeholder="请输入微信号（选填）" />
         </label>
         <label class="resume-edit-page__field">
-          <text class="resume-edit-page__label">出生月份</text>
-          <input v-model="basicForm.birthMonth" class="resume-edit-page__input" aria-label="出生月份" placeholder="如：1990-01" />
+          <text class="resume-edit-page__label">性别</text>
+          <picker mode="selector" :range="genderOptions" :value="pickerIndex(genderOptions, basicForm.gender)" @change="setGender">
+            <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="性别">{{ basicForm.gender || '请选择性别' }}</view>
+          </picker>
+        </label>
+        <label class="resume-edit-page__field">
+          <text class="resume-edit-page__label">出生年月</text>
+          <picker mode="date" fields="month" :value="basicForm.birthMonth || defaultBirthMonth" @change="setBirthMonth">
+            <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="出生年月">{{ basicForm.birthMonth || '请选择出生年月' }}</view>
+          </picker>
         </label>
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">工作年限</text>
-          <input v-model="basicForm.workYears" class="resume-edit-page__input" aria-label="工作年限" placeholder="如：3年" />
+          <picker mode="selector" :range="workYearsOptions" :value="pickerIndex(workYearsOptions, basicForm.workYears)" @change="setWorkYears">
+            <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="工作年限">{{ basicForm.workYears || '请选择工作年限' }}</view>
+          </picker>
         </label>
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">最高学历</text>
-          <input v-model="basicForm.highestEducation" class="resume-edit-page__input" aria-label="最高学历" placeholder="如：本科" />
+          <picker mode="selector" :range="educationOptions" :value="pickerIndex(educationOptions, basicForm.highestEducation)" @change="setHighestEducation">
+            <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="最高学历">{{ basicForm.highestEducation || '请选择最高学历' }}</view>
+          </picker>
         </label>
       </view>
 
@@ -655,6 +724,18 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
   font-size: var(--ny-font-body-size);
   line-height: var(--ny-font-body-line);
   padding: 24rpx;
+}
+
+.resume-edit-page__input {
+  min-height: 88rpx;
+  height: 88rpx;
+  padding: 0 24rpx;
+  line-height: 40rpx;
+}
+
+.resume-edit-page__picker-value {
+  display: flex;
+  align-items: center;
 }
 
 .resume-edit-page__textarea {

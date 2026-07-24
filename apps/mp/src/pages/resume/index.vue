@@ -29,34 +29,13 @@ const profileMeta = computed(() =>
     .join(' | ')
 );
 const skillList = computed(() => (resume.value?.skills.length ? resume.value.skills : resume.value?.summary.skills ?? []));
-const contactItems = computed(() => [
-  { id: 'phone', icon: '▣', text: resume.value?.basicInfo.mobileMasked ?? '手机号待补充' },
-  { id: 'wechat', icon: '☁', text: resume.value?.basicInfo.wechatMasked ?? '微信待补充' }
-]);
 const expectationMeta = computed(() => {
   const expectation = resume.value?.expectation;
   if (!expectation) {
-    return '岗位、城市、薪资期望待补充';
+    return '';
   }
   return [expectation.title, expectation.cities.join('、'), expectation.salaryExpectation].filter(Boolean).join(' | ');
 });
-const attachmentText = computed(() => {
-  const attachment = resume.value?.latestAttachment;
-  if (!attachment) {
-    return '暂未上传附件简历';
-  }
-
-  return attachment.fileName;
-});
-const attachmentMeta = computed(() => {
-  const attachment = resume.value?.latestAttachment;
-  if (!attachment) {
-    return '支持 pdf / doc / docx，大小不超过 10MB；上传后会在投递校验里同步附件状态。 ';
-  }
-
-  return `最近更新于 ${attachment.uploadedAt || '刚刚'} · 附件下载暂不可用。`;
-});
-
 async function loadResume() {
   loading.value = true;
   resume.value = await loadCurrentResume();
@@ -68,8 +47,13 @@ onShow(() => {
   void loadResume();
 });
 
-function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
-  uni.navigateTo({ url: `/pages/resume/edit?section=${section}&action=${action}` });
+function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit', index?: number) {
+  const indexQuery = index === undefined ? '' : `&index=${index}`;
+  uni.navigateTo({ url: `/pages/resume/edit?section=${section}&action=${action}${indexQuery}` });
+}
+
+function openJobExpectations() {
+  uni.navigateTo({ url: '/pages/jobs/expectations' });
 }
 </script>
 
@@ -80,8 +64,8 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
     <RuntimeState v-else-if="!resume" :copy="unavailableStateCopy" @action="loadResume" />
 
     <template v-else>
-      <view class="resume-page__profile ny-card">
-        <EntityAvatar kind="user" :name="profileName" shape="circle" size="large" />
+      <view class="resume-page__profile ny-card" role="button" tabindex="0" aria-label="编辑个人信息" @tap="openResumeEditor('basic')">
+        <EntityAvatar @tap.stop kind="user" :name="profileName" shape="circle" size="large" />
         <view class="resume-page__profile-main">
           <view class="resume-page__profile-head">
             <view class="resume-page__profile-copy">
@@ -90,21 +74,15 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
             </view>
             <button class="resume-page__profile-edit" aria-label="编辑个人信息" @tap="openResumeEditor('basic')">编辑</button>
           </view>
-          <view class="resume-page__contacts" aria-label="联系方式">
-            <view v-for="item in contactItems" :key="item.id" class="resume-page__contact-item">
-              <text class="resume-page__contact-icon">{{ item.icon }}</text>
-              <text class="resume-page__contact-text">{{ item.text }}</text>
-            </view>
-          </view>
         </view>
       </view>
 
-      <view class="resume-page__section ny-card" role="button" tabindex="0" aria-label="编辑求职期望" @tap="openResumeEditor('expectation')">
+      <view class="resume-page__section ny-card" role="button" tabindex="0" aria-label="管理求职期望" @tap="openJobExpectations">
         <view class="resume-page__section-head">
           <text class="ny-section-title">求职期望</text>
-          <button class="resume-page__text-button" aria-label="编辑求职期望" @tap.stop="openResumeEditor('expectation')">编辑</button>
+          <button class="resume-page__text-button" aria-label="管理求职期望" @tap.stop="openJobExpectations">管理</button>
         </view>
-        <text class="resume-page__body">{{ expectationMeta }}</text>
+        <text v-if="expectationMeta" class="resume-page__body">{{ expectationMeta }}</text>
       </view>
 
       <view class="resume-page__section ny-card" role="button" tabindex="0" aria-label="编辑个人优势" @tap="openResumeEditor('advantage')">
@@ -112,17 +90,15 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
           <text class="ny-section-title">个人优势</text>
           <button class="resume-page__text-button" aria-label="编辑个人优势" @tap.stop="openResumeEditor('advantage')">编辑</button>
         </view>
-        <text class="resume-page__body">{{ resume.personalAdvantage || '个人优势待补充，点击编辑完善。' }}</text>
+        <text v-if="resume.personalAdvantage && !resume.personalAdvantage.includes('待补充')" class="resume-page__body">{{ resume.personalAdvantage }}</text>
       </view>
 
-      <view class="resume-page__section ny-card">
+      <view class="resume-page__section ny-card" role="button" tabindex="0" aria-label="新增工作经历" @tap="openResumeEditor('work', 'add')">
         <view class="resume-page__section-head">
           <text class="ny-section-title">工作经历</text>
-          <button class="resume-page__add-button" aria-label="新增工作经历" @tap="openResumeEditor('work', 'add')">
-            <text class="resume-page__add-icon">+</text>
-          </button>
+          <button class="resume-page__text-button" aria-label="新增工作经历" @tap.stop="openResumeEditor('work', 'add')">新增</button>
         </view>
-        <view v-for="(item, index) in resume.workExperiences" :key="item.id" class="resume-page__experience-row" role="button" tabindex="0" :aria-label="`编辑工作经历，${item.organization}，${item.title}`" @tap="openResumeEditor('work', index === 0 ? 'edit' : 'edit')">
+        <view v-for="(item, index) in resume.workExperiences" :key="item.id" class="resume-page__experience-row" role="button" tabindex="0" :aria-label="`编辑工作经历，${item.organization}，${item.title}`" @tap="openResumeEditor('work', 'edit', index)">
           <view class="resume-page__experience-copy">
             <text class="resume-page__experience-title">{{ item.organization }}</text>
             <text class="resume-page__meta">{{ item.title }} · {{ item.period }}</text>
@@ -130,20 +106,15 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
           </view>
           <text class="resume-page__chevron">›</text>
         </view>
-        <view v-if="!resume.workExperiences.length" class="resume-page__empty-line">
-          <text>工作经历待补充，可点击右上角新增。</text>
-        </view>
       </view>
 
-      <view class="resume-page__section ny-card">
+      <view class="resume-page__section ny-card" role="button" tabindex="0" aria-label="新增教育经历" @tap="openResumeEditor('education', 'add')">
         <view class="resume-page__section-head">
           <text class="ny-section-title">教育经历</text>
-          <button class="resume-page__add-button" aria-label="新增教育经历" @tap="openResumeEditor('education', 'add')">
-            <text class="resume-page__add-icon">+</text>
-          </button>
+          <button class="resume-page__text-button" aria-label="新增教育经历" @tap.stop="openResumeEditor('education', 'add')">新增</button>
         </view>
         <template v-if="resume.educationExperiences.length">
-          <view v-for="item in resume.educationExperiences" :key="item.id" class="resume-page__experience-row" role="button" tabindex="0" :aria-label="`编辑教育经历，${item.organization}，${item.title}`" @tap="openResumeEditor('education')">
+          <view v-for="(item, index) in resume.educationExperiences" :key="item.id" class="resume-page__experience-row" role="button" tabindex="0" :aria-label="`编辑教育经历，${item.organization}，${item.title}`" @tap="openResumeEditor('education', 'edit', index)">
             <view class="resume-page__experience-copy">
               <text class="resume-page__experience-title">{{ item.organization }}</text>
               <text class="resume-page__meta">{{ item.period }} · {{ item.title }}</text>
@@ -152,9 +123,6 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
             <text class="resume-page__chevron">›</text>
           </view>
         </template>
-        <view v-else class="resume-page__empty-line">
-          <text>教育经历待补充，可点击右上角新增。</text>
-        </view>
       </view>
 
       <view class="resume-page__section ny-card" role="button" tabindex="0" aria-label="编辑技能" @tap="openResumeEditor('skills')">
@@ -165,17 +133,8 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
         <view v-if="skillList.length" class="resume-page__tags">
           <text v-for="skill in skillList" :key="skill" class="resume-page__tag">{{ skill }}</text>
         </view>
-        <text v-else class="resume-page__body">技能待补充，点击编辑完善。</text>
       </view>
 
-      <view class="resume-page__section ny-card" role="button" tabindex="0" aria-label="上传附件简历" @tap="openResumeEditor('attachment')">
-        <view class="resume-page__section-head">
-          <text class="ny-section-title">附件简历</text>
-          <button class="resume-page__text-button" aria-label="选择附件简历" @tap.stop="openResumeEditor('attachment')">上传入口</button>
-        </view>
-        <text class="resume-page__body">{{ attachmentText }}</text>
-        <text class="resume-page__meta">{{ attachmentMeta }}</text>
-      </view>
     </template>
   </view>
 </template>
@@ -241,38 +200,12 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit') {
   line-height: var(--ny-font-secondary-line);
 }
 
-.resume-page__contacts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20rpx 36rpx;
-}
-
-.resume-page__contact-item {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 10rpx;
-}
-
-.resume-page__contact-icon {
-  color: var(--ny-color-text-light);
-  font-size: 28rpx;
-  line-height: 32rpx;
-}
-
-.resume-page__contact-text {
-  color: var(--ny-color-text-secondary);
-  font-size: var(--ny-font-secondary-size);
-  line-height: var(--ny-font-secondary-line);
-}
-
 .resume-page__profile-edit::after,
 .resume-page__add-button::after {
   border: 0;
 }
 
-.resume-page__meta,
-.resume-page__empty-line {
+.resume-page__meta {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);

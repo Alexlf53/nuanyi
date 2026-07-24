@@ -58,11 +58,11 @@ export function normalizeResumeEditAction(value: unknown): ResumeEditAction {
 
 export function getResumeEditPageTitle(section: ResumeEditSection, action: ResumeEditAction) {
   if (section === 'work') {
-    return action === 'add' ? '添加工作经历' : '编辑工作经历';
+    return action === 'add' ? '新增工作经历' : '编辑工作经历';
   }
 
   if (section === 'education') {
-    return action === 'add' ? '添加教育经历' : '编辑教育经历';
+    return action === 'add' ? '新增教育经历' : '编辑教育经历';
   }
 
   return resumeEditSectionTitles[section];

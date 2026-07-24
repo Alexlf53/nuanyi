@@ -87,15 +87,17 @@ export async function createMiniappApplication(data: MiniappApplicationCreateReq
 }
 
 export async function fetchMiniappApplicationRecords(query: MiniappApplicationRecordQuery = {}) {
+  const data: Record<string, string | number> = {
+    page: query.page ?? 1,
+    pageSize: query.pageSize ?? 20,
+  };
+  if (query.startDate) data.startDate = query.startDate;
+  if (query.endDate) data.endDate = query.endDate;
+
   const response = await mpRequest<ApiEnvelope<MiniappApplicationRecordPageDto> | MiniappApplicationRecordPageDto>({
     path: MINIAPP_APPLICATIONS_PATH,
     auth: 'protected',
-    data: {
-      page: query.page ?? 1,
-      pageSize: query.pageSize ?? 20,
-      startDate: query.startDate,
-      endDate: query.endDate,
-    },
+    data,
     header: createMiniappSessionHeader(),
     errorTitle: '投递记录加载失败',
     preserveErrorMessage: true,
