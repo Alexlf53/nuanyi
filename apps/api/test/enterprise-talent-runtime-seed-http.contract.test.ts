@@ -2,23 +2,29 @@ import 'reflect-metadata';
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { NestFactory } from '@nestjs/core';
+import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 
 const DATABASE_URL = process.env.DATABASE_URL?.trim();
 const ACCOUNT_KEY = 'local-enterprise-talent-runtime-admin';
+const READONLY_ACCOUNT_KEY = 'local-enterprise-talent-runtime-readonly';
 const COMPANY_ID = 'local-enterprise-talent-runtime-company';
 const CANDIDATE_ID = 'local-enterprise-talent-runtime-candidate';
 const JOB_ID = 'local-enterprise-talent-runtime-job';
+const READONLY_PHONE = '13812345679';
+const READONLY_ROLE_CODE = 'enterprise_talent_runtime_readonly';
 
 async function main() {
   assert.ok(DATABASE_URL, 'DATABASE_URL is required');
   const seedSource = readFileSync('scripts/seed-enterprise-talent-runtime.ts', 'utf8');
   assert.match(seedSource, /prisma\.job\.upsert\(/);
   assert.doesNotMatch(seedSource, /Prisma\.sql|\$executeRaw/);
+  assert.doesNotMatch(seedSource, /roleCode/);
 
   const command = ['--filter', '@nuanyi/api', 'seed:enterprise-talent-runtime'];
   assertSeedRejected(command, { DATABASE_URL, NUNYI_LOCAL_DEV_SEED: '', NODE_ENV: 'test' }, /NUNYI_LOCAL_DEV_SEED=1 is required/);
@@ -49,8 +55,19 @@ async function main() {
     const baseUrl = await app.getUrl();
     const prisma = app.get(PrismaService);
     assert.equal(await prisma.authAccount.count({ where: { accountKey: ACCOUNT_KEY } }), 1);
+    assert.equal(await prisma.authAccount.count({ where: { accountKey: READONLY_ACCOUNT_KEY } }), 1);
     assert.equal(await prisma.job.count({ where: { id: JOB_ID } }), 1);
     assert.equal(await prisma.candidateProfile.count({ where: { userId: CANDIDATE_ID } }), 1);
+    const readonlyAccount = await prisma.authAccount.findUniqueOrThrow({ where: { accountKey: READONLY_ACCOUNT_KEY } });
+    const readonlyRole = await prisma.rbacRole.findUniqueOrThrow({
+      where: { surface_code: { surface: 'enterprise', code: READONLY_ROLE_CODE } },
+    });
+    assert.equal(await prisma.rbacAccountRole.count({ where: { accountId: readonlyAccount.id } }), 1);
+    assert.equal(
+      await prisma.rbacAccountRole.count({ where: { accountId: readonlyAccount.id, roleId: readonlyRole.id } }),
+      1,
+    );
+    assert.equal(await prisma.rbacRolePermission.count({ where: { roleId: readonlyRole.id } }), 1);
     await prisma.enterpriseTalentShortlist.deleteMany({ where: { companyId: COMPANY_ID, candidateId: CANDIDATE_ID } });
 
     const login = await request<{ token: string }>(baseUrl, '/api/v1/enterprise/auth/login/password', {
@@ -81,6 +98,115 @@ async function main() {
     );
     assert.equal(readback.status, 200, JSON.stringify(readback.body));
     assert.equal(readback.body.data.items.find((item) => item.candidateId === CANDIDATE_ID)?.shortlisted, true);
+
+    const readonlyLogin = await request<{
+      token: string;
+      roles: string[];
+      permissions: EnterprisePermissionCode[];
+    }>(baseUrl, '/api/v1/enterprise/auth/login/password', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ phone: READONLY_PHONE, password: '123456' }),
+    });
+    assert.equal(readonlyLogin.status, 201, JSON.stringify(readonlyLogin.body));
+    assert.deepEqual(readonlyLogin.body.roles, [READONLY_ROLE_CODE]);
+    assert.deepEqual(readonlyLogin.body.permissions, [EnterprisePermissionCode.DashboardView]);
+    const readonlyHeaders = { authorization: `Bearer ${readonlyLogin.body.token}` };
+    const readonlyList = await request<{ error: { code: string } }>(
+      baseUrl,
+      `/api/v1/enterprise/candidates/by-job?jobId=${JOB_ID}&page=1&pageSize=20`,
+      { headers: readonlyHeaders },
+    );
+    assert.equal(readonlyList.status, 403, JSON.stringify(readonlyList.body));
+    assert.equal(readonlyList.body.error.code, 'AUTH_PERMISSION_DENIED');
+    const readonlyShortlist = await request<{ error: { code: string } }>(
+      baseUrl,
+      `/api/v1/enterprise/candidates/by-job/${CANDIDATE_ID}/shortlist`,
+      { method: 'POST', headers: readonlyHeaders },
+    );
+    assert.equal(readonlyShortlist.status, 403, JSON.stringify(readonlyShortlist.body));
+    assert.equal(readonlyShortlist.body.error.code, 'AUTH_PERMISSION_DENIED');
+
+    const externalRoleBindingAccount = await prisma.authAccount.create({
+      data: {
+        surface: 'enterprise',
+        accountKey: `enterprise-talent-runtime-role-guard-${randomUUID()}`,
+        phone: '13800000000',
+        passwordHash: 'fixture',
+        passwordSalt: 'fixture',
+        status: 'active',
+        companyId: COMPANY_ID,
+      },
+    });
+    await prisma.rbacAccountRole.create({
+      data: { accountId: externalRoleBindingAccount.id, roleId: readonlyRole.id },
+    });
+    try {
+      const beforeReadonlyAccount = await prisma.authAccount.findUniqueOrThrow({
+        where: { id: readonlyAccount.id },
+        select: {
+          phone: true,
+          passwordHash: true,
+          passwordSalt: true,
+          status: true,
+          mustChangePassword: true,
+          companyId: true,
+          displayName: true,
+        },
+      });
+      const beforeRole = await prisma.rbacRole.findUniqueOrThrow({
+        where: { id: readonlyRole.id },
+        select: { name: true, companyId: true, statusLabel: true },
+      });
+      const beforePermissions = await prisma.rbacRolePermission.findMany({
+        where: { roleId: readonlyRole.id },
+        select: { permissionCode: true },
+        orderBy: { permissionCode: 'asc' },
+      });
+      const rejectedOutput = seedFailureOutput(command, {
+        DATABASE_URL,
+        NUNYI_LOCAL_DEV_SEED: '1',
+        NODE_ENV: 'test',
+      });
+      assert.match(rejectedOutput, /readonly role is already bound to another account/);
+      assert.deepEqual(
+        await prisma.authAccount.findUniqueOrThrow({
+          where: { id: readonlyAccount.id },
+          select: {
+            phone: true,
+            passwordHash: true,
+            passwordSalt: true,
+            status: true,
+            mustChangePassword: true,
+            companyId: true,
+            displayName: true,
+          },
+        }),
+        beforeReadonlyAccount,
+      );
+      assert.deepEqual(
+        await prisma.rbacRole.findUniqueOrThrow({
+          where: { id: readonlyRole.id },
+          select: { name: true, companyId: true, statusLabel: true },
+        }),
+        beforeRole,
+      );
+      assert.deepEqual(
+        await prisma.rbacRolePermission.findMany({
+          where: { roleId: readonlyRole.id },
+          select: { permissionCode: true },
+          orderBy: { permissionCode: 'asc' },
+        }),
+        beforePermissions,
+      );
+      assert.equal(
+        await prisma.rbacAccountRole.count({ where: { roleId: readonlyRole.id } }),
+        2,
+      );
+    } finally {
+      await prisma.rbacAccountRole.deleteMany({ where: { accountId: externalRoleBindingAccount.id } });
+      await prisma.authAccount.delete({ where: { id: externalRoleBindingAccount.id } });
+    }
   } finally {
     await app.close();
     delete process.env.NUNYI_API_SESSION_SOURCE_MODE;

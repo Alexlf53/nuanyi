@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { SmsCodeField } from '../../features/admin-auth/sms-code-field';
 import { AdminAuthApiError, adminAuthClient } from '../../features/platform-pages/shared/admin-auth-client';
 import { saveAdminSession } from '../../features/platform-pages/shared/admin-api-client';
+import { AdminErrorToast } from '../../features/admin-error-toast';
 
 const { Title } = Typography;
 
@@ -48,7 +49,12 @@ export default function AdminLoginPage() {
   const [form] = Form.useForm<LoginFormValues>();
   const [resetForm] = Form.useForm<ResetPasswordFormValues>();
   const [loginMode, setLoginMode] = useState<LoginMode>('password');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(() => (
+    typeof window !== 'undefined'
+      && new URLSearchParams(window.location.search).get('reason') === 'session-expired'
+      ? '登录状态已失效，请重新登录'
+      : ''
+  ));
   const [resetOpen, setResetOpen] = useState(false);
   const [resetError, setResetError] = useState('');
   const [resetTip, setResetTip] = useState('');
@@ -190,14 +196,8 @@ export default function AdminLoginPage() {
                     }}
                   />
                 </Form.Item>
-                {error ? (
-                  <Alert
-                    type={error.includes('已发送') || error.includes('重置') ? 'success' : 'error'}
-                    showIcon
-                    title={error}
-                    style={{ marginBottom: 16 }}
-                  />
-                ) : null}
+                {error?.includes('已发送') || error?.includes('重置') ? <Alert type="success" showIcon title={error} style={{ marginBottom: 16 }} /> : null}
+                <AdminErrorToast content={error && !error.includes('已发送') && !error.includes('重置') ? error : undefined} />
                 {loginMode === 'password' ? (
                   <>
                     <Form.Item label="账号" name="account" rules={[{ required: true, message: '请输入账号' }]}>
@@ -264,7 +264,7 @@ export default function AdminLoginPage() {
       >
         <Space direction="vertical" size={12} style={{ width: '100%' }}>
           {resetTip ? <Alert type="success" showIcon title={resetTip} /> : null}
-          {resetError ? <Alert type="error" showIcon title={resetError} /> : null}
+          <AdminErrorToast content={resetError} />
           <Form<ResetPasswordFormValues>
             form={resetForm}
             layout="vertical"

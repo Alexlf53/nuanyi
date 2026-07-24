@@ -42,6 +42,7 @@ export class PrismaAuditLogWriter implements AuditLogWriterPort {
     return createAuditLogWriterDiagnostic({
       configured: true,
       satisfiedEvidenceCounts: {
+        authSessionActions: 1,
         auditReviewActions: 1,
         materialViewActions: 1,
         leadWriteActions: 1,

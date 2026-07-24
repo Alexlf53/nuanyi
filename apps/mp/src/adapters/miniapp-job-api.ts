@@ -23,6 +23,7 @@ export type { MiniappJobListQuery } from './miniapp-job-list-query';
 export async function fetchMiniappJobPage(query: MiniappJobListQuery = {}): Promise<MiniappJobListPageViewModel> {
   const response = await mpRequest<MiniappJobListResponse>({
     path: '/api/v1/miniapp/jobs',
+    auth: 'anonymous',
     data: buildMiniappJobListRequestData(query),
     errorTitle: '职位加载失败',
     preserveErrorMessage: true
@@ -34,6 +35,7 @@ export async function fetchMiniappJobPage(query: MiniappJobListQuery = {}): Prom
 export async function fetchMiniappJobDetail(jobId: string) {
   const response = await mpRequest<MiniappJobDetailResponse | MiniappJobDto>({
     path: `/api/v1/miniapp/jobs/${encodeURIComponent(jobId)}`,
+    auth: 'anonymous',
     errorTitle: '职位详情加载失败'
   });
 

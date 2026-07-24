@@ -27,7 +27,7 @@ for (const required of [
   'handleUpdateRoleStatus',
   'handleDeleteRole',
   '新增角色',
-  '保留角色',
+  '编辑角色',
   '角色已删除',
 ]) {
   if (!rolesPage.includes(required)) {

@@ -36,7 +36,7 @@ const violations = [];
 for (const requiredToken of [
   'export function getActiveNavigationLeafItem',
   'export function buildEnterpriseBreadcrumbItems',
-  '企业资料',
+  '公司主页',
   '公司认证',
   '职位管理',
   '职位列表',
@@ -135,7 +135,7 @@ for (const [name, content, title] of [
 }
 
 for (const [name, tokens] of [
-  ['/company breadcrumb', ['企业资料', '公司认证']],
+  ['/company breadcrumb', ['公司主页', '公司认证']],
   ['/applications breadcrumb', ['职位管理', '收到的简历']],
   ['/interviews breadcrumb', ['面试管理', '面试邀请']],
   ['/settings/accounts breadcrumb', ['账号管理', '账号列表']],

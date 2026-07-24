@@ -181,14 +181,14 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
     : errorMessage
       ? <Empty description={errorMessage} />
       : jobOptions.length === 0
-        ? <Empty description="暂无已上架职位"><Button href="/jobs">前往职位管理</Button></Empty>
+        ? <Empty description="暂无已上架职位" />
         : <Empty description="暂无匹配人才" />;
 
   return (
     <>
       {messageContextHolder}
       <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
-        <Card title="按职位搜索">
+        <Card title="人才推荐">
           <Form
             form={form}
             layout="inline"
@@ -212,7 +212,7 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
             </Form.Item>
           </Form>
         </Card>
-        <Card title="已上架职位">
+        <Card className="enterprise-list-card" title="已上架职位">
           {jobOptions.length > 0 ? (
             <Tabs
               activeKey={activeJobId}

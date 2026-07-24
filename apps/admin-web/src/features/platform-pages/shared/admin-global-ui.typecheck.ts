@@ -142,8 +142,7 @@ function assertTableActionRowsUseSharedButtons(key: string, source: string) {
 });
 
 [
-  'fetch(materialHref',
-  'Authorization: `Bearer ${session.token}`',
+  'requestAdminResponse(materialHref, { requireAdminBearer: true })',
   'response.blob()',
   'URL.createObjectURL(blob)',
   'URL.revokeObjectURL(objectUrl)',

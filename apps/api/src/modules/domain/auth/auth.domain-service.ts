@@ -13,6 +13,7 @@ import {
   InMemoryRbacPermissionSource,
   RbacPermissionSourcePort,
 } from '../../foundation/auth/rbac-permission-source';
+import { AuditLogWriterPort, InProcessAuditLogWriter } from '../../foundation/audit-log/audit-log-writer';
 
 type AuthLoginSession = AuthSessionRecord & {
   roles: string[];
@@ -23,6 +24,7 @@ export class AuthDomainService {
   constructor(
     private readonly repository: AuthRepositoryPort,
     private readonly rbacPermissionSource: Pick<RbacPermissionSourcePort, 'listActiveRolesForAccount'> = new InMemoryRbacPermissionSource(),
+    private readonly auditLogWriter: AuditLogWriterPort = new InProcessAuditLogWriter(),
   ) {}
 
   async sendCode(surface: AuthSurface, scene: AuthScene, phone: string) {
@@ -75,6 +77,7 @@ export class AuthDomainService {
     const hashed = createPasswordHash(nextPassword);
     await this.repository.updatePassword(surface, account.id, hashed.passwordHash, hashed.passwordSalt);
     await this.repository.deleteSessionsForAccount(account.id);
+    await this.recordSessionEvent('invalidate', surface, account.id, '成功');
   }
 
   async resetPasswordWithSession(surface: Extract<AuthSurface, 'miniapp'>, accountId: string, userId: string, code: string, nextPassword: unknown) {
@@ -87,6 +90,7 @@ export class AuthDomainService {
     const hashed = createPasswordHash(nextPassword);
     await this.repository.updatePassword(surface, account.id, hashed.passwordHash, hashed.passwordSalt);
     await this.repository.deleteSessionsForAccount(account.id);
+    await this.recordSessionEvent('invalidate', surface, account.id, '成功');
   }
 
   private async verifyCode(surface: AuthSurface, scene: AuthScene, phone: string, code: string) {
@@ -107,7 +111,16 @@ export class AuthDomainService {
       mustChangePassword: account.mustChangePassword ?? false,
     };
     await this.repository.saveSession(session);
+    await this.recordSessionEvent('login', account.surface, account.id, '成功');
     return { ...session, ...await this.resolveSessionAccess(account) };
+  }
+
+  private async recordSessionEvent(action: 'login' | 'invalidate', surface: AuthSurface, accountId: string, result: string) {
+    await this.auditLogWriter.write({
+      category: 'authSessionActions', actorKind: surface, resourceKind: 'session', action,
+      outcome: 'accepted', operatorName: accountId, module: '认证会话',
+      actionLabel: action === 'login' ? '创建登录会话' : '密码重置失效会话', targetObject: surface, result,
+    });
   }
 
   private async resolveSessionAccess(account: AuthAccountRecord): Promise<Pick<AuthLoginSession, 'roles' | 'permissions'>> {

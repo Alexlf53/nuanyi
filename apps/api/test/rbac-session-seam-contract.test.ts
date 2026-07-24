@@ -300,13 +300,13 @@ function runEnterpriseSessionSeamContract() {
 
 function runMiniappSessionSeamContract() {
   const service = new MiniappSessionService(new HeaderSessionAdapter());
-  const session = service.resolve({ userId: 'user-rbac-1' });
+  const session = service.resolve({ accountId: 'miniapp-rbac-1', userId: 'user-rbac-1' });
 
   assert.equal(session.userId, 'user-rbac-1');
   assert.equal(session.actor.actorId, 'user-rbac-1');
   assert.equal(session.actor.actorType, 'miniapp_user');
   assert.equal(session.actor.userId, 'user-rbac-1');
-  assert.equal(session.actor.accountId, undefined);
+  assert.equal(session.actor.accountId, 'miniapp-rbac-1');
   assert.equal(session.requestContext.source, 'miniapp');
 
   assert.throws(
@@ -695,7 +695,7 @@ function adminRequest(accountId: string) {
 }
 
 function miniappRequest(userId: string) {
-  const session = new MiniappSessionService(new HeaderSessionAdapter()).resolve({ userId });
+  const session = new MiniappSessionService(new HeaderSessionAdapter()).resolve({ accountId: `miniapp-${userId}`, userId });
   return { requestContext: session.requestContext };
 }
 
@@ -766,7 +766,7 @@ function runSessionSourceModeContract() {
       return true;
     },
   );
-  assert.notEqual(createSessionAdapterForMode('header').resolveMiniapp({ userId: 'user-rbac-1' }), null);
+  assert.notEqual(createSessionAdapterForMode('header').resolveMiniapp({ accountId: 'miniapp-rbac-1', userId: 'user-rbac-1' }), null);
   assert.throws(
     () => createSessionAdapterForMode('header', { NODE_ENV: 'production' }),
     /NUNYI_API_SESSION_SOURCE_MODE must be explicitly set to real in production/,
@@ -805,19 +805,7 @@ function runSessionSourceModeContract() {
       return true;
     },
   );
-  const configuredRealDiagnostic = createSessionSourceDiagnostic({ mode: 'real' });
-  assert.deepEqual(configuredRealDiagnostic, {
-    mode: 'real',
-    adapter: 'real',
-    source: 'unconfigured',
-    fallbackEnabled: false,
-    realSessionEnabled: false,
-    realSessionSourceConfigured: false,
-    productionReady: false,
-    reason: 'real session source is not configured yet',
-  });
-
-  const diagnosticsText = JSON.stringify([autoDiagnostic, headerDiagnostic, realDiagnostic, configuredRealDiagnostic]);
+  const diagnosticsText = JSON.stringify([autoDiagnostic, headerDiagnostic, realDiagnostic]);
   for (const forbidden of [
     'token',
     'sessionSecret',

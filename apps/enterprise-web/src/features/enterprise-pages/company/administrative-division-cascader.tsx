@@ -1,9 +1,10 @@
 'use client';
 
-import { Alert, Cascader, Space, Typography, type CascaderProps } from 'antd';
+import { Cascader, Space, Typography, type CascaderProps } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 
 import { getAdministrativeDivisions } from './administrative-division-api-adapter';
+import { EnterpriseErrorToast } from '../../enterprise-shell/enterprise-error-toast';
 
 interface DivisionOption { value: string; label: string; isLeaf: boolean; children?: DivisionOption[] }
 
@@ -51,7 +52,7 @@ export function AdministrativeDivisionCascader({ value, onChange, disabled }: { 
         setResolveError(undefined);
         onChange?.(names);
       }} />
-      {resolveError ? <Alert type="error" showIcon message={resolveError} /> : null}
+      <EnterpriseErrorToast content={resolveError} />
       {resolveError && value?.length ? <Typography.Text type="secondary">当前注册地址：{value.join(' / ')}</Typography.Text> : null}
     </Space>
   );

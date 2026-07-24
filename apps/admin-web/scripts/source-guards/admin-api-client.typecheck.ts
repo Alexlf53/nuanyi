@@ -33,11 +33,12 @@ const jobAuditPageSource = readFileSync(
 [
   'export function getAdminApiBaseUrl',
   'export function buildAdminApiUrl',
-  'export function getAdminSessionAccountId',
   'export function getAdminSession',
+  'export function clearAdminSession',
   'export async function readAdminApiErrorMessage',
   'export function isAdminApiResponseEnvelope',
   'export async function requestAdminJson',
+  'export async function requestAdminResponse',
   'fetch(buildAdminApiUrl(path, basePath)',
   'NEXT_PUBLIC_API_BASE_URL',
   'nuanyi.admin.session',

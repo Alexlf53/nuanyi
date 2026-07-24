@@ -15,9 +15,10 @@ interface MiniappApiResponse<T> {
   };
 }
 
-async function postAuth<T>(path: string, data: object, fallbackTitle: string, header?: Record<string, string>): Promise<T> {
+async function postAuth<T>(path: string, data: object, fallbackTitle: string, header?: Record<string, string>, auth: 'protected' | 'anonymous' = 'anonymous'): Promise<T> {
   const response = await mpRequest<MiniappApiResponse<T> | T>({
     path,
+    auth,
     method: 'POST',
     data,
     header,
@@ -69,5 +70,6 @@ export async function resetMiniappPasswordCurrentByApi(smsCode: string, newPassw
     { code: smsCode, nextPassword: newPassword },
     '当前密码重置失败',
     header,
+    'protected',
   );
 }

@@ -4,8 +4,16 @@ import type {
   EnterpriseCandidateByJobShortlistWriteResponseDto,
 } from '@nuanyi/shared-kernel';
 
-import { requestEnterpriseApiData } from '../../enterprise-session/enterprise-api-transport';
+import {
+  requestEnterpriseApiData,
+  type EnterpriseApiRequestOptions,
+  type EnterpriseApiSessionContext,
+} from '../../enterprise-session/enterprise-api-transport';
 import type { TalentJobSearchQuery, TalentJobSearchResult } from './talent-job-search-contract';
+
+export interface TalentJobSearchRequestOptions extends EnterpriseApiRequestOptions {
+  sessionContext?: EnterpriseApiSessionContext;
+}
 
 export function buildTalentJobSearchQuery(query: TalentJobSearchQuery): URLSearchParams {
   const params = new URLSearchParams({
@@ -24,11 +32,11 @@ export function buildTalentJobSearchQuery(query: TalentJobSearchQuery): URLSearc
   return params;
 }
 
-export async function searchEnterpriseTalentByJob(query: TalentJobSearchQuery): Promise<TalentJobSearchResult> {
+export async function searchEnterpriseTalentByJob(query: TalentJobSearchQuery, options?: TalentJobSearchRequestOptions): Promise<TalentJobSearchResult> {
   const params = buildTalentJobSearchQuery(query);
   const payload = await requestEnterpriseApiData<EnterpriseCandidateByJobListResponseDto>(
     `/enterprise/candidates/by-job?${params.toString()}`,
-    { method: 'GET', cache: 'no-store', fallbackMessage: '按职位搜索暂不可用，请稍后重试。' },
+    { method: 'GET', cache: 'no-store', fallbackMessage: '按职位搜索暂不可用，请稍后重试。', ...options },
   );
 
   const items = payload.items.map((item) => ({
@@ -56,16 +64,16 @@ export async function searchEnterpriseTalentByJob(query: TalentJobSearchQuery): 
   };
 }
 
-export async function getEnterpriseTalentByJobDetail(candidateId: string): Promise<EnterpriseCandidateByJobDetailDto> {
+export async function getEnterpriseTalentByJobDetail(candidateId: string, options?: TalentJobSearchRequestOptions): Promise<EnterpriseCandidateByJobDetailDto> {
   return requestEnterpriseApiData<EnterpriseCandidateByJobDetailDto>(
     `/enterprise/candidates/by-job/${encodeURIComponent(candidateId)}`,
-    { method: 'GET', cache: 'no-store', fallbackMessage: '简历详情暂不可用，请稍后重试。' },
+    { method: 'GET', cache: 'no-store', fallbackMessage: '简历详情暂不可用，请稍后重试。', ...options },
   );
 }
 
-export function addEnterpriseTalentByJobShortlist(candidateId: string): Promise<EnterpriseCandidateByJobShortlistWriteResponseDto> {
+export function addEnterpriseTalentByJobShortlist(candidateId: string, options?: TalentJobSearchRequestOptions): Promise<EnterpriseCandidateByJobShortlistWriteResponseDto> {
   return requestEnterpriseApiData<EnterpriseCandidateByJobShortlistWriteResponseDto>(
     `/enterprise/candidates/by-job/${encodeURIComponent(candidateId)}/shortlist`,
-    { method: 'POST', cache: 'no-store', fallbackMessage: '加入待定失败，请稍后重试。' },
+    { method: 'POST', cache: 'no-store', fallbackMessage: '加入待定失败，请稍后重试。', ...options },
   );
 }

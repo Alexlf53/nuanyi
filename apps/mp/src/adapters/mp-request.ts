@@ -1,11 +1,13 @@
 import { MP_API_BASE_URL, MP_API_TIMEOUT_MS } from './mp-config';
 import { createMiniappRequestError, MP_REQUEST_DEFAULT_ERROR_TITLE, resolveMpRequestErrorTitle } from './mp-request-error';
+import { recoverMiniappSessionFrom401 } from './miniapp-session-recovery';
 
 type MpRequestPayload = string | ArrayBuffer | object;
 type MpRequestHeaders = Record<string, string>;
 
 interface MpRequestOptions {
   path: string;
+  auth?: 'protected' | 'anonymous';
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   data?: MpRequestPayload;
   header?: MpRequestHeaders;
@@ -61,6 +63,9 @@ export function mpRequest<T>(options: MpRequestOptions): Promise<T> {
           ? resolveResponseErrorTitle(response.data, fallbackTitle)
           : fallbackTitle;
         showRequestError(errorTitle);
+        if (response.statusCode === 401 && options.auth === 'protected') {
+          recoverMiniappSessionFrom401();
+        }
         reject(createMiniappRequestError(errorTitle, response.statusCode));
       },
       fail: () => {

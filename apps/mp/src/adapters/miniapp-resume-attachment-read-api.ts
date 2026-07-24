@@ -21,6 +21,7 @@ function unwrap<T>(response: ApiResponse<T>, title: string): T {
 export async function listMiniappResumeAttachments() {
   const response = await mpRequest<ApiResponse<ResumeAttachmentReadDto[]>>({
     path: MINIAPP_RESUME_ATTACHMENTS_PATH,
+    auth: 'protected',
     header: createMiniappSessionHeader(),
     errorTitle: '附件列表加载失败',
     preserveErrorMessage: true,
@@ -32,6 +33,7 @@ export async function listMiniappResumeAttachments() {
 export async function deleteMiniappResumeAttachment(id: string) {
   await mpRequest<ApiResponse<{ deleted: true }>>({
     path: `${MINIAPP_RESUME_ATTACHMENTS_PATH}/${encodeURIComponent(id)}`,
+    auth: 'protected',
     method: 'DELETE',
     header: createMiniappSessionHeader(),
     errorTitle: '附件删除失败',
@@ -42,6 +44,7 @@ export async function deleteMiniappResumeAttachment(id: string) {
 export async function downloadMiniappResumeAttachment(id: string) {
   const response = await mpRequest<ApiResponse<{ downloadUrl: string }>>({
     path: `${MINIAPP_RESUME_ATTACHMENTS_PATH}/${encodeURIComponent(id)}/download`,
+    auth: 'protected',
     header: createMiniappSessionHeader(),
     errorTitle: '附件下载失败',
     preserveErrorMessage: true,
@@ -49,6 +52,7 @@ export async function downloadMiniappResumeAttachment(id: string) {
 
   return downloadMiniappFile(
     buildMpRequestURL(unwrap(response, '附件下载失败').downloadUrl),
+    'protected',
     createMiniappSessionHeader(),
   );
 }

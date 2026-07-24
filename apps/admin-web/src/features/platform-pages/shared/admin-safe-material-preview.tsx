@@ -2,7 +2,7 @@
 
 import { Button, Space, Tag, Typography } from 'antd';
 import { useState } from 'react';
-import { getAdminSession } from './admin-api-client';
+import { requestAdminResponse } from './admin-api-client';
 
 const { Text } = Typography;
 
@@ -40,10 +40,7 @@ export function AdminSafeMaterialPreview({ material }: AdminSafeMaterialPreviewP
     if (!materialHref) return;
     setAccessState('loading');
     try {
-      const session = getAdminSession();
-      const response = await fetch(materialHref, {
-        headers: { Authorization: `Bearer ${session.token}` },
-      });
+      const response = await requestAdminResponse(materialHref, { requireAdminBearer: true });
       if (!response.ok) throw new Error('material access failed');
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);

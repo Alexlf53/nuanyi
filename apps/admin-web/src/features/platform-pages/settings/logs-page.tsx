@@ -1,7 +1,7 @@
 'use client';
 
-import { HistoryOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Col, Form, Input, Row, Select, Space, Table, Tag, Typography, message } from 'antd';
+import { SearchOutlined } from '@ant-design/icons';
+import { Button, Card, Form, Input, Select, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -12,8 +12,8 @@ import {
   type OperationLogRow,
 } from './operation-log-api';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminErrorToast } from '../../admin-error-toast';
 import { SearchCard } from '../shared/filter-card';
-import { InfoPanel } from '../shared/info-panel';
 
 const { Text } = Typography;
 const defaultPagination: OperationLogPagination = { page: 1, pageSize: 20, totalItems: 0, totalPages: 0 };
@@ -109,16 +109,6 @@ export function LogsPage() {
   return (
     <AdminPageShell>
       {contextHolder}
-      <Space size={8} wrap>
-        <Button
-          type="primary"
-          icon={<ReloadOutlined />}
-          loading={loading}
-          onClick={() => void loadLogs({ ...form.getFieldsValue(), page: pagination.page, pageSize: pagination.pageSize })}
-        >
-          重新拉取
-        </Button>
-      </Space>
       <SearchCard<OperationLogQuery>
         cardClassName="admin-filter-card"
         formProps={{ form, layout: 'inline', onFinish: handleSearch }}
@@ -129,10 +119,8 @@ export function LogsPage() {
         <Form.Item label="结果" name="result"><Select placeholder="全部结果" options={[{ value: 'all', label: '全部结果' }, { value: 'success', label: '成功' }, { value: 'failed', label: '失败' }]} /></Form.Item>
         <Form.Item className="admin-filter-actions"><Button type="primary" htmlType="submit" icon={<SearchOutlined />}>查询</Button></Form.Item>
       </SearchCard>
-      <Row gutter={[16, 16]} className="admin-page-fill">
-        <Col xs={24} xl={17}>
-          <Card title="日志列表" className="admin-fill-card">
-            {errorMessage ? <Alert type="error" showIcon message={errorMessage} /> : null}
+      <Card title="日志列表" className="admin-fill-card">
+            <AdminErrorToast content={errorMessage} />
             <Table
               columns={logColumns}
               dataSource={rows}
@@ -148,21 +136,7 @@ export function LogsPage() {
               onChange={handleTablePageChange}
               size="middle"
             />
-          </Card>
-        </Col>
-        <Col xs={24} xl={7}>
-          <InfoPanel
-            title="审计提醒"
-            icon={<HistoryOutlined />}
-            items={[
-              { key: 'log-a', title: '高危操作', detail: '权限、导出和配置变更必须可追溯。', tag: <Tag color="red">重点</Tag> },
-              { key: 'log-b', title: '查询留痕', detail: '涉及敏感材料查看应记录用途。', tag: <Tag color="blue">审计</Tag> },
-              { key: 'log-c', title: '状态变更', detail: '列表同时展示操作前状态与操作后状态。', tag: <Tag color="gold">状态</Tag> },
-              { key: 'log-d', title: '时间记录', detail: '关键操作按发生时间倒序查看。', tag: <Tag>时间</Tag> },
-            ]}
-          />
-        </Col>
-      </Row>
+      </Card>
     </AdminPageShell>
   );
 }

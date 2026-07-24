@@ -16,6 +16,14 @@ type AdminApiErrorBody = {
 
 type AdminApiErrorFactory = (message: string, status: number) => Error;
 
+export const ADMIN_NETWORK_BUSY_MESSAGE = '网络繁忙，刷新重试';
+export const ADMIN_PERMISSION_DENIED_MESSAGE = '暂无权限，请联系管理员';
+export const ADMIN_NETWORK_UNAVAILABLE_EVENT = 'nuanyi:admin-network-unavailable';
+
+export function isAdminNetworkBusyMessage(message: string | null | undefined): boolean {
+  return message === ADMIN_NETWORK_BUSY_MESSAGE;
+}
+
 export type AdminRequestJsonOptions = {
   basePath?: string;
   init?: RequestInit;
@@ -24,9 +32,9 @@ export type AdminRequestJsonOptions = {
   createError: AdminApiErrorFactory;
 };
 
-export const ADMIN_SESSION_ACCOUNT_HEADER = 'x-admin-session-account-id';
 const ADMIN_API_DEFAULT_ORIGIN = 'http://127.0.0.1:3001';
 const ADMIN_SESSION_STORAGE_KEY = 'nuanyi.admin.session';
+let hasRedirectedForExpiredSession = false;
 
 export type AdminSession = {
   token: string;
@@ -51,14 +59,27 @@ export function buildAdminApiUrl(path: string, basePath = '') {
   return `${getAdminApiBaseUrl()}${basePath}${path}`;
 }
 
-export function getAdminSessionAccountId() {
-  return getAdminSession().accountId;
-}
-
 export function saveAdminSession(session: AdminSession) {
   if (typeof window !== 'undefined') {
     window.localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(session));
   }
+}
+
+export function clearAdminSession() {
+  if (typeof window !== 'undefined') {
+    window.localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+  }
+}
+
+function redirectToAdminLoginAfter401() {
+  if (typeof window === 'undefined' || hasRedirectedForExpiredSession) {
+    return;
+  }
+
+  hasRedirectedForExpiredSession = true;
+  clearAdminSession();
+  const redirect = `${window.location.pathname}${window.location.search}`;
+  window.location.assign(`/login?reason=session-expired&redirect=${encodeURIComponent(redirect)}`);
 }
 
 function isPermissionCode(value: string): value is PlatformPermissionCode {
@@ -113,6 +134,14 @@ export async function readAdminApiErrorMessage(response: Response) {
     return '登录状态已失效，请重新登录';
   }
 
+  if (response.status === 403) {
+    return ADMIN_PERMISSION_DENIED_MESSAGE;
+  }
+
+  if (response.status >= 500) {
+    return ADMIN_NETWORK_BUSY_MESSAGE;
+  }
+
   try {
     const body = (await response.json()) as AdminApiErrorBody;
     const bodyMessage = typeof body.message === 'string'
@@ -160,6 +189,47 @@ export async function requestAdminJson<T>(
     createError,
   }: AdminRequestJsonOptions,
 ): Promise<T> {
+  let response: Response;
+  try {
+    response = await requestAdminResponse(path, { basePath, init, requireAdminBearer });
+  } catch {
+    notifyAdminNetworkUnavailable();
+    throw createError(ADMIN_NETWORK_BUSY_MESSAGE, 0);
+  }
+
+  if (!response.ok) {
+    const message = await readAdminApiErrorMessage(response);
+    if (response.status >= 500) {
+      notifyAdminNetworkUnavailable();
+    }
+    throw createError(message, response.status);
+  }
+
+  const body = (await response.json()) as unknown;
+
+  if (!isAdminApiResponseEnvelope<T>(body)) {
+    throw createError(invalidEnvelopeMessage, 502);
+  }
+
+  return body.data;
+}
+
+function notifyAdminNetworkUnavailable() {
+  if (typeof window === 'undefined' || !('dispatchEvent' in window)) {
+    return;
+  }
+
+  window.dispatchEvent(new Event(ADMIN_NETWORK_UNAVAILABLE_EVENT));
+}
+
+export async function requestAdminResponse(
+  path: string,
+  {
+    basePath = '',
+    init,
+    requireAdminBearer = false,
+  }: Pick<AdminRequestJsonOptions, 'basePath' | 'init' | 'requireAdminBearer'> = {},
+): Promise<Response> {
   const session = requireAdminBearer ? getAdminSession() : null;
   const response = await fetch(buildAdminApiUrl(path, basePath), {
     ...init,
@@ -171,14 +241,10 @@ export async function requestAdminJson<T>(
   });
 
   if (!response.ok) {
-    throw createError(await readAdminApiErrorMessage(response), response.status);
+    if (response.status === 401) {
+      redirectToAdminLoginAfter401();
+    }
   }
 
-  const body = (await response.json()) as unknown;
-
-  if (!isAdminApiResponseEnvelope<T>(body)) {
-    throw createError(invalidEnvelopeMessage, 502);
-  }
-
-  return body.data;
+  return response;
 }

@@ -233,7 +233,7 @@ if (
   'export async function GET',
   'NextResponse.redirect(redirectLocation',
   'redirect: \'manual\'',
-  '[ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId()',
+  'const authorization = request.headers.get(\'authorization\')',
   '/api/v1/materials/${encodeURIComponent(normalizedMaterialId)}/admin',
 ].forEach((requiredToken) => {
   if (!adminMaterialOpenRouteSource.includes(requiredToken)) {
