@@ -44,6 +44,7 @@ import { AuthModule } from '../../foundation/auth/auth.module';
 import { MaterialAccessModule } from '../../foundation/files/material-access.module';
 import { StationMessageModule } from '../../foundation/messages/station-message.module';
 import { DatabaseModule } from '../../foundation/database/database.module';
+import { DictionariesModule } from '../../foundation/dictionaries/dictionaries.module';
 
 @Module({
   imports: [
@@ -56,6 +57,7 @@ import { DatabaseModule } from '../../foundation/database/database.module';
     MaterialAccessModule,
     StationMessageModule,
     DatabaseModule,
+    DictionariesModule,
   ],
   controllers: [
     EnterpriseCompanyOnboardingController,

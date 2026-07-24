@@ -4,6 +4,8 @@ export interface MiniappJobExpectationRow {
   id: string;
   userId: string;
   title: string;
+  standardJobCode: string | null;
+  standardJobName: string | null;
   cities: string[];
   salaryExpectation: string | null;
   industries: string[];
@@ -99,6 +101,8 @@ function toDto(row: MiniappJobExpectationRow): MiniappJobExpectationDto {
   return {
     expectationId: row.id,
     title: row.title,
+    standardJobCode: row.standardJobCode ?? undefined,
+    standardJobName: row.standardJobName ?? undefined,
     cities: row.cities,
     salaryExpectation: row.salaryExpectation ?? undefined,
     industries: row.industries.length > 0 ? row.industries : undefined,

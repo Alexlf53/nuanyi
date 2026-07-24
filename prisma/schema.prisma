@@ -370,6 +370,8 @@ model MiniappJobExpectation {
   id                String   @id @default(cuid())
   userId            String
   title             String
+  standardJobCode   String?
+  standardJobName   String?
   cities            String[]
   salaryExpectation String?
   industries        String[] @default([])
