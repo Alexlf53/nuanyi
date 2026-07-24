@@ -280,8 +280,7 @@ assert.match(publishedJobSource, /parsePublishedTimestamp[\s\S]*sortRankedJobs[\
 assert.match(publishedJobSource, /mapMiniappJobListPageResponse[\s\S]*extractPagination[\s\S]*hasMore:/, 'published job list seam must preserve page metadata or hasMore so load-more stops cleanly');
 assert.match(publishedJobSource, /onPullDownRefresh[\s\S]*uni\.stopPullDownRefresh\(\)/, 'published job page seam must stop native pull-down refresh after the refresh flow settles');
 assert.match(publishedJobSource, /onReachBottom[\s\S]*loadMoreJobs/, 'published job page seam must trigger next-page loading from the reach-bottom lifecycle');
-assert.match(publishedJobSource, /refreshFeedbackState[\s\S]*职位已更新/, 'published job page seam must expose a visible refresh feedback state with safe success copy');
-assert.match(publishedJobSource, /catch\s*\{[\s\S]*refreshFeedbackState\.value = ['"]idle['"][\s\S]*setRuntimeState\(['"]error['"]\)/, 'published job refresh failure must collapse the feedback slot and keep safe retry/error state without clearing previous cards');
+assert.doesNotMatch(publishedJobSource, /refreshFeedbackState|jobs-page__refresh-feedback|职位已更新/, 'published job page seam must not expose a gray refresh feedback bar during tab or list updates');
 assert.match(publishedJobSource, /jobListRequestVersion[\s\S]*jobListRequestVersion\.value = requestVersion[\s\S]*requestVersion !== jobListRequestVersion\.value/, 'published job page seam must invalidate stale list responses when refresh and load-more overlap');
 assert.match(publishedJobSource, /loadMoreJobs[\s\S]*showMockToast\(['"]更多职位加载失败，请稍后重试['"]\)/, 'published job page seam must keep load-more failures as safe toast feedback without clearing existing cards');
 assert.match(publishedJobSource, /retryLoadMoreJobs[\s\S]*loadMoreFailed\.value[\s\S]*loadMoreJobs\(\)[\s\S]*重试加载更多/, 'published job page seam must keep load-more retry on the same next-page flow instead of resetting to page 1');

@@ -10,7 +10,7 @@ const pageSource = readSource('src/pages/jobs/index.vue');
 const controllerSource = readSource('src/pages/jobs/useJobsHomeController.ts');
 
 assert.match(pageSource, /import \{ useJobsHomeController \} from '\.\/useJobsHomeController';/, 'jobs home page must consume the page composable seam');
-assert.match(pageSource, /const \{[\s\S]*refreshFeedbackState[\s\S]*runtimeCopy[\s\S]*handleRuntimeAction[\s\S]*retryLoadMoreJobs[\s\S]*\} = useJobsHomeController\(\);/, 'jobs home page must read list refresh, load-more, and runtime feedback state from the page composable');
+assert.match(pageSource, /const \{[\s\S]*runtimeCopy[\s\S]*handleRuntimeAction[\s\S]*retryLoadMoreJobs[\s\S]*\} = useJobsHomeController\(\);/, 'jobs home page must read list and runtime state from the page composable');
 assert.doesNotMatch(pageSource, /loadJobHomePageData|JOB_LIST_PAGE_SIZE|setTimeout|stopPullDownRefresh|jobListRequestVersion|hasLoadedOnce|hasShownOnce|refreshJobs\(options|loadMoreJobs\(\)/, 'jobs home page must not retain local list request orchestration after consolidation');
 
 assert.match(controllerSource, /onLoad\(\(\) => \{\s*void refreshJobs\(\{ source: 'initial' \}\);\s*\}\);/, 'jobs home controller must keep the initial API page load inside the composable');

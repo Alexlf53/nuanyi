@@ -31,7 +31,6 @@ export function useJobsHomeController() {
   const isRefreshing = ref(false);
   const isLoadingMore = ref(false);
   const loadMoreFailed = ref(false);
-  const refreshFeedbackState = ref<'idle' | 'loading' | 'updated'>('idle');
   const jobListRequestVersion = ref(0);
   const expectations = ref<StoredJobExpectation[]>([]);
   const expectationState = ref<'loading' | 'ready' | 'empty' | 'error'>('loading');
@@ -46,7 +45,6 @@ export function useJobsHomeController() {
   const cityDistrictOptions = ref<AdministrativeDivisionDto[]>([]);
   const cityDraft = ref<JobHomeCityDraft>({});
   const cityRequestVersion = ref(0);
-  let refreshFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
 
   const { runtimeState, runtimeMockVisible, runtimeCopy: baseRuntimeCopy, setRuntimeState, showLoading } = useRuntimeMock(homeData.value.jobListScene.runtimeCopy, {
     getEmpty: () => homeData.value.jobListScene.items.length === 0
@@ -91,19 +89,9 @@ export function useJobsHomeController() {
     isRefreshing.value = false;
     isLoadingMore.value = false;
     expectationActionPending.value = false;
-    clearRefreshFeedbackTimer();
-    refreshFeedbackState.value = 'idle';
   });
 
-  function clearRefreshFeedbackTimer() {
-    if (refreshFeedbackTimer) {
-      clearTimeout(refreshFeedbackTimer);
-      refreshFeedbackTimer = undefined;
-    }
-  }
-
   function dispose() {
-    clearRefreshFeedbackTimer();
     expectationRequestVersion.value += 1;
     cityRequestVersion.value += 1;
   }
@@ -341,15 +329,6 @@ export function useJobsHomeController() {
     void refreshExpectations();
   }
 
-  function showUpdatedRefreshFeedback() {
-    clearRefreshFeedbackTimer();
-    refreshFeedbackState.value = 'updated';
-    refreshFeedbackTimer = setTimeout(() => {
-      refreshFeedbackState.value = 'idle';
-      refreshFeedbackTimer = undefined;
-    }, 1000);
-  }
-
   async function refreshJobs(options: { source: 'initial' | 'show' | 'pull-down' | 'retry' | 'query' }) {
     if (isRefreshing.value) {
       if (options.source === 'pull-down') {
@@ -371,13 +350,6 @@ export function useJobsHomeController() {
     const requestVersion = jobListRequestVersion.value + 1;
     jobListRequestVersion.value = requestVersion;
 
-    if (options.source === 'pull-down') {
-      clearRefreshFeedbackTimer();
-      refreshFeedbackState.value = 'loading';
-    } else {
-      refreshFeedbackState.value = 'idle';
-    }
-
     if (options.source === 'initial' || options.source === 'retry' || options.source === 'query') {
       showLoading();
     }
@@ -395,15 +367,11 @@ export function useJobsHomeController() {
       homeData.value = nextHomeData;
       hasLoadedOnce.value = true;
       setRuntimeState('ready');
-      if (options.source === 'pull-down') {
-        showUpdatedRefreshFeedback();
-      }
     } catch (error) {
       if (requestVersion !== jobListRequestVersion.value) {
         return;
       }
 
-      refreshFeedbackState.value = 'idle';
       if (isNearbyAddressError(error)) {
         nearbyRuntimeCopy.value = {
           state: 'error',
@@ -513,7 +481,6 @@ export function useJobsHomeController() {
     cityDraft,
     isLoadingMore,
     loadMoreFailed,
-    refreshFeedbackState,
     runtimeState,
     runtimeMockVisible,
     runtimeCopy,
