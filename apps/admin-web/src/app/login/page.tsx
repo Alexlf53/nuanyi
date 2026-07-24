@@ -196,14 +196,8 @@ export default function AdminLoginPage() {
                     }}
                   />
                 </Form.Item>
-                {error ? (
-                  <Alert
-                    type={error.includes('已发送') || error.includes('重置') ? 'success' : 'error'}
-                    showIcon
-                    title={error}
-                    style={{ marginBottom: 16 }}
-                  />
-                ) : null}
+                {error?.includes('已发送') || error?.includes('重置') ? <Alert type="success" showIcon title={error} style={{ marginBottom: 16 }} /> : null}
+                <AdminErrorToast content={error && !error.includes('已发送') && !error.includes('重置') ? error : undefined} />
                 {loginMode === 'password' ? (
                   <>
                     <Form.Item label="账号" name="account" rules={[{ required: true, message: '请输入账号' }]}>
