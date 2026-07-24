@@ -30,6 +30,15 @@ assert.doesNotMatch(filtersSource, /\{\{ item\.title \}\}<text v-if="item\.workC
 assert.match(filtersSource, /uni\.navigateTo\(\{ url: '\/pages\/jobs\/expectations' \}\)/, 'add expectation icon must enter the existing real management flow');
 assert.match(filtersSource, /重试加载求职期望/, 'expectation loading failure must expose retry');
 assert.match(controllerSource, /职位接口暂不支持按期望筛选|职位筛选暂不支持按期望/, 'unsupported expectation filtering must keep an accurate stop line');
+assert.match(controllerSource, /DEFAULT_JOB_HOME_QUERY[\s\S]*sort: 'latest'/, 'anonymous job preview must use public latest sorting');
+assert.match(filtersSource, /hasMiniappSession[\s\S]*requireMiniappLogin/, 'recommended sorting must require a session before requesting protected API behavior');
+assert.doesNotMatch(filtersSource, /border-bottom:\s*4rpx\s+solid[\s\S]*expectation-tab\.is-active/, 'expectation tabs must not render an active underline');
+assert.match(citySource, /target === 'expectation'[\s\S]*selectionTarget/, 'expectation city selection must use the shared city page target');
+assert.match(citySource, /selectionTarget === 'expectation'[\s\S]*grid-template-columns/, 'expectation city selection must render only province and city columns');
+assert.match(expectationsPageSource, /job-expectation-city-selection-applied/, 'expectation form must receive city selection from the shared city page');
+assert.doesNotMatch(expectationsPageSource, /field\.helperText|job-expectations-page__helper/, 'expectation form must not render redundant helper copy');
+assert.doesNotMatch(expectationsPageSource, /其他感兴趣城市|interestedCities/, 'expectation form must not render the removed secondary city field');
+assert.match(expectationsPageSource, /job-expectations-page__required[\s\S]*\*/, 'required expectation fields must use a red marker');
 
 assert.match(controllerSource, /loadJobExpectations\(\)/, 'home controller must load current expectations from the API');
 assert.match(controllerSource, /setCurrentJobExpectation\(expectationId\)/, 'home controller must switch current expectation through the API action');
@@ -39,7 +48,7 @@ assert.match(controllerSource, /requestVersion !== expectationRequestVersion\.va
 assert.match(expectationContract, /createdAt: string/, 'API DTO must expose the creation-time source');
 assert.match(resumeExpectationContract, /cities: string\[\]/, 'current expectation contract only exposes city names');
 assert.doesNotMatch(resumeExpectationContract, /(?:province|city)(?:Code|Id)/, 'city default selection must not invent missing administrative codes');
-assert.doesNotMatch(filtersSource, /currentExpectationCity|workCity.*city/, 'city default remains blocked until a stable code or lookup contract exists');
+assert.match(filtersSource, /selectedExpectationCity[\s\S]*workCity[\s\S]*query\.city/, 'city chip must follow the selected expectation city and retain an explicit query fallback');
 assert.doesNotMatch(citySource, /restoreInitialCitySelection|for \(const province of provinceOptions/, 'city page must not scan every province to infer a city');
 assert.match(readMiniapp('src/adapters/job-expectation-mapper.ts'), /createdAt: dto\.createdAt[\s\S]*sortStoredExpectations/, 'mapper must carry createdAt and expose the shared ordering function');
 assert.match(storeSource, /sortStoredExpectations\(items\.map\(toStoredExpectation\)\)/, 'store API readback must use creation-time ordering');

@@ -6,6 +6,7 @@ import JobListSection from '@/components/jobs/JobListSection.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import { useLargeText } from '@/composables/useLargeText';
 import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
+import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
 import { useJobsHomeController } from './useJobsHomeController';
 
 const { largeTextEnabled } = useLargeText();
@@ -27,6 +28,7 @@ const {
   retryLoadMoreJobs,
   selectExpectation,
   retryExpectations,
+  applyExpectations,
   applyQuery,
   dispose
 } = useJobsHomeController();
@@ -65,6 +67,12 @@ function handleExpectationsRetry() {
   }
 }
 
+function handleExpectationsUpdated(data: StoredJobExpectation[]) {
+  if (requireMiniappLogin('/pages/jobs/index')) {
+    applyExpectations(data);
+  }
+}
+
 function handleLoadMoreRetry() {
   if (requireMiniappLogin('/pages/jobs/index')) {
     retryLoadMoreJobs();
@@ -78,13 +86,14 @@ function handleRuntimeAction() {
 }
 
 function handleClearAllQuery() {
-  applyQuery({ sort: 'recommended' });
+  applyQuery({ sort: 'latest' });
 }
 
 onLoad(() => {
   uni.$on('jobs-city-selection-applied', handleCitySelection);
   uni.$on('jobs-filter-selection-applied', handleFilterSelection);
   uni.$on('jobs-query-clear-all', handleClearAllQuery);
+  uni.$on('jobs-expectations-updated', handleExpectationsUpdated);
 });
 
 onBeforeUnmount(() => {
@@ -92,6 +101,7 @@ onBeforeUnmount(() => {
   uni.$off('jobs-city-selection-applied', handleCitySelection);
   uni.$off('jobs-filter-selection-applied', handleFilterSelection);
   uni.$off('jobs-query-clear-all', handleClearAllQuery);
+  uni.$off('jobs-expectations-updated', handleExpectationsUpdated);
 });
 
 function openJob(jobId: string) {

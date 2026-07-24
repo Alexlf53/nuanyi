@@ -13,7 +13,8 @@ const mapperSource = readSource('src/adapters/job-expectation-mapper.ts');
 assert.match(storeSource, /from '\.\/job-expectation-storage'/, 'store must isolate cache read and write in the storage helper');
 assert.match(storeSource, /from '\.\/job-expectation-mapper'/, 'store must isolate DTO mapping in the mapper helper');
 assert.doesNotMatch(storeSource, /uni\.getStorageSync|uni\.setStorageSync|uni\.removeStorageSync/, 'store must not own local storage details');
-assert.match(storeSource, /jobExpectationsApiSeam[\s\S]*fetch:[\s\S]*create:[\s\S]*update:[\s\S]*remove:[\s\S]*setCurrent:/, 'store must centralize the full API CRUD seam');
+assert.match(storeSource, /jobExpectationsApiSeam[\s\S]*fetch:[\s\S]*create:[\s\S]*update:[\s\S]*remove:/, 'store must centralize list/create/update/delete API seam');
+assert.match(readSource('src/adapters/job-expectation-actions.ts'), /jobExpectationActionApiSeam[\s\S]*setCurrent:/, 'current switching must use the separate action API seam');
 assert.doesNotMatch(storeSource, /shouldUseLocalFallback|fetchMiniappProfileJobExpectation|saveMiniappProfileJobExpectation/, 'store must not treat cache or the profile segment as CRUD success');
 
 assert.match(storageSource, /JOB_EXPECTATION_STORAGE_KEY_PREFIX = 'ny-miniapp-job-expectations'/, 'cache keys must remain scoped');

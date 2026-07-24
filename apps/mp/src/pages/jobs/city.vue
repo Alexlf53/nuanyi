@@ -16,11 +16,11 @@ const selectedDistrict = ref<AdministrativeDivisionDto>();
 const state = ref<'loading' | 'ready' | 'error' | 'empty'>('loading');
 const errorMessage = ref('');
 const initialCity = ref('');
-const selectionTarget = ref<'jobs' | 'address'>('jobs');
+const selectionTarget = ref<'jobs' | 'address' | 'expectation'>('jobs');
 
 onLoad((query) => {
   initialCity.value = parseCityRouteQuery(query?.city);
-  selectionTarget.value = query?.target === 'address' ? 'address' : 'jobs';
+  selectionTarget.value = query?.target === 'address' ? 'address' : query?.target === 'expectation' ? 'expectation' : 'jobs';
   void loadProvinces();
 });
 
@@ -60,6 +60,11 @@ async function selectCity(code: string) {
   selectedCity.value = city;
   selectedDistrict.value = undefined;
   districtOptions.value = [];
+  if (selectionTarget.value === 'expectation') {
+    state.value = 'ready';
+    return;
+  }
+
   try {
     districtOptions.value = await listMiniappAdministrativeDivisions(city.code);
   } catch (error) {
@@ -92,6 +97,12 @@ function applyCity() {
     return;
   }
 
+  if (selectionTarget.value === 'expectation') {
+    uni.$emit('job-expectation-city-selection-applied', { city: selectedCity.value.name });
+    uni.navigateBack();
+    return;
+  }
+
   uni.$emit('jobs-city-selection-applied', { city: selectedCity.value.name });
   uni.navigateBack();
 }
@@ -118,7 +129,7 @@ function clearCity() {
       </view>
       <view v-else-if="state === 'empty'" class="jobs-city-page__state" role="status">暂无可用行政区</view>
       <template v-else>
-        <view class="jobs-city-page__columns" role="group" aria-label="省市区县选择">
+        <view class="jobs-city-page__columns" :class="{ 'is-city-only': selectionTarget === 'expectation' }" role="group" aria-label="省市区县选择">
           <scroll-view class="jobs-city-page__column" scroll-y aria-label="省" role="list">
             <view v-for="item in provinceOptions" :key="item.code" class="jobs-city-page__option" :class="{ 'is-active': selectedProvince?.code === item.code }" role="listitem" @tap="selectProvince(item.code)">{{ item.name }}</view>
             <view class="jobs-city-page__scroll-spacer" aria-hidden="true"></view>
@@ -128,7 +139,7 @@ function clearCity() {
             <view v-else v-for="item in cityOptions" :key="item.code" class="jobs-city-page__option" :class="{ 'is-active': selectedCity?.code === item.code }" role="listitem" @tap="selectCity(item.code)">{{ item.name }}</view>
             <view class="jobs-city-page__scroll-spacer" aria-hidden="true"></view>
           </scroll-view>
-          <scroll-view class="jobs-city-page__column" scroll-y aria-label="区县" role="list">
+          <scroll-view v-if="selectionTarget !== 'expectation'" class="jobs-city-page__column" scroll-y aria-label="区县" role="list">
             <view v-if="!selectedCity" class="jobs-city-page__placeholder">请选择市</view>
             <view v-else-if="!districtOptions.length" class="jobs-city-page__placeholder">暂无区县</view>
             <view v-else v-for="item in districtOptions" :key="item.code" class="jobs-city-page__option" :class="{ 'is-active': selectedDistrict?.code === item.code }" role="listitem" @tap="selectDistrict(item.code)">{{ item.name }}</view>
@@ -154,6 +165,7 @@ function clearCity() {
 .jobs-city-page__retry, .jobs-city-page__secondary { background: var(--ny-color-filter-bg); color: var(--ny-color-primary); }
 .jobs-city-page__primary { background: var(--ny-color-primary); color: #fff; }
 .jobs-city-page__columns { display: grid; min-width: 0; min-height: 0; height: auto; flex: 1 1 auto; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; border-top: 1rpx solid var(--ny-color-border); border-bottom: 1rpx solid var(--ny-color-border); background: var(--ny-color-card-bg); }
+.jobs-city-page__columns.is-city-only { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .jobs-city-page__column { min-width: 0; min-height: 0; height: 100%; overflow-y: scroll; background: var(--ny-color-card-bg); }
 .jobs-city-page__column + .jobs-city-page__column { border-left: 1rpx solid var(--ny-color-border); }
 .jobs-city-page__scroll-spacer { height: 240rpx; flex: none; }

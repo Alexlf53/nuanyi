@@ -84,12 +84,12 @@ assert.deepEqual((await loadJobExpectations()).map((item) => item.id), ['expecta
 assert.equal((await loadJobExpectations())[1]?.isCurrent, false, 'current state must preserve the API isCurrent field');
 
 const created = await saveStoredJobExpectation({
-  workCity: '宁波市', jobTitle: '运营专员', interestedCities: '', salaryRange: '7000-9000', industry: '互联网',
+  workCity: '宁波市', jobTitle: '运营专员', salaryRange: '7000-9000', industry: '互联网',
 });
 assert.equal(created.length, 3, 'create must use the API list returned after persistence');
 
 const updated = await saveStoredJobExpectation({
-  workCity: '绍兴市', jobTitle: '客服主管', interestedCities: '杭州市', salaryRange: '8000-10000', industry: '服务业',
+  workCity: '绍兴市', jobTitle: '客服主管', salaryRange: '8000-10000', industry: '服务业',
 }, 'expectation-2');
 assert.equal(updated.find((item) => item.id === 'expectation-2')?.title, '客服主管', 'edit must use the API readback');
 

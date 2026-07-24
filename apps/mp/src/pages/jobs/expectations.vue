@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onBeforeUnmount, ref } from 'vue';
 import { onLoad, onShow } from '@dcloudio/uni-app';
 import RuntimeState from '@/components/RuntimeState.vue';
 import {
@@ -37,6 +37,23 @@ onShow(() => {
   if (hasLoaded.value && editorMode.value === 'list') {
     void refresh();
   }
+});
+
+function openWorkCityPicker() {
+  uni.navigateTo({ url: `/pages/jobs/city?target=expectation&city=${encodeURIComponent(formFields.value.find((field) => field.id === 'workCity')?.value ?? '')}` });
+}
+
+function handleWorkCitySelection(data: { city: string }) {
+  const field = formFields.value.find((item) => item.id === 'workCity');
+  if (field) field.value = data.city;
+}
+
+onLoad(() => {
+  uni.$on('job-expectation-city-selection-applied', handleWorkCitySelection);
+});
+
+onBeforeUnmount(() => {
+  uni.$off('job-expectation-city-selection-applied', handleWorkCitySelection);
 });
 
 async function refresh(nextEditingId?: string) {
@@ -101,7 +118,8 @@ async function submit() {
       return result;
     }, {} as Record<keyof JobExpectationFormValues, string>) as JobExpectationFormValues;
 
-    await saveStoredJobExpectation(payload, editingId.value);
+    const savedExpectations = await saveStoredJobExpectation(payload, editingId.value);
+    uni.$emit('jobs-expectations-updated', savedExpectations);
     operationError.value = undefined;
     uni.showToast({ title: editingId.value ? '期望已更新' : '期望已保存', icon: 'none' });
     uni.navigateBack();
@@ -115,6 +133,7 @@ async function deleteEditingExpectation() {
 
   try {
     await removeStoredJobExpectation(editingId.value);
+    uni.$emit('jobs-expectations-updated', listStoredJobExpectations());
     operationError.value = undefined;
     uni.showToast({ title: '期望已删除', icon: 'none' });
     uni.navigateBack();
@@ -147,6 +166,10 @@ async function deleteEditingExpectation() {
           :key="item.id"
           class="job-expectations-page__expectation"
           :class="{ 'is-current': item.isCurrent }"
+          role="button"
+          tabindex="0"
+          :aria-label="`${item.title}${item.editAction.text}`"
+          @tap="startEdit(item.id)"
         >
           <view class="job-expectations-page__expectation-main">
             <text class="job-expectations-page__expectation-title">{{ item.title }}</text>
@@ -155,14 +178,12 @@ async function deleteEditingExpectation() {
           </view>
           <view class="job-expectations-page__expectation-side">
             <view class="job-expectations-page__expectation-actions">
-              <button
+              <view
                 class="job-expectations-page__edit-arrow"
-                :aria-label="`${item.title}${item.editAction.text}`"
                 :class="{ 'is-disabled': item.editAction.disabled }"
-                @tap="startEdit(item.id)"
               >
                 <text aria-hidden="true">›</text>
-              </button>
+              </view>
             </view>
           </view>
         </view>
@@ -173,17 +194,16 @@ async function deleteEditingExpectation() {
     <view class="job-expectations-page__section">
       <view class="job-expectations-page__section-head">
         <text class="ny-section-title">{{ viewModel.editorSectionTitle }}</text>
-        <text class="job-expectations-page__section-note">{{ viewModel.modeText }}</text>
       </view>
       <view class="job-expectations-page__form">
         <label v-for="field in formFields" :key="field.id" class="job-expectations-page__field">
           <text class="job-expectations-page__label">
-            {{ field.label }}
-            <text v-if="field.required" class="job-expectations-page__required">必填</text>
-            <text v-else class="job-expectations-page__optional">选填</text>
+            {{ field.label }}<text v-if="field.required" class="job-expectations-page__required" aria-label="必填">*</text>
           </text>
-          <input v-model="field.value" class="job-expectations-page__input" :aria-label="field.label" :placeholder="field.placeholder" />
-          <text class="job-expectations-page__helper">{{ field.helperText }}</text>
+          <button v-if="field.id === 'workCity'" class="job-expectations-page__city-input" :class="{ 'is-placeholder': !field.value }" :aria-label="field.label" @tap="openWorkCityPicker">
+            {{ field.value || field.placeholder }}
+          </button>
+          <input v-else v-model="field.value" class="job-expectations-page__input" :aria-label="field.label" :placeholder="field.placeholder" />
         </label>
       </view>
     </view>
@@ -223,10 +243,8 @@ async function deleteEditingExpectation() {
   padding: 22rpx 26rpx;
 }
 
-.job-expectations-page__section-note,
 .job-expectations-page__expectation-meta,
-.job-expectations-page__expectation-extra,
-.job-expectations-page__helper {
+.job-expectations-page__expectation-extra {
   color: var(--ny-color-text-muted);
   font-size: 26rpx;
   line-height: 1.55;
@@ -243,11 +261,6 @@ async function deleteEditingExpectation() {
   justify-content: space-between;
   gap: 20rpx;
   margin-bottom: 18rpx;
-}
-
-.job-expectations-page__section-note {
-  flex: 1;
-  text-align: right;
 }
 
 .job-expectations-page__count {
@@ -308,8 +321,7 @@ async function deleteEditingExpectation() {
   line-height: 1.36;
 }
 
-.job-expectations-page__required,
-.job-expectations-page__optional {
+.job-expectations-page__required {
   border-radius: 999rpx;
   font-size: 24rpx;
   line-height: 1.35;
@@ -354,20 +366,15 @@ async function deleteEditingExpectation() {
   line-height: 1.4;
 }
 
-.job-expectations-page__required,
-.job-expectations-page__optional {
+.job-expectations-page__required {
   padding: 4rpx 10rpx;
   font-weight: 500;
 }
 
 .job-expectations-page__required {
-  color: #8a4b00;
-  background: #fff3d6;
-}
-
-.job-expectations-page__optional {
-  color: var(--ny-color-text-muted);
-  background: #eef1f4;
+  margin-left: 3rpx;
+  color: #dc2626;
+  font-weight: 800;
 }
 
 .job-expectations-page__input {
@@ -379,6 +386,27 @@ async function deleteEditingExpectation() {
   background: #fff;
   color: var(--ny-color-text-strong);
   font-size: 30rpx;
+}
+
+.job-expectations-page__city-input {
+  display: flex;
+  width: 100%;
+  min-height: 88rpx;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  padding: 0 22rpx;
+  border: 1rpx solid var(--ny-color-border);
+  border-radius: var(--ny-radius-card);
+  background: #fff;
+  color: var(--ny-color-text-strong);
+  font-size: 30rpx;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.job-expectations-page__city-input.is-placeholder {
+  color: var(--ny-color-text-muted);
 }
 
 .job-expectations-page__bottom {
@@ -435,7 +463,9 @@ async function deleteEditingExpectation() {
   align-items: stretch;
 }
 
-:global(.ny-large-text.job-expectations-page) .job-expectations-page__section-note {
-  text-align: left;
+:global(.ny-large-text.job-expectations-page) .job-expectations-page__city-input {
+  min-height: 104rpx;
+  font-size: 34rpx;
+  line-height: 48rpx;
 }
 </style>

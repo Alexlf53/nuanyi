@@ -21,7 +21,7 @@ export interface JobHomeCityDraft {
   district?: AdministrativeDivisionDto;
 }
 
-const DEFAULT_JOB_HOME_QUERY: MiniappJobListQuery = { sort: 'recommended' };
+const DEFAULT_JOB_HOME_QUERY: MiniappJobListQuery = { sort: 'latest' };
 
 export function useJobsHomeController() {
   const homeData = ref(getJobHomeData());
@@ -297,6 +297,9 @@ export function useJobsHomeController() {
     pendingExpectationId.value = expectationId;
     expectationError.value = undefined;
 
+    const previousExpectations = expectations.value;
+    expectations.value = expectations.value.map((item) => ({ ...item, isCurrent: item.id === expectationId }));
+
     try {
       const nextExpectations = await setCurrentJobExpectation(expectationId);
       if (requestVersion !== expectationRequestVersion.value) {
@@ -315,6 +318,7 @@ export function useJobsHomeController() {
       }
 
       expectationActionPending.value = false;
+      expectations.value = previousExpectations;
       expectationState.value = 'error';
       expectationError.value = error instanceof Error ? error.message : '当前期望切换失败，请重试。';
     }
@@ -327,6 +331,13 @@ export function useJobsHomeController() {
     }
 
     void refreshExpectations();
+  }
+
+  function applyExpectations(nextExpectations: StoredJobExpectation[]) {
+    expectations.value = nextExpectations;
+    expectationState.value = nextExpectations.length ? 'ready' : 'empty';
+    expectationError.value = undefined;
+    void refreshJobs({ source: 'query' });
   }
 
   async function refreshJobs(options: { source: 'initial' | 'show' | 'pull-down' | 'retry' | 'query' }) {
@@ -489,6 +500,7 @@ export function useJobsHomeController() {
     retryLoadMoreJobs,
     selectExpectation,
     retryExpectations,
+    applyExpectations,
     openCityPanel,
     selectCityProvince,
     selectCityCity,

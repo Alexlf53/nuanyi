@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import type { MiniappJobListQuery } from '@/adapters/miniapp-job-api';
 import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
+import { hasMiniappSession } from '@/adapters/miniapp-session';
 
 export interface JobHomeExpectationTab {
   id: string;
@@ -36,8 +37,11 @@ const activeExpectationTabId = computed(() => {
   return selected ? `expectation-tab-${selected.id}` : '';
 });
 
+const selectedExpectation = computed(() => props.expectations.find((item) => item.isCurrent));
+const selectedExpectationCity = computed(() => selectedExpectation.value?.workCity || props.query.city || '城市');
+
 function openCityPage() {
-  const city = encodeURIComponent(props.query.city || '');
+  const city = encodeURIComponent(selectedExpectationCity.value === '城市' ? '' : selectedExpectationCity.value);
   uni.navigateTo({ url: `/pages/jobs/city?city=${city}` });
 }
 
@@ -94,6 +98,11 @@ function selectNearby() {
 }
 
 function selectRecommended() {
+  if (!hasMiniappSession()) {
+    requireMiniappLogin('/pages/jobs/index');
+    return;
+  }
+
   selectedSort.value = 'recommended';
   emit('apply', { ...props.query, sort: 'recommended' });
 }
@@ -115,10 +124,9 @@ function selectRecommended() {
             :id="`expectation-tab-${item.id}`"
             :key="item.id"
             class="job-home-filters__expectation-tab"
-            :class="{ 'is-active': item.isCurrent, 'is-pending': expectationActionPending }"
+            :class="{ 'is-active': item.isCurrent }"
             :aria-label="`${item.title}${item.isCurrent ? '当前期望' : '切换为当前期望'}`"
             :aria-selected="item.isCurrent"
-            :disabled="expectationActionPending"
             @tap="emit('selectExpectation', item.id)"
           >
             {{ item.title }}
@@ -148,7 +156,7 @@ function selectRecommended() {
       </view>
       <view class="job-home-filters__sort-actions">
         <button class="job-home-filters__city-chip" aria-label="选择工作城市" @tap="openCityPage">
-          {{ query.city || '城市' }}
+          {{ selectedExpectationCity }}
           <text class="job-home-filters__chip-caret" aria-hidden="true" />
         </button>
         <button class="job-home-filters__filter-chip" aria-label="打开职位筛选" @tap="openFilterPage">
@@ -308,15 +316,18 @@ function selectRecommended() {
   border-radius: 0;
   background: transparent;
   color: var(--ny-color-text-muted);
-  font-size: 26rpx;
+  font-size: 30rpx;
   font-weight: 500;
   padding: 0 8rpx 8rpx;
 }
 
+.job-home-filters__expectation-tab:first-child {
+  padding-left: 0;
+}
+
 .job-home-filters__expectation-tab.is-active {
-  border-bottom: 4rpx solid var(--ny-color-title);
   color: var(--ny-color-title);
-  font-size: 30rpx;
+  font-size: 34rpx;
   font-weight: 800;
 }
 

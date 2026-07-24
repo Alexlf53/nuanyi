@@ -62,7 +62,7 @@ export function sortStoredExpectations(items: StoredJobExpectation[]) {
 export function toDto(input: JobExpectationFormValues): MiniappJobExpectationWriteDto {
   return {
     title: input.jobTitle.trim(),
-    cities: [input.workCity.trim(), ...input.interestedCities.split(/[、，,]/).map((item) => item.trim()).filter(Boolean)],
+    cities: [input.workCity.trim()],
     salaryExpectation: input.salaryRange.trim(),
     industries: input.industry.trim() ? [input.industry.trim()] : []
   };
