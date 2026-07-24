@@ -57,7 +57,7 @@ export class EnterpriseCompanyOnboardingController {
   @RequireRoutePermission('enterprise.companyProfile.read')
   async getCompanyProfile(
     @Req() request: { requestContext: RequestContext },
-  ): Promise<ApiResponseDto<EnterpriseCompanyProfileDto>> {
+  ): Promise<ApiResponseDto<EnterpriseCompanyProfileDto | null>> {
     return ok(await this.applicationService.getCompanyProfile(request.requestContext));
   }
 

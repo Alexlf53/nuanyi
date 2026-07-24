@@ -90,8 +90,13 @@ export class EnterpriseCompanyOnboardingApplicationService {
     }
   }
 
-  getCompanyProfile(requestContext: RequestContext): Promise<EnterpriseCompanyOnboardingDto> {
-    return this.getCurrent(requestContext);
+  async getCompanyProfile(requestContext: RequestContext): Promise<EnterpriseCompanyOnboardingDto | null> {
+    const session = this.enterpriseSessionService.fromRequestContext(requestContext);
+    const task = this.prismaRepository
+      ? await this.prismaRepository.findLatestByCompanyIdWithFiles(session.companyId)
+      : this.domainService.getLatestByCompanyId(session.companyId);
+
+    return task ? this.toDto(task) : null;
   }
 
   async saveCompanyProfile(
