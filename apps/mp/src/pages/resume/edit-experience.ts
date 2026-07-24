@@ -1,4 +1,5 @@
 import { reactive, ref } from 'vue';
+import { resumeEducationOptions } from '@nuanyi/shared-kernel';
 import type { ResumeCenterViewModel } from '@/types/models';
 import type { ResumeExperienceSummaryDto } from '@/adapters/miniapp-resume-mapper';
 
@@ -67,7 +68,8 @@ export function createResumeExperienceEditor() {
 
     const current = resume?.educationExperiences[index];
     educationDraft.school = current?.organization ?? '';
-    educationDraft.degree = current?.title === '教育经历' ? '' : (current?.title ?? '');
+    const degree = current?.title === '教育经历' ? '' : (current?.title ?? '');
+    educationDraft.degree = resumeEducationOptions.includes(degree as typeof resumeEducationOptions[number]) ? degree : '';
     educationDraft.major = current?.summary === '专业待补充' ? '' : (current?.summary ?? '');
   }
 

@@ -32,6 +32,8 @@ assert.match(resumePageSource, /resume-page__add-icon[\s\S]*align-items:\s*cente
 assert.match(resumeEditSource, /normalizeResumeEditSection[\s\S]*saveCurrentResume/, 'resume edit page must keep section routing and adapter-backed saves');
 assert.match(resumeEditSource, /微信号[\s\S]*basicForm\.wechat[\s\S]*maxlength="20"/, 'basic resume editor must expose the persisted wechat field with the enterprise length limit');
 assert.match(resumeEditSource, /submitAndReturn[\s\S]*uni\.navigateBack/, 'resume form save must return through the actual navigation stack');
+assert.match(resumeEditSource, /<picker mode="selector" :range="educationOptions"[\s\S]*setEducationDegree/, 'education experience degree must use the shared dictionary picker');
+assert.doesNotMatch(resumeEditSource, /返回列表/, 'experience edit pages must not expose a redundant return-to-list action');
 assert.match(resumeEditViewSource, /ResumeEditSection[\s\S]*attachment/, 'resume edit routes must include attachment management');
 assert.match(resumeEditSource, /<BottomActionBar[\s\S]*简历编辑操作/, 'resume edit page must use the shared bottom action bar');
 assert.doesNotMatch(resumeEditSource, /resume-edit-page__actions|resume-edit-page__save/, 'resume edit page must not keep a page-local action bar');

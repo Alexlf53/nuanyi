@@ -130,9 +130,6 @@ const secondaryButtonText = computed(() => {
   if (saveSucceeded.value && returnTo.value === 'application-check' && returnJobId.value) {
     return '回到投递校验';
   }
-  if ((section.value === 'work' || section.value === 'education') && experienceMode.value === 'edit') {
-    return '返回列表';
-  }
   if (saveSucceeded.value) {
     return '回到简历首页';
   }
@@ -226,6 +223,10 @@ function setWorkYears(event: { detail: { value: number } }) {
 
 function setHighestEducation(event: { detail: { value: number } }) {
   basicForm.highestEducation = educationOptions[event.detail.value] ?? educationOptions[0];
+}
+
+function setEducationDegree(event: { detail: { value: number } }) {
+  educationDraft.degree = educationOptions[event.detail.value] ?? educationOptions[0];
 }
 
 function setBirthMonth(event: { detail: { value: string } }) {
@@ -623,7 +624,9 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
           </label>
           <label class="resume-edit-page__field">
             <text class="resume-edit-page__label">学历</text>
-            <input v-model="educationDraft.degree" class="resume-edit-page__input" aria-label="学历" placeholder="请输入学历" />
+            <picker mode="selector" :range="educationOptions" :value="pickerIndex(educationOptions, educationDraft.degree)" @change="setEducationDegree">
+              <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="学历">{{ educationDraft.degree || '请选择学历' }}</view>
+            </picker>
           </label>
           <label class="resume-edit-page__field">
             <text class="resume-edit-page__label">专业</text>
