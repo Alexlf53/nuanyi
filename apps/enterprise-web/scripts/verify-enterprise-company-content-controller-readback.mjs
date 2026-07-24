@@ -13,7 +13,7 @@ const albumPage = readFileSync(join(root, 'src/app/(enterprise)/company/album/pa
 assert.match(profileBoard, /EnterprisePermissionCode\.CompanyEdit/);
 assert.match(profileBoard, /canEdit=\{canEdit\}/);
 assert.match(profileBoard, /onFinish=\{canEdit && !isReadOnly \? handleSubmit : undefined\}/);
-assert.match(profileBoard, /!loading && !loadError/);
+assert.match(profileBoard, /const shouldKeepContentVisible = true/);
 assert.match(profileFlow, /catch \{\n        if \(ignore\) \{\n          return;\n        \}\n        setLoadError/);
 assert.doesNotMatch(profileFlow, /catch \{[\s\S]{0,180}resetToNotSubmitted\(\)/);
 assert.match(profileFlow, /const refreshedState = await getCurrentCompanyProfile/);
@@ -23,9 +23,9 @@ assert.match(albumPage, /session\.permissions\.includes\(EnterprisePermissionCod
 assert.match(albumBoard, /interface CompanyAlbumBoardProps \{\n  canEdit: boolean;/);
 assert.match(albumBoard, /if \(!canEdit\) return Upload\.LIST_IGNORE/);
 assert.match(albumBoard, /if \(!canEdit \|\| !sourceId/);
-assert.match(albumBoard, /\{canEdit \? <Upload/);
+assert.match(albumBoard, /enterprise-company-album-upload-tile/);
 assert.match(albumBoard, /\{!canEdit \? <Alert type="info" showIcon message="当前账号仅可查看公司相册" \/> : null\}/);
-assert.match(albumBoard, /draggable=\{canEdit && !mutatingId\}/);
-assert.match(albumBoard, /\{canEdit \? <Button size="small" danger/);
+assert.match(albumBoard, /draggable=\{canEdit && !deletingId && !savingOrder\}/);
+assert.match(albumBoard, /enterprise-company-album-delete/);
 
 console.log('enterprise company content controller readback verification passed');

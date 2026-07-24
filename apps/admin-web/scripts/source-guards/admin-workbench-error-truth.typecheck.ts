@@ -32,12 +32,15 @@ if (
 [
   'type="error"',
   'message={errorMessage}',
-  '重新加载',
 ].forEach((token) => {
   if (!dashboardPageSource.includes(token)) {
     throw new Error(`dashboard page must keep explicit error rendering token: ${token}`);
   }
 });
+
+if (dashboardPageSource.includes('重新加载') || dashboardPageSource.includes('刷新')) {
+  throw new Error('dashboard must rely on browser refresh instead of an in-page reload control.');
+}
 
 if (dashboardPageSource.includes('type="warning" showIcon message={errorMessage}')) {
   throw new Error('dashboard page must not render warning alerts for workbench read failures.');

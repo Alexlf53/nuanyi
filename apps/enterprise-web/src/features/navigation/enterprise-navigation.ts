@@ -44,7 +44,7 @@ export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
         requiredPermission: EnterprisePermissionCode.CompanyView,
       },
       {
-        label: '企业资料',
+        label: '公司主页',
         href: '/company',
         requiredPermission: EnterprisePermissionCode.CompanyView,
       },
@@ -67,16 +67,16 @@ export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
     ],
   },
   {
-    label: '人才搜索',
+    label: '人才银行',
     key: '/talent-search',
     children: [
       {
-        label: '按关键词搜索',
+        label: '人才搜索',
         href: '/candidates',
         requiredPermission: EnterprisePermissionCode.ApplicationView,
       },
       {
-        label: '按职位搜索',
+        label: '人才推荐',
         href: '/candidates/by-job',
         requiredPermission: EnterprisePermissionCode.ApplicationView,
       },
@@ -175,7 +175,9 @@ export function getActiveNavigationLeafItem(
   activeHref: string,
 ): EnterpriseVisibleNavigationLeafItem | undefined {
   const leaves = getVisibleNavigationLeafItems(session);
-  return leaves.find((item) => activeHref === item.href || activeHref.startsWith(`${item.href}/`)) ?? leaves[0];
+  return leaves.find((item) => activeHref === item.href)
+    ?? leaves.find((item) => activeHref.startsWith(`${item.href}/`))
+    ?? leaves[0];
 }
 
 export function buildEnterpriseBreadcrumbItems(

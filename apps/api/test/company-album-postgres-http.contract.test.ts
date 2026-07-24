@@ -7,6 +7,7 @@ import { NestFactory } from '@nestjs/core';
 import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 
 import { AppModule } from '../src/app.module';
+import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 
 interface ApiSuccess<T> {
@@ -33,11 +34,11 @@ interface CompanyAlbumItem {
   createdAt: string;
 }
 
+const bearerTokensByCompanyId = new Map<string, string>();
+
 function companyHeaders(companyId: string) {
   return {
-    'x-enterprise-session-company-id': companyId,
-    'x-enterprise-session-account-id': `account-${companyId}`,
-    'x-enterprise-session-role-code': EnterpriseRoleCode.EnterpriseAdmin,
+    authorization: `Bearer ${bearerTokensByCompanyId.get(companyId)}`,
   };
 }
 
@@ -51,6 +52,33 @@ async function createApp(): Promise<{ app: INestApplication; baseUrl: string; pr
 async function requestJson<T>(baseUrl: string, path: string, init?: RequestInit): Promise<{ status: number; body: T }> {
   const response = await fetch(`${baseUrl}${path}`, init);
   return { status: response.status, body: await response.json() as T };
+}
+
+async function createEnterpriseSession(prisma: PrismaService, baseUrl: string, companyId: string): Promise<void> {
+  const phone = `1${String(Date.now() + Math.floor(Math.random() * 1_000_000_000)).slice(-10)}`;
+  const password = createPasswordHash('123456');
+  const role = await prisma.rbacRole.findFirstOrThrow({
+    where: { surface: 'enterprise', code: EnterpriseRoleCode.EnterpriseAdmin },
+  });
+  const account = await prisma.authAccount.create({
+    data: {
+      surface: 'enterprise',
+      accountKey: `company-album-${companyId}`,
+      phone,
+      passwordHash: password.passwordHash,
+      passwordSalt: password.passwordSalt,
+      status: 'active',
+      companyId,
+    },
+  });
+  await prisma.rbacAccountRole.create({ data: { accountId: account.id, roleId: role.id } });
+  const login = await requestJson<{ token: string }>(baseUrl, '/api/v1/enterprise/auth/login/password', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ phone, password: '123456' }),
+  });
+  assert.equal(login.status, 201, JSON.stringify(login.body));
+  bearerTokensByCompanyId.set(companyId, login.body.token);
 }
 
 async function prepareAndSubmit(
@@ -103,12 +131,24 @@ async function main() {
   const otherCompanyId = `company-album-other-${randomUUID()}`;
   const originalMode = process.env.NUNYI_API_SESSION_SOURCE_MODE;
   const originalSeedFlag = process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED;
-  process.env.NUNYI_API_SESSION_SOURCE_MODE = 'header';
+  process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real';
   process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
 
   const firstRuntime = await createApp();
   let secondRuntime: Awaited<ReturnType<typeof createApp>> | null = null;
   try {
+    await createEnterpriseSession(firstRuntime.prisma, firstRuntime.baseUrl, companyId);
+    await createEnterpriseSession(firstRuntime.prisma, firstRuntime.baseUrl, otherCompanyId);
+    const unauthenticated = await requestJson<ApiError>(
+      firstRuntime.baseUrl,
+      '/api/v1/enterprise/company/album',
+    );
+    assert.equal(unauthenticated.status, 401);
+    const invalidSession = await requestJson<ApiError>(firstRuntime.baseUrl, '/api/v1/enterprise/company/album', {
+      headers: { authorization: 'Bearer unknown-enterprise-session' },
+    });
+    assert.equal(invalidSession.status, 401);
+
     const initial = await requestJson<ApiSuccess<{ items: CompanyAlbumItem[] }>>(
       firstRuntime.baseUrl,
       '/api/v1/enterprise/company/album',
@@ -264,8 +304,15 @@ async function main() {
     );
     assert.deepEqual(afterRestart.body.data.items.map((item) => item.albumItemId), [second.albumItemId]);
   } finally {
-    await secondRuntime?.prisma.companyAlbumItem.deleteMany({ where: { companyId } });
-    await secondRuntime?.prisma.file.deleteMany({ where: { ownerId: companyId, purpose: 'company_album' } });
+    const prisma = secondRuntime?.prisma ?? firstRuntime.prisma;
+    const companyIds = [companyId, otherCompanyId];
+    await prisma.companyAlbumItem.deleteMany({ where: { companyId: { in: companyIds } } });
+    await prisma.file.deleteMany({ where: { ownerId: { in: companyIds }, purpose: 'company_album' } });
+    await prisma.authSession.deleteMany({ where: { companyId: { in: companyIds } } });
+    const accounts = await prisma.authAccount.findMany({ where: { companyId: { in: companyIds } }, select: { id: true } });
+    await prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accounts.map((account) => account.id) } } });
+    await prisma.authAccount.deleteMany({ where: { companyId: { in: companyIds } } });
+    bearerTokensByCompanyId.clear();
     await secondRuntime?.app.close();
     await firstRuntime.app.close();
     process.env.NUNYI_API_SESSION_SOURCE_MODE = originalMode;

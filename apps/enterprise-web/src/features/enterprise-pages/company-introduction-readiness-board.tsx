@@ -3,7 +3,7 @@
 import { SaveOutlined } from '@ant-design/icons';
 import type { EnterpriseSession } from '@nuanyi/shared-kernel';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Card, Empty, Flex, Form, Input, Skeleton, Space } from 'antd';
+import { Button, Card, Empty, Flex, Form, Input, Skeleton, Space } from 'antd';
 
 import {
   createCompanyOnboardingSessionContext,
@@ -11,6 +11,7 @@ import {
   saveCompanyIntroduction,
 } from './company/company-onboarding-api-adapter';
 import { PageSection } from './page-section';
+import { EnterpriseErrorToast } from '../enterprise-shell/enterprise-error-toast';
 
 interface CompanyIntroductionFormValues {
   companyIntroduction: string;
@@ -57,7 +58,7 @@ export function CompanyIntroductionBoard({ session }: { session: EnterpriseSessi
     }
   }
 
-  const isEmpty = !loading && !loadError && !companyIntroduction?.trim();
+  const isEmpty = !loading && !companyIntroduction?.trim();
 
   return (
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
@@ -66,24 +67,8 @@ export function CompanyIntroductionBoard({ session }: { session: EnterpriseSessi
         description="维护对外展示的公司文化、团队与发展故事。"
       />
       {loading ? <Card><Skeleton active paragraph={{ rows: 6 }} /></Card> : null}
-      {loadError ? (
-        <Alert
-          type="error"
-          showIcon
-          title="公司介绍加载失败"
-          description={loadError}
-          action={<Button size="small" onClick={() => void loadIntroduction()}>重新加载</Button>}
-        />
-      ) : null}
-      {saveError ? (
-        <Alert
-          type="error"
-          showIcon
-          title="公司介绍保存失败"
-          description={saveError}
-        />
-      ) : null}
-      {!loading && !loadError ? (
+      <EnterpriseErrorToast content={loadError ?? saveError} />
+      {!loading ? (
         <Form form={form} layout="vertical" onFinish={handleSave}>
           <Card title="公司介绍">
             <Space orientation="vertical" size={16} style={{ width: '100%' }}>

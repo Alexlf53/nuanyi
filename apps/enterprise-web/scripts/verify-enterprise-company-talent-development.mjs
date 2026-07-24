@@ -8,7 +8,7 @@ const adapter = readFileSync(join(root, 'src/features/enterprise-pages/company/c
 const board = readFileSync(join(root, 'src/features/enterprise-pages/company-talent-development-board.tsx'), 'utf8');
 const contracts = readFileSync(join(root, '../../packages/shared-kernel/src/contracts/index.ts'), 'utf8');
 const meta = readFileSync(join(root, '../../packages/shared-kernel/src/meta/index.ts'), 'utf8');
-const homepage = readFileSync(join(root, 'src/features/enterprise-pages/company-homepage-board.tsx'), 'utf8');
+const contentShell = readFileSync(join(root, 'src/features/enterprise-pages/company-content-shell.tsx'), 'utf8');
 const page = readFileSync(join(root, 'src/app/(enterprise)/company/talent-development/page.tsx'), 'utf8');
 
 assert.match(adapter, /requestEnterpriseApiData/);
@@ -18,6 +18,7 @@ assert.match(board, /CompanyTalentDevelopmentDto/);
 assert.match(board, /UpdateCompanyTalentDevelopmentRequestDto/);
 assert.match(board, /companyTalentDevelopmentDisplayMeta/);
 assert.match(board, /companyTalentDevelopmentDisplayMeta\.groups\.map/);
+assert.match(board, /enterprise-company-option-tag/);
 assert.match(board, /group\.field/);
 assert.doesNotMatch(board, /groups\.map\(\(group, index\)/);
 assert.doesNotMatch(board, /as never/);
@@ -32,12 +33,16 @@ assert.match(board, /incentiveCodes/);
 assert.match(board, /trainingCodes/);
 assert.match(board, /moreInfo/);
 assert.match(board, /maxLength=\{500\}/);
-assert.match(board, /talentDevelopment: groupInput\(field\)/);
-assert.match(board, /const moreInfo = talentDevelopment\.moreInfo\?\.trim\(\) \|\| null/);
+assert.match(board, /talentDevelopment: input/);
+assert.match(board, /enterprise-company-choice/);
+assert.match(board, /清空/);
+assert.match(board, /loading=\{saving\}/);
+assert.doesNotMatch(board, /保存人才发展失败.*onSave|savingField/);
+assert.match(board, /moreInfo: talentDevelopment\.moreInfo\?\.trim\(\) \|\| null/);
 assert.match(board, /\{!canEdit \? <Alert type="info" showIcon message="当前账号仅可查看人才发展"/);
 assert.match(board, /\{canEdit \?/);
 assert.match(page, /session\.permissions\.includes\(EnterprisePermissionCode\.CompanyEdit\)/);
-assert.match(homepage, /href="\/company\/talent-development"/);
+assert.match(contentShell, /key: '\/company\/talent-development'/);
 assert.doesNotMatch(board, /company-onboarding|mock|roleCode|mainBusiness|companyIntroduction|saveCompanyTalentDevelopment/);
 
 console.log('enterprise company talent development verification passed');

@@ -10,7 +10,7 @@ import {
   PrepareCompanyAlbumUploadResultDto,
 } from '@nuanyi/shared-kernel';
 
-import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
+import { EnterpriseSessionScope } from '../../../foundation/auth/enterprise-session.service';
 import { CompanyAlbumPrismaRepository } from '../../../foundation/files/company-album.prisma-repository';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
 import {
@@ -19,35 +19,28 @@ import {
   createCompanyAlbumNotFoundError,
 } from './company-album-error-response';
 
-type EnterpriseSessionHeaders = { companyId?: string; accountId?: string };
-
 @Injectable()
 export class EnterpriseCompanyAlbumApplicationService {
   constructor(
-    @Inject(EnterpriseSessionService)
-    private readonly enterpriseSessionService: EnterpriseSessionService,
     @Inject(CompanyAlbumPrismaRepository)
     private readonly repository: CompanyAlbumPrismaRepository,
     @Inject(MaterialAccessService)
     private readonly materialAccessService: MaterialAccessService,
   ) {}
 
-  async list(sessionHeaders: EnterpriseSessionHeaders): Promise<CompanyAlbumListDto> {
-    const session = this.enterpriseSessionService.resolve(sessionHeaders);
+  async list(session: EnterpriseSessionScope): Promise<CompanyAlbumListDto> {
     return { items: (await this.repository.listByCompanyId(session.companyId)).map(toCompanyAlbumItemDto) };
   }
 
-  async get(sessionHeaders: EnterpriseSessionHeaders, albumItemId: string): Promise<CompanyAlbumItemDto> {
-    const session = this.enterpriseSessionService.resolve(sessionHeaders);
+  async get(session: EnterpriseSessionScope, albumItemId: string): Promise<CompanyAlbumItemDto> {
     const item = await this.findScopedItem(session.companyId, albumItemId);
     return toCompanyAlbumItemDto(item);
   }
 
   prepareUpload(
-    sessionHeaders: EnterpriseSessionHeaders,
+    session: EnterpriseSessionScope,
     input: PrepareCompanyAlbumUploadRequestDto,
   ): PrepareCompanyAlbumUploadResultDto {
-    const session = this.enterpriseSessionService.resolve(sessionHeaders);
     const fileName = normalizeFileName(input.fileName);
     const mimeType = normalizeMimeType(input.mimeType);
     const fileSize = normalizeFileSize(input.fileSize);
@@ -67,10 +60,9 @@ export class EnterpriseCompanyAlbumApplicationService {
   }
 
   async submit(
-    sessionHeaders: EnterpriseSessionHeaders,
+    session: EnterpriseSessionScope,
     input: CommitCompanyAlbumUploadRequestDto,
   ): Promise<CompanyAlbumItemDto> {
-    const session = this.enterpriseSessionService.resolve(sessionHeaders);
     const items = await this.repository.listByCompanyId(session.companyId);
     if (items.length >= companyAlbumDisplayMeta.maxItems) {
       throw createCompanyAlbumInvalidRequestError('企业相册图片数量已达上限');
@@ -100,25 +92,22 @@ export class EnterpriseCompanyAlbumApplicationService {
     return toCompanyAlbumItemDto(created);
   }
 
-  async delete(sessionHeaders: EnterpriseSessionHeaders, albumItemId: string): Promise<CompanyAlbumDeleteResultDto> {
-    const session = this.enterpriseSessionService.resolve(sessionHeaders);
+  async delete(session: EnterpriseSessionScope, albumItemId: string): Promise<CompanyAlbumDeleteResultDto> {
     const item = await this.findScopedItem(session.companyId, albumItemId);
     this.materialAccessService.deleteDevUpload(item.uploadToken);
     await this.repository.delete(item.id);
     return { albumItemId: item.id };
   }
 
-  async readFile(sessionHeaders: EnterpriseSessionHeaders, albumItemId: string) {
-    const session = this.enterpriseSessionService.resolve(sessionHeaders);
+  async readFile(session: EnterpriseSessionScope, albumItemId: string) {
     const item = await this.findScopedItem(session.companyId, albumItemId);
     return this.materialAccessService.readDevMaterial(item.file.publicUrl);
   }
 
   async reorder(
-    sessionHeaders: EnterpriseSessionHeaders,
+    session: EnterpriseSessionScope,
     input: CompanyAlbumReorderRequestDto,
   ): Promise<CompanyAlbumListDto> {
-    const session = this.enterpriseSessionService.resolve(sessionHeaders);
     const albumItemIds = normalizeAlbumItemIds(input.albumItemIds);
     const requestedItems = await this.repository.findByIds(albumItemIds);
     if (requestedItems.some((item) => item.companyId !== session.companyId)) {

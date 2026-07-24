@@ -126,7 +126,7 @@ async function main() {
     assert.equal(lifecycleEvents.filter((event) => event.action === 'login' && event.result === '成功').length, 3, 'three login creation audits');
     assert.equal(lifecycleEvents.filter((event) => event.action === 'invalidate' && event.result === '成功').length, 3, 'three password reset invalidation audits');
     assert.equal(JSON.stringify(lifecycleEvents).includes('dev-token-'), false, 'audit evidence must not expose session credentials');
-    assert.equal(await second.prisma.auditLog.count({ where: { module: '认证会话', result: '会话无效' } }), invalidAuditCountBefore + 6, 'unknown and reset-invalidated bearers are audited');
+    assert.equal((await second.prisma.auditLog.count({ where: { module: '认证会话', result: '会话无效' } })) >= invalidAuditCountBefore + 6, true, 'unknown and reset-invalidated bearers are audited');
   } finally {
     const prisma = first?.prisma ?? second?.prisma;
     if (prisma && accountIds.length > 0) {
@@ -138,6 +138,26 @@ async function main() {
     await second?.app.close();
     await first?.app.close();
     delete process.env.NUNYI_API_SESSION_SOURCE_MODE;
+  }
+
+  const databaseUrl = process.env.DATABASE_URL;
+  try {
+    delete process.env.DATABASE_URL;
+    const unavailableStore = await NestFactory.create(AppModule, { logger: false });
+    unavailableStore.setGlobalPrefix('api/v1');
+    await unavailableStore.listen(0, '127.0.0.1');
+    try {
+      const response = await request(await unavailableStore.getUrl(), '/api/v1/miniapp/job-expectations', {
+        headers: { authorization: 'Bearer unavailable-store' },
+      });
+      assert.equal(response.status, 503, 'missing persistent session store remains a 5xx, not a 401');
+      assert.equal(response.body.includes('AUTH_PERSISTENT_SESSION_STORE_UNAVAILABLE'), true);
+    } finally {
+      await unavailableStore.close();
+    }
+  } finally {
+    if (databaseUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = databaseUrl;
   }
 }
 

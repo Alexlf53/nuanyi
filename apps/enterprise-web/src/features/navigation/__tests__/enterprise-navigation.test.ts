@@ -62,6 +62,15 @@ describe('enterprise navigation permissions', () => {
     assert.equal(hasNavigationHref(items, '/candidates/by-job'), true);
   });
 
+  it('uses the accepted company and talent menu labels', () => {
+    const items = getVisibleNavigationItems(
+      createSession(EnterpriseRoleCode.Admin, [...enterpriseAdminPermissions]),
+    );
+
+    assert.deepEqual(findNavigationLabels(items, '/company-management'), ['公司认证', '公司主页']);
+    assert.deepEqual(findNavigationLabels(items, '/talent-search'), ['人才搜索', '人才推荐']);
+  });
+
   it('builds full clickable breadcrumbs for core enterprise pages', () => {
     const session = createSession(EnterpriseRoleCode.Admin, [...enterpriseAdminPermissions]);
 
@@ -96,10 +105,17 @@ describe('enterprise navigation permissions', () => {
       ],
     );
     assert.deepEqual(
+      buildEnterpriseBreadcrumbItems(getActiveNavigationLeafItem(session, '/candidates/by-job'), '人才推荐').map(toBreadcrumbSnapshot),
+      [
+        '人才银行->/candidates',
+        '人才推荐',
+      ],
+    );
+    assert.deepEqual(
       buildEnterpriseBreadcrumbItems(getActiveNavigationLeafItem(session, '/company')).map(toBreadcrumbSnapshot),
       [
         '公司信息->/company/profile',
-        '企业资料',
+        '公司主页',
       ],
     );
     assert.deepEqual(
@@ -122,6 +138,11 @@ describe('enterprise navigation permissions', () => {
 
 function hasNavigationHref(items: EnterpriseNavigationItem[], href: string): boolean {
   return items.some((item) => item.href === href || hasNavigationHref(item.children ?? [], href));
+}
+
+function findNavigationLabels(items: EnterpriseNavigationItem[], key: string): string[] {
+  const item = items.find((candidate) => candidate.key === key);
+  return item?.children?.map((child) => child.label) ?? [];
 }
 
 function toBreadcrumbSnapshot(item: { label: string; href?: string }): string {
