@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { formatEnterpriseJobTime } from '../jobs/job-mapper';
 import { useEnterpriseListRequestSequence } from '../list-request-sequence';
+import { isEnterpriseNetworkBusyMessage } from '../../enterprise-session/enterprise-api-error';
 import { searchEnterpriseTalentByKeyword } from './talent-keyword-search-api';
 import type { TalentKeywordSearchQuery, TalentKeywordSearchRecord } from './talent-keyword-search-contract';
 
@@ -43,7 +44,9 @@ export function TalentKeywordSearchBoard() {
       setRows([]);
       setPageInfo((current) => ({ ...current, total: 0 }));
       setErrorMessage(text);
-      messageApi.error(text);
+      if (!isEnterpriseNetworkBusyMessage(text)) {
+        messageApi.error(text);
+      }
     } finally {
       if (isLatestRequest(requestId)) setLoading(false);
     }
@@ -83,7 +86,7 @@ export function TalentKeywordSearchBoard() {
           <Space><Button type="primary" htmlType="submit" icon={<SearchOutlined />}>查询</Button><Button icon={<ReloadOutlined />} onClick={() => { form.resetFields(); void load({ sort: 'match', page: 1, pageSize: 10 }); }}>重置</Button><Select value={query.sort} options={[{ label: '匹配度排序', value: 'match' }, { label: '简历更新时间', value: 'updated_at' }]} onChange={(sort) => void load({ ...queryRef.current, sort, page: 1 })} /></Space>
         </Form>
       </Card>
-      <Card className="enterprise-list-card" title="人才搜索结果"><Table rowKey="candidateId" loading={loading} dataSource={rows} columns={columns} locale={{ emptyText: <Empty description={errorMessage ?? '暂无符合条件的人才'} /> }} pagination={{ current: pageInfo.page, pageSize: pageInfo.pageSize, total: pageInfo.total, showSizeChanger: false, onChange: (page) => void load({ ...queryRef.current, page }) }} /></Card>
+      <Card className="enterprise-list-card" title="人才搜索结果"><Table rowKey="candidateId" loading={loading} dataSource={rows} columns={columns} locale={{ emptyText: <Empty description={isEnterpriseNetworkBusyMessage(errorMessage) ? '暂无符合条件的人才' : errorMessage ?? '暂无符合条件的人才'} /> }} pagination={{ current: pageInfo.page, pageSize: pageInfo.pageSize, total: pageInfo.total, showSizeChanger: false, onChange: (page) => void load({ ...queryRef.current, page }) }} /></Card>
     </Space>
   </>;
 }

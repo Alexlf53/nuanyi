@@ -48,6 +48,7 @@ import {
 } from './filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import { useEnterpriseListRequestSequence } from './list-request-sequence';
+import { isEnterpriseNetworkBusyMessage } from '../enterprise-session/enterprise-api-error';
 
 interface RoleRow {
   key: string;
@@ -338,7 +339,7 @@ export function RolesManagementBoard() {
                 </Button>
               )}
             >
-              {error ? <Alert type="warning" showIcon message="角色列表暂不可用" description={error} style={{ marginBottom: 16 }} /> : null}
+              {error && !isEnterpriseNetworkBusyMessage(error) ? <Alert type="warning" showIcon message={error} style={{ marginBottom: 16 }} /> : null}
               <Table
                 rowKey="key"
                 columns={roleColumns}

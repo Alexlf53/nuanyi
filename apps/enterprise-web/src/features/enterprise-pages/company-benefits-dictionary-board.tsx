@@ -7,6 +7,7 @@ import { Alert, Button, Card, Divider, Flex, message, Skeleton, Space, Typograph
 
 import { toEnterpriseApiErrorMessage } from '../enterprise-session/enterprise-api-error';
 import { notifyCompanyContentCompletionChanged } from './company/company-content-completion-events';
+import { EnterpriseErrorToast } from '../enterprise-shell/enterprise-error-toast';
 import { getCompanyProfileContent, updateCompanyProfileContent } from './company/company-profile-content-api-adapter';
 
 interface CompanyBenefitsDictionaryBoardProps {
@@ -80,10 +81,9 @@ export function CompanyBenefitsDictionaryBoard({ canEdit }: CompanyBenefitsDicti
     <Space className="enterprise-page-stack enterprise-company-content-stack" direction="vertical" size={16} style={{ width: '100%' }}>
       {messageContextHolder}
       {loading ? <Card><Skeleton active paragraph={{ rows: 6 }} /></Card> : null}
-      {loadError ? <Alert type="error" showIcon message="福利待遇加载失败" description={loadError} action={<Button size="small" onClick={() => void loadBenefits()}>重新加载</Button>} /> : null}
-      {saveError ? <Alert type="error" showIcon message="福利待遇保存失败" description={saveError} /> : null}
+      <EnterpriseErrorToast content={loadError ?? saveError} />
       {selectionError ? <Alert type="warning" showIcon message={selectionError} /> : null}
-      {!loading && !loadError ? (
+      {!loading ? (
         <Card className="enterprise-company-content-card" title="福利项目">
           <div className="enterprise-company-content-scroll">
             <Space direction="vertical" size={16} style={{ width: '100%' }}>

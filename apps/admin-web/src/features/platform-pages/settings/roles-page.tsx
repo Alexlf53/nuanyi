@@ -1,12 +1,14 @@
 'use client';
 
 import { DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Checkbox, Empty, Form, Input, Modal, Popconfirm, Space, Table, Tag, Typography, message } from 'antd';
+import { Button, Card, Checkbox, Empty, Form, Input, Modal, Popconfirm, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import { AdminInlineLoadingState } from '../shared/admin-loading-state';
+import { isAdminNetworkBusyMessage } from '../shared/admin-api-client';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminErrorToast } from '../../admin-error-toast';
 import { ADMIN_SETTINGS_PERMISSION_ENTRYPOINTS } from '../shared/admin-permission-facade';
 import { FilterCard } from '../shared/filter-card';
 import { useAdminRbacVisibility } from '../shared/admin-rbac-visibility';
@@ -91,7 +93,8 @@ export function RolesPage() {
       setRoleRows(rows);
     } catch (error) {
       setRoleRows([]);
-      messageApi.error(getSafeAdminRbacErrorMessage(error));
+      const errorMessage = getSafeAdminRbacErrorMessage(error);
+      if (!isAdminNetworkBusyMessage(errorMessage)) messageApi.error(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -162,7 +165,8 @@ export function RolesPage() {
       await refresh();
       messageApi.success('角色资料已保存');
     } catch (error) {
-      messageApi.error(getSafeAdminRbacErrorMessage(error, '角色保存失败，请稍后重试'));
+      const errorMessage = getSafeAdminRbacErrorMessage(error, '角色保存失败，请稍后重试');
+      if (!isAdminNetworkBusyMessage(errorMessage)) messageApi.error(errorMessage);
     } finally {
       setIsSaving(false);
     }
@@ -183,7 +187,8 @@ export function RolesPage() {
       createForm.resetFields();
       messageApi.success('角色已创建');
     } catch (error) {
-      messageApi.error(getSafeAdminRbacErrorMessage(error, '角色创建失败，请稍后重试'));
+      const errorMessage = getSafeAdminRbacErrorMessage(error, '角色创建失败，请稍后重试');
+      if (!isAdminNetworkBusyMessage(errorMessage)) messageApi.error(errorMessage);
     } finally {
       setIsCreating(false);
     }
@@ -347,11 +352,7 @@ export function RolesPage() {
         {isEditLoading ? (
           <AdminInlineLoadingState title="正在读取角色资料" description="角色名称、角色说明和权限以接口当前值为准。" />
         ) : editError ? (
-          <Alert
-            type="error"
-            showIcon
-            message={editError}
-          />
+          <AdminErrorToast content={editError} />
         ) : editingRole ? (
           <Form form={editForm} layout="vertical">
             <section className="admin-role-modal-section">
