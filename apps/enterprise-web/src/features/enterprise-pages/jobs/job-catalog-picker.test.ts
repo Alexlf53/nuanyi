@@ -6,6 +6,7 @@ import {
   findJobCatalogPath,
   findJobCatalogLeaf,
   formatJobCatalogLeafPath,
+  splitJobCatalogSearchHighlight,
 } from './job-catalog-picker';
 
 const tree = {
@@ -46,4 +47,12 @@ test('职位库搜索结果展示完整三级路径并能定位叶子', () => {
 
 test('编辑职位按叶子 id 回显完整三级路径', () => {
   assert.deepEqual(findJobCatalogPath(tree, 'leaf-driver'), ['物流/仓储', '物流/仓储/配送理货', 'leaf-driver']);
+});
+
+test('关键词搜索仅高亮三级职位名称中的命中部分', () => {
+  assert.deepEqual(splitJobCatalogSearchHighlight('产品产品经理', '产品'), [
+    { text: '产品', matched: true },
+    { text: '产品', matched: true },
+    { text: '经理', matched: false },
+  ]);
 });

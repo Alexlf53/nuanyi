@@ -49,3 +49,26 @@ export function findJobCatalogPath(tree: JobCatalogTreeDto, leafId: string): str
 export function formatJobCatalogLeafPath(leaf: JobCatalogLeafSearchItemDto): string {
   return `${leaf.level1Name} / ${leaf.level2Name} / ${leaf.name}`;
 }
+
+export function splitJobCatalogSearchHighlight(text: string, keyword: string): Array<{ text: string; matched: boolean }> {
+  const normalizedKeyword = keyword.toLocaleLowerCase();
+  const normalizedText = text.toLocaleLowerCase();
+  const parts: Array<{ text: string; matched: boolean }> = [];
+  let start = 0;
+  let matchIndex = normalizedText.indexOf(normalizedKeyword, start);
+
+  while (matchIndex >= 0) {
+    if (matchIndex > start) {
+      parts.push({ text: text.slice(start, matchIndex), matched: false });
+    }
+    parts.push({ text: text.slice(matchIndex, matchIndex + keyword.length), matched: true });
+    start = matchIndex + keyword.length;
+    matchIndex = normalizedText.indexOf(normalizedKeyword, start);
+  }
+
+  if (start < text.length) {
+    parts.push({ text: text.slice(start), matched: false });
+  }
+
+  return parts.length > 0 ? parts : [{ text, matched: false }];
+}
