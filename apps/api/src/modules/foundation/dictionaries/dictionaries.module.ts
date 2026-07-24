@@ -5,9 +5,17 @@ import { AdministrativeDivisionController } from './administrative-division.cont
 import { AdministrativeDivisionRepository } from './administrative-division.repository';
 import { CompanyIndustryApplicationService } from './company-industry.application-service';
 import { CompanyIndustryController } from './company-industry.controller';
+import { StandardJobCatalogApplicationService } from './standard-job-catalog.application-service';
+import { StandardJobCatalogController } from './standard-job-catalog.controller';
 
 @Module({
-  controllers: [AdministrativeDivisionController, CompanyIndustryController],
-  providers: [AdministrativeDivisionApplicationService, AdministrativeDivisionRepository, CompanyIndustryApplicationService],
+  controllers: [AdministrativeDivisionController, CompanyIndustryController, StandardJobCatalogController],
+  providers: [
+    AdministrativeDivisionApplicationService,
+    AdministrativeDivisionRepository,
+    CompanyIndustryApplicationService,
+    StandardJobCatalogApplicationService,
+  ],
+  exports: [StandardJobCatalogApplicationService],
 })
 export class DictionariesModule {}

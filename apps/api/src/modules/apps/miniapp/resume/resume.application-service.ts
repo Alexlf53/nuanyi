@@ -96,6 +96,8 @@ export class MiniappResumeApplicationService {
     const industries = body.jobSeekingStatus === undefined ? current.industries : [body.jobSeekingStatus.trim()];
     const items = await this.jobExpectationService.update(scope, current.expectationId, {
       title,
+      standardJobCode: current.standardJobCode,
+      standardJobName: current.standardJobName,
       cities,
       salaryExpectation: body.salaryMode === 'negotiable' ? '面议' : salaryExpectation,
       industries,
@@ -373,6 +375,8 @@ function toCurrentExpectationProfile(item: SaveMiniappJobExpectationRequestDto &
   return {
     expectationId: item.expectationId,
     expectedPosition: item.title,
+    standardJobCode: item.standardJobCode,
+    standardJobName: item.standardJobName,
     expectedCities: item.cities,
     expectedSalary: salaryExpectation === '面议' ? undefined : salaryExpectation,
     salaryMode: salaryExpectation === '面议' ? 'negotiable' : salaryExpectation ? 'range' : undefined,

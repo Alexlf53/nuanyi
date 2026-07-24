@@ -41,7 +41,11 @@ export {
   publicJobSalaryRangeOptions,
 } from '../enums';
 export { standardJobCatalogItems } from '../enums';
-export type { StandardJobCatalogItemDto, StandardJobCatalogListDto } from '../enums';
+export type {
+  StandardJobCatalogItemDto,
+  StandardJobCatalogListDto,
+  StandardJobCatalogQueryDto,
+} from '../enums';
 
 export interface CompanyIndustryOptionDto {
   value: CompanyIndustry;
@@ -978,6 +982,8 @@ export const MINIAPP_JOB_EXPECTATION_MAX_ITEMS = 3;
 
 export interface MiniappJobExpectationWriteDto {
   title: string;
+  standardJobCode?: string;
+  standardJobName?: string;
   cities: string[];
   salaryExpectation?: string;
   industries?: string[];

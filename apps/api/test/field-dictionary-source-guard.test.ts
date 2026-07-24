@@ -43,9 +43,12 @@ function assertStatusMetaSourcesAreExported() {
 
 function assertApiDoesNotOwnStandardJobCatalogArray() {
   const source = readWorkspaceFile('apps/api/src/modules/apps/enterprise/standard-job-catalog/standard-job-catalog.application-service.ts');
+  const publicCatalogSource = readWorkspaceFile('apps/api/src/modules/foundation/dictionaries/standard-job-catalog.application-service.ts');
 
-  assertSourceIncludes(source, ["from '@nuanyi/shared-kernel'"], 'standard job catalog application service');
+  assertSourceIncludes(source, ['StandardJobCatalogApplicationService'], 'enterprise standard job catalog application service');
   assertSourceExcludes(source, ['const standardJobCatalogItems = ['], 'standard job catalog application service');
+  assertSourceIncludes(publicCatalogSource, ["from '@nuanyi/shared-kernel'", 'listStandardJobCatalogItems'], 'public standard job catalog application service');
+  assertSourceExcludes(publicCatalogSource, ['const standardJobCatalogItems = ['], 'public standard job catalog application service');
 }
 
 function assertEnterpriseWebDoesNotOwnStandardJobCatalogArray() {

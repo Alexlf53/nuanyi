@@ -9,6 +9,11 @@ export interface StandardJobCatalogListDto {
   items: StandardJobCatalogItemDto[];
 }
 
+export interface StandardJobCatalogQueryDto {
+  keyword?: string;
+  category?: string;
+}
+
 export const standardJobCatalogItems = [
   { code: 'OCC-CS-001', name: '售后客服专员', category: '客服', aliases: ['客服专员', '售后客服', '客服'] },
   { code: 'OCC-CS-002', name: '在线客服专员', category: '客服', aliases: ['客服专员', '在线客服', '客服'] },
@@ -56,3 +61,25 @@ export const standardJobCatalogItems = [
   { code: 'OCC-IT-002', name: '测试助理工程师', category: '互联网基础岗位' },
   { code: 'OCC-IT-003', name: '运维助理工程师', category: '互联网基础岗位' },
 ] as const satisfies readonly StandardJobCatalogItemDto[];
+
+export function listStandardJobCatalogItems(query: StandardJobCatalogQueryDto = {}): StandardJobCatalogListDto {
+  const keyword = query.keyword?.trim();
+  const category = query.category?.trim();
+
+  return {
+    items: standardJobCatalogItems.filter((item) => {
+      const matchedKeyword =
+        !keyword ||
+        item.name.includes(keyword) ||
+        item.category.includes(keyword) ||
+        item.code.includes(keyword) ||
+        ('aliases' in item && item.aliases.some((alias) => alias.includes(keyword)));
+
+      return matchedKeyword && (!category || item.category === category);
+    }),
+  };
+}
+
+export function findStandardJobCatalogItem(code: string): StandardJobCatalogItemDto | undefined {
+  return standardJobCatalogItems.find((item) => item.code === code);
+}

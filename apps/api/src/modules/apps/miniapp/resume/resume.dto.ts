@@ -6,7 +6,13 @@ export type {
 } from '@nuanyi/shared-kernel';
 import { BadRequestException } from '@nestjs/common';
 import { DEFAULT_COORDINATE_SYSTEM } from '@nuanyi/shared-kernel';
-import { resumeEducationOptions, type CoordinateSystem, type MiniappJobExpectationWriteDto, type SaveMiniappResumeRequestDto } from '@nuanyi/shared-kernel';
+import {
+  findStandardJobCatalogItem,
+  resumeEducationOptions,
+  type CoordinateSystem,
+  type MiniappJobExpectationWriteDto,
+  type SaveMiniappResumeRequestDto,
+} from '@nuanyi/shared-kernel';
 import type {
   CommitMiniappResumeAttachmentUploadRequestDto,
   DevMaterialUploadPreparationDto,
@@ -76,19 +82,31 @@ export function parseMiniappJobExpectationWriteDto(body: unknown): MiniappJobExp
     ? input.cities.filter((city): city is string => typeof city === 'string').map((city) => city.trim()).filter(Boolean)
     : [];
   const salaryExpectation = typeof input.salaryExpectation === 'string' ? input.salaryExpectation.trim() : undefined;
+  const standardJobCode = typeof input.standardJobCode === 'string' ? input.standardJobCode.trim() : undefined;
+  const standardJobName = typeof input.standardJobName === 'string' ? input.standardJobName.trim() : undefined;
   const industries = input.industries === undefined
     ? undefined
     : Array.isArray(input.industries)
       ? input.industries.filter((item): item is string => typeof item === 'string').map((item) => item.trim()).filter(Boolean)
       : null;
 
-  if (!title || cities.length === 0 || industries === null) {
+  if (
+    !title ||
+    cities.length === 0 ||
+    industries === null ||
+    (input.standardJobCode !== undefined && !standardJobCode) ||
+    (input.standardJobName !== undefined && !standardJobName) ||
+    Boolean(standardJobCode) !== Boolean(standardJobName)
+  ) {
     throw invalidJobExpectationInput();
   }
   if (salaryExpectation === '') {
     throw invalidJobExpectationInput();
   }
-  return { title, cities, salaryExpectation, industries };
+  if (standardJobCode && findStandardJobCatalogItem(standardJobCode)?.name !== standardJobName) {
+    throw invalidJobExpectationInput();
+  }
+  return { title, standardJobCode, standardJobName, cities, salaryExpectation, industries };
 }
 
 function invalidJobExpectationInput(): BadRequestException {
@@ -104,6 +122,8 @@ function invalidJobExpectationInput(): BadRequestException {
 export interface MiniappCurrentJobExpectationProfileDto {
   expectationId: string;
   expectedPosition: string;
+  standardJobCode?: string;
+  standardJobName?: string;
   expectedCities: string[];
   expectedSalary?: string;
   salaryMode?: 'range' | 'negotiable';
