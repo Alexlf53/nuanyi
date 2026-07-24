@@ -14,6 +14,7 @@ export type EnterpriseJobPostingListQuery = EnterpriseJobPostingListQueryDto;
 export interface SaveEnterpriseJobDraftRequestDto {
   jobId?: string;
   title?: string;
+  jobCatalogLeafId?: string;
   standardJobCode?: string;
   standardJobName?: string;
   salaryMode?: JobSalaryMode;

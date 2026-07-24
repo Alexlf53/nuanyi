@@ -19,6 +19,7 @@ import {
   EnterpriseJobPostingListResponseDto,
   SaveEnterpriseJobDraftRequestDto,
 } from './job-posting.dto';
+import { EnterpriseJobCatalogApplicationService } from '../job-catalog/job-catalog.application-service';
 
 @Injectable()
 export class EnterpriseJobPostingApplicationService {
@@ -29,6 +30,8 @@ export class EnterpriseJobPostingApplicationService {
     private readonly enterpriseSessionService: EnterpriseSessionService,
     @Inject(AddressCoordinateResolverService)
     private readonly coordinateResolver: AddressCoordinateResolverService,
+    @Inject(EnterpriseJobCatalogApplicationService)
+    private readonly jobCatalogService: EnterpriseJobCatalogApplicationService,
   ) {}
 
   async saveDraft(
@@ -37,10 +40,11 @@ export class EnterpriseJobPostingApplicationService {
   ): Promise<EnterpriseJobPostingDto> {
     try {
       const session = this.enterpriseSessionService.fromRequestContext(requestContext);
-      const normalizedBody = this.normalizeDraftBody(body);
-      const current = normalizedBody.jobId
-        ? await this.loadOwnedJobForDraft(normalizedBody.jobId, session)
+      const jobId = this.normalizeJobId(body.jobId);
+      const current = jobId
+        ? await this.loadOwnedJobForDraft(jobId, session)
         : null;
+      const normalizedBody = await this.normalizeDraftBody(body, current);
       const { longitude, latitude } = await this.resolveDraftCoordinate(normalizedBody, current);
 
       const input = {
@@ -247,20 +251,31 @@ export class EnterpriseJobPostingApplicationService {
     throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, `职位分页参数 ${field} 不合法`);
   }
 
-  private normalizeDraftBody(body: SaveEnterpriseJobDraftRequestDto): Omit<
+  private async normalizeDraftBody(
+    body: SaveEnterpriseJobDraftRequestDto,
+    current: EnterpriseJobPostingDto | null,
+  ): Promise<Omit<
     SubmitJobPostingInput,
     'companyId' | 'companyName' | 'accountId' | 'companyAuthStatus'
-  > {
+  >> {
     const raw = body;
     const address = raw.address ?? raw.workAddress ?? '';
+    const jobCatalogLeafId = raw.jobCatalogLeafId?.trim() || current?.jobCatalogLeafId;
+    if (!jobCatalogLeafId && !current) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '请选择三级职位名称');
+    }
+    const jobCatalogLeaf = jobCatalogLeafId
+      ? await this.jobCatalogService.requireLeaf(jobCatalogLeafId)
+      : null;
     const isLegacyNegotiable =
       raw.salaryMode === undefined &&
       (raw.salaryNegotiable === true || raw.salaryText?.trim() === '面议');
     const base = {
       jobId: this.normalizeJobId(raw.jobId) ?? undefined,
-      title: this.normalizeRequiredText(raw.title, '职位标题必填'),
-      standardJobCode: raw.standardJobCode?.trim() || undefined,
-      standardJobName: raw.standardJobName?.trim() || undefined,
+      title: jobCatalogLeaf?.name ?? this.normalizeRequiredText(raw.title, '职位标题必填'),
+      jobCatalogLeafId: jobCatalogLeaf?.id,
+      standardJobCode: jobCatalogLeaf ? undefined : raw.standardJobCode?.trim() || undefined,
+      standardJobName: jobCatalogLeaf ? undefined : raw.standardJobName?.trim() || undefined,
       headcount: this.normalizePositiveIntegerValue(raw.headcount, 1, '招聘人数必须为正整数'),
       experienceRequirement: raw.experienceRequirement ?? '',
       educationRequirement: raw.educationRequirement ?? '',
@@ -382,7 +397,7 @@ export class EnterpriseJobPostingApplicationService {
   }
 
   private async resolveDraftCoordinate(
-    input: ReturnType<EnterpriseJobPostingApplicationService['normalizeDraftBody']>,
+    input: Awaited<ReturnType<EnterpriseJobPostingApplicationService['normalizeDraftBody']>>,
     current: EnterpriseJobPostingDto | null,
   ): Promise<{ longitude: number; latitude: number }> {
     const lookupAddress = buildLookupAddress(input.province, input.city, input.district, input.address);

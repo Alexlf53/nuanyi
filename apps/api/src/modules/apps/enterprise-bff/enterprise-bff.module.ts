@@ -26,6 +26,8 @@ import { EnterpriseInterviewApplicationService } from '../enterprise/interviews/
 import { EnterpriseInterviewController } from '../enterprise/interviews/interview.controller';
 import { EnterpriseJobPostingApplicationService } from '../enterprise/jobs/job-posting.application-service';
 import { EnterpriseJobPostingController } from '../enterprise/jobs/job-posting.controller';
+import { EnterpriseJobCatalogApplicationService } from '../enterprise/job-catalog/job-catalog.application-service';
+import { EnterpriseJobCatalogController } from '../enterprise/job-catalog/job-catalog.controller';
 import { EnterpriseRbacApplicationService } from '../enterprise/rbac/rbac.application-service';
 import { EnterpriseRbacController } from '../enterprise/rbac/rbac.controller';
 import { EnterpriseAccountPrismaRepository } from '../enterprise/rbac/enterprise-account.prisma-repository';
@@ -61,6 +63,7 @@ import { DatabaseModule } from '../../foundation/database/database.module';
     EnterpriseCompanyAlbumController,
     EnterpriseMemberGradeController,
     EnterpriseJobPostingController,
+    EnterpriseJobCatalogController,
     EnterpriseApplicationController,
     EnterpriseAuthController,
     EnterpriseCandidateController,
@@ -78,6 +81,7 @@ import { DatabaseModule } from '../../foundation/database/database.module';
     CompanyAlbumPrismaRepository,
     EnterpriseMemberGradeApplicationService,
     EnterpriseJobPostingApplicationService,
+    EnterpriseJobCatalogApplicationService,
     EnterpriseApplicationApplicationService,
     EnterpriseCandidateApplicationService,
     EnterpriseCandidateByJobApplicationService,

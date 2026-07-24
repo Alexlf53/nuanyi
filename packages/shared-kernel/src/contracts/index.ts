@@ -728,6 +728,34 @@ export type MiniappDisabilityCertificationErrorCode =
 
 export type JobSalaryMode = 'range' | 'negotiable';
 
+export interface JobCatalogLeafDto {
+  id: string;
+  name: string;
+}
+
+export interface JobCatalogLevel2Dto {
+  name: string;
+  leaves: JobCatalogLeafDto[];
+}
+
+export interface JobCatalogLevel1Dto {
+  name: string;
+  categories: JobCatalogLevel2Dto[];
+}
+
+export interface JobCatalogTreeDto {
+  categories: JobCatalogLevel1Dto[];
+}
+
+export interface JobCatalogLeafSearchItemDto extends JobCatalogLeafDto {
+  level1Name: string;
+  level2Name: string;
+}
+
+export interface JobCatalogLeafSearchDto {
+  items: JobCatalogLeafSearchItemDto[];
+}
+
 export interface JobSalaryRangeDto {
   min: number;
   max: number;
@@ -753,6 +781,7 @@ export const JOB_DESCRIPTION_MAX_LENGTH = 5000;
 
 export interface BaseJobPostingRequestDto {
   title: string;
+  jobCatalogLeafId?: string;
   standardJobCode?: string;
   standardJobName?: string;
   headcount: number;

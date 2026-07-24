@@ -14,6 +14,7 @@ import {
 type JobResponse = {
   jobId: string;
   title: string;
+  jobCatalogLeafId?: string;
   companyId: string;
   province: string;
   city: string;
@@ -94,7 +95,8 @@ async function main() {
       method: 'POST',
       headers: headers(sessionA.token),
       body: JSON.stringify({
-        title: '地理编码职位',
+        title: '前端伪造标题',
+        jobCatalogLeafId: 'JC-001-001-001',
         salaryMode: 'range',
         salaryRange: { min: 6000, max: 8000, months: 12 },
         headcount: 1,
@@ -110,7 +112,8 @@ async function main() {
     assert.equal(created.status, 201, JSON.stringify(created.body));
     assert.deepEqual(created.body.data, {
       ...created.body.data,
-      title: '地理编码职位',
+      title: 'Java',
+      jobCatalogLeafId: 'JC-001-001-001',
       companyId: companyA,
       province: '浙江省',
       city: '杭州市',
@@ -208,10 +211,11 @@ async function main() {
 
     const persisted = await runtime.prisma.job.findUniqueOrThrow({
       where: { id: created.body.data.jobId },
-      select: { title: true, address: true, longitude: true, latitude: true, companyId: true },
+      select: { title: true, jobCatalogLeafId: true, address: true, longitude: true, latitude: true, companyId: true },
     });
     assert.equal(persisted.companyId, companyA);
-    assert.equal(persisted.title, '地理编码职位-更新标题');
+    assert.equal(persisted.title, 'Java');
+    assert.equal(persisted.jobCatalogLeafId, 'JC-001-001-001');
     assert.equal(persisted.address, '文三路 90 号');
     assert.equal(persisted.longitude.toString(), '120.111111');
     assert.equal(persisted.latitude.toString(), '30.222222');

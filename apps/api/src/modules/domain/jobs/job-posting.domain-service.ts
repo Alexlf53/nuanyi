@@ -701,6 +701,7 @@ export class JobPostingDomainService {
       companyId: input.companyId,
       companyName: input.companyName,
       title: input.title.trim(),
+      jobCatalogLeafId: input.jobCatalogLeafId?.trim() || undefined,
       standardJobCode: input.standardJobCode?.trim() || undefined,
       standardJobName: input.standardJobName?.trim() || undefined,
       salaryMode: salary.salaryMode,

@@ -34,6 +34,7 @@ export type SubmitJobPostingInput = (SubmitJobPostingRequestDto | LegacyRangeJob
   salaryMonths?: number | null;
   standardJobCode?: string;
   standardJobName?: string;
+  jobCatalogLeafId?: string;
   jobId?: string;
   companyId: string;
   companyName: string;

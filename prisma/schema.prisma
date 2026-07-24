@@ -186,6 +186,7 @@ model Job {
   companyName           String
   publisherAccountId    String?
   title                 String
+  jobCatalogLeafId      String?
   standardJobCode       String?
   standardJobName       String?
   salaryMode            String
@@ -226,6 +227,7 @@ model Job {
   operationLogs         JobOperationLog[]
   applications          Application[]
   leads                 ApplicationLead[]
+  jobCatalogLeaf        JobCatalogLeaf?   @relation(fields: [jobCatalogLeafId], references: [id])
 
   @@index([companyId, updatedAt(sort: Desc)])
   @@index([status, updatedAt(sort: Desc)])
@@ -233,7 +235,23 @@ model Job {
   @@index([currentAuditTaskId])
   @@index([deletedAt])
   @@index([jobGroupId])
+  @@index([jobCatalogLeafId])
   @@map("jobs")
+}
+
+model JobCatalogLeaf {
+  id          String @id
+  level1Name  String
+  level2Name  String
+  name        String
+  level1Order Int
+  level2Order Int
+  leafOrder   Int
+  jobs        Job[]
+
+  @@unique([level1Name, level2Name, name])
+  @@index([level1Order, level2Order, leafOrder])
+  @@map("job_catalog_leaves")
 }
 
 model JobAuditTask {
