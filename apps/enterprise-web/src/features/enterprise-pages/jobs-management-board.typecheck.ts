@@ -56,6 +56,7 @@ if (
 
 const rangeSalaryPayload = mapEnterpriseJobDraftInputForTypecheck({
   title: '客服专员',
+  jobCatalogLeafId: 'JC-004-001-001',
   city: '杭州',
   workAddress: '杭州市西湖区文三路 90 号',
   description: '负责客服工作',
@@ -74,6 +75,7 @@ if (
 
 const negotiableSalaryPayload = mapEnterpriseJobDraftInputForTypecheck({
   title: '客服专员',
+  jobCatalogLeafId: 'JC-004-001-001',
   city: '杭州',
   workAddress: '杭州市西湖区文三路 90 号',
   description: '负责客服工作',
@@ -212,6 +214,7 @@ if (toReadableEnterpriseJobApiError('HTTP 500') !== '系统错误') {
 if (!(
   mapEnterpriseJobDraftInputForTypecheck({
     title: '数据标注员',
+    jobCatalogLeafId: 'JC-004-001-001',
     city: '杭州',
     workAddress: '杭州市西湖区文三路 90 号',
     description: '负责数据标注和整理',
@@ -242,7 +245,7 @@ if (publishedRecord.publishStatus !== 'published') {
 
 const jobCatalogDraftPayload = mapEnterpriseJobDraftInputForTypecheck({
   title: '售后客服专员',
-  jobCatalogLeafId: 'job-catalog-leaf-customer-service',
+  jobCatalogLeafId: 'JC-004-001-001',
   city: '杭州',
   workAddress: '杭州市西湖区文三路 90 号',
   description: '负责客户服务',
@@ -250,8 +253,26 @@ const jobCatalogDraftPayload = mapEnterpriseJobDraftInputForTypecheck({
   salaryRange: { min: 5000, max: 7000, months: 12 },
 });
 
-if (jobCatalogDraftPayload.jobCatalogLeafId !== 'job-catalog-leaf-customer-service') {
+if (jobCatalogDraftPayload.jobCatalogLeafId !== 'JC-004-001-001') {
   throw new Error('Enterprise job draft payload must carry the selected job catalog leaf id.');
+}
+
+let missingJobCatalogLeafError: unknown;
+try {
+  mapEnterpriseJobDraftInputForTypecheck({
+    title: '客服专员',
+    city: '杭州',
+    workAddress: '杭州市西湖区文三路 90 号',
+    description: '负责客服工作',
+    salaryMode: 'range',
+    salaryRange: { min: 5000, max: 7000, months: 12 },
+  });
+} catch (error) {
+  missingJobCatalogLeafError = error;
+}
+
+if (!(missingJobCatalogLeafError instanceof Error) || missingJobCatalogLeafError.message !== '请选择三级职位名称') {
+  throw new Error('Enterprise job create payload without a job catalog leaf must be rejected.');
 }
 
 if ('standardJobCode' in jobCatalogDraftPayload || 'standardJobName' in jobCatalogDraftPayload) {
