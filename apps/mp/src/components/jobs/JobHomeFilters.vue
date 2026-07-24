@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { MiniappJobListQuery } from '@/adapters/miniapp-job-api';
 
 export interface JobHomeExpectationTab {
@@ -23,6 +23,12 @@ const emit = defineEmits<{
   selectExpectation: [expectationId: string];
   retryExpectations: [];
 }>();
+
+const selectedSort = ref(props.query.sort ?? 'recommended');
+
+watch(() => props.query.sort, (sort) => {
+  selectedSort.value = sort ?? 'recommended';
+});
 
 const activeExpectationTabId = computed(() => {
   const selected = props.expectations.find((item) => item.isCurrent);
@@ -58,6 +64,7 @@ function openSearchPage() {
 }
 
 function selectLatest() {
+  selectedSort.value = 'latest';
   emit('apply', { ...props.query, sort: 'latest' });
 }
 
@@ -67,10 +74,12 @@ function selectNearby() {
     return;
   }
 
+  selectedSort.value = 'nearby';
   emit('apply', { ...props.query, sort: 'nearby' });
 }
 
 function selectRecommended() {
+  selectedSort.value = 'recommended';
   emit('apply', { ...props.query, sort: 'recommended' });
 }
 </script>
@@ -111,16 +120,16 @@ function selectRecommended() {
 
     <view class="job-home-filters__sort-row">
       <view class="job-home-filters__sort-tabs" role="tablist" aria-label="职位排序">
-        <text class="job-home-filters__sort-tab" :class="{ 'is-active': query.sort === 'recommended' }" role="tab" :aria-selected="query.sort === 'recommended'" @tap="selectRecommended">推荐</text>
+        <text class="job-home-filters__sort-tab" :class="{ 'is-active': selectedSort === 'recommended' }" role="tab" :aria-selected="selectedSort === 'recommended'" @tap="selectRecommended">推荐</text>
         <text
           class="job-home-filters__sort-tab"
-          :class="{ 'is-active': query.sort === 'nearby', 'is-disabled': !nearbyAvailable }"
+          :class="{ 'is-active': selectedSort === 'nearby', 'is-disabled': !nearbyAvailable }"
           role="tab"
-          :aria-selected="query.sort === 'nearby'"
+          :aria-selected="selectedSort === 'nearby'"
           :aria-disabled="!nearbyAvailable"
           @tap="selectNearby"
         >附近</text>
-        <text class="job-home-filters__sort-tab is-latest" :class="{ 'is-active': query.sort === 'latest' }" role="tab" :aria-selected="query.sort === 'latest'" @tap="selectLatest">最新</text>
+        <text class="job-home-filters__sort-tab is-latest" :class="{ 'is-active': selectedSort === 'latest' }" role="tab" :aria-selected="selectedSort === 'latest'" @tap="selectLatest">最新</text>
       </view>
       <view class="job-home-filters__sort-actions">
         <button class="job-home-filters__city-chip" aria-label="选择工作城市" @tap="openCityPage">

@@ -19,7 +19,6 @@ const {
   nearbyAvailable,
   isLoadingMore,
   loadMoreFailed,
-  refreshFeedbackState,
   runtimeState,
   runtimeMockVisible,
   runtimeCopy,
@@ -115,20 +114,6 @@ function openJob(jobId: string) {
       @retry-expectations="handleExpectationsRetry"
     />
 
-    <view
-      class="jobs-page__refresh-feedback"
-      :class="{
-        'is-visible': refreshFeedbackState !== 'idle',
-        'is-loading': refreshFeedbackState === 'loading',
-        'is-updated': refreshFeedbackState === 'updated'
-      }"
-    >
-      <view v-if="refreshFeedbackState === 'loading'" class="jobs-page__refresh-loading">
-        <view class="jobs-page__refresh-spinner" />
-      </view>
-      <text v-else-if="refreshFeedbackState === 'updated'" class="jobs-page__refresh-text">职位已更新</text>
-    </view>
-
     <text v-if="!runtimeCopy" class="jobs-page__hint">先看岗位要求和工作地点，再决定要不要继续投递。</text>
 
     <RuntimeMockPanel class="jobs-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="职位列表" @change="setRuntimeState" />
@@ -154,42 +139,6 @@ function openJob(jobId: string) {
   background: var(--ny-color-page-bg);
 }
 
-.jobs-page__refresh-feedback {
-  display: flex;
-  height: 0;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  background: var(--ny-color-page-bg);
-  transition: height 0.2s ease;
-}
-
-.jobs-page__refresh-feedback.is-visible {
-  height: 92rpx;
-}
-
-.jobs-page__refresh-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.jobs-page__refresh-spinner {
-  width: 48rpx;
-  height: 48rpx;
-  border: 5rpx solid rgba(16, 167, 163, 0.2);
-  border-top-color: var(--ny-color-primary);
-  border-radius: 999rpx;
-  animation: jobs-page-refresh-spin 0.8s linear infinite;
-}
-
-.jobs-page__refresh-text {
-  color: var(--ny-color-primary);
-  font-size: var(--ny-font-secondary-size);
-  font-weight: 700;
-  line-height: var(--ny-font-secondary-line);
-}
-
 .jobs-page__hint {
   display: block;
   padding: 0 var(--ny-page-padding-x);
@@ -206,31 +155,8 @@ function openJob(jobId: string) {
   --jobs-list-top-gap: 12rpx;
 }
 
-:global(.ny-large-text.jobs-page) .jobs-page__refresh-feedback.is-visible {
-  height: 108rpx;
-}
-
-:global(.ny-large-text.jobs-page) .jobs-page__refresh-spinner {
-  width: 56rpx;
-  height: 56rpx;
-}
-
-:global(.ny-large-text.jobs-page) .jobs-page__refresh-text {
-  font-size: 32rpx;
-  line-height: 46rpx;
-}
-
 :global(.ny-large-text.jobs-page) .jobs-page__runtime-panel {
   margin: 16rpx 24rpx 0;
 }
 
-@keyframes jobs-page-refresh-spin {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
-}
 </style>
