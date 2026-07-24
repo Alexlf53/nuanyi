@@ -2,7 +2,6 @@
 
 import {
   AuditOutlined,
-  BellOutlined,
   CrownOutlined,
   DashboardOutlined,
   LogoutOutlined,
@@ -10,7 +9,7 @@ import {
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons';
-import { Avatar, Badge, Breadcrumb, Button, Layout, Menu, Result, Space, Tag } from 'antd';
+import { Breadcrumb, Button, Layout, Menu, Result, Space } from 'antd';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
@@ -349,14 +348,7 @@ function AdminShellContent({ children }: PropsWithChildren) {
     <Layout className="admin-shell">
       <Sider width={248} theme="dark" className="admin-sider">
         <div className="admin-brand">
-          <Avatar size={36} className="admin-brand-avatar">
-            暖
-          </Avatar>
-          <div className="admin-brand-copy">
-            <span className="admin-brand-title">
-              暖益管理平台
-            </span>
-          </div>
+          <span className="admin-brand-title">暖益管理平台</span>
         </div>
         {visibility.status === 'ready' ? (
           <Menu
@@ -379,10 +371,6 @@ function AdminShellContent({ children }: PropsWithChildren) {
         <Header className="admin-header">
           <Breadcrumb aria-label="平台端面包屑" items={buildBreadcrumbItems(activeRoute)} />
           <Space size={12} wrap>
-            <Badge count={5} size="small">
-              <Button aria-label="通知" icon={<BellOutlined />} />
-            </Badge>
-            <Tag color="blue">平台管理员</Tag>
             <Button
               icon={<LogoutOutlined />}
               onClick={() => {

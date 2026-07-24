@@ -2,7 +2,6 @@
 
 import { SearchOutlined } from '@ant-design/icons';
 import {
-  Alert,
   Button,
   Card,
   Empty,
@@ -21,6 +20,7 @@ import {
 } from '@nuanyi/shared-kernel';
 import { AdminInlineLoadingState } from '../shared/admin-loading-state';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminErrorToast } from '../../admin-error-toast';
 import {
   buildAdminTabItems,
   buildCountedAdminTabItems,
@@ -246,16 +246,6 @@ export function LeadsPage() {
   const refreshAfterAction = async (updatedLead: LeadPoolDetail) => {
     await loadRows(submittedQuery);
     await refreshDetail(updatedLead.leadId);
-  };
-
-  const retryListRead = () => {
-    void loadRows(submittedQuery);
-  };
-
-  const retryDetailRead = () => {
-    if (detailLeadId) {
-      void loadDetail(detailLeadId);
-    }
   };
 
   const runLeadAction = async (
@@ -491,19 +481,7 @@ export function LeadsPage() {
           description="保留当前筛选、标签页和表头，数据返回后会自动填充列表。"
         />
       ) : null}
-      {listReadError ? (
-        <Alert
-          className="admin-page-alert"
-          message={listReadError}
-          type="error"
-          showIcon
-          action={
-            <Button size="small" onClick={retryListRead}>
-              重试
-            </Button>
-          }
-        />
-      ) : null}
+      <AdminErrorToast content={listReadError} />
       <Card className="admin-page-fill">
         <Tabs
           activeKey={activeStatusTab}
@@ -547,7 +525,6 @@ export function LeadsPage() {
           setDetailLeadId(null);
           setDetailReadError(null);
         }}
-        onRetry={retryDetailRead}
       />
       <LeadPoolActionDialogs
         actionLead={actionLead}

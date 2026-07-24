@@ -1,7 +1,7 @@
 'use client';
 
-import { EditOutlined, HistoryOutlined, ReloadOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Descriptions, Empty, Form, Modal, Select, Space, Table, Tag, Typography, message } from 'antd';
+import { EditOutlined, HistoryOutlined } from '@ant-design/icons';
+import { Button, Card, Descriptions, Empty, Form, Modal, Select, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminInlineLoadingState } from '../shared/admin-loading-state';
@@ -19,6 +19,7 @@ import {
   type DisabledMemberTierChangeLogList,
 } from './admin-disabled-member-client';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminErrorToast } from '../../admin-error-toast';
 
 const { Text } = Typography;
 
@@ -257,14 +258,6 @@ export function DisabledMembersPage() {
   return (
     <AdminPageShell>
       {contextHolder}
-      <Space align="center" style={{ justifyContent: 'space-between', width: '100%' }}>
-        <Space direction="vertical" size={0}>
-          <Text strong>残疾人会员</Text>
-        </Space>
-        <Button type="primary" icon={<ReloadOutlined />} loading={loading} onClick={() => void loadMembers(listData.pagination.page, listData.pagination.pageSize)}>
-          重新拉取
-        </Button>
-      </Space>
       {loading && listData.items.length === 0 && !errorMessage ? (
         <AdminInlineLoadingState
           title="正在加载残疾人会员列表"
@@ -272,7 +265,7 @@ export function DisabledMembersPage() {
         />
       ) : null}
       <Card title="会员列表" extra={<Text type="secondary">共 {listData.pagination.totalItems} 人</Text>}>
-        {errorMessage ? <Alert type="error" showIcon message={errorMessage} style={{ marginBottom: 16 }} /> : null}
+        <AdminErrorToast content={errorMessage} />
         <Table
           columns={memberColumns(pendingUserId, handleOpenEdit, handleOpenLogs)}
           dataSource={listData.items}
@@ -335,7 +328,7 @@ export function DisabledMembersPage() {
         footer={null}
         width={860}
       >
-        {logErrorMessage ? <Alert type="error" showIcon message={logErrorMessage} style={{ marginBottom: 16 }} /> : null}
+        <AdminErrorToast content={logErrorMessage} />
         <Table
           columns={changeLogColumns}
           dataSource={logData.items}

@@ -50,7 +50,6 @@ const page = read('src/features/platform-pages/settings/roles-page.tsx');
   'name="scopeLabel"',
   'name="permissionCodes"',
   "getSafeAdminRbacErrorMessage(error, '角色详情加载失败，请稍后重试')",
-  '重新加载',
   'destroyOnClose',
   'okButtonProps={{ disabled: isEditLoading || !editingRole || !canEditRoles }}',
   "messageApi.error(getSafeAdminRbacErrorMessage(error, '角色保存失败，请稍后重试'))",

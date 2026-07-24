@@ -16,6 +16,14 @@ type AdminApiErrorBody = {
 
 type AdminApiErrorFactory = (message: string, status: number) => Error;
 
+export const ADMIN_NETWORK_BUSY_MESSAGE = '网络繁忙，刷新重试';
+export const ADMIN_PERMISSION_DENIED_MESSAGE = '暂无权限，请联系管理员';
+export const ADMIN_NETWORK_UNAVAILABLE_EVENT = 'nuanyi:admin-network-unavailable';
+
+export function isAdminNetworkBusyMessage(message: string | null | undefined): boolean {
+  return message === ADMIN_NETWORK_BUSY_MESSAGE;
+}
+
 export type AdminRequestJsonOptions = {
   basePath?: string;
   init?: RequestInit;
@@ -126,6 +134,14 @@ export async function readAdminApiErrorMessage(response: Response) {
     return '登录状态已失效，请重新登录';
   }
 
+  if (response.status === 403) {
+    return ADMIN_PERMISSION_DENIED_MESSAGE;
+  }
+
+  if (response.status >= 500) {
+    return ADMIN_NETWORK_BUSY_MESSAGE;
+  }
+
   try {
     const body = (await response.json()) as AdminApiErrorBody;
     const bodyMessage = typeof body.message === 'string'
@@ -173,10 +189,20 @@ export async function requestAdminJson<T>(
     createError,
   }: AdminRequestJsonOptions,
 ): Promise<T> {
-  const response = await requestAdminResponse(path, { basePath, init, requireAdminBearer });
+  let response: Response;
+  try {
+    response = await requestAdminResponse(path, { basePath, init, requireAdminBearer });
+  } catch {
+    notifyAdminNetworkUnavailable();
+    throw createError(ADMIN_NETWORK_BUSY_MESSAGE, 0);
+  }
 
   if (!response.ok) {
-    throw createError(await readAdminApiErrorMessage(response), response.status);
+    const message = await readAdminApiErrorMessage(response);
+    if (response.status >= 500) {
+      notifyAdminNetworkUnavailable();
+    }
+    throw createError(message, response.status);
   }
 
   const body = (await response.json()) as unknown;
@@ -186,6 +212,14 @@ export async function requestAdminJson<T>(
   }
 
   return body.data;
+}
+
+function notifyAdminNetworkUnavailable() {
+  if (typeof window === 'undefined' || !('dispatchEvent' in window)) {
+    return;
+  }
+
+  window.dispatchEvent(new Event(ADMIN_NETWORK_UNAVAILABLE_EVENT));
 }
 
 export async function requestAdminResponse(

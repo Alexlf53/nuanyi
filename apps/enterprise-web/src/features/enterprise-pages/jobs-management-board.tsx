@@ -263,10 +263,11 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
               },
             })}
 
-            <Card>
+            <Card className="enterprise-list-card">
               <h1 className="sr-only">职位列表</h1>
               <div className={ENTERPRISE_TAB_ACTION_BAR_CLASS_NAME}>
                 <Tabs
+                  className="enterprise-list-tabs"
                   activeKey={activeStatus}
                   items={buildEnterpriseJobStatusTabItems(statusCounts)}
                   onChange={(key) => {

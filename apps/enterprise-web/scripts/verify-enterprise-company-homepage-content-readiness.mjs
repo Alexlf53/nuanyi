@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const shell = readFileSync(join(root, 'src/features/enterprise-pages/company-homepage-board.tsx'), 'utf8');
+const contentShell = readFileSync(join(root, 'src/features/enterprise-pages/company-content-shell.tsx'), 'utf8');
 
 const stoppedRoutes = [
   'business',
@@ -16,10 +17,9 @@ for (const route of stoppedRoutes) {
   assert.doesNotMatch(page, /Board|ProtectedEnterprisePage/);
 }
 
-assert.match(shell, /href="\/company\/album"/);
-assert.match(shell, /href="\/company\/benefits"/);
-assert.match(shell, /href="\/company\/introduction"/);
-assert.match(shell, /href="\/company\/talent-development"/);
+for (const path of ['/company/work-schedule', '/company/benefits', '/company/introduction', '/company/album', '/company/talent-development']) {
+  assert.match(contentShell, new RegExp(path.replaceAll('/', '\\/')));
+}
 assert.doesNotMatch(shell, /\/company\/business/);
 
 console.log('enterprise company homepage content readiness verification passed');
