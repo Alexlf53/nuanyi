@@ -1,0 +1,132 @@
+import 'reflect-metadata';
+
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from '../src/app.module';
+import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
+import { PrismaService } from '../src/modules/foundation/database/prisma.service';
+
+type ApiSuccess<T> = { success: true; data: T };
+type ApiError = { success: false; error: { code: string; message: string } };
+type Preparation = { fileId: string; fileName: string; mimeType: string; fileSize: number; uploadToken: string; uploadUrl: string; headers: Record<string, string> };
+type Material = { materialId: string; materialType?: string; fileName: string; mimeType?: string; fileSize?: number };
+type Current = { status: string; materials: Material[] };
+
+async function boot() {
+  assert.ok(process.env.DATABASE_URL, 'DATABASE_URL is required');
+  process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real';
+  process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
+  const app = await NestFactory.create(AppModule, { logger: false });
+  app.setGlobalPrefix('api/v1');
+  await app.listen(0, '127.0.0.1');
+  return { app, baseUrl: await app.getUrl(), prisma: app.get(PrismaService) };
+}
+
+async function request<T>(baseUrl: string, path: string, init?: RequestInit) {
+  const response = await fetch(`${baseUrl}${path}`, init);
+  return { status: response.status, body: await response.json() as T };
+}
+
+function headers(token: string) { return { authorization: `Bearer ${token}`, 'content-type': 'application/json' }; }
+
+async function createSession(prisma: PrismaService, baseUrl: string, userId: string, phone: string) {
+  const password = createPasswordHash('MaterialPass2026');
+  const account = await prisma.authAccount.create({ data: { surface: 'miniapp', accountKey: `miniapp-material-${userId}`, phone, passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active', userId } });
+  const login = await request<{ token: string }>(baseUrl, '/api/v1/miniapp/auth/login/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, password: 'MaterialPass2026' }) });
+  assert.equal(login.status, 201, JSON.stringify(login.body));
+  return { accountId: account.id, token: login.body.token };
+}
+
+async function uploadAndCommit(baseUrl: string, token: string, materialType: string, fileName: string, mimeType: string, replaceMaterialId?: string) {
+  const bytes = Buffer.from(`${materialType}-${fileName}`);
+  const prepared = await request<ApiSuccess<Preparation>>(baseUrl, '/api/v1/miniapp/disability-certification/upload-preparations', { method: 'POST', headers: headers(token), body: JSON.stringify({ materialType, fileName, mimeType, fileSize: bytes.length }) });
+  assert.equal(prepared.status, 201, JSON.stringify(prepared.body));
+  const uploaded = await fetch(`${baseUrl}${prepared.body.data.uploadUrl}`, { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-upload-token': prepared.body.data.headers['x-upload-token'] }, body: bytes });
+  assert.equal(uploaded.status, 201);
+  return request<ApiSuccess<Current>>(baseUrl, '/api/v1/miniapp/disability-certification/materials', {
+    method: 'POST', headers: headers(token), body: JSON.stringify({ materialType, fileId: prepared.body.data.fileId, fileName, mimeType, fileSize: bytes.length, uploadToken: prepared.body.data.uploadToken, replaceMaterialId }),
+  });
+}
+
+async function main() {
+  const suffix = randomUUID();
+  const userA = `miniapp-material-a-${suffix}`;
+  const userB = `miniapp-material-b-${suffix}`;
+  const phoneBase = String(Date.now()).slice(-9);
+  let first = await boot();
+  let second: Awaited<ReturnType<typeof boot>> | undefined;
+  try {
+    const sessionA = await createSession(first.prisma, first.baseUrl, userA, `16${phoneBase}`);
+    const sessionB = await createSession(first.prisma, first.baseUrl, userB, `18${phoneBase}`);
+    const anonymous = await request<ApiError>(first.baseUrl, '/api/v1/miniapp/disability-certification/materials', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(anonymous.status, 401);
+
+    for (const body of [
+      { materialType: 'certificate_front', fileName: 'front.pdf', mimeType: 'application/pdf', fileSize: 1 },
+      { materialType: 'supplementary', fileName: 'bad.gif', mimeType: 'image/gif', fileSize: 1 },
+      { materialType: 'certificate_back', fileName: 'large.png', mimeType: 'image/png', fileSize: 10 * 1024 * 1024 + 1 },
+    ]) {
+      const invalid = await request<ApiError>(first.baseUrl, '/api/v1/miniapp/disability-certification/upload-preparations', { method: 'POST', headers: headers(sessionA.token), body: JSON.stringify(body) });
+      assert.equal(invalid.status, 400, JSON.stringify(invalid.body));
+    }
+
+    const front = await uploadAndCommit(first.baseUrl, sessionA.token, 'certificate_front', 'front-one.png', 'image/png');
+    assert.equal(front.status, 201, JSON.stringify(front.body));
+    assert.equal(front.body.data.materials.filter((item) => item.materialType === 'certificate_front').length, 1);
+    const firstFrontId = front.body.data.materials.find((item) => item.materialType === 'certificate_front')!.materialId;
+    const replaced = await uploadAndCommit(first.baseUrl, sessionA.token, 'certificate_front', 'front-two.png', 'image/png');
+    assert.equal(replaced.status, 201, JSON.stringify(replaced.body));
+    assert.equal(replaced.body.data.materials.filter((item) => item.materialType === 'certificate_front').length, 1);
+    assert.equal(replaced.body.data.materials.some((item) => item.materialId === firstFrontId), false);
+    const back = await uploadAndCommit(first.baseUrl, sessionA.token, 'certificate_back', 'back.png', 'image/png');
+    assert.equal(back.status, 201, JSON.stringify(back.body));
+    const firstSupplementary = await uploadAndCommit(first.baseUrl, sessionA.token, 'supplementary', 'extra-1.pdf', 'application/pdf');
+    assert.equal(firstSupplementary.status, 201, JSON.stringify(firstSupplementary.body));
+    const supplementaryId = firstSupplementary.body.data.materials.find((item) => item.materialType === 'supplementary')!.materialId;
+    for (let index = 2; index <= 5; index += 1) {
+      const committed = await uploadAndCommit(first.baseUrl, sessionA.token, 'supplementary', `extra-${index}.png`, 'image/png');
+      assert.equal(committed.status, 201, JSON.stringify(committed.body));
+    }
+    const overLimit = await uploadAndCommit(first.baseUrl, sessionA.token, 'supplementary', 'extra-6.png', 'image/png');
+    assert.equal(overLimit.status, 400, JSON.stringify(overLimit.body));
+
+    const deleted = await request<ApiSuccess<Current>>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${supplementaryId}`, { method: 'DELETE', headers: headers(sessionA.token) });
+    assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
+    assert.equal(deleted.body.data.materials.some((item) => item.materialId === supplementaryId), false);
+    const crossDelete = await request<ApiError>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${replaced.body.data.materials[0]!.materialId}`, { method: 'DELETE', headers: headers(sessionB.token) });
+    assert.equal(crossDelete.status, 400, JSON.stringify(crossDelete.body));
+
+    const submitted = await request<ApiSuccess<{ certification: Current }>>(first.baseUrl, '/api/v1/miniapp/disability-certification/submissions', { method: 'POST', headers: headers(sessionA.token), body: JSON.stringify({ disabilityType: '肢体残疾', disabilityLevel: '三级', certificateNumber: '330106199001011234' }) });
+    assert.equal(submitted.status, 201, JSON.stringify(submitted.body));
+    assert.equal(submitted.body.data.certification.materials.filter((item) => item.materialType === 'certificate_front').length, 1);
+    assert.equal(submitted.body.data.certification.materials.filter((item) => item.materialType === 'certificate_back').length, 1);
+    assert.equal(submitted.body.data.certification.materials.filter((item) => item.materialType === 'supplementary').length, 4);
+    const officialMaterialId = submitted.body.data.certification.materials[0]!.materialId;
+    const crossRead = await request<ApiError>(first.baseUrl, `/api/v1/materials/${officialMaterialId}/miniapp`, { headers: headers(sessionB.token) });
+    assert.equal(crossRead.status, 403, JSON.stringify(crossRead.body));
+
+    await first.app.close();
+    second = await boot();
+    const afterRestart = await request<ApiSuccess<Current>>(second.baseUrl, '/api/v1/miniapp/disability-certification/current', { headers: headers(sessionA.token) });
+    assert.equal(afterRestart.status, 200, JSON.stringify(afterRestart.body));
+    assert.equal(afterRestart.body.data.materials.filter((item) => item.materialType === 'certificate_front').length, 1);
+    assert.equal(afterRestart.body.data.materials.filter((item) => item.materialType === 'certificate_back').length, 1);
+    assert.equal(afterRestart.body.data.materials.filter((item) => item.materialType === 'supplementary').length, 4);
+  } finally {
+    const prisma = second?.prisma ?? first.prisma;
+    await prisma.disabilityCertificationMaterialDraft.deleteMany({ where: { userId: { in: [userA, userB] } } });
+    await prisma.disabilityCertificationMaterial.deleteMany({ where: { application: { userId: { in: [userA, userB] } } } });
+    await prisma.disabilityCertificationStatusHistory.deleteMany({ where: { application: { userId: { in: [userA, userB] } } } });
+    await prisma.disabilityCertificationOperationLog.deleteMany({ where: { application: { userId: { in: [userA, userB] } } } });
+    await prisma.disabilityCertificationApplication.deleteMany({ where: { userId: { in: [userA, userB] } } });
+    await prisma.file.deleteMany({ where: { ownerId: { in: [userA, userB] }, purpose: 'disability_certificate' } });
+    await prisma.candidateProfile.deleteMany({ where: { userId: { in: [userA, userB] } } });
+    await prisma.authSession.deleteMany({ where: { userId: { in: [userA, userB] } } });
+    await prisma.authAccount.deleteMany({ where: { userId: { in: [userA, userB] } } });
+    await second?.app.close();
+    await first.app.close().catch(() => undefined);
+  }
+}
+
+void main().then(() => console.log('miniapp disability material slots postgres http contract passed')).catch((error) => { console.error(error); process.exitCode = 1; });

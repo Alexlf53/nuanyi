@@ -96,12 +96,13 @@ export class MiniappDisabilityCertificationApplicationService {
         );
       }
       const mimeType = normalizeMaterialMimeType(body.mimeType, body.materialType);
+      const fileSize = normalizeFileSize(body.fileSize);
       return {
         ...this.materialAccessService.createDevUploadPreparation({
           userId: session.userId,
           fileName,
           mimeType,
-          fileSize: body.fileSize,
+          fileSize,
         }),
         allowedMimeTypes: allowedMimeTypes(body.materialType),
         note: '开发态上传准备口仅用于前端接线，正式 OSS 上传将替换当前 token/url 语义。',
