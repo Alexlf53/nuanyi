@@ -80,7 +80,9 @@ const resume: MiniappResumeDto = {
 const resumeSave: SaveMiniappResumeRequestDto = {
   basicInfo: { name: resume.basicInfo.name, mobile: resume.basicInfo.mobile },
   jobExpectations: resume.jobExpectations,
-  educationExperiences: resume.experienceSummary.educationExperiences,
+  educationExperiences: [{
+    school: '杭州职业技术学院', degree: '大专', major: '护理', startMonth: '2020-09', endMonth: '2023-06',
+  }],
 };
 
 const applicationCreateRequest: MiniappApplicationCreateRequestDto = {

@@ -124,6 +124,7 @@ export class DisabilityCertificationDomainService {
       certificateValidTo: normalized.certificateValidTo,
       materials: normalized.materials.map((material, index) => ({
         materialId: material.materialId ?? `${applicationId}-material-${index + 1}`,
+        materialType: material.materialType,
         fileName: material.fileName,
         fileUrl: material.fileUrl,
         mimeType: material.mimeType,
@@ -293,7 +294,7 @@ export class DisabilityCertificationDomainService {
     );
   }
 
-  private normalizeSubmission(input: SubmitDisabilityCertificationInput): SubmitDisabilityCertificationInput {
+  private normalizeSubmission(input: SubmitDisabilityCertificationInput): SubmitDisabilityCertificationInput & { materials: NonNullable<SubmitDisabilityCertificationInput['materials']> } {
     const disabilityType = input.disabilityType?.trim();
     const certificateNumber = input.certificateNumber?.trim();
 
@@ -317,6 +318,12 @@ export class DisabilityCertificationDomainService {
     }
 
     const materials = input.materials.map((material) => {
+      if (material.materialType !== 'certificate_front' && material.materialType !== 'certificate_back' && material.materialType !== 'supplementary') {
+        throw new DisabilityCertificationDomainError(
+          DisabilityCertificationErrorCode.InvalidSubmission,
+          '残疾证材料槽位无效',
+        );
+      }
       const fileName = material.fileName?.trim();
       const fileUrl = material.fileUrl?.trim();
       if (!fileName || !fileUrl || !isSafePublicMaterialUrl(fileUrl)) {
@@ -332,6 +339,16 @@ export class DisabilityCertificationDomainService {
         fileUrl,
       };
     });
+
+    const frontCount = materials.filter((material) => material.materialType === 'certificate_front').length;
+    const backCount = materials.filter((material) => material.materialType === 'certificate_back').length;
+    const supplementaryCount = materials.filter((material) => material.materialType === 'supplementary').length;
+    if (frontCount !== 1 || backCount !== 1 || supplementaryCount > 5) {
+      throw new DisabilityCertificationDomainError(
+        DisabilityCertificationErrorCode.InvalidSubmission,
+        '残疾证材料槽位数量无效',
+      );
+    }
 
     return {
       ...input,

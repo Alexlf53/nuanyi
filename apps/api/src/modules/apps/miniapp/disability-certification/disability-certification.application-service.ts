@@ -1,9 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import {
   AuditStatus,
   DisabilityCertificationMaterialDto,
   miniappDisabilityCertificationStatusMetaMap,
   MiniappDisabilityCertificationUploadPreparationDto,
+  CommitMiniappDisabilityCertificationMaterialUploadRequestDto,
 } from '@nuanyi/shared-kernel';
 import { mapDisabilityCertificationDomainError } from '../../disability-certification-error.mapper';
 import { DisabilityCertificationAuditTask } from '../../../domain/disability-certification/disability-certification.contracts';
@@ -20,8 +22,13 @@ import {
   MiniappDisabilityCertificationSubmissionResponseDto,
   MiniappDisabilityCertificationUploadPreparationResponseDto,
   PrepareMiniappDisabilityCertificationUploadDto,
+  CommitMiniappDisabilityCertificationMaterialUploadDto,
   SubmitMiniappDisabilityCertificationDto,
 } from './disability-certification.dto';
+import { DisabilityCertificationMaterialDraftRepository } from './disability-certification-material-draft.repository';
+
+const imageMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const supplementaryMimeTypes = [...imageMimeTypes, 'application/pdf'];
 
 @Injectable()
 export class MiniappDisabilityCertificationApplicationService {
@@ -32,6 +39,8 @@ export class MiniappDisabilityCertificationApplicationService {
     private readonly miniappSessionService: MiniappSessionService,
     @Inject(MaterialAccessService)
     private readonly materialAccessService: MaterialAccessService,
+    @Inject(DisabilityCertificationMaterialDraftRepository)
+    private readonly draftRepository: DisabilityCertificationMaterialDraftRepository,
   ) {}
 
   async getCurrent(requestContext: RequestContext): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
@@ -39,7 +48,7 @@ export class MiniappDisabilityCertificationApplicationService {
       const session = this.miniappSessionService.fromRequestContext(requestContext);
       const task = await this.domainService.getCurrentByUserId(session.userId);
 
-      return task ? await this.toCurrent(task) : createNotSubmittedCurrent();
+      return task ? await this.toCurrent(task) : createNotSubmittedCurrent(await this.draftRepository.list(session.userId));
     } catch (error) {
       mapDisabilityCertificationDomainError(error);
     }
@@ -52,12 +61,19 @@ export class MiniappDisabilityCertificationApplicationService {
     try {
       const session = this.miniappSessionService.fromRequestContext(requestContext);
 
+      const drafts = body.materials === undefined ? await this.draftRepository.list(session.userId) : undefined;
+      const task = await this.domainService.submit({
+        ...body,
+        materials: body.materials ?? drafts?.map((material) => ({
+          materialType: toMaterialType(material.materialType), materialId: material.id, fileName: material.fileName,
+          fileUrl: material.fileUrl, mimeType: material.mimeType ?? undefined, fileSize: material.fileSize ?? undefined,
+        })),
+        userId: session.userId,
+      });
+      if (drafts) await this.draftRepository.clear(session.userId);
       return {
         certification: await this.toCurrent(
-          await this.domainService.submit({
-            ...body,
-            userId: session.userId,
-          }),
+          task,
         ),
       };
     } catch (error) {
@@ -79,19 +95,61 @@ export class MiniappDisabilityCertificationApplicationService {
           '上传文件名必填',
         );
       }
+      const mimeType = normalizeMaterialMimeType(body.mimeType, body.materialType);
       return {
         ...this.materialAccessService.createDevUploadPreparation({
           userId: session.userId,
           fileName,
-          mimeType: body.mimeType,
+          mimeType,
           fileSize: body.fileSize,
         }),
-        allowedMimeTypes: ['image/jpeg', 'image/png', 'application/pdf'],
+        allowedMimeTypes: allowedMimeTypes(body.materialType),
         note: '开发态上传准备口仅用于前端接线，正式 OSS 上传将替换当前 token/url 语义。',
       } satisfies MiniappDisabilityCertificationUploadPreparationDto;
     } catch (error) {
       mapDisabilityCertificationDomainError(error);
     }
+  }
+
+  async commitMaterialUpload(
+    requestContext: RequestContext,
+    body: CommitMiniappDisabilityCertificationMaterialUploadDto,
+  ): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
+    try {
+      const session = this.miniappSessionService.fromRequestContext(requestContext);
+      const fileName = body.fileName?.trim();
+      if (!fileName || !body.fileId?.trim() || !body.uploadToken?.trim()) {
+        throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '上传材料参数无效');
+      }
+      const mimeType = normalizeMaterialMimeType(body.mimeType, body.materialType);
+      const fileSize = normalizeFileSize(body.fileSize);
+      if (body.replaceMaterialId && !await this.draftRepository.findById(session.userId, body.replaceMaterialId)) {
+        throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '无权替换当前材料');
+      }
+      const uploadSession = this.materialAccessService.consumeUploadedDevMaterial({ uploadToken: body.uploadToken, userId: session.userId, fileId: body.fileId, fileName, mimeType, fileSize });
+      const upload = this.materialAccessService.createDevUploadResult(uploadSession);
+      try {
+        const existing = await this.draftRepository.list(session.userId);
+        if (body.materialType === 'supplementary' && !body.replaceMaterialId && existing.filter((item) => item.materialType === 'supplementary').length >= 5) {
+          throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '补充材料最多五份');
+        }
+        await this.draftRepository.replace({ id: randomUUID(), userId: session.userId, materialType: body.materialType, fileName, fileUrl: upload.fileUrl, mimeType, fileSize, uploadToken: body.uploadToken, replaceMaterialId: body.replaceMaterialId });
+      } catch (error) {
+        this.materialAccessService.releaseConsumedDevMaterial(body.uploadToken);
+        throw error;
+      }
+      return createNotSubmittedCurrent(await this.draftRepository.list(session.userId));
+    } catch (error) { mapDisabilityCertificationDomainError(error); }
+  }
+
+  async deleteMaterial(requestContext: RequestContext, materialId: string): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
+    try {
+      const session = this.miniappSessionService.fromRequestContext(requestContext);
+      const deleted = await this.draftRepository.delete(session.userId, materialId);
+      if (!deleted) throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '无权删除当前材料');
+      this.materialAccessService.deleteDevUpload(deleted.uploadToken);
+      return createNotSubmittedCurrent(await this.draftRepository.list(session.userId));
+    } catch (error) { mapDisabilityCertificationDomainError(error); }
   }
 
   private async toCurrent(task: DisabilityCertificationAuditTask): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
@@ -119,7 +177,7 @@ export class MiniappDisabilityCertificationApplicationService {
   }
 }
 
-function createNotSubmittedCurrent(): MiniappDisabilityCertificationCurrentResponseDto {
+function createNotSubmittedCurrent(materials: Array<{ id: string; materialType: string; fileName: string; mimeType: string | null; fileSize: number | null; createdAt: Date }> = []): MiniappDisabilityCertificationCurrentResponseDto {
   return {
     status: 'not_submitted',
     statusMeta: {
@@ -134,7 +192,7 @@ function createNotSubmittedCurrent(): MiniappDisabilityCertificationCurrentRespo
     certificateNumberMasked: null,
     certificateValidFrom: null,
     certificateValidTo: null,
-    materials: [],
+    materials: materials.map((material) => ({ materialId: material.id, materialType: toMaterialType(material.materialType), fileName: material.fileName, mimeType: material.mimeType ?? undefined, fileSize: material.fileSize ?? undefined, uploadedAt: material.createdAt.toISOString() })),
     submittedAt: null,
     reviewedAt: null,
     rejectReason: null,
@@ -143,11 +201,28 @@ function createNotSubmittedCurrent(): MiniappDisabilityCertificationCurrentRespo
   };
 }
 
+function toMaterialType(value: string): 'certificate_front' | 'certificate_back' | 'supplementary' {
+  if (value === 'certificate_front' || value === 'certificate_back' || value === 'supplementary') return value;
+  throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '残疾证材料槽位无效');
+}
+
+function allowedMimeTypes(materialType: string): string[] { return materialType === 'supplementary' ? supplementaryMimeTypes : imageMimeTypes; }
+function normalizeMaterialMimeType(value: unknown, materialType: string): string {
+  const mimeType = typeof value === 'string' ? value.toLowerCase().trim() : '';
+  if (!allowedMimeTypes(toMaterialType(materialType)).includes(mimeType)) throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '材料文件类型无效');
+  return mimeType;
+}
+function normalizeFileSize(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0 || value > 10 * 1024 * 1024) throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '材料文件大小无效');
+  return value;
+}
+
 function toPublicMaterial(
   material: DisabilityCertificationAuditTask['materials'][number],
 ): DisabilityCertificationMaterialDto {
   return {
     materialId: material.materialId,
+    materialType: material.materialType,
     fileName: material.fileName,
     mimeType: material.mimeType,
     fileSize: material.fileSize,

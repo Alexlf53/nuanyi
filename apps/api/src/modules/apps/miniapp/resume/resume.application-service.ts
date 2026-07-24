@@ -26,6 +26,7 @@ import {
   MiniappResumeDto,
   SaveMiniappResumeRequestDto,
   normalizeCoordinateSystem,
+  normalizeMiniappResumeExperienceInput,
 } from './resume.dto';
 
 function validateMiniappResumeInput(body: SaveMiniappResumeRequestDto) {
@@ -65,11 +66,13 @@ export class MiniappResumeApplicationService {
 
   saveCurrent(scope: { userId: string | undefined }, body: SaveMiniappResumeRequestDto): MiniappResumeDto {
     validateMiniappResumeInput(body);
+    normalizeMiniappResumeExperienceInput(body);
     return toPublicResume(this.domainService.saveCurrentResume(scope, body), null);
   }
 
   async saveCurrentRuntime(scope: { userId: string | undefined }, body: SaveMiniappResumeRequestDto): Promise<MiniappResumeDto> {
     validateMiniappResumeInput(body);
+    normalizeMiniappResumeExperienceInput(body);
     const resume = await this.domainService.saveCurrentResumeRuntime(scope, body);
     return toPublicResume(resume, await this.avatarApplicationService.getByUserId(resume.userId));
   }

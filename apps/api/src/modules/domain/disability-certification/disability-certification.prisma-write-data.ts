@@ -64,6 +64,7 @@ export function toMaterialCreateData(
   return {
     id: material.materialId,
     applicationId,
+    materialType: material.materialType ?? null,
     fileName: material.fileName,
     fileUrl: material.fileUrl,
     mimeType: material.mimeType ?? null,

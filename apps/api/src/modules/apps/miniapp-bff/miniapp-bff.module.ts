@@ -11,6 +11,7 @@ import { MiniappApplicationController } from '../miniapp/applications/applicatio
 import { MiniappAuthController } from '../miniapp/auth/auth.controller';
 import { MiniappDisabilityCertificationApplicationService } from '../miniapp/disability-certification/disability-certification.application-service';
 import { MiniappDisabilityCertificationController } from '../miniapp/disability-certification/disability-certification.controller';
+import { DisabilityCertificationMaterialDraftRepository } from '../miniapp/disability-certification/disability-certification-material-draft.repository';
 import { MiniappInterviewApplicationService } from '../miniapp/interviews/interview.application-service';
 import { MiniappInterviewController } from '../miniapp/interviews/interview.controller';
 import { MiniappJobPostingApplicationService } from '../miniapp/jobs/job-posting.application-service';
@@ -61,6 +62,7 @@ import { MiniappJobExpectationController } from '../miniapp/resume/job-expectati
     MiniappApplicationApplicationService,
     MiniappInterviewApplicationService,
     MiniappDisabilityCertificationApplicationService,
+    DisabilityCertificationMaterialDraftRepository,
     MiniappMessageApplicationService,
     MiniappOverviewApplicationService,
     MiniappProfileAvatarApplicationService,

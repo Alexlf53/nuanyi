@@ -470,11 +470,20 @@ export type DisabilityCertificationAuditActionCode = 'approve' | 'reject';
 
 export interface DisabilityCertificationMaterialDto {
   materialId: string;
+  materialType?: DisabilityCertificationMaterialType;
   fileName: string;
   mimeType?: string;
   fileSize?: number;
   uploadedAt: string;
 }
+
+export const disabilityCertificationMaterialTypeOptions = [
+  'certificate_front',
+  'certificate_back',
+  'supplementary',
+] as const;
+
+export type DisabilityCertificationMaterialType = (typeof disabilityCertificationMaterialTypeOptions)[number];
 
 export interface DisabilityCertificationApplicantDto {
   userId: string;
@@ -656,6 +665,7 @@ export interface MiniappDisabilityCertificationCurrentDto {
 }
 
 export interface SubmitMiniappDisabilityCertificationMaterialDto {
+  materialType: DisabilityCertificationMaterialType;
   materialId?: string;
   fileName: string;
   fileUrl: string;
@@ -669,10 +679,11 @@ export interface SubmitMiniappDisabilityCertificationRequestDto {
   certificateNumber: string;
   certificateValidFrom?: string | null;
   certificateValidTo?: string | null;
-  materials: SubmitMiniappDisabilityCertificationMaterialDto[];
+  materials?: SubmitMiniappDisabilityCertificationMaterialDto[];
 }
 
 export interface PrepareMiniappDisabilityCertificationUploadRequestDto {
+  materialType: DisabilityCertificationMaterialType;
   fileName: string;
   mimeType?: string;
   fileSize?: number;
@@ -698,6 +709,13 @@ export interface FileUploadPreparationDto {
 export type DevMaterialUploadPreparationDto = FileUploadPreparationDto;
 
 export type MiniappDisabilityCertificationUploadPreparationDto = DevMaterialUploadPreparationDto;
+
+export interface CommitMiniappDisabilityCertificationMaterialUploadRequestDto
+  extends PrepareMiniappDisabilityCertificationUploadRequestDto {
+  fileId: string;
+  uploadToken: string;
+  replaceMaterialId?: string;
+}
 
 export interface MiniappDisabilityCertificationSubmissionResultDto {
   certification: MiniappDisabilityCertificationCurrentDto;
@@ -936,9 +954,45 @@ export interface MiniappJobExpectationsDto {
 }
 
 export interface ResumeExperienceSummaryDto {
-  educationExperiences: Array<{ school: string; degree?: string; major?: string }>;
-  workExperiences: Array<{ company: string; title?: string; description?: string }>;
+  educationExperiences: ResumeEducationExperienceDto[];
+  workExperiences: ResumeWorkExperienceDto[];
   skills: string[];
+}
+
+export interface ResumeEducationExperienceDto {
+  school: string;
+  degree?: ResumeEducation;
+  major?: string;
+  startMonth?: string;
+  endMonth?: string;
+}
+
+export interface ResumeWorkExperienceDto {
+  company: string;
+  title: string;
+  description?: string;
+  performance?: string;
+  startMonth?: string;
+  endMonth?: string | null;
+  isCurrent?: boolean;
+}
+
+export interface SaveResumeEducationExperienceDto {
+  school: string;
+  degree: ResumeEducation;
+  major: string;
+  startMonth: string;
+  endMonth: string;
+}
+
+export interface SaveResumeWorkExperienceDto {
+  company: string;
+  title: string;
+  description: string;
+  performance?: string;
+  startMonth: string;
+  endMonth?: string | null;
+  isCurrent: boolean;
 }
 
 export interface ResumeAttachmentReadDto {
@@ -1051,8 +1105,8 @@ export interface SaveMiniappResumeRequestDto {
   basicInfo?: ResumeBasicInfoDto;
   disabilityInfo?: ResumeDisabilityInfoDto;
   jobExpectations?: ResumeJobExpectationDto[];
-  educationExperiences?: ResumeExperienceSummaryDto['educationExperiences'];
-  workExperiences?: ResumeExperienceSummaryDto['workExperiences'];
+  educationExperiences?: SaveResumeEducationExperienceDto[];
+  workExperiences?: SaveResumeWorkExperienceDto[];
   personalAdvantage?: string;
   skills?: string[];
   accessibilityTags?: string[];

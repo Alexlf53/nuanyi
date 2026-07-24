@@ -1,4 +1,5 @@
 import { AuditStatus } from '@nuanyi/shared-kernel';
+import { DisabilityCertificationMaterialType } from '@nuanyi/shared-kernel';
 import {
   DisabilityCertificationAuditTask,
   DisabilityCertificationAuditType,
@@ -10,6 +11,7 @@ import {
 export interface PrismaDisabilityCertificationMaterialRowLike {
   id: string;
   applicationId: string;
+  materialType?: string | null;
   fileName: string;
   fileUrl: string;
   mimeType: string | null;
@@ -92,6 +94,7 @@ export function mapPrismaDisabilityCertificationRowToTask(
     certificateValidTo: toDateString(row.certificateValidTo),
     materials: row.materials.map((material) => ({
       materialId: material.id,
+      materialType: toMaterialType(material.materialType),
       fileName: material.fileName,
       fileUrl: material.fileUrl,
       mimeType: material.mimeType ?? undefined,
@@ -113,6 +116,12 @@ export function mapPrismaDisabilityCertificationRowToTask(
       ),
     ),
   };
+}
+
+function toMaterialType(value: string | null | undefined): DisabilityCertificationMaterialType | undefined {
+  return value === 'certificate_front' || value === 'certificate_back' || value === 'supplementary'
+    ? value
+    : undefined;
 }
 
 export function mapPrismaDisabilityCertificationStatusHistory(

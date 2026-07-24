@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Post, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Inject, Param, Post, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { MiniappDisabilityCertificationApplicationService } from './disability-certification.application-service';
 import {
@@ -6,6 +6,7 @@ import {
   MiniappDisabilityCertificationSubmissionResponseDto,
   MiniappDisabilityCertificationUploadPreparationResponseDto,
   PrepareMiniappDisabilityCertificationUploadDto,
+  CommitMiniappDisabilityCertificationMaterialUploadDto,
   SubmitMiniappDisabilityCertificationDto,
 } from './disability-certification.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
@@ -42,5 +43,23 @@ export class MiniappDisabilityCertificationController {
     @Body() body: PrepareMiniappDisabilityCertificationUploadDto,
   ): Promise<ApiResponseDto<MiniappDisabilityCertificationUploadPreparationResponseDto>> {
     return ok(await this.applicationService.prepareUpload(request.requestContext, body));
+  }
+
+  @Post('materials')
+  @RequireRoutePermission('miniapp.disabilityCertification.submit')
+  async commitMaterialUpload(
+    @Req() request: { requestContext: RequestContext },
+    @Body() body: CommitMiniappDisabilityCertificationMaterialUploadDto,
+  ): Promise<ApiResponseDto<MiniappDisabilityCertificationCurrentResponseDto>> {
+    return ok(await this.applicationService.commitMaterialUpload(request.requestContext, body));
+  }
+
+  @Delete('materials/:materialId')
+  @RequireRoutePermission('miniapp.disabilityCertification.submit')
+  async deleteMaterial(
+    @Req() request: { requestContext: RequestContext },
+    @Param('materialId') materialId: string,
+  ): Promise<ApiResponseDto<MiniappDisabilityCertificationCurrentResponseDto>> {
+    return ok(await this.applicationService.deleteMaterial(request.requestContext, materialId));
   }
 }

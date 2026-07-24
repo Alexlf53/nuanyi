@@ -247,6 +247,7 @@ const submitMiniappDisabilityCertification: SubmitMiniappDisabilityCertification
   certificateValidTo: '2031-01-01',
   materials: [
     {
+      materialType: 'certificate_front',
       fileName: 'disability-certificate.png',
       fileUrl: 'https://assets.example.com/uploaded/disability-certificate.png',
       mimeType: 'image/png',

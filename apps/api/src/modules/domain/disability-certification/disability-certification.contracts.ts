@@ -7,6 +7,7 @@ import {
   type DisabilityCertificationAuditStatus,
   type DisabilityCertificationAuditStatusHistoryDto,
   type SubmitMiniappDisabilityCertificationRequestDto,
+  type DisabilityCertificationMaterialType,
 } from '@nuanyi/shared-kernel';
 
 export const DisabilityCertificationAuditType = AuditType.DisabilityCertificate;
@@ -21,6 +22,7 @@ export interface DisabilityCertificationApplicantSnapshot {
 
 export interface DisabilityCertificationStoredMaterial {
   materialId: string;
+  materialType?: DisabilityCertificationMaterialType;
   fileName: string;
   fileUrl: string;
   mimeType?: string;
