@@ -25,7 +25,6 @@ export interface JobExpectationPageViewModel {
   countText: string;
   currentSectionTitle: string;
   editorSectionTitle: string;
-  modeText: string;
   addAction: { text: string; disabled: boolean; unavailableText: string };
   saveAction: { text: string; disabled: boolean; unavailableText: string };
   expectations: Array<StoredJobExpectation & {
@@ -71,8 +70,11 @@ export async function loadJobExpectations() {
   return syncJobExpectationsFromApi();
 }
 
-export async function saveStoredJobExpectation(input: JobExpectationFormValues, editingId?: string) {
+export async function saveStoredJobExpectation(input: JobExpectationFormValues, editingId: string | undefined, allowedIndustries: string[]) {
   validateForm(input);
+  if (input.industry && !allowedIndustries.includes(input.industry)) {
+    throw new Error('请选择有效的期望行业');
+  }
   const payload = toDto(input);
   const items = editingId
     ? await jobExpectationsApiSeam.update(editingId, payload)
@@ -94,7 +96,6 @@ export function createJobExpectationPageViewModel(editingId?: string): JobExpect
     countText: `${expectations.length}/${MAX_EXPECTATIONS}`,
     currentSectionTitle: '期望列表',
     editorSectionTitle: editingId ? '编辑期望' : '新增期望',
-    modeText: editingId ? '正在编辑所选期望' : '填写一条新的求职期望',
     addAction: {
       text: expectations.length >= MAX_EXPECTATIONS ? '已达 3 条上限' : '新增期望',
       disabled: expectations.length >= MAX_EXPECTATIONS,

@@ -60,6 +60,7 @@ const api = __jobExpectationStoreTestSeams.jobExpectationsApiSeam;
 const originalApi = { ...api };
 const actionApi = __jobExpectationActionTestSeams.jobExpectationActionApiSeam;
 const originalActionApi = { ...actionApi };
+const allowedIndustries = ['互联网', '服务业'];
 
 api.fetch = async () => [...apiItems].reverse();
 api.create = async (payload) => {
@@ -85,12 +86,12 @@ assert.equal((await loadJobExpectations())[1]?.isCurrent, false, 'current state 
 
 const created = await saveStoredJobExpectation({
   workCity: '宁波市', jobTitle: '运营专员', salaryRange: '7000-9000', industry: '互联网',
-});
+}, undefined, allowedIndustries);
 assert.equal(created.length, 3, 'create must use the API list returned after persistence');
 
 const updated = await saveStoredJobExpectation({
   workCity: '绍兴市', jobTitle: '客服主管', salaryRange: '8000-10000', industry: '服务业',
-}, 'expectation-2');
+}, 'expectation-2', allowedIndustries);
 assert.equal(updated.find((item) => item.id === 'expectation-2')?.title, '客服主管', 'edit must use the API readback');
 
 const current = await setCurrentJobExpectation('expectation-2');

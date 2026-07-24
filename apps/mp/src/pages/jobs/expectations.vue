@@ -2,6 +2,7 @@
 import { onBeforeUnmount, ref } from 'vue';
 import { onLoad, onShow } from '@dcloudio/uni-app';
 import RuntimeState from '@/components/RuntimeState.vue';
+import { listMiniappCompanyIndustries } from '@/adapters/miniapp-company-industry-api';
 import {
   createJobExpectationPageViewModel,
   loadJobExpectations,
@@ -23,6 +24,10 @@ const runtimeCopy = ref<RuntimeStateCopy | undefined>({
   description: '正在同步你当前的求职期望，请稍候。'
 });
 const operationError = ref<string>();
+const industryState = ref<'idle' | 'loading' | 'ready' | 'error'>('idle');
+const industryError = ref<string>();
+const industryOptions = ref<Array<{ value: string; label: string }>>([]);
+const industryNotice = ref<string>();
 const hasLoaded = ref(false);
 const { largeTextEnabled } = useLargeText();
 
@@ -67,6 +72,9 @@ async function refresh(nextEditingId?: string) {
   try {
     await loadJobExpectations();
     sync(nextEditingId ?? editingId.value);
+    if (editorMode.value !== 'list') {
+      await loadIndustryOptions();
+    }
     hasLoaded.value = true;
     if (editorMode.value === 'add') {
       prepareAdd();
@@ -80,6 +88,44 @@ async function refresh(nextEditingId?: string) {
       actionText: '重试'
     };
   }
+}
+
+async function loadIndustryOptions() {
+  industryState.value = 'loading';
+  industryError.value = undefined;
+  industryNotice.value = undefined;
+
+  try {
+    industryOptions.value = await listMiniappCompanyIndustries();
+    industryState.value = 'ready';
+    const industryField = formFields.value.find((field) => field.id === 'industry');
+    if (industryField?.value && !industryOptions.value.some((item) => item.value === industryField.value)) {
+      industryField.value = '';
+      industryNotice.value = '历史行业已失效，请重新选择';
+    }
+  } catch (error) {
+    industryState.value = 'error';
+    industryError.value = error instanceof Error ? error.message : '行业字典加载失败，请重试。';
+  }
+}
+
+function retryIndustryOptions() {
+  void loadIndustryOptions();
+}
+
+const industryPickerLabels = () => ['不限', ...industryOptions.value.map((item) => item.label)];
+
+function industryPickerIndex(value: string) {
+  const index = industryOptions.value.findIndex((item) => item.value === value);
+  return index < 0 ? 0 : index + 1;
+}
+
+function handleIndustryChange(event: { detail: { value: number } }) {
+  const field = formFields.value.find((item) => item.id === 'industry');
+  if (!field) return;
+  const selectedIndex = Number(event.detail.value);
+  field.value = selectedIndex === 0 ? '' : industryOptions.value[selectedIndex - 1]?.value ?? '';
+  industryNotice.value = undefined;
 }
 
 function sync(nextEditingId?: string) {
@@ -118,7 +164,7 @@ async function submit() {
       return result;
     }, {} as Record<keyof JobExpectationFormValues, string>) as JobExpectationFormValues;
 
-    const savedExpectations = await saveStoredJobExpectation(payload, editingId.value);
+    const savedExpectations = await saveStoredJobExpectation(payload, editingId.value, industryOptions.value.map((item) => item.value));
     uni.$emit('jobs-expectations-updated', savedExpectations);
     operationError.value = undefined;
     uni.showToast({ title: editingId.value ? '期望已更新' : '期望已保存', icon: 'none' });
@@ -203,7 +249,22 @@ async function deleteEditingExpectation() {
           <button v-if="field.id === 'workCity'" class="job-expectations-page__city-input" :class="{ 'is-placeholder': !field.value }" :aria-label="field.label" @tap="openWorkCityPicker">
             {{ field.value || field.placeholder }}
           </button>
+          <picker
+            v-else-if="field.id === 'industry' && industryState === 'ready'"
+            mode="selector"
+            :range="industryPickerLabels()"
+            :value="industryPickerIndex(field.value)"
+            @change="handleIndustryChange"
+          >
+            <view class="job-expectations-page__city-input" :class="{ 'is-placeholder': !field.value }">{{ field.value || '不限' }}</view>
+          </picker>
+          <view v-else-if="field.id === 'industry' && industryState === 'loading'" class="job-expectations-page__industry-state" role="status">正在加载行业选项</view>
+          <view v-else-if="field.id === 'industry' && industryState === 'error'" class="job-expectations-page__industry-state is-error" role="alert">
+            <text>{{ industryError }}</text>
+            <button class="job-expectations-page__industry-retry" @tap="retryIndustryOptions">重试</button>
+          </view>
           <input v-else v-model="field.value" class="job-expectations-page__input" :aria-label="field.label" :placeholder="field.placeholder" />
+          <text v-if="field.id === 'industry' && industryNotice" class="job-expectations-page__industry-notice" role="alert">{{ industryNotice }}</text>
         </label>
       </view>
     </view>
@@ -407,6 +468,34 @@ async function deleteEditingExpectation() {
 
 .job-expectations-page__city-input.is-placeholder {
   color: var(--ny-color-text-muted);
+}
+
+.job-expectations-page__industry-state {
+  display: flex;
+  min-height: 88rpx;
+  align-items: center;
+  gap: 16rpx;
+  color: var(--ny-color-text-muted);
+  font-size: 28rpx;
+}
+
+.job-expectations-page__industry-state.is-error {
+  color: var(--ny-color-danger);
+}
+
+.job-expectations-page__industry-retry {
+  min-height: 60rpx;
+  border: 0;
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-filter-bg);
+  color: var(--ny-color-primary);
+  font-size: 26rpx;
+}
+
+.job-expectations-page__industry-notice {
+  color: var(--ny-color-danger);
+  font-size: 26rpx;
+  line-height: 1.4;
 }
 
 .job-expectations-page__bottom {
