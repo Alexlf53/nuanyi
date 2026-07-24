@@ -38,7 +38,7 @@ const sources = {
   '/api/v1/admin/disabled-members',
   '/api/v1/admin/member-tiers',
   '/tier-change-logs',
-  'ADMIN_SESSION_ACCOUNT_HEADER',
+  'requireAdminBearer: true',
 ].forEach((requiredToken) => {
   if (!sources.client.includes(requiredToken)) {
     throw new Error(`disabled member client token missing: ${requiredToken}`);

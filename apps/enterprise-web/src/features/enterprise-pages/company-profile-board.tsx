@@ -2,7 +2,7 @@
 
 import { AuditOutlined } from '@ant-design/icons';
 import { EnterprisePermissionCode, type EnterpriseSession } from '@nuanyi/shared-kernel';
-import { Alert, Button, Col, Form, Modal, Row, Space, Spin } from 'antd';
+import { Button, Col, Form, Modal, Row, Space, Spin } from 'antd';
 
 import { AssetInfoCard } from './company/asset-info-card';
 import { CompanyInfoCard } from './company/basic-info-card';
@@ -12,9 +12,9 @@ import { LicenseInfoCard, LicenseUploadGuide } from './company/license-upload-ca
 import {
   CompanyAuthResultAlert,
   CompanyOnboardingSteps,
-  SubmitSuccessResult,
 } from './company/status-steps-card';
 import { useCompanyOnboardingFlow } from './company/use-company-onboarding-flow';
+import { EnterpriseErrorToast } from '../enterprise-shell/enterprise-error-toast';
 
 export function CompanyProfileBoard({ session }: { session: EnterpriseSession }) {
   const [form] = Form.useForm<CompanyOnboardingFormValues>();
@@ -28,7 +28,6 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
     handleLicenseUpload,
     handleLogoRemove,
     handleLogoUpload,
-    handleReloadCurrentOnboarding,
     handleSubmit,
     handleSubmitFailed,
     isReadOnly: isProfileReadOnly,
@@ -45,6 +44,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
   } = useCompanyOnboardingFlow({ form, session });
   const isReadOnly = isProfileReadOnly || !canEdit;
   const shouldShowWizard = true;
+  const shouldKeepContentVisible = true;
 
   function handleApprovedEdit() {
     Modal.confirm({
@@ -62,8 +62,6 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
       : uiMode === 'editing'
         ? '保存公司资料'
         : '提交审核';
-  const submitErrorTitle = uiMode === 'editing' ? '保存公司资料失败' : '提交审核失败';
-
   return (
     <Space
       className="enterprise-page-stack enterprise-company-profile-page"
@@ -75,24 +73,8 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
       {loading ? (
         <Spin tip="正在加载公司入驻资料..." />
       ) : null}
-      {loadError ? (
-        <Alert
-          type="error"
-          showIcon
-          title="公司认证状态暂不可用"
-          description={loadError}
-          action={<Button size="small" onClick={handleReloadCurrentOnboarding}>重新加载</Button>}
-        />
-      ) : null}
-      {submitError ? (
-        <Alert
-          type="error"
-          showIcon
-          title={submitErrorTitle}
-          description={submitError}
-        />
-      ) : null}
-      {!loading && !loadError && (shouldShowWizard || isSubmitSuccess) ? (
+      <EnterpriseErrorToast content={loadError ?? submitError} />
+      {!loading && shouldKeepContentVisible && (shouldShowWizard || isSubmitSuccess) ? (
         <CompanyOnboardingSteps
           mode={uiMode}
           review={visibleReview}
@@ -103,9 +85,9 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
           onApprovedEdit={handleApprovedEdit}
         />
       ) : null}
-      {!loading && !loadError && isReadOnly ? <CompanyAuthResultAlert mode={uiMode} review={visibleReview} /> : null}
+      {!loading && shouldKeepContentVisible && isReadOnly ? <CompanyAuthResultAlert mode={uiMode} review={visibleReview} /> : null}
 
-      {!loading && !loadError ? <Form
+      {!loading && shouldKeepContentVisible ? <Form
         className="enterprise-company-profile-form"
         form={form}
         layout="vertical"

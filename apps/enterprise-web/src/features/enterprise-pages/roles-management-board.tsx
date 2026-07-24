@@ -8,12 +8,10 @@ import {
 import {
   Button,
   Card,
-  Col,
   Form,
   Input,
   Modal,
   Popconfirm,
-  Row,
   Select,
   Space,
   Table,
@@ -50,6 +48,7 @@ import {
 } from './filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import { useEnterpriseListRequestSequence } from './list-request-sequence';
+import { isEnterpriseNetworkBusyMessage } from '../enterprise-session/enterprise-api-error';
 
 interface RoleRow {
   key: string;
@@ -88,6 +87,7 @@ export function RolesManagementBoard() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
   const [actingRoleKey, setActingRoleKey] = useState<string>();
   const [error, setError] = useState<string>();
   const [editingRoleId, setEditingRoleId] = useState<string>();
@@ -162,6 +162,7 @@ export function RolesManagementBoard() {
       }, getEnterpriseRbacSession());
       await loadRoles(submittedQueryRef.current);
       createForm.resetFields();
+      setCreateModalOpen(false);
       setEditingRoleId(role.roleId);
       setPermissionValues(role.permissions);
       messageApi.success('角色已新增并刷新列表。');
@@ -324,55 +325,21 @@ export function RolesManagementBoard() {
                 </Form.Item>
               </div>
             </EnterpriseSearchCard>
-            <Card title="新增角色">
-              <Form<CreateRoleFormValues>
-                form={createForm}
-                layout="vertical"
-                onFinish={(values) => void handleCreateRole(values)}
-              >
-                <Row gutter={[16, 0]}>
-                  <Col xs={24} md={10}>
-                    <Form.Item
-                      label="角色编码"
-                      name="roleId"
-                      rules={[{ required: true, message: '请输入角色编码' }]}
-                    >
-                      <Input placeholder="例如：enterprise_custom_recruiter" />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} md={10}>
-                    <Form.Item
-                      label="角色名称"
-                      name="roleName"
-                      rules={[{ required: true, message: '请输入角色名称' }]}
-                    >
-                      <Input placeholder="例如：校园招聘专员" />
-                    </Form.Item>
-                  </Col>
-                  <Col xs={24} md={4}>
-                    <Form.Item label=" ">
-                      <Button
-                        block
-                        type="primary"
-                        icon={<PlusOutlined />}
-                        htmlType="submit"
-                        loading={creating}
-                        disabled={!settingsActionPermission.enabled}
-                      >
-                        新增角色
-                      </Button>
-                    </Form.Item>
-                  </Col>
-                </Row>
-              </Form>
-            </Card>
-            <Card title="角色列表">
-              {error ? <Alert type="warning" showIcon message="角色列表暂不可用" description={error} style={{ marginBottom: 16 }} /> : null}
-              <Space style={{ marginBottom: 16 }}>
-                <Button icon={<ReloadOutlined />} onClick={() => void loadRoles(submittedQueryRef.current)}>
-                  刷新角色
+            <Card
+              className="enterprise-list-card"
+              title="角色列表"
+              extra={(
+                <Button
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  onClick={() => setCreateModalOpen(true)}
+                  disabled={!settingsActionPermission.enabled}
+                >
+                  新增角色
                 </Button>
-              </Space>
+              )}
+            >
+              {error && !isEnterpriseNetworkBusyMessage(error) ? <Alert type="warning" showIcon message={error} style={{ marginBottom: 16 }} /> : null}
               <Table
                 rowKey="key"
                 columns={roleColumns}
@@ -389,6 +356,43 @@ export function RolesManagementBoard() {
               />
             </Card>
       </Space>
+      <Modal
+        title="新增角色"
+        open={createModalOpen}
+        confirmLoading={creating}
+        okText="新增角色"
+        cancelText="取消"
+        destroyOnHidden
+        onOk={() => void createForm.submit()}
+        onCancel={() => {
+          if (!creating) {
+            createForm.resetFields();
+            setCreateModalOpen(false);
+          }
+        }}
+        okButtonProps={{ disabled: !settingsActionPermission.enabled }}
+      >
+        <Form<CreateRoleFormValues>
+          form={createForm}
+          layout="vertical"
+          onFinish={(values) => void handleCreateRole(values)}
+        >
+          <Form.Item
+            label="角色编码"
+            name="roleId"
+            rules={[{ required: true, message: '请输入角色编码' }]}
+          >
+            <Input placeholder="例如：enterprise_custom_recruiter" />
+          </Form.Item>
+          <Form.Item
+            label="角色名称"
+            name="roleName"
+            rules={[{ required: true, message: '请输入角色名称' }]}
+          >
+            <Input placeholder="例如：校园招聘专员" />
+          </Form.Item>
+        </Form>
+      </Modal>
       <Modal
         title={editingRoleId ? `编辑权限：${roles.find((item) => item.key === editingRoleId)?.name ?? ''}` : '编辑权限'}
         open={Boolean(editingRoleId)}

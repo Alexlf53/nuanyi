@@ -360,21 +360,22 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
     <>
       {messageContextHolder}
       <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
-        {statusCounts ? (
-          <Tabs
-            activeKey={submittedQuery.statusGroup === 'exception' ? 'exception' : submittedQuery.status ?? 'pending_interview'}
-            items={buildInterviewStatusTabItems(statusCounts)}
-            onChange={(key) => void handleStatusTabChange(key)}
-          />
-        ) : null}
-
         {renderInterviewFilterForm({
           queryForm,
           onSearch: (values) => void handleSearch(values),
           onReset: () => void handleReset(),
         })}
 
-        <Card title="面试列表">
+        <Card className="enterprise-list-card" title="面试列表">
+          {statusCounts ? (
+            <Tabs
+              className="enterprise-list-tabs"
+              activeKey={submittedQuery.statusGroup === 'exception' ? 'exception' : submittedQuery.status ?? 'pending_interview'}
+              items={buildInterviewStatusTabItems(statusCounts)}
+              onChange={(key) => void handleStatusTabChange(key)}
+              style={{ marginBottom: 16 }}
+            />
+          ) : null}
           <Table
             rowKey="interviewId"
             columns={interviewColumns}

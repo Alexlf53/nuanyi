@@ -4,7 +4,6 @@ import { createAuthHttpException } from './auth-error-response';
 import { RequestActor, RequestContext } from './request-context';
 import {
   FailClosedSessionAdapter,
-  HeaderSessionAdapter,
   SESSION_ADAPTER,
   SessionAdapterPort,
   SessionHeaderInput,
@@ -52,22 +51,15 @@ export class EnterpriseSessionService {
   }
 
   async resolveAsync(headers: SessionHeaderInput): Promise<EnterpriseSessionScope> {
-    if ((headers.authorization?.trim() || headers.cookie?.trim()) && this.sessionAdapter.resolveEnterpriseAsync) {
+    const hasCredential = Boolean(headers.authorization?.trim() || headers.cookie?.trim());
+    if (hasCredential && this.sessionAdapter.resolveEnterpriseAsync) {
       const session = await this.sessionAdapter.resolveEnterpriseAsync(headers);
-      if (session) {
-        return session;
-      }
+      if (session) return session;
+      throw createAuthHttpException(401, 'AUTH_ENTERPRISE_SESSION_REQUIRED', '企业登录状态必填');
     }
 
-    const headerSession = new HeaderSessionAdapter().resolveEnterprise(headers);
-    if (headerSession) {
-      return headerSession;
-    }
-
-    const fallback = this.sessionAdapter.resolveEnterprise(headers);
-    if (fallback) {
-      return fallback;
-    }
+    const session = this.sessionAdapter.resolveEnterprise(headers);
+    if (session) return session;
 
     throw createAuthHttpException(401, 'AUTH_ENTERPRISE_SESSION_REQUIRED', '企业登录状态必填');
   }

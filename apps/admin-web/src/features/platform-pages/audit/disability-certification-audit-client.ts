@@ -8,11 +8,7 @@ import type {
   DisabilityCertificationAuditReviewAction,
   DisabilityCertificationAuditStatusHistoryDto,
 } from './disability-certification-audit-types';
-import {
-  ADMIN_SESSION_ACCOUNT_HEADER,
-  getAdminSessionAccountId,
-  requestAdminJson,
-} from '../shared/admin-api-client';
+import { requestAdminJson } from '../shared/admin-api-client';
 import { toSharedReviewResult } from './disability-certification-audit-mapper';
 
 export const disabilityCertificationAuditApiEndpoints = {
@@ -47,9 +43,6 @@ export function buildReviewRequestInit(
 ): RequestInit {
   return {
     method: 'POST',
-    headers: {
-      [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
-    },
     body: JSON.stringify({
       result: toSharedReviewResult(action),
       ...(rejectReason ? { rejectReason } : {}),

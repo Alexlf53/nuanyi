@@ -29,7 +29,6 @@ if (!sources.sharedLoading.includes('AdminInlineLoadingState') || !sources.share
   ['leads', 'AdminInlineLoadingState'],
   ['leadDetail', 'AdminCardLoadingSkeleton'],
   ['roles', 'AdminInlineLoadingState'],
-  ['roles', 'AdminCardLoadingSkeleton'],
   ['companyMembers', 'AdminInlineLoadingState'],
   ['disabledMembers', 'AdminInlineLoadingState'],
 ].forEach(([fileKey, token]) => {

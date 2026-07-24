@@ -48,7 +48,7 @@ const violations = [];
 
 for (const requiredToken of [
   '工作台',
-  '企业资料',
+  '公司主页',
   '公司认证',
   '职位管理',
   '职位列表',

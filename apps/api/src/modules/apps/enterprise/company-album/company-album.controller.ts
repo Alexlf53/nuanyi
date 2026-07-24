@@ -3,7 +3,7 @@ import { Body, Controller, Delete, Get, Inject, Param, Post, Put, Req, Res } fro
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { RequestContext } from '../../../foundation/auth/request-context';
-import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
+import { EnterpriseSessionScope, EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { EnterpriseCompanyAlbumApplicationService } from './company-album.application-service';
 import {
   CommitCompanyAlbumUploadRequestDto,
@@ -91,7 +91,9 @@ export class EnterpriseCompanyAlbumController {
   }
 }
 
-function scope(request: { requestContext: RequestContext }, sessionService: EnterpriseSessionService) {
-  const session = sessionService.fromRequestContext(request.requestContext);
-  return { companyId: session.companyId, accountId: session.accountId ?? undefined };
+function scope(
+  request: { requestContext: RequestContext },
+  sessionService: EnterpriseSessionService,
+): EnterpriseSessionScope {
+  return sessionService.fromRequestContext(request.requestContext);
 }

@@ -40,7 +40,6 @@ export function DashboardWorkbenchBoard({ session }: { session: EnterpriseSessio
         loading={loading}
         errorMessage={errorMessage}
         summary={summary}
-        onReload={() => void loadSummary()}
       />
     </Space>
   );

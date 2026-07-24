@@ -8,6 +8,7 @@ import {
 } from '@ant-design/icons';
 import {
   Button,
+  Alert,
   Card,
   Form,
   Input,
@@ -17,7 +18,6 @@ import {
   Table,
   Tag,
   Typography,
-  Alert,
   type TableProps,
 } from 'antd';
 import { EnterpriseRoleCode, type EnterpriseRbacAccountStatus } from '@nuanyi/shared-kernel';
@@ -48,6 +48,7 @@ import {
 } from './enterprise-rbac-client';
 import { resolveEnterpriseSettingsActionPermission } from './enterprise-action-permission-facade';
 import { useEnterpriseListRequestSequence } from './list-request-sequence';
+import { EnterpriseErrorToast } from '../enterprise-shell/enterprise-error-toast';
 
 interface AccountRow {
   key: string;
@@ -345,7 +346,7 @@ export function AccountsManagementBoard() {
                   </div>
       </EnterpriseSearchCard>
 
-      <Card title="账号列表">
+      <Card className="enterprise-list-card" title="账号列表">
         {error ? (
           <Alert
             type="warning"
@@ -394,7 +395,7 @@ export function AccountsManagementBoard() {
         onOk={() => void createForm.submit()}
         destroyOnClose
       >
-        {createError ? <Alert type="error" showIcon message="新增账号失败" description={createError} style={{ marginBottom: 16 }} /> : null}
+        <EnterpriseErrorToast content={createError} />
         <Form form={createForm} layout="vertical" onFinish={(values) => void handleCreateAccount(values)}>
           <Form.Item name="name" label="姓名" rules={[{ required: true, message: '请输入姓名' }]}>
             <Input placeholder="请输入员工姓名" />
@@ -433,7 +434,7 @@ export function AccountsManagementBoard() {
         okButtonProps={{ disabled: !settingsActionPermission.enabled }}
         destroyOnClose
       >
-        {roleError ? <Alert type="error" showIcon message="角色保存失败" description={roleError} style={{ marginBottom: 16 }} /> : null}
+        <EnterpriseErrorToast content={roleError} />
         <Form form={roleForm} layout="vertical" onFinish={(values) => void handleSaveRoles(values)}>
           {editingAccount ? (
             <Space direction="vertical" size={8} style={{ width: '100%', marginBottom: 16 }}>

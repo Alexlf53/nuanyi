@@ -6,7 +6,7 @@ import { ProtectedEnterprisePage } from '../../../features/enterprise-shell/prot
 export default function CompanyPage() {
   return (
     <ProtectedEnterprisePage requiredPermission={EnterprisePermissionCode.CompanyView}>
-      <CompanyHomepageBoard />
+      {(session) => <CompanyHomepageBoard session={session} />}
     </ProtectedEnterprisePage>
   );
 }

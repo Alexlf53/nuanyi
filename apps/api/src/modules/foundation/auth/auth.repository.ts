@@ -144,21 +144,17 @@ export class AuthRepository implements AuthRepositoryPort {
   }
 
   async saveSession(session: AuthSessionRecord) {
-    this.sessions.set(session.token, session);
     if (this.hasDatabase()) {
       await this.prisma!.authSession.upsert({ where: { token: session.token }, create: session, update: session });
+      return;
     }
+    this.sessions.set(session.token, session);
   }
 
   async getSession(token: string) {
-    const cached = this.sessions.get(token);
-    if (cached) return cached;
-    if (!this.hasDatabase()) return null;
+    if (!this.hasDatabase()) return this.sessions.get(token) ?? null;
     const session = await this.prisma!.authSession.findUnique({ where: { token } });
-    if (!session) return null;
-    const record = toSession(session);
-    this.sessions.set(record.token, record);
-    return record;
+    return session ? toSession(session) : null;
   }
 
   getSessionSync(token: string) {
@@ -226,7 +222,9 @@ export class AuthRepository implements AuthRepositoryPort {
     return { roles, permissions };
   }
 
-  private hasDatabase() { return Boolean(this.prisma && process.env.DATABASE_URL); }
+  hasPersistentSessionStore() { return Boolean(this.prisma && process.env.DATABASE_URL); }
+
+  private hasDatabase() { return this.hasPersistentSessionStore(); }
 
   private seed() {
     const seedAccount = (input: Omit<AuthAccountRecord, 'id' | 'passwordHash' | 'passwordSalt'> & { password: string }) => {

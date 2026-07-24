@@ -20,7 +20,7 @@ export const REAL_SESSION_RECORDS_ENV = 'NUNYI_API_REAL_SESSION_RECORDS';
 
 export type SessionSourceMode = 'auto' | 'header' | 'real';
 export type SessionAdapterName = 'header' | 'real';
-export type SessionSourceName = 'header' | 'signed_session' | 'unconfigured';
+export type SessionSourceName = 'header' | 'postgres_auth_session' | 'env_demo_records' | 'unconfigured';
 
 export interface SessionSourceDiagnostic {
   mode: SessionSourceMode;
@@ -127,14 +127,18 @@ export function resolveSessionSourceMode(
   throw new Error(`Unsupported ${SESSION_SOURCE_MODE_ENV}: ${value}`);
 }
 
-export function createSessionSourceDiagnostic(input: { mode?: SessionSourceMode; env?: NodeJS.ProcessEnv } = {}): SessionSourceDiagnostic {
+export function createSessionSourceDiagnostic(input: {
+  mode?: SessionSourceMode;
+  env?: NodeJS.ProcessEnv;
+  realSessionSource?: RealSessionSourcePort;
+} = {}): SessionSourceDiagnostic {
   const env = input.env ?? process.env;
   const mode = input.mode
     ? assertSessionModeAllowed(input.mode, env)
     : resolveSessionSourceMode(undefined, env);
 
   if (mode !== 'header') {
-    const diagnostic = createRealSessionSource().getDiagnostic();
+    const diagnostic = (input.realSessionSource ?? createRealSessionSource()).getDiagnostic();
 
     return {
       mode,
@@ -166,10 +170,11 @@ export function createSessionSourceDiagnostic(input: { mode?: SessionSourceMode;
 export function createSessionAdapterForMode(
   mode: SessionSourceMode = resolveSessionSourceMode(),
   env: NodeJS.ProcessEnv = process.env,
+  realSessionSource: RealSessionSourcePort = createRealSessionSource(),
 ): SessionAdapterPort {
   return assertSessionModeAllowed(mode, env) === 'header'
     ? new HeaderSessionAdapter()
-    : new RealSessionAdapter(createRealSessionSource());
+    : new RealSessionAdapter(realSessionSource);
 }
 
 function assertSessionModeAllowed(mode: SessionSourceMode, env: NodeJS.ProcessEnv): SessionSourceMode {
@@ -309,7 +314,6 @@ export function createRealSessionSource(): RealSessionSourcePort {
 
 export class RuntimeAuthSessionSource implements RealSessionSourcePort {
   static instance: RuntimeAuthSessionSource | null = null;
-  private readonly envRealSessionSource = EnvRealSessionSource.fromEnv();
 
   constructor(
     private readonly authRepository: AuthRepository,
@@ -327,30 +331,12 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
   }
 
   resolveMiniapp(headers: SessionHeaderInput): MiniappSessionRecord | null {
-    const session = this.resolveSession(headers);
-    if (!session) {
-      return this.envRealSessionSource?.resolveMiniapp(headers) ?? null;
-    }
-    if (session.surface !== 'miniapp' || !session.userId) return null;
-    const actor: RequestActor = {
-      actorId: session.userId,
-      actorType: 'miniapp_user',
-      accountId: session.accountId,
-      userId: session.userId,
-    };
-    return {
-      accountId: session.accountId,
-      userId: session.userId,
-      actor,
-      requestContext: createRequestContext({ actor, source: 'miniapp' }),
-    };
+    throw createAuthHttpException(401, 'AUTH_MINIAPP_SESSION_ASYNC_REQUIRED', '小程序真实 session 必须通过异步持久化解析');
   }
 
   async resolveAdminAsync(headers: SessionHeaderInput): Promise<AdminSessionRecord | null> {
     const session = await this.resolveSessionAsync(headers);
-    if (!session) {
-      return this.envRealSessionSource?.resolveAdmin(headers) ?? null;
-    }
+    if (!session) return null;
     if (session.surface !== 'admin') {
       return null;
     }
@@ -369,9 +355,7 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
 
   async resolveEnterpriseAsync(headers: SessionHeaderInput): Promise<EnterpriseSessionRecord | null> {
     const session = await this.resolveSessionAsync(headers);
-    if (!session) {
-      return this.envRealSessionSource?.resolveEnterprise(headers) ?? null;
-    }
+    if (!session) return null;
     if (session.surface !== 'enterprise' || !session.companyId || !matchesEnterpriseCompany(headers.companyId, session.companyId)) return null;
     const roles = await this.rbacPermissionSource.listActiveRolesForAccount({
       surface: 'enterprise',
@@ -388,25 +372,32 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
 
   async resolveMiniappAsync(headers: SessionHeaderInput): Promise<MiniappSessionRecord | null> {
     const session = await this.resolveSessionAsync(headers);
-    if (!session) {
-      return this.envRealSessionSource?.resolveMiniapp(headers) ?? null;
-    }
-
-    return this.resolveMiniapp({ authorization: `Bearer ${session.token}` });
+    if (!session || session.surface !== 'miniapp' || !session.userId) return null;
+    const actor: RequestActor = {
+      actorId: session.userId,
+      actorType: 'miniapp_user',
+      accountId: session.accountId,
+      userId: session.userId,
+    };
+    return {
+      accountId: session.accountId,
+      userId: session.userId,
+      actor,
+      requestContext: createRequestContext({ actor, source: 'miniapp' }),
+    };
   }
 
   getDiagnostic(): RealSessionSourceDiagnostic {
     return {
-      configured: true,
-      source: 'signed_session',
+      configured: this.authRepository.hasPersistentSessionStore(),
+      source: this.authRepository.hasPersistentSessionStore() ? 'postgres_auth_session' : 'unconfigured',
     };
   }
 
-  requireConfigured(): void {}
-
-  private resolveSession(headers: SessionHeaderInput) {
-    const credential = extractSessionCredential(headers);
-    return credential ? this.authRepository.getSessionSync(credential) : null;
+  requireConfigured(): void {
+    if (!this.authRepository.hasPersistentSessionStore()) {
+      throw createAuthHttpException(503, 'AUTH_PERSISTENT_SESSION_STORE_UNAVAILABLE', '真实 session 持久化存储尚未配置');
+    }
   }
 
   private async resolveSessionAsync(headers: SessionHeaderInput) {
@@ -604,7 +595,7 @@ export class EnvRealSessionSource implements RealSessionSourcePort {
   getDiagnostic(): RealSessionSourceDiagnostic {
     return {
       configured: true,
-      source: 'signed_session',
+      source: 'env_demo_records',
     };
   }
 

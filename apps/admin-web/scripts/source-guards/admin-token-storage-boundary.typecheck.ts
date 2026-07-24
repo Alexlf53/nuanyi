@@ -13,16 +13,15 @@ const sessionSources = [apiClientSource, authClientSource, loginPageSource, mate
 [
   'ADMIN_SESSION_STORAGE_KEY',
   'window.localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(session))',
-  'Authorization: `Bearer ${session.token}`',
-  'getAdminSession()',
+  'requestAdminResponse',
 ].forEach((requiredToken) => {
   if (!apiClientSource.includes(requiredToken)) {
     throw new Error(`Admin token seam must remain centralized: ${requiredToken}`);
   }
 });
 
-if (!materialPreviewSource.includes('const session = getAdminSession()') || !materialPreviewSource.includes('Authorization: `Bearer ${session.token}`')) {
-  throw new Error('Material access must source Bearer credentials from the admin session seam.');
+if (!materialPreviewSource.includes('requestAdminResponse(materialHref, { requireAdminBearer: true })')) {
+  throw new Error('Material access must use the shared Bearer transport seam.');
 }
 
 [

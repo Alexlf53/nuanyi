@@ -328,7 +328,7 @@ const extractStringLiterals = (source: string) =>
   'export async function GET',
   'NextResponse.redirect(redirectLocation',
   'redirect: \'manual\'',
-  '[ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId()',
+  'requireAdminBearer: true',
   '/api/v1/materials/${encodeURIComponent(normalizedMaterialId)}/admin',
   '材料暂时无法打开，请稍后重试',
 ].forEach((requiredToken) => {

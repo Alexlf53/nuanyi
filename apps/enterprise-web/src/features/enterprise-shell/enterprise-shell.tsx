@@ -42,6 +42,7 @@ import {
 import { getCompanyMemberGrade, type CompanyMemberGrade } from './company-member-grade-client';
 import { EnterpriseContentLoading } from './enterprise-loading-state';
 import { EnterpriseShellLogo } from './enterprise-shell-logo';
+import { EnterpriseNetworkErrorToast } from './enterprise-network-error-toast';
 
 const { Header, Sider, Content } = Layout;
 
@@ -59,9 +60,10 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
   const visibleItems = useMemo(() => getVisibleNavigationItems(session), [session]);
   const visibleLeafItems = useMemo(() => getVisibleNavigationLeafItems(session), [session]);
   const canManageRbac = hasEnterprisePermission(session, EnterprisePermissionCode.RbacManage);
+  const activePath = isNavigationPending && pendingHref ? pendingHref : pathname;
   const activeItem = getActiveNavigationLeafItem(
     session,
-    isNavigationPending && pendingHref ? pendingHref : pathname,
+    activePath,
   );
   const selectedKeys = activeItem?.href ? [activeItem.href] : [];
   const openKeys = activeItem?.parentKey ? [activeItem.parentKey] : [];
@@ -109,7 +111,7 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
       label: item.href ? <Link href={item.href} onClick={(event) => handleMenuNavigation(event, item.href!)}>{item.label}</Link> : item.label,
     };
   });
-  const pageTitle = getEnterprisePageTitle(pathname);
+  const pageTitle = getEnterprisePageTitle(activePath);
   const breadcrumbItems = buildEnterpriseBreadcrumbItems(activeItem, pageTitle).map((item) => ({
     key: item.key,
     title: item.current
@@ -123,6 +125,7 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
 
   return (
     <Layout className="enterprise-shell">
+      <EnterpriseNetworkErrorToast />
       <Sider
         width={256}
         theme="dark"
@@ -290,7 +293,7 @@ const enterprisePageTitleMap: Record<string, string> = {
   '/company/benefits': '福利待遇',
   '/company/introduction': '公司介绍',
   '/company/talent-development': '人才发展',
-  '/candidates': '按关键词搜索',
-  '/candidates/by-job': '按职位搜索',
+  '/candidates': '人才搜索',
+  '/candidates/by-job': '人才推荐',
   '/company/album': '公司相册',
 };

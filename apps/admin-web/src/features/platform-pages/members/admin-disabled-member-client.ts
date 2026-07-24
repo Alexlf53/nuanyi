@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  ADMIN_SESSION_ACCOUNT_HEADER,
-  getAdminSessionAccountId,
-  requestAdminJson,
-} from '../shared/admin-api-client';
+import { requestAdminJson } from '../shared/admin-api-client';
 
 export type DisabledMemberTierCode = 'normal' | 'vip' | 'svip';
 
@@ -107,13 +103,7 @@ function requestDisabledMemberJson<T>(
   invalidEnvelopeMessage = '残疾人会员接口响应格式错误',
 ) {
   return requestAdminJson<T>(path, {
-    init: {
-      ...init,
-      headers: {
-        [ADMIN_SESSION_ACCOUNT_HEADER]: getAdminSessionAccountId(),
-        ...init?.headers,
-      },
-    },
+    init,
     requireAdminBearer: true,
     invalidEnvelopeMessage,
     createError: (message, status) => new AdminDisabledMemberApiError(message, status),

@@ -97,7 +97,7 @@ function selectRecommended() {
             :disabled="expectationActionPending"
             @tap="emit('selectExpectation', item.id)"
           >
-            {{ item.title }}<text v-if="item.workCity"> · {{ item.workCity }}</text>
+            {{ item.title }}
           </button>
         </template>
       </scroll-view>

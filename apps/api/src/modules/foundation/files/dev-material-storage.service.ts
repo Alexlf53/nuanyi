@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 
 import { Injectable, NotFoundException } from '@nestjs/common';
 
@@ -20,7 +20,7 @@ interface DevUploadSession {
 @Injectable()
 export class DevMaterialStorageService {
   private readonly rootDirectory = resolve(
-    process.env.NUNYI_API_DEV_MATERIAL_STORAGE_DIR?.trim() || join(tmpdir(), 'nuanyi-api-dev-materials'),
+    process.env.NUNYI_API_DEV_MATERIAL_STORAGE_DIR?.trim() || join(homedir(), '.nuanyi', 'dev-materials'),
   );
 
   createUploadSession(uploadToken: string, session: Omit<DevUploadSession, 'uploaded' | 'consumed'>): void {

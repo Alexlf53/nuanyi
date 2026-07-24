@@ -26,8 +26,7 @@ const sources = {
   '/api/v1/admin/company-members',
   '/api/v1/admin/member-tiers',
   '/tier-change-logs',
-  'ADMIN_SESSION_ACCOUNT_HEADER',
-  'getAdminSessionAccountId',
+  'requireAdminBearer: true',
 ].forEach((requiredToken) => {
   if (!sources.client.includes(requiredToken)) {
     throw new Error(`Company member client must consume real admin api token: ${requiredToken}`);
