@@ -325,6 +325,7 @@ export function RolesManagementBoard() {
               </div>
             </EnterpriseSearchCard>
             <Card
+              className="enterprise-list-card"
               title="角色列表"
               extra={(
                 <Button

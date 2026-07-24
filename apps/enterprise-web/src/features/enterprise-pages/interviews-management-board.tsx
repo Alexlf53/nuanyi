@@ -366,9 +366,10 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
           onReset: () => void handleReset(),
         })}
 
-        <Card title="面试列表">
+        <Card className="enterprise-list-card" title="面试列表">
           {statusCounts ? (
             <Tabs
+              className="enterprise-list-tabs"
               activeKey={submittedQuery.statusGroup === 'exception' ? 'exception' : submittedQuery.status ?? 'pending_interview'}
               items={buildInterviewStatusTabItems(statusCounts)}
               onChange={(key) => void handleStatusTabChange(key)}

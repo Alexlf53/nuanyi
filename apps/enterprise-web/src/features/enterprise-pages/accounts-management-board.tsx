@@ -345,7 +345,7 @@ export function AccountsManagementBoard() {
                   </div>
       </EnterpriseSearchCard>
 
-      <Card title="账号列表">
+      <Card className="enterprise-list-card" title="账号列表">
         {error ? (
           <Alert
             type="warning"
