@@ -261,7 +261,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
           onReset: () => void handleReset(),
         })}
 
-        <Card title="收到的简历">
+        <Card className="enterprise-list-card" title="收到的简历">
           <Table
             rowKey="deliveryId"
             columns={columns}

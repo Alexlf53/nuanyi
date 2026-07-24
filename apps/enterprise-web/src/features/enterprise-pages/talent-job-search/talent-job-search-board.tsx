@@ -212,7 +212,7 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
             </Form.Item>
           </Form>
         </Card>
-        <Card title="已上架职位">
+        <Card className="enterprise-list-card" title="已上架职位">
           {jobOptions.length > 0 ? (
             <Tabs
               activeKey={activeJobId}

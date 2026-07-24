@@ -145,6 +145,14 @@ a {
   border-bottom-color: #e5eaf3;
 }
 
+.enterprise-list-tabs > .ant-tabs-nav::before {
+  border-bottom: 0 !important;
+}
+
+.enterprise-list-card > .ant-card-head {
+  border-bottom: 0 !important;
+}
+
 .enterprise-count-tabs .ant-tabs-tab {
   min-height: 44px;
   padding: 10px 0 12px;
