@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+
+import { Form } from 'antd';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import { CompanyInfoCard } from './basic-info-card';
+import type { CompanyOnboardingFormValues } from './company-onboarding-model';
+
+const values: CompanyOnboardingFormValues = {
+  companyName: '暖益测试公司',
+  shortName: '暖益测试',
+  creditCode: '91330100MA2NUANYI1',
+  companyType: '民营企业',
+  industry: '互联网/软件/信息技术',
+  legalPersonName: '梁启明',
+  registeredAddress: '杭州市西湖区暖益路 88 号',
+  registeredRegion: ['浙江省', '杭州市', '西湖区'],
+  address: '暖益路 88 号',
+  recruitmentContact: '企业管理员',
+  recruitmentContactPhone: '13800138000',
+  landlinePhone: '',
+  wechatId: '',
+  contactEmail: '',
+  accessibilityTags: [],
+  logoUploaded: false,
+  licenseUploaded: false,
+};
+
+function assertCompanyInfoCardFieldCoverage() {
+  const editableMarkup = renderToStaticMarkup(
+    <Form initialValues={values}>
+      <CompanyInfoCard
+        values={values}
+        readOnly={false}
+        logoUploaded={false}
+        onLogoUpload={() => undefined}
+        onLogoRemove={() => undefined}
+      />
+    </Form>,
+  );
+  const readOnlyMarkup = renderToStaticMarkup(
+    <CompanyInfoCard
+      values={values}
+      readOnly
+      logoUploaded={false}
+      onLogoUpload={() => undefined}
+      onLogoRemove={() => undefined}
+    />,
+  );
+
+  assert.match(editableMarkup, /法定代表人姓名/);
+  assert.match(readOnlyMarkup, /法定代表人姓名/);
+  assert.match(readOnlyMarkup, /梁启明/);
+}
+
+assertCompanyInfoCardFieldCoverage();

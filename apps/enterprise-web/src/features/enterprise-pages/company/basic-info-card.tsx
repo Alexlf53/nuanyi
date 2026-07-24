@@ -58,6 +58,7 @@ export function CompanyInfoCard({
             },
             { label: '公司全称', value: values.companyName },
             { label: '公司简称', value: values.shortName },
+            { label: '法定代表人姓名', value: values.legalPersonName },
             { label: '统一社会信用代码', value: values.creditCode, labelWide: true },
             { label: '行业', value: values.industry },
             { label: '公司性质', value: values.companyType },
@@ -114,6 +115,18 @@ export function CompanyInfoCard({
         <Col xs={24} lg={12}>
           <Form.Item label="公司简称" name="shortName">
             <Input placeholder="请输入公司简称" />
+          </Form.Item>
+        </Col>
+        <Col xs={24} lg={12}>
+          <Form.Item
+            label="法定代表人姓名"
+            name="legalPersonName"
+            rules={[
+              { required: true, message: '请输入法定代表人姓名' },
+              { max: 15, message: '法定代表人姓名不能超过15个字符' },
+            ]}
+          >
+            <Input maxLength={15} placeholder="请输入法定代表人姓名" />
           </Form.Item>
         </Col>
         <Col xs={24} lg={12}>
