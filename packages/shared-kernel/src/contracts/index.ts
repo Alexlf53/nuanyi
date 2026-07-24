@@ -12,6 +12,7 @@ import {
   PublicJobDisabilityType,
   PublicJobSalaryRange,
   ResumeEducation,
+  ResumeGender,
   ResumeWorkYears,
 } from '../enums';
 import {
@@ -893,7 +894,8 @@ export interface ResumeBasicInfoDto {
   name?: string;
   mobile?: string;
   mobileMasked?: string;
-  gender?: string;
+  wechat?: string;
+  gender?: ResumeGender;
   birthMonth?: string;
   highestEducation?: ResumeEducation;
   workYears?: ResumeWorkYears;

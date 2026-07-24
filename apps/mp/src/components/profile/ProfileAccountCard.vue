@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import EntityAvatar from '@/components/EntityAvatar.vue';
-import StatusBadge from '@/components/StatusBadge.vue';
 import type { ProfileOverview } from '@/types/models';
 
 defineProps<{
   profile: ProfileOverview;
 }>();
+
+defineEmits<{
+  tap: [];
+}>();
 </script>
 
 <template>
-  <view class="profile-account-card ny-card">
+  <view class="profile-account-card ny-card" role="button" tabindex="0" aria-label="编辑个人信息" @tap="$emit('tap')">
     <EntityAvatar
+      @tap.stop
       :fallback-text="profile.avatarText"
       :image-url="profile.avatarUrl"
       kind="user"
@@ -20,10 +24,8 @@ defineProps<{
     />
     <view class="profile-account-card__copy">
       <text class="profile-account-card__name">{{ profile.name }}</text>
-      <view class="profile-account-card__badges">
-        <StatusBadge :text="profile.disabilityAuthStatus" :tone="profile.disabilityAuthStatusTone" />
-      </view>
     </view>
+    <text class="profile-account-card__chevron" aria-hidden="true">›</text>
   </view>
 </template>
 
@@ -50,11 +52,10 @@ defineProps<{
   line-height: var(--ny-font-title-line);
 }
 
-.profile-account-card__badges {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  gap: 16rpx;
+.profile-account-card__chevron {
+  flex: none;
+  color: var(--ny-color-text-muted);
+  font-size: 48rpx;
+  line-height: 1;
 }
 </style>

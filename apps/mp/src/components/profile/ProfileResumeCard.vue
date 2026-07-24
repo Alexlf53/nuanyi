@@ -7,7 +7,7 @@ defineProps<{
 <template>
   <view class="profile-resume-card ny-card">
     <view class="profile-resume-card__head">
-      <text class="ny-section-title">求职准备度</text>
+      <text class="ny-section-title">在线简历完善度</text>
       <text class="profile-resume-card__percent">{{ completeness }}%</text>
     </view>
     <view class="profile-resume-card__progress">

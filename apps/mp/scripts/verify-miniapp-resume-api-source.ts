@@ -33,5 +33,13 @@ assert.doesNotMatch(resumePageSource, /uploadToken|uploadUrl|uni\.request|mpRequ
 assert.match(resumePageSource, /个人优势[\s\S]*工作经历[\s\S]*教育经历[\s\S]*技能/, 'resume overview must expose the approved card sections');
 assert.match(resumePageSource, /openResumeEditor\('work', 'add'\)/, 'work experience card must expose add action');
 assert.match(resumePageSource, /openResumeEditor\('education', 'add'\)/, 'education experience card must expose add action');
+assert.match(resumeEditSource, /readMiniappSessionMobile\(\)/, 'resume basic editor must use the registered mobile only when resume mobile is absent');
+assert.match(resumeEditSource, /出生年月/, 'resume basic editor must label the field as birth year and month');
+assert.match(resumeEditSource, /picker mode="selector"[\s\S]*genderOptions/, 'gender must use the dictionary-backed wheel picker');
+assert.match(resumeEditSource, /picker mode="selector"[\s\S]*workYearsOptions/, 'work years must use the shared dictionary-backed wheel picker');
+assert.match(resumeEditSource, /picker mode="selector"[\s\S]*educationOptions/, 'education must use the shared dictionary-backed wheel picker');
+assert.match(resumeEditSource, /picker mode="date" fields="month"/, 'birth year and month must use the native month wheel picker');
+assert.doesNotMatch(resumeEditSource, /completionText|当前完成度/, 'basic editor must not show the redundant completion hint');
+assert.match(resumeEditSource, /\.resume-edit-page__input[\s\S]*min-height: 88rpx[\s\S]*height: 88rpx/, 'resume inputs and picker values must reserve a full readable control height');
 
 console.info('miniapp resume api source verification passed');

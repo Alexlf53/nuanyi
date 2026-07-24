@@ -54,7 +54,7 @@ defineEmits<{
 .profile-action-grid__item {
   display: flex;
   min-width: 0;
-  min-height: 124rpx;
+  min-height: 100rpx;
   align-items: center;
   flex-direction: column;
   justify-content: center;
@@ -210,7 +210,7 @@ defineEmits<{
 }
 
 :global(.ny-large-text.profile-page) .profile-action-grid__item {
-  min-height: 156rpx;
-  padding: 12rpx;
+  min-height: 132rpx;
+  padding: 8rpx;
 }
 </style>

@@ -9,7 +9,7 @@ const pageSource = readSource('src/pages/profile/address.vue');
 const adapterSource = readSource('src/adapters/address-adapter.ts');
 
 assert.match(pageSource, /const result = await readPrimaryAddressWithState\(\);[\s\S]*result\.source === 'error'[\s\S]*result\.source === 'empty'/, 'address page must distinguish API error from no-address state');
-assert.match(pageSource, /暂未保存住址，请填写省、市、区县和详细地址后保存/, 'no-address state must guide the user to fill the structured form');
+assert.match(pageSource, /result\.source === 'empty'[\s\S]*addressRuntimeCopy\.value = undefined/, 'no-address state must leave the real empty form available without extra explanatory copy');
 assert.match(adapterSource, /source: 'error',[\s\S]*createMissingSessionRuntimeCopy\(\)/, 'missing session must use a formal runtime error');
 assert.match(adapterSource, /if \(!response \|\| !response\.address\.trim\(\)\) \{[\s\S]*return undefined;[\s\S]*source: 'empty'/, 'API no-address response must not become an API failure');
 assert.doesNotMatch(adapterSource, /source: 'fallback'|shouldUseStoredAddress/, 'runtime state must not choose cache behavior from error messages');

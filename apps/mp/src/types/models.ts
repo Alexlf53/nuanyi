@@ -258,7 +258,7 @@ export type MockNavigationTarget =
   | { type: 'jobExpectations' }
   | { type: 'address' }
   | { type: 'login' }
-  | { type: 'resume' }
+  | { type: 'resume'; section?: 'basic' | 'attachment' }
   | { type: 'resetPassword' }
   | { type: 'records'; tab?: '我看过' | '投递' | '面试' }
   | { type: 'messages' }
@@ -277,6 +277,7 @@ export interface ResumeCenterViewModel {
     name: string;
     mobile?: string;
     mobileMasked: string;
+    wechat?: string;
     wechatMasked: string;
     genderText: string;
     birthMonth?: string;

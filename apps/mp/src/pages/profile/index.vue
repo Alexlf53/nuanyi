@@ -18,7 +18,7 @@ import type { ProfileAction, ProfileOverview, RuntimeStateCopy } from '@/types/m
 const profile = ref<ProfileOverview>();
 const commonActions: ProfileAction[] = [
   { id: 'online-resume', label: '在线简历', target: { type: 'resume' } },
-  { id: 'attachment-resume', label: '附件简历', target: { type: 'resume' } },
+  { id: 'attachment-resume', label: '附件简历', target: { type: 'resume', section: 'attachment' } },
   { id: 'expectations', label: '求职期望', target: { type: 'jobExpectations' } },
   { id: 'address', label: '住址管理', target: { type: 'address' } },
 ];
@@ -98,6 +98,7 @@ function handleSettingTap(item: (typeof settings)[number]) {
         :large-text-enabled="largeTextEnabled"
         :profile="profile"
         @action-tap="runMockNavigation"
+        @account-tap="runMockNavigation({ type: 'resume', section: 'basic' })"
         @certification-tap="runMockNavigation(profile.disabilityCertificationEntry.target)"
         @large-text-tap="handleSettingTap({ id: 'large-text', label: '大字模式', target: { type: 'toast', title: '' } })"
         @toggle-large-text="toggleLargeTextMode"
@@ -106,7 +107,7 @@ function handleSettingTap(item: (typeof settings)[number]) {
     </template>
 
     <template v-else-if="profile">
-      <ProfileAccountCard :profile="profile" />
+      <ProfileAccountCard :profile="profile" @tap="runMockNavigation({ type: 'resume', section: 'basic' })" />
       <ProfileResumeCard :completeness="profile.resumeCompleteness" />
 
       <ProfileCertificationEntry
@@ -115,12 +116,12 @@ function handleSettingTap(item: (typeof settings)[number]) {
         @tap="runMockNavigation(profile.disabilityCertificationEntry.target)"
       />
 
-      <view class="profile-page__section ny-card">
+      <view class="profile-page__section profile-page__actions-section ny-card">
         <text class="ny-section-title">常用功能</text>
         <ProfileActionGrid :actions="commonActions" @action-tap="(item) => runMockNavigation(item.target)" />
       </view>
 
-      <view class="profile-page__section ny-card">
+      <view class="profile-page__section profile-page__settings-section ny-card">
         <text class="ny-section-title">设置</text>
         <ProfileSettingsList
           :large-text-enabled="largeTextEnabled"
@@ -149,9 +150,18 @@ function handleSettingTap(item: (typeof settings)[number]) {
 .profile-page__section {
   display: flex;
   min-width: 0;
-  flex: 1;
+  flex: none;
   flex-direction: column;
   gap: 18rpx;
+}
+
+.profile-page__section.profile-page__settings-section {
+  flex: none;
+  padding-bottom: 16rpx;
+}
+
+.profile-page__section.profile-page__actions-section {
+  padding-bottom: 16rpx;
 }
 
 .ny-large-text.profile-page {
@@ -163,5 +173,13 @@ function handleSettingTap(item: (typeof settings)[number]) {
 .ny-large-text.profile-page .profile-page__section {
   border-radius: 36rpx;
   padding: 40rpx 32rpx;
+}
+
+.ny-large-text.profile-page .profile-page__settings-section {
+  padding-bottom: 20rpx;
+}
+
+.ny-large-text.profile-page .profile-page__actions-section {
+  padding-bottom: 20rpx;
 }
 </style>

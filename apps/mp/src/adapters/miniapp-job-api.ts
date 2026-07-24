@@ -7,6 +7,7 @@ import {
   type MiniappJobListResponse
 } from './miniapp-job-mapper';
 import { buildMiniappJobListRequestData, type MiniappJobListQuery } from './miniapp-job-list-query';
+import { createMiniappSessionHeader, hasMiniappSession } from './miniapp-session';
 import { mpRequest } from './mp-request';
 
 export {
@@ -24,6 +25,7 @@ export async function fetchMiniappJobPage(query: MiniappJobListQuery = {}): Prom
   const response = await mpRequest<MiniappJobListResponse>({
     path: '/api/v1/miniapp/jobs',
     auth: 'anonymous',
+    header: hasMiniappSession() ? createMiniappSessionHeader() : undefined,
     data: buildMiniappJobListRequestData(query),
     errorTitle: '职位加载失败',
     preserveErrorMessage: true

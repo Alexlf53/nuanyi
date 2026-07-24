@@ -21,7 +21,7 @@ const pageSource = readSource('src/pages/profile/address.vue');
 assert.match(apiSource, /MiniappApiEnvelope<MiniappAddressDto \| null> \| MiniappAddressDto \| null/, 'address read must accept the formal null response');
 assert.match(apiSource, /const address = unwrap\(response, '住址加载失败'\);[\s\S]*address === null \? undefined : normalizeMiniappAddressContract\(address\)/, 'null must be handled before normalization');
 assert.match(adapterSource, /if \(!response \|\| !response\.address\.trim\(\)\)/, 'address adapter must treat null read as empty without dereferencing');
-assert.match(pageSource, /result\.source === 'empty'[\s\S]*暂未保存住址，请填写省、市、区县和详细地址后保存/, 'address page must expose a real no-address empty state');
+assert.match(pageSource, /result\.source === 'empty'[\s\S]*addressRuntimeCopy\.value = undefined/, 'address page must expose a real no-address empty form');
 assert.doesNotMatch(adapterSource, /0,0|fallback|mock success|fake success/, 'null read must not introduce fake coordinates or fallback success');
 
 assert.equal(__miniappAddressContractTestSeams.normalizeMiniappAddressContract({ address: '浙江省杭州市西湖区文三路 1 号', longitude: '120.1551', latitude: '30.2741' }).longitude, '120.1551');

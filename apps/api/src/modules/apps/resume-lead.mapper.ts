@@ -23,6 +23,7 @@ export function toPublicResume(resume: ResumeRecord) {
     basicInfo: {
       name: resume.basicInfo.name,
       mobile: resume.basicInfo.mobile,
+      wechat: resume.basicInfo.wechat,
       gender: resume.basicInfo.gender,
       birthMonth: resume.basicInfo.birthMonth,
       highestEducation: resume.basicInfo.highestEducation,

@@ -16,9 +16,11 @@ const pageSource = readSource('src/pages/records/index.vue');
 const dateFilterSource = readSource('src/components/records/RecordDateFilter.vue');
 
 assert.match(applicationApiSource, /startDate\?: string;[\s\S]*endDate\?: string;/, 'application API query must model date range fields');
-assert.match(applicationApiSource, /startDate: query\.startDate,[\s\S]*endDate: query\.endDate/, 'application API request must pass the selected date range');
+assert.match(applicationApiSource, /if \(query\.startDate\) data\.startDate = query\.startDate;/, 'application API request must omit an empty start date');
+assert.match(applicationApiSource, /if \(query\.endDate\) data\.endDate = query\.endDate;/, 'application API request must omit an empty end date');
 assert.match(interviewApiSource, /startDate\?: string;[\s\S]*endDate\?: string;/, 'interview API query must model date range fields');
-assert.match(interviewApiSource, /startDate: query\.startDate,[\s\S]*endDate: query\.endDate/, 'interview API request must pass the selected date range');
+assert.match(interviewApiSource, /if \(query\.startDate\) data\.startDate = query\.startDate;/, 'interview API request must omit an empty start date');
+assert.match(interviewApiSource, /if \(query\.endDate\) data\.endDate = query\.endDate;/, 'interview API request must omit an empty end date');
 assert.match(applicationApiSource, /preserveErrorMessage: true/, 'application date validation errors must retain the API message');
 assert.match(interviewApiSource, /preserveErrorMessage: true/, 'interview date validation errors must retain the API message');
 assert.match(requestSource, /preserveErrorMessage[\s\S]*resolveResponseErrorTitle/, 'request seam must only preserve API error messages for explicit callers');

@@ -41,17 +41,19 @@ const MINIAPP_INTERVIEW_ACTION_PATHS = {
 };
 
 export async function fetchMiniappInterviews(query: MiniappInterviewListQuery = {}) {
+  const data: Record<string, string | number> = {
+    page: query.page ?? 1,
+    pageSize: query.pageSize ?? 20,
+  };
+  if (query.status) data.status = query.status;
+  if (query.keyword) data.keyword = query.keyword;
+  if (query.startDate) data.startDate = query.startDate;
+  if (query.endDate) data.endDate = query.endDate;
+
   const response = await mpRequest<MiniappInterviewListResponse>({
     path: MINIAPP_INTERVIEWS_PATH,
     auth: 'protected',
-    data: {
-      page: query.page ?? 1,
-      pageSize: query.pageSize ?? 20,
-      status: query.status,
-      keyword: query.keyword,
-      startDate: query.startDate,
-      endDate: query.endDate,
-    },
+    data,
     header: createMiniappSessionHeader(),
     errorTitle: '面试进展加载失败',
     preserveErrorMessage: true,

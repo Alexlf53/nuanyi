@@ -16,9 +16,11 @@ const selectedDistrict = ref<AdministrativeDivisionDto>();
 const state = ref<'loading' | 'ready' | 'error' | 'empty'>('loading');
 const errorMessage = ref('');
 const initialCity = ref('');
+const selectionTarget = ref<'jobs' | 'address'>('jobs');
 
 onLoad((query) => {
   initialCity.value = parseCityRouteQuery(query?.city);
+  selectionTarget.value = query?.target === 'address' ? 'address' : 'jobs';
   void loadProvinces();
 });
 
@@ -75,6 +77,21 @@ function applyCity() {
     uni.showToast({ title: '请选择城市后再应用', icon: 'none' });
     return;
   }
+
+  if (selectionTarget.value === 'address') {
+    if (!selectedDistrict.value) {
+      uni.showToast({ title: '请选择区县后再确认', icon: 'none' });
+      return;
+    }
+    uni.$emit('address-city-selection-applied', {
+      province: selectedProvince.value?.name || '',
+      city: selectedCity.value.name,
+      district: selectedDistrict.value.name
+    });
+    uni.navigateBack();
+    return;
+  }
+
   uni.$emit('jobs-city-selection-applied', { city: selectedCity.value.name });
   uni.navigateBack();
 }
