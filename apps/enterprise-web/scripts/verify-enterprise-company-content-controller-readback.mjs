@@ -13,7 +13,7 @@ const albumPage = readFileSync(join(root, 'src/app/(enterprise)/company/album/pa
 assert.match(profileBoard, /EnterprisePermissionCode\.CompanyEdit/);
 assert.match(profileBoard, /canEdit=\{canEdit\}/);
 assert.match(profileBoard, /onFinish=\{canEdit && !isReadOnly \? handleSubmit : undefined\}/);
-assert.match(profileBoard, /!loading && !loadError/);
+assert.match(profileBoard, /const shouldKeepContentVisible = true/);
 assert.match(profileFlow, /catch \{\n        if \(ignore\) \{\n          return;\n        \}\n        setLoadError/);
 assert.doesNotMatch(profileFlow, /catch \{[\s\S]{0,180}resetToNotSubmitted\(\)/);
 assert.match(profileFlow, /const refreshedState = await getCurrentCompanyProfile/);
