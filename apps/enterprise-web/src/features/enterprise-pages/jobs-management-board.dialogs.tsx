@@ -1,6 +1,5 @@
 import {
   Button,
-  Cascader,
   Col,
   Empty,
   Form,
@@ -27,6 +26,7 @@ import {
 import type { JobEditorValues } from './jobs-management-board.config';
 import { JobAddressPickerField } from './jobs/job-address-picker';
 import { JobSalaryRangeFields } from './jobs/job-salary-range-fields';
+import { JobCatalogTitlePicker } from './jobs/job-catalog-title-picker';
 import type { JobCatalogCascaderOption } from './jobs/job-catalog-picker';
 
 function JobEditorSection({ children, title }: { children: ReactNode; title: string }) {
@@ -55,6 +55,8 @@ export function JobEditorFormContent(input: {
   jobCatalogSearchLoading?: boolean;
   jobCatalogSearchOptions?: JobCatalogLeafSearchItemDto[];
   legacyJobCatalog?: boolean;
+  jobCatalogSelectedLabel?: string;
+  onJobCatalogInputChange?: (keyword: string) => void;
   onSearchJobCatalogLeaves?: (keyword: string) => void;
   onSelectJobCatalogLeaf?: (leafId: string) => void;
   onOpenAddressSelector?: () => void;
@@ -83,47 +85,32 @@ export function JobEditorFormContent(input: {
         <Form.Item name="title" hidden>
           <Input />
         </Form.Item>
-        <Form.Item label="职位标题">
-          <Space direction="vertical" size={4} style={{ width: '100%' }}>
-            <Cascader<JobCatalogCascaderOption>
-              changeOnSelect={false}
-              disabled={input.legacyJobCatalog}
-              displayRender={(labels) => labels.join(' / ')}
-              loading={input.jobCatalogLoading}
-              options={input.jobCatalogOptions}
-              placeholder="请选择一级 / 二级 / 三级职位"
-              value={input.jobCatalogPath}
-              onChange={(values) => input.onSelectJobCatalogLeaf?.(String(values.at(-1) ?? ''))}
-            />
-            {input.legacyJobCatalog ? (
-              <Typography.Text type="secondary">
-                历史职位“{currentTitle}”尚未关联职位库，当前仅保留只读展示。
-              </Typography.Text>
-            ) : (
-              <Select
-                allowClear
-                filterOption={false}
-                loading={input.jobCatalogSearchLoading}
-                notFoundContent="输入关键词匹配三级职位"
-                optionLabelProp="label"
-                placeholder="输入关键词匹配三级职位"
-                showSearch
-                options={input.jobCatalogSearchOptions?.map((item) => ({
-                  label: item.name,
-                  value: item.id,
-                  title: `${item.level1Name} / ${item.level2Name} / ${item.name}`,
-                }))}
-                optionRender={(option) => option.data.title}
-                onClear={() => input.onSearchJobCatalogLeaves?.('')}
-                onSearch={input.onSearchJobCatalogLeaves}
-                onSelect={(value) => input.onSelectJobCatalogLeaf?.(value)}
-              />
-            )}
-            {input.jobCatalogError ? <Typography.Text type="danger">{input.jobCatalogError}</Typography.Text> : null}
-          </Space>
-        </Form.Item>
-        <Row gutter={16}>
-          <Col xs={24} md={12}>
+        <Row gutter={12}>
+          <Col xs={24} md={8}>
+            <Form.Item label="职位标题">
+              <Space direction="vertical" size={4} style={{ width: '100%' }}>
+                <JobCatalogTitlePicker
+                  disabled={input.legacyJobCatalog}
+                  loading={input.jobCatalogLoading}
+                  options={input.jobCatalogOptions}
+                  path={input.jobCatalogPath}
+                  searchLoading={input.jobCatalogSearchLoading}
+                  searchOptions={input.jobCatalogSearchOptions}
+                  selectedLabel={input.jobCatalogSelectedLabel}
+                  onInputChange={input.onJobCatalogInputChange}
+                  onSearch={input.onSearchJobCatalogLeaves}
+                  onSelect={input.onSelectJobCatalogLeaf}
+                />
+                {input.legacyJobCatalog ? (
+                  <Typography.Text type="secondary">
+                    历史职位“{currentTitle}”尚未关联职位库，当前仅保留只读展示。
+                  </Typography.Text>
+                ) : null}
+                {input.jobCatalogError ? <Typography.Text type="danger">{input.jobCatalogError}</Typography.Text> : null}
+              </Space>
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={8}>
             <Form.Item
               label="经验要求"
               name="experienceRequirement"
@@ -132,7 +119,7 @@ export function JobEditorFormContent(input: {
               <Select placeholder="请选择经验要求" options={experienceRequirementOptions} />
             </Form.Item>
           </Col>
-          <Col xs={24} md={12}>
+          <Col xs={24} md={8}>
             <Form.Item
               label="学历要求"
               name="educationRequirement"

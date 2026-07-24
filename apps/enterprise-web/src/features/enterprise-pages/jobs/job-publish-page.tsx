@@ -77,7 +77,7 @@ export function EnterpriseJobPublishPage(input: {
   const [jobCatalogLoaded, setJobCatalogLoaded] = useState(false);
   const [jobCatalogError, setJobCatalogError] = useState<string>();
   const [jobCatalogTree, setJobCatalogTree] = useState<JobCatalogTreeDto>();
-  const [jobCatalogPath, setJobCatalogPath] = useState<string[]>();
+  const [jobCatalogPath, setJobCatalogPath] = useState<string[] | null>();
   const [jobCatalogSearchLoading, setJobCatalogSearchLoading] = useState(false);
   const [jobCatalogSearchOptions, setJobCatalogSearchOptions] = useState<JobCatalogLeafSearchItemDto[]>([]);
   const jobCatalogSearchRequestId = useRef(0);
@@ -87,11 +87,15 @@ export function EnterpriseJobPublishPage(input: {
     () => jobCatalogTree ? buildJobCatalogCascaderOptions(jobCatalogTree) : [],
     [jobCatalogTree],
   );
-  const selectedJobCatalogPath = jobCatalogPath ?? (
-    editingJob?.jobCatalogLeafId && jobCatalogTree
+  const selectedJobCatalogPath = jobCatalogPath === undefined
+    ? (editingJob?.jobCatalogLeafId && jobCatalogTree
       ? findJobCatalogPath(jobCatalogTree, editingJob.jobCatalogLeafId)
-      : undefined
-  );
+      : undefined)
+    : jobCatalogPath ?? undefined;
+  const selectedJobCatalogLeafId = selectedJobCatalogPath?.at(-1);
+  const selectedJobCatalogLabel = jobCatalogTree && selectedJobCatalogLeafId
+    ? findJobCatalogLeaf(jobCatalogTree, selectedJobCatalogLeafId)?.name
+    : undefined;
 
   useEffect(() => {
     let ignore = false;
@@ -263,6 +267,11 @@ export function EnterpriseJobPublishPage(input: {
     editorForm.setFieldsValue({ jobCatalogLeafId: leaf.id, title: leaf.name });
     setJobCatalogPath(findJobCatalogPath(tree, leaf.id));
     setJobCatalogError(undefined);
+  }
+
+  function clearJobCatalogSelection() {
+    editorForm.setFieldsValue({ jobCatalogLeafId: undefined, title: undefined });
+    setJobCatalogPath(null);
   }
 
   async function searchJobCatalogLeaves(keyword: string) {
@@ -438,7 +447,9 @@ export function EnterpriseJobPublishPage(input: {
                 jobCatalogPath={selectedJobCatalogPath}
                 jobCatalogSearchLoading={jobCatalogSearchLoading}
                 jobCatalogSearchOptions={jobCatalogSearchOptions}
+                jobCatalogSelectedLabel={selectedJobCatalogLabel}
                 legacyJobCatalog={legacyJobCatalog}
+                onJobCatalogInputChange={clearJobCatalogSelection}
                 onSearchJobCatalogLeaves={(keyword) => void searchJobCatalogLeaves(keyword)}
                 onSelectJobCatalogLeaf={selectJobCatalogLeaf}
                 salaryNegotiable={salaryNegotiable}
