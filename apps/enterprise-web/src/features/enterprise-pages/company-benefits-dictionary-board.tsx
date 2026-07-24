@@ -3,9 +3,10 @@
 import { SaveOutlined } from '@ant-design/icons';
 import { companyBenefitDisplayMeta } from '@nuanyi/shared-kernel';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Card, Divider, Flex, Skeleton, Space, Typography } from 'antd';
+import { Alert, Button, Card, Divider, Flex, message, Skeleton, Space, Typography } from 'antd';
 
 import { toEnterpriseApiErrorMessage } from '../enterprise-session/enterprise-api-error';
+import { notifyCompanyContentCompletionChanged } from './company/company-content-completion-events';
 import { getCompanyProfileContent, updateCompanyProfileContent } from './company/company-profile-content-api-adapter';
 
 interface CompanyBenefitsDictionaryBoardProps {
@@ -13,6 +14,7 @@ interface CompanyBenefitsDictionaryBoardProps {
 }
 
 export function CompanyBenefitsDictionaryBoard({ canEdit }: CompanyBenefitsDictionaryBoardProps) {
+  const [messageApi, messageContextHolder] = message.useMessage();
   const [benefitCodes, setBenefitCodes] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string>();
@@ -65,6 +67,8 @@ export function CompanyBenefitsDictionaryBoard({ canEdit }: CompanyBenefitsDicti
         '保存福利待遇失败，请稍后重试。',
       );
       applyBenefits(content.benefitCodes);
+      notifyCompanyContentCompletionChanged('benefits');
+      messageApi.success('福利待遇已保存。');
     } catch (error) {
       setSaveError(toEnterpriseApiErrorMessage(error, '保存福利待遇失败，请稍后重试。'));
     } finally {
@@ -74,6 +78,7 @@ export function CompanyBenefitsDictionaryBoard({ canEdit }: CompanyBenefitsDicti
 
   return (
     <Space className="enterprise-page-stack enterprise-company-content-stack" direction="vertical" size={16} style={{ width: '100%' }}>
+      {messageContextHolder}
       {loading ? <Card><Skeleton active paragraph={{ rows: 6 }} /></Card> : null}
       {loadError ? <Alert type="error" showIcon message="福利待遇加载失败" description={loadError} action={<Button size="small" onClick={() => void loadBenefits()}>重新加载</Button>} /> : null}
       {saveError ? <Alert type="error" showIcon message="福利待遇保存失败" description={saveError} /> : null}
