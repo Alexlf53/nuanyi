@@ -4,7 +4,7 @@ import type {
   EnterpriseJobRecord,
   EnterpriseJobSessionContext,
 } from './job-contract';
-import type { StandardJobCatalogItemDto } from '@nuanyi/shared-kernel';
+import type { JobCatalogLeafSearchDto, JobCatalogTreeDto } from '@nuanyi/shared-kernel';
 import type {
   EnterpriseJobApiListData,
   EnterpriseJobApiRecord,
@@ -65,17 +65,24 @@ export async function getEnterpriseJobFromApi(
   return fromEnterpriseJobApiRecord(record);
 }
 
-export async function listEnterpriseStandardJobCatalogFromApi(
-  keyword: string | undefined,
+export async function getEnterpriseJobCatalogTreeFromApi(
   sessionContext: EnterpriseJobSessionContext,
-): Promise<StandardJobCatalogItemDto[]> {
-  const queryParams = new URLSearchParams();
-  if (keyword?.trim()) {
-    queryParams.set('keyword', keyword.trim());
-  }
+): Promise<JobCatalogTreeDto> {
+  return requestEnterpriseJobApi<JobCatalogTreeDto>('/enterprise/job-catalog/tree', {
+    method: 'GET',
+    cache: 'no-store',
+    sessionContext,
+  });
+}
 
-  const data = await requestEnterpriseJobApi<{ items?: StandardJobCatalogItemDto[] }>(
-    `/enterprise/standard-job-catalog${queryParams.size > 0 ? `?${queryParams.toString()}` : ''}`,
+export async function searchEnterpriseJobCatalogLeavesFromApi(
+  keyword: string,
+  sessionContext: EnterpriseJobSessionContext,
+): Promise<JobCatalogLeafSearchDto> {
+  const queryParams = new URLSearchParams();
+  queryParams.set('keyword', keyword.trim());
+  return requestEnterpriseJobApi<JobCatalogLeafSearchDto>(
+    `/enterprise/job-catalog/leaves?${queryParams.toString()}`,
     {
       method: 'GET',
       cache: 'no-store',
@@ -83,7 +90,6 @@ export async function listEnterpriseStandardJobCatalogFromApi(
     },
   );
 
-  return data.items ?? [];
 }
 
 export function buildEnterpriseJobApiListQuery(query: EnterpriseJobListQuery): URLSearchParams {

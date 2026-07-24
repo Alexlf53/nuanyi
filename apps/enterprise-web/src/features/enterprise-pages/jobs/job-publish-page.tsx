@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button, Card, Empty, Flex, Form, Result, Space, Typography, message } from 'antd';
-import { useEffect, useMemo, useState } from 'react';
-import type { EnterpriseSession, StandardJobCatalogItemDto } from '@nuanyi/shared-kernel';
+import { Button, Card, Empty, Flex, Form, Result, Space, message } from 'antd';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { EnterpriseSession, JobCatalogLeafSearchItemDto, JobCatalogTreeDto } from '@nuanyi/shared-kernel';
 
 import {
   createEnterpriseJobSessionContext,
@@ -14,9 +14,8 @@ import {
   submitEnterpriseJobForReview,
   type EnterpriseJobRecord,
 } from './job-management-adapter';
-import {
-  listEnterpriseStandardJobCatalogFromApi,
-} from './job-api-client';
+import { getEnterpriseJobCatalogTreeFromApi, searchEnterpriseJobCatalogLeavesFromApi } from './job-api-client';
+import { buildJobCatalogCascaderOptions, findJobCatalogLeaf, findJobCatalogPath } from './job-catalog-picker';
 import { JobAddressPickerDialogs } from './job-address-picker';
 import {
   createDefaultEnterpriseJobAddress,
@@ -45,7 +44,7 @@ import {
   type JobEditorValues,
 } from '../jobs-management-board.config';
 
-const standardJobCatalogUnavailableMessage = '标准岗位选项暂不可用，请先手动填写职位标题。';
+const jobCatalogUnavailableMessage = '职位库暂不可用，请稍后重试。';
 export function EnterpriseJobPublishPage(input: {
   mode: 'create' | 'edit';
   jobId?: string;
@@ -75,25 +74,24 @@ export function EnterpriseJobPublishPage(input: {
   const [selectedAddress, setSelectedAddress] = useState<EnterpriseJobAddressOption | undefined>(
     createDefaultEnterpriseJobAddress(),
   );
-  const [standardJobCatalogLoaded, setStandardJobCatalogLoaded] = useState(false);
-  const [standardJobCatalogError, setStandardJobCatalogError] = useState<string>();
-  const [standardJobCatalogOptions, setStandardJobCatalogOptions] = useState<StandardJobCatalogItemDto[]>([]);
-  const [selectedStandardJobCode, setSelectedStandardJobCode] = useState<string>();
-  const standardJobCatalogLoading = canManageJobs && !standardJobCatalogLoaded && !standardJobCatalogError;
-
-  async function loadStandardJobCatalog() {
-    try {
-      setStandardJobCatalogLoaded(false);
-      const items = await listEnterpriseStandardJobCatalogFromApi(undefined, sessionContext);
-      setStandardJobCatalogOptions(items);
-      setStandardJobCatalogError(undefined);
-    } catch (error) {
-      setStandardJobCatalogOptions([]);
-      setStandardJobCatalogError(error instanceof Error ? error.message : '标准岗位选项暂不可用，请先手动填写职位标题');
-    } finally {
-      setStandardJobCatalogLoaded(true);
-    }
-  }
+  const [jobCatalogLoaded, setJobCatalogLoaded] = useState(false);
+  const [jobCatalogError, setJobCatalogError] = useState<string>();
+  const [jobCatalogTree, setJobCatalogTree] = useState<JobCatalogTreeDto>();
+  const [jobCatalogPath, setJobCatalogPath] = useState<string[]>();
+  const [jobCatalogSearchLoading, setJobCatalogSearchLoading] = useState(false);
+  const [jobCatalogSearchOptions, setJobCatalogSearchOptions] = useState<JobCatalogLeafSearchItemDto[]>([]);
+  const jobCatalogSearchRequestId = useRef(0);
+  const jobCatalogLoading = canManageJobs && !jobCatalogLoaded && !jobCatalogError;
+  const legacyJobCatalog = input.mode === 'edit' && Boolean(editingJob) && !editingJob?.jobCatalogLeafId;
+  const jobCatalogOptions = useMemo(
+    () => jobCatalogTree ? buildJobCatalogCascaderOptions(jobCatalogTree) : [],
+    [jobCatalogTree],
+  );
+  const selectedJobCatalogPath = jobCatalogPath ?? (
+    editingJob?.jobCatalogLeafId && jobCatalogTree
+      ? findJobCatalogPath(jobCatalogTree, editingJob.jobCatalogLeafId)
+      : undefined
+  );
 
   useEffect(() => {
     let ignore = false;
@@ -173,8 +171,7 @@ export function EnterpriseJobPublishPage(input: {
         editorForm.setFieldsValue({
           jobId: job.jobId,
           title: job.title,
-          standardJobCode: job.standardJobCode,
-          standardJobName: job.standardJobName,
+          jobCatalogLeafId: job.jobCatalogLeafId,
           regionPath: [job.province, job.city, job.district].filter(Boolean) as string[],
           salaryMode: job.salaryMode,
           salaryRange: job.salaryRange ?? (
@@ -191,7 +188,6 @@ export function EnterpriseJobPublishPage(input: {
           educationRequirement: job.educationRequirement,
           accessibilityTags: job.accessibilityTags,
         });
-        setSelectedStandardJobCode(job.standardJobCode);
         setLoadErrorMessage(undefined);
       })
       .catch((error) => {
@@ -216,21 +212,29 @@ export function EnterpriseJobPublishPage(input: {
       return;
     }
 
-    async function loadCatalogOnReady() {
-      try {
-        setStandardJobCatalogLoaded(false);
-        const items = await listEnterpriseStandardJobCatalogFromApi(undefined, sessionContext);
-        setStandardJobCatalogOptions(items);
-        setStandardJobCatalogError(undefined);
-      } catch (error) {
-        setStandardJobCatalogOptions([]);
-        setStandardJobCatalogError(error instanceof Error ? error.message : standardJobCatalogUnavailableMessage);
-      } finally {
-        setStandardJobCatalogLoaded(true);
-      }
-    }
+    let ignore = false;
+    void getEnterpriseJobCatalogTreeFromApi(sessionContext)
+      .then((tree) => {
+        if (!ignore) {
+          setJobCatalogTree(tree);
+          setJobCatalogError(undefined);
+        }
+      })
+      .catch((error) => {
+        if (!ignore) {
+          setJobCatalogTree(undefined);
+          setJobCatalogError(error instanceof Error ? error.message : jobCatalogUnavailableMessage);
+        }
+      })
+      .finally(() => {
+        if (!ignore) {
+          setJobCatalogLoaded(true);
+        }
+      });
 
-    void loadCatalogOnReady();
+    return () => {
+      ignore = true;
+    };
   }, [canManageJobs, certificationGateLoading, sessionContext]);
 
   function applyAddress(address: EnterpriseJobAddressOption) {
@@ -247,36 +251,45 @@ export function EnterpriseJobPublishPage(input: {
     editorForm.setFieldValue('description', currentValue ? `${currentValue}\n${template}` : template);
   }
 
-  function handleSelectStandardJob(code: string | undefined) {
-    setSelectedStandardJobCode(code);
-
-    if (!code) {
-      editorForm.setFieldsValue({
-        standardJobCode: undefined,
-        standardJobName: undefined,
-      });
-      messageApi.info('已清空标准岗位选择，仅移除当前选择，不会改动已填写的职位标题。');
+  function selectJobCatalogLeaf(leafId: string) {
+    const tree = jobCatalogTree;
+    if (!tree) {
       return;
     }
+    const leaf = findJobCatalogLeaf(tree, leafId);
+    if (!leaf) {
+      return;
+    }
+    editorForm.setFieldsValue({ jobCatalogLeafId: leaf.id, title: leaf.name });
+    setJobCatalogPath(findJobCatalogPath(tree, leaf.id));
+    setJobCatalogError(undefined);
+  }
 
-    const item = standardJobCatalogOptions.find((option) => option.code === code);
-    if (item) {
-      const currentTitle = editorForm.getFieldValue('title') as string | undefined;
-      const currentStandardJobName = editorForm.getFieldValue('standardJobName') as string | undefined;
-      const shouldSyncTitle = !currentTitle?.trim() || currentTitle === currentStandardJobName;
-      editorForm.setFieldsValue({
-        title: shouldSyncTitle ? item.name : currentTitle,
-        standardJobCode: item.code,
-        standardJobName: item.name,
-      });
-      if (!shouldSyncTitle) {
-        messageApi.info('已更新标准岗位选择，当前职位标题保持您手动填写的内容。');
+  async function searchJobCatalogLeaves(keyword: string) {
+    const normalizedKeyword = keyword.trim();
+    if (!normalizedKeyword) {
+      jobCatalogSearchRequestId.current += 1;
+      setJobCatalogSearchOptions([]);
+      return;
+    }
+    const requestId = jobCatalogSearchRequestId.current + 1;
+    jobCatalogSearchRequestId.current = requestId;
+    setJobCatalogSearchLoading(true);
+    try {
+      const result = await searchEnterpriseJobCatalogLeavesFromApi(normalizedKeyword, sessionContext);
+      if (requestId === jobCatalogSearchRequestId.current) {
+        setJobCatalogSearchOptions(result.items);
       }
-      setStandardJobCatalogError(undefined);
-      return;
+    } catch (error) {
+      if (requestId === jobCatalogSearchRequestId.current) {
+        setJobCatalogSearchOptions([]);
+        setJobCatalogError(error instanceof Error ? error.message : jobCatalogUnavailableMessage);
+      }
+    } finally {
+      if (requestId === jobCatalogSearchRequestId.current) {
+        setJobCatalogSearchLoading(false);
+      }
     }
-
-    setStandardJobCatalogError(standardJobCatalogUnavailableMessage);
   }
 
   function validateSalaryValue(label: string, value: number | undefined): Promise<void> {
@@ -404,18 +417,7 @@ export function EnterpriseJobPublishPage(input: {
       {messageContextHolder}
       <Space className="enterprise-page-stack enterprise-job-publish-page" direction="vertical" size={16} style={{ width: '100%' }}>
         <Card>
-          <Flex justify="space-between" align="center" gap={16} wrap>
-            <Space direction="vertical" size={2}>
-              <h1 className="sr-only">{input.mode === 'edit' ? '编辑职位' : '发布职位'}</h1>
-              <Typography.Text type="secondary">
-                大表单已切换到独立页面流程，避免列表页弹窗套弹窗。
-              </Typography.Text>
-            </Space>
-            <Button onClick={() => router.push('/jobs')}>返回职位列表</Button>
-          </Flex>
-        </Card>
-
-        <Card>
+          <h1 className="sr-only">{input.mode === 'edit' ? '编辑职位' : '发布职位'}</h1>
           {certificationGateLoading || loading ? null : loadErrorMessage ? (
             <Empty
               description={loadErrorMessage}
@@ -430,15 +432,18 @@ export function EnterpriseJobPublishPage(input: {
                 editorForm={editorForm}
                 onInsertTemplate={insertDescriptionTemplate}
                 onOpenAddressSelector={() => setAddressSelectorOpen(true)}
-                onRetryStandardJobsLoad={() => void loadStandardJobCatalog()}
-                onSelectStandardJob={(code) => void handleSelectStandardJob(code)}
+                jobCatalogError={jobCatalogError}
+                jobCatalogLoading={jobCatalogLoading}
+                jobCatalogOptions={jobCatalogOptions}
+                jobCatalogPath={selectedJobCatalogPath}
+                jobCatalogSearchLoading={jobCatalogSearchLoading}
+                jobCatalogSearchOptions={jobCatalogSearchOptions}
+                legacyJobCatalog={legacyJobCatalog}
+                onSearchJobCatalogLeaves={(keyword) => void searchJobCatalogLeaves(keyword)}
+                onSelectJobCatalogLeaf={selectJobCatalogLeaf}
                 salaryNegotiable={salaryNegotiable}
                 selectedAddressRegionText={getEnterpriseJobAddressDetailText(selectedAddress)}
                 selectedAddressSummary={getEnterpriseJobAddressSummary(selectedAddress)}
-                standardJobCatalogError={standardJobCatalogError}
-                standardJobCatalogLoading={standardJobCatalogLoading}
-                standardJobCatalogOptions={standardJobCatalogOptions}
-                standardJobSelectionCode={selectedStandardJobCode}
                 validateSalaryValue={validateSalaryValue}
                 validateSalaryRangeMax={validateSalaryRangeMax}
               />

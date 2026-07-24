@@ -37,6 +37,7 @@ export interface EnterpriseJobListQuery {
 export interface EnterpriseJobRecord {
   jobId: string;
   title: string;
+  jobCatalogLeafId?: string;
   standardJobCode?: string;
   standardJobName?: string;
   city: string;
@@ -75,8 +76,7 @@ export type EnterpriseJobDraftInput = Partial<
     EnterpriseJobRecord,
     | 'jobId'
     | 'title'
-    | 'standardJobCode'
-    | 'standardJobName'
+    | 'jobCatalogLeafId'
     | 'city'
     | 'province'
     | 'district'

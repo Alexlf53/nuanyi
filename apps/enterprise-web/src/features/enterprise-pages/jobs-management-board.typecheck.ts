@@ -2,7 +2,6 @@ import {
   CompanyAuthStatus,
   JOB_DESCRIPTION_MAX_LENGTH,
   JobStatus,
-  type StandardJobCatalogItemDto,
 } from '@nuanyi/shared-kernel';
 
 import {
@@ -241,16 +240,9 @@ if (publishedRecord.publishStatus !== 'published') {
   throw new Error('Enterprise jobs published jobs must remain the only miniapp-visible publish state.');
 }
 
-const standardJobCatalogPreview: StandardJobCatalogItemDto = {
-  code: 'OCC-CS-001',
-  name: '售后客服专员',
-  category: '客服',
-};
-
-const standardJobDraftPayload = mapEnterpriseJobDraftInputForTypecheck({
-  title: standardJobCatalogPreview.name,
-  standardJobCode: standardJobCatalogPreview.code,
-  standardJobName: standardJobCatalogPreview.name,
+const jobCatalogDraftPayload = mapEnterpriseJobDraftInputForTypecheck({
+  title: '售后客服专员',
+  jobCatalogLeafId: 'job-catalog-leaf-customer-service',
   city: '杭州',
   workAddress: '杭州市西湖区文三路 90 号',
   description: '负责客户服务',
@@ -258,16 +250,12 @@ const standardJobDraftPayload = mapEnterpriseJobDraftInputForTypecheck({
   salaryRange: { min: 5000, max: 7000, months: 12 },
 });
 
-if (standardJobDraftPayload.standardJobCode !== standardJobCatalogPreview.code) {
-  throw new Error('Enterprise job draft payload must carry standardJobCode once API/DTO contract lands.');
+if (jobCatalogDraftPayload.jobCatalogLeafId !== 'job-catalog-leaf-customer-service') {
+  throw new Error('Enterprise job draft payload must carry the selected job catalog leaf id.');
 }
 
-if (standardJobDraftPayload.standardJobName !== standardJobCatalogPreview.name) {
-  throw new Error('Enterprise job draft payload must carry standardJobName once API/DTO contract lands.');
-}
-
-if ('occupationCode' in standardJobDraftPayload) {
-  throw new Error('Enterprise job draft payload must not submit legacy occupationCode.');
+if ('standardJobCode' in jobCatalogDraftPayload || 'standardJobName' in jobCatalogDraftPayload) {
+  throw new Error('Enterprise job draft payload must not submit the retired standard job fields.');
 }
 
 if (

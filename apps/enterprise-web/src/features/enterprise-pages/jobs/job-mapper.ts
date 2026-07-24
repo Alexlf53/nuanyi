@@ -15,6 +15,7 @@ export interface EnterpriseJobApiRecord {
   jobId?: string;
   id?: string;
   title?: string;
+  jobCatalogLeafId?: string;
   standardJobCode?: string;
   standardJobName?: string;
   city?: string;
@@ -49,8 +50,7 @@ export interface EnterpriseJobApiListData {
 export interface EnterpriseJobApiDraftInput {
   jobId?: string;
   title: string;
-  standardJobCode?: string;
-  standardJobName?: string;
+  jobCatalogLeafId?: string;
   city: string;
   salaryMode: EnterpriseJobApiSalaryMode;
   salaryRange?: EnterpriseJobSalaryRange;
@@ -124,6 +124,9 @@ export function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): En
   if (!input.title?.trim() || !input.city?.trim() || !input.workAddress?.trim() || !input.description?.trim()) {
     throw new Error('请先补齐职位标题、城市、工作地址和职位详情');
   }
+  if (!input.jobCatalogLeafId && !input.jobId) {
+    throw new Error('请选择三级职位名称');
+  }
   if (salaryMode === 'range' && !salaryRange) {
     throw new Error('请填写职位薪资范围');
   }
@@ -131,8 +134,7 @@ export function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): En
   return {
     jobId: input.jobId,
     title: input.title.trim(),
-    standardJobCode: input.standardJobCode?.trim() || undefined,
-    standardJobName: input.standardJobName?.trim() || undefined,
+    jobCatalogLeafId: input.jobCatalogLeafId,
     city: input.city.trim(),
     salaryMode,
     salaryRange: salaryMode === 'range' ? salaryRange : undefined,
@@ -168,6 +170,7 @@ export function fromEnterpriseJobApiRecord(record: EnterpriseJobApiRecord): Ente
   return normalizeEnterpriseJobActions({
     jobId,
     title: record.title ?? '未命名职位',
+    jobCatalogLeafId: record.jobCatalogLeafId,
     standardJobCode: record.standardJobCode,
     standardJobName: record.standardJobName,
     province: record.province,

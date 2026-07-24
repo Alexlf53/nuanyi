@@ -1,5 +1,6 @@
 import {
   Button,
+  Cascader,
   Col,
   Empty,
   Form,
@@ -10,7 +11,7 @@ import {
   Typography,
   type FormInstance,
 } from 'antd';
-import type { StandardJobCatalogItemDto } from '@nuanyi/shared-kernel';
+import type { JobCatalogLeafSearchItemDto } from '@nuanyi/shared-kernel';
 import type { ReactNode } from 'react';
 
 import type { EnterpriseJobRecord } from './jobs/job-management-adapter';
@@ -22,11 +23,11 @@ import {
   formatRichTextPreview,
   formatSalaryRange,
   jobDescriptionMaxLength,
-  jobTitleMaxLength,
 } from './jobs-management-board.config';
 import type { JobEditorValues } from './jobs-management-board.config';
 import { JobAddressPickerField } from './jobs/job-address-picker';
 import { JobSalaryRangeFields } from './jobs/job-salary-range-fields';
+import type { JobCatalogCascaderOption } from './jobs/job-catalog-picker';
 
 function JobEditorSection({ children, title }: { children: ReactNode; title: string }) {
   return (
@@ -47,90 +48,79 @@ function JobEditorSection({ children, title }: { children: ReactNode; title: str
 export function JobEditorFormContent(input: {
   addressValidationMessage?: string;
   editorForm: FormInstance<JobEditorValues>;
-  onSelectStandardJob?: (code: string | undefined) => void;
-  onRetryStandardJobsLoad?: () => void;
+  jobCatalogError?: string;
+  jobCatalogLoading?: boolean;
+  jobCatalogOptions?: JobCatalogCascaderOption[];
+  jobCatalogPath?: string[];
+  jobCatalogSearchLoading?: boolean;
+  jobCatalogSearchOptions?: JobCatalogLeafSearchItemDto[];
+  legacyJobCatalog?: boolean;
+  onSearchJobCatalogLeaves?: (keyword: string) => void;
+  onSelectJobCatalogLeaf?: (leafId: string) => void;
   onOpenAddressSelector?: () => void;
   salaryNegotiable: boolean | undefined;
   selectedAddressRegionText?: string;
   selectedAddressSummary: string;
-  standardJobCatalogError?: string;
-  standardJobCatalogLoading?: boolean;
-  standardJobCatalogOptions?: StandardJobCatalogItemDto[];
-  standardJobSelectionCode?: string;
   onInsertTemplate: (template: string) => void;
   validateSalaryValue: (label: string, value: number | undefined) => Promise<void>;
   validateSalaryRangeMax: (value: number | undefined) => Promise<void>;
 }) {
-  const standardJobCatalogEmptyText = input.standardJobCatalogLoading
-    ? '标准岗位加载中...'
-    : '未找到符合条件的标准岗位，可继续手动填写职位标题';
-  const currentStandardJobCode = input.editorForm.getFieldValue('standardJobCode') as string | undefined;
-  const currentStandardJobName = input.editorForm.getFieldValue('standardJobName') as string | undefined;
-  const standardJobCatalogOptions = input.standardJobCatalogOptions?.map((item) => ({
-    label: `${item.name} · ${item.category}`,
-    value: item.code,
-  })) ?? [];
-
-  if (
-    currentStandardJobCode
-    && currentStandardJobName
-    && !standardJobCatalogOptions.some((item) => item.value === currentStandardJobCode)
-  ) {
-    standardJobCatalogOptions.unshift({
-      label: `${currentStandardJobName} · 已选标准岗位`,
-      value: currentStandardJobCode,
-    });
-  }
+  const currentTitle = input.editorForm.getFieldValue('title') as string | undefined;
 
   return (
     <Form form={input.editorForm} layout="vertical" requiredMark={false}>
       <Form.Item name="jobId" hidden>
         <Input />
       </Form.Item>
-      <Form.Item name="standardJobCode" hidden>
-        <Input />
-      </Form.Item>
-      <Form.Item name="standardJobName" hidden>
+      <Form.Item
+        name="jobCatalogLeafId"
+        hidden
+        rules={input.legacyJobCatalog ? [] : [{ required: true, message: '请选择三级职位名称' }]}
+      >
         <Input />
       </Form.Item>
       <JobEditorSection title="职位基础信息">
-        <Form.Item label="标准岗位">
-          <Space direction="vertical" size={4} style={{ width: '100%' }}>
-            <Select
-              allowClear
-              showSearch
-              optionFilterProp="label"
-              placeholder="输入关键词搜索标准岗位，未命中也可手动填写标题"
-              loading={input.standardJobCatalogLoading}
-              notFoundContent={standardJobCatalogEmptyText}
-              value={input.standardJobSelectionCode}
-              options={standardJobCatalogOptions}
-              onChange={(value) => input.onSelectStandardJob?.(value)}
-            />
-            <Typography.Text type="secondary">
-              选择后会自动带入职位标题，后续仍可手动修改；清空标准岗位选择只会移除当前选择，不会改动已填写的职位标题。
-            </Typography.Text>
-            {input.standardJobCatalogError ? (
-              <Space size={8} wrap>
-                <Typography.Text type="danger">
-                  {input.standardJobCatalogError}
-                </Typography.Text>
-                <Button size="small" type="link" onClick={input.onRetryStandardJobsLoad}>
-                  重试加载标准岗位
-                </Button>
-              </Space>
-            ) : null}
-          </Space>
+        <Form.Item name="title" hidden>
+          <Input />
         </Form.Item>
-        <Form.Item
-          label="职位标题"
-          name="title"
-          rules={[
-            { required: true, message: '请输入职位标题' },
-            { max: jobTitleMaxLength, message: '职位标题需在 14 个字以内' },
-          ]}
-        >
-          <Input maxLength={jobTitleMaxLength} showCount placeholder="例如：客服专员" />
+        <Form.Item label="职位标题">
+          <Space direction="vertical" size={4} style={{ width: '100%' }}>
+            <Cascader<JobCatalogCascaderOption>
+              changeOnSelect={false}
+              disabled={input.legacyJobCatalog}
+              displayRender={(labels) => labels.join(' / ')}
+              loading={input.jobCatalogLoading}
+              options={input.jobCatalogOptions}
+              placeholder="请选择一级 / 二级 / 三级职位"
+              value={input.jobCatalogPath}
+              onChange={(values) => input.onSelectJobCatalogLeaf?.(String(values.at(-1) ?? ''))}
+            />
+            {input.legacyJobCatalog ? (
+              <Typography.Text type="secondary">
+                历史职位“{currentTitle}”尚未关联职位库，当前仅保留只读展示。
+              </Typography.Text>
+            ) : (
+              <Select
+                allowClear
+                filterOption={false}
+                loading={input.jobCatalogSearchLoading}
+                notFoundContent="输入关键词匹配三级职位"
+                optionLabelProp="label"
+                placeholder="输入关键词匹配三级职位"
+                showSearch
+                options={input.jobCatalogSearchOptions?.map((item) => ({
+                  label: item.name,
+                  value: item.id,
+                  title: `${item.level1Name} / ${item.level2Name} / ${item.name}`,
+                }))}
+                optionRender={(option) => option.data.title}
+                onClear={() => input.onSearchJobCatalogLeaves?.('')}
+                onSearch={input.onSearchJobCatalogLeaves}
+                onSelect={(value) => input.onSelectJobCatalogLeaf?.(value)}
+              />
+            )}
+            {input.jobCatalogError ? <Typography.Text type="danger">{input.jobCatalogError}</Typography.Text> : null}
+          </Space>
         </Form.Item>
         <Row gutter={16}>
           <Col xs={24} md={12}>
