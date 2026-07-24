@@ -14,7 +14,6 @@ export interface MiniappPageResponse<T> {
     pageSize: number;
     totalItems: number;
     totalPages: number;
-    hasMore: boolean;
   };
 }
 
@@ -226,8 +225,7 @@ function extractPage(response: MiniappJobListResponse): MiniappPageResponse<Mini
     || !Number.isInteger(payload.pagination?.page)
     || !Number.isInteger(payload.pagination.pageSize)
     || !Number.isInteger(payload.pagination.totalItems)
-    || !Number.isInteger(payload.pagination.totalPages)
-    || typeof payload.pagination.hasMore !== 'boolean') {
+    || !Number.isInteger(payload.pagination.totalPages)) {
     throw new Error('职位分页响应格式无效');
   }
 
@@ -290,7 +288,10 @@ export function mapMiniappJobListPageResponse(response: MiniappJobListResponse):
 
   return {
     items: page.items.filter(isPublished).map(mapMiniappJob),
-    pagination: page.pagination,
+    pagination: {
+      ...page.pagination,
+      hasMore: page.pagination.page < page.pagination.totalPages,
+    },
   };
 }
 
