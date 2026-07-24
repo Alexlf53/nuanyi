@@ -165,9 +165,9 @@ function hydrateForms(currentResume: ResumeCenterViewModel | undefined) {
   basicForm.mobile = currentResume?.basicInfo.mobile ?? readMiniappSessionMobile() ?? '';
   basicForm.wechat = currentResume?.basicInfo.wechat ?? '';
   basicForm.gender = normalizeOption(currentResume?.basicInfo.genderText, genderOptions);
-  basicForm.birthMonth = currentResume?.basicInfo.birthMonth ?? defaultBirthMonth;
-  basicForm.workYears = normalizeOption(currentResume?.basicInfo.workYears, workYearsOptions) || '3-5年';
-  basicForm.highestEducation = normalizeOption(currentResume?.basicInfo.highestEducation, educationOptions) || '高中';
+  basicForm.birthMonth = currentResume?.basicInfo.birthMonth ?? '';
+  basicForm.workYears = normalizeOption(currentResume?.basicInfo.workYears, workYearsOptions);
+  basicForm.highestEducation = normalizeOption(currentResume?.basicInfo.highestEducation, educationOptions);
 
   expectationForm.title = normalizeText(currentResume?.expectation?.title, '岗位期望待补充');
   expectationForm.city = currentResume?.expectation?.cities?.join('、') ?? '';

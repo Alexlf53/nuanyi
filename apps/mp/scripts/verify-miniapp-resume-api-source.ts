@@ -39,6 +39,7 @@ assert.match(resumeEditSource, /picker mode="selector"[\s\S]*genderOptions/, 'ge
 assert.match(resumeEditSource, /picker mode="selector"[\s\S]*workYearsOptions/, 'work years must use the shared dictionary-backed wheel picker');
 assert.match(resumeEditSource, /picker mode="selector"[\s\S]*educationOptions/, 'education must use the shared dictionary-backed wheel picker');
 assert.match(resumeEditSource, /picker mode="date" fields="month"/, 'birth year and month must use the native month wheel picker');
+assert.doesNotMatch(resumeEditSource, /basicForm\.birthMonth = [^;]*defaultBirthMonth|basicForm\.workYears = [^;]*\|\| '3-5年'|basicForm\.highestEducation = [^;]*\|\| '高中'/, 'resume editor must not persist picker defaults before the user chooses a value');
 assert.doesNotMatch(resumeEditSource, /completionText|当前完成度/, 'basic editor must not show the redundant completion hint');
 assert.match(resumeEditSource, /\.resume-edit-page__input[\s\S]*min-height: 88rpx[\s\S]*height: 88rpx/, 'resume inputs and picker values must reserve a full readable control height');
 
