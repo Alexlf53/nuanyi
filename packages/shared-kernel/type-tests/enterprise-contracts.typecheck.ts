@@ -2,6 +2,7 @@ import {
   accessibilityTagOptions,
   CompanyAuthStatus,
   type CompanyIndustry,
+  type CompanyIndustryListDto,
   type CompanyNature,
   companyIndustryOptions,
   companyNatureOptions,
@@ -26,6 +27,9 @@ import {
 
 const companyNature: CompanyNature = companyNatureOptions[0];
 const companyIndustry: CompanyIndustry = companyIndustryOptions[0];
+const companyIndustryList: CompanyIndustryListDto = {
+  items: [{ value: companyIndustry, label: companyIndustry }],
+};
 
 const adminSession: EnterpriseSession = {
   account: {
@@ -245,6 +249,7 @@ void adminIsAdmin;
 void hrCanManageRbac;
 void approvedMeta;
 void rejectedMeta;
+void companyIndustryList;
 void onboardingProfile;
 void jobPosting;
 void negotiableJobPostingInput;

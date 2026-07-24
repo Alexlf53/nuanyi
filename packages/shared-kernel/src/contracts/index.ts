@@ -42,6 +42,16 @@ export {
 } from '../enums';
 export { standardJobCatalogItems } from '../enums';
 export type { StandardJobCatalogItemDto, StandardJobCatalogListDto } from '../enums';
+
+export interface CompanyIndustryOptionDto {
+  value: CompanyIndustry;
+  label: string;
+}
+
+export interface CompanyIndustryListDto {
+  items: CompanyIndustryOptionDto[];
+}
+
 export * from './system-config';
 export * from './administrative-division';
 export * from './admin-rbac';
