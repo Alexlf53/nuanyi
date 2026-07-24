@@ -23,9 +23,9 @@ assert.match(albumPage, /session\.permissions\.includes\(EnterprisePermissionCod
 assert.match(albumBoard, /interface CompanyAlbumBoardProps \{\n  canEdit: boolean;/);
 assert.match(albumBoard, /if \(!canEdit\) return Upload\.LIST_IGNORE/);
 assert.match(albumBoard, /if \(!canEdit \|\| !sourceId/);
-assert.match(albumBoard, /\{canEdit \? <Upload/);
+assert.match(albumBoard, /enterprise-company-album-upload-tile/);
 assert.match(albumBoard, /\{!canEdit \? <Alert type="info" showIcon message="当前账号仅可查看公司相册" \/> : null\}/);
-assert.match(albumBoard, /draggable=\{canEdit && !mutatingId\}/);
-assert.match(albumBoard, /\{canEdit \? <Button size="small" danger/);
+assert.match(albumBoard, /draggable=\{canEdit && !deletingId && !savingOrder\}/);
+assert.match(albumBoard, /enterprise-company-album-delete/);
 
 console.log('enterprise company content controller readback verification passed');

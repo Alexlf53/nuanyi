@@ -3,9 +3,10 @@
 import { SaveOutlined } from '@ant-design/icons';
 import type { CompanyIntroductionDto, UpdateCompanyIntroductionRequestDto } from '@nuanyi/shared-kernel';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Card, Divider, Flex, Input, Skeleton, Space, Typography } from 'antd';
+import { Alert, Button, Card, Divider, Flex, Input, message, Skeleton, Space, Typography } from 'antd';
 
 import { toEnterpriseApiErrorMessage } from '../enterprise-session/enterprise-api-error';
+import { notifyCompanyContentCompletionChanged } from './company/company-content-completion-events';
 import { getCompanyProfileContent, updateCompanyProfileContent } from './company/company-profile-content-api-adapter';
 
 const introductionFields = [
@@ -28,6 +29,7 @@ interface CompanyIntroductionStructureBoardProps {
 }
 
 export function CompanyIntroductionStructureBoard({ canEdit }: CompanyIntroductionStructureBoardProps) {
+  const [messageApi, messageContextHolder] = message.useMessage();
   const [introduction, setIntroduction] = useState<CompanyIntroductionDto>({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string>();
@@ -77,6 +79,8 @@ export function CompanyIntroductionStructureBoard({ canEdit }: CompanyIntroducti
         '保存公司介绍失败，请稍后重试。',
       );
       applyIntroduction(content.introduction);
+      notifyCompanyContentCompletionChanged('introduction');
+      messageApi.success('公司介绍已保存。');
     } catch (error) {
       setSaveError(toEnterpriseApiErrorMessage(error, '保存公司介绍失败，请稍后重试。'));
     } finally {
@@ -86,6 +90,7 @@ export function CompanyIntroductionStructureBoard({ canEdit }: CompanyIntroducti
 
   return (
     <Space className="enterprise-page-stack enterprise-company-content-stack" direction="vertical" size={16} style={{ width: '100%' }}>
+      {messageContextHolder}
       {loading ? <Card><Skeleton active paragraph={{ rows: 8 }} /></Card> : null}
       {loadError ? <Alert type="error" showIcon message="公司介绍加载失败" description={loadError} action={<Button size="small" onClick={() => void loadIntroduction()}>重新加载</Button>} /> : null}
       {saveError ? <Alert type="error" showIcon message="公司介绍保存失败" description={saveError} /> : null}

@@ -11,9 +11,10 @@ import type {
 } from '@nuanyi/shared-kernel';
 import { companyTalentDevelopmentDisplayMeta } from '@nuanyi/shared-kernel';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Card, Divider, Flex, Input, Skeleton, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Divider, Flex, Input, message, Skeleton, Space, Tag, Typography } from 'antd';
 
 import { toEnterpriseApiErrorMessage } from '../enterprise-session/enterprise-api-error';
+import { notifyCompanyContentCompletionChanged } from './company/company-content-completion-events';
 import { getCompanyProfileContent, updateCompanyProfileContent } from './company/company-profile-content-api-adapter';
 
 type TalentGroup = CompanyTalentDevelopmentDisplayMetaDto['groups'][number];
@@ -67,6 +68,7 @@ function TalentGroupSection<TCode extends string>({ group, selectedCodes, canEdi
 }
 
 export function CompanyTalentDevelopmentBoard({ canEdit }: CompanyTalentDevelopmentBoardProps) {
+  const [messageApi, messageContextHolder] = message.useMessage();
   const [talentDevelopment, setTalentDevelopment] = useState<CompanyTalentDevelopmentDto>(emptyTalentDevelopment);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string>();
@@ -123,6 +125,8 @@ export function CompanyTalentDevelopmentBoard({ canEdit }: CompanyTalentDevelopm
         '保存人才发展失败，请稍后重试。',
       );
       applyTalentDevelopment(content.talentDevelopment);
+      notifyCompanyContentCompletionChanged('talent-development');
+      messageApi.success('人才发展已保存。');
     } catch (error) {
       setSaveError(toEnterpriseApiErrorMessage(error, '保存人才发展失败，请稍后重试。'));
     } finally {
@@ -142,6 +146,7 @@ export function CompanyTalentDevelopmentBoard({ canEdit }: CompanyTalentDevelopm
 
   return (
     <Space className="enterprise-page-stack enterprise-company-content-stack" direction="vertical" size={16} style={{ width: '100%' }}>
+      {messageContextHolder}
       {loading ? <Card><Skeleton active paragraph={{ rows: 8 }} /></Card> : null}
       {loadError ? <Alert type="error" showIcon message="人才发展加载失败" description={loadError} action={<Button size="small" onClick={() => void loadTalentDevelopment()}>重新加载</Button>} /> : null}
       {saveError ? <Alert type="error" showIcon message="人才发展保存失败" description={saveError} /> : null}

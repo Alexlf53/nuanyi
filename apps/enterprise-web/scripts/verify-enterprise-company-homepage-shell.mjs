@@ -18,6 +18,18 @@ for (const path of ['/company/work-schedule', '/company/benefits', '/company/int
   assert.match(contentShell, new RegExp(path.replaceAll('/', '\\/')));
 }
 assert.match(contentShell, /enterprise-company-content-nav-item/);
+assert.match(contentShell, /enterprise-company-content-nav-progress/);
+assert.match(contentShell, /getCompanyProfileContent\(\)/);
+assert.match(contentShell, /listCompanyAlbum\(\)/);
+assert.match(contentShell, /companyAlbumDisplayMeta\.maxItems/);
+assert.match(contentShell, /isComplete \? '已完善' : '待完善'/);
+assert.doesNotMatch(contentShell, /待完善 \{count\.completed\}\/\{count\.total\}/);
+assert.doesNotMatch(contentShell, /!isComplete \|\| isActive/);
+assert.match(contentShell, /completionLabel \? <span className="enterprise-company-content-nav-progress">\{completionLabel\}<\/span> : null/);
+assert.match(contentShell, /let cachedCompletion: CompanyContentCompletion \| undefined/);
+assert.match(contentShell, /if \(!cachedCompletion\) \{/);
+assert.match(contentShell, /refreshCurrentCompletion/);
+assert.doesNotMatch(contentShell, /subscribeCompanyContentCompletionChanged\(refreshCompletion\)/);
 assert.match(contentShell, /aria-current=\{isActive \? 'page' : undefined\}/);
 assert.doesNotMatch(contentShell, /<Menu|selectedKeys/);
 assert.match(shell, /CompanyWorkScheduleBoard/);
