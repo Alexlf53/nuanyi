@@ -124,7 +124,10 @@ describe('enterprise API transport browser session boundary', () => {
 
     await assert.rejects(
       requestEnterpriseApiData('/enterprise/jobs', { method: 'GET', fallbackMessage: '职位列表暂不可用' }),
-      (error: unknown) => error instanceof EnterpriseApiError && error.kind === 'unavailable' && error.status === 503,
+      (error: unknown) => error instanceof EnterpriseApiError
+        && error.kind === 'unavailable'
+        && error.status === 503
+        && error.message === '网络繁忙，刷新重试',
     );
 
     assert.doesNotMatch(browser.readCookie(), /Max-Age=0/);
@@ -133,10 +136,25 @@ describe('enterprise API transport browser session boundary', () => {
     globalThis.fetch = async () => { throw new Error('network unavailable'); };
     await assert.rejects(
       requestEnterpriseApiData('/enterprise/jobs', { method: 'GET', fallbackMessage: '职位列表暂不可用' }),
+      (error: unknown) => error instanceof EnterpriseApiError
+        && error.kind === 'unavailable'
+        && error.message === '网络繁忙，刷新重试',
     );
 
     assert.doesNotMatch(browser.readCookie(), /Max-Age=0/);
     assert.deepEqual(browser.redirects, []);
+  });
+
+  it('uses the approved permission message for a 403 response', async () => {
+    installBrowserSession();
+    globalThis.fetch = async () => new Response(JSON.stringify({ error: { code: 'ENTERPRISE_PERMISSION_FORBIDDEN' } }), { status: 403 });
+
+    await assert.rejects(
+      requestEnterpriseApiData('/enterprise/jobs', { method: 'GET', fallbackMessage: '职位列表暂不可用' }),
+      (error: unknown) => error instanceof EnterpriseApiError
+        && error.kind === 'permission'
+        && error.message === '暂无权限，请联系管理员',
+    );
   });
 });
 

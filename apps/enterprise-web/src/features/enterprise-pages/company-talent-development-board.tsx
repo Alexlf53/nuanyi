@@ -15,6 +15,7 @@ import { Alert, Button, Card, Divider, Flex, Input, message, Skeleton, Space, Ta
 
 import { toEnterpriseApiErrorMessage } from '../enterprise-session/enterprise-api-error';
 import { notifyCompanyContentCompletionChanged } from './company/company-content-completion-events';
+import { EnterpriseErrorToast } from '../enterprise-shell/enterprise-error-toast';
 import { getCompanyProfileContent, updateCompanyProfileContent } from './company/company-profile-content-api-adapter';
 
 type TalentGroup = CompanyTalentDevelopmentDisplayMetaDto['groups'][number];
@@ -148,9 +149,8 @@ export function CompanyTalentDevelopmentBoard({ canEdit }: CompanyTalentDevelopm
     <Space className="enterprise-page-stack enterprise-company-content-stack" direction="vertical" size={16} style={{ width: '100%' }}>
       {messageContextHolder}
       {loading ? <Card><Skeleton active paragraph={{ rows: 8 }} /></Card> : null}
-      {loadError ? <Alert type="error" showIcon message="人才发展加载失败" description={loadError} action={<Button size="small" onClick={() => void loadTalentDevelopment()}>重新加载</Button>} /> : null}
-      {saveError ? <Alert type="error" showIcon message="人才发展保存失败" description={saveError} /> : null}
-      {!loading && !loadError ? (
+      <EnterpriseErrorToast content={loadError ?? saveError} />
+      {!loading ? (
         <Card className="enterprise-company-content-card" title="人才发展内容">
           <div className="enterprise-company-content-scroll">
             <Space direction="vertical" size={16} style={{ width: '100%' }}>

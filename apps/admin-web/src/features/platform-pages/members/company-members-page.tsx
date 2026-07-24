@@ -2,7 +2,7 @@
 
 import { EditOutlined, HistoryOutlined } from '@ant-design/icons';
 import type { CompanyMemberTierCode, MemberTierOptionDto } from '@nuanyi/shared-kernel';
-import { Alert, Button, Card, Descriptions, Empty, Form, Modal, Select, Space, Table, Tag, Typography, message } from 'antd';
+import { Button, Card, Descriptions, Empty, Form, Modal, Select, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminInlineLoadingState } from '../shared/admin-loading-state';
@@ -18,6 +18,7 @@ import {
   type CompanyMemberTierChangeLogList,
 } from './admin-company-member-client';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminErrorToast } from '../../admin-error-toast';
 
 const { Text } = Typography;
 
@@ -288,7 +289,7 @@ export function CompanyMembersPage() {
       ) : null}
 
       <Card title="会员列表" extra={<Text type="secondary">共 {listData.pagination.totalItems} 家公司</Text>}>
-        {errorMessage ? <Alert type="error" showIcon message={errorMessage} style={{ marginBottom: 16 }} /> : null}
+        <AdminErrorToast content={errorMessage} />
         <Table
           columns={companyMemberColumns(pendingCompanyId, handleOpenEditModal, handleOpenLogs)}
           dataSource={listData.items}
@@ -352,7 +353,7 @@ export function CompanyMembersPage() {
         footer={null}
         width={860}
       >
-        {logErrorMessage ? <Alert type="error" showIcon message={logErrorMessage} style={{ marginBottom: 16 }} /> : null}
+        <AdminErrorToast content={logErrorMessage} />
         <Table
           columns={tierChangeLogColumns}
           dataSource={logData.items}

@@ -1,12 +1,13 @@
 'use client';
 
-import { DeleteOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { companyAlbumDisplayMeta, type CompanyAlbumItemDto } from '@nuanyi/shared-kernel';
 import { Alert, Button, Card, Flex, Image, Progress, Space, Spin, Upload, message } from 'antd';
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
 
 import { deleteCompanyAlbumItem, listCompanyAlbum, readCompanyAlbumPreview, reorderCompanyAlbum, uploadCompanyAlbumFile } from './company/company-album-api-adapter';
 import { notifyCompanyContentCompletionChanged } from './company/company-content-completion-events';
+import { EnterpriseErrorToast } from '../enterprise-shell/enterprise-error-toast';
 
 const { maxItems, maxFileSizeBytes, allowedMimeTypes } = companyAlbumDisplayMeta;
 
@@ -150,10 +151,10 @@ export function CompanyAlbumBoard({ canEdit }: CompanyAlbumBoardProps) {
     <Card className="enterprise-company-content-card" title="公司相册">
       <div className="enterprise-company-content-scroll"><Space direction="vertical" style={{ width: '100%' }} size={16}>{uploading ? <Progress percent={uploadProgress} status="active" /> : null}
         {!canEdit ? <Alert type="info" showIcon message="当前账号仅可查看公司相册" /> : null}
-        {error ? <Alert type="error" showIcon message={error} action={<Button size="small" icon={<ReloadOutlined />} onClick={() => void load()}>重试</Button>} /> : null}
+        <EnterpriseErrorToast content={error} />
         {loading ? <Spin tip="正在加载公司相册..." /> : null}
-        {previewError ? <Alert type="error" showIcon message={previewError} action={<Button size="small" onClick={() => void load()}>重试</Button>} /> : null}
-        {!loading && !error ? <div className="enterprise-company-album-list">
+        <EnterpriseErrorToast content={previewError} />
+        {!loading ? <div className="enterprise-company-album-list">
           {canEdit && items.length < maxItems ? <div className="enterprise-company-album-upload-area"><Upload multiple accept={allowedMimeTypes.join(',')} showUploadList={false} beforeUpload={upload} disabled={uploading}><button type="button" className="enterprise-company-album-upload-tile" disabled={uploading}><PlusOutlined /><span>上传图片</span></button></Upload><div className="enterprise-company-album-upload-requirements"><strong>上传要求</strong><span>支持 PNG、JPG、WEBP 格式</span><span>单张图片不超过 10MB</span><span>最多上传 {maxItems} 张图片</span></div></div> : null}
           {items.map((item, index) => <div key={item.albumItemId} className={`enterprise-company-album-item${draggingId === item.albumItemId ? ' is-dragging' : ''}${dropTarget?.albumItemId === item.albumItemId && dropTarget.position === 'before' ? ' is-drop-before' : ''}${dropTarget?.albumItemId === item.albumItemId && dropTarget.position === 'after' ? ' is-drop-after' : ''}`} draggable={canEdit && !deletingId && !savingOrder} onDragStart={(event) => handleDragStart(event, item.albumItemId)} onDragOver={(event) => handleDragOver(event, item.albumItemId)} onDrop={(event) => handleDrop(event, item.albumItemId)} onDragEnd={() => { setDraggingId(undefined); setDropTarget(undefined); }}>
             <span className="enterprise-company-album-sequence">{index + 1}</span>

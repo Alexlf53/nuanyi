@@ -6,12 +6,14 @@ import {
   SafetyCertificateOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
-import { Alert, Badge, Button, Card, Col, Divider, Empty, Flex, Row, Space, Statistic, Typography } from 'antd';
+import { Badge, Button, Card, Col, Divider, Empty, Flex, Row, Space, Statistic, Typography } from 'antd';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AdminCardLoadingSkeleton, AdminInlineLoadingState } from '../shared/admin-loading-state';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminErrorToast } from '../../admin-error-toast';
+import { isAdminNetworkBusyMessage } from '../shared/admin-api-client';
 import { fetchDashboardSummary, getSafeDashboardSummaryErrorMessage } from './dashboard-api';
 import type { DashboardSummary, DashboardTodoCard, DashboardTodoTone } from './dashboard-contract';
 
@@ -94,13 +96,7 @@ function renderTodoCard(item: DashboardTodoCard) {
 }
 
 function renderDashboardError(errorMessage: string) {
-  return (
-    <Alert
-      type="error"
-      showIcon
-      message={errorMessage}
-    />
-  );
+  return <AdminErrorToast content={errorMessage} />;
 }
 
 export function DashboardPage() {
@@ -148,7 +144,7 @@ export function DashboardPage() {
         <Col xs={24} xl={16}>
           <Space orientation="vertical" size={16} className="admin-page-stack" style={{ width: '100%' }}>
             <Card title="数据概览" className="admin-fill-card">
-              {errorMessage ? (
+              {errorMessage && !isAdminNetworkBusyMessage(errorMessage) ? (
                 renderDashboardError(errorMessage)
               ) : isLoading && !summary ? (
                 <Space orientation="vertical" size={24} style={{ width: '100%' }}>
@@ -189,7 +185,7 @@ export function DashboardPage() {
               title="待办入口"
               className="admin-fill-card"
             >
-              {errorMessage ? (
+              {errorMessage && !isAdminNetworkBusyMessage(errorMessage) ? (
                 renderDashboardError(errorMessage)
               ) : isLoading && !summary ? (
                 <AdminCardLoadingSkeleton

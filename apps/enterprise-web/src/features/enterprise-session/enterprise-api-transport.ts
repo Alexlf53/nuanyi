@@ -1,4 +1,4 @@
-import { createEnterpriseApiError, resolveEnterpriseApiError } from './enterprise-api-error';
+import { createEnterpriseApiError, isEnterpriseNetworkUnavailableError, resolveEnterpriseApiError } from './enterprise-api-error';
 import {
   clearEnterpriseSession,
   getEnterpriseAuthSessionFromBrowser,
@@ -30,6 +30,7 @@ const enterpriseApiBaseUrl = resolveEnterpriseApiBaseUrl(
   process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL,
 );
 let enterpriseLoginRecoveryStarted = false;
+export const ENTERPRISE_NETWORK_UNAVAILABLE_EVENT = 'nuanyi:enterprise-network-unavailable';
 
 /** Test-only isolation hook; browser navigation naturally resets this module state. */
 export function __resetEnterpriseLoginRecoveryForTests() {
@@ -41,14 +42,22 @@ export async function requestEnterpriseApi<T>(
   init: RequestInit & { fallbackMessage: string; sessionContext?: EnterpriseApiSessionContext } & EnterpriseApiRequestOptions,
 ): Promise<EnterpriseApiResponse<T>> {
   const { fallbackMessage, sessionContext, baseUrl, ...requestInit } = init;
-  const response = await fetch(resolveEnterpriseApiUrl(path, baseUrl), {
-    ...requestInit,
-    headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext),
-  });
+  let response: Response;
+  try {
+    response = await fetch(resolveEnterpriseApiUrl(path, baseUrl), {
+      ...requestInit,
+      headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext),
+    });
+  } catch {
+    const error = createEnterpriseApiError({ fallbackMessage });
+    notifyEnterpriseNetworkUnavailable(error);
+    throw error;
+  }
 
   if (!response.ok) {
     const error = await resolveEnterpriseApiError(response, fallbackMessage);
     handleEnterpriseLoginExpired(error);
+    notifyEnterpriseNetworkUnavailable(error);
     throw error;
   }
 
@@ -88,18 +97,34 @@ export async function requestEnterpriseApiFile(
   init: RequestInit & { fallbackMessage: string; sessionContext?: EnterpriseApiSessionContext } & EnterpriseApiRequestOptions,
 ): Promise<Blob> {
   const { fallbackMessage, sessionContext, baseUrl, ...requestInit } = init;
-  const response = await fetch(resolveEnterpriseApiUrl(path, baseUrl), {
-    ...requestInit,
-    headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext),
-  });
+  let response: Response;
+  try {
+    response = await fetch(resolveEnterpriseApiUrl(path, baseUrl), {
+      ...requestInit,
+      headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext),
+    });
+  } catch {
+    const error = createEnterpriseApiError({ fallbackMessage });
+    notifyEnterpriseNetworkUnavailable(error);
+    throw error;
+  }
 
   if (!response.ok) {
     const error = await resolveEnterpriseApiError(response, fallbackMessage);
     handleEnterpriseLoginExpired(error);
+    notifyEnterpriseNetworkUnavailable(error);
     throw error;
   }
 
   return response.blob();
+}
+
+function notifyEnterpriseNetworkUnavailable(error: ReturnType<typeof createEnterpriseApiError>) {
+  if (!isEnterpriseNetworkUnavailableError(error) || typeof window === 'undefined' || !('dispatchEvent' in window)) {
+    return;
+  }
+
+  window.dispatchEvent(new Event(ENTERPRISE_NETWORK_UNAVAILABLE_EVENT));
 }
 
 export function buildEnterpriseApiHeaders(

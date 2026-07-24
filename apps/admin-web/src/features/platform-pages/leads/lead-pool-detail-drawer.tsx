@@ -1,8 +1,9 @@
 'use client';
 
-import { Alert, Button, Drawer, Empty, Space } from 'antd';
+import { Drawer, Empty, Space } from 'antd';
 import type { ReactNode } from 'react';
 import { AdminCardLoadingSkeleton } from '../shared/admin-loading-state';
+import { AdminErrorToast } from '../../admin-error-toast';
 import type { LeadPoolDetail } from './lead-pool-api';
 import { LeadPoolDetailPanel } from './lead-pool-detail-panel';
 
@@ -13,7 +14,6 @@ type LeadPoolDetailDrawerProps = {
   readError?: string | null;
   footerActions?: ReactNode;
   onClose: () => void;
-  onRetry?: () => void;
 };
 
 export function LeadPoolDetailDrawer({
@@ -23,7 +23,6 @@ export function LeadPoolDetailDrawer({
   readError,
   footerActions,
   onClose,
-  onRetry,
 }: LeadPoolDetailDrawerProps) {
   return (
     <Drawer
@@ -45,12 +44,7 @@ export function LeadPoolDetailDrawer({
           rows={6}
         />
       ) : readError ? (
-        <Alert
-          message={readError}
-          type="error"
-          showIcon
-          action={onRetry ? <Button size="small" onClick={onRetry}>重试</Button> : undefined}
-        />
+        <AdminErrorToast content={readError} />
       ) : detail ? (
         <LeadPoolDetailPanel detail={detail} />
       ) : (
