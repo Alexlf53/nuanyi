@@ -1,24 +1,43 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import type { DisabilityCertificationMaterialType } from '@nuanyi/shared-kernel';
 import CertificationProgressPanel from '@/components/certification/CertificationProgressPanel.vue';
 import SafeMaterialPreview from '@/components/certification/SafeMaterialPreview.vue';
+import BottomActionBar from '@/components/BottomActionBar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import {
-  getDisabilityCertificationReadFailureView,
-  getDisabilityCertificationPendingView,
+  commitMiniappDisabilityCertificationMaterialUpload,
+  deleteMiniappDisabilityCertificationMaterial,
   loadDisabilityCertificationView,
+  prepareMiniappDisabilityCertificationMaterialUpload,
+  submitMiniappDisabilityCertification,
 } from '@/adapters/disability-certification-adapter';
+import { buildMpRequestURL } from '@/adapters/mp-request';
+import { uploadMiniappPreparedFile } from '@/adapters/miniapp-file-upload';
+import { getDisabilityCertificationReadFailureView, getDisabilityCertificationPendingView } from '@/adapters/disability-certification-adapter';
+import type { DisabilityCertificationPendingViewModel } from '@/types/models';
 import { useLargeText } from '@/composables/useLargeText';
 
-const view = ref(getDisabilityCertificationPendingView());
+interface SelectedFile { path: string; name: string; size: number; mimeType: string; }
+
+const view = ref<DisabilityCertificationPendingViewModel>(getDisabilityCertificationPendingView());
 const loading = ref(true);
+const saving = ref(false);
+const busyKey = ref('');
+const error = ref('');
+const disabilityType = ref('');
+const disabilityLevel = ref('');
+const certificateNumber = ref('');
 const { largeTextEnabled } = useLargeText();
 
 async function refreshCertificationView() {
   loading.value = true;
+  error.value = '';
   try {
     view.value = await loadDisabilityCertificationView();
+    if (!disabilityType.value) disabilityType.value = view.value.disabilityType ?? '';
+    if (!disabilityLevel.value) disabilityLevel.value = view.value.disabilityLevel ?? '';
   } catch {
     view.value = getDisabilityCertificationReadFailureView();
   } finally {
@@ -26,43 +45,115 @@ async function refreshCertificationView() {
   }
 }
 
+function chooseCertificationFile(materialType: DisabilityCertificationMaterialType): Promise<SelectedFile | undefined> {
+  if (materialType === 'supplementary' && typeof uni.chooseMessageFile === 'function') {
+    return new Promise((resolve, reject) => {
+      uni.chooseMessageFile({ count: 1, type: 'all', success: (result) => {
+        const file = result.tempFiles[0];
+        if (!file) return resolve(undefined);
+        const name = file.name || file.path.split('/').pop() || '认证材料';
+        resolve({ path: file.path, name, size: file.size ?? 0, mimeType: mimeTypeFromName(name) });
+      }, fail: reject });
+    });
+  }
+
+  return new Promise((resolve, reject) => {
+    uni.chooseImage({ count: 1, sizeType: ['compressed'], success: (result) => {
+      const file = (Array.isArray(result.tempFiles) ? result.tempFiles : [result.tempFiles])[0] as { path: string; size?: number } | undefined;
+      if (!file) return resolve(undefined);
+      const name = file.path.split('/').pop() || '认证材料.jpg';
+      resolve({ path: file.path, name, size: file.size ?? 0, mimeType: mimeTypeFromName(name) });
+    }, fail: reject });
+  });
+}
+
+function mimeTypeFromName(name: string) {
+  const extension = name.toLowerCase().split('.').pop();
+  if (extension === 'pdf') return 'application/pdf';
+  if (extension === 'png') return 'image/png';
+  if (extension === 'webp') return 'image/webp';
+  return 'image/jpeg';
+}
+
+async function handleUpload(materialType: DisabilityCertificationMaterialType, replaceMaterialId?: string) {
+  const key = `${materialType}:${replaceMaterialId ?? 'new'}`;
+  busyKey.value = key;
+  error.value = '';
+  try {
+    const selected = await chooseCertificationFile(materialType);
+    if (!selected) return;
+    const preparation = await prepareMiniappDisabilityCertificationMaterialUpload({ materialType, fileName: selected.name, mimeType: selected.mimeType, fileSize: selected.size });
+    await uploadMiniappPreparedFile({ uploadUrl: buildMpRequestURL(preparation.uploadUrl), uploadToken: preparation.uploadToken, headers: preparation.headers, filePath: selected.path });
+    view.value = await commitMiniappDisabilityCertificationMaterialUpload({ materialType, fileId: preparation.fileId, fileName: selected.name, mimeType: selected.mimeType, fileSize: selected.size, uploadToken: preparation.uploadToken, replaceMaterialId });
+  } catch (uploadError) {
+    error.value = uploadError instanceof Error ? uploadError.message : '材料上传失败，请重试';
+  } finally {
+    busyKey.value = '';
+  }
+}
+
+async function handleRemove(materialId: string) {
+  busyKey.value = `remove:${materialId}`;
+  error.value = '';
+  try {
+    view.value = await deleteMiniappDisabilityCertificationMaterial(materialId);
+  } catch (removeError) {
+    error.value = removeError instanceof Error ? removeError.message : '材料删除失败，请重试';
+  } finally {
+    busyKey.value = '';
+  }
+}
+
+async function handleSubmit() {
+  if (saving.value) return;
+  const materials = view.value.requiredMaterials;
+  if (!materials.some((item) => item.materialType === 'certificate_front' && item.materialId) || !materials.some((item) => item.materialType === 'certificate_back' && item.materialId)) {
+    uni.showToast({ title: '请先上传残疾证正反面', icon: 'none' });
+    return;
+  }
+  if (!disabilityType.value.trim() || !disabilityLevel.value.trim() || !certificateNumber.value.trim()) {
+    uni.showToast({ title: '请补齐认证信息', icon: 'none' });
+    return;
+  }
+  saving.value = true;
+  error.value = '';
+  try {
+    view.value = await submitMiniappDisabilityCertification({ disabilityType: disabilityType.value.trim(), disabilityLevel: disabilityLevel.value.trim(), certificateNumber: certificateNumber.value.trim() });
+    uni.showToast({ title: '认证资料已提交', icon: 'none' });
+  } catch (submitError) {
+    error.value = submitError instanceof Error ? submitError.message : '认证提交失败，请重试';
+  } finally {
+    saving.value = false;
+  }
+}
+
 onLoad(async () => {
   uni.setNavigationBarTitle({ title: '残障认证' });
   await refreshCertificationView();
 });
-
 </script>
 
 <template>
   <view class="ny-page disability-cert-page" :class="{ 'ny-large-text': largeTextEnabled }">
-    <RuntimeState
-      v-if="!loading && view.pendingNotice.state === 'error'"
-      :copy="view.pendingNotice"
-      @action="refreshCertificationView"
-    />
-
+    <RuntimeState v-if="!loading && view.pendingNotice.state === 'error'" :copy="view.pendingNotice" @action="refreshCertificationView" />
     <template v-else-if="!loading">
-      <CertificationProgressPanel
-        :status="view.status"
-      />
-      <SafeMaterialPreview
-        :materials="view.requiredMaterials"
-      />
+      <CertificationProgressPanel :status="view.status" />
+      <view class="disability-cert-page__form ny-card">
+        <label class="disability-cert-page__field"><text class="disability-cert-page__label">残障类别</text><input v-model="disabilityType" class="disability-cert-page__input" placeholder="请输入残障类别" /></label>
+        <label class="disability-cert-page__field"><text class="disability-cert-page__label">残障等级</text><input v-model="disabilityLevel" class="disability-cert-page__input" placeholder="请输入残障等级" /></label>
+        <label class="disability-cert-page__field"><text class="disability-cert-page__label">残疾证号</text><input v-model="certificateNumber" class="disability-cert-page__input" placeholder="请输入残疾证号" /></label>
+      </view>
+      <SafeMaterialPreview :materials="view.requiredMaterials" :busy-key="busyKey" :error="error" @upload="handleUpload" @remove="handleRemove" />
     </template>
+    <BottomActionBar v-if="!loading && view.pendingNotice.state !== 'error' && !view.actionDisabled" aria-label="残障认证操作" :primary-text="view.actionText" :primary-disabled="saving || Boolean(busyKey)" @primary="handleSubmit" />
   </view>
 </template>
 
 <style scoped lang="scss">
-.disability-cert-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ny-space-3);
-  padding: 20rpx var(--ny-page-padding-x) calc(160rpx + env(safe-area-inset-bottom));
-}
-
-.ny-large-text.disability-cert-page {
-  gap: 32rpx;
-  padding: 24rpx 32rpx calc(176rpx + env(safe-area-inset-bottom));
-}
-
+.disability-cert-page { display: flex; flex-direction: column; gap: var(--ny-space-3); padding: 20rpx var(--ny-page-padding-x) calc(160rpx + env(safe-area-inset-bottom)); }
+.disability-cert-page__form { display: flex; flex-direction: column; gap: 20rpx; padding: 28rpx; }
+.disability-cert-page__field { display: flex; flex-direction: column; gap: 10rpx; }
+.disability-cert-page__label { color: var(--ny-color-text-secondary); font-size: var(--ny-font-assist-size); }
+.disability-cert-page__input { box-sizing: border-box; width: 100%; min-height: 88rpx; padding: 0 24rpx; border-radius: var(--ny-radius-control); background: var(--ny-color-filter-bg); color: var(--ny-color-text-primary); line-height: 40rpx; }
+:global(.ny-large-text.disability-cert-page) { gap: 32rpx; padding: 24rpx 32rpx calc(176rpx + env(safe-area-inset-bottom)); }
 </style>

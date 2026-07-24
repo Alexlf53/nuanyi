@@ -3,6 +3,7 @@ import { createMiniappSessionHeader } from './miniapp-session';
 
 export interface MiniappSafeDisabilityMaterialSummary {
   materialId: string;
+  materialType?: 'certificate_front' | 'certificate_back' | 'supplementary';
   fileName: string;
   fileSize?: number;
   uploadedAt: string;
@@ -12,8 +13,10 @@ export type MiniappMaterialAccessRequest = ReturnType<MiniappMaterialProviderCon
 
 export interface MiniappSafeMaterialViewBase {
   id: string;
+  materialType: 'certificate_front' | 'certificate_back' | 'supplementary';
   label: string;
   description: string;
+  maxCount: number;
 }
 
 export interface MiniappSafeMaterialView extends MiniappSafeMaterialViewBase {
@@ -25,44 +28,36 @@ export interface MiniappSafeMaterialView extends MiniappSafeMaterialViewBase {
   actionUnavailableText: string;
   actionKind: 'prepare_upload' | 'view_material' | 'unavailable';
   materialId?: string;
+  fileName?: string;
+  fileSize?: number;
+  uploadedAt?: string;
 }
 
 export function mapSyncedMaterialToCertificateMaterialView(
   requiredMaterials: MiniappSafeMaterialViewBase[],
-  materials: MiniappSafeDisabilityMaterialSummary[] | MiniappSafeDisabilityMaterialSummary | undefined,
+  materials: MiniappSafeDisabilityMaterialSummary[] | undefined,
 ): MiniappSafeMaterialView[] {
-  const normalizedMaterials = Array.isArray(materials) ? materials : materials ? [materials] : [];
-  const [primaryMaterial, ...additionalMaterials] = normalizedMaterials;
-  const certificateMaterial = requiredMaterials.find((item) => item.id === 'certificate-material');
-  const requiredMaterialViews = requiredMaterials.map((item) => {
-    if (item.id !== 'certificate-material' || !primaryMaterial) {
-      return {
-        ...item,
-        stateText: '待上传',
-        availabilityText: '可准备材料',
-        futureText: '准备后仍需确认提交',
-        actionText: '选择材料',
-        actionDisabled: false,
-        actionUnavailableText: '请稍后再试',
-        actionKind: 'prepare_upload' as const,
-      };
+  const normalizedMaterials = materials ?? [];
+  return requiredMaterials.flatMap((item) => {
+    const matching = normalizedMaterials.filter((material) => material.materialType === item.materialType);
+    if (matching.length === 0) {
+      return [createPendingMaterialView(item)];
     }
-
-    return createSyncedMaterialView(item, primaryMaterial);
+    return matching.map((material) => createSyncedMaterialView(item, material));
   });
+}
 
-  if (!certificateMaterial) {
-    return requiredMaterialViews;
-  }
-
-  return [
-    ...requiredMaterialViews,
-    ...additionalMaterials.map((material, index) => createSyncedMaterialView({
-      ...certificateMaterial,
-      id: `certificate-material-${material.materialId}`,
-      label: `${certificateMaterial.label} ${index + 2}`,
-    }, material)),
-  ];
+function createPendingMaterialView(item: MiniappSafeMaterialViewBase): MiniappSafeMaterialView {
+  return {
+    ...item,
+    stateText: '待上传',
+    availabilityText: '可上传',
+    futureText: item.materialType === 'supplementary' ? '支持图片或 PDF，最多 5 份' : '仅支持图片，限 1 张',
+    actionText: '选择材料',
+    actionDisabled: false,
+    actionUnavailableText: '请稍后再试',
+    actionKind: 'prepare_upload',
+  };
 }
 
 function createSyncedMaterialView(
@@ -74,8 +69,10 @@ function createSyncedMaterialView(
 
   return {
     id: item.id,
+    materialType: item.materialType,
     label: item.label,
     description: `${material.fileName}${fileSize}。${uploadedAt}`,
+    maxCount: item.maxCount,
     stateText: '已同步',
     availabilityText: '材料摘要已同步',
     futureText: '可通过安全通道查看',
@@ -84,6 +81,9 @@ function createSyncedMaterialView(
     actionUnavailableText: '请稍后再试',
     actionKind: 'view_material',
     materialId: material.materialId,
+    fileName: material.fileName,
+    fileSize: material.fileSize,
+    uploadedAt: material.uploadedAt,
   };
 }
 

@@ -97,6 +97,10 @@ export interface ResumeExperienceSummary {
   organization: string;
   period: string;
   summary: string;
+  performance?: string;
+  startMonth?: string;
+  endMonth?: string;
+  isCurrent?: boolean;
 }
 
 export interface ApplicationRecord {
@@ -217,6 +221,9 @@ export interface DisabilityCertificationPendingViewModel {
     description: string;
     sourceText: string;
   };
+  disabilityType?: string;
+  disabilityLevel?: string;
+  certificateNumberMasked?: string;
   statePanels: Array<{
     id: string;
     title: string;
@@ -230,8 +237,10 @@ export interface DisabilityCertificationPendingViewModel {
   pendingNotice: RuntimeStateCopy;
   requiredMaterials: Array<{
     id: string;
+    materialType: 'certificate_front' | 'certificate_back' | 'supplementary';
     label: string;
     description: string;
+    maxCount: number;
     stateText: string;
     availabilityText: string;
     futureText: string;
@@ -240,6 +249,9 @@ export interface DisabilityCertificationPendingViewModel {
     actionUnavailableText: string;
     actionKind: 'prepare_upload' | 'view_material' | 'unavailable';
     materialId?: string;
+    fileName?: string;
+    fileSize?: number;
+    uploadedAt?: string;
   }>;
   resubmit?: {
     available: boolean;

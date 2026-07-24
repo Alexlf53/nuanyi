@@ -13,6 +13,9 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
     description: '请准备认证资料后提交审核。',
     sourceText: '待同步'
   },
+  disabilityType: '',
+  disabilityLevel: '',
+  certificateNumberMasked: '',
   statePanels: [
     {
       id: 'not_submitted',
@@ -63,9 +66,11 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
   },
   requiredMaterials: [
     {
-      id: 'certificate-number',
-      label: '残疾证号',
-      description: '用于平台核验证件信息，真实提交前会按规则脱敏展示。',
+      id: 'certificate-front',
+      materialType: 'certificate_front',
+      label: '残疾证人像面',
+      description: '上传残疾证人像面图片。',
+      maxCount: 1,
       stateText: '待上传',
       availabilityText: '当前暂不可上传',
       futureText: '请准备对应材料',
@@ -75,9 +80,11 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
       actionKind: 'unavailable'
     },
     {
-      id: 'disability-type',
-      label: '残疾类别',
-      description: '用于说明证件类别，后续按统一字典选择。',
+      id: 'certificate-back',
+      materialType: 'certificate_back',
+      label: '残疾证背面',
+      description: '上传残疾证背面图片。',
+      maxCount: 1,
       stateText: '待上传',
       availabilityText: '当前暂不可上传',
       futureText: '请准备对应材料',
@@ -87,21 +94,11 @@ export const disabilityCertificationPendingView: DisabilityCertificationPendingV
       actionKind: 'unavailable'
     },
     {
-      id: 'disability-level',
-      label: '残疾等级',
-      description: '用于说明证件等级，后续按统一字典选择。',
-      stateText: '待上传',
-      availabilityText: '当前暂不可上传',
-      futureText: '请准备对应材料',
-      actionText: '选择材料',
-      actionDisabled: true,
-      actionUnavailableText: '材料准备完成后可使用',
-      actionKind: 'unavailable'
-    },
-    {
-      id: 'certificate-material',
-      label: '证件照片/材料',
-      description: '用于上传证件材料。',
+      id: 'supplementary',
+      materialType: 'supplementary',
+      label: '补充资料',
+      description: '支持图片或 PDF，最多 5 份。',
+      maxCount: 5,
       stateText: '待上传',
       availabilityText: '当前暂不可上传',
       futureText: '请准备对应材料',

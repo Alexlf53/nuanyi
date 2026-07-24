@@ -11,16 +11,16 @@ const api = read('src/adapters/miniapp-disability-certification-api.ts');
 const mapper = read('src/adapters/miniapp-disability-certification-mapper.ts');
 const upload = read('src/adapters/disability-certification-upload-adapter.ts');
 const materialView = read('src/adapters/disability-certification-material-view.ts');
+const schema = read('src/adapters/disability-certification-material-schema.ts');
 
 assert.match(page, /loadDisabilityCertificationView[\s\S]*getDisabilityCertificationReadFailureView/, 'certification page must use the adapter read seam and formal retry state');
-assert.doesNotMatch(page, /uni\.request|uni\.chooseImage|submitDisabilityCertification|uploadToken|uploadUrl/, 'certification page must not own request, material upload, or submission transport');
-assert.match(adapter, /fetchMiniappDisabilityCertification[\s\S]*getDisabilityCertificationReadFailureView/, 'certification adapter must expose fail-closed read and error seams');
-assert.doesNotMatch(adapter, /mp-fixture|submitMiniappDisabilityCertification|prepareDisabilityCertificationMaterialUpload/, 'certification adapter must not retain fixture or fake submit wiring');
-assert.match(api, /MINIAPP_DISABILITY_CERTIFICATION_CURRENT_PATH[\s\S]*createMiniappSessionHeader\(\)/, 'certification API must use the current read endpoint and unified session transport');
-assert.doesNotMatch(api, /submissions|upload-preparations|catch\s*\{/, 'without a material commit contract, miniapp API must not expose submit/upload success paths or swallow failures');
-assert.match(mapper, /createDisabilityCertificationReadLoadingView[\s\S]*createDisabilityCertificationReadFailureView[\s\S]*mapMiniappDisabilityCertificationResponse/, 'mapper must keep explicit loading, error, and API readback models');
-assert.match(upload, /actionDisabled: true[\s\S]*actionKind: 'unavailable'/, 'material preparation must stay disabled until a real commit contract exists');
-assert.doesNotMatch(upload, /mp-fixture|hasSubmittableDisabilityCertificationMaterials/, 'material adapter must not derive a local submit success path');
-assert.match(materialView, /additionalMaterials\.map/, 'synced certification materials must retain every API material');
+assert.doesNotMatch(page, /uni\.request|mpRequest|\/api\/v1/, 'certification page must not own API request transport');
+assert.match(adapter, /fetchMiniappDisabilityCertification[\s\S]*prepareMiniappDisabilityCertificationMaterialUpload[\s\S]*submitMiniappDisabilityCertification/, 'certification adapter must expose read, upload, delete, and submit seams');
+assert.match(api, /upload-preparations[\s\S]*materials[\s\S]*submissions/, 'certification API must expose the formal upload, material, and submission routes');
+assert.match(api, /materials\/\$\{encodeURIComponent[\s\S]*method: 'DELETE'/, 'certification API must expose material deletion');
+assert.match(mapper, /createSafeDisabilityCertificationMaterialViews[\s\S]*createDisabilityCertificationReadFailureView/, 'mapper must preserve material slot mapping and explicit read failure state');
+assert.match(schema, /materialType[\s\S]*maxCount[\s\S]*certificate_front[\s\S]*certificate_back[\s\S]*supplementary/, 'material schema must use formal slot metadata and limits');
+assert.doesNotMatch(upload, /mp-fixture|hasSubmittableDisabilityCertificationMaterials/, 'material adapter must not derive a mock submit state');
+assert.match(materialView, /filter\(\(material\) => material\.materialType === item\.materialType/, 'synced certification materials must be grouped by materialType, never array order');
 
 console.info('miniapp disability certification entry source verification passed');

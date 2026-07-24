@@ -145,6 +145,9 @@ export function createDisabilityCertificationReadLoadingView(): DisabilityCertif
     materialHint: '正在同步已上传材料。',
     privacyHint: '认证资料仅用于身份核验。',
     status: { key: 'not_submitted', label: '同步中', tone: 'info', description: '正在读取认证状态。', sourceText: '同步中' },
+    disabilityType: '',
+    disabilityLevel: '',
+    certificateNumberMasked: '',
     statePanels: statePanelOrder.map((panel) => ({
       id: panel.id,
       title: panel.title,
@@ -158,10 +161,10 @@ export function createDisabilityCertificationReadLoadingView(): DisabilityCertif
     pendingNotice: { state: 'loading', title: '正在加载认证资料', description: '正在同步认证资料和审核状态。' },
     requiredMaterials: createPendingDisabilityCertificationMaterialViews(),
     resubmit: { available: false, message: '' },
-    contractGaps: ['材料上传提交'],
-    actionText: '暂不可提交',
-    actionDisabled: true,
-    submitUnavailableText: '暂不可提交',
+    contractGaps: [],
+    actionText: '提交认证',
+    actionDisabled: false,
+    submitUnavailableText: '请补齐认证资料',
   };
 }
 
@@ -195,6 +198,9 @@ export function mapMiniappDisabilityCertificationResponse(
       ? '材料：文件名、类型、大小和上传时间。'
       : '请按页面要求准备认证材料。',
     status,
+    disabilityType: dto.disabilityType ?? '',
+    disabilityLevel: dto.disabilityLevel ?? '',
+    certificateNumberMasked: dto.certificateNumberMasked ?? '',
     statePanels: statePanelOrder.map((panel) => ({
       id: panel.id,
       title: panel.title,
@@ -219,9 +225,9 @@ export function mapMiniappDisabilityCertificationResponse(
       available: canResubmit,
       message: resubmitMessage
     },
-    contractGaps: ['材料上传', '材料查看', '重新提交', '状态同步'],
+    contractGaps: [],
     actionDisabled: status.key !== 'not_submitted' && !canResubmit,
-    actionText: canResubmit ? '暂不可重新提交' : '暂不可提交',
-    submitUnavailableText: canResubmit ? '待补齐材料' : hasSubmittedMaterials ? '等待平台同步' : '待上传材料'
+    actionText: canResubmit ? '重新提交认证' : '提交认证',
+    submitUnavailableText: canResubmit ? '请补齐认证资料' : hasSubmittedMaterials ? '请补齐认证信息' : '请先上传认证材料'
   };
 }

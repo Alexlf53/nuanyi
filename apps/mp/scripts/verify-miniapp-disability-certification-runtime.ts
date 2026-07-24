@@ -119,6 +119,7 @@ async function review(auditTaskId: string, body: { result: 'approved' } | { resu
 
 function material(fileName: string, fileSize: number) {
   return {
+    materialType: fileName.includes('back') ? 'certificate_back' : fileName.includes('supplement') ? 'supplementary' : 'certificate_front',
     fileName,
     fileUrl: `https://assets.example.com/mp-cert-runtime/${encodeURIComponent(fileName)}`,
     mimeType: 'image/png',

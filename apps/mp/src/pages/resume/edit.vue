@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import { resumeEducationOptions, resumeGenderOptions, resumeWorkYearsOptions } from '@nuanyi/shared-kernel';
-import type { ResumeGender } from '@nuanyi/shared-kernel';
+import type { ResumeEducation, ResumeGender } from '@nuanyi/shared-kernel';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { useLargeText } from '@/composables/useLargeText';
@@ -229,6 +229,13 @@ function setEducationDegree(event: { detail: { value: number } }) {
   educationDraft.degree = educationOptions[event.detail.value] ?? educationOptions[0];
 }
 
+function setWorkCurrent(event: { detail: { value: number } }) {
+  workDraft.isCurrent = event.detail.value === 1;
+  if (workDraft.isCurrent) {
+    workDraft.endMonth = '';
+  }
+}
+
 function setBirthMonth(event: { detail: { value: string } }) {
   basicForm.birthMonth = event.detail.value;
 }
@@ -259,8 +266,12 @@ function buildWorkPayload(): ResumeExperienceSummaryDto['workExperiences'] {
   const base = resume.value?.workExperiences ?? [];
   return base.map((item) => ({
     company: item.organization,
-    title: item.title === '工作经历' ? undefined : item.title,
-    description: item.summary === '工作内容待补充' ? undefined : item.summary
+    title: item.title === '工作经历' ? '' : item.title,
+    description: item.summary === '工作内容待补充' ? '' : item.summary,
+    performance: item.performance,
+    startMonth: item.startMonth,
+    endMonth: item.isCurrent ? null : item.endMonth,
+    isCurrent: item.isCurrent ?? false,
   }));
 }
 
@@ -268,8 +279,10 @@ function buildEducationPayload(): ResumeExperienceSummaryDto['educationExperienc
   const base = resume.value?.educationExperiences ?? [];
   return base.map((item) => ({
     school: item.organization,
-    degree: item.title === '教育经历' ? undefined : item.title,
-    major: item.summary === '专业待补充' ? undefined : item.summary
+    degree: (item.title === '教育经历' ? '' : item.title) as ResumeEducation,
+    major: item.summary === '专业待补充' ? '' : item.summary,
+    startMonth: item.startMonth ?? '',
+    endMonth: item.endMonth ?? '',
   }));
 }
 
@@ -323,6 +336,22 @@ function verifyWorkDraft() {
     showError(message);
     return false;
   }
+  if (!workDraft.description.trim()) {
+    showError('请先填写工作内容');
+    return false;
+  }
+  if (!workDraft.startMonth) {
+    showError('请选择入职月份');
+    return false;
+  }
+  if (!workDraft.isCurrent && !workDraft.endMonth) {
+    showError('请选择离职月份或选择至今');
+    return false;
+  }
+  if (!workDraft.isCurrent && workDraft.endMonth < workDraft.startMonth) {
+    showError('离职月份不能早于入职月份');
+    return false;
+  }
   return true;
 }
 
@@ -330,6 +359,18 @@ function verifyEducationDraft() {
   const message = validateEducationDraftInput();
   if (message) {
     showError(message);
+    return false;
+  }
+  if (!educationDraft.major.trim()) {
+    showError('请先填写专业');
+    return false;
+  }
+  if (!educationDraft.startMonth || !educationDraft.endMonth) {
+    showError('请选择入学和毕业月份');
+    return false;
+  }
+  if (educationDraft.endMonth < educationDraft.startMonth) {
+    showError('毕业月份不能早于入学月份');
     return false;
   }
   return true;
@@ -599,6 +640,28 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
             <text class="resume-edit-page__label">工作内容</text>
             <textarea v-model="workDraft.description" class="resume-edit-page__textarea resume-edit-page__textarea--compact" aria-label="工作内容" placeholder="请输入工作内容" auto-height />
           </label>
+          <label class="resume-edit-page__field">
+            <text class="resume-edit-page__label">工作业绩（选填）</text>
+            <textarea v-model="workDraft.performance" class="resume-edit-page__textarea resume-edit-page__textarea--compact" aria-label="工作业绩" placeholder="请输入工作业绩（选填）" auto-height />
+          </label>
+          <label class="resume-edit-page__field">
+            <text class="resume-edit-page__label">入职月份</text>
+            <picker mode="date" fields="month" :value="workDraft.startMonth" @change="workDraft.startMonth = $event.detail.value">
+              <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="入职月份">{{ workDraft.startMonth || '请选择入职月份' }}</view>
+            </picker>
+          </label>
+          <label class="resume-edit-page__field">
+            <text class="resume-edit-page__label">结束时间</text>
+            <picker mode="selector" :range="['结束月份', '至今']" :value="workDraft.isCurrent ? 1 : 0" @change="setWorkCurrent">
+              <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="结束时间">{{ workDraft.isCurrent ? '至今' : '选择结束月份' }}</view>
+            </picker>
+          </label>
+          <label v-if="!workDraft.isCurrent" class="resume-edit-page__field">
+            <text class="resume-edit-page__label">离职月份</text>
+            <picker mode="date" fields="month" :value="workDraft.endMonth" @change="workDraft.endMonth = $event.detail.value">
+              <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="离职月份">{{ workDraft.endMonth || '请选择离职月份' }}</view>
+            </picker>
+          </label>
         </view>
       </template>
 
@@ -631,6 +694,18 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
           <label class="resume-edit-page__field">
             <text class="resume-edit-page__label">专业</text>
             <input v-model="educationDraft.major" class="resume-edit-page__input" aria-label="专业" placeholder="请输入专业" />
+          </label>
+          <label class="resume-edit-page__field">
+            <text class="resume-edit-page__label">入学月份</text>
+            <picker mode="date" fields="month" :value="educationDraft.startMonth" @change="educationDraft.startMonth = $event.detail.value">
+              <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="入学月份">{{ educationDraft.startMonth || '请选择入学月份' }}</view>
+            </picker>
+          </label>
+          <label class="resume-edit-page__field">
+            <text class="resume-edit-page__label">毕业月份</text>
+            <picker mode="date" fields="month" :value="educationDraft.endMonth" @change="educationDraft.endMonth = $event.detail.value">
+              <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="毕业月份">{{ educationDraft.endMonth || '请选择毕业月份' }}</view>
+            </picker>
           </label>
         </view>
       </template>

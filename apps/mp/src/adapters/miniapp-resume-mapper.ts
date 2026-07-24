@@ -1,5 +1,9 @@
 import type { ResumeCenterViewModel, ResumeEditForm } from '@/types/models';
-import type { ResumeGender } from '@nuanyi/shared-kernel';
+import type {
+  ResumeEducationExperienceDto,
+  ResumeGender,
+  ResumeWorkExperienceDto,
+} from '@nuanyi/shared-kernel';
 import type {
   PrepareMiniappResumeAttachmentUploadRequestDto,
   ResumeAttachmentReadDto,
@@ -42,8 +46,8 @@ export interface ResumeJobExpectationDto {
 }
 
 export interface ResumeExperienceSummaryDto {
-  educationExperiences: Array<{ school: string; degree?: string; major?: string }>;
-  workExperiences: Array<{ company: string; title?: string; description?: string }>;
+  educationExperiences: ResumeEducationExperienceDto[];
+  workExperiences: ResumeWorkExperienceDto[];
   skills: string[];
 }
 
@@ -191,15 +195,21 @@ export function mapMiniappResumeResponse(response: MiniappResumeResponse): Resum
       id: `work-${index + 1}`,
       title: firstText(item.title) ?? '工作经历',
       organization: firstText(item.company) ?? '公司待补充',
-      period: '时间待补充',
-      summary: firstText(item.description) ?? '工作内容待补充'
+      period: formatExperiencePeriod(item.startMonth, item.endMonth, item.isCurrent),
+      summary: firstText(item.description) ?? '工作内容待补充',
+      performance: firstText(item.performance),
+      startMonth: item.startMonth,
+      endMonth: item.endMonth ?? undefined,
+      isCurrent: item.isCurrent,
     })),
     educationExperiences: educationExperiences.map((item, index) => ({
       id: `education-${index + 1}`,
       title: firstText(item.degree, item.major) ?? '教育经历',
       organization: firstText(item.school) ?? '学校待补充',
-      period: '时间待补充',
-      summary: firstText(item.major) ?? '专业待补充'
+      period: formatExperiencePeriod(item.startMonth, item.endMonth),
+      summary: firstText(item.major) ?? '专业待补充',
+      startMonth: item.startMonth,
+      endMonth: item.endMonth,
     })),
     skills,
     disabilityInfo: {
@@ -229,6 +239,18 @@ export function mapMiniappResumeResponse(response: MiniappResumeResponse): Resum
     },
     updatedAt: firstText(dto.updatedAt) ?? ''
   };
+}
+
+function formatExperiencePeriod(startMonth?: string, endMonth?: string | null, isCurrent?: boolean) {
+  if (!startMonth) {
+    return '时间待补充';
+  }
+
+  if (isCurrent) {
+    return `${startMonth} - 至今`;
+  }
+
+  return endMonth ? `${startMonth} - ${endMonth}` : '时间待补充';
 }
 
 export function mapResumeAttachmentViewModel(attachment: ResumeAttachmentViewDto): ResumeAttachmentViewModel {

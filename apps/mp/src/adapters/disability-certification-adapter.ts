@@ -3,6 +3,10 @@ import {
   type SafeDisabilityCertificationMaterialView
 } from './disability-certification-upload-adapter';
 import {
+  commitMiniappDisabilityCertificationMaterialUpload,
+  deleteMiniappDisabilityCertificationMaterial,
+  prepareMiniappDisabilityCertificationMaterialUpload,
+  submitMiniappDisabilityCertification,
   fetchMiniappDisabilityCertification,
 } from './miniapp-disability-certification-api';
 import {
@@ -32,6 +36,13 @@ export function getDisabilityCertificationPendingView() {
 export async function loadDisabilityCertificationView() {
   return fetchMiniappDisabilityCertification();
 }
+
+export {
+  commitMiniappDisabilityCertificationMaterialUpload,
+  deleteMiniappDisabilityCertificationMaterial,
+  prepareMiniappDisabilityCertificationMaterialUpload,
+  submitMiniappDisabilityCertification,
+};
 
 export function getDisabilityCertificationReadFailureView() {
   return createDisabilityCertificationReadFailureView();
