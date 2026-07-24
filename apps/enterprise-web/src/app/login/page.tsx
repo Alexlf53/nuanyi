@@ -16,6 +16,7 @@ import {
 import {
   saveEnterpriseSession,
 } from '../../features/enterprise-session/enterprise-session';
+import { EnterpriseErrorToast } from '../../features/enterprise-shell/enterprise-error-toast';
 
 type LoginMode = 'password' | 'sms';
 
@@ -166,14 +167,8 @@ export default function LoginPage() {
                     }}
                   />
                 </Form.Item>
-                {error ? (
-                  <Alert
-                    type={error.includes('演示验证码') || error.includes('重置') ? 'success' : 'error'}
-                    showIcon
-                    title={error}
-                    style={{ marginBottom: 16 }}
-                  />
-                ) : null}
+                {error?.includes('演示验证码') || error?.includes('重置') ? <Alert type="success" showIcon title={error} style={{ marginBottom: 16 }} /> : null}
+                <EnterpriseErrorToast content={error && !error.includes('演示验证码') && !error.includes('重置') ? error : undefined} />
 
                 <Form.Item label="手机号" name="phone" rules={[{ required: true, message: '请输入手机号' }]}>
                   <Input inputMode="tel" autoComplete="username" placeholder="请输入手机号" />
@@ -196,19 +191,6 @@ export default function LoginPage() {
                   </Form.Item>
                 )}
 
-                <Form.Item shouldUpdate>
-                  {({ getFieldsError }) => {
-                    const hasErrors = getFieldsError().some(({ errors }) => errors.length > 0);
-                    return hasErrors ? (
-                      <Alert
-                        type="error"
-                        showIcon
-                        title="请先补齐登录信息"
-                        style={{ marginBottom: 16 }}
-                      />
-                    ) : null;
-                  }}
-                </Form.Item>
 
                 <Form.Item>
                   <Button type="primary" htmlType="submit" block>
@@ -236,7 +218,7 @@ export default function LoginPage() {
       >
         <Space direction="vertical" size={12} style={{ width: '100%' }}>
           {resetTip ? <Alert type="success" showIcon title={resetTip} /> : null}
-          {resetError ? <Alert type="error" showIcon title={resetError} /> : null}
+          <EnterpriseErrorToast content={resetError} />
           <Form<ResetPasswordFormValues>
             form={resetForm}
             layout="vertical"

@@ -15,6 +15,7 @@ import { Alert, Button, Card, Divider, Flex, Form, message, Skeleton, Space, Typ
 
 import { toEnterpriseApiErrorMessage } from '../enterprise-session/enterprise-api-error';
 import { notifyCompanyContentCompletionChanged } from './company/company-content-completion-events';
+import { EnterpriseErrorToast } from '../enterprise-shell/enterprise-error-toast';
 import { getCompanyProfileContent, updateCompanyProfileContent } from './company/company-profile-content-api-adapter';
 
 interface WorkScheduleFormValues {
@@ -85,18 +86,6 @@ export function CompanyWorkScheduleBoard({ canEdit }: CompanyWorkScheduleBoardPr
     form.setFieldsValue(workSchedule ?? {});
   }, [form]);
 
-  async function loadWorkSchedule() {
-    setLoading(true);
-    setLoadError(undefined);
-    try {
-      applySchedule((await getCompanyProfileContent()).workSchedule);
-    } catch (error) {
-      setLoadError(toEnterpriseApiErrorMessage(error, '工作时间加载失败，请稍后重试。'));
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
     let active = true;
     void getCompanyProfileContent()
@@ -159,9 +148,8 @@ export function CompanyWorkScheduleBoard({ canEdit }: CompanyWorkScheduleBoardPr
     <Space className="enterprise-page-stack enterprise-company-content-stack" direction="vertical" size={16} style={{ width: '100%' }}>
       {messageContextHolder}
       {loading ? <Card><Skeleton active paragraph={{ rows: 4 }} /></Card> : null}
-      {loadError ? <Alert type="error" showIcon message="工作时间加载失败" description={loadError} action={<Button size="small" onClick={() => void loadWorkSchedule()}>重新加载</Button>} /> : null}
-      {saveError ? <Alert type="error" showIcon message="工作时间保存失败" description={saveError} /> : null}
-      {!loading && !loadError ? (
+      <EnterpriseErrorToast content={loadError ?? saveError} />
+      {!loading ? (
         <Form form={form} layout="vertical" onFinish={canEdit ? saveWorkSchedule : undefined}>
           <Card className="enterprise-company-content-card" title="工作安排">
             <div className="enterprise-company-content-scroll">

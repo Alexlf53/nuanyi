@@ -13,7 +13,6 @@ import {
   Space,
   Statistic,
   Typography,
-  Alert,
 } from 'antd';
 import {
   CalendarOutlined,
@@ -24,6 +23,7 @@ import {
 } from '@ant-design/icons';
 
 import type { EnterpriseWorkbenchSummaryViewModel } from '../enterprise-pages/dashboard/workbench-management-adapter';
+import { EnterpriseErrorToast } from './enterprise-error-toast';
 
 const dashboardIconMap = {
   draftJobs: <FileDoneOutlined />,
@@ -69,7 +69,7 @@ export function DashboardSummaryCards(input: {
 
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      {input.errorMessage ? <Alert type="error" showIcon message={input.errorMessage} /> : null}
+      <EnterpriseErrorToast content={input.errorMessage} />
       <Row gutter={[16, 16]} className="enterprise-dashboard-main-grid">
         <Col xs={24} xl={16}>
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>

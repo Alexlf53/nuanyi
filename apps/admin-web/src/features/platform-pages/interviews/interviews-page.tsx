@@ -1,10 +1,11 @@
 'use client';
 
 import { SearchOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Descriptions, Drawer, Form, Input, Modal, Select, Space, Table, Tabs, Tag, Timeline, Typography, message } from 'antd';
+import { Button, Card, Descriptions, Drawer, Form, Input, Modal, Select, Space, Table, Tabs, Tag, Timeline, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminErrorToast } from '../../admin-error-toast';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
 import { AdminTableActionButton, AdminTableActionRow } from '../shared/admin-table-action-row';
 import { FilterCard } from '../shared/filter-card';
@@ -266,15 +267,7 @@ export function InterviewsPage() {
   return (
     <AdminPageShell>
       {contextHolder}
-      {readError ? (
-        <Alert
-          type="error"
-          showIcon
-          message="面试记录读取失败"
-          description={readError}
-          action={<Button size="small" onClick={() => void loadViewModel(submittedQuery)}>重试</Button>}
-        />
-      ) : null}
+      <AdminErrorToast content={readError} />
       <FilterCard>
         <Form.Item label="关键词">
           <Input

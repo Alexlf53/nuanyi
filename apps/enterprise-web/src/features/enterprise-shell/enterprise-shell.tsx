@@ -42,6 +42,7 @@ import {
 import { getCompanyMemberGrade, type CompanyMemberGrade } from './company-member-grade-client';
 import { EnterpriseContentLoading } from './enterprise-loading-state';
 import { EnterpriseShellLogo } from './enterprise-shell-logo';
+import { EnterpriseNetworkErrorToast } from './enterprise-network-error-toast';
 
 const { Header, Sider, Content } = Layout;
 
@@ -124,6 +125,7 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
 
   return (
     <Layout className="enterprise-shell">
+      <EnterpriseNetworkErrorToast />
       <Sider
         width={256}
         theme="dark"

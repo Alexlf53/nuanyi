@@ -1,7 +1,7 @@
 'use client';
 
 import { SearchOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Form, Input, Select, Space, Table, Tag, Typography, message } from 'antd';
+import { Button, Card, Form, Input, Select, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -12,6 +12,7 @@ import {
   type OperationLogRow,
 } from './operation-log-api';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { AdminErrorToast } from '../../admin-error-toast';
 import { SearchCard } from '../shared/filter-card';
 
 const { Text } = Typography;
@@ -119,7 +120,7 @@ export function LogsPage() {
         <Form.Item className="admin-filter-actions"><Button type="primary" htmlType="submit" icon={<SearchOutlined />}>查询</Button></Form.Item>
       </SearchCard>
       <Card title="日志列表" className="admin-fill-card">
-            {errorMessage ? <Alert type="error" showIcon message={errorMessage} /> : null}
+            <AdminErrorToast content={errorMessage} />
             <Table
               columns={logColumns}
               dataSource={rows}
