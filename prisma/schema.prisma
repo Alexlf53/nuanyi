@@ -374,6 +374,7 @@ enum FilePurpose {
   business_license
   company_logo
   company_album
+  profile_avatar
   disability_certificate
   resume_attachment
 }

@@ -1,5 +1,6 @@
 import {
   getEnterpriseApplicationAvailableActions,
+  MiniappProfileAvatarDto,
 } from '@nuanyi/shared-kernel';
 import {
   ApplicationInterviewRecord,
@@ -16,10 +17,11 @@ export function maskMobile(mobile?: string): string | undefined {
   return `${mobile.slice(0, 3)}****${mobile.slice(-4)}`;
 }
 
-export function toPublicResume(resume: ResumeRecord) {
+export function toPublicResume(resume: ResumeRecord, avatar: MiniappProfileAvatarDto | null = null) {
   return {
     resumeId: resume.resumeId,
     userId: resume.userId,
+    avatar,
     basicInfo: {
       name: resume.basicInfo.name,
       mobile: resume.basicInfo.mobile,

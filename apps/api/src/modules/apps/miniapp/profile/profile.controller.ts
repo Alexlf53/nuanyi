@@ -1,5 +1,10 @@
-import { Body, Controller, Get, Inject, Put, Req } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Post, Put, Req, Res } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
+import {
+  CommitMiniappProfileAvatarUploadRequestDto,
+  MiniappProfileAvatarDto,
+  PrepareMiniappProfileAvatarUploadRequestDto,
+} from '@nuanyi/shared-kernel';
 import { MiniappResumeApplicationService } from '../resume/resume.application-service';
 import {
   MiniappAddressProfileDto,
@@ -10,6 +15,7 @@ import {
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { MiniappSessionService } from '../../../foundation/auth/miniapp-session.service';
+import { MiniappProfileAvatarApplicationService } from './profile-avatar.application-service';
 
 @Controller('miniapp/profile')
 export class MiniappProfileController {
@@ -17,7 +23,45 @@ export class MiniappProfileController {
     @Inject(MiniappResumeApplicationService)
     private readonly resumeApplicationService: MiniappResumeApplicationService,
     @Inject(MiniappSessionService) private readonly miniappSessionService: MiniappSessionService,
+    @Inject(MiniappProfileAvatarApplicationService)
+    private readonly avatarApplicationService: MiniappProfileAvatarApplicationService,
   ) {}
+
+  @Get('avatar')
+  @RequireRoutePermission('miniapp.profile.avatar.read')
+  getAvatar(@Req() request: { requestContext: RequestContext }): Promise<ApiResponseDto<MiniappProfileAvatarDto | null>> {
+    return this.avatarApplicationService.getCurrent(request.requestContext).then(ok);
+  }
+
+  @Post('avatar/prepare')
+  @RequireRoutePermission('miniapp.profile.avatar.write')
+  prepareAvatar(
+    @Req() request: { requestContext: RequestContext },
+    @Body() body: PrepareMiniappProfileAvatarUploadRequestDto,
+  ) {
+    return ok(this.avatarApplicationService.prepareUpload(request.requestContext, body));
+  }
+
+  @Post('avatar')
+  @RequireRoutePermission('miniapp.profile.avatar.write')
+  commitAvatar(
+    @Req() request: { requestContext: RequestContext },
+    @Body() body: CommitMiniappProfileAvatarUploadRequestDto,
+  ): Promise<ApiResponseDto<MiniappProfileAvatarDto>> {
+    return this.avatarApplicationService.commitUpload(request.requestContext, body).then(ok);
+  }
+
+  @Get('avatar/file')
+  @RequireRoutePermission('miniapp.profile.avatar.read')
+  async readAvatar(
+    @Req() request: { requestContext: RequestContext },
+    @Res() response: { setHeader(name: string, value: string | number): void; send(body: Buffer): void },
+  ): Promise<void> {
+    const file = await this.avatarApplicationService.readCurrentFile(request.requestContext);
+    response.setHeader('content-type', file.mimeType);
+    response.setHeader('content-length', file.bytes.length);
+    response.send(file.bytes);
+  }
 
   @Get('job-expectation')
   @RequireRoutePermission('miniapp.jobExpectations.current')

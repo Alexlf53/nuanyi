@@ -51,6 +51,7 @@ const resumeExperienceFieldKey: ResumeFieldKey = 'resumeExperience';
 const resume: MiniappResumeDto = {
   resumeId: 'resume-1',
   userId: 'user-1',
+  avatar: null,
   basicInfo: {
     name: '林小暖',
     mobile: '13812345678',

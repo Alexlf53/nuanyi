@@ -1007,9 +1007,29 @@ export interface CommitMiniappResumeAttachmentUploadRequestDto extends PrepareMi
   fileId: string;
 }
 
+export interface PrepareMiniappProfileAvatarUploadRequestDto {
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+}
+
+export interface CommitMiniappProfileAvatarUploadRequestDto extends PrepareMiniappProfileAvatarUploadRequestDto {
+  uploadToken: string;
+  fileId: string;
+}
+
+export interface MiniappProfileAvatarDto {
+  fileId: string;
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+  readUrl: string;
+}
+
 export interface MiniappResumeDto {
   resumeId: string;
   userId: string;
+  avatar: MiniappProfileAvatarDto | null;
   basicInfo: ResumeBasicInfoDto;
   disabilityInfo: ResumeDisabilityInfoDto;
   jobExpectations: ResumeJobExpectationDto[];
