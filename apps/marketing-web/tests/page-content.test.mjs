@@ -134,3 +134,12 @@ test("Nuanyi marketing contact form submits to the marketing contact leads endpo
   assert.match(source, /replace\(/);
   assert.match(source, /\\D/g);
 });
+
+test("Nuanyi care variant scrolls the contact anchor into view after render", () => {
+  const source = readFileSync(pagePath, "utf8");
+
+  assert.match(source, /window\.location\.hash !== "#care-contact"/);
+  assert.match(source, /document\.getElementById\("care-contact"\)/);
+  assert.match(source, /scrollIntoView\(\{ block: "start" \}\)/);
+  assert.match(source, /requestAnimationFrame/);
+});
