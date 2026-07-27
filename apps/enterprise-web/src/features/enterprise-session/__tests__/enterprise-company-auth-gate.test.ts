@@ -6,6 +6,7 @@ import {
   canAccessEnterpriseSystem,
   getEnterpriseCompanyAuthGateFailureRoute,
   resolveEnterpriseCompanyAuthGateStatus,
+  shouldRenderEnterpriseShellForCompanyProfile,
 } from '../enterprise-company-auth-gate';
 import { EnterpriseApiError } from '../enterprise-api-error';
 
@@ -24,6 +25,13 @@ describe('enterprise company authentication gate', () => {
 
   it('only allows the API-approved company status into the enterprise system', () => {
     assert.equal(canAccessEnterpriseSystem(CompanyAuthStatus.Approved), true);
+  });
+
+  it('renders the company profile in the enterprise shell only after approval', () => {
+    assert.equal(shouldRenderEnterpriseShellForCompanyProfile(CompanyAuthStatus.Approved), true);
+    assert.equal(shouldRenderEnterpriseShellForCompanyProfile('unsubmitted'), false);
+    assert.equal(shouldRenderEnterpriseShellForCompanyProfile(CompanyAuthStatus.PlatformPending), false);
+    assert.equal(shouldRenderEnterpriseShellForCompanyProfile(CompanyAuthStatus.Rejected), false);
   });
 
   it('keeps 401, 403, and unavailable failures distinct at the route boundary', () => {
