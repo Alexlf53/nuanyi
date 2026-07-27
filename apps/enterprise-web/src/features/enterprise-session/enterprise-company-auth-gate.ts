@@ -32,6 +32,12 @@ export function canAccessEnterpriseSystem(status: EnterpriseCompanyAuthGateStatu
   return status === CompanyAuthStatus.Approved;
 }
 
+export function shouldRenderEnterpriseShellForCompanyProfile(
+  status: EnterpriseCompanyAuthGateStatus,
+): boolean {
+  return canAccessEnterpriseSystem(status);
+}
+
 export function getEnterpriseCompanyAuthGateFailureRoute(error: unknown): '/login' | '/no-permission' | undefined {
   if (!(error instanceof EnterpriseApiError) || error.kind === 'login') {
     return '/login';
