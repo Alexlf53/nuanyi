@@ -28,6 +28,7 @@ import {
   resolveEnterpriseJobActionPermission,
 } from './enterprise-action-permission-facade';
 import {
+  canCreateEnterpriseJob,
   resolveJobActionViewModel,
 } from './jobs-management-board.config';
 
@@ -98,6 +99,14 @@ if (
 
 if (ENTERPRISE_JOB_CREATE_ROUTE !== '/jobs/new') {
   throw new Error('Enterprise job publish route must stay on /jobs/new.');
+}
+
+if (canCreateEnterpriseJob([EnterprisePermissionCode.JobView])) {
+  throw new Error('Enterprise jobs JobView-only accounts must not enter the create flow.');
+}
+
+if (!canCreateEnterpriseJob([EnterprisePermissionCode.JobView, EnterprisePermissionCode.JobCreate])) {
+  throw new Error('Enterprise jobs JobCreate permission must allow the create flow.');
 }
 
 if (buildEnterpriseJobEditRoute('job-1') !== '/jobs/job-1/edit') {

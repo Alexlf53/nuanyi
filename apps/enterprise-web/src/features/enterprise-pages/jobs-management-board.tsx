@@ -49,6 +49,7 @@ import {
   actionLabelMap,
   buildJobActionKey,
   buildEnterpriseJobStatusTabItems,
+  canCreateEnterpriseJob,
   createJobColumns,
   getReadableJobsBoardError,
   initialQuery,
@@ -163,6 +164,11 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   }, [session]);
 
   function openPublishPage() {
+    if (!canCreateEnterpriseJob(session.permissions)) {
+      messageApi.warning('当前账号暂无此操作权限，请联系管理员。');
+      return;
+    }
+
     if (certificationGateLoading || !canManageJobs) {
       messageApi.warning(enterpriseJobCertificationRequiredMessage);
       return;
@@ -297,7 +303,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                   className={ENTERPRISE_TAB_ACTION_PRIMARY_CLASS_NAME}
                   type="primary"
                   icon={<PlusOutlined />}
-                  disabled={!apiReady || certificationGateLoading || Boolean(runningActionKey)}
+                  disabled={!apiReady || certificationGateLoading || !canCreateEnterpriseJob(session.permissions) || Boolean(runningActionKey)}
                   onClick={openPublishPage}
                 >
                   发布职位

@@ -13,9 +13,9 @@ import {
 import type { ColumnsType } from 'antd/es/table';
 import {
   JOB_DESCRIPTION_MAX_LENGTH,
+  EnterprisePermissionCode,
   JobStatus,
   jobStatusMeta,
-  type EnterprisePermissionCode,
   type EnterpriseJobPostingStatusCountsDto,
 } from '@nuanyi/shared-kernel';
 
@@ -67,6 +67,10 @@ export const actionLabelMap: Record<EnterpriseJobAction, string> = {
   unpublish: '下架',
   delete: '删除',
 };
+
+export function canCreateEnterpriseJob(permissions: readonly EnterprisePermissionCode[]): boolean {
+  return permissions.includes(EnterprisePermissionCode.JobCreate);
+}
 
 export function buildJobActionKey(jobId: string, action: EnterpriseJobAction) {
   return buildEnterpriseActionStateKey(jobId, action);
