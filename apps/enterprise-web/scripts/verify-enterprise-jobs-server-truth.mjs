@@ -10,12 +10,13 @@ const mapper = readFileSync(join(root, 'src/features/enterprise-pages/jobs/job-m
 const config = readFileSync(join(root, 'src/features/enterprise-pages/jobs-management-board.config.tsx'), 'utf8');
 const board = readFileSync(join(root, 'src/features/enterprise-pages/jobs-management-board.tsx'), 'utf8');
 
-assert.match(contract, /status\?: JobStatus/);
+assert.match(contract, /statusGroup\?: EnterpriseJobPostingStatusGroup/);
 assert.match(contract, /statusCounts: EnterpriseJobPostingStatusCountsDto/);
 assert.match(mapper, /statusCounts\?: EnterpriseJobPostingStatusCountsDto/);
 assert.match(client, /data\.statusCounts === undefined/);
 assert.match(client, /statusCounts: data\.statusCounts/);
-assert.match(client, /queryParams\.set\('status', query\.status\)/);
+assert.match(client, /queryParams\.set\('statusGroup', query\.statusGroup\)/);
+assert.doesNotMatch(client, /queryParams\.set\('status', query\.status\)/);
 assert.doesNotMatch(client, /toEnterpriseJobApiStatusFilter|auditStatusMap|publishStatusMap/);
 
 assert.match(config, /buildEnterpriseJobStatusTabItems/);
@@ -26,7 +27,7 @@ assert.match(board, /const \[statusCounts, setStatusCounts\]/);
 assert.match(board, /setStatusCounts\(result\.statusCounts\)/);
 assert.match(board, /<Tabs/);
 assert.match(board, /items=\{buildEnterpriseJobStatusTabItems\(statusCounts\)\}/);
-assert.match(board, /loadJobs\(buildJobsQuery\(queryForm\.getFieldsValue\(\), status\)\)/);
+assert.match(board, /loadJobs\(buildJobsQuery\(queryForm\.getFieldsValue\(\), statusGroup\)\)/);
 assert.match(board, /loadJobs\(\{ \.\.\.submittedQuery, page \}\)/);
 assert.doesNotMatch(board, /filteredJobs|\.filter\(\(job\)/);
 

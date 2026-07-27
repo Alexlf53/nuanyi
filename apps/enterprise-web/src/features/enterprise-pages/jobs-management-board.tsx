@@ -22,7 +22,6 @@ import {
   EnterprisePermissionCode,
   type EnterpriseJobPostingStatusCountsDto,
   type EnterpriseSession,
-  JobStatus,
 } from '@nuanyi/shared-kernel';
 
 import {
@@ -56,6 +55,7 @@ import {
   JobAuditStatusText,
   JobPublishStatusText,
   type JobQueryFormValues,
+  type EnterpriseJobStatusTabKey,
   renderJobFilterForm,
   renderJobsTableEmpty,
 } from './jobs-management-board.config';
@@ -68,12 +68,12 @@ import {
 } from './filters/enterprise-filter-layout';
 import { useEnterpriseListRequestSequence } from './list-request-sequence';
 
-function buildJobsQuery(values: JobQueryFormValues, status: JobStatus | 'all') {
+function buildJobsQuery(values: JobQueryFormValues, statusGroup: EnterpriseJobStatusTabKey) {
   const keyword = values.keyword?.trim();
   return {
     ...initialQuery,
     ...(keyword ? { keyword } : {}),
-    ...(status === 'all' ? {} : { status }),
+    ...(statusGroup === 'all' ? {} : { statusGroup }),
   };
 }
 
@@ -85,7 +85,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   const [jobs, setJobs] = useState<EnterpriseJobRecord[]>([]);
   const [pageInfo, setPageInfo] = useState({ page: initialQuery.page, pageSize: initialQuery.pageSize, total: 0 });
   const [statusCounts, setStatusCounts] = useState<EnterpriseJobPostingStatusCountsDto>();
-  const [activeStatus, setActiveStatus] = useState<JobStatus | 'all'>('all');
+  const [activeStatus, setActiveStatus] = useState<EnterpriseJobStatusTabKey>('all');
   const [apiReady, setApiReady] = useState(true);
   const [loading, setLoading] = useState(true);
   const [listErrorMessage, setListErrorMessage] = useState<string>();
@@ -294,9 +294,9 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                   activeKey={activeStatus}
                   items={buildEnterpriseJobStatusTabItems(statusCounts)}
                   onChange={(key) => {
-                    const status = key === 'all' ? 'all' : key as JobStatus;
-                    setActiveStatus(status);
-                    void loadJobs(buildJobsQuery(queryForm.getFieldsValue(), status));
+                    const statusGroup = key as EnterpriseJobStatusTabKey;
+                    setActiveStatus(statusGroup);
+                    void loadJobs(buildJobsQuery(queryForm.getFieldsValue(), statusGroup));
                   }}
                 />
                 <Button

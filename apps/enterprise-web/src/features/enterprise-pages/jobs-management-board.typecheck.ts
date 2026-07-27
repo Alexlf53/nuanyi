@@ -1,6 +1,7 @@
 import {
   CompanyAuthStatus,
   EnterprisePermissionCode,
+  enterpriseJobPostingStatusGroupStatuses,
   JOB_DESCRIPTION_MAX_LENGTH,
   JobStatus,
 } from '@nuanyi/shared-kernel';
@@ -29,6 +30,7 @@ import {
 } from './enterprise-action-permission-facade';
 import {
   canCreateEnterpriseJob,
+  buildEnterpriseJobStatusTabItems,
   resolveJobActionViewModel,
 } from './jobs-management-board.config';
 
@@ -116,25 +118,39 @@ if (buildEnterpriseJobEditRoute('job-1') !== '/jobs/job-1/edit') {
 if (buildEnterpriseJobApiListQuery({
   page: 1,
   pageSize: 10,
-  status: JobStatus.Draft,
-}).get('status') !== JobStatus.Draft) {
-  throw new Error('Enterprise jobs draft tab must use the API status query.');
+  statusGroup: 'pending_submission',
+}).get('statusGroup') !== 'pending_submission') {
+  throw new Error('Enterprise jobs pending-submission tab must use the API statusGroup query.');
 }
 
 if (buildEnterpriseJobApiListQuery({
   page: 1,
   pageSize: 10,
-  status: JobStatus.Published,
-}).get('status') !== JobStatus.Published) {
-  throw new Error('Enterprise jobs published list slice must keep using published API status.');
+  statusGroup: 'pending_publish',
+}).get('statusGroup') !== 'pending_publish') {
+  throw new Error('Enterprise jobs pending-publish tab must use the API statusGroup query.');
 }
 
-if (buildEnterpriseJobApiListQuery({
-  page: 1,
-  pageSize: 10,
-  status: JobStatus.Offline,
-}).get('status') !== JobStatus.Offline) {
-  throw new Error('Enterprise jobs offline list slice must keep using offline API status.');
+if (enterpriseJobPostingStatusGroupStatuses.pending_publish.length !== 2) {
+  throw new Error('Enterprise jobs pending-publish tab must keep the API-defined approved and offline grouping.');
+}
+
+const mergedStatusTabs = buildEnterpriseJobStatusTabItems({
+  [JobStatus.Draft]: 2,
+  [JobStatus.PendingAudit]: 3,
+  [JobStatus.AuditRejected]: 1,
+  [JobStatus.Approved]: 4,
+  [JobStatus.Published]: 5,
+  [JobStatus.Offline]: 6,
+});
+
+if (
+  mergedStatusTabs.map((item) => item.key).join(',') !== 'pending_submission,pending_review,pending_publish,published,all'
+  || mergedStatusTabs[0].label !== '待提交审核 (3)'
+  || mergedStatusTabs[2].label !== '待上架 (10)'
+  || mergedStatusTabs[4].label !== '全部 (21)'
+) {
+  throw new Error('Enterprise job status tabs must derive merged counts from the API statusCounts contract.');
 }
 
 const jobsRouteSafetyChecklist = {

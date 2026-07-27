@@ -12,7 +12,9 @@ for (const page of [accountsPage, rolesPage]) {
 }
 
 assert.doesNotMatch(accountsPage, /const accountRows/);
-assert.match(client, /body: JSON\.stringify\(\{ permissionCodes: role\.permissions \}\)/);
+assert.match(client, /body: JSON\.stringify\(\{ roleName: role\.roleName, permissionCodes: role\.permissions \}\)/);
+assert.match(client, /body: JSON\.stringify\(\{[\s\S]*roleName: input\.roleName,[\s\S]*permissionCodes: input\.permissionCodes,/);
+assert.doesNotMatch(client, /roleId: input\.roleId/);
 assert.match(client, /function getEnterpriseRbacSession\(\)/);
 assert.match(client, /requestEnterpriseRbac<\{ deleted\?: boolean \} \| undefined>/);
 const deleteRoleSection = client.match(/export async function deleteEnterpriseRole[\s\S]*?\n}\n/);

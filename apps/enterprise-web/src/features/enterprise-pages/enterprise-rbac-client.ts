@@ -54,7 +54,6 @@ export const enterpriseAccountRoleWriteConstraint = {
 
 export interface EnterpriseRoleRecord {
   roleId: string;
-  roleCode: EnterpriseRoleCode | string;
   roleName: string;
   status: 'enabled' | 'disabled';
   permissions: EnterprisePermissionCode[];
@@ -195,27 +194,26 @@ export async function getEnterpriseRoles(query: EnterpriseRbacListQuery, session
 }
 
 export async function saveEnterpriseRole(
-  role: Pick<EnterpriseRoleRecord, 'roleId' | 'roleCode' | 'roleName' | 'permissions' | 'status'>,
+  role: Pick<EnterpriseRoleRecord, 'roleId' | 'roleName' | 'permissions'>,
   session: EnterpriseRbacSession,
 ) {
   const payload = await requestEnterpriseRbac<EnterpriseRoleApiDto>(`${enterpriseRbacEndpoints.roles}/${encodeURIComponent(role.roleId)}`, {
     method: 'PUT',
-    body: JSON.stringify({ permissionCodes: role.permissions }),
+    body: JSON.stringify({ roleName: role.roleName, permissionCodes: role.permissions }),
     session,
   });
   return toEnterpriseRoleRecord(payload);
 }
 
 export async function createEnterpriseRole(
-  input: { roleId: string; roleName: string; permissionCodes?: EnterprisePermissionCode[] },
+  input: { roleName: string; permissionCodes: EnterprisePermissionCode[] },
   session: EnterpriseRbacSession,
 ) {
   const payload = await requestEnterpriseRbac<EnterpriseRoleApiDto>(enterpriseRbacEndpoints.roles, {
     method: 'POST',
     body: JSON.stringify({
-      roleId: input.roleId,
       roleName: input.roleName,
-      permissionCodes: input.permissionCodes ?? [],
+      permissionCodes: input.permissionCodes,
     }),
     session,
   });
@@ -292,7 +290,6 @@ export async function createEnterpriseAccount(
 function toEnterpriseRoleRecord(role: EnterpriseRoleApiDto): EnterpriseRoleRecord {
   return {
     roleId: role.roleId,
-    roleCode: role.roleId,
     roleName: role.roleName,
     status: role.statusLabel === '停用' ? 'disabled' : 'enabled',
     permissions: role.permissionCodes,

@@ -53,7 +53,6 @@ import { isEnterpriseNetworkBusyMessage } from '../enterprise-session/enterprise
 interface RoleRow {
   key: string;
   name: string;
-  roleCode: string;
   permissions: EnterprisePermissionCode[];
   status: string;
   updatedAt: string;
@@ -61,9 +60,9 @@ interface RoleRow {
   dataScope: string;
 }
 
-interface CreateRoleFormValues {
-  roleId: string;
+interface RoleFormValues {
   roleName: string;
+  permissionCodes: EnterprisePermissionCode[];
 }
 
 interface RoleFilterValues {
@@ -75,7 +74,7 @@ const INITIAL_ROLE_QUERY: EnterpriseRbacListQuery = { page: 1, pageSize: 10 };
 
 export function RolesManagementBoard() {
   const [messageApi, messageContextHolder] = message.useMessage();
-  const [createForm] = Form.useForm<CreateRoleFormValues>();
+  const [roleForm] = Form.useForm<RoleFormValues>();
   const [filterForm] = Form.useForm<RoleFilterValues>();
   const [roles, setRoles] = useState<RoleRow[]>([]);
   const submittedQueryRef = useRef<EnterpriseRbacListQuery>(INITIAL_ROLE_QUERY);
@@ -85,13 +84,11 @@ export function RolesManagementBoard() {
     totalPages: 0,
   });
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [roleSubmitting, setRoleSubmitting] = useState(false);
+  const [roleModalOpen, setRoleModalOpen] = useState(false);
   const [actingRoleKey, setActingRoleKey] = useState<string>();
   const [error, setError] = useState<string>();
   const [editingRoleId, setEditingRoleId] = useState<string>();
-  const [permissionValues, setPermissionValues] = useState<EnterprisePermissionCode[]>([]);
   const settingsActionPermission = resolveEnterpriseSettingsActionPermission({
     permissions: getEnterpriseRbacSession().permissions,
   });
@@ -129,47 +126,43 @@ export function RolesManagementBoard() {
     }
   }
 
-  async function handleSaveRole() {
-    const role = roles.find((item) => item.key === editingRoleId);
-    if (!role) {
-      return;
-    }
-    setSaving(true);
-    try {
-      await saveEnterpriseRole({
-        roleId: role.key,
-        roleCode: role.roleCode,
-        roleName: role.name,
-        permissions: permissionValues,
-        status: role.status === '停用' ? 'disabled' : 'enabled',
-      }, getEnterpriseRbacSession());
-      await loadRoles(submittedQueryRef.current);
-      setEditingRoleId(undefined);
-      messageApi.success('角色权限已保存。');
-    } catch (caught) {
-      messageApi.error(getEnterpriseRoleSaveErrorMessage(caught));
-    } finally {
-      setSaving(false);
-    }
+  function openRoleModal(role?: RoleRow) {
+    setEditingRoleId(role?.key);
+    roleForm.setFieldsValue({
+      roleName: role?.name ?? '',
+      permissionCodes: role?.permissions ?? [],
+    });
+    setRoleModalOpen(true);
   }
 
-  async function handleCreateRole(values: CreateRoleFormValues) {
-    setCreating(true);
+  function closeRoleModal() {
+    setRoleModalOpen(false);
+    setEditingRoleId(undefined);
+    roleForm.resetFields();
+  }
+
+  async function handleSubmitRole(values: RoleFormValues) {
+    setRoleSubmitting(true);
     try {
-      const role = await createEnterpriseRole({
-        roleId: values.roleId.trim(),
-        roleName: values.roleName.trim(),
-      }, getEnterpriseRbacSession());
+      if (editingRoleId) {
+        await saveEnterpriseRole({
+          roleId: editingRoleId,
+          roleName: values.roleName.trim(),
+          permissions: values.permissionCodes,
+        }, getEnterpriseRbacSession());
+      } else {
+        await createEnterpriseRole({
+          roleName: values.roleName.trim(),
+          permissionCodes: values.permissionCodes,
+        }, getEnterpriseRbacSession());
+      }
       await loadRoles(submittedQueryRef.current);
-      createForm.resetFields();
-      setCreateModalOpen(false);
-      setEditingRoleId(role.roleId);
-      setPermissionValues(role.permissions);
-      messageApi.success('角色已新增并刷新列表。');
+      closeRoleModal();
+      messageApi.success(editingRoleId ? '角色已保存并刷新列表。' : '角色已新增并刷新列表。');
     } catch (caught) {
-      messageApi.error(getEnterpriseRoleCreateErrorMessage(caught));
+      messageApi.error(editingRoleId ? getEnterpriseRoleSaveErrorMessage(caught) : getEnterpriseRoleCreateErrorMessage(caught));
     } finally {
-      setCreating(false);
+      setRoleSubmitting(false);
     }
   }
 
@@ -179,8 +172,7 @@ export function RolesManagementBoard() {
       await disableEnterpriseRole(role.key, getEnterpriseRbacSession());
       await loadRoles(submittedQueryRef.current);
       if (editingRoleId === role.key) {
-        setEditingRoleId(undefined);
-        setPermissionValues([]);
+        closeRoleModal();
       }
       messageApi.success('角色已停用并刷新列表。');
     } catch (caught) {
@@ -196,8 +188,7 @@ export function RolesManagementBoard() {
       await deleteEnterpriseRole(role.key, getEnterpriseRbacSession());
       await loadRoles(submittedQueryRef.current);
       if (editingRoleId === role.key) {
-        setEditingRoleId(undefined);
-        setPermissionValues([]);
+        closeRoleModal();
       }
       messageApi.success('角色已删除并刷新列表。');
     } catch (caught) {
@@ -245,12 +236,9 @@ export function RolesManagementBoard() {
           <Button
             type="link"
             disabled={!settingsActionPermission.enabled}
-            onClick={() => {
-              setEditingRoleId(row.key);
-              setPermissionValues(row.permissions);
-            }}
+            onClick={() => openRoleModal(row)}
           >
-            编辑权限
+            编辑
           </Button>
           <Popconfirm
             title="确认停用该角色？"
@@ -306,7 +294,7 @@ export function RolesManagementBoard() {
             >
               <div className={joinEnterpriseFilterClassNames(ENTERPRISE_FILTER_ITEM_CLASS_NAME, ENTERPRISE_FILTER_ITEM_WIDE_CLASS_NAME)}>
                 <Form.Item<RoleFilterValues> name="keyword" label="角色关键词">
-                  <Input placeholder="搜索角色名称或编码" allowClear />
+                  <Input placeholder="搜索角色名称" allowClear />
                 </Form.Item>
               </div>
               <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
@@ -332,7 +320,7 @@ export function RolesManagementBoard() {
                 <Button
                   type="primary"
                   icon={<PlusOutlined />}
-                  onClick={() => setCreateModalOpen(true)}
+                  onClick={() => openRoleModal()}
                   disabled={!settingsActionPermission.enabled}
                 >
                   新增角色
@@ -357,33 +345,25 @@ export function RolesManagementBoard() {
             </Card>
       </Space>
       <Modal
-        title="新增角色"
-        open={createModalOpen}
-        confirmLoading={creating}
-        okText="新增角色"
+        title={editingRoleId ? '编辑角色' : '新增角色'}
+        open={roleModalOpen}
+        confirmLoading={roleSubmitting}
+        okText="保存"
         cancelText="取消"
         destroyOnHidden
-        onOk={() => void createForm.submit()}
+        onOk={() => void roleForm.submit()}
         onCancel={() => {
-          if (!creating) {
-            createForm.resetFields();
-            setCreateModalOpen(false);
+          if (!roleSubmitting) {
+            closeRoleModal();
           }
         }}
         okButtonProps={{ disabled: !settingsActionPermission.enabled }}
       >
-        <Form<CreateRoleFormValues>
-          form={createForm}
+        <Form<RoleFormValues>
+          form={roleForm}
           layout="vertical"
-          onFinish={(values) => void handleCreateRole(values)}
+          onFinish={(values) => void handleSubmitRole(values)}
         >
-          <Form.Item
-            label="角色编码"
-            name="roleId"
-            rules={[{ required: true, message: '请输入角色编码' }]}
-          >
-            <Input placeholder="例如：enterprise_custom_recruiter" />
-          </Form.Item>
           <Form.Item
             label="角色名称"
             name="roleName"
@@ -391,34 +371,28 @@ export function RolesManagementBoard() {
           >
             <Input placeholder="例如：校园招聘专员" />
           </Form.Item>
+          <Form.Item
+            label="权限"
+            name="permissionCodes"
+            rules={[{ required: true, message: '请至少选择一项权限' }]}
+          >
+            <Select
+              mode="multiple"
+              options={[
+                {
+                  label: '菜单权限',
+                  options: permissionOptions.filter((item) => item.type === 'menu'),
+                },
+                {
+                  label: '操作权限',
+                  options: permissionOptions.filter((item) => item.type === 'button'),
+                },
+              ]}
+              placeholder="请选择角色权限"
+              disabled={!settingsActionPermission.enabled}
+            />
+          </Form.Item>
         </Form>
-      </Modal>
-      <Modal
-        title={editingRoleId ? `编辑权限：${roles.find((item) => item.key === editingRoleId)?.name ?? ''}` : '编辑权限'}
-        open={Boolean(editingRoleId)}
-        confirmLoading={saving}
-        okText="保存权限"
-        cancelText="取消"
-        destroyOnHidden
-        onOk={() => void handleSaveRole()}
-        onCancel={() => {
-          if (!saving) {
-            setEditingRoleId(undefined);
-            setPermissionValues([]);
-          }
-        }}
-        okButtonProps={{ disabled: !editingRoleId || !settingsActionPermission.enabled }}
-      >
-        <Space direction="vertical" size={12} style={{ width: '100%' }}>
-          <Select
-            mode="multiple"
-            value={permissionValues}
-            options={permissionOptions.map((item) => ({ value: item.value, label: item.label }))}
-            placeholder="请选择角色权限"
-            onChange={(values) => setPermissionValues(values)}
-            disabled={!settingsActionPermission.enabled}
-          />
-        </Space>
       </Modal>
     </Space>
   );
@@ -427,7 +401,6 @@ export function RolesManagementBoard() {
 function toRoleRow(role: EnterpriseRoleRecord): RoleRow {
   return {
     key: role.roleId,
-    roleCode: role.roleCode,
     name: role.roleName,
     permissions: role.permissions,
     status: role.status === 'disabled' ? '停用' : '启用',
