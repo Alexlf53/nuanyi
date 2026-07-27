@@ -5,12 +5,14 @@ import BottomActionBar from '@/components/BottomActionBar.vue';
 import EntityAvatar from '@/components/EntityAvatar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
+import { loadCompanyDetail, mergeJobEmployeeBenefits, type CompanyDetailViewModel } from '@/adapters/company-detail-adapter';
 import { getJobDetail, loadJobDetailWithState } from '@/adapters/job-adapter';
 import { useLargeText } from '@/composables/useLargeText';
 import jobLocationStaticMap from '@/static/jobs/job-location-static-map.png';
 import type { JobSummary, RuntimeStateCopy } from '@/types/models';
 
 const job = ref<JobSummary | undefined>(getJobDetail());
+const companyDetail = ref<CompanyDetailViewModel>();
 const jobId = ref<string>();
 const loading = ref(true);
 const openingCheck = ref(false);
@@ -18,8 +20,9 @@ const runtimeCopy = ref<RuntimeStateCopy | undefined>();
 const runtimeActionKind = ref<'back' | 'retry'>('back');
 const jobDetail = computed(() => job.value);
 const visibleTags = computed(() => job.value?.tags.length ? job.value.tags : ['岗位标签待同步']);
-const visibleAccessibilityTags = computed(() => job.value?.accessibilityTags.length ? job.value.accessibilityTags : ['无障碍信息待同步']);
-const benefitText = computed(() => job.value?.benefits.length ? job.value.benefits.join('、') : '福利待遇待同步');
+const employeeBenefitTags = computed(() => job.value
+  ? mergeJobEmployeeBenefits(job.value.benefits, companyDetail.value)
+  : []);
 const distanceCopy = computed(() => job.value?.distanceText && job.value.distanceText !== '距离待同步' ? `距离约 ${job.value.distanceText}` : '距离待同步');
 const jobInfoSummary = computed(() => {
   if (!job.value) {
@@ -43,11 +46,20 @@ onLoad((query) => {
 
 async function refreshJobDetail() {
   loading.value = true;
+  companyDetail.value = undefined;
   const result = await loadJobDetailWithState(jobId.value);
   job.value = result.data;
   runtimeCopy.value = result.source === 'api' ? undefined : result.runtimeCopy;
   runtimeActionKind.value = result.actionKind ?? 'back';
   loading.value = false;
+
+  if (result.data?.companyId && result.data.companyId !== 'company-id-pending') {
+    try {
+      companyDetail.value = await loadCompanyDetail(result.data.companyId);
+    } catch {
+      // 企业公开资料异常不影响已成功读取的职位详情，保留职位福利展示。
+    }
+  }
 }
 
 function goCheck() {
@@ -116,7 +128,6 @@ function handleRuntimeAction() {
           <text>经验要求：{{ jobDetail.experienceRequirement }}</text>
           <text>学历要求：{{ jobDetail.educationRequirement }}</text>
           <text>工作城市：{{ jobDetail.workDistrict }}</text>
-          <text>福利待遇：{{ benefitText }}</text>
         </view>
         <view class="job-detail__tags">
           <text v-for="tag in visibleTags" :key="tag" class="job-detail__tag">{{ tag }}</text>
@@ -124,12 +135,11 @@ function handleRuntimeAction() {
         <text class="job-detail__body">{{ jobDetail.detail }}</text>
       </view>
 
-      <view class="job-detail__section ny-card" role="region" aria-label="无障碍适配">
-        <text class="ny-section-title">无障碍适配</text>
+      <view v-if="employeeBenefitTags.length" class="job-detail__section ny-card" role="region" aria-label="员工福利">
+        <text class="ny-section-title">员工福利</text>
         <view class="job-detail__tags">
-          <text v-for="tag in visibleAccessibilityTags" :key="tag" class="job-detail__tag">{{ tag }}</text>
+          <text v-for="tag in employeeBenefitTags" :key="tag" class="job-detail__tag">{{ tag }}</text>
         </view>
-        <text class="job-detail__body">状态均以文字展示，投递前会一次性提示需要补齐的资料。</text>
       </view>
 
       <view class="job-detail__section ny-card" role="region" aria-label="工作信息">
