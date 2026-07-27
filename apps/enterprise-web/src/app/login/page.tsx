@@ -17,6 +17,7 @@ import {
   saveEnterpriseSession,
 } from '../../features/enterprise-session/enterprise-session';
 import { EnterpriseErrorToast } from '../../features/enterprise-shell/enterprise-error-toast';
+import { enterpriseRegistrationUrl } from '../login-marketing-web';
 
 type LoginMode = 'password' | 'sms';
 
@@ -178,7 +179,7 @@ export default function LoginPage() {
                     </Form.Item>
                     <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: -8, marginBottom: 16 }}>
                       <Space size={12}>
-                        <Button type="link" size="small" style={{ paddingInline: 0 }} href="/care#care-contact">
+                        <Button type="link" size="small" style={{ paddingInline: 0 }} href={enterpriseRegistrationUrl} target="_blank" rel="noopener noreferrer">
                           注册
                         </Button>
                         <Button type="link" size="small" style={{ paddingInline: 0 }} onClick={openResetModal}>
