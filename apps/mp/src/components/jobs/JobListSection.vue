@@ -45,7 +45,7 @@ defineEmits<{
   flex-direction: column;
   gap: var(--jobs-list-gap);
   background: var(--ny-color-page-bg);
-  padding: var(--jobs-list-top-space, var(--jobs-list-gap)) var(--ny-page-padding-x) 0;
+  padding: 0 var(--ny-page-padding-x);
 }
 
 .job-list-section__footer,

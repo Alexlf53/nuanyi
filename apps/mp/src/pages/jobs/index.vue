@@ -192,14 +192,10 @@ function openJob(jobId: string) {
 }
 
 .jobs-page__list-stage {
-  --jobs-list-top-space: var(--jobs-list-gap);
-
   position: relative;
 }
 
 .jobs-page__list-stage.is-refreshing {
-  --jobs-list-top-space: 0;
-
   padding-top: 64rpx;
 }
 
