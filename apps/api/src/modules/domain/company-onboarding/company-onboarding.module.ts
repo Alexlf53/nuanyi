@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PrismaService } from '../../foundation/database/prisma.service';
 import { CompanyOnboardingDomainService } from './company-onboarding.domain-service';
+import { CompanyOnboardingAccessPolicyService } from './company-onboarding-access-policy.service';
 import { createCompanyOnboardingRepositoryProviderForMode } from './company-onboarding.persistence';
 import { COMPANY_ONBOARDING_PRISMA_REPOSITORY } from './company-onboarding.prisma-repository';
 import { CompanyOnboardingRepository } from './company-onboarding.repository';
@@ -22,7 +23,12 @@ import { CompanyOnboardingRepository } from './company-onboarding.repository';
       useFactory: (prisma: PrismaService) => createCompanyOnboardingRepositoryProviderForMode(prisma).repository,
     },
     CompanyOnboardingDomainService,
+    CompanyOnboardingAccessPolicyService,
   ],
-  exports: [CompanyOnboardingDomainService, COMPANY_ONBOARDING_PRISMA_REPOSITORY]
+  exports: [
+    CompanyOnboardingDomainService,
+    CompanyOnboardingAccessPolicyService,
+    COMPANY_ONBOARDING_PRISMA_REPOSITORY,
+  ]
 })
 export class CompanyOnboardingDomainModule {}
