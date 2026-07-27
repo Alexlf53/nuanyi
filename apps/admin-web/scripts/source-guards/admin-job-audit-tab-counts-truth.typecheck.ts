@@ -6,6 +6,7 @@ const read = (file: string) => readFileSync(join(projectRoot, file), 'utf8');
 const adapter = read('src/features/platform-pages/audit/job-audit-api.ts');
 const client = read('src/features/platform-pages/audit/job-audit-client.ts');
 const page = read('src/features/platform-pages/audit/job-audit-page.tsx');
+const acceptance = read('scripts/acceptance/admin-job-audit-pagination-readback.mjs');
 
 [
   'statusCounts: JobPostingAuditStatusCountsDto',
@@ -18,6 +19,17 @@ const page = read('src/features/platform-pages/audit/job-audit-page.tsx');
 ].forEach((token) => {
   if (!adapter.includes(token) && !client.includes(token)) {
     throw new Error(`Job audit tab counts contract is missing: ${token}`);
+  }
+});
+
+[
+  'payload.data.statusCounts',
+  "'total', 'pending_audit', 'approved', 'audit_rejected'",
+  'statusCounts changed with status=',
+  'statusCounts changed with page=2',
+].forEach((token) => {
+  if (!acceptance.includes(token)) {
+    throw new Error(`Job audit runtime acceptance must verify complete statusCounts: ${token}`);
   }
 });
 

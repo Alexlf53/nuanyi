@@ -1,6 +1,6 @@
 'use client';
 
-import { AuditStatus, AuditType, auditStatusMeta } from '@nuanyi/shared-kernel';
+import { AuditStatus, auditStatusMeta, type JobPostingAuditStatusCountsDto } from '@nuanyi/shared-kernel';
 import { canUseAuditReviewPermission, type AdminPermissionSession } from '../shared/admin-permission-facade';
 import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 import {
@@ -8,7 +8,11 @@ import {
   getSafeJobAuditErrorMessage,
   jobAuditClient,
 } from './job-audit-client';
-import type { JobPostingAuditStatusCountsDto } from './job-audit-client';
+import type {
+  JobPostingAuditLogDetailDto,
+  JobPostingAuditTaskDetailDto,
+  JobPostingAuditTaskDto,
+} from './job-audit-client';
 
 export {
   JobAuditApiError,
@@ -92,104 +96,7 @@ export type JobAuditListResult = {
 
 export type JobAuditTabKey = 'pending' | 'all' | 'approved' | 'rejected';
 
-export type JobPostingAuditTaskDto = {
-  auditTaskId: string;
-  auditType: AuditType.JobPosting;
-  jobId: string;
-  title: string;
-  jobTitle?: string;
-  companyName: string;
-  auditStatus?: string;
-  status: JobPostingApiStatus | JobAuditStatus;
-  listingStatus?: string;
-  submittedAt: string;
-  latestUpdatedAt?: string;
-  riskResult?: string;
-};
-
-export type JobPostingAuditTaskDetailDto = JobPostingAuditTaskDto & {
-  description?: string;
-  jobDescription?: string;
-  job_description?: string;
-  address?: string;
-  workAddress?: string;
-  work_address?: string;
-  salaryMin?: number | string;
-  salaryMax?: number | string;
-  salary_min?: number | string;
-  salary_max?: number | string;
-  salaryMode?: string;
-  salary_mode?: string;
-  salaryNegotiable?: boolean;
-  salary_negotiable?: boolean;
-  isSalaryNegotiable?: boolean;
-  is_salary_negotiable?: boolean;
-  experienceRequirement?: string;
-  experience_requirement?: string;
-  educationRequirement?: string;
-  education_requirement?: string;
-  accessibilityTags?: string[];
-  accessibility_tags?: string[];
-  workProvince?: string;
-  workCity?: string;
-  workDistrict?: string;
-  work_province?: string;
-  work_city?: string;
-  work_district?: string;
-  job?: {
-    content?: string;
-    description?: string;
-    jobDescription?: string;
-    job_description?: string;
-    workAddress?: string;
-    address?: string;
-    work_address?: string;
-    salaryMin?: number | string;
-    salaryMax?: number | string;
-    salary_min?: number | string;
-    salary_max?: number | string;
-    salaryMode?: string;
-    salary_mode?: string;
-    salaryNegotiable?: boolean;
-    salary_negotiable?: boolean;
-    isSalaryNegotiable?: boolean;
-    is_salary_negotiable?: boolean;
-    experienceRequirement?: string;
-    experience_requirement?: string;
-    educationRequirement?: string;
-    education_requirement?: string;
-    accessibilityTags?: string[];
-    accessibility_tags?: string[];
-    workProvince?: string;
-    workCity?: string;
-    workDistrict?: string;
-    work_province?: string;
-    work_city?: string;
-    work_district?: string;
-  };
-  rejectReason?: string;
-};
-
-export type JobPostingAuditLogDetailDto = {
-  auditTaskId?: string;
-  profile?: {
-    title?: string;
-    jobTitle?: string;
-    companyName?: string;
-  };
-  logs?: Array<{
-    operation?: string;
-    time?: string;
-    remark?: string | null;
-  }>;
-  pagination?: {
-    page?: number;
-    pageSize?: number;
-    total?: number;
-    totalItems?: number;
-    totalPages?: number;
-  };
-};
+export type { JobPostingAuditLogDetailDto, JobPostingAuditTaskDetailDto, JobPostingAuditTaskDto } from './job-audit-client';
 
 function padDatePart(value: number) {
   return String(value).padStart(2, '0');
@@ -291,7 +198,7 @@ function isSalaryNegotiable(task: JobPostingAuditTaskDetailDto) {
     job?.isSalaryNegotiable ??
     job?.is_salary_negotiable;
 
-  return salaryMode === 'negotiable' || salaryMode === '面议' || negotiableValue === true;
+  return salaryMode === 'negotiable' || negotiableValue === true;
 }
 
 function getStringList(primary?: string[], fallback?: string[]) {
