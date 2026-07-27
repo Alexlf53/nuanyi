@@ -68,6 +68,14 @@ export function isEnterpriseNetworkUnavailableError(error: unknown): error is En
   return error instanceof EnterpriseApiError && error.kind === 'unavailable';
 }
 
+export function getEnterpriseListRequestErrorToast(error: unknown): string | undefined {
+  if (error instanceof EnterpriseApiError && error.kind === 'permission') {
+    return ENTERPRISE_PERMISSION_DENIED_MESSAGE;
+  }
+
+  return undefined;
+}
+
 export function isEnterpriseNetworkBusyMessage(message: string | undefined): boolean {
   return message === ENTERPRISE_NETWORK_BUSY_MESSAGE;
 }

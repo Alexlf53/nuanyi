@@ -1,8 +1,8 @@
 import type {
   CompanyAuthStatus,
   EnterprisePermissionCode,
+  EnterpriseJobPostingStatusGroup,
   EnterpriseJobPostingStatusCountsDto,
-  JobStatus,
 } from '@nuanyi/shared-kernel';
 
 export type EnterpriseJobAuditStatus = 'draft' | 'platform_pending' | 'approved' | 'rejected';
@@ -30,7 +30,7 @@ export type EnterpriseJobAction =
 
 export interface EnterpriseJobListQuery {
   keyword?: string;
-  status?: JobStatus;
+  statusGroup?: EnterpriseJobPostingStatusGroup;
   page: number;
   pageSize: number;
 }

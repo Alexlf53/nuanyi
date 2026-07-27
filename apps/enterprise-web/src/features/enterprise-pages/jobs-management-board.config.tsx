@@ -14,8 +14,8 @@ import type { ColumnsType } from 'antd/es/table';
 import {
   JOB_DESCRIPTION_MAX_LENGTH,
   EnterprisePermissionCode,
-  JobStatus,
-  jobStatusMeta,
+  enterpriseJobPostingStatusGroupStatuses,
+  type EnterpriseJobPostingStatusGroup,
   type EnterpriseJobPostingStatusCountsDto,
 } from '@nuanyi/shared-kernel';
 
@@ -121,16 +121,14 @@ export type JobQueryFormValues = {
   keyword?: string;
 };
 
-export type EnterpriseJobStatusTabKey = 'all' | JobStatus;
+export type EnterpriseJobStatusTabKey = 'all' | EnterpriseJobPostingStatusGroup;
 
-const enterpriseJobStatusTabOrder = [
-  JobStatus.Draft,
-  JobStatus.PendingAudit,
-  JobStatus.AuditRejected,
-  JobStatus.Approved,
-  JobStatus.Published,
-  JobStatus.Offline,
-] as const;
+const enterpriseJobStatusTabs: Array<{ key: EnterpriseJobPostingStatusGroup; label: string }> = [
+  { key: 'pending_submission', label: '待提交审核' },
+  { key: 'pending_review', label: '待审核' },
+  { key: 'pending_publish', label: '待上架' },
+  { key: 'published', label: '已上架' },
+];
 
 export const experienceRequirementOptions = [
   { label: '不限', value: '不限' },
@@ -224,16 +222,21 @@ export function buildEnterpriseJobStatusTabItems(
   statusCounts: EnterpriseJobPostingStatusCountsDto | undefined,
 ) {
   const total = statusCounts
-    ? enterpriseJobStatusTabOrder.reduce((count, status) => count + statusCounts[status], 0)
+    ? Object.values(statusCounts).reduce((count, value) => count + value, 0)
     : undefined;
   const label = (text: string, count: number | undefined) => count === undefined ? text : `${text} (${count})`;
 
   return [
-    { key: 'all', label: label('全部', total) },
-    ...enterpriseJobStatusTabOrder.map((status) => ({
-      key: status,
-      label: label(jobStatusMeta[status].label, statusCounts?.[status]),
+    ...enterpriseJobStatusTabs.map((tab) => ({
+      key: tab.key,
+      label: label(
+        tab.label,
+        statusCounts
+          ? enterpriseJobPostingStatusGroupStatuses[tab.key].reduce((count, status) => count + statusCounts[status], 0)
+          : undefined,
+      ),
     })),
+    { key: 'all', label: label('全部', total) },
   ];
 }
 
@@ -331,7 +334,6 @@ export function renderJobFilterForm(input: {
 
 export function renderJobsTableEmpty(input: {
   activeStatus: EnterpriseJobStatusTabKey;
-  listErrorMessage?: string;
   submittedQuery: { keyword?: string };
 }) {
   const hasSubmittedFilters = Boolean(
@@ -342,7 +344,7 @@ export function renderJobsTableEmpty(input: {
   return (
     <Empty
       image={Empty.PRESENTED_IMAGE_SIMPLE}
-      description={input.listErrorMessage ?? (hasSubmittedFilters ? '暂无符合条件的职位' : '暂无职位数据')}
+      description={hasSubmittedFilters ? '暂无符合条件的职位' : '暂无职位数据'}
     />
   );
 }

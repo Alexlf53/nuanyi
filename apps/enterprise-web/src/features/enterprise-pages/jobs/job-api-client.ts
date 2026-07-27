@@ -102,8 +102,8 @@ export function buildEnterpriseJobApiListQuery(query: EnterpriseJobListQuery): U
     queryParams.set('keyword', query.keyword.trim());
   }
 
-  if (query.status) {
-    queryParams.set('status', query.status);
+  if (query.statusGroup) {
+    queryParams.set('statusGroup', query.statusGroup);
   }
 
   return queryParams;
