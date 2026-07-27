@@ -1,4 +1,4 @@
-import type { CompanyAuthStatus } from '@nuanyi/shared-kernel';
+import type { CompanyAuthStatus, CompanySize } from '@nuanyi/shared-kernel';
 
 import type { CompanyOnboardingAuditFlags } from './company-onboarding-audit-flags';
 
@@ -13,6 +13,7 @@ export interface CompanyOnboardingFormValues {
   shortName: string;
   creditCode: string;
   companyType?: CompanyNature;
+  companySize?: CompanySize;
   industry?: CompanyIndustry;
   legalPersonName: string;
   registeredAddress: string;

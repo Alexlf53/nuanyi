@@ -11,6 +11,7 @@ const values: CompanyOnboardingFormValues = {
   shortName: '暖益测试',
   creditCode: '91330100MA2NUANYI1',
   companyType: '民营企业',
+  companySize: '20-99人',
   industry: '互联网/软件/信息技术',
   legalPersonName: '梁启明',
   registeredAddress: '杭州市西湖区暖益路 88 号',
@@ -50,7 +51,10 @@ function assertCompanyInfoCardFieldCoverage() {
   );
 
   assert.match(editableMarkup, /法定代表人姓名/);
+  assert.match(editableMarkup, /公司规模/);
   assert.match(readOnlyMarkup, /法定代表人姓名/);
+  assert.match(readOnlyMarkup, /公司规模/);
+  assert.match(readOnlyMarkup, /20-99人/);
   assert.match(readOnlyMarkup, /梁启明/);
   assert.match(readOnlyMarkup, /编辑资料/);
 }

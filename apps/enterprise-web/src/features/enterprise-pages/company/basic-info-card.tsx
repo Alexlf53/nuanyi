@@ -8,6 +8,10 @@ import { Button, Card, Col, Flex, Form, Input, Row, Select, Space, Typography } 
 import { useRef } from 'react';
 
 import {
+  companySizeOptions,
+} from '@nuanyi/shared-kernel';
+
+import {
   companyIndustryOptions,
   companyNatureOptions,
   creditCodePattern,
@@ -72,6 +76,7 @@ export function CompanyInfoCard({
             { label: '统一社会信用代码', value: values.creditCode, labelWide: true },
             { label: '行业', value: values.industry },
             { label: '公司性质', value: values.companyType },
+            { label: '公司规模', value: values.companySize },
             { label: '注册地址', value: values.registeredAddress },
           ]}
         />
@@ -152,6 +157,14 @@ export function CompanyInfoCard({
             <Select
               placeholder="请选择公司性质"
               options={[...companyNatureOptions]}
+            />
+          </Form.Item>
+        </Col>
+        <Col xs={24} lg={12}>
+          <Form.Item label="公司规模" name="companySize" rules={[{ required: true, message: '请选择公司规模' }]}>
+            <Select
+              placeholder="请选择公司规模"
+              options={companySizeOptions.map((value) => ({ label: value, value }))}
             />
           </Form.Item>
         </Col>

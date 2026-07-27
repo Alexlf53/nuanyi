@@ -1,5 +1,6 @@
 import type {
   CompanyAuthStatus,
+  CompanySize,
   EnterpriseSession,
   FileAssetPatchDto,
 } from '@nuanyi/shared-kernel';
@@ -39,6 +40,7 @@ export interface CompanyOnboardingApiProfile {
   unifiedSocialCreditCode: string;
   legalPersonName: string;
   companyNature: CompanyOnboardingFormValues['companyType'];
+  companySize?: CompanySize;
   industry: CompanyOnboardingFormValues['industry'];
   registeredAddress: string;
   accessibilityTags: AccessibilityTag[];
@@ -120,6 +122,7 @@ export function toCompanyOnboardingApiSubmitInput(
     unifiedSocialCreditCode: values.creditCode,
     legalPersonName: values.legalPersonName,
     companyNature: values.companyType,
+    companySize: values.companySize,
     industry: values.industry,
     registeredAddress: values.registeredAddress.trim(),
     accessibilityTags: values.accessibilityTags,
@@ -174,6 +177,7 @@ export function fromCompanyOnboardingApiProfile(profile: CompanyOnboardingApiAud
       shortName: companyProfile.companyShortName ?? '',
       creditCode: companyProfile.unifiedSocialCreditCode ?? '',
       companyType: companyProfile.companyNature,
+      companySize: companyProfile.companySize,
       industry: companyProfile.industry,
       legalPersonName: companyProfile.legalPersonName ?? '',
       registeredAddress: companyProfile.registeredAddress ?? '',

@@ -2,7 +2,9 @@ import type {
   CompanyOnboardingFormValues,
   CompanyOnboardingUploadRef,
 } from './company-onboarding-model';
+import { CompanyAuthStatus } from '@nuanyi/shared-kernel';
 import {
+  fromCompanyOnboardingApiProfile,
   toCompanyOnboardingApiSubmitInput,
 } from './company-onboarding-api-adapter';
 
@@ -21,6 +23,7 @@ const companyFormValues: CompanyOnboardingFormValues = {
   shortName: '暖益科技',
   creditCode: '91330100MA1234567X',
   companyType: '民营企业',
+  companySize: '20-99人',
   industry: '互联网/软件/信息技术',
   legalPersonName: '张三',
   registeredAddress: '浙江省杭州市西湖区古墩路 1 号',
@@ -58,6 +61,29 @@ if (submitInput.logoFilePatch?.action !== 'replace' || submitInput.logoFilePatch
 
 if (submitInput.businessLicenseFilePatch?.action !== 'replace' || submitInput.businessLicenseFilePatch.file.fileUrl !== '/materials/dev/company-1/license.pdf') {
   throw new Error('Company license upload should submit a replace patch.');
+}
+
+if (submitInput.companySize !== '20-99人') {
+  throw new Error('Company profile save must submit the selected company size.');
+}
+
+const companySizeFromApi = fromCompanyOnboardingApiProfile({
+  authStatus: CompanyAuthStatus.Rejected,
+  companyName: '暖益科技有限公司',
+  companyShortName: '暖益科技',
+  unifiedSocialCreditCode: '91330100MA1234567X',
+  legalPersonName: '张三',
+  companyNature: '民营企业',
+  companySize: '20-99人',
+  industry: '互联网/软件/信息技术',
+  registeredAddress: '浙江省杭州市西湖区古墩路 1 号',
+  accessibilityTags: [],
+  recruitmentContactName: '李四',
+  recruitmentContactMobile: '13800000000',
+});
+
+if (companySizeFromApi.formValues.companySize !== '20-99人') {
+  throw new Error('Company profile must preserve company size returned by the API.');
 }
 
 const submitInputWithoutLogo = toCompanyOnboardingApiSubmitInput({
