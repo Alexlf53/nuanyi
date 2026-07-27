@@ -17,16 +17,15 @@ import type { PrepareMiniappResumeAttachmentUploadRequestDto } from '@nuanyi/sha
 import type { ResumeCenterViewModel } from '@/types/models';
 
 export interface ResumeReadinessItem {
-  id: 'basic' | 'expectation' | 'education' | 'work' | 'attachment';
+  id: 'basic' | 'education' | 'work' | 'attachment';
   title: string;
   statusText: string;
   complete: boolean;
-  target: { section: 'basic' | 'expectation' | 'education' | 'work' | 'attachment'; action?: 'edit' | 'add' };
+  target: { section: 'basic' | 'education' | 'work' | 'attachment'; action?: 'edit' | 'add' };
 }
 
 export function createResumeReadinessItems(resume?: ResumeCenterViewModel): ResumeReadinessItem[] {
   const basicComplete = Boolean(resume?.basicInfo.name && resume.basicInfo.name !== '姓名待补充' && resume.basicInfo.mobile);
-  const expectationComplete = Boolean(resume?.expectation?.title && resume.expectation?.cities?.length);
   const educationComplete = Boolean(resume?.educationExperiences.length);
   const workComplete = Boolean(resume?.workExperiences.length);
   const attachmentComplete = (resume?.summary.attachmentCount ?? 0) > 0;
@@ -41,13 +40,6 @@ export function createResumeReadinessItems(resume?: ResumeCenterViewModel): Resu
       statusText: basicComplete ? '已补齐' : '姓名或手机号待补充',
       complete: basicComplete,
       target: { section: 'basic' }
-    },
-    {
-      id: 'expectation',
-      title: '求职期望',
-      statusText: expectationComplete ? '已补齐' : '岗位或城市待补充',
-      complete: expectationComplete,
-      target: { section: 'expectation' }
     },
     {
       id: 'education',

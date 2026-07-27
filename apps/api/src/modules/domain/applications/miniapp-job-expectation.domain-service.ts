@@ -1,17 +1,21 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   MINIAPP_JOB_EXPECTATION_MAX_ITEMS,
+  findStandardJobCatalogItem,
   type MiniappJobExpectationDto,
   type MiniappJobExpectationWriteDto,
+  type MiniappJobExpectationPersistenceWriteDto,
 } from '@nuanyi/shared-kernel';
 import { createDataScopeDeniedException } from '../../foundation/auth/data-scope-policy';
 import { MiniappJobExpectationPrismaRepository } from './miniapp-job-expectation.prisma-repository';
+import { PrismaService } from '../../foundation/database/prisma.service';
 
 @Injectable()
 export class MiniappJobExpectationDomainService {
   constructor(
     @Inject(MiniappJobExpectationPrismaRepository)
     private readonly repository: MiniappJobExpectationPrismaRepository,
+    @Inject(PrismaService) private readonly prisma: PrismaService,
   ) {}
 
   list(scope: { userId: string | undefined }): Promise<MiniappJobExpectationDto[]> {
@@ -37,7 +41,7 @@ export class MiniappJobExpectationDomainService {
         },
       });
     }
-    await this.repository.create(userId, input);
+    await this.repository.create(userId, await this.validate(input));
     return this.repository.list(userId);
   }
 
@@ -48,7 +52,7 @@ export class MiniappJobExpectationDomainService {
   ): Promise<MiniappJobExpectationDto[]> {
     const userId = this.requireUserId(scope);
     await this.assertOwner(userId, expectationId);
-    await this.repository.update(userId, expectationId, input);
+    await this.repository.update(userId, expectationId, await this.validate(input));
     return this.repository.list(userId);
   }
 
@@ -74,6 +78,19 @@ export class MiniappJobExpectationDomainService {
     if (ownerId !== userId) {
       throw createDataScopeDeniedException();
     }
+  }
+
+  private async validate(input: MiniappJobExpectationWriteDto): Promise<MiniappJobExpectationPersistenceWriteDto> {
+    const standardJob = input.standardJobCode && findStandardJobCatalogItem(input.standardJobCode);
+    if (!standardJob) throw new BadRequestException('标准职位无效');
+    const [province, city] = await Promise.all([
+      this.prisma.administrativeDivision.findFirst({ where: { code: input.provinceCode, isActive: true, level: 1 } }),
+      this.prisma.administrativeDivision.findFirst({ where: { code: input.cityCode, parentCode: input.provinceCode, isActive: true, level: 2 } }),
+    ]);
+    if (!province || !city || province.name !== input.provinceName || city.name !== input.cityName) {
+      throw new BadRequestException('省市信息无效');
+    }
+    return { ...input, title: standardJob.name, standardJobName: standardJob.name, cities: [city.name] };
   }
 
   private requireUserId(scope: { userId: string | undefined }): string {

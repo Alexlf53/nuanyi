@@ -11,7 +11,6 @@ import { loadCurrentResume, saveCurrentResume } from '@/adapters/resume-adapter'
 import type { ResumeCenterViewModel } from '@/types/models';
 import type {
   ResumeBasicInfoDto,
-  ResumeJobExpectationDto,
   ResumeExperienceSummaryDto,
   SaveMiniappResumeRequestDto
 } from '@/adapters/miniapp-resume-mapper';
@@ -85,13 +84,6 @@ const workYearsOptions = [...resumeWorkYearsOptions];
 const educationOptions = [...resumeEducationOptions];
 const defaultBirthMonth = '1988-08';
 
-const expectationForm = reactive({
-  title: '',
-  city: '',
-  salaryExpectation: '',
-  industry: ''
-});
-
 const advantageForm = reactive({
   value: ''
 });
@@ -105,10 +97,6 @@ const pageTitle = computed(() => getResumeEditPageTitle(section.value, action.va
 const workItems = computed(() => resume.value?.workExperiences ?? []);
 const educationItems = computed(() => resume.value?.educationExperiences ?? []);
 const skillTags = computed(() => parseMultilineList(skillsForm.value));
-const expectationSummary = computed(() => {
-  const parts = [expectationForm.title, expectationForm.city, expectationForm.salaryExpectation].filter(Boolean);
-  return parts.length ? parts.join(' | ') : '先补岗位、城市和薪资期望';
-});
 const saveButtonText = computed(() => {
   if ((section.value === 'work' || section.value === 'education') && experienceMode.value === 'list') {
     return section.value === 'work' ? '新增工作经历' : '新增教育经历';
@@ -158,11 +146,6 @@ function hydrateForms(currentResume: ResumeCenterViewModel | undefined) {
   basicForm.birthMonth = currentResume?.basicInfo.birthMonth ?? '';
   basicForm.workYears = normalizeOption(currentResume?.basicInfo.workYears, workYearsOptions);
   basicForm.highestEducation = normalizeOption(currentResume?.basicInfo.highestEducation, educationOptions);
-
-  expectationForm.title = normalizeText(currentResume?.expectation?.title, '岗位期望待补充');
-  expectationForm.city = currentResume?.expectation?.cities?.join('、') ?? '';
-  expectationForm.salaryExpectation = normalizeText(currentResume?.expectation?.salaryExpectation, '薪资期望待补充');
-  expectationForm.industry = currentResume?.expectation?.industries?.[0] ?? '';
 
   advantageForm.value = normalizeAdvantage(currentResume?.personalAdvantage);
   skillsForm.value = (currentResume?.skills ?? []).join('\n');
@@ -245,16 +228,6 @@ function buildBasicInfoPayload(): ResumeBasicInfoDto {
   };
 }
 
-function buildExpectationPayload(): ResumeJobExpectationDto[] {
-  return [{
-    expectationId: 'current-expectation',
-    title: expectationForm.title.trim(),
-    cities: parseMultilineList(expectationForm.city),
-    salaryExpectation: expectationForm.salaryExpectation.trim() || undefined,
-    industries: expectationForm.industry.trim() ? [expectationForm.industry.trim()] : []
-  }];
-}
-
 function buildWorkPayload(): ResumeExperienceSummaryDto['workExperiences'] {
   const base = resume.value?.workExperiences ?? [];
   return base.map((item) => ({
@@ -298,18 +271,6 @@ function validateBasic() {
   }
   if (basicForm.wechat.trim().length > 20) {
     showError('微信号不能超过20个字符');
-    return false;
-  }
-  return true;
-}
-
-function validateExpectation() {
-  if (!expectationForm.title.trim()) {
-    showError('请先填写期望岗位');
-    return false;
-  }
-  if (!expectationForm.city.trim()) {
-    showError('请先填写期望城市');
     return false;
   }
   return true;
@@ -437,14 +398,6 @@ async function handleSave() {
     return;
   }
 
-  if (section.value === 'expectation') {
-    if (!validateExpectation()) {
-      return;
-    }
-    await submitAndReturn({ jobExpectations: buildExpectationPayload() }, '求职期望已保存');
-    return;
-  }
-
   if (section.value === 'advantage') {
     await submitAndReturn({ personalAdvantage: advantageForm.value.trim() }, '个人优势已保存');
     return;
@@ -568,26 +521,6 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
           <picker mode="selector" :range="educationOptions" :value="pickerIndex(educationOptions, basicForm.highestEducation)" @change="setHighestEducation">
             <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="最高学历">{{ basicForm.highestEducation || '请选择最高学历' }}</view>
           </picker>
-        </label>
-      </view>
-
-      <view v-else-if="section === 'expectation'" class="resume-edit-page__card resume-edit-page__form-card">
-        <text class="resume-edit-page__hint">{{ expectationSummary }}</text>
-        <label class="resume-edit-page__field">
-          <text class="resume-edit-page__label">期望岗位</text>
-          <input v-model="expectationForm.title" class="resume-edit-page__input" aria-label="期望岗位" placeholder="请输入期望岗位" />
-        </label>
-        <label class="resume-edit-page__field">
-          <text class="resume-edit-page__label">期望城市</text>
-          <input v-model="expectationForm.city" class="resume-edit-page__input" aria-label="期望城市，可填写多个" placeholder="请输入城市，多个城市用顿号分隔" />
-        </label>
-        <label class="resume-edit-page__field">
-          <text class="resume-edit-page__label">薪资期望</text>
-          <input v-model="expectationForm.salaryExpectation" class="resume-edit-page__input" aria-label="期望薪资" placeholder="如：6k-8k" />
-        </label>
-        <label class="resume-edit-page__field">
-          <text class="resume-edit-page__label">行业方向</text>
-          <input v-model="expectationForm.industry" class="resume-edit-page__input" aria-label="行业方向" placeholder="请输入行业方向" />
         </label>
       </view>
 

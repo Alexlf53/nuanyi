@@ -63,7 +63,7 @@ const resume: MiniappResumeDto = {
     disabilityLevel: '三级',
     disabilityAuthStatus: 'approved',
   },
-  jobExpectations: [{ expectationId: 'expectation-1', title: '客服', cities: ['杭州市'] }],
+  jobExpectations: [{ expectationId: 'expectation-1', title: '售后客服专员', cities: ['杭州市'], standardJobCode: 'OCC-CS-001', standardJobName: '售后客服专员', provinceCode: '330000', provinceName: '浙江省', cityCode: '330100', cityName: '杭州市', salaryMin: 4000, salaryMax: 6000 }],
   experienceSummary: {
     educationExperiences: [{ school: '杭州职业技术学院', degree: '大专' }],
     workExperiences: [],

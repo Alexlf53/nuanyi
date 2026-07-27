@@ -16,10 +16,14 @@ const selectedDistrict = ref<AdministrativeDivisionDto>();
 const state = ref<'loading' | 'ready' | 'error' | 'empty'>('loading');
 const errorMessage = ref('');
 const initialCity = ref('');
+const initialProvinceCode = ref('');
+const initialCityCode = ref('');
 const selectionTarget = ref<'jobs' | 'address' | 'expectation'>('jobs');
 
 onLoad((query) => {
   initialCity.value = parseCityRouteQuery(query?.city);
+  initialProvinceCode.value = parseCityRouteQuery(query?.provinceCode);
+  initialCityCode.value = parseCityRouteQuery(query?.cityCode);
   selectionTarget.value = query?.target === 'address' ? 'address' : query?.target === 'expectation' ? 'expectation' : 'jobs';
   void loadProvinces();
 });
@@ -30,13 +34,16 @@ async function loadProvinces() {
   try {
     provinceOptions.value = await listMiniappAdministrativeDivisions();
     state.value = provinceOptions.value.length ? 'ready' : 'empty';
+    if (selectionTarget.value === 'expectation' && initialProvinceCode.value && initialCityCode.value) {
+      await selectProvince(initialProvinceCode.value, initialCityCode.value);
+    }
   } catch (error) {
     state.value = 'error';
     errorMessage.value = error instanceof Error ? error.message : '行政区加载失败，请重试。';
   }
 }
 
-async function selectProvince(code: string) {
+async function selectProvince(code: string, cityCodeToRestore?: string) {
   const province = provinceOptions.value.find((item) => item.code === code);
   if (!province) return;
   selectedProvince.value = province;
@@ -48,6 +55,9 @@ async function selectProvince(code: string) {
   try {
     cityOptions.value = await listMiniappAdministrativeDivisions(province.code);
     state.value = cityOptions.value.length ? 'ready' : 'empty';
+    if (cityCodeToRestore) {
+      selectedCity.value = cityOptions.value.find((item) => item.code === cityCodeToRestore);
+    }
   } catch (error) {
     state.value = 'error';
     errorMessage.value = error instanceof Error ? error.message : '城市加载失败，请重试。';
@@ -98,7 +108,12 @@ function applyCity() {
   }
 
   if (selectionTarget.value === 'expectation') {
-    uni.$emit('job-expectation-city-selection-applied', { city: selectedCity.value.name });
+    uni.$emit('job-expectation-city-selection-applied', {
+      provinceCode: selectedProvince.value?.code ?? '',
+      provinceName: selectedProvince.value?.name ?? '',
+      cityCode: selectedCity.value.code,
+      cityName: selectedCity.value.name,
+    });
     uni.navigateBack();
     return;
   }

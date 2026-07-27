@@ -21,15 +21,6 @@ const resumeDto: MiniappResumeDto = {
     disabilityLevel: '三级',
     disabilityAuthStatus: '已认证'
   },
-  jobExpectations: [
-    {
-      expectationId: 'expectation-1',
-      title: '客服专员',
-      cities: ['杭州'],
-      salaryExpectation: '面议',
-      industries: ['生活服务']
-    }
-  ],
   experienceSummary: {
     educationExperiences: [{ school: '杭州职业技术学院', degree: '大专', major: '电子商务' }],
     workExperiences: [{ company: '暖益服务中心', title: '客服助理' }],
@@ -60,7 +51,6 @@ assert.equal(viewModel?.basicInfo.name, '李明');
 assert.equal(viewModel?.basicInfo.mobileMasked, '138****0000');
 assert.equal(viewModel?.completion.score, 86);
 assert.deepEqual(viewModel?.completion.missingItems, ['工作经历描述']);
-assert.equal(viewModel?.expectation?.title, '客服专员');
 assert.equal(viewModel?.summary.educationCount, 1);
 assert.equal(viewModel?.summary.workCount, 1);
 assert.equal(viewModel?.summary.attachmentCount, 1);

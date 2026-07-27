@@ -34,7 +34,11 @@ import { MiniappJobRecommendationProfileDomainService } from './miniapp-job-reco
       inject: [PrismaService],
       useFactory: (prisma: PrismaService) => new MiniappJobExpectationPrismaRepository(prisma as never),
     },
-    MiniappJobExpectationDomainService,
+    {
+      provide: MiniappJobExpectationDomainService,
+      inject: [MiniappJobExpectationPrismaRepository, PrismaService],
+      useFactory: (repository: MiniappJobExpectationPrismaRepository, prisma: PrismaService) => new MiniappJobExpectationDomainService(repository, prisma),
+    },
     MiniappJobRecommendationProfileDomainService,
     {
       provide: RESUME_LEAD_PRISMA_READ_REPOSITORY,

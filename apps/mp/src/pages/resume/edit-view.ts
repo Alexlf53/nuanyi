@@ -1,6 +1,6 @@
 import type { ResumeCenterViewModel } from '@/types/models';
 
-export type ResumeEditSection = 'basic' | 'expectation' | 'advantage' | 'work' | 'education' | 'skills' | 'attachment';
+export type ResumeEditSection = 'basic' | 'advantage' | 'work' | 'education' | 'skills' | 'attachment';
 export type ResumeEditAction = 'edit' | 'add';
 
 export interface ResumeEditRow {
@@ -14,7 +14,6 @@ export interface ResumeEditRow {
 
 const resumeEditSectionTitles: Record<ResumeEditSection, string> = {
   basic: '个人信息',
-  expectation: '求职期望',
   advantage: '个人优势',
   work: '工作经历',
   education: '教育经历',
@@ -42,7 +41,6 @@ const educationRows: ResumeEditRow[] = [
 
 export function normalizeResumeEditSection(value: unknown): ResumeEditSection {
   return value === 'basic'
-    || value === 'expectation'
     || value === 'advantage'
     || value === 'work'
     || value === 'education'

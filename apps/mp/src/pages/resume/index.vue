@@ -4,10 +4,13 @@ import { onLoad, onShow } from '@dcloudio/uni-app';
 import EntityAvatar from '@/components/EntityAvatar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { loadCurrentResume } from '@/adapters/resume-adapter';
+import { loadJobExpectations } from '@/adapters/job-expectation-store';
 import { useLargeText } from '@/composables/useLargeText';
 import type { ResumeCenterViewModel, RuntimeStateCopy } from '@/types/models';
+import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
 
 const resume = ref<ResumeCenterViewModel | undefined>();
+const currentExpectation = ref<StoredJobExpectation | undefined>();
 const loading = ref(true);
 const { largeTextEnabled } = useLargeText();
 const loadingStateCopy: RuntimeStateCopy = {
@@ -30,15 +33,17 @@ const profileMeta = computed(() =>
 );
 const skillList = computed(() => (resume.value?.skills.length ? resume.value.skills : resume.value?.summary.skills ?? []));
 const expectationMeta = computed(() => {
-  const expectation = resume.value?.expectation;
+  const expectation = currentExpectation.value;
   if (!expectation) {
     return '';
   }
-  return [expectation.title, expectation.cities.join('、'), expectation.salaryExpectation].filter(Boolean).join(' | ');
+  return [expectation.title, expectation.workCity, expectation.salaryRange].join(' | ');
 });
 async function loadResume() {
   loading.value = true;
-  resume.value = await loadCurrentResume();
+  const [currentResume, expectations] = await Promise.all([loadCurrentResume(), loadJobExpectations()]);
+  resume.value = currentResume;
+  currentExpectation.value = expectations.find((item) => item.isCurrent);
   loading.value = false;
 }
 

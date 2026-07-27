@@ -1,4 +1,4 @@
-import { setCurrentMiniappJobExpectation } from './miniapp-preference-api';
+import { setCurrentMiniappJobExpectation } from './miniapp-job-expectation-api';
 import { sortStoredExpectations, toStoredExpectation, type StoredJobExpectation } from './job-expectation-mapper';
 import { writeStoredExpectations } from './job-expectation-storage';
 

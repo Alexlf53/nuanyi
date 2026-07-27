@@ -979,10 +979,19 @@ export interface ResumeDisabilityInfoDto {
 
 export interface ResumeJobExpectationDto {
   expectationId: string;
+  /** @deprecated Historical read compatibility only. */
   title: string;
   standardJobCode?: string;
   standardJobName?: string;
+  provinceCode?: string;
+  provinceName?: string;
+  cityCode?: string;
+  cityName?: string;
+  salaryMin?: number;
+  salaryMax?: number;
+  /** @deprecated Historical read compatibility only. */
   cities: string[];
+  /** @deprecated Historical read compatibility only. */
   salaryExpectation?: string;
   industries?: string[];
 }
@@ -990,15 +999,34 @@ export interface ResumeJobExpectationDto {
 export const MINIAPP_JOB_EXPECTATION_MAX_ITEMS = 3;
 
 export interface MiniappJobExpectationWriteDto {
-  title: string;
-  standardJobCode?: string;
-  standardJobName?: string;
-  cities: string[];
-  salaryExpectation?: string;
+  standardJobCode: string;
+  provinceCode: string;
+  provinceName: string;
+  cityCode: string;
+  cityName: string;
+  salaryMin: number;
+  salaryMax: number;
   industries?: string[];
 }
 
-export interface MiniappJobExpectationDto extends ResumeJobExpectationDto {
+/** Persistence-only compatibility shape. Do not expose as miniapp HTTP input. */
+export interface MiniappJobExpectationPersistenceWriteDto extends MiniappJobExpectationWriteDto {
+  title: string;
+  standardJobName: string;
+  cities: string[];
+}
+
+export interface MiniappJobExpectationDto {
+  expectationId: string;
+  standardJobCode: string;
+  standardJobName: string;
+  provinceCode: string;
+  provinceName: string;
+  cityCode: string;
+  cityName: string;
+  salaryMin: number;
+  salaryMax: number;
+  industries?: string[];
   isCurrent: boolean;
   createdAt: string;
 }

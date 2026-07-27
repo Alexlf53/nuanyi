@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Inject, Param, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Inject, Param, Post, Put, Query, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { MiniappResumeApplicationService } from './resume.application-service';
@@ -8,6 +8,8 @@ import {
 } from './resume.dto';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { MiniappSessionService } from '../../../foundation/auth/miniapp-session.service';
+import { StandardJobCatalogApplicationService } from '../../../foundation/dictionaries/standard-job-catalog.application-service';
+import type { StandardJobCatalogListDto, StandardJobCatalogQueryDto } from '@nuanyi/shared-kernel';
 
 @Controller('miniapp/job-expectations')
 export class MiniappJobExpectationController {
@@ -15,12 +17,23 @@ export class MiniappJobExpectationController {
     @Inject(MiniappResumeApplicationService)
     private readonly applicationService: MiniappResumeApplicationService,
     @Inject(MiniappSessionService) private readonly miniappSessionService: MiniappSessionService,
+    @Inject(StandardJobCatalogApplicationService) private readonly standardJobs: StandardJobCatalogApplicationService,
   ) {}
 
   @Get()
   @RequireRoutePermission('miniapp.jobExpectations.list')
   list(@Req() request: { requestContext: RequestContext }): Promise<ApiResponseDto<MiniappJobExpectationsDto>> {
     return this.applicationService.listJobExpectations({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }).then(ok);
+  }
+
+  @Get('standard-jobs')
+  @RequireRoutePermission('miniapp.jobExpectations.list')
+  searchStandardJobs(
+    @Req() request: { requestContext: RequestContext },
+    @Query() query: StandardJobCatalogQueryDto,
+  ): ApiResponseDto<StandardJobCatalogListDto> {
+    this.miniappSessionService.fromRequestContext(request.requestContext);
+    return ok(this.standardJobs.list(query));
   }
 
   @Post()

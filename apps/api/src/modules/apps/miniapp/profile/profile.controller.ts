@@ -9,8 +9,6 @@ import { MiniappResumeApplicationService } from '../resume/resume.application-se
 import {
   MiniappAddressProfileDto,
   MiniappAddressProfileReadDto,
-  MiniappCurrentJobExpectationProfileDto,
-  SaveMiniappJobExpectationSegmentRequestDto,
 } from '../resume/resume.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { RequestContext } from '../../../foundation/auth/request-context';
@@ -63,22 +61,6 @@ export class MiniappProfileController {
     response.send(file.bytes);
   }
 
-  @Get('job-expectation')
-  @RequireRoutePermission('miniapp.jobExpectations.current')
-  getCurrentJobExpectationProfile(
-    @Req() request: { requestContext: RequestContext },
-  ): Promise<ApiResponseDto<MiniappCurrentJobExpectationProfileDto>> {
-    return this.resumeApplicationService.getCurrentJobExpectation({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }).then(ok);
-  }
-
-  @Put('job-expectation')
-  @RequireRoutePermission('miniapp.jobExpectations.current.update')
-  async saveCurrentJobExpectationProfile(
-    @Req() request: { requestContext: RequestContext },
-    @Body() body: SaveMiniappJobExpectationSegmentRequestDto,
-  ): Promise<ApiResponseDto<MiniappCurrentJobExpectationProfileDto>> {
-    return ok(await this.resumeApplicationService.saveCurrentJobExpectationSegment({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, body));
-  }
 
   @Get('address')
   @RequireRoutePermission('miniapp.resume.current')

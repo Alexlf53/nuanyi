@@ -1,26 +1,25 @@
-import type { MiniappJobExpectationDto } from '@nuanyi/shared-kernel';
 import {
   createMiniappJobExpectation,
   deleteMiniappJobExpectation,
   fetchMiniappJobExpectations,
   updateMiniappJobExpectation,
-} from './miniapp-preference-api';
+} from './miniapp-job-expectation-api';
 import {
-  formatJobExpectationSalaryRange,
   MAX_EXPECTATIONS,
-  parseJobExpectationSalaryRange,
   sortStoredExpectations,
   type StoredJobExpectation,
   toDto,
   toStoredExpectation,
+  type JobExpectationLocation,
 } from './job-expectation-mapper';
 import { readStoredExpectations, writeStoredExpectations } from './job-expectation-storage';
 
 export interface JobExpectationFormValues {
-  workCity: string;
-  jobTitle: string;
-  salaryMin: string;
-  salaryMax: string;
+  location: JobExpectationLocation;
+  standardJobCode: string;
+  standardJobName: string;
+  salaryMin: number;
+  salaryMax: number;
   industry: string;
 }
 
@@ -33,13 +32,7 @@ export interface JobExpectationPageViewModel {
   expectations: Array<StoredJobExpectation & {
     editAction: { text: string; disabled: boolean; unavailableText: string };
   }>;
-  formFields: Array<{
-    id: keyof JobExpectationFormValues;
-    label: string;
-    value: string;
-    required: boolean;
-    placeholder: string;
-  }>;
+  form: JobExpectationFormValues;
 }
 
 const jobExpectationsApiSeam = {
@@ -49,22 +42,19 @@ const jobExpectationsApiSeam = {
   remove: deleteMiniappJobExpectation,
 };
 
-function syncApiItems(items: MiniappJobExpectationDto[]) {
+function syncApiItems(items: Awaited<ReturnType<typeof fetchMiniappJobExpectations>>) {
   const expectations = sortStoredExpectations(items.map(toStoredExpectation));
   writeStoredExpectations(expectations);
   return expectations;
 }
 
-async function syncJobExpectationsFromApi() {
-  return syncApiItems(await jobExpectationsApiSeam.fetch());
-}
-
 function validateForm(input: JobExpectationFormValues) {
-  if (!input.workCity.trim() || !input.jobTitle.trim()) {
+  if (!input.location.provinceCode || !input.location.cityCode || !input.standardJobCode || !input.standardJobName) {
     throw new Error('请先补齐工作城市和期望职位');
   }
-
-  formatJobExpectationSalaryRange(input);
+  if (!Number.isInteger(input.salaryMin) || !Number.isInteger(input.salaryMax) || input.salaryMin >= input.salaryMax) {
+    throw new Error('最低薪资必须小于最高薪资');
+  }
 }
 
 export function listStoredJobExpectations() {
@@ -72,7 +62,7 @@ export function listStoredJobExpectations() {
 }
 
 export async function loadJobExpectations() {
-  return syncJobExpectationsFromApi();
+  return syncApiItems(await jobExpectationsApiSeam.fetch());
 }
 
 export async function saveStoredJobExpectation(input: JobExpectationFormValues, editingId: string | undefined, allowedIndustries: string[]) {
@@ -91,12 +81,22 @@ export async function removeStoredJobExpectation(expectationId: string) {
   return syncApiItems(await jobExpectationsApiSeam.remove(expectationId));
 }
 
+function createEmptyForm(): JobExpectationFormValues {
+  return {
+    location: { provinceCode: '', provinceName: '', cityCode: '', cityName: '' },
+    standardJobCode: '',
+    standardJobName: '',
+    salaryMin: 5000,
+    salaryMax: 8000,
+    industry: '',
+  };
+}
+
 export function createJobExpectationPageViewModel(editingId?: string): JobExpectationPageViewModel {
   const expectations = sortStoredExpectations(readStoredExpectations());
   const selected = expectations.find((item) => item.id === editingId)
     ?? expectations.find((item) => item.isCurrent)
     ?? expectations[0];
-  const salaryRange = parseJobExpectationSalaryRange(selected?.salaryRange);
 
   return {
     countText: `${expectations.length}/${MAX_EXPECTATIONS}`,
@@ -112,14 +112,15 @@ export function createJobExpectationPageViewModel(editingId?: string): JobExpect
       ...item,
       editAction: { text: '编辑', disabled: false, unavailableText: '' },
     })),
-    formFields: [
-      { id: 'workCity', label: '工作城市', value: selected?.workCity ?? '', required: true, placeholder: '请选择工作城市' },
-      { id: 'jobTitle', label: '期望职位', value: selected?.title ?? '', required: true, placeholder: '请输入期望职位' },
-      { id: 'salaryMin', label: '最低薪资', value: salaryRange.salaryMin, required: true, placeholder: '请选择最低薪资' },
-      { id: 'salaryMax', label: '最高薪资', value: salaryRange.salaryMax, required: true, placeholder: '请选择最高薪资' },
-      { id: 'industry', label: '期望行业', value: selected?.industry ?? '', required: false, placeholder: '如 不限' },
-    ],
+    form: selected ? {
+      location: selected.location,
+      standardJobCode: selected.standardJobCode,
+      standardJobName: selected.title,
+      salaryMin: selected.salaryMin,
+      salaryMax: selected.salaryMax,
+      industry: selected.industry === '不限' ? '' : selected.industry,
+    } : createEmptyForm(),
   };
 }
 
-export const __jobExpectationStoreTestSeams = { jobExpectationsApiSeam };
+export const __jobExpectationStoreTestSeams = { jobExpectationsApiSeam, validateForm };
