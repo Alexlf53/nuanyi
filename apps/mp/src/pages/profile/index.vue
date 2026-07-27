@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { onShow, onTabItemTap } from '@dcloudio/uni-app';
+import { onBeforeUnmount, ref } from 'vue';
+import { onLoad, onShow, onTabItemTap } from '@dcloudio/uni-app';
 import ProfileActionGrid from '@/components/profile/ProfileActionGrid.vue';
 import ProfileAccountCard from '@/components/profile/ProfileAccountCard.vue';
 import ProfileCertificationEntry from '@/components/profile/ProfileCertificationEntry.vue';
@@ -32,12 +32,30 @@ const profileRuntimeCopy = ref<RuntimeStateCopy | undefined>({
   description: '正在同步个人资料和求职概览，请稍候。'
 });
 const { largeTextEnabled, toggleLargeText } = useLargeText();
+let profileNeedsRefresh = true;
+
+function markProfileChanged() {
+  profileNeedsRefresh = true;
+}
+
+onLoad(() => {
+  uni.$on('profile-overview-changed', markProfileChanged);
+});
+
+onBeforeUnmount(() => {
+  uni.$off('profile-overview-changed', markProfileChanged);
+});
 
 onShow(() => {
   if (!requireMiniappLogin('/pages/profile/index')) {
     return;
   }
 
+  if (!profileNeedsRefresh) {
+    return;
+  }
+
+  profileNeedsRefresh = false;
   void refreshProfileRuntime();
 });
 

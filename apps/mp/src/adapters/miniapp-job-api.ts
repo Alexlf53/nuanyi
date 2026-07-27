@@ -35,9 +35,11 @@ export async function fetchMiniappJobPage(query: MiniappJobListQuery = {}): Prom
 }
 
 export async function fetchMiniappJobDetail(jobId: string) {
+  const sessionHeader = hasMiniappSession() ? createMiniappSessionHeader() : undefined;
   const response = await mpRequest<MiniappJobDetailResponse | MiniappJobDto>({
     path: `/api/v1/miniapp/jobs/${encodeURIComponent(jobId)}`,
-    auth: 'anonymous',
+    auth: sessionHeader ? 'protected' : 'anonymous',
+    header: sessionHeader,
     errorTitle: '职位详情加载失败'
   });
 

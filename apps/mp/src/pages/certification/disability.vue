@@ -119,6 +119,7 @@ async function handleSubmit() {
   error.value = '';
   try {
     view.value = await submitMiniappDisabilityCertification({ disabilityType: disabilityType.value.trim(), disabilityLevel: disabilityLevel.value.trim(), certificateNumber: certificateNumber.value.trim() });
+    uni.$emit('profile-overview-changed');
     uni.showToast({ title: '认证资料已提交', icon: 'none' });
   } catch (submitError) {
     error.value = submitError instanceof Error ? submitError.message : '认证提交失败，请重试';

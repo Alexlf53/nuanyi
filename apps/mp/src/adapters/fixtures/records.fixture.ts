@@ -1,7 +1,7 @@
-import type { ApplicationRecord, BrowseRecord, ListRuntimeCopy } from '@/types/models';
+import type { ApplicationRecord, ListRuntimeCopy } from '@/types/models';
 import { getInterviewStatusView } from '@/adapters/miniapp-interview-status';
 
-const recordJobSummaries: Array<BrowseRecord['job']> = [
+const recordJobSummaries: Array<ApplicationRecord['job']> = [
   {
     id: 'job-accessible-pm',
     title: '无障碍产品经理',
@@ -16,11 +16,6 @@ const recordJobSummaries: Array<BrowseRecord['job']> = [
     companyName: '暖云服务',
     workDistrict: '上城区'
   }
-];
-
-export const browseRecords: BrowseRecord[] = [
-  { id: 'browse-1', job: recordJobSummaries[0], browsedAt: '今天 10:24' },
-  { id: 'browse-2', job: recordJobSummaries[1], browsedAt: '昨天 18:12' }
 ];
 
 export const applicationRecords: ApplicationRecord[] = [

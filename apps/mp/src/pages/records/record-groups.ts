@@ -1,17 +1,43 @@
 import type { ApplicationRecord } from '@/types/models';
 
-export interface InterviewRecordGroup {
-  key: string;
-  title: string;
-  items: ApplicationRecord[];
+export type RecordDisplayMode = 'application' | 'interview';
+
+export interface RecordDateGroupItem {
+  record: ApplicationRecord;
+  mode: RecordDisplayMode;
+  occurredAt: string;
 }
 
-export function createInterviewGroups(items: ApplicationRecord[]): InterviewRecordGroup[] {
-  return [
-    { key: 'pending-confirmation', title: '待确认', items: items.filter((item) => item.interview?.status === 'pending_confirmation') },
-    { key: 'pending-interview', title: '待面试', items: items.filter((item) => ['accepted', 'pending_interview', 'completed'].includes(item.interview?.status ?? '')) },
-    { key: 'passed', title: '通过', items: items.filter((item) => item.interview?.status === 'passed') },
-    { key: 'not-passed', title: '未通过', items: items.filter((item) => item.interview?.status === 'not_passed') },
-    { key: 'exception', title: '异常', items: items.filter((item) => ['rejected', 'cancelled', 'expired'].includes(item.interview?.status ?? '')) },
-  ].filter((group) => group.items.length > 0);
+export interface RecordDateGroup {
+  key: string;
+  title: string;
+  items: RecordDateGroupItem[];
+}
+
+function formatRecordDateTitle(date: string) {
+  const [, month, day] = date.slice(0, 10).split('-');
+  return `${Number(month)}月${Number(day)}日`;
+}
+
+export function createRecordDateGroups(items: RecordDateGroupItem[]): RecordDateGroup[] {
+  const groups = new Map<string, RecordDateGroup>();
+
+  for (const item of items) {
+    const key = item.occurredAt.slice(0, 10);
+    const group = groups.get(key) ?? {
+      key,
+      title: formatRecordDateTitle(key),
+      items: []
+    };
+
+    group.items.push(item);
+    groups.set(key, group);
+  }
+
+  return [...groups.values()]
+    .sort((left, right) => right.key.localeCompare(left.key))
+    .map((group) => ({
+      ...group,
+      items: [...group.items].sort((left, right) => right.occurredAt.localeCompare(left.occurredAt))
+    }));
 }

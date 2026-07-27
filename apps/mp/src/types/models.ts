@@ -65,6 +65,7 @@ export interface JobSummary {
   recommendationReasons: string[];
   tags: string[];
   accessibilityTags: string[];
+  workCity: string;
   workDistrict: string;
   workAddress: string;
   workAddressDetail: string;
@@ -146,12 +147,6 @@ export interface ApplicationRecord {
       createdAt: string;
     }>;
   };
-}
-
-export interface BrowseRecord {
-  id: string;
-  job: Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'companyLogoUrl' | 'workDistrict'>;
-  browsedAt: string;
 }
 
 export interface MessageItem {

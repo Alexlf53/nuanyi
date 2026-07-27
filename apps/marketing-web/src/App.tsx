@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const MARKETING_CONTACT_ENDPOINT =
   import.meta.env.VITE_MARKETING_CONTACT_API ?? "/api/v1/marketing/contact-leads";
@@ -1067,6 +1067,16 @@ function CareRadio({ label, name, options }: { label: string; name: string; opti
 }
 
 function CareVariant() {
+  useEffect(() => {
+    if (window.location.hash !== "#care-contact") {
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      document.getElementById("care-contact")?.scrollIntoView({ block: "start" });
+    });
+  }, []);
+
   return (
     <main className="min-h-screen bg-[#FAFAF7] font-sans text-[#1F2F2A]">
       <CareHeader />

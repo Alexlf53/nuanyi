@@ -8,10 +8,9 @@ import {
 } from './miniapp-application-record-store';
 import { fetchMiniappInterviewDetail, fetchMiniappInterviews } from './miniapp-interview-api';
 import { MiniappRequestError } from './mp-request-error';
-import type { ApplicationRecord, BrowseRecord, ListScene } from '@/types/models';
+import type { ApplicationRecord, ListScene } from '@/types/models';
 
 export interface RecordCenterViewModel {
-  browseScene: ListScene<BrowseRecord>;
   applicationScene: ListScene<ApplicationRecord>;
   interviewScene: ListScene<ApplicationRecord>;
 }

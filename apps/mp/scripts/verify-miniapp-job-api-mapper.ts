@@ -56,6 +56,7 @@ assert.equal(negotiableViewModel.id, 'job-api-negotiable');
 assert.equal(negotiableViewModel.title, '客服专员');
 assert.equal(negotiableViewModel.companyName, '暖益科技有限公司');
 assert.equal(negotiableViewModel.workDistrict, '西湖区');
+assert.equal(negotiableViewModel.workAddress, '浙江省杭州市西湖区暖益路 88 号');
 assert.equal(negotiableViewModel.salaryRange, '面议');
 assert.notEqual(negotiableViewModel.salaryRange, '0-100000');
 assert.notEqual(negotiableViewModel.salaryRange, '');
@@ -68,7 +69,24 @@ assert.equal(negotiableViewModel.statusDescription, '职位状态以企业发布
 assert.equal(negotiableViewModel.publishedAtText, '2026-06-30 发布');
 
 const rangeViewModel = mapMiniappJob(rangeJob);
-assert.equal(rangeViewModel.salaryRange, '5000-8000K');
+assert.equal(rangeViewModel.salaryRange, '5000-8000元');
+
+const cardDisplayViewModel = mapMiniappJob({
+  ...rangeJob,
+  salaryMin: 7000,
+  salaryMax: 10000,
+  salaryMonths: 13,
+  city: '杭州市',
+  district: '滨江区',
+  educationRequirement: '高中',
+  experienceRequirement: '3-5年'
+});
+assert.equal(cardDisplayViewModel.salaryRange, '7000-10000元/13薪');
+assert.equal(cardDisplayViewModel.workCity, '杭州市');
+assert.equal(cardDisplayViewModel.workDistrict, '滨江区');
+assert.equal(cardDisplayViewModel.educationRequirement, '高中');
+assert.equal(cardDisplayViewModel.experienceRequirement, '3-5年');
+assert.equal(mapMiniappJob({ ...rangeJob, salaryMin: 10100, salaryMax: 12000 }).salaryRange, '1.01-1.2万元');
 
 const listViewModels = mapMiniappJobListResponse({
   success: true,
@@ -134,7 +152,7 @@ const detailViewModel = mapMiniappJobDetailResponse({
   data: rangeJob
 });
 assert.equal(detailViewModel?.id, 'job-api-range');
-assert.equal(detailViewModel?.salaryRange, '5000-8000K');
+assert.equal(detailViewModel?.salaryRange, '5000-8000元');
 
 const multilineDetailViewModel = mapMiniappJob({
   ...rangeJob,
@@ -150,7 +168,7 @@ const fallbackViewModel = mapMiniappJob({
 });
 assert.equal(fallbackViewModel.title, '职位名称待同步');
 assert.equal(fallbackViewModel.companyName, '企业名称待同步');
-assert.equal(fallbackViewModel.workDistrict, '地区待同步');
+assert.equal(fallbackViewModel.workDistrict, '');
 assert.equal(fallbackViewModel.experienceRequirement, '经验不限');
 assert.equal(fallbackViewModel.educationRequirement, '学历不限');
 assert.deepEqual(fallbackViewModel.accessibilityTags, []);
@@ -158,7 +176,7 @@ assert.equal(fallbackViewModel.detail, '职位详情待同步');
 assert.equal(fallbackViewModel.companyDescription, '企业说明待同步');
 assert.equal(fallbackViewModel.headcountText, '招聘人数待同步');
 assert.equal(fallbackViewModel.workAddress, '详细地址待同步');
-assert.equal(fallbackViewModel.distanceText, '距离待同步');
+assert.equal(fallbackViewModel.distanceText, '');
 assert.equal(fallbackViewModel.salaryRange, '面议');
 assert.equal(fallbackViewModel.publishedAtText, '发布时间待同步');
 

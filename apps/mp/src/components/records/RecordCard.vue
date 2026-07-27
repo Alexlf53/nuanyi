@@ -2,20 +2,16 @@
 import EntityAvatar from '@/components/EntityAvatar.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import RecordStatusSection from './RecordStatusSection.vue';
-import type { ApplicationRecord, BrowseRecord } from '@/types/models';
+import type { ApplicationRecord } from '@/types/models';
 
 defineProps<{
-  item: ApplicationRecord | BrowseRecord;
-  mode: 'application' | 'browse' | 'interview';
+  item: ApplicationRecord;
+  mode: 'application' | 'interview';
 }>();
 
 defineEmits<{
   tap: [];
 }>();
-
-function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is ApplicationRecord {
-  return 'statusText' in item;
-}
 </script>
 
 <template>
@@ -23,7 +19,7 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
     class="record-card ny-card"
     role="button"
     tabindex="0"
-    :aria-label="`${item.job.title}，${item.job.companyName}，${mode === 'browse' ? '查看职位详情' : '查看投递详情'}`"
+    :aria-label="`${item.job.title}，${item.job.companyName}，查看投递详情`"
     @tap="$emit('tap')"
   >
     <view class="record-card__main">
@@ -36,20 +32,14 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
       />
       <text class="record-card__job">{{ item.job.title }}</text>
       <StatusBadge
-        v-if="mode === 'interview' && isApplicationRecord(item) && item.interview"
+        v-if="mode === 'interview' && item.interview"
         :text="item.interview.statusView.label"
         :tone="item.interview.statusView.tone"
       />
       <text v-else class="record-card__salary">{{ item.job.salaryRange }}</text>
     </view>
 
-    <template v-if="mode === 'browse'">
-      <text class="record-card__meta">{{ item.job.companyName }} · {{ item.job.workDistrict }}</text>
-      <text class="record-card__time">浏览时间：{{ (item as BrowseRecord).browsedAt }}</text>
-    </template>
-
-    <template v-else-if="isApplicationRecord(item)">
-      <template v-if="mode === 'interview'">
+    <template v-if="mode === 'interview'">
         <text class="record-card__meta">{{ item.job.companyName }} · {{ item.interview?.method }} · {{ item.interview?.addressOrLink }}</text>
         <text v-if="item.statusSourceText" class="record-card__source">{{ item.statusSourceText }} · {{ item.latestRemark }}</text>
         <RecordStatusSection
@@ -62,8 +52,8 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
           :tone="item.interview.statusView.tone"
         />
         <text v-if="item.interview" class="record-card__meta">面试时间：{{ item.interview.time }}</text>
-      </template>
-      <template v-else>
+    </template>
+    <template v-else>
         <text class="record-card__meta">{{ item.job.companyName }} · {{ item.job.workDistrict }}</text>
         <text v-if="item.statusSourceText" class="record-card__source">{{ item.statusSourceText }} · {{ item.latestRemark }}</text>
         <RecordStatusSection
@@ -82,7 +72,6 @@ function isApplicationRecord(item: ApplicationRecord | BrowseRecord): item is Ap
           :tone="item.interview.statusView.tone"
           :time-label="`面试时间：${item.interview.time}`"
         />
-      </template>
     </template>
   </view>
 </template>

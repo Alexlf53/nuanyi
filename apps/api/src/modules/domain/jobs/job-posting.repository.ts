@@ -16,6 +16,7 @@ import {
   PublishedJobPageInput,
   PublicJobViewerLocation,
 } from './job-posting.contracts';
+import { calculatePublicJobDistanceMeters } from './public-job-distance';
 import { scorePublicJobRecommendation } from './public-job-recommendation';
 
 export interface JobPostingRepositoryOptions {
@@ -305,7 +306,7 @@ function comparePublicNearbyJobPostingRecords(
   left: JobPostingRecord,
   right: JobPostingRecord,
 ): number {
-  const distanceCompare = getApproxNearbyDistance(viewerLocation, left) - getApproxNearbyDistance(viewerLocation, right);
+  const distanceCompare = calculatePublicJobDistanceMeters(viewerLocation, left) - calculatePublicJobDistanceMeters(viewerLocation, right);
   if (distanceCompare !== 0) {
     return distanceCompare;
   }
@@ -350,22 +351,6 @@ function matchesPublicJobSearchQuery(job: JobPostingRecord, query: PublicJobSear
   );
 }
 
-function getApproxNearbyDistance(
-  viewerLocation: PublicJobViewerLocation,
-  job: Pick<JobPostingRecord, 'latitude' | 'longitude'>,
-) {
-  const viewerLatitudeRadians = degreesToRadians(viewerLocation.latitude);
-  const jobLatitudeRadians = degreesToRadians(job.latitude);
-  const latitudeDeltaRadians = degreesToRadians(job.latitude - viewerLocation.latitude);
-  const longitudeDeltaRadians = degreesToRadians(job.longitude - viewerLocation.longitude);
-  const haversine = Math.sin(latitudeDeltaRadians / 2) ** 2 +
-    Math.cos(viewerLatitudeRadians) *
-    Math.cos(jobLatitudeRadians) *
-    Math.sin(longitudeDeltaRadians / 2) ** 2;
-
-  return 6371000 * 2 * Math.asin(Math.sqrt(haversine));
-}
-
 function hasValidBd09Coordinate(
   job: Pick<JobPostingRecord, 'coordinateSystem' | 'longitude' | 'latitude'>,
 ) {
@@ -376,10 +361,6 @@ function hasValidBd09Coordinate(
     job.longitude <= 180 &&
     job.latitude >= -90 &&
     job.latitude <= 90;
-}
-
-function degreesToRadians(value: number) {
-  return value * (Math.PI / 180);
 }
 
 function matchesSalaryRange(

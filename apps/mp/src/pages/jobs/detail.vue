@@ -1,34 +1,51 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import EntityAvatar from '@/components/EntityAvatar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
-import StatusBadge from '@/components/StatusBadge.vue';
+import { loadCompanyDetail, mergeJobEmployeeBenefits, type CompanyDetailViewModel } from '@/adapters/company-detail-adapter';
+import { getNearbyJobDependencyState } from '@/adapters/address-adapter';
 import { getJobDetail, loadJobDetailWithState } from '@/adapters/job-adapter';
 import { useLargeText } from '@/composables/useLargeText';
 import jobLocationStaticMap from '@/static/jobs/job-location-static-map.png';
 import type { JobSummary, RuntimeStateCopy } from '@/types/models';
 
 const job = ref<JobSummary | undefined>(getJobDetail());
+const companyDetail = ref<CompanyDetailViewModel>();
 const jobId = ref<string>();
 const loading = ref(true);
 const openingCheck = ref(false);
 const runtimeCopy = ref<RuntimeStateCopy | undefined>();
 const runtimeActionKind = ref<'back' | 'retry'>('back');
+const nearbyAddressState = ref(getNearbyJobDependencyState());
 const jobDetail = computed(() => job.value);
-const visibleTags = computed(() => job.value?.tags.length ? job.value.tags : ['岗位标签待同步']);
-const visibleAccessibilityTags = computed(() => job.value?.accessibilityTags.length ? job.value.accessibilityTags : ['无障碍信息待同步']);
-const benefitText = computed(() => job.value?.benefits.length ? job.value.benefits.join('、') : '福利待遇待同步');
-const distanceCopy = computed(() => job.value?.distanceText && job.value.distanceText !== '距离待同步' ? `距离约 ${job.value.distanceText}` : '距离待同步');
-const jobInfoSummary = computed(() => {
-  if (!job.value) {
-    return '先看岗位要求，再看工作安排。';
-  }
+const employeeBenefitTags = computed(() => job.value
+  ? mergeJobEmployeeBenefits(job.value.benefits, companyDetail.value)
+  : []);
+const companyMetaText = computed(() => {
+  if (!job.value) return '';
 
-  return `${job.value.workDistrict} · ${job.value.experienceRequirement} · ${job.value.educationRequirement} · ${job.value.headcountText}`;
+  return [
+    job.value.companyScale === '规模待同步' ? '' : job.value.companyScale,
+    job.value.companyIndustry === '行业待同步' ? '' : job.value.companyIndustry,
+  ].filter(Boolean).join(' · ');
 });
-const primaryActionText = computed(() => openingCheck.value ? '正在打开' : '查看投递条件');
+const jobMetaItems = computed(() => {
+  if (!job.value) return [];
+
+  return [
+    { kind: 'location', label: '工作地点', value: [job.value.workCity, job.value.workDistrict].filter(Boolean).join('·') },
+    { kind: 'experience', label: '工作年限', value: job.value.experienceRequirement },
+    { kind: 'education', label: '学历要求', value: job.value.educationRequirement },
+  ];
+});
+const residenceDistanceText = computed(() => {
+  const distance = job.value?.distanceText.trim();
+  if (distance) return `距住址${distance}`;
+  return nearbyAddressState.value.state === 'missing-address' ? '未填写住址' : '距离暂不可用';
+});
+const primaryActionText = computed(() => openingCheck.value ? '正在打开' : '立即投递');
 const { largeTextEnabled } = useLargeText();
 const loadingStateCopy: RuntimeStateCopy = {
   state: 'loading',
@@ -38,16 +55,30 @@ const loadingStateCopy: RuntimeStateCopy = {
 
 onLoad((query) => {
   jobId.value = typeof query?.id === 'string' ? query.id : typeof query?.jobId === 'string' ? query.jobId : undefined;
+  uni.$on('jobs-address-updated', handleAddressUpdated);
   void refreshJobDetail();
+});
+
+onBeforeUnmount(() => {
+  uni.$off('jobs-address-updated', handleAddressUpdated);
 });
 
 async function refreshJobDetail() {
   loading.value = true;
+  companyDetail.value = undefined;
   const result = await loadJobDetailWithState(jobId.value);
   job.value = result.data;
   runtimeCopy.value = result.source === 'api' ? undefined : result.runtimeCopy;
   runtimeActionKind.value = result.actionKind ?? 'back';
   loading.value = false;
+
+  if (result.data?.companyId && result.data.companyId !== 'company-id-pending') {
+    try {
+      companyDetail.value = await loadCompanyDetail(result.data.companyId);
+    } catch {
+      // 企业公开资料异常不影响已成功读取的职位详情，保留职位福利展示。
+    }
+  }
 }
 
 function goCheck() {
@@ -80,6 +111,15 @@ function openCompanyDetail() {
   uni.navigateTo({ url: `/pages/company/detail?companyId=${encodeURIComponent(job.value.companyId)}&companyName=${encodeURIComponent(job.value.companyName)}` });
 }
 
+function openAddressManagement() {
+  uni.navigateTo({ url: '/pages/profile/address' });
+}
+
+function handleAddressUpdated() {
+  nearbyAddressState.value = getNearbyJobDependencyState();
+  void refreshJobDetail();
+}
+
 function handleRuntimeAction() {
   if (runtimeActionKind.value === 'retry') {
     void refreshJobDetail();
@@ -100,88 +140,62 @@ function handleRuntimeAction() {
       <view class="job-detail__hero ny-card">
         <view class="job-detail__headline">
           <text class="job-detail__title">{{ jobDetail.title }}</text>
-          <text class="job-detail__salary">{{ jobDetail.salaryRange }}</text>
         </view>
-        <text v-if="jobDetail.standardJobName" class="job-detail__meta">标准职位：{{ jobDetail.standardJobName }}</text>
-        <text class="job-detail__meta">{{ jobDetail.companyName }} · {{ jobDetail.workDistrict }} · {{ jobDetail.experienceRequirement }} · {{ jobDetail.educationRequirement }}</text>
-        <text class="job-detail__meta">薪资以企业发布信息为准 · {{ jobDetail.publishedAtText }}</text>
-        <StatusBadge :text="jobDetail.statusText" tone="success" />
-        <text class="job-detail__status-copy">{{ jobDetail.statusDescription }}</text>
+        <text class="job-detail__salary">{{ jobDetail.salaryRange }}</text>
+        <view class="job-detail__meta-row" role="list" aria-label="职位基本信息">
+          <view v-for="item in jobMetaItems" :key="item.kind" class="job-detail__meta-item" role="listitem" :aria-label="`${item.label}：${item.value}`">
+            <view class="job-detail__meta-icon" :class="`is-${item.kind}`" aria-hidden="true" />
+            <text>{{ item.value }}</text>
+          </view>
+        </view>
       </view>
 
-      <view class="job-detail__section ny-card" role="region" aria-label="岗位信息">
-        <text class="ny-section-title">岗位信息</text>
-        <text class="job-detail__summary">{{ jobInfoSummary }}</text>
-        <view class="job-detail__facts">
-          <text>经验要求：{{ jobDetail.experienceRequirement }}</text>
-          <text>学历要求：{{ jobDetail.educationRequirement }}</text>
-          <text>工作城市：{{ jobDetail.workDistrict }}</text>
-          <text>福利待遇：{{ benefitText }}</text>
-        </view>
-        <view class="job-detail__tags">
-          <text v-for="tag in visibleTags" :key="tag" class="job-detail__tag">{{ tag }}</text>
-        </view>
+      <view class="job-detail__section ny-card" role="region" aria-label="职位详情">
+        <text class="ny-section-title">职位详情</text>
         <text class="job-detail__body">{{ jobDetail.detail }}</text>
       </view>
 
-      <view class="job-detail__section ny-card" role="region" aria-label="无障碍适配">
-        <text class="ny-section-title">无障碍适配</text>
+      <view v-if="employeeBenefitTags.length" class="job-detail__section ny-card" role="region" aria-label="员工福利">
+        <text class="ny-section-title">员工福利</text>
         <view class="job-detail__tags">
-          <text v-for="tag in visibleAccessibilityTags" :key="tag" class="job-detail__tag">{{ tag }}</text>
-        </view>
-        <text class="job-detail__body">状态均以文字展示，投递前会一次性提示需要补齐的资料。</text>
-      </view>
-
-      <view class="job-detail__section ny-card" role="region" aria-label="工作信息">
-        <text class="ny-section-title">工作信息</text>
-        <view class="job-detail__facts">
-          <text>招聘人数：{{ jobDetail.headcountText }}</text>
-          <text>工作时间：{{ jobDetail.workTime }}</text>
-          <text>发布时间：{{ jobDetail.publishedAtText }}</text>
-          <text>薪资月数：{{ jobDetail.salaryMonths ? `${jobDetail.salaryMonths}薪` : '以企业发布信息为准' }}</text>
+          <text v-for="tag in employeeBenefitTags" :key="tag" class="job-detail__tag">{{ tag }}</text>
         </view>
       </view>
 
-      <view class="job-detail__section ny-card" role="region" aria-label="公司信息">
-        <text class="ny-section-title">公司信息</text>
-        <view class="job-detail__company">
-          <EntityAvatar
-            :image-url="jobDetail.companyLogoUrl"
-            kind="company"
-            :name="jobDetail.companyName"
-            shape="rounded"
-            size="medium"
-          />
-          <view class="job-detail__company-copy">
-            <text class="job-detail__company-name">{{ jobDetail.companyName }}</text>
-            <text class="job-detail__meta">{{ jobDetail.companyCertified ? '已认证' : '未展示认证' }} · {{ jobDetail.companyScale }} · {{ jobDetail.companyIndustry }}</text>
+      <view class="job-detail__section ny-card" role="region" aria-label="公司与工作地址">
+        <view class="job-detail__company-header" role="button" tabindex="0" aria-label="查看公司详情" @tap="openCompanyDetail">
+          <view class="job-detail__company-header-row">
+            <view class="job-detail__company">
+              <EntityAvatar
+                :image-url="jobDetail.companyLogoUrl"
+                kind="company"
+                :name="jobDetail.companyName"
+                shape="rounded"
+                size="medium"
+              />
+              <view class="job-detail__company-copy">
+                <text class="job-detail__company-name">{{ jobDetail.companyName }}</text>
+              </view>
+            </view>
+            <text class="job-detail__company-chevron" aria-hidden="true">›</text>
           </view>
+          <text v-if="companyMetaText" class="job-detail__meta">{{ companyMetaText }}</text>
         </view>
-        <text class="job-detail__body">{{ jobDetail.companyDescription }}</text>
-        <button v-if="jobDetail.companyId !== 'company-id-pending'" class="ny-plain-button job-detail__company-link" aria-label="查看公司公开资料" @tap="openCompanyDetail">查看公司公开资料</button>
-      </view>
-
-      <view class="job-detail__section ny-card" role="region" aria-label="工作地址">
-        <text class="ny-section-title">工作地址</text>
-        <view class="job-detail__map" role="img" :aria-label="`工作地点示意图：${jobDetail.workAddressDetail}`">
+        <view class="job-detail__map" role="img" :aria-label="`工作地点示意图：${jobDetail.workAddress}`">
           <image class="job-detail__map-image" :src="jobLocationStaticMap" mode="aspectFill" />
-          <text class="job-detail__map-address">{{ jobDetail.workAddressDetail }}</text>
+          <text class="job-detail__map-address">{{ jobDetail.workAddress }}</text>
         </view>
-        <text class="job-detail__body">{{ jobDetail.workAddress }} · {{ distanceCopy }}</text>
-      </view>
-
-      <view class="job-detail__action-note ny-card">
-        <text>先看岗位信息和工作安排，再进入投递条件校验。</text>
+        <view class="job-detail__address-row">
+          <text class="job-detail__body">{{ residenceDistanceText }}</text>
+          <button class="job-detail__address-action" aria-label="前往住址管理" @tap="openAddressManagement">去修改</button>
+        </view>
       </view>
 
       <BottomActionBar
         aria-label="职位详情操作"
         :primary-disabled="openingCheck"
         :primary-text="primaryActionText"
-        secondary-text="返回职位首页"
-        layout="row"
         @primary="goCheck"
-        @secondary="goJobs"
       />
     </template>
   </view>
@@ -196,13 +210,14 @@ function handleRuntimeAction() {
 }
 
 .job-detail__hero,
-.job-detail__section,
-.job-detail__action-note {
+.job-detail__section {
   display: flex;
   flex-direction: column;
   gap: 20rpx;
   padding: 32rpx;
 }
+
+.job-detail__hero { gap: 12rpx; }
 
 .job-detail__headline {
   display: flex;
@@ -219,37 +234,99 @@ function handleRuntimeAction() {
 }
 
 .job-detail__salary {
-  flex-shrink: 0;
   color: var(--ny-color-primary);
-  font-size: var(--ny-font-job-salary-size);
+  font-size: var(--ny-font-body-size);
   font-weight: 900;
-  line-height: var(--ny-font-job-salary-line);
+  line-height: var(--ny-font-body-line);
 }
 
 .job-detail__meta,
-.job-detail__body,
-.job-detail__facts,
-.job-detail__summary,
-.job-detail__status-copy,
-.job-detail__action-note {
+.job-detail__body {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-secondary-size);
   line-height: var(--ny-font-secondary-line);
 }
 
-.job-detail__summary {
-  color: var(--ny-color-title);
-  font-weight: 800;
-}
-
-.job-detail__status-copy {
-  color: var(--ny-color-text-muted);
-}
-
-.job-detail__facts {
+.job-detail__meta-row {
   display: flex;
-  flex-direction: column;
-  gap: 10rpx;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.job-detail__meta-item {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.job-detail__meta-icon {
+  position: relative;
+  box-sizing: border-box;
+  width: 24rpx;
+  height: 24rpx;
+  flex: none;
+  color: #9CA3AA;
+}
+
+.job-detail__meta-icon.is-location {
+  width: 18rpx;
+  height: 18rpx;
+  border: 4rpx solid currentColor;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+}
+
+.job-detail__meta-icon.is-location::after {
+  position: absolute;
+  top: 3rpx;
+  left: 3rpx;
+  width: 4rpx;
+  height: 4rpx;
+  border-radius: 50%;
+  background: var(--ny-color-card-bg);
+  content: '';
+}
+
+.job-detail__meta-icon.is-experience {
+  height: 16rpx;
+  margin-top: 6rpx;
+  border: 3rpx solid currentColor;
+  border-radius: 3rpx;
+}
+
+.job-detail__meta-icon.is-experience::before {
+  position: absolute;
+  top: -8rpx;
+  left: 5rpx;
+  width: 8rpx;
+  height: 5rpx;
+  border: 3rpx solid currentColor;
+  border-bottom: 0;
+  border-radius: 3rpx 3rpx 0 0;
+  content: '';
+}
+
+.job-detail__meta-icon.is-education {
+  width: 18rpx;
+  height: 18rpx;
+  background: currentColor;
+  border-radius: 2rpx;
+  transform: rotate(45deg);
+}
+
+.job-detail__meta-icon.is-education::after {
+  position: absolute;
+  right: -5rpx;
+  bottom: -5rpx;
+  width: 3rpx;
+  height: 10rpx;
+  background: currentColor;
+  content: '';
+  transform: rotate(-45deg);
 }
 
 .job-detail__tags {
@@ -269,7 +346,24 @@ function handleRuntimeAction() {
 
 .job-detail__company {
   display: flex;
+  min-width: 0;
+  flex: 1;
   align-items: center;
+  gap: 20rpx;
+}
+
+.job-detail__company-header {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.job-detail__company-header-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
   gap: 20rpx;
 }
 
@@ -288,7 +382,12 @@ function handleRuntimeAction() {
   line-height: var(--ny-font-body-line);
 }
 
-.job-detail__company-link { align-self: flex-start; }
+.job-detail__company-chevron {
+  flex: none;
+  color: var(--ny-color-text-muted);
+  font-size: 40rpx;
+  line-height: 1;
+}
 
 .job-detail__map {
   position: relative;
@@ -317,7 +416,34 @@ function handleRuntimeAction() {
   line-height: var(--ny-font-assist-line);
   padding: 10rpx 16rpx;
   text-align: center;
+  white-space: nowrap;
 }
+
+.job-detail__address-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.job-detail__address-row .job-detail__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.job-detail__address-action {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--ny-color-primary);
+  font-size: var(--ny-font-secondary-size);
+  line-height: var(--ny-font-secondary-line);
+  margin: 0;
+  padding: 0;
+}
+
+.job-detail__address-action::after { border: 0; }
 
 .ny-large-text.job-detail {
   gap: 32rpx;
@@ -326,12 +452,13 @@ function handleRuntimeAction() {
 
 .ny-large-text.job-detail .job-detail__hero,
 .ny-large-text.job-detail .job-detail__section,
-.ny-large-text.job-detail .job-detail__action-note,
 .ny-large-text.job-detail :deep(.runtime-state) {
   gap: 28rpx;
   border-radius: 40rpx;
   padding: 40rpx 32rpx;
 }
+
+.ny-large-text.job-detail .job-detail__hero { gap: 20rpx; }
 
 .ny-large-text.job-detail .job-detail__headline {
   flex-direction: column;
@@ -359,14 +486,28 @@ function handleRuntimeAction() {
   line-height: 64rpx;
 }
 
+.ny-large-text.job-detail .job-detail__address-action {
+  font-size: 36rpx;
+  line-height: 56rpx;
+}
+
+.ny-large-text.job-detail .job-detail__meta-item {
+  font-size: 34rpx;
+  line-height: 52rpx;
+}
+
 .ny-large-text.job-detail .job-detail__tag {
   border-radius: 20rpx;
   padding: 6rpx 18rpx;
 }
 
-.ny-large-text.job-detail .job-detail__company {
-  align-items: flex-start;
-  flex-direction: column;
+.ny-large-text.job-detail .job-detail__company-name {
+  font-size: 40rpx;
+  line-height: 56rpx;
+}
+
+.ny-large-text.job-detail .job-detail__company-chevron {
+  font-size: 52rpx;
 }
 
 .ny-large-text.job-detail .job-detail__map {

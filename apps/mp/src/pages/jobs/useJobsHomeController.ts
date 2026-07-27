@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { onHide, onLoad, onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app';
+import { onHide, onLoad } from '@dcloudio/uni-app';
 import { JOB_LIST_PAGE_SIZE, getJobHomeData, loadJobHomePageData } from '@/adapters/job-adapter';
 import type { MiniappJobListQuery } from '@/adapters/miniapp-job-api';
 import { listMiniappAdministrativeDivisions } from '@/adapters/miniapp-administrative-division-api';
@@ -27,8 +27,7 @@ export function useJobsHomeController() {
   const homeData = ref(getJobHomeData());
   const activeQuery = ref<MiniappJobListQuery>({ ...DEFAULT_JOB_HOME_QUERY });
   const hasLoadedOnce = ref(false);
-  const hasShownOnce = ref(false);
-  const isRefreshing = ref(false);
+  const refreshState = ref<'idle' | 'loading' | 'success'>('idle');
   const isLoadingMore = ref(false);
   const loadMoreFailed = ref(false);
   const jobListRequestVersion = ref(0);
@@ -52,41 +51,21 @@ export function useJobsHomeController() {
   const nearbyDependencyState = ref(getNearbyJobDependencyState());
   const nearbyRuntimeCopy = ref<RuntimeStateCopy>();
   const runtimeCopy = computed(() => nearbyRuntimeCopy.value ?? baseRuntimeCopy.value);
+  let isLoadingJobs = false;
+  let refreshSuccessTimer: ReturnType<typeof setTimeout> | undefined;
 
   onLoad(() => {
     nearbyDependencyState.value = getNearbyJobDependencyState();
     void refreshExpectations();
-    void refreshJobs({ source: 'initial' });
-  });
-
-  onShow(() => {
-    nearbyDependencyState.value = getNearbyJobDependencyState();
-    if (!hasShownOnce.value) {
-      hasShownOnce.value = true;
-      return;
-    }
-
-    if (!hasLoadedOnce.value) {
-      return;
-    }
-
-    void refreshExpectations();
-    void refreshJobs({ source: 'show' });
-  });
-
-  onPullDownRefresh(() => {
-    void refreshJobs({ source: 'pull-down' });
-  });
-
-  onReachBottom(() => {
-    void loadMoreJobs();
+    void refreshJobs('initial');
   });
 
   onHide(() => {
     jobListRequestVersion.value += 1;
     expectationRequestVersion.value += 1;
     cityRequestVersion.value += 1;
-    isRefreshing.value = false;
+    isLoadingJobs = false;
+    clearRefreshFeedback();
     isLoadingMore.value = false;
     expectationActionPending.value = false;
   });
@@ -210,7 +189,7 @@ export function useJobsHomeController() {
     cityRequestVersion.value += 1;
     activeQuery.value = { ...activeQuery.value, city: city.name };
     cityPanelState.value = 'idle';
-    void refreshJobs({ source: 'query' });
+    void refreshJobs('query');
   }
 
   function clearCitySelection() {
@@ -219,7 +198,7 @@ export function useJobsHomeController() {
     cityPanelState.value = 'idle';
     cityPanelError.value = undefined;
     activeQuery.value = { ...activeQuery.value, city: undefined };
-    void refreshJobs({ source: 'query' });
+    void refreshJobs('query');
   }
 
   function clearAllQuery() {
@@ -231,7 +210,7 @@ export function useJobsHomeController() {
     cityPanelState.value = 'idle';
     cityPanelError.value = undefined;
     activeQuery.value = { ...DEFAULT_JOB_HOME_QUERY };
-    void refreshJobs({ source: 'query' });
+    void refreshJobs('query');
   }
 
   function retryCityPanel() {
@@ -311,7 +290,7 @@ export function useJobsHomeController() {
       expectationActionPending.value = false;
       pendingExpectationId.value = undefined;
       uni.showToast({ title: '已切换当前期望；职位接口暂不支持按期望筛选', icon: 'none' });
-      void refreshJobs({ source: 'query' });
+      void refreshJobs('query');
     } catch (error) {
       if (requestVersion !== expectationRequestVersion.value) {
         return;
@@ -337,31 +316,38 @@ export function useJobsHomeController() {
     expectations.value = nextExpectations;
     expectationState.value = nextExpectations.length ? 'ready' : 'empty';
     expectationError.value = undefined;
-    void refreshJobs({ source: 'query' });
+    void refreshJobs('query');
   }
 
-  async function refreshJobs(options: { source: 'initial' | 'show' | 'pull-down' | 'retry' | 'query' }) {
-    if (isRefreshing.value) {
-      if (options.source === 'pull-down') {
-        uni.stopPullDownRefresh();
-      }
+  function clearRefreshFeedback() {
+    refreshState.value = 'idle';
+    if (refreshSuccessTimer) {
+      clearTimeout(refreshSuccessTimer);
+      refreshSuccessTimer = undefined;
+    }
+  }
 
-      if (options.source === 'query') {
-        jobListRequestVersion.value += 1;
-        isRefreshing.value = false;
-      } else {
-        return;
-      }
+  async function refreshJobs(source: 'initial' | 'show' | 'pull-down' | 'retry' | 'query') {
+    if (isLoadingJobs && source !== 'query') {
+      return;
     }
 
-    isRefreshing.value = true;
+    if (source === 'query') {
+      jobListRequestVersion.value += 1;
+    }
+
+    isLoadingJobs = true;
+    clearRefreshFeedback();
+    if (source === 'pull-down') {
+      refreshState.value = 'loading';
+    }
     nearbyRuntimeCopy.value = undefined;
     isLoadingMore.value = false;
     loadMoreFailed.value = false;
     const requestVersion = jobListRequestVersion.value + 1;
     jobListRequestVersion.value = requestVersion;
 
-    if (options.source === 'initial' || options.source === 'retry' || options.source === 'query') {
+    if (source === 'initial' || source === 'retry') {
       showLoading();
     }
 
@@ -378,6 +364,12 @@ export function useJobsHomeController() {
       homeData.value = nextHomeData;
       hasLoadedOnce.value = true;
       setRuntimeState('ready');
+      if (source === 'pull-down') {
+        refreshState.value = 'success';
+        refreshSuccessTimer = setTimeout(() => {
+          clearRefreshFeedback();
+        }, 1500);
+      }
     } catch (error) {
       if (requestVersion !== jobListRequestVersion.value) {
         return;
@@ -393,18 +385,17 @@ export function useJobsHomeController() {
       }
       setRuntimeState('error');
     } finally {
-      if (options.source === 'pull-down') {
-        uni.stopPullDownRefresh();
-      }
-
       if (requestVersion === jobListRequestVersion.value) {
-        isRefreshing.value = false;
+        isLoadingJobs = false;
+        if (refreshState.value === 'loading') {
+          refreshState.value = 'idle';
+        }
       }
     }
   }
 
   async function loadMoreJobs() {
-    if (isRefreshing.value || isLoadingMore.value || runtimeState.value !== 'ready' || !homeData.value.hasMore) {
+    if (isLoadingJobs || isLoadingMore.value || runtimeState.value !== 'ready' || !homeData.value.hasMore) {
       return;
     }
 
@@ -455,21 +446,25 @@ export function useJobsHomeController() {
     }
 
     if (runtimeState.value === 'error') {
-      void refreshJobs({ source: 'retry' });
+      void refreshJobs('retry');
     }
   }
 
-  function retryLoadMoreJobs() {
-    if (!loadMoreFailed.value) {
-      return;
-    }
-
+  function loadMore() {
     void loadMoreJobs();
+  }
+
+  function refreshFromPullDown() {
+    void refreshJobs('pull-down');
+  }
+
+  function syncNearbyDependency() {
+    nearbyDependencyState.value = getNearbyJobDependencyState();
   }
 
   function applyQuery(query: MiniappJobListQuery) {
     activeQuery.value = { ...query };
-    void refreshJobs({ source: 'query' });
+    void refreshJobs('query');
   }
 
   function isNearbyAddressError(error: unknown) {
@@ -491,13 +486,16 @@ export function useJobsHomeController() {
     cityDistrictOptions,
     cityDraft,
     isLoadingMore,
+    refreshState,
     loadMoreFailed,
     runtimeState,
     runtimeMockVisible,
     runtimeCopy,
     setRuntimeState,
     handleRuntimeAction,
-    retryLoadMoreJobs,
+    loadMore,
+    refreshFromPullDown,
+    syncNearbyDependency,
     selectExpectation,
     retryExpectations,
     applyExpectations,
