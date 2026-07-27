@@ -65,10 +65,6 @@ export class ResumeLeadApplicationDomainService {
       blockReasons.push('disability_certification_required');
     }
 
-    if (resume.missingRequiredFields.length > 0) {
-      blockReasons.push('resume_incomplete');
-    }
-
     if (existing) {
       blockReasons.push('duplicate_application');
     }
@@ -102,7 +98,6 @@ export class ResumeLeadApplicationDomainService {
     if (!job) blockReasons.push('job_not_found');
     if (!hasRealname(resume)) blockReasons.push('realname_required');
     if (!eligibility.hasApprovedDisabilityCertification) blockReasons.push('disability_certification_required');
-    if (resume.missingRequiredFields.length > 0) blockReasons.push('resume_incomplete');
     if (existingApplication) blockReasons.push('duplicate_application');
 
     return {
