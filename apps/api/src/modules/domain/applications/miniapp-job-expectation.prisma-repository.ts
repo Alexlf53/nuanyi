@@ -6,9 +6,9 @@ export interface MiniappJobExpectationRow {
   title: string;
   standardJobCode: string | null;
   standardJobName: string | null;
-  jobCatalogLeafId: string | null;
-  jobCatalogLevel1Name: string | null;
-  jobCatalogLevel2Name: string | null;
+  jobCatalogLeafId: string;
+  jobCatalogLevel1Name: string;
+  jobCatalogLevel2Name: string;
   provinceCode: string | null;
   provinceName: string | null;
   cityCode: string | null;
@@ -109,9 +109,9 @@ export class MiniappJobExpectationPrismaRepository {
 function toDto(row: MiniappJobExpectationRow): MiniappJobExpectationDto {
   return {
     expectationId: row.id,
-    jobCatalogLeafId: row.jobCatalogLeafId!,
-    jobCatalogLeafName: row.standardJobName!,
-    jobCatalogPath: [row.jobCatalogLevel1Name!, row.jobCatalogLevel2Name!, row.standardJobName!],
+    jobCatalogLeafId: row.jobCatalogLeafId,
+    jobCatalogLeafName: row.standardJobName ?? row.title,
+    jobCatalogPath: [row.jobCatalogLevel1Name, row.jobCatalogLevel2Name, row.standardJobName ?? row.title],
     provinceCode: row.provinceCode!,
     provinceName: row.provinceName!,
     cityCode: row.cityCode!,

@@ -372,9 +372,9 @@ model MiniappJobExpectation {
   title             String
   standardJobCode   String?
   standardJobName   String?
-  jobCatalogLeafId  String?
-  jobCatalogLevel1Name String?
-  jobCatalogLevel2Name String?
+  jobCatalogLeafId  String
+  jobCatalogLevel1Name String
+  jobCatalogLevel2Name String
   provinceCode     String?
   provinceName     String?
   cityCode         String?

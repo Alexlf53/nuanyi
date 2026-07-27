@@ -81,10 +81,24 @@ export class EnterpriseJobCatalogApplicationService {
   }
 
   async search(query: { keyword?: string; level1Name?: string; level2Name?: string; page?: string; pageSize?: string }) {
-    const page = query.page === undefined ? 1 : Number(query.page); const pageSize = query.pageSize === undefined ? 20 : Number(query.pageSize);
-    if (!Number.isInteger(page) || page < 1 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) throw new BadRequestException('职位库分页参数无效');
-    const where = { ...(query.keyword?.trim() ? { name: { contains: query.keyword.trim(), mode: 'insensitive' as const } } : {}), ...(query.level1Name?.trim() ? { level1Name: query.level1Name.trim() } : {}), ...(query.level2Name?.trim() ? { level2Name: query.level2Name.trim() } : {}) };
-    const [items, total] = await Promise.all([this.prisma.jobCatalogLeaf.findMany({ where, orderBy: [{ level1Order: 'asc' }, { level2Order: 'asc' }, { leafOrder: 'asc' }], skip: (page - 1) * pageSize, take: pageSize }), this.prisma.jobCatalogLeaf.count({ where })]);
+    const page = query.page === undefined ? 1 : Number(query.page);
+    const pageSize = query.pageSize === undefined ? 20 : Number(query.pageSize);
+    if (!Number.isInteger(page) || page < 1 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) {
+      throw new BadRequestException('职位库分页参数无效');
+    }
+    const keyword = query.keyword?.trim();
+    const level1Name = query.level1Name?.trim();
+    const level2Name = query.level2Name?.trim();
+    const where = {
+      ...(keyword ? { name: { contains: keyword, mode: 'insensitive' as const } } : {}),
+      ...(level1Name ? { level1Name } : {}),
+      ...(level2Name ? { level2Name } : {}),
+    };
+    const orderBy = [{ level1Order: 'asc' as const }, { level2Order: 'asc' as const }, { leafOrder: 'asc' as const }];
+    const [items, total] = await Promise.all([
+      this.prisma.jobCatalogLeaf.findMany({ where, orderBy, skip: (page - 1) * pageSize, take: pageSize }),
+      this.prisma.jobCatalogLeaf.count({ where }),
+    ]);
     return { items: items.map((item) => ({ id: item.id, name: item.name, level1Name: item.level1Name, level2Name: item.level2Name })), pagination: { page, pageSize, total } };
   }
 
