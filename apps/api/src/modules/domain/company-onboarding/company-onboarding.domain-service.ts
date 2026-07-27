@@ -31,22 +31,23 @@ export class CompanyOnboardingDomainService {
     input: SubmitCompanyOnboardingInput,
     config: CompanyOnboardingAuditConfig = defaultCompanyOnboardingAuditConfig
   ): Promise<CompanyOnboardingAuditTask> {
-    return this.persistSubmission(input, config, true);
+    return this.persistSubmission(input, config, true, true);
   }
 
   async saveProfile(
     input: SubmitCompanyOnboardingInput,
     config: CompanyOnboardingAuditConfig = defaultCompanyOnboardingAuditConfig,
   ): Promise<CompanyOnboardingAuditTask> {
-    return this.persistSubmission(input, config, false);
+    return this.persistSubmission(input, config, false, false);
   }
 
   private async persistSubmission(
     input: SubmitCompanyOnboardingInput,
     config: CompanyOnboardingAuditConfig,
     requireBusinessLicense: boolean,
+    requireCompanySize: boolean,
   ): Promise<CompanyOnboardingAuditTask> {
-    this.validateSubmission(input, requireBusinessLicense);
+    this.validateSubmission(input, requireBusinessLicense, requireCompanySize);
 
     const now = new Date().toISOString();
     const uniqueKey = this.buildUniqueKey(input.adminMobile, input.unifiedSocialCreditCode, input.companyName);
@@ -70,6 +71,7 @@ export class CompanyOnboardingDomainService {
         unifiedSocialCreditCode: input.unifiedSocialCreditCode.trim(),
         legalPersonName: input.legalPersonName.trim(),
         companyNature: input.companyNature,
+        companySize: input.companySize,
         industry: input.industry,
         registeredAddress: input.registeredAddress.trim(),
         accessibilityTags: input.accessibilityTags ?? [],
@@ -404,7 +406,11 @@ export class CompanyOnboardingDomainService {
     return this.repository.getAuditTaskCountsRuntime(auditTaskId);
   }
 
-  private validateSubmission(input: SubmitCompanyOnboardingInput, requireBusinessLicense: boolean): void {
+  private validateSubmission(
+    input: SubmitCompanyOnboardingInput,
+    requireBusinessLicense: boolean,
+    requireCompanySize: boolean,
+  ): void {
     const requiredFields: Array<[keyof SubmitCompanyOnboardingInput, string]> = [
       ['companyId', 'companyId is required'],
       ['adminMobile', 'adminMobile is required'],
@@ -426,6 +432,9 @@ export class CompanyOnboardingDomainService {
 
     if (!companyNatureOptions.includes(input.companyNature)) {
       throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'companyNature is invalid');
+    }
+    if (requireCompanySize && !input.companySize) {
+      throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'companySize is required');
     }
     if (input.companySize && !companySizeOptions.includes(input.companySize)) {
       throw new CompanyOnboardingDomainError(CompanyOnboardingErrorCode.InvalidSubmission, 'companySize is invalid');

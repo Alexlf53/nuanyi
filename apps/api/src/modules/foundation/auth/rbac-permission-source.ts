@@ -471,31 +471,34 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
       companyId?: string;
     },
   ): Promise<RbacRoleRecord> {
-    await this.prisma.rbacRole.create({
-      data: {
-        id: `${surface}:${input.roleId}`,
-        surface,
-        code: input.roleId,
-        name: input.roleName,
-        memberCount: 0,
-        scopeLabel: input.scopeLabel ?? null,
-        companyId: input.companyId ?? null,
-        statusLabel: '启用',
-      },
-    });
-
-    if (input.permissionCodes.length > 0) {
-      await this.prisma.rbacRolePermission.createMany({
-        data: input.permissionCodes.map((permissionCode) => ({
-          roleId: `${surface}:${input.roleId}`,
-          permissionCode,
-        })),
+    const created = await this.prisma.$transaction(async (tx) => {
+      const roleId = `${surface}:${input.roleId}`;
+      await tx.rbacRole.create({
+        data: {
+          id: roleId,
+          surface,
+          code: input.roleId,
+          name: input.roleName,
+          memberCount: 0,
+          scopeLabel: input.scopeLabel ?? null,
+          companyId: input.companyId ?? null,
+          statusLabel: '启用',
+        },
       });
-    }
 
-    const created = await this.prisma.rbacRole.findFirst({
-      where: { surface, code: input.roleId },
-      include: { rolePermissions: true },
+      if (input.permissionCodes.length > 0) {
+        await tx.rbacRolePermission.createMany({
+          data: input.permissionCodes.map((permissionCode) => ({
+            roleId,
+            permissionCode,
+          })),
+        });
+      }
+
+      return tx.rbacRole.findFirst({
+        where: { surface, code: input.roleId },
+        include: { rolePermissions: true },
+      });
     });
 
     if (!created) {

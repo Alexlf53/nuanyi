@@ -63,7 +63,7 @@ export class EnterpriseRbacController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: EnterpriseRoleCreateDto,
   ) {
-    return ok(await this.applicationService.createRole(requireBody(body), request.requestContext));
+    return ok(await this.applicationService.createRole(requireRoleCreateBody(body), request.requestContext));
   }
 
   @Put('roles/:roleId')
@@ -73,7 +73,7 @@ export class EnterpriseRbacController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: EnterpriseRoleSaveDto,
   ) {
-    return ok(await this.applicationService.saveRole(roleId, requirePermissionCodes(body), request.requestContext));
+    return ok(await this.applicationService.saveRole(roleId, requireRoleSaveBody(body), request.requestContext));
   }
 
   @Patch('roles/:roleId/status')
@@ -96,8 +96,19 @@ export class EnterpriseRbacController {
   }
 }
 
-function requireBody<T>(body: T | undefined | null): T { if (!body || typeof body !== 'object') throw invalidRbacBody(); return body; }
+function requireRoleCreateBody(body: EnterpriseRoleCreateDto | undefined | null): EnterpriseRoleCreateDto {
+  rejectClientRoleIdentifier(body);
+  if (!body || typeof body !== 'object') throw invalidRbacBody();
+  return body;
+}
 function requireRoleIds(body: EnterpriseAccountRoleReplaceDto | undefined | null): string[] { if (!body || !Array.isArray(body.roleIds)) throw invalidRbacBody(); return body.roleIds; }
-function requirePermissionCodes(body: EnterpriseRoleSaveDto | undefined | null): EnterpriseRoleSaveDto['permissionCodes'] { if (!body || !Array.isArray(body.permissionCodes)) throw invalidRbacBody(); return body.permissionCodes; }
+function requireRoleSaveBody(body: EnterpriseRoleSaveDto | undefined | null): EnterpriseRoleSaveDto {
+  rejectClientRoleIdentifier(body);
+  if (!body || !Array.isArray(body.permissionCodes)) throw invalidRbacBody();
+  return body;
+}
 function requireRoleStatus(body: EnterpriseRoleStatusUpdateDto | undefined | null): EnterpriseRoleStatusUpdateDto['roleStatus'] { if (!body?.roleStatus) throw invalidRbacBody(); return body.roleStatus; }
+function rejectClientRoleIdentifier(body: unknown): void {
+  if (body && typeof body === 'object' && ('roleCode' in body || 'roleId' in body)) throw invalidRbacBody();
+}
 function invalidRbacBody(): BadRequestException { return new BadRequestException({ success: false, error: { code: 'ENTERPRISE_RBAC_INVALID_BODY', message: '角色请求体无效' } }); }

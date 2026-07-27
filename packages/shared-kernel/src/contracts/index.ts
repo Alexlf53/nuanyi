@@ -870,9 +870,27 @@ export interface JobPostingDto extends BaseJobPostingRequestDto {
 export interface EnterpriseJobPostingListQueryDto {
   keyword?: string;
   status?: JobStatus;
+  statusGroup?: EnterpriseJobPostingStatusGroup;
   page?: string;
   pageSize?: string;
 }
+
+export const enterpriseJobPostingStatusGroupOptions = [
+  'pending_submission',
+  'pending_review',
+  'pending_publish',
+  'published',
+] as const;
+
+export type EnterpriseJobPostingStatusGroup =
+  (typeof enterpriseJobPostingStatusGroupOptions)[number];
+
+export const enterpriseJobPostingStatusGroupStatuses = {
+  pending_submission: [JobStatus.Draft, JobStatus.AuditRejected],
+  pending_review: [JobStatus.PendingAudit],
+  pending_publish: [JobStatus.Approved, JobStatus.Offline],
+  published: [JobStatus.Published],
+} as const satisfies Record<EnterpriseJobPostingStatusGroup, readonly JobStatus[]>;
 
 export type EnterpriseJobPostingStatusCountsDto = Record<JobStatus, number>;
 
