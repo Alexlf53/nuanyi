@@ -21,7 +21,7 @@ export interface JobHomeCityDraft {
   district?: AdministrativeDivisionDto;
 }
 
-const DEFAULT_JOB_HOME_QUERY: MiniappJobListQuery = { sort: 'latest' };
+const DEFAULT_JOB_HOME_QUERY: MiniappJobListQuery = { sort: 'recommended' };
 
 export function useJobsHomeController() {
   const homeData = ref(getJobHomeData());
