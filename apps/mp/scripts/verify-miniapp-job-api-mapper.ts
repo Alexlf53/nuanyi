@@ -70,6 +70,23 @@ assert.equal(negotiableViewModel.publishedAtText, '2026-06-30 发布');
 const rangeViewModel = mapMiniappJob(rangeJob);
 assert.equal(rangeViewModel.salaryRange, '5000-8000元');
 
+const cardDisplayViewModel = mapMiniappJob({
+  ...rangeJob,
+  salaryMin: 7000,
+  salaryMax: 10000,
+  salaryMonths: 13,
+  city: '杭州市',
+  district: '滨江区',
+  educationRequirement: '高中',
+  experienceRequirement: '3-5年'
+});
+assert.equal(cardDisplayViewModel.salaryRange, '7000-10000元/13薪');
+assert.equal(cardDisplayViewModel.workCity, '杭州市');
+assert.equal(cardDisplayViewModel.workDistrict, '滨江区');
+assert.equal(cardDisplayViewModel.educationRequirement, '高中');
+assert.equal(cardDisplayViewModel.experienceRequirement, '3-5年');
+assert.equal(mapMiniappJob({ ...rangeJob, salaryMin: 10100, salaryMax: 12000 }).salaryRange, '1.01-1.2万元');
+
 const listViewModels = mapMiniappJobListResponse({
   success: true,
   data: {

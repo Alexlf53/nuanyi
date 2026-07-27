@@ -24,6 +24,7 @@ const emit = defineEmits<{
   apply: [query: MiniappJobListQuery];
   selectExpectation: [expectationId: string];
   retryExpectations: [];
+  refresh: [];
 }>();
 
 const selectedSort = ref(props.query.sort ?? 'recommended');
@@ -160,9 +161,15 @@ function selectRecommended() {
           <text class="job-home-filters__chip-caret" aria-hidden="true" />
         </button>
         <button class="job-home-filters__filter-chip" aria-label="打开职位筛选" @tap="openFilterPage">
-          筛选
-          <text class="job-home-filters__chip-caret" aria-hidden="true" />
+          <view class="job-home-filters__filter-icon" aria-hidden="true">
+            <view />
+            <view />
+            <view />
+          </view>
         </button>
+        <view class="job-home-filters__refresh-control" role="button" aria-label="刷新职位列表" @tap="emit('refresh')">
+          <view class="job-home-filters__refresh-icon" aria-hidden="true" />
+        </view>
       </view>
     </view>
 
@@ -427,6 +434,64 @@ function selectRecommended() {
   font-size: var(--ny-font-tag-size);
   line-height: var(--ny-font-tag-line);
   padding: 0 18rpx;
+}
+
+.job-home-filters__filter-chip {
+  width: 56rpx;
+  padding: 0;
+}
+
+.job-home-filters__filter-icon {
+  display: flex;
+  width: 28rpx;
+  height: 28rpx;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5rpx;
+}
+
+.job-home-filters__filter-icon view {
+  display: block;
+  height: 3rpx;
+  border-radius: 3rpx;
+  background: currentColor;
+}
+
+.job-home-filters__filter-icon view:nth-child(1) { width: 28rpx; }
+.job-home-filters__filter-icon view:nth-child(2) { width: 20rpx; }
+.job-home-filters__filter-icon view:nth-child(3) { width: 12rpx; }
+
+.job-home-filters__refresh-control {
+  display: flex;
+  width: 56rpx;
+  height: 56rpx;
+  align-items: center;
+  justify-content: center;
+  color: var(--ny-color-text-secondary);
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-filter-bg);
+}
+
+.job-home-filters__refresh-icon {
+  position: relative;
+  width: 29rpx;
+  height: 29rpx;
+  border: 4rpx solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+
+.job-home-filters__refresh-icon::after {
+  position: absolute;
+  top: 0;
+  right: -4rpx;
+  width: 10rpx;
+  height: 10rpx;
+  border-top: 4rpx solid currentColor;
+  border-right: 4rpx solid currentColor;
+  content: '';
+  transform: rotate(108deg);
 }
 
 .job-home-filters__chip-caret {
