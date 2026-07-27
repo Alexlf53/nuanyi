@@ -65,6 +65,7 @@ export interface JobSummary {
   recommendationReasons: string[];
   tags: string[];
   accessibilityTags: string[];
+  workCity: string;
   workDistrict: string;
   workAddress: string;
   workAddressDetail: string;
