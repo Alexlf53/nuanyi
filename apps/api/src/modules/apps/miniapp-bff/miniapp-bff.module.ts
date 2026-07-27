@@ -6,6 +6,7 @@ import { JobsDomainModule } from '../../domain/jobs/jobs.module';
 import { AuthModule } from '../../foundation/auth/auth.module';
 import { MaterialAccessModule } from '../../foundation/files/material-access.module';
 import { StationMessageModule } from '../../foundation/messages/station-message.module';
+import { DictionariesModule } from '../../foundation/dictionaries/dictionaries.module';
 import { MiniappApplicationApplicationService } from '../miniapp/applications/application.application-service';
 import { MiniappApplicationController } from '../miniapp/applications/application.controller';
 import { MiniappAuthController } from '../miniapp/auth/auth.controller';
@@ -39,6 +40,7 @@ import { MiniappJobExpectationController } from '../miniapp/resume/job-expectati
     DisabilityCertificationDomainModule,
     MaterialAccessModule,
     StationMessageModule,
+    DictionariesModule,
   ],
   controllers: [
     MiniappJobPostingController,

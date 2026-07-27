@@ -6,6 +6,12 @@ export interface MiniappJobExpectationRow {
   title: string;
   standardJobCode: string | null;
   standardJobName: string | null;
+  provinceCode: string | null;
+  provinceName: string | null;
+  cityCode: string | null;
+  cityName: string | null;
+  salaryMin: { toNumber(): number } | null;
+  salaryMax: { toNumber(): number } | null;
   cities: string[];
   salaryExpectation: string | null;
   industries: string[];
@@ -55,17 +61,17 @@ export class MiniappJobExpectationPrismaRepository {
     await this.prisma.$transaction(async (tx) => {
       const count = await tx.miniappJobExpectation.count({ where: { userId } });
       if (count === 0) {
-        await tx.miniappJobExpectation.create({ data: { userId, ...input, industries: input.industries ?? [], isCurrent: true } });
+        await tx.miniappJobExpectation.create({ data: { userId, ...input, salaryExpectation: null, industries: [], isCurrent: true } });
         return;
       }
-      await tx.miniappJobExpectation.create({ data: { userId, ...input, industries: input.industries ?? [], isCurrent: false } });
+      await tx.miniappJobExpectation.create({ data: { userId, ...input, salaryExpectation: null, industries: [], isCurrent: false } });
     });
   }
 
   async update(userId: string, expectationId: string, input: MiniappJobExpectationWriteDto): Promise<boolean> {
     const result = await this.prisma.miniappJobExpectation.updateMany({
       where: { id: expectationId, userId },
-      data: { ...input, industries: input.industries ?? [] },
+      data: { ...input, salaryExpectation: null, industries: [] },
     });
     return result.count > 0;
   }
@@ -103,8 +109,13 @@ function toDto(row: MiniappJobExpectationRow): MiniappJobExpectationDto {
     title: row.title,
     standardJobCode: row.standardJobCode ?? undefined,
     standardJobName: row.standardJobName ?? undefined,
+    provinceCode: row.provinceCode ?? undefined,
+    provinceName: row.provinceName ?? undefined,
+    cityCode: row.cityCode ?? undefined,
+    cityName: row.cityName ?? undefined,
+    salaryMin: row.salaryMin?.toNumber(),
+    salaryMax: row.salaryMax?.toNumber(),
     cities: row.cities,
-    salaryExpectation: row.salaryExpectation ?? undefined,
     industries: row.industries.length > 0 ? row.industries : undefined,
     isCurrent: row.isCurrent,
     createdAt: row.createdAt.toISOString(),

@@ -372,6 +372,12 @@ model MiniappJobExpectation {
   title             String
   standardJobCode   String?
   standardJobName   String?
+  provinceCode     String?
+  provinceName     String?
+  cityCode         String?
+  cityName         String?
+  salaryMin        Decimal? @db.Decimal(12, 2)
+  salaryMax        Decimal? @db.Decimal(12, 2)
   cities            String[]
   salaryExpectation String?
   industries        String[] @default([])

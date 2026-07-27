@@ -7,7 +7,6 @@ export type {
 import { BadRequestException } from '@nestjs/common';
 import { DEFAULT_COORDINATE_SYSTEM } from '@nuanyi/shared-kernel';
 import {
-  findStandardJobCatalogItem,
   resumeEducationOptions,
   type CoordinateSystem,
   type MiniappJobExpectationWriteDto,
@@ -77,37 +76,21 @@ export function parseMiniappJobExpectationWriteDto(body: unknown): MiniappJobExp
     throw invalidJobExpectationInput();
   }
   const input = body as Record<string, unknown>;
-  const title = typeof input.title === 'string' ? input.title.trim() : '';
-  const cities = Array.isArray(input.cities)
-    ? input.cities.filter((city): city is string => typeof city === 'string').map((city) => city.trim()).filter(Boolean)
-    : [];
-  const salaryExpectation = typeof input.salaryExpectation === 'string' ? input.salaryExpectation.trim() : undefined;
-  const standardJobCode = typeof input.standardJobCode === 'string' ? input.standardJobCode.trim() : undefined;
-  const standardJobName = typeof input.standardJobName === 'string' ? input.standardJobName.trim() : undefined;
-  const industries = input.industries === undefined
-    ? undefined
-    : Array.isArray(input.industries)
-      ? input.industries.filter((item): item is string => typeof item === 'string').map((item) => item.trim()).filter(Boolean)
-      : null;
-
-  if (
-    !title ||
-    cities.length === 0 ||
-    industries === null ||
-    (input.standardJobCode !== undefined && !standardJobCode) ||
-    (input.standardJobName !== undefined && !standardJobName) ||
-    Boolean(standardJobCode) !== Boolean(standardJobName)
-  ) {
+  const standardJobCode = readText(input.standardJobCode);
+  const provinceCode = readText(input.provinceCode);
+  const provinceName = readText(input.provinceName);
+  const cityCode = readText(input.cityCode);
+  const cityName = readText(input.cityName);
+  const salaryMin = input.salaryMin;
+  const salaryMax = input.salaryMax;
+  if (!standardJobCode || !provinceCode || !provinceName || !cityCode || !cityName || !isMoney(salaryMin) || !isMoney(salaryMax) || salaryMin >= salaryMax) {
     throw invalidJobExpectationInput();
   }
-  if (salaryExpectation === '') {
-    throw invalidJobExpectationInput();
-  }
-  if (standardJobCode && findStandardJobCatalogItem(standardJobCode)?.name !== standardJobName) {
-    throw invalidJobExpectationInput();
-  }
-  return { title, standardJobCode, standardJobName, cities, salaryExpectation, industries };
+  return { title: standardJobCode, cities: [cityName], standardJobCode, provinceCode, provinceName, cityCode, cityName, salaryMin, salaryMax };
 }
+
+function readText(value: unknown): string | undefined { return typeof value === 'string' && value.trim() ? value.trim() : undefined; }
+function isMoney(value: unknown): value is number { return typeof value === 'number' && Number.isFinite(value) && value >= 0 && Math.round(value * 100) === value * 100; }
 
 function invalidJobExpectationInput(): BadRequestException {
   return new BadRequestException({
