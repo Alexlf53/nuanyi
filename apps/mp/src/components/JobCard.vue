@@ -10,7 +10,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  tap: [jobId: string];
+  select: [jobId: string];
 }>();
 
 const jobRequirementTags = computed(() => [props.job.educationRequirement, props.job.experienceRequirement].filter(Boolean));
@@ -28,7 +28,7 @@ const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistric
     role="button"
     tabindex="0"
     :aria-label="`${job.title}，${job.salaryRange}，${job.companyName}，查看职位详情`"
-    @tap="emit('tap', job.id)"
+    @tap="emit('select', job.id)"
   >
     <view class="job-card__headline">
       <text class="job-card__title">{{ job.title }}</text>
