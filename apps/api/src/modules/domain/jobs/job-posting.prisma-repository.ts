@@ -5,6 +5,8 @@ import {
   getPublicJobDisabilityLevelUpperBound,
   getPublicJobSalaryRangeBounds,
   JobStatus,
+  enterpriseJobPostingStatusGroupStatuses,
+  type EnterpriseJobPostingStatusGroup,
   PublicJobSearchQueryDto,
   resumeEducationOptions,
   resumeWorkYearsOptions,
@@ -104,7 +106,7 @@ export interface JobPostingPrismaRepositoryPort {
   findByAuditTaskId(auditTaskId: string): Promise<JobPostingRecord | null>;
   findCurrentByAuditTaskId(auditTaskId: string): Promise<JobPostingRecord | null>;
   listByCompany(companyId: string): Promise<JobPostingRecord[]>;
-  listByCompanyPage(input: { companyId: string; page: number; pageSize: number; status?: JobStatus; keyword?: string }): Promise<{ items: JobPostingRecord[]; total: number; statusCounts: Record<JobStatus, number> }>;
+  listByCompanyPage(input: { companyId: string; page: number; pageSize: number; status?: JobStatus; statusGroup?: EnterpriseJobPostingStatusGroup; keyword?: string }): Promise<{ items: JobPostingRecord[]; total: number; statusCounts: Record<JobStatus, number> }>;
   listPublished(): Promise<JobPostingRecord[]>;
   listPublishedPage(input: PublishedJobPageInput): Promise<{ items: JobPostingRecord[]; total: number }>;
   listAuditTasks(status?: JobStatus): Promise<JobPostingAuditTask[]>;
@@ -252,9 +254,13 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
     return rows.map(mapPrismaJobRowToJobPostingRecord);
   }
 
-  async listByCompanyPage(input: { companyId: string; page: number; pageSize: number; status?: JobStatus; keyword?: string }) {
+  async listByCompanyPage(input: { companyId: string; page: number; pageSize: number; status?: JobStatus; statusGroup?: EnterpriseJobPostingStatusGroup; keyword?: string }) {
     const baseWhere = createCompanyJobWhere({ companyId: input.companyId, keyword: input.keyword });
-    const where = input.status ? { ...baseWhere, status: input.status } : baseWhere;
+    const where = input.status
+      ? { ...baseWhere, status: input.status }
+      : input.statusGroup
+        ? { ...baseWhere, status: { in: enterpriseJobPostingStatusGroupStatuses[input.statusGroup] } }
+        : baseWhere;
     const [rows, total, statusRows] = await Promise.all([
       this.prisma.job.findMany({ where, orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], skip: (input.page - 1) * input.pageSize, take: input.pageSize }),
       this.prisma.job.count({ where }),

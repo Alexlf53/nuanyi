@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import {
   EnterprisePermissionCode,
 } from '@nuanyi/shared-kernel';
@@ -19,6 +20,7 @@ import type {
   EnterpriseRoleDto,
   EnterpriseRoleListDto,
   EnterpriseRoleListQueryDto,
+  EnterpriseRoleSaveDto,
 } from './rbac.dto';
 import { EnterpriseAccountPrismaRepository } from './enterprise-account.prisma-repository';
 import { toPageMeta } from '../../../../common/dto/pagination.dto';
@@ -141,13 +143,9 @@ export class EnterpriseRbacApplicationService {
     requestContext: RequestContext,
   ): Promise<EnterpriseRoleDto> {
     const companyId = this.requireEnterpriseCompanyId(requestContext);
-    const roleId = this.normalizeRoleId(input.roleId);
+    const roleId = `enterprise_custom_${randomUUID().replace(/-/g, '')}`;
     const roleName = this.normalizeRoleName(input.roleName);
     const permissionCodes = this.normalizePermissionCodes(input.permissionCodes ?? []);
-    const existing = await this.rbacPermissionSource.getRole('enterprise', roleId);
-    if (existing) {
-      throw new ConflictException('角色编码已存在');
-    }
 
     const created = await this.rbacPermissionSource.createRole('enterprise', {
       roleId,
@@ -174,7 +172,7 @@ export class EnterpriseRbacApplicationService {
 
   async saveRole(
     roleId: string,
-    permissionCodes: EnterprisePermissionCode[],
+    input: EnterpriseRoleSaveDto,
     requestContext: RequestContext,
   ): Promise<EnterpriseRoleDto> {
     if (requestContext.source !== 'enterprise' || !requestContext.actor.companyId) {
@@ -185,7 +183,10 @@ export class EnterpriseRbacApplicationService {
     if (!current.companyId) {
       throw new ConflictException('受保护角色不允许修改');
     }
-    const role = await this.rbacPermissionSource.saveRolePermissions('enterprise', roleId, permissionCodes) as EnterpriseRoleDto | null;
+    const role = await this.rbacPermissionSource.updateRoleProfile('enterprise', roleId, {
+      roleName: input.roleName === undefined ? current.roleName : this.normalizeRoleName(input.roleName),
+      permissionCodes: this.normalizePermissionCodes(input.permissionCodes),
+    });
     if (!role) {
       throw new NotFoundException('角色不存在');
     }
@@ -197,7 +198,7 @@ export class EnterpriseRbacApplicationService {
       outcome: 'accepted',
       correlationId: `${requestContext.actor.companyId}:${roleId}`,
     });
-    return mapEnterpriseRole(role as unknown as RbacRoleRecord);
+    return mapEnterpriseRole(role);
   }
 
   async updateRoleStatus(
@@ -312,14 +313,6 @@ export class EnterpriseRbacApplicationService {
 
   private async requireBindableRole(roleId: string, companyId: string): Promise<RbacRoleRecord> {
     return this.requireManagedRole(roleId, companyId);
-  }
-
-  private normalizeRoleId(roleId: string): string {
-    const normalized = roleId.trim();
-    if (!normalized) {
-      throw new BadRequestException('角色编码不能为空');
-    }
-    return normalized;
   }
 
   private normalizeRoleName(roleName: string): string {

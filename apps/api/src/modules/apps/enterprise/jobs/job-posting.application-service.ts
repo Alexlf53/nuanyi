@@ -2,6 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   accessibilityTagOptions,
   JobStatus,
+  enterpriseJobPostingStatusGroupOptions,
+  enterpriseJobPostingStatusGroupStatuses,
+  type EnterpriseJobPostingStatusGroup,
   type AccessibilityTag,
 } from '@nuanyi/shared-kernel';
 import { toPageMeta } from '../../../../common/dto/pagination.dto';
@@ -101,10 +104,18 @@ export class EnterpriseJobPostingApplicationService {
       const page = this.normalizePositiveInteger(query.page, 1, 'page');
       const pageSize = this.normalizePositiveInteger(query.pageSize, 20, 'pageSize');
       const status = this.normalizeStatus(query.status);
+      const statusGroup = this.normalizeStatusGroup(query.statusGroup);
+      if (status && statusGroup) {
+        throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '职位状态筛选不能同时指定状态组');
+      }
       const keyword = this.normalizeKeyword(query.keyword);
       const toPage = (jobs: EnterpriseJobPostingDto[]) => {
         const baseItems = jobs.filter((job) => !keyword || job.title.toLocaleLowerCase().includes(keyword));
-        const filtered = baseItems.filter((job) => !status || job.status === status);
+        const filtered = baseItems.filter((job) =>
+          status
+            ? job.status === status
+            : !statusGroup || (enterpriseJobPostingStatusGroupStatuses[statusGroup] as readonly JobStatus[]).includes(job.status),
+        );
         const start = (page - 1) * pageSize;
 
         return {
@@ -115,7 +126,7 @@ export class EnterpriseJobPostingApplicationService {
       };
 
       return this.domainService.usesPrismaRuntime()
-        ? this.domainService.listByCompanyPageRuntime({ companyId: session.companyId, page, pageSize, status, keyword }).then((result) => result ? { items: result.items, pagination: toPageMeta(page, pageSize, result.total), statusCounts: result.statusCounts } : toPage(this.domainService.listByCompany(session.companyId))).catch((error) => mapJobPostingDomainError(error))
+        ? this.domainService.listByCompanyPageRuntime({ companyId: session.companyId, page, pageSize, status, statusGroup, keyword }).then((result) => result ? { items: result.items, pagination: toPageMeta(page, pageSize, result.total), statusCounts: result.statusCounts } : toPage(this.domainService.listByCompany(session.companyId))).catch((error) => mapJobPostingDomainError(error))
         : toPage(this.domainService.listByCompany(session.companyId));
     } catch (error) {
       mapJobPostingDomainError(error);
@@ -214,6 +225,14 @@ export class EnterpriseJobPostingApplicationService {
     }
 
     throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '职位状态无效');
+  }
+
+  private normalizeStatusGroup(statusGroup?: string): EnterpriseJobPostingStatusGroup | undefined {
+    if (!statusGroup) return undefined;
+    if (enterpriseJobPostingStatusGroupOptions.includes(statusGroup as EnterpriseJobPostingStatusGroup)) {
+      return statusGroup as EnterpriseJobPostingStatusGroup;
+    }
+    throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '职位状态组无效');
   }
 
   private normalizeKeyword(keyword?: string): string | undefined {

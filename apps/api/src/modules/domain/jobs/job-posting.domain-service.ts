@@ -417,7 +417,14 @@ export class JobPostingDomainService {
     return this.prismaRepository ? this.prismaRepository.listByCompany(companyId) : this.listByCompany(companyId);
   }
 
-  async listByCompanyPageRuntime(input: { companyId: string; page: number; pageSize: number; status?: JobStatus; keyword?: string }) {
+  async listByCompanyPageRuntime(input: {
+    companyId: string;
+    page: number;
+    pageSize: number;
+    status?: JobStatus;
+    statusGroup?: import('@nuanyi/shared-kernel').EnterpriseJobPostingStatusGroup;
+    keyword?: string;
+  }) {
     return this.prismaRepository ? this.prismaRepository.listByCompanyPage(input) : null;
   }
 
