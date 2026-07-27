@@ -230,12 +230,11 @@ export function JobAuditPage() {
       if (requestId !== listRequestId.current) {
         return;
       }
-      const tab = query.tab ?? JOB_AUDIT_DEFAULT_TAB;
       setRows(result.rows);
       setPage(result.pagination.page);
       setPageSize(result.pagination.pageSize);
       setTotal(result.pagination.total);
-      setTabCounts((current) => ({ ...current, [tab]: result.pagination.total }));
+      setTabCounts(result.statusCounts);
     } catch (error) {
       if (requestId !== listRequestId.current) {
         return;

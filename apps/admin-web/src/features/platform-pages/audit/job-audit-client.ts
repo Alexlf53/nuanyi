@@ -3,17 +3,93 @@
 import {
   requestAdminJson,
 } from '../shared/admin-api-client';
-import type {
-  JobPostingAuditLogDetailDto,
-  JobPostingAuditTaskDetailDto,
-  JobPostingAuditTaskDto,
-} from './job-audit-api';
+import type { JobPostingAuditTaskListDto } from '@nuanyi/shared-kernel';
 
-export type PageResponseDto<TItem> = {
-  items: TItem[];
-  pagination: {
-    page: number;
-    pageSize: number;
+export type JobPostingAuditTaskDto = JobPostingAuditTaskListDto['items'][number] & {
+  jobTitle?: string;
+  auditStatus?: string;
+  listingStatus?: string;
+  riskResult?: string;
+};
+
+export type JobPostingAuditTaskDetailDto = JobPostingAuditTaskDto & {
+  description?: string;
+  jobDescription?: string;
+  job_description?: string;
+  address?: string;
+  workAddress?: string;
+  work_address?: string;
+  salaryMin?: number | string;
+  salaryMax?: number | string;
+  salary_min?: number | string;
+  salary_max?: number | string;
+  salaryMode?: string;
+  salary_mode?: string;
+  salaryNegotiable?: boolean;
+  salary_negotiable?: boolean;
+  isSalaryNegotiable?: boolean;
+  is_salary_negotiable?: boolean;
+  experienceRequirement?: string;
+  experience_requirement?: string;
+  educationRequirement?: string;
+  education_requirement?: string;
+  accessibilityTags?: string[];
+  accessibility_tags?: string[];
+  workProvince?: string;
+  workCity?: string;
+  workDistrict?: string;
+  work_province?: string;
+  work_city?: string;
+  work_district?: string;
+  job?: {
+    content?: string;
+    description?: string;
+    jobDescription?: string;
+    job_description?: string;
+    workAddress?: string;
+    address?: string;
+    work_address?: string;
+    salaryMin?: number | string;
+    salaryMax?: number | string;
+    salary_min?: number | string;
+    salary_max?: number | string;
+    salaryMode?: string;
+    salary_mode?: string;
+    salaryNegotiable?: boolean;
+    salary_negotiable?: boolean;
+    isSalaryNegotiable?: boolean;
+    is_salary_negotiable?: boolean;
+    experienceRequirement?: string;
+    experience_requirement?: string;
+    educationRequirement?: string;
+    education_requirement?: string;
+    accessibilityTags?: string[];
+    accessibility_tags?: string[];
+    workProvince?: string;
+    workCity?: string;
+    workDistrict?: string;
+    work_province?: string;
+    work_city?: string;
+    work_district?: string;
+  };
+  rejectReason?: string;
+};
+
+export type JobPostingAuditLogDetailDto = {
+  auditTaskId?: string;
+  profile?: {
+    title?: string;
+    jobTitle?: string;
+    companyName?: string;
+  };
+  logs?: Array<{
+    operation?: string;
+    time?: string;
+    remark?: string | null;
+  }>;
+  pagination?: {
+    page?: number;
+    pageSize?: number;
     total?: number;
     totalItems?: number;
     totalPages?: number;
@@ -70,7 +146,7 @@ export function buildReviewRequestInit(result: 'approved' | 'rejected', rejectRe
 
 export const jobAuditClient = {
   list(path: string) {
-    return requestJson<PageResponseDto<JobPostingAuditTaskDto>>(path);
+    return requestJson<JobPostingAuditTaskListDto>(path);
   },
   detail(auditTaskId: string) {
     return requestJson<JobPostingAuditTaskDetailDto>(
