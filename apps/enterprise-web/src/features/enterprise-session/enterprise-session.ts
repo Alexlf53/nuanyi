@@ -42,8 +42,11 @@ export function getEnterpriseBearerHeaders(session: Pick<EnterpriseAuthSession, 
   };
 }
 
-export function getEnterpriseSession(serializedSession: string | undefined): EnterpriseSession {
-  return toEnterpriseSession(getEnterpriseAuthSession(serializedSession));
+export function getEnterpriseSession(
+  serializedSession: string | undefined,
+  companyAuthStatus: CompanyAuthStatus,
+): EnterpriseSession {
+  return toEnterpriseSession(getEnterpriseAuthSession(serializedSession), companyAuthStatus);
 }
 
 export function getEnterpriseAuthSessionFromBrowser(): EnterpriseAuthSession {
@@ -74,7 +77,10 @@ export function getEnterpriseAuthSession(serializedSession: string | undefined):
   return parseEnterpriseAuthSession(serializedSession);
 }
 
-export function toEnterpriseSession(session: EnterpriseAuthSession): EnterpriseSession {
+export function toEnterpriseSession(
+  session: EnterpriseAuthSession,
+  companyAuthStatus: CompanyAuthStatus,
+): EnterpriseSession {
   return {
     account: {
       id: session.accountId,
@@ -85,7 +91,7 @@ export function toEnterpriseSession(session: EnterpriseAuthSession): EnterpriseS
       id: session.companyId,
       name: resolveEnterpriseCompanyName(session),
       shortName: resolveEnterpriseCompanyShortName(session),
-      authStatus: CompanyAuthStatus.Approved,
+      authStatus: companyAuthStatus,
     },
     roles: session.roles,
     permissions: session.permissions,

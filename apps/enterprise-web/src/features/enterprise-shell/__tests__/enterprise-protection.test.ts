@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { EnterprisePermissionCode, EnterpriseRoleCode } from '@nuanyi/shared-kernel';
+import { CompanyAuthStatus, EnterprisePermissionCode, EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 
 import {
   canAccessEnterpriseRoute,
@@ -9,7 +9,7 @@ import { getEnterpriseSession } from '../../enterprise-session/enterprise-sessio
 
 describe('enterprise protected route decisions', () => {
   it('rejects a missing enterprise API session', () => {
-    assert.throws(() => getEnterpriseSession(undefined), /企业登录状态缺失/);
+    assert.throws(() => getEnterpriseSession(undefined, CompanyAuthStatus.Approved), /企业登录状态缺失/);
   });
 
   it('blocks HR users from direct account and role management access', async () => {
@@ -20,7 +20,7 @@ describe('enterprise protected route decisions', () => {
       accountId: 'account-hr',
       roles: [EnterpriseRoleCode.Hr],
       permissions: [EnterprisePermissionCode.JobView],
-    }));
+    }), CompanyAuthStatus.Approved);
 
     assert.equal(canAccessEnterpriseRoute(hrSession, EnterprisePermissionCode.RbacManage), false);
   });
@@ -33,9 +33,22 @@ describe('enterprise protected route decisions', () => {
       accountId: 'account-admin',
       roles: [EnterpriseRoleCode.Admin],
       permissions: [EnterprisePermissionCode.JobView, EnterprisePermissionCode.RbacManage],
-    }));
+    }), CompanyAuthStatus.Approved);
 
     assert.equal(canAccessEnterpriseRoute(adminSession, EnterprisePermissionCode.RbacManage), true);
+  });
+
+  it('preserves the API-returned company authentication status in the session', () => {
+    const rejectedSession = getEnterpriseSession(JSON.stringify({
+      token: 'token-rejected',
+      mustChangePassword: false,
+      companyId: 'company-1',
+      accountId: 'account-admin',
+      roles: [EnterpriseRoleCode.Admin],
+      permissions: [EnterprisePermissionCode.CompanyView],
+    }), CompanyAuthStatus.Rejected);
+
+    assert.equal(rejectedSession.company.authStatus, CompanyAuthStatus.Rejected);
   });
 
   it('rejects sessions missing roles or permissions instead of defaulting admin access', () => {
@@ -45,7 +58,7 @@ describe('enterprise protected route decisions', () => {
       companyId: 'company-1',
       accountId: 'account-hr',
       permissions: [EnterprisePermissionCode.JobView],
-    })), /企业登录状态无效/);
+    }), CompanyAuthStatus.Approved), /企业登录状态无效/);
 
     assert.throws(() => getEnterpriseSession(JSON.stringify({
       token: 'token-missing-permissions',
@@ -53,6 +66,6 @@ describe('enterprise protected route decisions', () => {
       companyId: 'company-1',
       accountId: 'account-hr',
       roles: [EnterpriseRoleCode.Hr],
-    })), /企业登录状态无效/);
+    }), CompanyAuthStatus.Approved), /企业登录状态无效/);
   });
 });
