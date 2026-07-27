@@ -11,6 +11,7 @@ const DEFAULT_GUARD_FILES = [
   'admin-acceptance-auth-truth.typecheck.ts',
   'admin-session-trust-boundary.typecheck.ts',
   'admin-action-permission-fail-closed.typecheck.ts',
+  'admin-job-audit-tab-counts-truth.typecheck.ts',
 ];
 
 const guardDir = join(process.cwd(), 'scripts/source-guards');

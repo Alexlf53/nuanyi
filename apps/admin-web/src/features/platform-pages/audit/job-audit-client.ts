@@ -14,10 +14,20 @@ export type PageResponseDto<TItem> = {
   pagination: {
     page: number;
     pageSize: number;
-    total?: number;
-    totalItems?: number;
-    totalPages?: number;
+    totalItems: number;
+    totalPages: number;
   };
+};
+
+export type JobPostingAuditStatusCountsDto = {
+  total: number;
+  pending_audit: number;
+  approved: number;
+  audit_rejected: number;
+};
+
+export type JobPostingAuditListResponseDto = PageResponseDto<JobPostingAuditTaskDto> & {
+  statusCounts: JobPostingAuditStatusCountsDto;
 };
 
 export const jobAuditApiEndpoints = {
@@ -70,7 +80,7 @@ export function buildReviewRequestInit(result: 'approved' | 'rejected', rejectRe
 
 export const jobAuditClient = {
   list(path: string) {
-    return requestJson<PageResponseDto<JobPostingAuditTaskDto>>(path);
+    return requestJson<JobPostingAuditListResponseDto>(path);
   },
   detail(auditTaskId: string) {
     return requestJson<JobPostingAuditTaskDetailDto>(

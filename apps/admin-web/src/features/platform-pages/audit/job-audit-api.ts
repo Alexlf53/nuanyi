@@ -8,6 +8,7 @@ import {
   getSafeJobAuditErrorMessage,
   jobAuditClient,
 } from './job-audit-client';
+import type { JobPostingAuditStatusCountsDto } from './job-audit-client';
 
 export {
   JobAuditApiError,
@@ -86,6 +87,7 @@ export type JobAuditListResult = {
     total: number;
     totalPages?: number;
   };
+  statusCounts: Record<JobAuditTabKey, number>;
 };
 
 export type JobAuditTabKey = 'pending' | 'all' | 'approved' | 'rejected';
@@ -406,6 +408,17 @@ function getApiStatusParam(tab?: JobAuditTabKey) {
   return apiStatusMap[tab];
 }
 
+export function mapJobAuditStatusCountsForTabs(
+  statusCounts: JobPostingAuditStatusCountsDto,
+): Record<JobAuditTabKey, number> {
+  return {
+    all: statusCounts.total,
+    pending: statusCounts.pending_audit,
+    approved: statusCounts.approved,
+    rejected: statusCounts.audit_rejected,
+  };
+}
+
 export function canApproveJob(status: JobAuditStatus, session?: AdminPermissionSession | null) {
   return canUseAuditReviewPermission(session) && status === AuditStatus.PlatformPending;
 }
@@ -441,9 +454,10 @@ export const jobAuditApi = {
       pagination: {
         page: response.pagination.page,
         pageSize: response.pagination.pageSize,
-        total: response.pagination.totalItems ?? response.pagination.total ?? response.items.length,
+        total: response.pagination.totalItems,
         totalPages: response.pagination.totalPages,
       },
+      statusCounts: mapJobAuditStatusCountsForTabs(response.statusCounts),
     };
   },
 
