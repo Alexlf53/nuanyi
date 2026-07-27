@@ -29,7 +29,6 @@ export function useJobsHomeController() {
   const hasLoadedOnce = ref(false);
   const hasShownOnce = ref(false);
   const isRefreshing = ref(false);
-  const refreshSuccessVisible = ref(false);
   const isLoadingMore = ref(false);
   const loadMoreFailed = ref(false);
   const jobListRequestVersion = ref(0);
@@ -53,7 +52,6 @@ export function useJobsHomeController() {
   const nearbyDependencyState = ref(getNearbyJobDependencyState());
   const nearbyRuntimeCopy = ref<RuntimeStateCopy>();
   const runtimeCopy = computed(() => nearbyRuntimeCopy.value ?? baseRuntimeCopy.value);
-  let refreshSuccessTimer: ReturnType<typeof setTimeout> | undefined;
 
   onLoad(() => {
     nearbyDependencyState.value = getNearbyJobDependencyState();
@@ -77,7 +75,6 @@ export function useJobsHomeController() {
   });
 
   onPullDownRefresh(() => {
-    uni.stopPullDownRefresh();
     void refreshJobs({ source: 'pull-down' });
   });
 
@@ -90,11 +87,6 @@ export function useJobsHomeController() {
     expectationRequestVersion.value += 1;
     cityRequestVersion.value += 1;
     isRefreshing.value = false;
-    refreshSuccessVisible.value = false;
-    if (refreshSuccessTimer) {
-      clearTimeout(refreshSuccessTimer);
-      refreshSuccessTimer = undefined;
-    }
     isLoadingMore.value = false;
     expectationActionPending.value = false;
   });
@@ -363,11 +355,6 @@ export function useJobsHomeController() {
     }
 
     isRefreshing.value = true;
-    refreshSuccessVisible.value = false;
-    if (refreshSuccessTimer) {
-      clearTimeout(refreshSuccessTimer);
-      refreshSuccessTimer = undefined;
-    }
     nearbyRuntimeCopy.value = undefined;
     isLoadingMore.value = false;
     loadMoreFailed.value = false;
@@ -391,13 +378,6 @@ export function useJobsHomeController() {
       homeData.value = nextHomeData;
       hasLoadedOnce.value = true;
       setRuntimeState('ready');
-      if (options.source === 'pull-down') {
-        refreshSuccessVisible.value = true;
-        refreshSuccessTimer = setTimeout(() => {
-          refreshSuccessVisible.value = false;
-          refreshSuccessTimer = undefined;
-        }, 1500);
-      }
     } catch (error) {
       if (requestVersion !== jobListRequestVersion.value) {
         return;
@@ -487,14 +467,6 @@ export function useJobsHomeController() {
     void loadMoreJobs();
   }
 
-  function refreshFromPullDown() {
-    void refreshJobs({ source: 'pull-down' });
-  }
-
-  function loadMoreFromScroll() {
-    void loadMoreJobs();
-  }
-
   function applyQuery(query: MiniappJobListQuery) {
     activeQuery.value = { ...query };
     void refreshJobs({ source: 'query' });
@@ -519,8 +491,6 @@ export function useJobsHomeController() {
     cityDistrictOptions,
     cityDraft,
     isLoadingMore,
-    isRefreshing,
-    refreshSuccessVisible,
     loadMoreFailed,
     runtimeState,
     runtimeMockVisible,
@@ -528,8 +498,6 @@ export function useJobsHomeController() {
     setRuntimeState,
     handleRuntimeAction,
     retryLoadMoreJobs,
-    refreshFromPullDown,
-    loadMoreFromScroll,
     selectExpectation,
     retryExpectations,
     applyExpectations,

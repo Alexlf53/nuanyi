@@ -68,7 +68,7 @@ assert.equal(negotiableViewModel.statusDescription, '职位状态以企业发布
 assert.equal(negotiableViewModel.publishedAtText, '2026-06-30 发布');
 
 const rangeViewModel = mapMiniappJob(rangeJob);
-assert.equal(rangeViewModel.salaryRange, '5000-8000元');
+assert.equal(rangeViewModel.salaryRange, '5000-8000K');
 
 const listViewModels = mapMiniappJobListResponse({
   success: true,
@@ -134,7 +134,7 @@ const detailViewModel = mapMiniappJobDetailResponse({
   data: rangeJob
 });
 assert.equal(detailViewModel?.id, 'job-api-range');
-assert.equal(detailViewModel?.salaryRange, '5000-8000元');
+assert.equal(detailViewModel?.salaryRange, '5000-8000K');
 
 const multilineDetailViewModel = mapMiniappJob({
   ...rangeJob,
@@ -150,7 +150,7 @@ const fallbackViewModel = mapMiniappJob({
 });
 assert.equal(fallbackViewModel.title, '职位名称待同步');
 assert.equal(fallbackViewModel.companyName, '企业名称待同步');
-assert.equal(fallbackViewModel.workDistrict, '');
+assert.equal(fallbackViewModel.workDistrict, '地区待同步');
 assert.equal(fallbackViewModel.experienceRequirement, '经验不限');
 assert.equal(fallbackViewModel.educationRequirement, '学历不限');
 assert.deepEqual(fallbackViewModel.accessibilityTags, []);
@@ -158,7 +158,7 @@ assert.equal(fallbackViewModel.detail, '职位详情待同步');
 assert.equal(fallbackViewModel.companyDescription, '企业说明待同步');
 assert.equal(fallbackViewModel.headcountText, '招聘人数待同步');
 assert.equal(fallbackViewModel.workAddress, '详细地址待同步');
-assert.equal(fallbackViewModel.distanceText, '');
+assert.equal(fallbackViewModel.distanceText, '距离待同步');
 assert.equal(fallbackViewModel.salaryRange, '面议');
 assert.equal(fallbackViewModel.publishedAtText, '发布时间待同步');
 

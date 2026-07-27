@@ -13,12 +13,8 @@ const emit = defineEmits<{
   tap: [jobId: string];
 }>();
 
-const jobRequirementTags = computed(() => [props.job.educationRequirement, props.job.experienceRequirement].filter(Boolean));
-const displayTags = computed(() => [
-  ...jobRequirementTags.value,
-  ...props.job.tags.slice(0, 3)
-].slice(0, 5));
-const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistrict].filter(Boolean).join('·'));
+const jobRequirementSummary = computed(() => `${props.job.experienceRequirement} · ${props.job.educationRequirement}`);
+const jobWorkSummary = computed(() => `${props.job.workDistrict}${props.compact ? '' : ` · ${props.job.workAddress.replace(props.job.workDistrict, '')}`}`);
 </script>
 
 <template>
@@ -35,6 +31,7 @@ const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistric
       <text class="job-card__salary">{{ job.salaryRange }}</text>
     </view>
     <text v-if="job.standardJobName" class="job-card__standard-name">标准职位：{{ job.standardJobName }}</text>
+    <text v-if="job.salaryMonths" class="job-card__salary-months">{{ job.salaryMonths }}薪</text>
     <view class="job-card__company">
       <EntityAvatar
         :image-url="job.companyLogoUrl"
@@ -52,12 +49,16 @@ const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistric
         </text>
       </view>
     </view>
+    <text class="job-card__summary">{{ jobRequirementSummary }}</text>
     <view v-if="!compact" class="job-card__tags">
-      <text v-for="(tag, index) in displayTags" :key="index" class="job-card__tag">{{ tag }}</text>
+      <text v-for="tag in job.tags.slice(0, 3)" :key="tag" class="job-card__tag">{{ tag }}</text>
+    </view>
+    <view v-if="job.recommendationReasons.length" class="job-card__recommendation-reasons" aria-label="职位推荐依据">
+      <text v-for="reason in job.recommendationReasons" :key="reason" class="job-card__recommendation-reason">{{ reason }}</text>
     </view>
     <view class="job-card__place">
       <text>{{ jobWorkSummary }}</text>
-      <text v-if="job.distanceText && job.distanceText !== '距离待同步'"> {{ job.distanceText.startsWith('·') ? '' : ' ' }}{{ job.distanceText }}</text>
+      <text v-if="job.distanceText"> · {{ job.distanceText }}</text>
     </view>
   </view>
 </template>
@@ -96,9 +97,9 @@ const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistric
 .job-card__salary {
   flex-shrink: 0;
   color: var(--ny-color-primary);
-  font-size: 30rpx;
+  font-size: var(--ny-font-job-salary-size);
   font-weight: 900;
-  line-height: 42rpx;
+  line-height: var(--ny-font-job-salary-line);
   text-align: right;
 }
 
@@ -127,6 +128,13 @@ const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistric
   gap: 4rpx;
 }
 
+.job-card__summary {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-assist-size);
+  font-weight: 800;
+  line-height: var(--ny-font-assist-line);
+}
+
 .job-card__tags {
   display: flex;
   flex-wrap: wrap;
@@ -146,6 +154,18 @@ const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistric
   color: var(--ny-color-text-muted);
   font-size: var(--ny-font-assist-size);
   font-weight: 500;
+  line-height: var(--ny-font-assist-line);
+}
+
+.job-card__recommendation-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.job-card__recommendation-reason {
+  color: var(--ny-color-primary);
+  font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
 }
 
@@ -177,8 +197,6 @@ const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistric
   flex: none;
   margin-left: 0;
   text-align: left;
-  font-size: 38rpx;
-  line-height: 52rpx;
 }
 
 .job-card--large .job-card__tags {

@@ -148,67 +148,42 @@ function normalizeRecommendationReasons(values?: PublicJobRecommendationReasonDt
     .map((item) => item.label.trim());
 }
 
-function formatSalaryAmount(value: number) {
-  if (value <= 10000) {
-    return `${Math.round(value)}元`;
-  }
-
-  return `${Number((value / 10000).toFixed(2))}万元`;
-}
-
-function formatSalaryRange(min: number, max: number) {
-  if (max <= 10000) {
-    return `${Math.round(min)}-${Math.round(max)}元`;
-  }
-
-  if (min > 10000) {
-    return `${Number((min / 10000).toFixed(2))}-${Number((max / 10000).toFixed(2))}万元`;
-  }
-
-  return `${formatSalaryAmount(min)}-${formatSalaryAmount(max)}`;
-}
-
-function appendSalaryMonths(value: string, salaryMonths?: number | null) {
-  return typeof salaryMonths === 'number' && salaryMonths > 12
-    ? `${value}/${salaryMonths}薪`
-    : value;
-}
-
 function formatSalary(job: MiniappJobDto) {
+  if (job.salaryText) {
+    return job.salaryText;
+  }
+
+  if (typeof job.salary === 'string' && job.salary.trim()) {
+    return job.salary.trim();
+  }
+
   const salary = typeof job.salary === 'object' && job.salary ? job.salary : undefined;
+  if (salary?.text) {
+    return salary.text;
+  }
+
   const salaryType = firstText(job.salaryMode, salary?.type, job.salaryType)?.toLowerCase();
   if (salaryType === 'negotiable' || salaryType === '面议') {
-    return appendSalaryMonths('面议', job.salaryMonths);
+    return '面议';
   }
 
   const min = salary?.min ?? job.salaryMin ?? job.minSalary;
   const max = salary?.max ?? job.salaryMax ?? job.maxSalary;
+  const unit = firstText(salary?.unit, job.salaryUnit) ?? 'K';
 
   if (typeof min === 'number' && typeof max === 'number') {
-    return appendSalaryMonths(formatSalaryRange(min, max), job.salaryMonths);
+    return `${min}-${max}${unit}`;
   }
 
   if (typeof min === 'number') {
-    return appendSalaryMonths(`${formatSalaryAmount(min)}起`, job.salaryMonths);
+    return `${min}${unit}起`;
   }
 
   if (typeof max === 'number') {
-    return appendSalaryMonths(`${formatSalaryAmount(max)}以内`, job.salaryMonths);
+    return `${max}${unit}以内`;
   }
 
-  if (job.salaryText?.trim()) {
-    return appendSalaryMonths(job.salaryText.trim(), job.salaryMonths);
-  }
-
-  if (typeof job.salary === 'string' && job.salary.trim()) {
-    return appendSalaryMonths(job.salary.trim(), job.salaryMonths);
-  }
-
-  if (salary?.text) {
-    return appendSalaryMonths(salary.text, job.salaryMonths);
-  }
-
-  return appendSalaryMonths('面议', job.salaryMonths);
+  return '面议';
 }
 
 function formatPublishedAt(value?: string | null) {
@@ -261,8 +236,7 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
   const accessibilityTags = normalizeTexts(dto.accessibilityTags);
   const welfareTags = normalizeTexts(dto.welfareTags ?? dto.benefits);
   const company = dto.company;
-  const city = firstText(dto.city, dto.province) ?? '地区待同步';
-  const district = firstText(dto.workDistrict, dto.district) ?? '';
+  const district = firstText(dto.workDistrict, dto.district, dto.city) ?? '地区待同步';
   const address = firstText(dto.workAddress, dto.address) ?? '详细地址待同步';
   const addressDetail = removeLeadingAdministrativeAreas(address, [dto.province, dto.city, dto.district, dto.workDistrict]) || address;
   const publishedAt = firstText(dto.publishedAt, dto.updatedAt) ?? '';
@@ -287,11 +261,10 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
     recommendationReasons: normalizeRecommendationReasons(dto.recommendationReasons),
     tags: normalizeTexts(dto.tags).concat(accessibilityTags, welfareTags).slice(0, 3),
     accessibilityTags,
-    workCity: city,
     workDistrict: district,
     workAddress: address,
     workAddressDetail: addressDetail,
-    distanceText: firstText(dto.distanceText) ?? '',
+    distanceText: firstText(dto.distanceText) ?? '距离待同步',
     experienceRequirement: firstText(dto.experienceRequirement) ?? '经验不限',
     educationRequirement: firstText(dto.educationRequirement) ?? '学历不限',
     detail: firstText(dto.detail, dto.description) ?? '职位详情待同步',

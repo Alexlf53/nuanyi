@@ -18,8 +18,6 @@ const {
   expectationError,
   expectationActionPending,
   nearbyAvailable,
-  isRefreshing,
-  refreshSuccessVisible,
   isLoadingMore,
   loadMoreFailed,
   runtimeState,
@@ -28,8 +26,6 @@ const {
   setRuntimeState,
   handleRuntimeAction: runRuntimeAction,
   retryLoadMoreJobs,
-  refreshFromPullDown,
-  loadMoreFromScroll,
   selectExpectation,
   retryExpectations,
   applyExpectations,
@@ -115,7 +111,7 @@ function openJob(jobId: string) {
 </script>
 
 <template>
-  <view class="ny-page jobs-page" :class="{ 'ny-large-text': largeTextEnabled, 'is-refreshing': isRefreshing || refreshSuccessVisible }">
+  <view class="ny-page jobs-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <JobHomeFilters
       :query="activeQuery"
       :expectations="expectations"
@@ -123,50 +119,25 @@ function openJob(jobId: string) {
       :expectation-error="expectationError"
       :expectation-action-pending="expectationActionPending"
       :nearby-available="nearbyAvailable"
-      :is-refreshing="isRefreshing"
-      :refresh-success-visible="refreshSuccessVisible"
       @apply="handleQueryApply"
       @select-expectation="handleExpectationSelect"
       @retry-expectations="handleExpectationsRetry"
-      @refresh="refreshFromPullDown"
     />
 
-    <view class="jobs-page__refresh-bar" :class="{ 'is-loading': isRefreshing, 'is-success': refreshSuccessVisible }">
-      <view v-if="isRefreshing" class="jobs-page__refresh-indicator" role="status" aria-label="正在刷新职位列表">
-        <view class="jobs-page__refresh-dots" aria-hidden="true">
-          <view class="jobs-page__refresh-dot" />
-          <view class="jobs-page__refresh-dot" />
-          <view class="jobs-page__refresh-dot" />
-        </view>
-      </view>
-      <view v-else-if="refreshSuccessVisible" class="jobs-page__refresh-success" role="status" aria-live="polite">职位刷新成功</view>
-    </view>
+    <text v-if="!runtimeCopy" class="jobs-page__hint">先看岗位要求和工作地点，再决定要不要继续投递。</text>
 
-    <scroll-view
-      class="jobs-page__scroll"
-      scroll-y
-      refresher-enabled
-      refresher-default-style="none"
-      :refresher-triggered="isRefreshing"
-      @refresherrefresh="refreshFromPullDown"
-      @scrolltolower="loadMoreFromScroll"
-    >
+    <RuntimeMockPanel class="jobs-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="职位列表" @change="setRuntimeState" />
 
-      <RuntimeMockPanel class="jobs-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="职位列表" @change="setRuntimeState" />
-
-      <JobListSection
-        :jobs="homeData.jobListScene.items"
-        :large="largeTextEnabled"
-        top-gap="0"
-        bottom-gap="calc(var(--ny-page-padding-bottom) + env(safe-area-inset-bottom))"
-        :loading-more="isLoadingMore"
-        :load-more-failed="loadMoreFailed"
-        :runtime-copy="runtimeCopy"
-        @job-tap="openJob"
-        @load-more-retry="handleLoadMoreRetry"
-        @runtime-action="handleRuntimeAction"
-      />
-    </scroll-view>
+    <JobListSection
+      :jobs="homeData.jobListScene.items"
+      :large="largeTextEnabled"
+      :loading-more="isLoadingMore"
+      :load-more-failed="loadMoreFailed"
+      :runtime-copy="runtimeCopy"
+      @job-tap="openJob"
+      @load-more-retry="handleLoadMoreRetry"
+      @runtime-action="handleRuntimeAction"
+    />
   </view>
 </template>
 
@@ -175,93 +146,20 @@ function openJob(jobId: string) {
   --jobs-list-gap: var(--ny-space-3);
   --jobs-list-top-gap: 8rpx;
 
-  display: flex;
-  height: 100vh;
-  flex-direction: column;
-  padding-bottom: 0 !important;
   background: var(--ny-color-page-bg);
 }
 
-.jobs-page__scroll {
-  box-sizing: border-box;
-  min-height: 0;
-  flex: 1;
-  width: 100%;
-}
-
-.jobs-page__refresh-indicator {
-  display: flex;
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  align-items: center;
-  justify-content: center;
-}
-
-.jobs-page__refresh-bar {
-  position: relative;
-  z-index: 5;
-  display: flex;
-  box-sizing: border-box;
-  flex: 0 0 0;
-  height: 0;
-  min-height: 0;
-  width: 100%;
-  align-items: center;
-  justify-content: flex-end;
-  overflow: visible;
-  padding: 0;
-  background: var(--ny-color-page-bg);
-}
-
-.jobs-page__refresh-bar.is-loading,
-.jobs-page__refresh-bar.is-success {
-  flex-basis: 64rpx;
-  height: 64rpx;
-  min-height: 64rpx;
-  justify-content: center;
-}
-
-.jobs-page__refresh-success {
-  display: flex;
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: auto;
-  align-items: center;
+.jobs-page__hint {
+  display: block;
+  padding: 0 var(--ny-page-padding-x);
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
-  justify-content: center;
-  line-height: 1;
-  transform: none;
+  line-height: var(--ny-font-assist-line);
 }
-
-.jobs-page__refresh-dots {
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
-}
-
-.jobs-page__refresh-dot {
-  width: 12rpx;
-  height: 12rpx;
-  border-radius: 50%;
-  background: #C8CDD1;
-  animation: jobs-page-refresh-dot 1s ease-in-out infinite;
-}
-
-.jobs-page__refresh-dot:nth-child(2) { animation-delay: 0.16s; }
-.jobs-page__refresh-dot:nth-child(3) { animation-delay: 0.32s; }
 
 .jobs-page__runtime-panel {
   margin: 12rpx var(--ny-page-padding-x) 0;
 }
-
 
 :global(.ny-large-text.jobs-page) {
   --jobs-list-top-gap: 12rpx;
@@ -269,38 +167,6 @@ function openJob(jobId: string) {
 
 :global(.ny-large-text.jobs-page) .jobs-page__runtime-panel {
   margin: 16rpx 24rpx 0;
-}
-
-:global(.ny-large-text.jobs-page) .jobs-page__refresh-indicator {
-  min-height: 0;
-}
-
-:global(.ny-large-text.jobs-page) .jobs-page__refresh-bar {
-  height: 0;
-  min-height: 0;
-}
-
-:global(.ny-large-text.jobs-page) .jobs-page__refresh-bar.is-loading,
-:global(.ny-large-text.jobs-page) .jobs-page__refresh-bar.is-success {
-  height: 64rpx;
-  min-height: 64rpx;
-}
-
-:global(.ny-large-text.jobs-page) .jobs-page__refresh-success {
-  height: 64rpx;
-  line-height: 1;
-  transform: none;
-}
-
-:global(.ny-large-text.jobs-page) .jobs-page__refresh-dot {
-  width: 16rpx;
-  height: 16rpx;
-}
-
-
-@keyframes jobs-page-refresh-dot {
-  0%, 60%, 100% { opacity: 0.35; transform: scale(0.8); }
-  30% { opacity: 1; transform: scale(1); }
 }
 
 </style>

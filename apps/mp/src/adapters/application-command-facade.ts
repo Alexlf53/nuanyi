@@ -19,7 +19,6 @@ const missingJobSummary: JobSummary = {
   recommendationReasons: [],
   tags: [],
   accessibilityTags: [],
-  workCity: '地区待同步',
   workDistrict: '地区待同步',
   workAddress: '地址待同步',
   workAddressDetail: '地址待同步',
