@@ -45,6 +45,7 @@ import { MaterialAccessModule } from '../../foundation/files/material-access.mod
 import { StationMessageModule } from '../../foundation/messages/station-message.module';
 import { DatabaseModule } from '../../foundation/database/database.module';
 import { DictionariesModule } from '../../foundation/dictionaries/dictionaries.module';
+import { EnterpriseCompanyAuthGuard } from './enterprise-company-auth.guard';
 
 @Module({
   imports: [
@@ -97,6 +98,8 @@ import { DictionariesModule } from '../../foundation/dictionaries/dictionaries.m
     EnterpriseRbacApplicationService,
     EnterpriseAccountPrismaRepository,
     EnterpriseWorkbenchApplicationService,
+    EnterpriseCompanyAuthGuard,
   ],
+  exports: [EnterpriseCompanyAuthGuard],
 })
 export class EnterpriseBffModule {}

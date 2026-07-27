@@ -27,6 +27,7 @@ import { ROOT_DIAGNOSTIC_PROVIDERS, ROOT_DIAGNOSTIC_REGISTRY } from './app.diagn
 import { DefaultDevAcceptanceSeedService } from './modules/dev/default-dev-acceptance-seed';
 import { MinimalAuthDomainModule } from './modules/domain/auth/auth.module';
 import { RoutePermissionGuard } from './modules/foundation/auth/route-permission.guard';
+import { EnterpriseCompanyAuthGuard } from './modules/apps/enterprise-bff/enterprise-company-auth.guard';
 import { JsonBodyParserErrorMiddleware } from './common/http/json-body-parser-error-middleware';
 import { LocationModule } from './modules/foundation/location/location.module';
 
@@ -64,6 +65,7 @@ import { LocationModule } from './modules/foundation/location/location.module';
     AppMaterialAccessLookup,
     DisabilityCertificationMaterialAccessLookup,
     { provide: APP_GUARD, useExisting: RoutePermissionGuard },
+    { provide: APP_GUARD, useExisting: EnterpriseCompanyAuthGuard },
     JsonBodyParserErrorMiddleware,
   ]
 })

@@ -9,10 +9,11 @@ import {
   SaveEnterpriseCompanyProfileRequestDto,
   SubmitCompanyOnboardingRequestDto
 } from './company-onboarding.dto';
-import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
+import { AllowUnverifiedEnterprise, RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { RequestContext } from '../../../foundation/auth/request-context';
 
 @Controller('enterprise')
+@AllowUnverifiedEnterprise()
 export class EnterpriseCompanyOnboardingController {
   constructor(
     @Inject(EnterpriseCompanyOnboardingApplicationService)
