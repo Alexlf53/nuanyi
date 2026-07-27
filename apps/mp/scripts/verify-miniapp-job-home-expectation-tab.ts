@@ -10,17 +10,16 @@ const readMiniapp = (path: string) => readFileSync(join(miniappRoot, path), 'utf
 const filtersSource = readMiniapp('src/components/jobs/JobHomeFilters.vue');
 const controllerSource = readMiniapp('src/pages/jobs/useJobsHomeController.ts');
 const expectationsPageSource = readMiniapp('src/pages/jobs/expectations.vue');
-const preferenceApiSource = readMiniapp('src/adapters/miniapp-preference-api.ts');
+const expectationApiSource = readMiniapp('src/adapters/miniapp-job-expectation-api.ts');
 const storeSource = readMiniapp('src/adapters/job-expectation-store.ts');
 const querySource = readMiniapp('src/adapters/miniapp-job-list-query.ts');
 const citySource = readMiniapp('src/pages/jobs/city.vue');
 const sharedSource = readFileSync(join(miniappRoot, '..', '..', 'packages/shared-kernel/src/contracts/index.ts'), 'utf8');
 const expectationContract = sharedSource.slice(sharedSource.indexOf('export interface MiniappJobExpectationDto'), sharedSource.indexOf('export interface MiniappJobExpectationsDto'));
-const resumeExpectationContract = sharedSource.slice(sharedSource.indexOf('export interface ResumeJobExpectationDto'), sharedSource.indexOf('export const MINIAPP_JOB_EXPECTATION_MAX_ITEMS'));
 
-assert.match(preferenceApiSource, /fetchMiniappJobExpectations[\s\S]*MINIAPP_JOB_EXPECTATIONS_PATH/, 'home expectations must use the formal list API');
-assert.match(preferenceApiSource, /setCurrentMiniappJobExpectation[\s\S]*\/current[\s\S]*method: 'PUT'/, 'home expectation switching must use the formal current API');
-assert.match(storeSource, /loadJobExpectations[\s\S]*syncJobExpectationsFromApi/, 'expectation loading must read from the API seam');
+assert.match(expectationApiSource, /MINIAPP_JOB_EXPECTATIONS_PATH = '.*miniapp\/job-expectations'/, 'home expectations must use the formal list API');
+assert.match(expectationApiSource, /setCurrentMiniappJobExpectation[\s\S]*\/current[\s\S]*method: 'PUT'/, 'home expectation switching must use the formal current API');
+assert.match(storeSource, /loadJobExpectations[\s\S]*syncApiItems/, 'expectation loading must read from the API seam');
 assert.doesNotMatch(controllerSource, /expectationId.*page|fetchMiniappJobs|fallback jobs by expectation/i, 'home must not locally filter, sort, or fallback jobs by expectation');
 
 assert.match(filtersSource, /expectations: JobHomeExpectationTab\[\]/, 'home filters must receive API-backed expectation tabs');
@@ -46,8 +45,7 @@ assert.match(readMiniapp('src/adapters/job-expectation-actions.ts'), /setCurrent
 assert.match(controllerSource, /expectationRequestVersion/, 'expectation requests must have a version seam');
 assert.match(controllerSource, /requestVersion !== expectationRequestVersion\.value/, 'late expectation responses must not overwrite current state');
 assert.match(expectationContract, /createdAt: string/, 'API DTO must expose the creation-time source');
-assert.match(resumeExpectationContract, /cities: string\[\]/, 'current expectation contract only exposes city names');
-assert.doesNotMatch(resumeExpectationContract, /(?:province|city)(?:Code|Id)/, 'city default selection must not invent missing administrative codes');
+assert.match(expectationContract, /provinceCode: string;[\s\S]*cityCode: string;[\s\S]*salaryMin: number;[\s\S]*salaryMax: number/, 'API DTO must expose structured location and salary fields');
 assert.match(filtersSource, /selectedExpectationCity[\s\S]*workCity[\s\S]*query\.city/, 'city chip must follow the selected expectation city and retain an explicit query fallback');
 assert.doesNotMatch(citySource, /restoreInitialCitySelection|for \(const province of provinceOptions/, 'city page must not scan every province to infer a city');
 assert.match(readMiniapp('src/adapters/job-expectation-mapper.ts'), /createdAt: dto\.createdAt[\s\S]*sortStoredExpectations/, 'mapper must carry createdAt and expose the shared ordering function');
@@ -57,16 +55,16 @@ assert.match(filtersSource, /scroll-view[\s\S]*scroll-into-view="activeExpectati
 assert.match(filtersSource, /:id="`expectation-tab-\$\{item\.id\}`"/, 'expectation tabs must expose stable scroll targets');
 assert.match(filtersSource, /height: 72rpx[\s\S]*white-space: nowrap/, 'expectation tabs must remain a single horizontal row');
 assert.match(filtersSource, /\.job-home-filters__expectation-tab \{[\s\S]*display: inline-flex/, 'expectation tabs must scroll horizontally instead of stacking');
-assert.match(controllerSource, /refreshJobs\(\{ source: 'query' \}\)/, 'switching expectation must reset the jobs query through the page-1 refresh path');
+assert.match(controllerSource, /refreshJobs\('query'\)/, 'switching expectation must reset the jobs query through the page-1 refresh path');
 assert.match(controllerSource, /page:\s*1[\s\S]*pageSize:\s*JOB_LIST_PAGE_SIZE/, 'query refresh must read the first server page');
 assert.match(controllerSource, /已切换当前期望；职位接口暂不支持按期望筛选/, 'switch feedback must not claim unsupported filtered results');
 assert.match(querySource, /keyword\?: string;[\s\S]*city\?: string;[\s\S]*experienceRequirement\?: string;[\s\S]*educationRequirement\?: string;/, 'job query contract must remain limited to formal API fields');
 assert.doesNotMatch(querySource, /expectationId|expectedPosition|expectedCities/, 'job query must not invent an expectation filter field');
 
 const unordered = [
-  { id: 'b', title: 'B', workCity: '杭州', salaryRange: '5k', industry: '不限', isCurrent: false, otherCities: [], createdAt: '2026-07-01T00:00:00.000Z' },
-  { id: 'c', title: 'C', workCity: '杭州', salaryRange: '5k', industry: '不限', isCurrent: false, otherCities: [], createdAt: '2026-07-02T00:00:00.000Z' },
-  { id: 'a', title: 'A', workCity: '杭州', salaryRange: '5k', industry: '不限', isCurrent: true, otherCities: [], createdAt: '2026-07-01T00:00:00.000Z' },
+  { id: 'b', title: 'B', workCity: '浙江省·杭州市', salaryRange: '5000-8000元', standardJobCode: 'OCC-WY-001', location: { provinceCode: '330000', provinceName: '浙江省', cityCode: '330100', cityName: '杭州市' }, salaryMin: 5000, salaryMax: 8000, industry: '不限', isCurrent: false, createdAt: '2026-07-01T00:00:00.000Z' },
+  { id: 'c', title: 'C', workCity: '浙江省·杭州市', salaryRange: '5000-8000元', standardJobCode: 'OCC-WY-001', location: { provinceCode: '330000', provinceName: '浙江省', cityCode: '330100', cityName: '杭州市' }, salaryMin: 5000, salaryMax: 8000, industry: '不限', isCurrent: false, createdAt: '2026-07-02T00:00:00.000Z' },
+  { id: 'a', title: 'A', workCity: '浙江省·杭州市', salaryRange: '5000-8000元', standardJobCode: 'OCC-WY-001', location: { provinceCode: '330000', provinceName: '浙江省', cityCode: '330100', cityName: '杭州市' }, salaryMin: 5000, salaryMax: 8000, industry: '不限', isCurrent: true, createdAt: '2026-07-01T00:00:00.000Z' },
 ];
 assert.deepEqual(sortStoredExpectations(unordered).map((item) => item.id), ['a', 'b', 'c'], 'creation order must be ascending with id tie-breaker');
 

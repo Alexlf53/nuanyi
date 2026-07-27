@@ -128,6 +128,15 @@
       }
     },
     {
+      "path": "pages/jobs/expectation-job-picker",
+      "style": {
+        "navigationBarTitleText": "选择期望职位",
+        "navigationBarBackgroundColor": "#FFFFFF",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F4F5F5"
+      }
+    },
+    {
       "path": "pages/profile/address",
       "style": {
         "navigationBarTitleText": "住址管理",

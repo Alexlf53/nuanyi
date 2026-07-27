@@ -293,12 +293,6 @@ export interface ResumeCenterViewModel {
     disabilityLevel: string;
     disabilityAuthStatus: string;
   };
-  expectation?: {
-    title: string;
-    cities: string[];
-    salaryExpectation: string;
-    industries: string[];
-  };
   latestAttachment?: {
     attachmentId: string;
     fileName: string;

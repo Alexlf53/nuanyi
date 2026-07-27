@@ -37,14 +37,6 @@ export interface ResumeDisabilityInfoDto {
   disabilityAuthStatus?: string;
 }
 
-export interface ResumeJobExpectationDto {
-  expectationId: string;
-  title: string;
-  cities: string[];
-  salaryExpectation?: string;
-  industries?: string[];
-}
-
 export interface ResumeExperienceSummaryDto {
   educationExperiences: ResumeEducationExperienceDto[];
   workExperiences: ResumeWorkExperienceDto[];
@@ -59,7 +51,6 @@ export interface MiniappResumeDto {
   userId: string;
   basicInfo: ResumeBasicInfoDto;
   disabilityInfo: ResumeDisabilityInfoDto;
-  jobExpectations: ResumeJobExpectationDto[];
   experienceSummary: ResumeExperienceSummaryDto;
   accessibilityTags: string[];
   attachments: ResumeAttachmentViewDto[];
@@ -73,7 +64,6 @@ export interface MiniappResumeDto {
 export interface SaveMiniappResumeRequestDto {
   basicInfo?: ResumeBasicInfoDto;
   disabilityInfo?: ResumeDisabilityInfoDto;
-  jobExpectations?: ResumeJobExpectationDto[];
   educationExperiences?: ResumeExperienceSummaryDto['educationExperiences'];
   workExperiences?: ResumeExperienceSummaryDto['workExperiences'];
   skills?: string[];
@@ -166,7 +156,6 @@ export function mapMiniappResumeResponse(response: MiniappResumeResponse): Resum
     score: dto.completenessScore ?? 0,
     missingItems: dto.missingRequiredFields ?? []
   };
-  const expectation = dto.jobExpectations?.[0];
   const educationExperiences = dto.experienceSummary?.educationExperiences ?? [];
   const workExperiences = dto.experienceSummary?.workExperiences ?? [];
   const attachments = (dto.attachments ?? []).map(mapResumeAttachmentViewModel);
@@ -188,7 +177,7 @@ export function mapMiniappResumeResponse(response: MiniappResumeResponse): Resum
       ageText: formatBirthMonthToAge(basicInfo.birthMonth),
       highestEducation: firstText(basicInfo.highestEducation) ?? '学历待补充',
       workYears: firstText(basicInfo.workYears) ?? '工作年限待补充',
-      city: firstText(expectation?.cities?.[0]) ?? '城市待补充'
+      city: '城市待补充'
     },
     personalAdvantage: firstText(dto.personalAdvantage) ?? '个人优势待补充，点击编辑完善。',
     workExperiences: workExperiences.map((item, index) => ({
@@ -217,14 +206,6 @@ export function mapMiniappResumeResponse(response: MiniappResumeResponse): Resum
       disabilityLevel: firstText(dto.disabilityInfo?.disabilityLevel) ?? '等级待补充',
       disabilityAuthStatus: firstText(dto.disabilityInfo?.disabilityAuthStatus) ?? '认证状态待同步'
     },
-    expectation: expectation
-      ? {
-          title: firstText(expectation.title) ?? '岗位期望待补充',
-          cities: normalizeTexts(expectation.cities),
-          salaryExpectation: firstText(expectation.salaryExpectation) ?? '薪资期望待补充',
-          industries: normalizeTexts(expectation.industries)
-        }
-      : undefined,
     latestAttachment: attachments[0],
     summary: {
       educationCount,

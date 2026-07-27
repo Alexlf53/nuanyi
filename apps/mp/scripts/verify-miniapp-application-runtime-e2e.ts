@@ -100,13 +100,26 @@ async function saveCompleteResume(baseUrl: string, session: Session, phone: stri
     method: 'PUT', headers: bearer(session.token), body: JSON.stringify({
       basicInfo: { name, mobile: phone, gender: '女', birthMonth: '1993-09', highestEducation: '大专', workYears: '1-3年' },
       disabilityInfo: { disabilityType: '肢体残疾', disabilityLevel: '三级', disabilityAuthStatus: 'approved' },
-      jobExpectations: [{ expectationId: `expectation-${session.userId}`, title: '客服专员', cities: ['杭州市'], salaryExpectation: '5000-8000', industries: ['生活服务'] }],
       educationExperiences: [{ school: '杭州职业技术学院', degree: '大专', major: '电子商务' }],
       workExperiences: [], skills: ['普通话', '电脑操作'], accessibilityTags: ['无障碍办公'],
     }),
   }));
   assert.equal(resume.userId, session.userId);
   assert.deepEqual(resume.completion.missingItems, []);
+  assertSuccess(await requestJson<ApiSuccess<unknown> | ApiFailure>(baseUrl, '/api/v1/miniapp/job-expectations', {
+    method: 'POST',
+    headers: bearer(session.token),
+    body: JSON.stringify({
+      standardJobCode: 'OCC-CS-001',
+      provinceCode: '330000',
+      provinceName: '浙江省',
+      cityCode: '330100',
+      cityName: '杭州市',
+      salaryMin: 5000,
+      salaryMax: 8000,
+      industries: ['生活服务'],
+    }),
+  }));
 }
 
 async function precheck(baseUrl: string, session: Session, jobId: string): Promise<PrecheckResponse> {
