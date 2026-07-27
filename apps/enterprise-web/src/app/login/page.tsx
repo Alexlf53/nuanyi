@@ -177,16 +177,6 @@ export default function LoginPage() {
                     <Form.Item label="密码" name="password" rules={[{ required: true, message: '请输入密码' }]}>
                       <Input.Password autoComplete="current-password" placeholder="请输入密码" />
                     </Form.Item>
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: -8, marginBottom: 16 }}>
-                      <Space size={12}>
-                        <Button type="link" size="small" style={{ paddingInline: 0 }} href={enterpriseRegistrationUrl} target="_blank" rel="noopener noreferrer">
-                          注册
-                        </Button>
-                        <Button type="link" size="small" style={{ paddingInline: 0 }} onClick={openResetModal}>
-                          忘记密码？
-                        </Button>
-                      </Space>
-                    </div>
                   </>
                 ) : (
                   <Form.Item label="验证码" name="smsCode" rules={[{ required: true, message: '请输入验证码' }]}>
@@ -194,6 +184,18 @@ export default function LoginPage() {
                   </Form.Item>
                 )}
 
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: -8, marginBottom: 16 }}>
+                  <Space size={12}>
+                    <Button type="link" size="small" style={{ paddingInline: 0 }} href={enterpriseRegistrationUrl} target="_blank" rel="noopener noreferrer">
+                      注册
+                    </Button>
+                    {loginMode === 'password' ? (
+                      <Button type="link" size="small" style={{ paddingInline: 0 }} onClick={openResetModal}>
+                        忘记密码？
+                      </Button>
+                    ) : null}
+                  </Space>
+                </div>
 
                 <Form.Item>
                   <Button type="primary" htmlType="submit" block>
