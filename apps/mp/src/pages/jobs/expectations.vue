@@ -67,7 +67,7 @@ function openWorkCityPicker() {
 }
 
 function openStandardJobPicker() {
-  uni.navigateTo({ url: `/pages/jobs/expectation-job-picker?keyword=${encodeURIComponent(form.value.standardJobName)}` });
+  uni.navigateTo({ url: '/pages/jobs/expectation-job-picker' });
 }
 
 function handleWorkCitySelection(location: JobExpectationFormValues['location']) {

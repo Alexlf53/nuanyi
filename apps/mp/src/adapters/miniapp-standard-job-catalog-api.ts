@@ -1,4 +1,4 @@
-import type { StandardJobCatalogListDto } from '@nuanyi/shared-kernel';
+import type { StandardJobCatalogListDto, StandardJobCatalogQueryDto } from '@nuanyi/shared-kernel';
 import { createMiniappSessionHeader } from './miniapp-session';
 import { mpRequest } from './mp-request';
 
@@ -18,11 +18,11 @@ function unwrapStandardJobCatalog(response: StandardJobCatalogApiEnvelope): Stan
   return response.data;
 }
 
-export async function searchMiniappStandardJobs(keyword: string) {
+export async function listMiniappStandardJobs(query: StandardJobCatalogQueryDto = {}) {
   const response = await mpRequest<StandardJobCatalogApiEnvelope>({
     path: STANDARD_JOB_CATALOG_PATH,
     auth: 'protected',
-    data: { keyword: keyword.trim() },
+    data: query,
     header: createMiniappSessionHeader(),
     errorTitle: '职位库加载失败',
     preserveErrorMessage: true,
