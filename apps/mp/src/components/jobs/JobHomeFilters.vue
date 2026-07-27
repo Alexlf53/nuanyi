@@ -13,7 +13,6 @@ export interface JobHomeExpectationTab {
 
 const props = defineProps<{
   query: MiniappJobListQuery;
-  large: boolean;
   expectations: JobHomeExpectationTab[];
   expectationState: 'loading' | 'ready' | 'empty' | 'error';
   expectationError?: string;
@@ -111,7 +110,7 @@ function selectRecommended() {
 </script>
 
 <template>
-  <view class="job-home-filters" :class="{ 'is-large': large }">
+  <view class="job-home-filters">
     <view class="job-home-filters__expectation-row" aria-label="求职期望">
       <scroll-view class="job-home-filters__expectation-tabs" scroll-x :scroll-into-view="activeExpectationTabId" scroll-with-animation>
         <view v-if="expectationState === 'loading'" class="job-home-filters__expectation-state" role="status">正在同步求职期望</view>
@@ -523,52 +522,5 @@ function selectRecommended() {
 .job-home-filters__apply {
   align-self: flex-end;
   min-width: 160rpx;
-}
-
-.job-home-filters.is-large {
-  padding: 20rpx 16rpx 24rpx;
-}
-
-.job-home-filters.is-large .job-home-filters__expectation-row,
-.job-home-filters.is-large .job-home-filters__sort-row,
-.job-home-filters.is-large .job-home-filters__sort-tabs,
-.job-home-filters.is-large .job-home-filters__sort-actions {
-  align-items: center;
-}
-
-.job-home-filters.is-large .job-home-filters__field,
-.job-home-filters.is-large .job-home-filters__picker {
-  width: auto;
-  height: 96rpx;
-  font-size: 34rpx;
-  line-height: 48rpx;
-}
-
-.job-home-filters.is-large .job-home-filters__expectation-tab,
-.job-home-filters.is-large .job-home-filters__sort-tab,
-.job-home-filters.is-large .job-home-filters__icon-button,
-.job-home-filters.is-large .job-home-filters__city-chip,
-.job-home-filters.is-large .job-home-filters__filter-chip,
-.job-home-filters.is-large .job-home-filters__apply {
-  min-height: 88rpx;
-  font-size: 32rpx;
-  line-height: 48rpx;
-}
-
-.job-home-filters.is-large .job-home-filters__sort-tab {
-  min-height: 0;
-  font-size: 28rpx;
-  line-height: 40rpx;
-}
-
-.job-home-filters.is-large .job-home-filters__city-chip,
-.job-home-filters.is-large .job-home-filters__filter-chip {
-  min-height: 64rpx;
-  font-size: 28rpx;
-  line-height: 40rpx;
-}
-
-.job-home-filters.is-large .job-home-filters__apply {
-  align-self: stretch;
 }
 </style>
