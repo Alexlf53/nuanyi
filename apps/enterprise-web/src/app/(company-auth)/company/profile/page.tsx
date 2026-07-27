@@ -5,7 +5,10 @@ import { ProtectedEnterprisePage } from '../../../../features/enterprise-shell/p
 
 export default function CompanyProfilePage() {
   return (
-    <ProtectedEnterprisePage requiredPermission={EnterprisePermissionCode.CompanyView}>
+    <ProtectedEnterprisePage
+      requiredPermission={EnterprisePermissionCode.CompanyView}
+      allowCompanyAuthenticationOnly
+    >
       {(session) => <CompanyProfileBoard session={session} />}
     </ProtectedEnterprisePage>
   );
