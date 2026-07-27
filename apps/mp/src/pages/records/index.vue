@@ -235,14 +235,14 @@ function clearRefreshPromise(promise: Promise<void>) {
 .records-page__group {
   display: flex;
   flex-direction: column;
-  gap: 20rpx;
-  margin-top: 24rpx;
+  gap: var(--ny-space-3);
+  margin-top: var(--ny-space-3);
 }
 
 .records-page__interview-group {
   display: flex;
   flex-direction: column;
-  gap: 20rpx;
+  gap: var(--ny-space-3);
 }
 
 .records-page__load-more {
@@ -274,8 +274,8 @@ function clearRefreshPromise(promise: Promise<void>) {
 }
 
 .ny-large-text.records-page .records-page__group {
-  gap: 24rpx;
-  margin-top: 28rpx;
+  gap: var(--ny-space-3);
+  margin-top: var(--ny-space-3);
 }
 
 .ny-large-text.records-page .records-page__empty {

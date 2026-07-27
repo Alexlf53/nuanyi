@@ -18,7 +18,6 @@ const {
   expectationError,
   expectationActionPending,
   nearbyAvailable,
-  refreshState,
   isLoadingMore,
   loadMoreFailed,
   runtimeState,
@@ -130,20 +129,8 @@ function openJob(jobId: string) {
     <scroll-view
       class="jobs-page__scroll"
       scroll-y
-      refresher-enabled
-      refresher-default-style="none"
-      :refresher-triggered="refreshState === 'loading'"
-      @refresherrefresh="refreshFromPullDown"
       @scrolltolower="loadMore"
     >
-      <view v-if="refreshState !== 'idle'" class="jobs-page__refresh-feedback" role="status" :aria-label="refreshState === 'loading' ? '正在刷新职位列表' : '职位刷新成功'">
-        <view v-if="refreshState === 'loading'" class="jobs-page__refresh-dots" aria-hidden="true">
-          <view class="jobs-page__refresh-dot" />
-          <view class="jobs-page__refresh-dot" />
-          <view class="jobs-page__refresh-dot" />
-        </view>
-        <text v-else>职位刷新成功</text>
-      </view>
       <RuntimeMockPanel class="jobs-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="职位列表" @change="setRuntimeState" />
 
       <JobListSection
@@ -163,7 +150,7 @@ function openJob(jobId: string) {
 <style scoped lang="scss">
 .jobs-page {
   --jobs-list-gap: var(--ny-space-3);
-  --jobs-list-top-gap: 8rpx;
+  --jobs-list-top-gap: var(--jobs-list-gap);
 
   display: flex;
   height: 100vh;
@@ -177,50 +164,17 @@ function openJob(jobId: string) {
   flex: 1;
 }
 
-.jobs-page__refresh-feedback {
-  display: flex;
-  height: 64rpx;
-  align-items: center;
-  justify-content: center;
-  background: var(--ny-color-page-bg);
-  color: var(--ny-color-text-secondary);
-  font-size: var(--ny-font-assist-size);
-  line-height: var(--ny-font-assist-line);
-}
-
-.jobs-page__refresh-dots {
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
-}
-
-.jobs-page__refresh-dot {
-  width: 12rpx;
-  height: 12rpx;
-  border-radius: 50%;
-  background: #C8CDD1;
-  animation: jobs-page-refresh-dot 1s ease-in-out infinite;
-}
-
-.jobs-page__refresh-dot:nth-child(2) { animation-delay: 0.16s; }
-.jobs-page__refresh-dot:nth-child(3) { animation-delay: 0.32s; }
-
 .jobs-page__runtime-panel {
   margin: 12rpx var(--ny-page-padding-x) 0;
 }
 
 
 :global(.ny-large-text.jobs-page) {
-  --jobs-list-top-gap: 12rpx;
+  --jobs-list-top-gap: var(--jobs-list-gap);
 }
 
 :global(.ny-large-text.jobs-page) .jobs-page__runtime-panel {
   margin: 16rpx 24rpx 0;
-}
-
-@keyframes jobs-page-refresh-dot {
-  0%, 60%, 100% { opacity: 0.35; transform: scale(0.8); }
-  30% { opacity: 1; transform: scale(1); }
 }
 
 </style>

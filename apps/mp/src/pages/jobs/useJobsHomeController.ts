@@ -28,7 +28,6 @@ export function useJobsHomeController() {
   const activeQuery = ref<MiniappJobListQuery>({ ...DEFAULT_JOB_HOME_QUERY });
   const hasLoadedOnce = ref(false);
   const hasShownOnce = ref(false);
-  const refreshState = ref<'idle' | 'loading' | 'success'>('idle');
   const isLoadingMore = ref(false);
   const loadMoreFailed = ref(false);
   const jobListRequestVersion = ref(0);
@@ -53,7 +52,6 @@ export function useJobsHomeController() {
   const nearbyRuntimeCopy = ref<RuntimeStateCopy>();
   const runtimeCopy = computed(() => nearbyRuntimeCopy.value ?? baseRuntimeCopy.value);
   let isLoadingJobs = false;
-  let refreshSuccessTimer: ReturnType<typeof setTimeout> | undefined;
 
   onLoad(() => {
     nearbyDependencyState.value = getNearbyJobDependencyState();
@@ -81,7 +79,6 @@ export function useJobsHomeController() {
     expectationRequestVersion.value += 1;
     cityRequestVersion.value += 1;
     isLoadingJobs = false;
-    clearRefreshFeedback();
     isLoadingMore.value = false;
     expectationActionPending.value = false;
   });
@@ -335,14 +332,6 @@ export function useJobsHomeController() {
     void refreshJobs('query');
   }
 
-  function clearRefreshFeedback() {
-    refreshState.value = 'idle';
-    if (refreshSuccessTimer) {
-      clearTimeout(refreshSuccessTimer);
-      refreshSuccessTimer = undefined;
-    }
-  }
-
   async function refreshJobs(source: 'initial' | 'show' | 'pull-down' | 'retry' | 'query') {
     if (isLoadingJobs && source !== 'query') {
       return;
@@ -353,10 +342,6 @@ export function useJobsHomeController() {
     }
 
     isLoadingJobs = true;
-    clearRefreshFeedback();
-    if (source === 'pull-down') {
-      refreshState.value = 'loading';
-    }
     nearbyRuntimeCopy.value = undefined;
     isLoadingMore.value = false;
     loadMoreFailed.value = false;
@@ -381,10 +366,7 @@ export function useJobsHomeController() {
       hasLoadedOnce.value = true;
       setRuntimeState('ready');
       if (source === 'pull-down') {
-        refreshState.value = 'success';
-        refreshSuccessTimer = setTimeout(() => {
-          clearRefreshFeedback();
-        }, 1500);
+        uni.showToast({ title: '职位刷新成功', icon: 'none' });
       }
     } catch (error) {
       if (requestVersion !== jobListRequestVersion.value) {
@@ -403,9 +385,6 @@ export function useJobsHomeController() {
     } finally {
       if (requestVersion === jobListRequestVersion.value) {
         isLoadingJobs = false;
-        if (refreshState.value === 'loading') {
-          refreshState.value = 'idle';
-        }
       }
     }
   }
@@ -498,7 +477,6 @@ export function useJobsHomeController() {
     cityDistrictOptions,
     cityDraft,
     isLoadingMore,
-    refreshState,
     loadMoreFailed,
     runtimeState,
     runtimeMockVisible,
