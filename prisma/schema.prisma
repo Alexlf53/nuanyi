@@ -372,6 +372,9 @@ model MiniappJobExpectation {
   title             String
   standardJobCode   String?
   standardJobName   String?
+  jobCatalogLeafId  String?
+  jobCatalogLevel1Name String?
+  jobCatalogLevel2Name String?
   provinceCode     String?
   provinceName     String?
   cityCode         String?
@@ -387,6 +390,7 @@ model MiniappJobExpectation {
 
   @@index([userId, updatedAt(sort: Desc)])
   @@index([userId, isCurrent])
+  @@index([jobCatalogLeafId])
   @@map("miniapp_job_expectations")
 }
 

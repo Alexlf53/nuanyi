@@ -1,7 +1,6 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   MINIAPP_JOB_EXPECTATION_MAX_ITEMS,
-  findStandardJobCatalogItem,
   type MiniappJobExpectationDto,
   type MiniappJobExpectationWriteDto,
   type MiniappJobExpectationPersistenceWriteDto,
@@ -81,8 +80,8 @@ export class MiniappJobExpectationDomainService {
   }
 
   private async validate(input: MiniappJobExpectationWriteDto): Promise<MiniappJobExpectationPersistenceWriteDto> {
-    const standardJob = input.standardJobCode && findStandardJobCatalogItem(input.standardJobCode);
-    if (!standardJob) throw new BadRequestException('标准职位无效');
+    const leaf = await this.prisma.jobCatalogLeaf.findUnique({ where: { id: input.jobCatalogLeafId } });
+    if (!leaf) throw new BadRequestException('职位库叶子职位无效');
     const [province, city] = await Promise.all([
       this.prisma.administrativeDivision.findFirst({ where: { code: input.provinceCode, isActive: true, level: 1 } }),
       this.prisma.administrativeDivision.findFirst({ where: { code: input.cityCode, parentCode: input.provinceCode, isActive: true, level: 2 } }),
@@ -90,7 +89,7 @@ export class MiniappJobExpectationDomainService {
     if (!province || !city || province.name !== input.provinceName || city.name !== input.cityName) {
       throw new BadRequestException('省市信息无效');
     }
-    return { ...input, title: standardJob.name, standardJobName: standardJob.name, cities: [city.name] };
+    return { ...input, title: leaf.name, standardJobName: leaf.name, cities: [city.name], jobCatalogLevel1Name: leaf.level1Name, jobCatalogLevel2Name: leaf.level2Name };
   }
 
   private requireUserId(scope: { userId: string | undefined }): string {

@@ -1030,7 +1030,7 @@ export interface ResumeJobExpectationDto {
 export const MINIAPP_JOB_EXPECTATION_MAX_ITEMS = 3;
 
 export interface MiniappJobExpectationWriteDto {
-  standardJobCode: string;
+  jobCatalogLeafId: string;
   provinceCode: string;
   provinceName: string;
   cityCode: string;
@@ -1045,12 +1045,15 @@ export interface MiniappJobExpectationPersistenceWriteDto extends MiniappJobExpe
   title: string;
   standardJobName: string;
   cities: string[];
+  jobCatalogLevel1Name: string;
+  jobCatalogLevel2Name: string;
 }
 
 export interface MiniappJobExpectationDto {
   expectationId: string;
-  standardJobCode: string;
-  standardJobName: string;
+  jobCatalogLeafId: string;
+  jobCatalogLeafName: string;
+  jobCatalogPath: string[];
   provinceCode: string;
   provinceName: string;
   cityCode: string;

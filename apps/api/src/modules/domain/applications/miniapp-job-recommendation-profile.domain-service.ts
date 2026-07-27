@@ -48,7 +48,7 @@ export class MiniappJobRecommendationProfileDomainService {
       return null;
     }
 
-    const expectedTitle = expectation.standardJobName.trim();
+    const expectedTitle = expectation.jobCatalogLeafName.trim();
     if (!expectedTitle) {
       return null;
     }
