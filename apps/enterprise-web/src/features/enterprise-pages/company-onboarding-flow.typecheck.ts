@@ -10,6 +10,7 @@ import {
   getCompanyOnboardingSubmitSuccessSubtitle,
   resolveCompanyOnboardingAuditFlags,
 } from './company/company-onboarding-audit-flags';
+import { shouldShowCompanyOnboardingSteps } from './company/company-onboarding-helpers';
 
 if (defaultCompanyOnboardingAuditFlags.enableThirdPartyVerification) {
   throw new Error('Company onboarding P0 must not require third-party verification by default.');
@@ -71,4 +72,12 @@ if (getCompanyOnboardingApprovedHint() !== '当前仅表示公司认证已通过
 
 if (getCompanyOnboardingSubmitErrorMessage() !== '提交审核暂不可用，请稍后重试') {
   throw new Error('Company onboarding submit error fallback must stay aligned.');
+}
+
+if (shouldShowCompanyOnboardingSteps('approved', true, false)) {
+  throw new Error('Approved company profile must not show onboarding steps.');
+}
+
+if (!shouldShowCompanyOnboardingSteps('reviewing', true, false)) {
+  throw new Error('Reviewing company profile must show onboarding steps.');
 }

@@ -43,6 +43,7 @@ function assertCompanyInfoCardFieldCoverage() {
       values={values}
       readOnly
       logoUploaded={false}
+      onEdit={() => undefined}
       onLogoUpload={() => undefined}
       onLogoRemove={() => undefined}
     />,
@@ -51,6 +52,7 @@ function assertCompanyInfoCardFieldCoverage() {
   assert.match(editableMarkup, /法定代表人姓名/);
   assert.match(readOnlyMarkup, /法定代表人姓名/);
   assert.match(readOnlyMarkup, /梁启明/);
+  assert.match(readOnlyMarkup, /编辑资料/);
 }
 
 assertCompanyInfoCardFieldCoverage();

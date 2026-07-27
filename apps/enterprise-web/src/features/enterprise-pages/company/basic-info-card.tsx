@@ -1,5 +1,6 @@
 import {
   DeleteOutlined,
+  EditOutlined,
   InboxOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
@@ -21,18 +22,27 @@ export function CompanyInfoCard({
   values,
   readOnly,
   logoUploaded,
+  onEdit,
   onLogoUpload,
   onLogoRemove,
 }: {
   values: CompanyOnboardingFormValues;
   readOnly: boolean;
   logoUploaded: boolean;
+  onEdit?: () => void;
   onLogoUpload: (file?: File) => void;
   onLogoRemove: () => void;
 }) {
   if (readOnly) {
     return (
-      <Card title="基本信息">
+      <Card
+        title="基本信息"
+        extra={onEdit ? (
+          <Button type="primary" icon={<EditOutlined />} onClick={onEdit}>
+            编辑资料
+          </Button>
+        ) : undefined}
+      >
         <ReadOnlyInfoGrid
           items={[
             {

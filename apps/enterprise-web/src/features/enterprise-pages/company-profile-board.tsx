@@ -6,6 +6,7 @@ import { Button, Col, Form, Modal, Row, Space, Spin } from 'antd';
 
 import { AssetInfoCard } from './company/asset-info-card';
 import { CompanyInfoCard } from './company/basic-info-card';
+import { shouldShowCompanyOnboardingSteps } from './company/company-onboarding-helpers';
 import type { CompanyOnboardingFormValues } from './company/company-onboarding-model';
 import { ContactInfoCard } from './company/contact-info-card';
 import { LicenseInfoCard, LicenseUploadGuide } from './company/license-upload-card';
@@ -74,7 +75,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
         <Spin tip="正在加载公司入驻资料..." />
       ) : null}
       <EnterpriseErrorToast content={loadError ?? submitError} />
-      {!loading && shouldKeepContentVisible && (shouldShowWizard || isSubmitSuccess) ? (
+      {!loading && shouldKeepContentVisible && shouldShowCompanyOnboardingSteps(uiMode, shouldShowWizard, isSubmitSuccess) ? (
         <CompanyOnboardingSteps
           mode={uiMode}
           review={visibleReview}
@@ -101,6 +102,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
               values={displayValues}
               readOnly={isReadOnly}
               logoUploaded={logoUploaded}
+              onEdit={uiMode === 'approved' && canEdit ? handleApprovedEdit : undefined}
               onLogoUpload={handleLogoUpload}
               onLogoRemove={handleLogoRemove}
             />

@@ -81,6 +81,14 @@ export function getVisibleReview(
   return displayReview;
 }
 
+export function shouldShowCompanyOnboardingSteps(
+  mode: CompanyOnboardingUiMode,
+  shouldShowWizard: boolean,
+  isSubmitSuccess: boolean,
+): boolean {
+  return mode !== 'approved' && (shouldShowWizard || isSubmitSuccess);
+}
+
 export function toAntdTagColor(tone: StatusTone): string {
   const colorMap: Record<StatusTone, string> = {
     default: 'default',
