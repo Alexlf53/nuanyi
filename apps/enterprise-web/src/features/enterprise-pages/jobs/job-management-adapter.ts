@@ -51,6 +51,7 @@ export function createEnterpriseJobSessionContext(session: EnterpriseSession): E
     companyName: session.company.name,
     companyAuthStatus: session.company.authStatus,
     accountId: session.account.id,
+    permissions: session.permissions,
   };
 }
 

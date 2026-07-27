@@ -19,6 +19,7 @@ import {
 } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import {
+  EnterprisePermissionCode,
   type EnterpriseJobPostingStatusCountsDto,
   type EnterpriseSession,
   JobStatus,
@@ -39,6 +40,7 @@ import {
   enterpriseJobCertificationRequiredMessage,
   resolveEnterpriseJobCertificationGate,
 } from './jobs/job-management-auth';
+import { resolveEnterpriseJobActionPermission } from './enterprise-action-permission-facade';
 import {
   buildEnterpriseJobEditRoute,
   ENTERPRISE_JOB_CREATE_ROUTE,
@@ -192,6 +194,21 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
 
     const nextActionKey = job ? buildJobActionKey(job.jobId, action) : undefined;
     try {
+      if (job) {
+        const actionPermission = resolveEnterpriseJobActionPermission({
+          job,
+          action,
+          permissions: session.permissions,
+        });
+        if (!actionPermission.enabled) {
+          messageApi.warning(actionPermission.disabledReason ?? '当前账号暂无此操作权限，请联系管理员。');
+          return;
+        }
+      } else if (action === 'save_draft' && !session.permissions.includes(EnterprisePermissionCode.JobCreate)) {
+        messageApi.warning('当前账号暂无此操作权限，请联系管理员。');
+        return;
+      }
+
       if (action === 'view' && job) {
         await openDetailDrawer(job);
         return;
@@ -241,7 +258,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     }
   }
 
-  const jobColumns = createJobColumns({ onAction: handleAction, runningActionKey });
+  const jobColumns = createJobColumns({ onAction: handleAction, permissions: session.permissions, runningActionKey });
   const currentPage = pageInfo.page;
   const total = pageInfo.total;
 

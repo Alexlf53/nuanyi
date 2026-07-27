@@ -1,5 +1,6 @@
 import type {
   CompanyAuthStatus,
+  EnterprisePermissionCode,
   EnterpriseJobPostingStatusCountsDto,
   JobStatus,
 } from '@nuanyi/shared-kernel';
@@ -99,4 +100,5 @@ export interface EnterpriseJobSessionContext {
   companyName: string;
   companyAuthStatus: CompanyAuthStatus;
   accountId: string;
+  permissions: EnterprisePermissionCode[];
 }

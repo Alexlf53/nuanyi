@@ -1,5 +1,6 @@
 import {
   CompanyAuthStatus,
+  EnterprisePermissionCode,
   JOB_DESCRIPTION_MAX_LENGTH,
   JobStatus,
 } from '@nuanyi/shared-kernel';
@@ -23,6 +24,9 @@ import {
   buildEnterpriseJobEditRoute,
   ENTERPRISE_JOB_CREATE_ROUTE,
 } from './jobs/job-publish-routing';
+import {
+  resolveEnterpriseJobActionPermission,
+} from './enterprise-action-permission-facade';
 import {
   resolveJobActionViewModel,
 } from './jobs-management-board.config';
@@ -326,6 +330,23 @@ const approvedActionViewModel = resolveJobActionViewModel(
 
 if (!approvedActionViewModel.enabled || approvedActionViewModel.disabledReason !== undefined) {
   throw new Error('Enterprise jobs action view model must allow adapter-backed approved job publishing.');
+}
+
+const readonlyPublishActionViewModel = resolveEnterpriseJobActionPermission({
+  job: {
+    ...approvedNotPublishedRecord,
+    availableActions: ['view', 'edit', 'publish'],
+  },
+  action: 'publish',
+  permissions: [EnterprisePermissionCode.JobView],
+});
+
+if (readonlyPublishActionViewModel.enabled || readonlyPublishActionViewModel.disabledReason !== '当前账号暂无此操作权限，请联系管理员。') {
+  throw new Error('Enterprise jobs must not expose publish actions to accounts without the formal JobPublish permission.');
+}
+
+if (toReadableEnterpriseJobApiError('暂无权限，请联系管理员') !== '当前账号暂无此操作权限，请返回工作台或联系管理员。') {
+  throw new Error('Enterprise jobs must preserve the transport permission error instead of reporting an unavailable action.');
 }
 
 const rejectedJobRecord = {

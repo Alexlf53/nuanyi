@@ -23,7 +23,9 @@ export function resolveEnterpriseJobActionPermission(input: {
   disabledReason?: string;
   job: Pick<EnterpriseJobRecord, 'auditStatus' | 'availableActions' | 'publishStatus'>;
 } & EnterpriseActionPermissionReadinessInput): EnterpriseActionPermissionDecision {
-  const enabled = input.job.availableActions.includes(input.action) && !isEnterpriseJobActionHardDisabled(input);
+  const enabled = input.job.availableActions.includes(input.action)
+    && hasEnterpriseJobActionPermission(input.action, input.permissions)
+    && !isEnterpriseJobActionHardDisabled(input);
 
   return {
     disabledReason: enabled ? undefined : input.disabledReason ?? resolveEnterpriseJobDisabledReason(input),
@@ -41,7 +43,11 @@ function isEnterpriseJobActionHardDisabled(input: {
 function resolveEnterpriseJobDisabledReason(input: {
   action: EnterpriseJobAction;
   job: Pick<EnterpriseJobRecord, 'auditStatus' | 'publishStatus'>;
+  permissions?: readonly unknown[];
 }): string | undefined {
+  if (!hasEnterpriseJobActionPermission(input.action, input.permissions)) {
+    return '当前账号暂无此操作权限，请联系管理员。';
+  }
   if (input.action === 'edit' && input.job.publishStatus === 'published') {
     return '需要先下架，才可编辑';
   }
@@ -59,6 +65,27 @@ function resolveEnterpriseJobDisabledReason(input: {
   }
 
   return undefined;
+}
+
+function hasEnterpriseJobActionPermission(
+  action: EnterpriseJobAction,
+  permissions: readonly unknown[] | undefined,
+): boolean {
+  if (!permissions) {
+    return true;
+  }
+
+  const requiredPermission: Record<EnterpriseJobAction, EnterprisePermissionCode> = {
+    view: EnterprisePermissionCode.JobView,
+    edit: EnterprisePermissionCode.JobEdit,
+    save_draft: EnterprisePermissionCode.JobCreate,
+    submit_for_review: EnterprisePermissionCode.JobPublish,
+    publish: EnterprisePermissionCode.JobPublish,
+    unpublish: EnterprisePermissionCode.JobOffline,
+    delete: EnterprisePermissionCode.JobEdit,
+  };
+
+  return permissions.includes(requiredPermission[action]);
 }
 
 export function resolveEnterpriseApplicationActionPermission(

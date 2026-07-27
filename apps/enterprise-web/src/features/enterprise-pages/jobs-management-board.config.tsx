@@ -15,6 +15,7 @@ import {
   JOB_DESCRIPTION_MAX_LENGTH,
   JobStatus,
   jobStatusMeta,
+  type EnterprisePermissionCode,
   type EnterpriseJobPostingStatusCountsDto,
 } from '@nuanyi/shared-kernel';
 
@@ -344,6 +345,7 @@ export function renderJobsTableEmpty(input: {
 
 export function createJobColumns(input: {
   runningActionKey?: string;
+  permissions: readonly EnterprisePermissionCode[];
   onAction: (action: EnterpriseJobAction, job?: EnterpriseJobRecord) => Promise<void>;
 }): ColumnsType<EnterpriseJobRecord> {
   return [
@@ -425,11 +427,11 @@ export function createJobColumns(input: {
       fixed: 'right',
       width: 148,
       render: (_: unknown, row: EnterpriseJobRecord) => {
-        const editAction = resolveJobActionViewModel(row, 'edit');
-        const submitAction = resolveJobActionViewModel(row, 'submit_for_review');
-        const publishAction = resolveJobActionViewModel(row, 'publish');
-        const unpublishAction = resolveJobActionViewModel(row, 'unpublish');
-        const deleteAction = resolveJobActionViewModel(row, 'delete');
+        const editAction = resolveEnterpriseJobActionPermission({ job: row, action: 'edit', permissions: input.permissions });
+        const submitAction = resolveEnterpriseJobActionPermission({ job: row, action: 'submit_for_review', permissions: input.permissions });
+        const publishAction = resolveEnterpriseJobActionPermission({ job: row, action: 'publish', permissions: input.permissions });
+        const unpublishAction = resolveEnterpriseJobActionPermission({ job: row, action: 'unpublish', permissions: input.permissions });
+        const deleteAction = resolveEnterpriseJobActionPermission({ job: row, action: 'delete', permissions: input.permissions });
 
         return (
           <Space direction="vertical" size={2} className="enterprise-job-actions">

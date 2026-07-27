@@ -120,6 +120,7 @@ export function toReadableEnterpriseJobApiError(message: string): string {
   const normalizedMessage = message.toLowerCase();
   if (
     message.includes('当前账号暂无此操作权限')
+    || message.includes('暂无权限')
     || message.includes('403')
     || normalizedMessage.includes('forbidden')
     || normalizedMessage.includes('scope')
