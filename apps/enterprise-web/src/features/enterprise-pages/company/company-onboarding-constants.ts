@@ -69,6 +69,7 @@ export const emptyCompanyOnboardingFormValues: CompanyOnboardingFormValues = {
   shortName: '',
   creditCode: '',
   companyType: undefined,
+  companySize: undefined,
   industry: undefined,
   legalPersonName: '',
   registeredAddress: '',
