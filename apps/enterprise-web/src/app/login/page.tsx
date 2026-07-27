@@ -141,9 +141,6 @@ export default function LoginPage() {
                 <Typography.Title level={2} style={{ margin: 0 }}>
                   欢迎登录
                 </Typography.Title>
-                <Typography.Paragraph type="secondary" style={{ marginBottom: 18 }}>
-                  请输入企业端账号信息。
-                </Typography.Paragraph>
               </Space>
 
               <Form<LoginFormValues>
@@ -180,9 +177,14 @@ export default function LoginPage() {
                       <Input.Password autoComplete="current-password" placeholder="请输入密码" />
                     </Form.Item>
                     <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: -8, marginBottom: 16 }}>
-                      <Button type="link" size="small" style={{ paddingInline: 0 }} onClick={openResetModal}>
-                        忘记密码？
-                      </Button>
+                      <Space size={12}>
+                        <Button type="link" size="small" style={{ paddingInline: 0 }} href="/care#care-contact">
+                          注册
+                        </Button>
+                        <Button type="link" size="small" style={{ paddingInline: 0 }} onClick={openResetModal}>
+                          忘记密码？
+                        </Button>
+                      </Space>
                     </div>
                   </>
                 ) : (
@@ -198,8 +200,6 @@ export default function LoginPage() {
                   </Button>
                 </Form.Item>
               </Form>
-
-              <Typography.Text type="secondary">登录后可进入企业工作台。</Typography.Text>
             </Card>
           </section>
         </div>
