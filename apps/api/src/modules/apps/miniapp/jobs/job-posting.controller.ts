@@ -24,7 +24,10 @@ export class MiniappJobPostingController {
 
   @Get(':jobId')
   @RequireRoutePermission('miniapp.jobs.detail')
-  async get(@Param('jobId') jobId: string): Promise<ApiResponseDto<MiniappJobPostingDto>> {
-    return ok(await this.applicationService.get(jobId));
+  async get(
+    @Param('jobId') jobId: string,
+    @Req() request: { requestContext?: RequestContext },
+  ): Promise<ApiResponseDto<MiniappJobPostingDto>> {
+    return ok(await this.applicationService.get(jobId, request.requestContext));
   }
 }

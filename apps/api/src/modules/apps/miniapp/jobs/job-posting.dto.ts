@@ -26,6 +26,7 @@ export interface MiniappJobPostingDto {
   benefits: string[];
   description: string;
   workTime?: string | null;
+  distanceText?: string;
   companyDescription?: string | null;
   province: string;
   city: string;

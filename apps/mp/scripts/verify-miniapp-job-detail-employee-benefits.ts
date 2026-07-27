@@ -5,12 +5,16 @@ import { mapCompanyDetail, mergeJobEmployeeBenefits } from '../src/adapters/comp
 
 const page = readFileSync(new URL('../src/pages/jobs/detail.vue', import.meta.url), 'utf8');
 const adapter = readFileSync(new URL('../src/adapters/company-detail-adapter.ts', import.meta.url), 'utf8');
+const jobApi = readFileSync(new URL('../src/adapters/miniapp-job-api.ts', import.meta.url), 'utf8');
 
 assert.match(page, /员工福利/);
 assert.match(page, /loadCompanyDetail/);
 assert.match(page, /mergeJobEmployeeBenefits/);
 assert.doesNotMatch(page, /无障碍适配/);
 assert.match(adapter, /mergeJobEmployeeBenefits/);
+assert.match(jobApi, /const sessionHeader = hasMiniappSession\(\) \? createMiniappSessionHeader\(\) : undefined/);
+assert.match(jobApi, /auth: sessionHeader \? 'protected' : 'anonymous'/);
+assert.match(jobApi, /header: sessionHeader/);
 
 const companyDetail = mapCompanyDetail({
   companyId: 'company-1',

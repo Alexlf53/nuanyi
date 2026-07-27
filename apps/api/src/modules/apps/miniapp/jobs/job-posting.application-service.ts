@@ -19,10 +19,15 @@ import { RequestContext } from '../../../foundation/auth/request-context';
 import { MiniappJobRecommendationProfileDomainService } from '../../../domain/applications/miniapp-job-recommendation-profile.domain-service';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
-import { JobPostingRecord, PublishedJobPageInput } from '../../../domain/jobs/job-posting.contracts';
+import { JobPostingRecord, PublishedJobPageInput, PublicJobViewerLocation } from '../../../domain/jobs/job-posting.contracts';
+import { calculatePublicJobDistanceMeters, formatPublicJobDistance } from '../../../domain/jobs/public-job-distance';
 import { scorePublicJobRecommendation } from '../../../domain/jobs/public-job-recommendation';
 import { mapJobPostingDomainError } from '../../job-posting-error.mapper';
 import { MiniappJobPostingDto, MiniappJobPostingQueryDto } from './job-posting.dto';
+
+type PublicJobDtoContext = Pick<PublishedJobPageInput, 'viewerLocation' | 'recommendationProfile'> & {
+  sort?: PublicJobSearchQueryDto['sort'];
+};
 
 @Injectable()
 export class MiniappJobPostingApplicationService {
@@ -55,11 +60,11 @@ export class MiniappJobPostingApplicationService {
     }
   }
 
-  async get(jobId: string): Promise<MiniappJobPostingDto> {
+  async get(jobId: string, requestContext?: RequestContext): Promise<MiniappJobPostingDto> {
     try {
       const job = await this.domainService.getPublishedJob(jobId);
 
-      return this.toPublicDto(job);
+      return this.toPublicDto(job, { viewerLocation: await this.toDetailViewerLocation(requestContext) });
     } catch (error) {
       return mapJobPostingDomainError(error);
     }
@@ -120,7 +125,11 @@ export class MiniappJobPostingApplicationService {
     };
   }
 
-  private toPublicDto(job: JobPostingRecord, input?: PublishedJobPageInput): MiniappJobPostingDto {
+  private toPublicDto(job: JobPostingRecord, input?: PublicJobDtoContext): MiniappJobPostingDto {
+    const distanceText = input?.viewerLocation && isValidBd09Coordinate(job.longitude, job.latitude, job.coordinateSystem)
+      ? formatPublicJobDistance(calculatePublicJobDistanceMeters(input.viewerLocation, job))
+      : undefined;
+
     return {
       jobId: job.jobId,
       title: job.title,
@@ -140,6 +149,7 @@ export class MiniappJobPostingApplicationService {
       benefits: job.benefits ?? [],
       description: job.description,
       workTime: job.workTime ?? null,
+      ...(distanceText ? { distanceText } : {}),
       companyDescription: null,
       province: job.province,
       city: job.city,
@@ -233,6 +243,24 @@ export class MiniappJobPostingApplicationService {
         latitude: currentAddress.latitude,
         coordinateSystem: DEFAULT_COORDINATE_SYSTEM,
       },
+    };
+  }
+
+  private async toDetailViewerLocation(requestContext?: RequestContext): Promise<PublicJobViewerLocation | undefined> {
+    if (!requestContext) {
+      return undefined;
+    }
+
+    const session = this.miniappSessionService.fromRequestContext(requestContext);
+    const currentAddress = await this.resumeLeadDomainService.getCurrentAddress({ userId: session.userId });
+    if (!currentAddress?.address || !isValidBd09Coordinate(currentAddress.longitude, currentAddress.latitude, currentAddress.coordinateSystem)) {
+      return undefined;
+    }
+
+    return {
+      longitude: currentAddress.longitude,
+      latitude: currentAddress.latitude,
+      coordinateSystem: DEFAULT_COORDINATE_SYSTEM,
     };
   }
 
