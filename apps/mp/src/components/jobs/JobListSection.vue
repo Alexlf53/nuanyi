@@ -6,6 +6,8 @@ import type { JobSummary, RuntimeStateCopy } from '@/types/models';
 defineProps<{
   jobs: JobSummary[];
   large: boolean;
+  topGap?: string;
+  bottomGap?: string;
   runtimeCopy?: RuntimeStateCopy;
   loadingMore?: boolean;
   loadMoreFailed?: boolean;
@@ -19,8 +21,8 @@ defineEmits<{
 </script>
 
 <template>
-  <view class="job-list-section" role="list" aria-label="职位列表">
-    <RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" @action="$emit('runtimeAction')" />
+  <view class="job-list-section" :style="{ '--job-list-top-gap': topGap, '--job-list-bottom-gap': bottomGap }" role="list" aria-label="职位列表">
+    <RuntimeState v-if="runtimeCopy && runtimeCopy.state !== 'loading'" :copy="runtimeCopy" @action="$emit('runtimeAction')" />
     <template v-else>
       <JobCard v-for="job in jobs" :key="job.id" :job="job" :large="large" @tap="$emit('jobTap', $event)" />
       <view v-if="loadingMore || loadMoreFailed" class="job-list-section__footer" :class="{ 'is-large': large }">
@@ -43,7 +45,7 @@ defineEmits<{
   flex-direction: column;
   gap: var(--jobs-list-gap);
   background: var(--ny-color-page-bg);
-  padding: var(--jobs-list-top-gap) var(--ny-page-padding-x) 0;
+  padding: var(--job-list-top-gap, var(--jobs-list-top-gap)) var(--ny-page-padding-x) var(--job-list-bottom-gap, 0);
 }
 
 .job-list-section__footer,

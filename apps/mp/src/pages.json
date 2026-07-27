@@ -7,7 +7,7 @@
         "navigationBarBackgroundColor": "#FFFFFF",
         "navigationBarTextStyle": "black",
         "backgroundColor": "#F4F5F5",
-        "enablePullDownRefresh": true
+        "enablePullDownRefresh": false
       }
     },
     {
