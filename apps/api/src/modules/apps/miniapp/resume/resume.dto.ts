@@ -83,10 +83,11 @@ export function parseMiniappJobExpectationWriteDto(body: unknown): MiniappJobExp
   const cityName = readText(input.cityName);
   const salaryMin = input.salaryMin;
   const salaryMax = input.salaryMax;
-  if (!standardJobCode || !provinceCode || !provinceName || !cityCode || !cityName || !isMoney(salaryMin) || !isMoney(salaryMax) || salaryMin >= salaryMax) {
+  const industries = input.industries === undefined ? undefined : Array.isArray(input.industries) && input.industries.every((item) => typeof item === 'string' && item.trim()) ? input.industries.map((item) => item.trim()) : null;
+  if (!standardJobCode || !provinceCode || !provinceName || !cityCode || !cityName || industries === null || !isMoney(salaryMin) || !isMoney(salaryMax) || salaryMin >= salaryMax) {
     throw invalidJobExpectationInput();
   }
-  return { title: standardJobCode, cities: [cityName], standardJobCode, provinceCode, provinceName, cityCode, cityName, salaryMin, salaryMax };
+  return { standardJobCode, provinceCode, provinceName, cityCode, cityName, salaryMin, salaryMax, industries };
 }
 
 function readText(value: unknown): string | undefined { return typeof value === 'string' && value.trim() ? value.trim() : undefined; }

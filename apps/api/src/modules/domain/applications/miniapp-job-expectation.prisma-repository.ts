@@ -1,4 +1,4 @@
-import type { MiniappJobExpectationDto, MiniappJobExpectationWriteDto } from '@nuanyi/shared-kernel';
+import type { MiniappJobExpectationDto, MiniappJobExpectationPersistenceWriteDto } from '@nuanyi/shared-kernel';
 
 export interface MiniappJobExpectationRow {
   id: string;
@@ -57,21 +57,21 @@ export class MiniappJobExpectationPrismaRepository {
     return row ? toDto(row) : null;
   }
 
-  async create(userId: string, input: MiniappJobExpectationWriteDto): Promise<void> {
+  async create(userId: string, input: MiniappJobExpectationPersistenceWriteDto): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const count = await tx.miniappJobExpectation.count({ where: { userId } });
       if (count === 0) {
-        await tx.miniappJobExpectation.create({ data: { userId, ...input, salaryExpectation: null, industries: [], isCurrent: true } });
+        await tx.miniappJobExpectation.create({ data: { userId, ...input, salaryExpectation: null, industries: input.industries ?? [], isCurrent: true } });
         return;
       }
-      await tx.miniappJobExpectation.create({ data: { userId, ...input, salaryExpectation: null, industries: [], isCurrent: false } });
+      await tx.miniappJobExpectation.create({ data: { userId, ...input, salaryExpectation: null, industries: input.industries ?? [], isCurrent: false } });
     });
   }
 
-  async update(userId: string, expectationId: string, input: MiniappJobExpectationWriteDto): Promise<boolean> {
+  async update(userId: string, expectationId: string, input: MiniappJobExpectationPersistenceWriteDto): Promise<boolean> {
     const result = await this.prisma.miniappJobExpectation.updateMany({
       where: { id: expectationId, userId },
-      data: { ...input, salaryExpectation: null, industries: [] },
+      data: { ...input, salaryExpectation: null, ...(input.industries === undefined ? {} : { industries: input.industries }) },
     });
     return result.count > 0;
   }

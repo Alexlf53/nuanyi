@@ -990,21 +990,21 @@ export interface ResumeJobExpectationDto {
 export const MINIAPP_JOB_EXPECTATION_MAX_ITEMS = 3;
 
 export interface MiniappJobExpectationWriteDto {
-  /** @deprecated Internal compatibility only; miniapp HTTP input rejects it. */
-  title: string;
-  standardJobCode?: string;
-  standardJobName?: string;
-  provinceCode?: string;
-  provinceName?: string;
-  cityCode?: string;
-  cityName?: string;
-  salaryMin?: number;
-  salaryMax?: number;
-  /** @deprecated Internal compatibility only; miniapp HTTP input rejects it. */
-  cities: string[];
-  /** @deprecated Internal compatibility only; miniapp HTTP input rejects it. */
-  salaryExpectation?: string;
+  standardJobCode: string;
+  provinceCode: string;
+  provinceName: string;
+  cityCode: string;
+  cityName: string;
+  salaryMin: number;
+  salaryMax: number;
   industries?: string[];
+}
+
+/** Persistence-only compatibility shape. Do not expose as miniapp HTTP input. */
+export interface MiniappJobExpectationPersistenceWriteDto extends MiniappJobExpectationWriteDto {
+  title: string;
+  standardJobName: string;
+  cities: string[];
 }
 
 export interface MiniappJobExpectationDto extends ResumeJobExpectationDto {

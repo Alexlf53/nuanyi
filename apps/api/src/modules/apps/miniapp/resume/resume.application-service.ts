@@ -101,7 +101,7 @@ export class MiniappResumeApplicationService {
       cities,
       salaryExpectation: body.salaryMode === 'negotiable' ? '面议' : salaryExpectation,
       industries,
-    });
+    } as never);
     const updatedCurrent = items.find((item) => item.isCurrent);
     if (!updatedCurrent) {
       throw new BadRequestException('求职期望不存在');
@@ -370,7 +370,7 @@ function requireAttachmentFileId(fileId: string): string {
   return normalized;
 }
 
-function toCurrentExpectationProfile(item: SaveMiniappJobExpectationRequestDto & { expectationId: string }) {
+function toCurrentExpectationProfile(item: import('@nuanyi/shared-kernel').MiniappJobExpectationDto) {
   const salaryExpectation = item.salaryExpectation;
   return {
     expectationId: item.expectationId,

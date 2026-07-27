@@ -4,6 +4,7 @@ import {
   findStandardJobCatalogItem,
   type MiniappJobExpectationDto,
   type MiniappJobExpectationWriteDto,
+  type MiniappJobExpectationPersistenceWriteDto,
 } from '@nuanyi/shared-kernel';
 import { createDataScopeDeniedException } from '../../foundation/auth/data-scope-policy';
 import { MiniappJobExpectationPrismaRepository } from './miniapp-job-expectation.prisma-repository';
@@ -79,7 +80,7 @@ export class MiniappJobExpectationDomainService {
     }
   }
 
-  private async validate(input: MiniappJobExpectationWriteDto): Promise<MiniappJobExpectationWriteDto> {
+  private async validate(input: MiniappJobExpectationWriteDto): Promise<MiniappJobExpectationPersistenceWriteDto> {
     const standardJob = input.standardJobCode && findStandardJobCatalogItem(input.standardJobCode);
     if (!standardJob) throw new BadRequestException('标准职位无效');
     const [province, city] = await Promise.all([
@@ -89,7 +90,7 @@ export class MiniappJobExpectationDomainService {
     if (!province || !city || province.name !== input.provinceName || city.name !== input.cityName) {
       throw new BadRequestException('省市信息无效');
     }
-    return { ...input, standardJobName: standardJob.name } as MiniappJobExpectationWriteDto;
+    return { ...input, title: standardJob.name, standardJobName: standardJob.name, cities: [city.name] };
   }
 
   private requireUserId(scope: { userId: string | undefined }): string {
