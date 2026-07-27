@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { PrismaService } from '../../foundation/database/prisma.service';
 import { MARKETING_CONTACT_LEAD_REPOSITORY } from './marketing-contact-lead.contracts';
 import { MarketingContactLeadDomainService } from './marketing-contact-lead.domain-service';
+import { MarketingContactLeadRegistrationDomainService } from './marketing-contact-lead-registration.domain-service';
+import { MarketingContactLeadRegistrationPrismaRepository } from './marketing-contact-lead-registration.prisma-repository';
 import { createMarketingContactLeadRepositoryProviderForMode } from './marketing-contact-lead.persistence';
 import {
   MARKETING_CONTACT_LEAD_PRISMA_REPOSITORY,
@@ -29,7 +31,16 @@ import { MarketingContactLeadRepository } from './marketing-contact-lead.reposit
       inject: [MARKETING_CONTACT_LEAD_REPOSITORY],
       useFactory: (repository) => new MarketingContactLeadDomainService(repository),
     },
+    MarketingContactLeadRegistrationPrismaRepository,
+    {
+      provide: MarketingContactLeadRegistrationDomainService,
+      inject: [MarketingContactLeadDomainService, MarketingContactLeadRegistrationPrismaRepository],
+      useFactory: (
+        leadService: MarketingContactLeadDomainService,
+        repository: MarketingContactLeadRegistrationPrismaRepository,
+      ) => new MarketingContactLeadRegistrationDomainService(leadService, repository),
+    },
   ],
-  exports: [MarketingContactLeadDomainService],
+  exports: [MarketingContactLeadDomainService, MarketingContactLeadRegistrationDomainService],
 })
 export class MarketingContactLeadsDomainModule {}

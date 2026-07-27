@@ -84,6 +84,15 @@ export interface ApiErrorResponse {
   };
 }
 
+export type MarketingContactLeadIdentityDto = 'enterprise' | 'jobseeker';
+export type MarketingContactLeadRegistrationSurfaceDto = 'enterprise' | 'miniapp';
+
+export interface CreateMarketingContactLeadResponseDto {
+  leadId: string;
+  leadType: MarketingContactLeadIdentityDto;
+  registrationSurface: MarketingContactLeadRegistrationSurfaceDto;
+}
+
 export const miniappSmsLoginRegistrationOptions = ['registered', 'existing'] as const;
 
 export type MiniappSmsLoginRegistration = (typeof miniappSmsLoginRegistrationOptions)[number];

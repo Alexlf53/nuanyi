@@ -1,5 +1,6 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { MarketingContactLeadDomainService } from '../../../domain/marketing-contact-leads/marketing-contact-lead.domain-service';
+import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
+import { MarketingContactLeadRegistrationDomainService } from '../../../domain/marketing-contact-leads/marketing-contact-lead-registration.domain-service';
+import { MarketingContactLeadPhoneConflictError } from '../../../domain/marketing-contact-leads/marketing-contact-lead-registration.prisma-repository';
 import type {
   CreateMarketingContactLeadRequestDto,
   CreateMarketingContactLeadResponseDto,
@@ -8,8 +9,8 @@ import type {
 @Injectable()
 export class MarketingContactLeadApplicationService {
   constructor(
-    @Inject(MarketingContactLeadDomainService)
-    private readonly domainService: MarketingContactLeadDomainService,
+    @Inject(MarketingContactLeadRegistrationDomainService)
+    private readonly domainService: MarketingContactLeadRegistrationDomainService,
   ) {}
 
   async create(body: CreateMarketingContactLeadRequestDto): Promise<CreateMarketingContactLeadResponseDto> {
@@ -18,26 +19,50 @@ export class MarketingContactLeadApplicationService {
     }
 
     if (body.identity === 'enterprise') {
+      return this.submitEnterprise(body);
+    }
+
+    return this.submitJobseeker(body);
+  }
+
+  private async submitEnterprise(body: CreateMarketingContactLeadRequestDto): Promise<CreateMarketingContactLeadResponseDto> {
+    const contactName = requireText(body.contactName, '联系人不能为空');
+    try {
       const lead = await this.domainService.submit({
         identity: 'enterprise',
         phone: normalizePhone(body.phone),
         companyName: requireText(body.companyName, '企业名称不能为空'),
-        contactName: requireText(body.contactName, '联系人不能为空'),
+        contactName,
         position: requireText(body.position, '职位不能为空'),
-      });
-      return { leadId: lead.leadId, leadType: lead.identity };
+      }, { registrationSurface: 'enterprise', displayName: contactName });
+      return { leadId: lead.leadId, leadType: lead.identity, registrationSurface: 'enterprise' };
+    } catch (error) {
+      if (error instanceof MarketingContactLeadPhoneConflictError) {
+        throw new ConflictException('手机号已注册公司端');
+      }
+      throw error;
     }
+  }
 
-    const lead = await this.domainService.submit({
-      identity: 'jobseeker',
-      phone: normalizePhone(body.jobseekerPhone),
-      jobseekerName: requireText(body.jobseekerName, '求职者姓名不能为空'),
-      selfJobSeeking: requireText(body.selfJobSeeking, '求职需求不能为空'),
-      disabilityType: requireText(body.disabilityType, '残疾类型不能为空'),
-      disabilityLevel: requireText(body.disabilityLevel, '残疾等级不能为空'),
-      hasCertificate: normalizeCertificateFlag(body.hasCertificate),
-    });
-    return { leadId: lead.leadId, leadType: lead.identity };
+  private async submitJobseeker(body: CreateMarketingContactLeadRequestDto): Promise<CreateMarketingContactLeadResponseDto> {
+    const jobseekerName = requireText(body.jobseekerName, '求职者姓名不能为空');
+    try {
+      const lead = await this.domainService.submit({
+        identity: 'jobseeker',
+        phone: normalizePhone(body.jobseekerPhone),
+        jobseekerName,
+        selfJobSeeking: requireText(body.selfJobSeeking, '求职需求不能为空'),
+        disabilityType: requireText(body.disabilityType, '残疾类型不能为空'),
+        disabilityLevel: requireText(body.disabilityLevel, '残疾等级不能为空'),
+        hasCertificate: normalizeCertificateFlag(body.hasCertificate),
+      }, { registrationSurface: 'miniapp', displayName: jobseekerName });
+      return { leadId: lead.leadId, leadType: lead.identity, registrationSurface: 'miniapp' };
+    } catch (error) {
+      if (error instanceof MarketingContactLeadPhoneConflictError) {
+        throw new ConflictException('手机号已注册小程序');
+      }
+      throw error;
+    }
   }
 }
 

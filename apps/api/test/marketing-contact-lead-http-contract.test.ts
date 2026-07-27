@@ -53,6 +53,7 @@ export async function runMarketingContactLeadHttpContract() {
 
   const admin = await createAdminSession(prisma, baseUrl, 'platform_admin');
   const denied = await createAdminSession(prisma, baseUrl, 'auditor');
+  const contactPhones = createTestPhones(4);
   const adminHeaders = {
     authorization: `Bearer ${admin.token}`,
     'content-type': 'application/json',
@@ -62,24 +63,24 @@ export async function runMarketingContactLeadHttpContract() {
     baseUrl,
     '暖益分页甲',
     '梁小习',
-    '13812345678',
+    contactPhones[0]!,
   );
   const pendingFollow = await submitEnterpriseLead(
     baseUrl,
     '暖益分页乙',
     '孙小习',
-    '13812345679',
+    contactPhones[1]!,
   );
   const following = await submitJobseekerLead(
     baseUrl,
     '分页求职丙',
-    '13912345678',
+    contactPhones[2]!,
     '希望找客服工作',
   );
   const completed = await submitJobseekerLead(
     baseUrl,
     '分页求职丁',
-    '13912345679',
+    contactPhones[3]!,
     '希望找文员工作',
   );
   const invalidPhone = await requestJson<{ message: string }>(
@@ -303,6 +304,16 @@ export async function runMarketingContactLeadHttpContract() {
   assert.equal(detail.body.data.completionReason, 'signed_up');
 
   await clearMarketingContactLeadTables(prisma);
+  const contactAccounts = await prisma.authAccount.findMany({
+    where: { phone: { in: contactPhones } },
+    select: { id: true },
+  });
+  await prisma.authSession.deleteMany({
+    where: { accountId: { in: contactAccounts.map((account) => account.id) } },
+  });
+  await prisma.authAccount.deleteMany({
+    where: { id: { in: contactAccounts.map((account) => account.id) } },
+  });
   await prisma.authSession.deleteMany({
     where: { accountId: { in: [admin.accountId, denied.accountId] } },
   });
@@ -313,6 +324,14 @@ export async function runMarketingContactLeadHttpContract() {
     where: { id: { in: [admin.accountId, denied.accountId] } },
   });
   await app.close();
+}
+
+function createTestPhones(count: number): string[] {
+  const base = Math.floor(Math.random() * 9_000_000_000);
+  return Array.from(
+    { length: count },
+    (_, index) => `1${String(base + index).padStart(10, '0')}`,
+  );
 }
 
 async function createApp() {
