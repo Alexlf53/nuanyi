@@ -137,6 +137,17 @@ function removeLeadingAdministrativeAreas(address: string, areas: Array<string |
   }, address);
 }
 
+function composeFullWorkAddress(address: string, areas: Array<string | null | undefined>) {
+  const normalizedAreas = areas
+    .map((area) => area?.trim())
+    .filter((area): area is string => Boolean(area));
+  const matchedAreaIndex = normalizedAreas.findIndex((area) => address.startsWith(area));
+
+  return matchedAreaIndex === -1
+    ? `${normalizedAreas.join('')}${address}`
+    : `${normalizedAreas.slice(0, matchedAreaIndex).join('')}${address}`;
+}
+
 function normalizeTexts(values?: string[] | null) {
   return Array.isArray(values) ? values.filter((item): item is string => typeof item === 'string' && item.trim().length > 0) : [];
 }
@@ -264,6 +275,7 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
   const city = firstText(dto.city, dto.province) ?? '地区待同步';
   const district = firstText(dto.workDistrict, dto.district) ?? '';
   const address = firstText(dto.workAddress, dto.address) ?? '详细地址待同步';
+  const workAddress = composeFullWorkAddress(address, [dto.province, dto.city, dto.district, dto.workDistrict]);
   const addressDetail = removeLeadingAdministrativeAreas(address, [dto.province, dto.city, dto.district, dto.workDistrict]) || address;
   const publishedAt = firstText(dto.publishedAt, dto.updatedAt) ?? '';
 
@@ -289,7 +301,7 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
     accessibilityTags,
     workCity: city,
     workDistrict: district,
-    workAddress: address,
+    workAddress,
     workAddressDetail: addressDetail,
     distanceText: firstText(dto.distanceText) ?? '',
     experienceRequirement: firstText(dto.experienceRequirement) ?? '经验不限',
