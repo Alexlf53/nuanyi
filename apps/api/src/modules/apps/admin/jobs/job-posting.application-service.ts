@@ -1,12 +1,13 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { JobStatus } from '@nuanyi/shared-kernel';
-import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
+import { toPageMeta } from '../../../../common/dto/pagination.dto';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
 import { mapJobPostingDomainError } from '../../job-posting-error.mapper';
 import {
   AdminJobPostingAuditTaskDto,
+  AdminJobPostingAuditTaskListDto,
   AdminJobPostingDetailDto,
   AdminJobPostingLogsDto,
   ReviewAdminJobPostingRequestDto,
@@ -21,24 +22,25 @@ export class AdminJobPostingApplicationService {
     private readonly adminSessionService: AdminSessionService,
   ) {}
 
-  list(query: { auditType?: string; type?: string; status?: string; keyword?: string; page?: string; pageSize?: string }): PageResponseDto<AdminJobPostingAuditTaskDto> | Promise<PageResponseDto<AdminJobPostingAuditTaskDto>> {
+  list(query: { auditType?: string; type?: string; status?: string; keyword?: string; page?: string; pageSize?: string }): AdminJobPostingAuditTaskListDto | Promise<AdminJobPostingAuditTaskListDto> {
     const page = this.normalizePositiveInteger(query.page, 1, 'page');
     const pageSize = this.normalizePositiveInteger(query.pageSize, 20, 'pageSize');
     this.normalizeAuditType(query.auditType ?? query.type);
     const status = this.normalizeStatus(query.status);
-    const toPage = (items: AdminJobPostingAuditTaskDto[]) => {
+    const toPage = (result: { items: AdminJobPostingAuditTaskDto[]; statusCounts: AdminJobPostingAuditTaskListDto['statusCounts'] }) => {
       const start = (page - 1) * pageSize;
 
       return {
-        items: items.slice(start, start + pageSize),
-        pagination: toPageMeta(page, pageSize, items.length),
+        items: result.items.slice(start, start + pageSize),
+        pagination: toPageMeta(page, pageSize, result.items.length),
+        statusCounts: result.statusCounts,
       };
     };
 
     const keyword = query.keyword?.trim() || undefined;
     return this.domainService.usesPrismaRuntime()
-      ? this.domainService.listAuditTasksPageRuntime({ status, keyword, page, pageSize }).then((result) => result ? { items: result.items, pagination: toPageMeta(page, pageSize, result.total) } : toPage(this.domainService.listAuditTasks({ status, keyword }).items))
-      : toPage(this.domainService.listAuditTasks({ status, keyword }).items);
+      ? this.domainService.listAuditTasksPageRuntime({ status, keyword, page, pageSize }).then((result) => result ? { items: result.items, pagination: toPageMeta(page, pageSize, result.total), statusCounts: result.statusCounts } : toPage(this.domainService.listAuditTasks({ status, keyword })))
+      : toPage(this.domainService.listAuditTasks({ status, keyword }));
   }
 
   private normalizeAuditType(auditType?: string): void {

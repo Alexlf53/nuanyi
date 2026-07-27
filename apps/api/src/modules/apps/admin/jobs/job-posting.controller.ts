@@ -1,9 +1,9 @@
 import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
-import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import { AdminJobPostingApplicationService } from './job-posting.application-service';
 import {
   AdminJobPostingAuditTaskDto,
+  AdminJobPostingAuditTaskListDto,
   AdminJobPostingDetailDto,
   AdminJobPostingLogsDto,
   ReviewAdminJobPostingRequestDto,
@@ -22,7 +22,7 @@ export class AdminJobPostingController {
   @RequireRoutePermission('admin.jobPostingAudit.tasks.list')
   async list(
     @Query() query: { auditType?: string; type?: string; status?: string; keyword?: string; page?: string; pageSize?: string },
-  ): Promise<ApiResponseDto<PageResponseDto<AdminJobPostingAuditTaskDto>>> {
+  ): Promise<ApiResponseDto<AdminJobPostingAuditTaskListDto>> {
     return ok(await this.applicationService.list(query));
   }
 
