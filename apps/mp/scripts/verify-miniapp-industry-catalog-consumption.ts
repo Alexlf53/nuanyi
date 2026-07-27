@@ -23,7 +23,7 @@ assert.match(storeSource, /allowedIndustries[\s\S]*请选择有效的期望行�
 const catalog = { items: [{ value: '制造业', label: '制造业' }] };
 assert.deepEqual(__miniappCompanyIndustryTestSeams.unwrapCompanyIndustries({ success: true, data: catalog }), catalog, 'adapter must return API catalog items');
 assert.throws(() => __miniappCompanyIndustryTestSeams.unwrapCompanyIndustries({ success: false, error: { message: '字典不可用' } }), /字典不可用/);
-assert.deepEqual(toDto({ workCity: '杭州市', jobTitle: '产品经理', salaryRange: '面议', industry: '' }).industries, [], '不限 must submit an empty industries array');
-assert.deepEqual(toDto({ workCity: '杭州市', jobTitle: '产品经理', salaryRange: '面议', industry: '制造业' }).industries, ['制造业'], 'selected industry must be submitted as one API value');
+assert.deepEqual(toDto({ workCity: '杭州市', jobTitle: '产品经理', salaryMin: '8k', salaryMax: '12k', industry: '' }).industries, [], '不限 must submit an empty industries array');
+assert.deepEqual(toDto({ workCity: '杭州市', jobTitle: '产品经理', salaryMin: '8k', salaryMax: '12k', industry: '制造业' }).industries, ['制造业'], 'selected industry must be submitted as one API value');
 
 console.info('miniapp industry catalog consumption verification passed');

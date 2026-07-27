@@ -11,6 +11,7 @@ import {
   saveStoredJobExpectation,
   type JobExpectationFormValues
 } from '@/adapters/job-expectation-store';
+import { jobExpectationSalaryOptions } from '@/adapters/job-expectation-mapper';
 import { useLargeText } from '@/composables/useLargeText';
 import type { RuntimeStateCopy } from '@/types/models';
 
@@ -126,6 +127,22 @@ function handleIndustryChange(event: { detail: { value: number } }) {
   const selectedIndex = Number(event.detail.value);
   field.value = selectedIndex === 0 ? '' : industryOptions.value[selectedIndex - 1]?.value ?? '';
   industryNotice.value = undefined;
+}
+
+const salaryPickerOptions = jobExpectationSalaryOptions;
+
+function isSalaryField(fieldId: keyof JobExpectationFormValues) {
+  return fieldId === 'salaryMin' || fieldId === 'salaryMax';
+}
+
+function salaryPickerIndex(value: string) {
+  const index = salaryPickerOptions.indexOf(value);
+  return index < 0 ? 0 : index;
+}
+
+function handleSalaryChange(fieldId: 'salaryMin' | 'salaryMax', event: { detail: { value: number } }) {
+  const field = formFields.value.find((item) => item.id === fieldId);
+  if (field) field.value = salaryPickerOptions[Number(event.detail.value)] ?? '';
 }
 
 function sync(nextEditingId?: string) {
@@ -257,6 +274,15 @@ async function deleteEditingExpectation() {
             @change="handleIndustryChange"
           >
             <view class="job-expectations-page__city-input" :class="{ 'is-placeholder': !field.value }">{{ field.value || '不限' }}</view>
+          </picker>
+          <picker
+            v-else-if="isSalaryField(field.id)"
+            mode="selector"
+            :range="salaryPickerOptions"
+            :value="salaryPickerIndex(field.value)"
+            @change="handleSalaryChange(field.id, $event)"
+          >
+            <view class="job-expectations-page__city-input" :class="{ 'is-placeholder': !field.value }">{{ field.value || field.placeholder }}</view>
           </picker>
           <view v-else-if="field.id === 'industry' && industryState === 'loading'" class="job-expectations-page__industry-state" role="status">正在加载行业选项</view>
           <view v-else-if="field.id === 'industry' && industryState === 'error'" class="job-expectations-page__industry-state is-error" role="alert">

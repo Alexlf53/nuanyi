@@ -6,7 +6,9 @@ import {
   updateMiniappJobExpectation,
 } from './miniapp-preference-api';
 import {
+  formatJobExpectationSalaryRange,
   MAX_EXPECTATIONS,
+  parseJobExpectationSalaryRange,
   sortStoredExpectations,
   type StoredJobExpectation,
   toDto,
@@ -17,7 +19,8 @@ import { readStoredExpectations, writeStoredExpectations } from './job-expectati
 export interface JobExpectationFormValues {
   workCity: string;
   jobTitle: string;
-  salaryRange: string;
+  salaryMin: string;
+  salaryMax: string;
   industry: string;
 }
 
@@ -57,9 +60,11 @@ async function syncJobExpectationsFromApi() {
 }
 
 function validateForm(input: JobExpectationFormValues) {
-  if (!input.workCity.trim() || !input.jobTitle.trim() || !input.salaryRange.trim()) {
-    throw new Error('请先补齐工作城市、期望职位和薪资要求');
+  if (!input.workCity.trim() || !input.jobTitle.trim()) {
+    throw new Error('请先补齐工作城市和期望职位');
   }
+
+  formatJobExpectationSalaryRange(input);
 }
 
 export function listStoredJobExpectations() {
@@ -91,6 +96,7 @@ export function createJobExpectationPageViewModel(editingId?: string): JobExpect
   const selected = expectations.find((item) => item.id === editingId)
     ?? expectations.find((item) => item.isCurrent)
     ?? expectations[0];
+  const salaryRange = parseJobExpectationSalaryRange(selected?.salaryRange);
 
   return {
     countText: `${expectations.length}/${MAX_EXPECTATIONS}`,
@@ -109,7 +115,8 @@ export function createJobExpectationPageViewModel(editingId?: string): JobExpect
     formFields: [
       { id: 'workCity', label: '工作城市', value: selected?.workCity ?? '', required: true, placeholder: '请选择工作城市' },
       { id: 'jobTitle', label: '期望职位', value: selected?.title ?? '', required: true, placeholder: '请输入期望职位' },
-      { id: 'salaryRange', label: '薪资要求', value: selected?.salaryRange ?? '', required: true, placeholder: '如 8k-12k 或 面议' },
+      { id: 'salaryMin', label: '最低薪资', value: salaryRange.salaryMin, required: true, placeholder: '请选择最低薪资' },
+      { id: 'salaryMax', label: '最高薪资', value: salaryRange.salaryMax, required: true, placeholder: '请选择最高薪资' },
       { id: 'industry', label: '期望行业', value: selected?.industry ?? '', required: false, placeholder: '如 不限' },
     ],
   };

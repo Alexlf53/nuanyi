@@ -3,6 +3,12 @@ import type { MiniappJobExpectationDto, MiniappJobExpectationWriteDto } from '@n
 import type { JobExpectationFormValues } from './job-expectation-store';
 
 export const MAX_EXPECTATIONS = 3;
+export const jobExpectationSalaryOptions = Array.from({ length: 50 }, (_, index) => `${index + 1}k`);
+
+export interface JobExpectationSalaryRange {
+  salaryMin: string;
+  salaryMax: string;
+}
 
 export interface StoredJobExpectation extends JobExpectation {
   otherCities: string[];
@@ -59,11 +65,35 @@ export function sortStoredExpectations(items: StoredJobExpectation[]) {
   return [...items].sort((left, right) => left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id));
 }
 
+export function parseJobExpectationSalaryRange(value: string | undefined): JobExpectationSalaryRange {
+  const [min, max] = value?.trim().split('-') ?? [];
+  const salaryMin = normalizeSalaryOption(min);
+  const salaryMax = normalizeSalaryOption(max);
+
+  return salaryMin && salaryMax && salaryAmount(salaryMin) < salaryAmount(salaryMax)
+    ? { salaryMin, salaryMax }
+    : { salaryMin: '', salaryMax: '' };
+}
+
+export function formatJobExpectationSalaryRange(input: JobExpectationSalaryRange): string {
+  const salaryMin = normalizeSalaryOption(input.salaryMin);
+  const salaryMax = normalizeSalaryOption(input.salaryMax);
+
+  if (!salaryMin || !salaryMax) {
+    throw new Error('请选择最低薪资和最高薪资');
+  }
+  if (salaryAmount(salaryMin) >= salaryAmount(salaryMax)) {
+    throw new Error('最高薪资需大于最低薪资');
+  }
+
+  return `${salaryMin}-${salaryMax}`;
+}
+
 export function toDto(input: JobExpectationFormValues): MiniappJobExpectationWriteDto {
   return {
     title: input.jobTitle.trim(),
     cities: [input.workCity.trim()],
-    salaryExpectation: input.salaryRange.trim(),
+    salaryExpectation: formatJobExpectationSalaryRange(input),
     industries: input.industry.trim() ? [input.industry.trim()] : []
   };
 }
@@ -75,4 +105,22 @@ export function storedToDto(input: StoredJobExpectation): MiniappJobExpectationW
     salaryExpectation: input.salaryRange,
     industries: input.industry ? [input.industry] : []
   };
+}
+
+function normalizeSalaryOption(value: string | undefined): string {
+  const normalized = value?.trim().toLowerCase() ?? '';
+  const matched = normalized.match(/^(\d+)(k)?$/);
+  if (!matched) return '';
+
+  const amount = Number(matched[1]);
+  const inThousands = matched[2] ? amount : amount / 1000;
+  if (!Number.isInteger(inThousands) || inThousands < 1 || inThousands > jobExpectationSalaryOptions.length) {
+    return '';
+  }
+
+  return `${inThousands}k`;
+}
+
+function salaryAmount(value: string): number {
+  return Number.parseInt(value, 10);
 }

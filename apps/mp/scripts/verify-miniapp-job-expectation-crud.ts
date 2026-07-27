@@ -33,6 +33,8 @@ assert.doesNotMatch(homeFiltersSource, /openExpectations\(['"]add['"]\)|mode=add
 assert.match(pageSource, /job-expectations-page__edit-arrow/, 'expectation list edit action must be an arrow affordance');
 assert.doesNotMatch(pageSource, /setCurrentAction|makeCurrent|设为当前/, 'expectation UI must not expose current-selection actions');
 assert.match(pageSource, /editorMode === 'edit'[\s\S]*删除当前期望/, 'edit view must expose delete action');
+assert.match(storeSource, /id: 'salaryMin'[\s\S]*id: 'salaryMax'/, 'expectation form must expose separate minimum and maximum salary fields');
+assert.match(pageSource, /isSalaryField\(field\.id\)[\s\S]*mode="selector"[\s\S]*salaryPickerOptions/, 'expectation editor must render salary fields with controlled pickers');
 
 const originalUni = globalThis.uni;
 const storage = new Map<string, unknown>();
@@ -85,12 +87,13 @@ assert.deepEqual((await loadJobExpectations()).map((item) => item.id), ['expecta
 assert.equal((await loadJobExpectations())[1]?.isCurrent, false, 'current state must preserve the API isCurrent field');
 
 const created = await saveStoredJobExpectation({
-  workCity: '宁波市', jobTitle: '运营专员', salaryRange: '7000-9000', industry: '互联网',
+  workCity: '宁波市', jobTitle: '运营专员', salaryMin: '7k', salaryMax: '9k', industry: '互联网',
 }, undefined, allowedIndustries);
 assert.equal(created.length, 3, 'create must use the API list returned after persistence');
+assert.equal(created.find((item) => item.id === 'expectation-3')?.salaryRange, '7k-9k', 'minimum and maximum picker values must persist as the API salary range');
 
 const updated = await saveStoredJobExpectation({
-  workCity: '绍兴市', jobTitle: '客服主管', salaryRange: '8000-10000', industry: '服务业',
+  workCity: '绍兴市', jobTitle: '客服主管', salaryMin: '8k', salaryMax: '10k', industry: '服务业',
 }, 'expectation-2', allowedIndustries);
 assert.equal(updated.find((item) => item.id === 'expectation-2')?.title, '客服主管', 'edit must use the API readback');
 
