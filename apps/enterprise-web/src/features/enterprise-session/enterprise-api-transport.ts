@@ -1,4 +1,9 @@
-import { createEnterpriseApiError, isEnterpriseNetworkUnavailableError, resolveEnterpriseApiError } from './enterprise-api-error';
+import {
+  EnterpriseApiError,
+  createEnterpriseApiError,
+  isEnterpriseNetworkUnavailableError,
+  resolveEnterpriseApiError,
+} from './enterprise-api-error';
 import {
   clearEnterpriseSession,
   getEnterpriseAuthSessionFromBrowser,
@@ -70,10 +75,13 @@ export async function requestEnterpriseApiData<T>(
 ): Promise<T> {
   const payload = await requestEnterpriseApi<T>(path, init);
   if (!payload.success || payload.data === undefined) {
-    throw createEnterpriseApiError({
+    const error = createEnterpriseApiError({
       code: payload.error?.code,
       fallbackMessage: init.fallbackMessage,
     });
+    handleEnterpriseLoginExpired(error);
+    notifyEnterpriseNetworkUnavailable(error);
+    throw error;
   }
 
   return payload.data;
@@ -87,6 +95,7 @@ export async function requestEnterpriseApiDataWithError<T>(
   try {
     return await requestEnterpriseApiData<T>(path, requestInit);
   } catch (error) {
+    if (error instanceof EnterpriseApiError) throw error;
     if (error instanceof Error) throw new Error(mapError(error.message));
     throw error;
   }

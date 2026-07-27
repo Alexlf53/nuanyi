@@ -18,7 +18,6 @@ import {
   Tag,
   Typography,
   message,
-  Alert,
   type TableProps,
 } from 'antd';
 import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
@@ -27,7 +26,6 @@ import {
   createEnterpriseRole,
   deleteEnterpriseRole,
   disableEnterpriseRole,
-  getEnterpriseAccountLoadErrorMessage,
   getEnterprisePermissionOptions,
   getEnterpriseRbacSession,
   getEnterpriseRoleActionErrorMessage,
@@ -48,7 +46,7 @@ import {
 } from './filters/enterprise-filter-layout';
 import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 import { useEnterpriseListRequestSequence } from './list-request-sequence';
-import { isEnterpriseNetworkBusyMessage } from '../enterprise-session/enterprise-api-error';
+import { getEnterpriseListRequestErrorToast } from '../enterprise-session/enterprise-api-error';
 
 interface RoleRow {
   key: string;
@@ -87,7 +85,6 @@ export function RolesManagementBoard() {
   const [roleSubmitting, setRoleSubmitting] = useState(false);
   const [roleModalOpen, setRoleModalOpen] = useState(false);
   const [actingRoleKey, setActingRoleKey] = useState<string>();
-  const [error, setError] = useState<string>();
   const [editingRoleId, setEditingRoleId] = useState<string>();
   const settingsActionPermission = resolveEnterpriseSettingsActionPermission({
     permissions: getEnterpriseRbacSession().permissions,
@@ -110,7 +107,6 @@ export function RolesManagementBoard() {
     const requestId = beginRequest();
     submittedQueryRef.current = query;
     setLoading(true);
-    setError(undefined);
     try {
       const result = await getEnterpriseRoles(query, getEnterpriseRbacSession());
       if (!isLatestRequest(requestId)) return;
@@ -120,7 +116,10 @@ export function RolesManagementBoard() {
       if (!isLatestRequest(requestId)) return;
       setRoles([]);
       setPageInfo((current) => ({ ...current, totalItems: 0, totalPages: 0 }));
-      setError(getEnterpriseAccountLoadErrorMessage(caught));
+      const toastMessage = getEnterpriseListRequestErrorToast(caught);
+      if (toastMessage) {
+        messageApi.error({ key: 'roles-load-error', content: toastMessage });
+      }
     } finally {
       if (isLatestRequest(requestId)) setLoading(false);
     }
@@ -327,7 +326,6 @@ export function RolesManagementBoard() {
                 </Button>
               )}
             >
-              {error && !isEnterpriseNetworkBusyMessage(error) ? <Alert type="warning" showIcon message={error} style={{ marginBottom: 16 }} /> : null}
               <Table
                 rowKey="key"
                 columns={roleColumns}

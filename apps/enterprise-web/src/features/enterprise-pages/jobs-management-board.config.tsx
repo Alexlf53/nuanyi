@@ -334,7 +334,6 @@ export function renderJobFilterForm(input: {
 
 export function renderJobsTableEmpty(input: {
   activeStatus: EnterpriseJobStatusTabKey;
-  listErrorMessage?: string;
   submittedQuery: { keyword?: string };
 }) {
   const hasSubmittedFilters = Boolean(
@@ -345,7 +344,7 @@ export function renderJobsTableEmpty(input: {
   return (
     <Empty
       image={Empty.PRESENTED_IMAGE_SIMPLE}
-      description={input.listErrorMessage ?? (hasSubmittedFilters ? '暂无符合条件的职位' : '暂无职位数据')}
+      description={hasSubmittedFilters ? '暂无符合条件的职位' : '暂无职位数据'}
     />
   );
 }

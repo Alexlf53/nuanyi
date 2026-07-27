@@ -32,6 +32,7 @@ assert.match(board, /onOk=\{\(\) => void roleForm\.submit\(\)\}/);
 assert.match(board, /onClick=\{\(\) => openRoleModal\(row\)\}/);
 assert.match(board, /await saveEnterpriseRole\(/);
 assert.match(board, /await createEnterpriseRole\(/);
-assert.match(board, /message=\{error\}/);
+assert.doesNotMatch(board, /\bAlert\b|const \[error, setError\]/);
+assert.match(board, /getEnterpriseListRequestErrorToast\(caught\)/);
 
 console.log('enterprise role page dialog edit verification passed');

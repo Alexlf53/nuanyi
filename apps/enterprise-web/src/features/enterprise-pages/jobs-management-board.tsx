@@ -50,7 +50,6 @@ import {
   buildEnterpriseJobStatusTabItems,
   canCreateEnterpriseJob,
   createJobColumns,
-  getReadableJobsBoardError,
   initialQuery,
   JobAuditStatusText,
   JobPublishStatusText,
@@ -67,6 +66,7 @@ import {
   ENTERPRISE_TAB_ACTION_PRIMARY_CLASS_NAME,
 } from './filters/enterprise-filter-layout';
 import { useEnterpriseListRequestSequence } from './list-request-sequence';
+import { getEnterpriseListRequestErrorToast } from '../enterprise-session/enterprise-api-error';
 
 function buildJobsQuery(values: JobQueryFormValues, statusGroup: EnterpriseJobStatusTabKey) {
   const keyword = values.keyword?.trim();
@@ -88,7 +88,6 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   const [activeStatus, setActiveStatus] = useState<EnterpriseJobStatusTabKey>('all');
   const [apiReady, setApiReady] = useState(true);
   const [loading, setLoading] = useState(true);
-  const [listErrorMessage, setListErrorMessage] = useState<string>();
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailJob, setDetailJob] = useState<EnterpriseJobRecord>();
   const [detailLoading, setDetailLoading] = useState(false);
@@ -106,7 +105,6 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     const requestId = beginRequest();
     setSubmittedQuery(query);
     setLoading(true);
-    setListErrorMessage(undefined);
     try {
       const result = await listEnterpriseJobs(query, sessionContext);
       if (!isLatestRequest(requestId)) return false;
@@ -117,14 +115,13 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       return true;
     } catch (error) {
       if (!isLatestRequest(requestId)) return false;
-      const readableError = getReadableJobsBoardError(error, '职位列表暂不可用，请稍后重试');
       setJobs([]);
       setPageInfo((current) => ({ ...current, total: 0 }));
       setStatusCounts(undefined);
       setApiReady(false);
-      setListErrorMessage(readableError);
-      if (options.showErrorMessage !== false) {
-        messageApi.error({ key: 'jobs-load-error', content: readableError });
+      const toastMessage = getEnterpriseListRequestErrorToast(error);
+      if (options.showErrorMessage !== false && toastMessage) {
+        messageApi.error({ key: 'jobs-load-error', content: toastMessage });
       }
       return false;
     } finally {
@@ -317,7 +314,6 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                 locale={{
                   emptyText: renderJobsTableEmpty({
                     activeStatus,
-                    listErrorMessage,
                     submittedQuery,
                   }),
                 }}
