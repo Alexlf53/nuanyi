@@ -16,10 +16,6 @@ export function getApplicationRecordData() {
   ];
 
   return {
-    browseScene: {
-      items: [],
-      runtimeCopy: recordRuntimeCopy
-    },
     applicationScene: {
       items: applicationItems,
       runtimeCopy: recordRuntimeCopy

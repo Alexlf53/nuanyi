@@ -92,6 +92,8 @@ async function submit() {
     form.summaryAddress = saved.summaryAddress;
     form.longitude = saved.longitude;
     form.latitude = saved.latitude;
+    uni.$emit('profile-overview-changed');
+    uni.$emit('jobs-address-updated');
     uni.showToast({ title: '住址已保存', icon: 'none' });
   } catch (error) {
     uni.showToast({ title: error instanceof Error ? error.message : '住址保存失败', icon: 'none' });

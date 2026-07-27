@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { onHide, onReachBottom, onShow, onTabItemTap } from '@dcloudio/uni-app';
+import { computed, onBeforeUnmount, ref } from 'vue';
+import { onHide, onLoad, onReachBottom, onShow, onTabItemTap } from '@dcloudio/uni-app';
 import RecordCard from '@/components/records/RecordCard.vue';
 import RecordDateFilter from '@/components/records/RecordDateFilter.vue';
 import RecordTabs from '@/components/records/RecordTabs.vue';
@@ -8,7 +8,7 @@ import RuntimeState from '@/components/RuntimeState.vue';
 import { getRecordData } from '@/adapters/application-adapter';
 import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
 import { useLargeText } from '@/composables/useLargeText';
-import { formatRecordMonth, getApplicationDetailUrl, recordTabs, type RecordTab } from './record-view';
+import { getApplicationDetailUrl, recordTabs, type RecordTab } from './record-view';
 import { useRecordCenterController } from './useRecordCenterController';
 
 const activeTab = ref<RecordTab>('投递');
@@ -25,7 +25,7 @@ const {
   interviewLoadingMore,
   interviewLoadMoreFailed,
   interviewPagination,
-  interviewGroups,
+  recordDateGroups,
   activeScene,
   refreshRecordData,
   invalidateRecordRequests,
@@ -46,6 +46,19 @@ const emptyCopy = computed(() => !recordLoading.value && !recordNotice.value && 
   description: activeTab.value === '面试' ? '企业发起邀约后，这里会展示面试状态与安排。' : '完成投递后，这里会展示最新进展。',
 } : undefined);
 let refreshPromise: Promise<void> | undefined;
+let recordsNeedRefresh = true;
+
+function markRecordsChanged() {
+  recordsNeedRefresh = true;
+}
+
+onLoad(() => {
+  uni.$on('records-data-changed', markRecordsChanged);
+});
+
+onBeforeUnmount(() => {
+  uni.$off('records-data-changed', markRecordsChanged);
+});
 
 onShow(() => {
   if (!requireMiniappLogin('/pages/records/index')) {
@@ -53,6 +66,11 @@ onShow(() => {
     return;
   }
 
+  if (!recordsNeedRefresh) {
+    return;
+  }
+
+  recordsNeedRefresh = false;
   recordData.value = getRecordData();
   void refreshRecords();
 });
@@ -77,10 +95,6 @@ onReachBottom(() => {
 
 function openDetail(applicationId: string, focus?: 'interview') {
   uni.navigateTo({ url: getApplicationDetailUrl(applicationId, focus) });
-}
-
-function openJob(jobId: string) {
-  uni.navigateTo({ url: `/pages/jobs/detail?id=${jobId}` });
 }
 
 function refreshRecords() {
@@ -122,32 +136,16 @@ function clearRefreshPromise(promise: Promise<void>) {
     <RuntimeState v-else-if="errorCopy" class="records-page__state" :copy="errorCopy" @action="refreshRecords" />
     <RuntimeState v-else-if="emptyCopy" class="records-page__state" :copy="emptyCopy" />
 
-    <view v-else-if="!recordLoading && !recordNotice && activeTab === '全部'" class="records-page__group" role="list" aria-label="全部记录">
-      <text class="records-page__date-title">全部记录</text>
-      <RecordCard v-for="item in recordData.applicationScene.items" :key="`all-app-${item.id}`" :item="item" mode="application" @tap="openDetail(item.id)" />
-      <RecordCard v-for="item in recordData.interviewScene.items" :key="`all-interview-${item.id}`" :item="item" mode="interview" @tap="openDetail(item.id, 'interview')" />
-      <RecordCard v-for="item in recordData.browseScene.items" :key="`all-browse-${item.id}`" :item="item" mode="browse" @tap="openJob(item.job.id)" />
-    </view>
-
-    <view v-else-if="!recordLoading && !recordNotice && activeTab === '我看过'" class="records-page__group" role="list" aria-label="浏览记录">
-      <text class="records-page__date-title">今天</text>
-      <RecordCard v-for="item in recordData.browseScene.items" :key="item.id" :item="item" mode="browse" @tap="openJob(item.job.id)" />
-    </view>
-
-    <view v-else-if="!recordLoading && !recordNotice && activeTab === '投递'" class="records-page__group" role="list" aria-label="投递记录">
-      <text class="records-page__date-title">{{ formatRecordMonth(dateRange) }}</text>
-      <RecordCard v-for="item in recordData.applicationScene.items" :key="item.id" :item="item" mode="application" @tap="openDetail(item.id)" />
-    </view>
-
-    <view v-else-if="!recordLoading && !recordNotice" class="records-page__group" role="list" aria-label="面试记录">
-      <text class="records-page__date-title">面试进展</text>
-      <view v-if="recordData.interviewScene.items.length === 0" class="records-page__empty ny-card" role="status" aria-label="暂无面试安排">
-        <text class="records-page__empty-title">暂未收到面试安排</text>
-        <text class="records-page__empty-meta">企业发起邀约后，这里会展示面试状态与安排。</text>
-      </view>
-      <view v-for="group in interviewGroups" :key="group.key" class="records-page__interview-group">
+    <view v-else-if="!recordLoading && !recordNotice" class="records-page__group" role="list" :aria-label="`${activeTab}记录`">
+      <view v-for="group in recordDateGroups" :key="group.key" class="records-page__date-group">
         <text class="records-page__date-title">{{ group.title }}</text>
-        <RecordCard v-for="item in group.items" :key="item.id" :item="item" mode="interview" @tap="openDetail(item.id, 'interview')" />
+        <RecordCard
+          v-for="item in group.items"
+          :key="`${item.mode}-${item.record.id}`"
+          :item="item.record"
+          :mode="item.mode"
+          @tap="openDetail(item.record.id, item.mode === 'interview' ? 'interview' : undefined)"
+        />
       </view>
     </view>
 
@@ -172,39 +170,59 @@ function clearRefreshPromise(promise: Promise<void>) {
 
 <style scoped lang="scss">
 .records-page {
-  padding: 20rpx var(--ny-page-padding-x) 0;
+  --records-list-gap: var(--ny-space-3);
+
+  min-height: 100vh;
+  padding: 0;
+  background: var(--ny-color-page-bg);
 }
 
 .records-page__toolbar {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 16rpx;
+  justify-content: space-between;
+  min-height: 88rpx;
+  background: var(--ny-color-card-bg);
+  padding: 8rpx var(--ny-page-padding-x);
 }
 
 .records-page__toolbar :deep(.record-tabs) {
   min-width: 0;
-  flex: 1;
+  flex: 0 1 auto;
   margin-top: 0;
-  padding-bottom: 12rpx;
-  gap: 22rpx;
-  overflow-x: auto;
+  padding: 0;
+  gap: 24rpx;
+  overflow: visible;
 }
 
 .records-page__toolbar :deep(.record-tabs__tab) {
   min-width: 0;
   flex: 0 0 auto;
   height: 64rpx;
-  font-size: var(--ny-font-secondary-size);
+  padding: 0;
+  color: var(--ny-color-text-muted);
+  font-size: var(--ny-font-body-size);
+  font-weight: 500;
+}
+
+.records-page__toolbar :deep(.record-tabs__tab.is-active) {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-section-size);
+  font-weight: 800;
 }
 
 .records-page__toolbar :deep(.record-date-filter) {
-  width: 208rpx;
-  flex: 0 0 208rpx;
+  width: 196rpx;
+  flex: 0 0 196rpx;
+  margin: 0;
 }
 
 .records-page__toolbar :deep(.record-date-filter__bar) {
-  min-height: 72rpx;
+  min-height: 64rpx;
+  border: 0;
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-filter-bg);
   padding: 0 14rpx;
 }
 
@@ -218,14 +236,14 @@ function clearRefreshPromise(promise: Promise<void>) {
 }
 
 .records-page__state {
-  margin-top: 24rpx;
+  margin: 24rpx var(--ny-page-padding-x) 0;
 }
 
 .records-page__empty {
   display: flex;
   flex-direction: column;
   gap: 12rpx;
-  margin-top: 20rpx;
+  margin: 20rpx var(--ny-page-padding-x) 0;
   padding: 24rpx;
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
@@ -235,20 +253,20 @@ function clearRefreshPromise(promise: Promise<void>) {
 .records-page__group {
   display: flex;
   flex-direction: column;
-  gap: var(--ny-space-3);
-  margin-top: var(--ny-space-3);
+  gap: var(--records-list-gap);
+  margin: var(--records-list-gap) var(--ny-page-padding-x) 0;
 }
 
-.records-page__interview-group {
+.records-page__date-group {
   display: flex;
   flex-direction: column;
-  gap: var(--ny-space-3);
+  gap: var(--records-list-gap);
 }
 
 .records-page__load-more {
   display: flex;
   justify-content: center;
-  margin: 32rpx 0 20rpx;
+  margin: 32rpx var(--ny-page-padding-x) 20rpx;
   color: var(--ny-color-text-muted);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
@@ -274,8 +292,7 @@ function clearRefreshPromise(promise: Promise<void>) {
 }
 
 .ny-large-text.records-page .records-page__group {
-  gap: var(--ny-space-3);
-  margin-top: var(--ny-space-3);
+  margin-top: var(--records-list-gap);
 }
 
 .ny-large-text.records-page .records-page__empty {

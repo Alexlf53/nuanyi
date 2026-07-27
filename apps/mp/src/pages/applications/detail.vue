@@ -76,6 +76,7 @@ async function submitInterviewAction(action: InterviewAction) {
     showMockToast(result.message);
     detailNotice.value = action === 'accept' ? '已确认参加面试，最新状态已同步为待面试。' : '已拒绝面试邀约，最新状态已同步为已拒绝。';
     await refreshApplicationDetail('已同步最新面试进展。');
+    uni.$emit('records-data-changed');
     actionSubmitting.value = '';
     return;
   }

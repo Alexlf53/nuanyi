@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { onLoad, onTabItemTap } from '@dcloudio/uni-app';
 import JobHomeFilters from '@/components/jobs/JobHomeFilters.vue';
 import JobListSection from '@/components/jobs/JobListSection.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
@@ -18,6 +18,7 @@ const {
   expectationError,
   expectationActionPending,
   nearbyAvailable,
+  refreshState,
   isLoadingMore,
   loadMoreFailed,
   runtimeState,
@@ -27,6 +28,7 @@ const {
   handleRuntimeAction: runRuntimeAction,
   loadMore,
   refreshFromPullDown,
+  syncNearbyDependency,
   selectExpectation,
   retryExpectations,
   applyExpectations,
@@ -90,11 +92,20 @@ function handleClearAllQuery() {
   applyQuery({ sort: 'latest' });
 }
 
+function handleAddressUpdated() {
+  syncNearbyDependency();
+}
+
 onLoad(() => {
   uni.$on('jobs-city-selection-applied', handleCitySelection);
   uni.$on('jobs-filter-selection-applied', handleFilterSelection);
   uni.$on('jobs-query-clear-all', handleClearAllQuery);
   uni.$on('jobs-expectations-updated', handleExpectationsUpdated);
+  uni.$on('jobs-address-updated', handleAddressUpdated);
+});
+
+onTabItemTap(() => {
+  requireMiniappLogin('/pages/jobs/index');
 });
 
 onBeforeUnmount(() => {
@@ -103,6 +114,7 @@ onBeforeUnmount(() => {
   uni.$off('jobs-filter-selection-applied', handleFilterSelection);
   uni.$off('jobs-query-clear-all', handleClearAllQuery);
   uni.$off('jobs-expectations-updated', handleExpectationsUpdated);
+  uni.$off('jobs-address-updated', handleAddressUpdated);
 });
 
 function openJob(jobId: string) {
@@ -115,6 +127,7 @@ function openJob(jobId: string) {
   <view class="ny-page jobs-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <JobHomeFilters
       :query="activeQuery"
+      :large="largeTextEnabled"
       :expectations="expectations"
       :expectation-state="expectationState"
       :expectation-error="expectationError"
@@ -129,20 +142,35 @@ function openJob(jobId: string) {
     <scroll-view
       class="jobs-page__scroll"
       scroll-y
+      refresher-enabled
+      refresher-default-style="none"
+      :refresher-triggered="refreshState === 'loading'"
+      @refresherrefresh="refreshFromPullDown"
       @scrolltolower="loadMore"
     >
-      <RuntimeMockPanel class="jobs-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="职位列表" @change="setRuntimeState" />
+      <view class="jobs-page__list-stage" :class="{ 'is-refreshing': refreshState !== 'idle' }">
+        <view v-if="refreshState !== 'idle'" class="jobs-page__refresh-feedback" role="status" :aria-label="refreshState === 'loading' ? '正在刷新职位列表' : '职位刷新成功'">
+          <view v-if="refreshState === 'loading'" class="jobs-page__refresh-dots" aria-hidden="true">
+            <view class="jobs-page__refresh-dot" />
+            <view class="jobs-page__refresh-dot" />
+            <view class="jobs-page__refresh-dot" />
+          </view>
+          <text v-else>职位刷新成功</text>
+        </view>
+        <RuntimeMockPanel class="jobs-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="职位列表" @change="setRuntimeState" />
 
-      <JobListSection
-        :jobs="homeData.jobListScene.items"
-        :large="largeTextEnabled"
-        :loading-more="isLoadingMore"
-        :load-more-failed="loadMoreFailed"
-        :runtime-copy="runtimeCopy"
-        @job-tap="openJob"
-        @load-more-retry="handleLoadMoreRetry"
-        @runtime-action="handleRuntimeAction"
-      />
+        <JobListSection
+          :jobs="homeData.jobListScene.items"
+          :large="largeTextEnabled"
+          :loading-more="isLoadingMore"
+          :load-more-failed="loadMoreFailed"
+          :show-end="homeData.jobListScene.items.length > 0 && !homeData.hasMore"
+          :runtime-copy="runtimeCopy"
+          @job-tap="openJob"
+          @load-more-retry="handleLoadMoreRetry"
+          @runtime-action="handleRuntimeAction"
+        />
+      </view>
     </scroll-view>
   </view>
 </template>
@@ -150,7 +178,6 @@ function openJob(jobId: string) {
 <style scoped lang="scss">
 .jobs-page {
   --jobs-list-gap: var(--ny-space-3);
-  --jobs-list-top-gap: var(--jobs-list-gap);
 
   display: flex;
   height: 100vh;
@@ -164,17 +191,62 @@ function openJob(jobId: string) {
   flex: 1;
 }
 
+.jobs-page__list-stage {
+  --jobs-list-top-space: var(--jobs-list-gap);
+
+  position: relative;
+}
+
+.jobs-page__list-stage.is-refreshing {
+  --jobs-list-top-space: 0;
+
+  padding-top: 64rpx;
+}
+
+.jobs-page__refresh-feedback {
+  display: flex;
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 64rpx;
+  align-items: center;
+  justify-content: center;
+  background: var(--ny-color-page-bg);
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.jobs-page__refresh-dots {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.jobs-page__refresh-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: #C8CDD1;
+  animation: jobs-page-refresh-dot 1s ease-in-out infinite;
+}
+
+.jobs-page__refresh-dot:nth-child(2) { animation-delay: 0.16s; }
+.jobs-page__refresh-dot:nth-child(3) { animation-delay: 0.32s; }
+
 .jobs-page__runtime-panel {
   margin: 12rpx var(--ny-page-padding-x) 0;
 }
 
 
-:global(.ny-large-text.jobs-page) {
-  --jobs-list-top-gap: var(--jobs-list-gap);
+.jobs-page.ny-large-text .jobs-page__runtime-panel {
+  margin: 16rpx 24rpx 0;
 }
 
-:global(.ny-large-text.jobs-page) .jobs-page__runtime-panel {
-  margin: 16rpx 24rpx 0;
+@keyframes jobs-page-refresh-dot {
+  0%, 60%, 100% { opacity: 0.35; transform: scale(0.8); }
+  30% { opacity: 1; transform: scale(1); }
 }
 
 </style>

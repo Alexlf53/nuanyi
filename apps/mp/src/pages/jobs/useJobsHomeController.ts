@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { onHide, onLoad, onShow } from '@dcloudio/uni-app';
+import { onHide, onLoad } from '@dcloudio/uni-app';
 import { JOB_LIST_PAGE_SIZE, getJobHomeData, loadJobHomePageData } from '@/adapters/job-adapter';
 import type { MiniappJobListQuery } from '@/adapters/miniapp-job-api';
 import { listMiniappAdministrativeDivisions } from '@/adapters/miniapp-administrative-division-api';
@@ -27,7 +27,7 @@ export function useJobsHomeController() {
   const homeData = ref(getJobHomeData());
   const activeQuery = ref<MiniappJobListQuery>({ ...DEFAULT_JOB_HOME_QUERY });
   const hasLoadedOnce = ref(false);
-  const hasShownOnce = ref(false);
+  const refreshState = ref<'idle' | 'loading' | 'success'>('idle');
   const isLoadingMore = ref(false);
   const loadMoreFailed = ref(false);
   const jobListRequestVersion = ref(0);
@@ -52,6 +52,7 @@ export function useJobsHomeController() {
   const nearbyRuntimeCopy = ref<RuntimeStateCopy>();
   const runtimeCopy = computed(() => nearbyRuntimeCopy.value ?? baseRuntimeCopy.value);
   let isLoadingJobs = false;
+  let refreshSuccessTimer: ReturnType<typeof setTimeout> | undefined;
 
   onLoad(() => {
     nearbyDependencyState.value = getNearbyJobDependencyState();
@@ -59,26 +60,12 @@ export function useJobsHomeController() {
     void refreshJobs('initial');
   });
 
-  onShow(() => {
-    nearbyDependencyState.value = getNearbyJobDependencyState();
-    if (!hasShownOnce.value) {
-      hasShownOnce.value = true;
-      return;
-    }
-
-    if (!hasLoadedOnce.value) {
-      return;
-    }
-
-    void refreshExpectations();
-    void refreshJobs('show');
-  });
-
   onHide(() => {
     jobListRequestVersion.value += 1;
     expectationRequestVersion.value += 1;
     cityRequestVersion.value += 1;
     isLoadingJobs = false;
+    clearRefreshFeedback();
     isLoadingMore.value = false;
     expectationActionPending.value = false;
   });
@@ -332,6 +319,14 @@ export function useJobsHomeController() {
     void refreshJobs('query');
   }
 
+  function clearRefreshFeedback() {
+    refreshState.value = 'idle';
+    if (refreshSuccessTimer) {
+      clearTimeout(refreshSuccessTimer);
+      refreshSuccessTimer = undefined;
+    }
+  }
+
   async function refreshJobs(source: 'initial' | 'show' | 'pull-down' | 'retry' | 'query') {
     if (isLoadingJobs && source !== 'query') {
       return;
@@ -342,6 +337,10 @@ export function useJobsHomeController() {
     }
 
     isLoadingJobs = true;
+    clearRefreshFeedback();
+    if (source === 'pull-down') {
+      refreshState.value = 'loading';
+    }
     nearbyRuntimeCopy.value = undefined;
     isLoadingMore.value = false;
     loadMoreFailed.value = false;
@@ -366,7 +365,10 @@ export function useJobsHomeController() {
       hasLoadedOnce.value = true;
       setRuntimeState('ready');
       if (source === 'pull-down') {
-        uni.showToast({ title: '职位刷新成功', icon: 'none' });
+        refreshState.value = 'success';
+        refreshSuccessTimer = setTimeout(() => {
+          clearRefreshFeedback();
+        }, 1500);
       }
     } catch (error) {
       if (requestVersion !== jobListRequestVersion.value) {
@@ -385,6 +387,9 @@ export function useJobsHomeController() {
     } finally {
       if (requestVersion === jobListRequestVersion.value) {
         isLoadingJobs = false;
+        if (refreshState.value === 'loading') {
+          refreshState.value = 'idle';
+        }
       }
     }
   }
@@ -453,6 +458,10 @@ export function useJobsHomeController() {
     void refreshJobs('pull-down');
   }
 
+  function syncNearbyDependency() {
+    nearbyDependencyState.value = getNearbyJobDependencyState();
+  }
+
   function applyQuery(query: MiniappJobListQuery) {
     activeQuery.value = { ...query };
     void refreshJobs('query');
@@ -477,6 +486,7 @@ export function useJobsHomeController() {
     cityDistrictOptions,
     cityDraft,
     isLoadingMore,
+    refreshState,
     loadMoreFailed,
     runtimeState,
     runtimeMockVisible,
@@ -485,6 +495,7 @@ export function useJobsHomeController() {
     handleRuntimeAction,
     loadMore,
     refreshFromPullDown,
+    syncNearbyDependency,
     selectExpectation,
     retryExpectations,
     applyExpectations,

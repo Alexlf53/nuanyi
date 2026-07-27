@@ -389,6 +389,7 @@ async function submitSave(payload: SaveMiniappResumeRequestDto, successText = 'å
   try {
     await saveCurrentResume(payload);
     saveSucceeded.value = true;
+    uni.$emit('profile-overview-changed');
     uni.showToast({ title: successText, icon: 'none' });
     if (reloadAfterSave) {
       await loadResume();

@@ -8,7 +8,7 @@ import {
   type ApplicationRecordPagination,
   type InterviewRecordPagination,
 } from '@/adapters/application-adapter';
-import { createInterviewGroups } from './record-groups';
+import { createRecordDateGroups, type RecordDateGroupItem } from './record-groups';
 import { getCurrentMonthDateRange } from './record-view';
 import type { RecordTab } from './record-view';
 
@@ -40,17 +40,12 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
     hasMore: false,
   });
 
-  const interviewGroups = computed(() => createInterviewGroups(recordData.value.interviewScene.items));
   const activeScene = computed(() => {
     if (activeTab.value === '全部') {
       return {
-        items: [...recordData.value.applicationScene.items, ...recordData.value.interviewScene.items, ...recordData.value.browseScene.items],
+        items: [...recordData.value.applicationScene.items, ...recordData.value.interviewScene.items],
         runtimeCopy: recordData.value.applicationScene.runtimeCopy,
       };
-    }
-
-    if (activeTab.value === '我看过') {
-      return recordData.value.browseScene;
     }
 
     if (activeTab.value === '面试') {
@@ -58,6 +53,26 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
     }
 
     return recordData.value.applicationScene;
+  });
+  const recordDateGroups = computed(() => {
+    const applicationItems: RecordDateGroupItem[] = recordData.value.applicationScene.items.map((record) => ({
+      record,
+      mode: 'application',
+      occurredAt: record.submittedAt
+    }));
+    const interviewItems: RecordDateGroupItem[] = recordData.value.interviewScene.items.map((record) => ({
+      record,
+      mode: 'interview',
+      occurredAt: record.interview?.time ?? record.updatedAt
+    }));
+
+    return createRecordDateGroups(
+      activeTab.value === '全部'
+        ? [...applicationItems, ...interviewItems]
+        : activeTab.value === '面试'
+          ? interviewItems
+          : applicationItems
+    );
   });
 
   function invalidateRecordRequests() {
@@ -171,7 +186,7 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
     interviewLoadingMore,
     interviewLoadMoreFailed,
     interviewPagination,
-    interviewGroups,
+    recordDateGroups,
     activeScene,
     refreshRecordData,
     invalidateRecordRequests,

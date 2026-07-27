@@ -149,12 +149,6 @@ export interface ApplicationRecord {
   };
 }
 
-export interface BrowseRecord {
-  id: string;
-  job: Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'companyLogoUrl' | 'workDistrict'>;
-  browsedAt: string;
-}
-
 export interface MessageItem {
   id: string;
   type: '投递进度' | '面试通知' | '系统通知';

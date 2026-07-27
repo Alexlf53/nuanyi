@@ -9,6 +9,7 @@ defineProps<{
   runtimeCopy?: RuntimeStateCopy;
   loadingMore?: boolean;
   loadMoreFailed?: boolean;
+  showEnd?: boolean;
 }>();
 
 defineEmits<{
@@ -19,19 +20,20 @@ defineEmits<{
 </script>
 
 <template>
-  <view class="job-list-section" role="list" aria-label="职位列表">
+  <view class="job-list-section" :class="{ 'is-large': large }" role="list" aria-label="职位列表">
     <RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" @action="$emit('runtimeAction')" />
     <template v-else>
       <JobCard v-for="job in jobs" :key="job.id" :job="job" :large="large" @tap="$emit('jobTap', $event)" />
-      <view v-if="loadingMore || loadMoreFailed" class="job-list-section__footer" :class="{ 'is-large': large }">
+      <view v-if="loadingMore || loadMoreFailed || showEnd" class="job-list-section__footer">
         <view v-if="loadingMore" class="job-list-section__loading" role="status" aria-label="正在加载更多职位">
           <view class="job-list-section__spinner" />
           <text class="job-list-section__footer-text">正在加载更多职位</text>
         </view>
-        <view v-else class="job-list-section__failure" role="status" aria-label="更多职位加载失败">
+        <view v-else-if="loadMoreFailed" class="job-list-section__failure" role="status" aria-label="更多职位加载失败">
           <text class="job-list-section__footer-text">更多职位加载失败，先保留当前列表，再稍后重试</text>
           <button class="ny-plain-button job-list-section__retry" aria-label="重试加载更多职位" @tap="$emit('loadMoreRetry')">重试加载更多</button>
         </view>
+        <text v-else class="job-list-section__footer-text" role="status" aria-label="暂无更多职位">暂无更多职位</text>
       </view>
     </template>
   </view>
@@ -43,7 +45,7 @@ defineEmits<{
   flex-direction: column;
   gap: var(--jobs-list-gap);
   background: var(--ny-color-page-bg);
-  padding: var(--jobs-list-top-gap) var(--ny-page-padding-x) 0;
+  padding: var(--jobs-list-top-space, var(--jobs-list-gap)) var(--ny-page-padding-x) 0;
 }
 
 .job-list-section__footer,
@@ -93,37 +95,33 @@ defineEmits<{
   padding: 0 28rpx;
 }
 
-.job-list-section__footer.is-large {
-  min-height: 88rpx;
+.job-list-section.is-large {
+  padding-right: 24rpx;
+  padding-left: 24rpx;
 }
 
-:global(.ny-large-text.jobs-page) .job-list-section {
-  gap: 24rpx;
-  padding: 12rpx 24rpx 0;
-}
-
-:global(.ny-large-text.jobs-page) .job-list-section__footer {
+.job-list-section.is-large .job-list-section__footer {
   min-height: 100rpx;
   padding: 12rpx 0 20rpx;
 }
 
-:global(.ny-large-text.jobs-page) .job-list-section__loading,
-:global(.ny-large-text.jobs-page) .job-list-section__failure {
+.job-list-section.is-large .job-list-section__loading,
+.job-list-section.is-large .job-list-section__failure {
   align-items: stretch;
   flex-direction: column;
 }
 
-:global(.ny-large-text.jobs-page) .job-list-section__spinner {
+.job-list-section.is-large .job-list-section__spinner {
   width: 36rpx;
   height: 36rpx;
 }
 
-:global(.ny-large-text.jobs-page) .job-list-section__footer-text {
+.job-list-section.is-large .job-list-section__footer-text {
   font-size: 30rpx;
   line-height: 44rpx;
 }
 
-:global(.ny-large-text.jobs-page) .job-list-section__retry {
+.job-list-section.is-large .job-list-section__retry {
   min-height: 96rpx;
   font-size: 32rpx;
   line-height: 48rpx;
