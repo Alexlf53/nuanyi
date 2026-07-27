@@ -56,6 +56,7 @@ assert.equal(negotiableViewModel.id, 'job-api-negotiable');
 assert.equal(negotiableViewModel.title, '客服专员');
 assert.equal(negotiableViewModel.companyName, '暖益科技有限公司');
 assert.equal(negotiableViewModel.workDistrict, '西湖区');
+assert.equal(negotiableViewModel.workAddress, '浙江省杭州市西湖区暖益路 88 号');
 assert.equal(negotiableViewModel.salaryRange, '面议');
 assert.notEqual(negotiableViewModel.salaryRange, '0-100000');
 assert.notEqual(negotiableViewModel.salaryRange, '');
