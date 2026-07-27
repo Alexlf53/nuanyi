@@ -24,7 +24,16 @@ export class EnterpriseJobCatalogApplicationService {
       },
     });
 
-    const categories = new Map<string, { name: string; categories: Map<string, { name: string; leaves: Array<{ id: string; name: string }> }> }>();
+    const categories = new Map<
+      string,
+      {
+        name: string;
+        categories: Map<
+          string,
+          { name: string; leaves: Array<{ id: string; name: string }> }
+        >;
+      }
+    >();
     for (const row of rows) {
       let level1 = categories.get(row.level1Name);
       if (!level1) {
@@ -47,15 +56,24 @@ export class EnterpriseJobCatalogApplicationService {
     };
   }
 
-  async leaves(keyword: string | undefined, limit: string | undefined): Promise<JobCatalogLeafSearchDto> {
+  async leaves(
+    keyword: string | undefined,
+    limit: string | undefined,
+  ): Promise<JobCatalogLeafSearchDto> {
     const normalizedKeyword = keyword?.trim();
     const normalizedLimit = limit === undefined ? 50 : Number(limit);
-    if (!Number.isInteger(normalizedLimit) || normalizedLimit < 1 || normalizedLimit > 100) {
+    if (
+      !Number.isInteger(normalizedLimit) ||
+      normalizedLimit < 1 ||
+      normalizedLimit > 100
+    ) {
       throw new BadRequestException('职位库搜索数量不合法');
     }
 
     const rows = await this.prisma.jobCatalogLeaf.findMany({
-      where: normalizedKeyword ? { name: { contains: normalizedKeyword, mode: 'insensitive' } } : undefined,
+      where: normalizedKeyword
+        ? { name: { contains: normalizedKeyword, mode: 'insensitive' } }
+        : undefined,
       orderBy: [
         { level1Order: 'asc' },
         { level2Order: 'asc' },
@@ -77,6 +95,59 @@ export class EnterpriseJobCatalogApplicationService {
         level1Name: row.level1Name,
         level2Name: row.level2Name,
       })),
+    };
+  }
+
+  async search(query: {
+    keyword?: string;
+    level1Name?: string;
+    level2Name?: string;
+    page?: string;
+    pageSize?: string;
+  }) {
+    const page = query.page === undefined ? 1 : Number(query.page);
+    const pageSize = query.pageSize === undefined ? 20 : Number(query.pageSize);
+    if (
+      !Number.isInteger(page) ||
+      page < 1 ||
+      !Number.isInteger(pageSize) ||
+      pageSize < 1 ||
+      pageSize > 100
+    ) {
+      throw new BadRequestException('职位库分页参数无效');
+    }
+    const keyword = query.keyword?.trim();
+    const level1Name = query.level1Name?.trim();
+    const level2Name = query.level2Name?.trim();
+    const where = {
+      ...(keyword
+        ? { name: { contains: keyword, mode: 'insensitive' as const } }
+        : {}),
+      ...(level1Name ? { level1Name } : {}),
+      ...(level2Name ? { level2Name } : {}),
+    };
+    const orderBy = [
+      { level1Order: 'asc' as const },
+      { level2Order: 'asc' as const },
+      { leafOrder: 'asc' as const },
+    ];
+    const [items, total] = await Promise.all([
+      this.prisma.jobCatalogLeaf.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      this.prisma.jobCatalogLeaf.count({ where }),
+    ]);
+    return {
+      items: items.map((item) => ({
+        id: item.id,
+        name: item.name,
+        level1Name: item.level1Name,
+        level2Name: item.level2Name,
+      })),
+      pagination: { page, pageSize, total },
     };
   }
 

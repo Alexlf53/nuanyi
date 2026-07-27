@@ -76,7 +76,7 @@ export function parseMiniappJobExpectationWriteDto(body: unknown): MiniappJobExp
     throw invalidJobExpectationInput();
   }
   const input = body as Record<string, unknown>;
-  const standardJobCode = readText(input.standardJobCode);
+  const jobCatalogLeafId = readText(input.jobCatalogLeafId);
   const provinceCode = readText(input.provinceCode);
   const provinceName = readText(input.provinceName);
   const cityCode = readText(input.cityCode);
@@ -84,10 +84,10 @@ export function parseMiniappJobExpectationWriteDto(body: unknown): MiniappJobExp
   const salaryMin = input.salaryMin;
   const salaryMax = input.salaryMax;
   const industries = input.industries === undefined ? undefined : Array.isArray(input.industries) && input.industries.every((item) => typeof item === 'string' && item.trim()) ? input.industries.map((item) => item.trim()) : null;
-  if (!standardJobCode || !provinceCode || !provinceName || !cityCode || !cityName || industries === null || !isMoney(salaryMin) || !isMoney(salaryMax) || salaryMin >= salaryMax) {
+  if (!jobCatalogLeafId || !provinceCode || !provinceName || !cityCode || !cityName || industries === null || !isMoney(salaryMin) || !isMoney(salaryMax) || salaryMin >= salaryMax) {
     throw invalidJobExpectationInput();
   }
-  return { standardJobCode, provinceCode, provinceName, cityCode, cityName, salaryMin, salaryMax, industries };
+  return { jobCatalogLeafId, provinceCode, provinceName, cityCode, cityName, salaryMin, salaryMax, industries };
 }
 
 function readText(value: unknown): string | undefined { return typeof value === 'string' && value.trim() ? value.trim() : undefined; }

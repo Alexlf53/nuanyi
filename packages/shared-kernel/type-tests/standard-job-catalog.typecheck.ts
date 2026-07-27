@@ -15,7 +15,7 @@ if (!firstItem.code || !firstItem.name || !firstItem.category) {
 const query: StandardJobCatalogQueryDto = { keyword: '客服', category: '客服' };
 const result = listStandardJobCatalogItems(query);
 const expectation: MiniappJobExpectationWriteDto = {
-  standardJobCode: firstItem.code,
+  jobCatalogLeafId: firstItem.code,
   provinceCode: '330000', provinceName: '浙江省', cityCode: '330100', cityName: '杭州市', salaryMin: 4000, salaryMax: 6000,
 };
 
