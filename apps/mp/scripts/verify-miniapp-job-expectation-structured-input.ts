@@ -6,7 +6,6 @@ import {
   toStoredExpectation,
 } from '../src/adapters/job-expectation-mapper.ts';
 import { __jobExpectationStoreTestSeams } from '../src/adapters/job-expectation-store.ts';
-import { __miniappStandardJobCatalogTestSeams } from '../src/adapters/miniapp-standard-job-catalog-api.ts';
 
 const location = {
   provinceCode: '330000',
@@ -59,10 +58,4 @@ assert.throws(() => __jobExpectationStoreTestSeams.validateForm({
   salaryMax: 8000,
   industry: '',
 }), /工作城市和期望职位/, 'saving without a selected standard job must fail');
-assert.deepEqual(
-  __miniappStandardJobCatalogTestSeams.unwrapStandardJobCatalog({ success: true, data: { items: [{ code: 'OCC-WY-001', name: '文员', category: '文员' }] } }),
-  { items: [{ code: 'OCC-WY-001', name: '文员', category: '文员' }] },
-  'standard job picker must consume the API catalog response',
-);
-
 console.info('miniapp structured job expectation verification passed');

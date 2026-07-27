@@ -11,6 +11,7 @@ import {
   saveStoredJobExpectation,
   type JobExpectationFormValues,
 } from '@/adapters/job-expectation-store';
+import type { JobCatalogLeafSelection } from '@/adapters/miniapp-job-catalog-browser';
 import { useLargeText } from '@/composables/useLargeText';
 import type { RuntimeStateCopy } from '@/types/models';
 
@@ -29,6 +30,7 @@ const industryState = ref<'idle' | 'loading' | 'ready' | 'error'>('idle');
 const industryError = ref<string>();
 const industryOptions = ref<Array<{ value: string; label: string }>>([]);
 const industryNotice = ref<string>();
+const pendingJobCatalogLeaf = ref<JobCatalogLeafSelection>();
 const hasLoaded = ref(false);
 const { largeTextEnabled } = useLargeText();
 
@@ -40,13 +42,14 @@ const canSave = computed(() => Boolean(
   && form.value.standardJobCode
   && form.value.standardJobName
   && form.value.salaryMin < form.value.salaryMax,
-));
+) && !pendingJobCatalogLeaf.value);
+const selectedJobName = computed(() => pendingJobCatalogLeaf.value?.name ?? form.value.standardJobName);
 
 onLoad((options) => {
   editorMode.value = options?.mode === 'edit' && options.id ? 'edit' : options?.mode === 'add' ? 'add' : 'list';
   editingId.value = options?.id;
   uni.$on('job-expectation-city-selection-applied', handleWorkCitySelection);
-  uni.$on('job-expectation-standard-job-selection-applied', handleStandardJobSelection);
+  uni.$on('job-expectation-job-catalog-leaf-selection-applied', handleJobCatalogLeafSelection);
   void refresh();
 });
 
@@ -58,7 +61,7 @@ onShow(() => {
 
 onBeforeUnmount(() => {
   uni.$off('job-expectation-city-selection-applied', handleWorkCitySelection);
-  uni.$off('job-expectation-standard-job-selection-applied', handleStandardJobSelection);
+  uni.$off('job-expectation-job-catalog-leaf-selection-applied', handleJobCatalogLeafSelection);
 });
 
 function openWorkCityPicker() {
@@ -74,9 +77,10 @@ function handleWorkCitySelection(location: JobExpectationFormValues['location'])
   form.value.location = location;
 }
 
-function handleStandardJobSelection(item: { code: string; name: string }) {
-  form.value.standardJobCode = item.code;
-  form.value.standardJobName = item.name;
+function handleJobCatalogLeafSelection(item: JobCatalogLeafSelection) {
+  pendingJobCatalogLeaf.value = item;
+  form.value.standardJobCode = '';
+  form.value.standardJobName = '';
 }
 
 async function refresh(nextEditingId?: string) {
@@ -154,6 +158,7 @@ function sync(nextEditingId?: string) {
   editingId.value = selectedId;
   viewModel.value = createJobExpectationPageViewModel(selectedId);
   form.value = { ...viewModel.value.form, location: { ...viewModel.value.form.location } };
+  pendingJobCatalogLeaf.value = undefined;
 }
 
 function startAdd() {
@@ -174,6 +179,7 @@ function prepareAdd() {
     salaryMax: 8000,
     industry: '',
   };
+  pendingJobCatalogLeaf.value = undefined;
 }
 
 function startEdit(expectationId: string) {
@@ -245,7 +251,8 @@ async function deleteEditingExpectation() {
             </label>
             <label class="job-expectations-page__field">
               <text class="job-expectations-page__label">期望职位<text class="job-expectations-page__required" aria-label="必填">*</text></text>
-              <button class="job-expectations-page__select" :class="{ 'is-placeholder': !form.standardJobCode }" @tap="openStandardJobPicker">{{ form.standardJobName || '搜索并选择期望职位' }}</button>
+              <button class="job-expectations-page__select" :class="{ 'is-placeholder': !selectedJobName }" @tap="openStandardJobPicker">{{ selectedJobName || '搜索并选择期望职位' }}</button>
+              <text v-if="pendingJobCatalogLeaf" class="job-expectations-page__notice" role="status">已选择 {{ pendingJobCatalogLeaf.level1Name }} - {{ pendingJobCatalogLeaf.level2Name }}；等待正式保存接口接入</text>
             </label>
             <view class="job-expectations-page__field">
               <text class="job-expectations-page__label">薪资要求<text class="job-expectations-page__required" aria-label="必填">*</text></text>
