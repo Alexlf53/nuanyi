@@ -1053,7 +1053,7 @@ export interface MiniappJobExpectationDto {
   expectationId: string;
   jobCatalogLeafId: string;
   jobCatalogLeafName: string;
-  jobCatalogPath: string[];
+  jobCatalogPath: [string, string, string];
   provinceCode: string;
   provinceName: string;
   cityCode: string;

@@ -5,7 +5,7 @@ export interface MiniappJobExpectationRow {
   userId: string;
   title: string;
   standardJobCode: string | null;
-  standardJobName: string | null;
+  standardJobName: string;
   jobCatalogLeafId: string;
   jobCatalogLevel1Name: string;
   jobCatalogLevel2Name: string;
@@ -110,8 +110,8 @@ function toDto(row: MiniappJobExpectationRow): MiniappJobExpectationDto {
   return {
     expectationId: row.id,
     jobCatalogLeafId: row.jobCatalogLeafId,
-    jobCatalogLeafName: row.standardJobName ?? row.title,
-    jobCatalogPath: [row.jobCatalogLevel1Name, row.jobCatalogLevel2Name, row.standardJobName ?? row.title],
+    jobCatalogLeafName: row.standardJobName,
+    jobCatalogPath: [row.jobCatalogLevel1Name, row.jobCatalogLevel2Name, row.standardJobName],
     provinceCode: row.provinceCode!,
     provinceName: row.provinceName!,
     cityCode: row.cityCode!,

@@ -248,6 +248,7 @@ model JobCatalogLeaf {
   level2Order Int
   leafOrder   Int
   jobs        Job[]
+  miniappExpectations MiniappJobExpectation[]
 
   @@unique([level1Name, level2Name, name])
   @@index([level1Order, level2Order, leafOrder])
@@ -387,6 +388,7 @@ model MiniappJobExpectation {
   isCurrent         Boolean  @default(false)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+  jobCatalogLeaf    JobCatalogLeaf @relation(fields: [jobCatalogLeafId], references: [id], onDelete: Restrict)
 
   @@index([userId, updatedAt(sort: Desc)])
   @@index([userId, isCurrent])
