@@ -1,5 +1,10 @@
+import type {
+  CreateMarketingContactLeadResponseDto,
+  MarketingContactLeadIdentityDto,
+} from '@nuanyi/shared-kernel';
+
 export interface CreateMarketingContactLeadRequestDto {
-  identity: 'enterprise' | 'jobseeker';
+  identity: MarketingContactLeadIdentityDto;
   companyName?: string;
   contactName?: string;
   position?: string;
@@ -12,7 +17,4 @@ export interface CreateMarketingContactLeadRequestDto {
   hasCertificate?: boolean | string;
 }
 
-export interface CreateMarketingContactLeadResponseDto {
-  leadId: string;
-  leadType: 'enterprise' | 'jobseeker';
-}
+export type { CreateMarketingContactLeadResponseDto };

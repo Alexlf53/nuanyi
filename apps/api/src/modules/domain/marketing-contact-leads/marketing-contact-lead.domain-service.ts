@@ -6,9 +6,9 @@ import type { MarketingContactLeadRecord, MarketingContactLeadRepositoryPort } f
 export class MarketingContactLeadDomainService {
   constructor(private readonly repository: MarketingContactLeadRepositoryPort) {}
 
-  submit(input: Omit<MarketingContactLeadRecord, 'leadId' | 'status' | 'statusStartedAt' | 'createdAt' | 'updatedAt' | 'followRecords'>) {
+  createRecord(input: Omit<MarketingContactLeadRecord, 'leadId' | 'status' | 'statusStartedAt' | 'createdAt' | 'updatedAt' | 'followRecords'>): MarketingContactLeadRecord {
     const now = new Date().toISOString();
-    return this.repository.create({
+    return {
       ...input,
       leadId: `marketing-lead-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       status: DeliveryLeadStatus.PendingAssignment,
@@ -16,7 +16,11 @@ export class MarketingContactLeadDomainService {
       createdAt: now,
       updatedAt: now,
       followRecords: [],
-    });
+    };
+  }
+
+  submit(input: Omit<MarketingContactLeadRecord, 'leadId' | 'status' | 'statusStartedAt' | 'createdAt' | 'updatedAt' | 'followRecords'>) {
+    return this.repository.create(this.createRecord(input));
   }
 
   list(query: Parameters<MarketingContactLeadRepositoryPort['list']>[0]) {

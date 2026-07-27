@@ -853,6 +853,7 @@ model AuthAccount {
   updatedAt          DateTime          @updatedAt
   roleBindings       RbacAccountRole[]
 
+  @@unique([surface, phone])
   @@index([surface, phone])
   @@map("auth_accounts")
 }
