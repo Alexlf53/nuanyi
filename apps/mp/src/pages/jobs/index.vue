@@ -89,7 +89,7 @@ function handleRuntimeAction() {
 }
 
 function handleClearAllQuery() {
-  applyQuery({ sort: 'latest' });
+  applyQuery({ sort: 'recommended' });
 }
 
 function handleAddressUpdated() {

@@ -54,7 +54,7 @@ export function normalizeStoredExpectations(value: unknown): StoredJobExpectatio
 export function toStoredExpectation(dto: MiniappJobExpectationDto): StoredJobExpectation {
   return {
     id: dto.expectationId,
-    title: dto.standardJobName,
+    title: dto.jobCatalogLeafName,
     workCity: formatExpectationCity({
       provinceCode: dto.provinceCode,
       provinceName: dto.provinceName,
@@ -62,7 +62,7 @@ export function toStoredExpectation(dto: MiniappJobExpectationDto): StoredJobExp
       cityName: dto.cityName,
     }),
     salaryRange: formatExpectationSalary(dto.salaryMin, dto.salaryMax),
-    standardJobCode: dto.standardJobCode,
+    standardJobCode: dto.jobCatalogLeafId,
     location: {
       provinceCode: dto.provinceCode,
       provinceName: dto.provinceName,
@@ -87,7 +87,7 @@ export function toDto(input: JobExpectationFormValues): MiniappJobExpectationWri
     provinceName: input.location.provinceName,
     cityCode: input.location.cityCode,
     cityName: input.location.cityName,
-    standardJobCode: input.standardJobCode,
+    jobCatalogLeafId: input.standardJobCode,
     salaryMin: input.salaryMin,
     salaryMax: input.salaryMax,
     industries: input.industry ? [input.industry] : [],

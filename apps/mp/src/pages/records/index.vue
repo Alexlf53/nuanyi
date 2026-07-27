@@ -11,7 +11,7 @@ import { useLargeText } from '@/composables/useLargeText';
 import { getApplicationDetailUrl, recordTabs, type RecordTab } from './record-view';
 import { useRecordCenterController } from './useRecordCenterController';
 
-const activeTab = ref<RecordTab>('投递');
+const activeTab = ref<RecordTab>('全部');
 const tabs = recordTabs;
 const { largeTextEnabled } = useLargeText();
 const {
