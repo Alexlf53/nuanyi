@@ -16,10 +16,8 @@ import {
   MiniappAddressReadDto,
   MiniappAddressProfileDto,
   MiniappAddressProfileReadDto,
-  MiniappCurrentJobExpectationProfileDto,
   MiniappJobExpectationsDto,
   PrepareMiniappResumeAttachmentUploadResultDto,
-  SaveMiniappJobExpectationSegmentRequestDto,
   SaveMiniappJobExpectationRequestDto,
   MiniappResumeAttachmentUploadResultDto,
   MiniappResumeAttachmentDto,
@@ -81,33 +79,6 @@ export class MiniappResumeApplicationService {
     return { items: await this.jobExpectationService.list(scope) };
   }
 
-  async getCurrentJobExpectation(scope: { userId: string | undefined }): Promise<MiniappCurrentJobExpectationProfileDto> {
-    return toCurrentExpectationProfile(await this.jobExpectationService.getCurrent(scope));
-  }
-
-  async saveCurrentJobExpectationSegment(
-    scope: { userId: string | undefined },
-    body: SaveMiniappJobExpectationSegmentRequestDto,
-  ): Promise<MiniappCurrentJobExpectationProfileDto> {
-    const current = await this.jobExpectationService.getCurrent(scope);
-    const title = body.expectedPosition === undefined ? current.title : requireText(body.expectedPosition, '期望职位必填');
-    const cities = body.expectedCities === undefined ? current.cities : requireNonEmptyTextArray(body.expectedCities, '期望城市必填');
-    const salaryExpectation = body.expectedSalary === undefined ? current.salaryExpectation : body.expectedSalary.trim();
-    const industries = body.jobSeekingStatus === undefined ? current.industries : [body.jobSeekingStatus.trim()];
-    const items = await this.jobExpectationService.update(scope, current.expectationId, {
-      title,
-      standardJobCode: current.standardJobCode,
-      standardJobName: current.standardJobName,
-      cities,
-      salaryExpectation: body.salaryMode === 'negotiable' ? '面议' : salaryExpectation,
-      industries,
-    } as never);
-    const updatedCurrent = items.find((item) => item.isCurrent);
-    if (!updatedCurrent) {
-      throw new BadRequestException('求职期望不存在');
-    }
-    return toCurrentExpectationProfile(updatedCurrent);
-  }
 
   createJobExpectation(
     scope: { userId: string | undefined },
@@ -368,20 +339,6 @@ function requireAttachmentFileId(fileId: string): string {
   const normalized = fileId?.trim();
   if (!normalized) throw new BadRequestException('简历附件文件标识必填');
   return normalized;
-}
-
-function toCurrentExpectationProfile(item: import('@nuanyi/shared-kernel').MiniappJobExpectationDto) {
-  const salaryExpectation = item.salaryExpectation;
-  return {
-    expectationId: item.expectationId,
-    expectedPosition: item.title,
-    standardJobCode: item.standardJobCode,
-    standardJobName: item.standardJobName,
-    expectedCities: item.cities,
-    expectedSalary: salaryExpectation === '面议' ? undefined : salaryExpectation,
-    salaryMode: salaryExpectation === '面议' ? 'negotiable' : salaryExpectation ? 'range' : undefined,
-    jobSeekingStatus: item.industries?.[0],
-  } satisfies MiniappCurrentJobExpectationProfileDto;
 }
 
 function requireText(value: string | undefined, message: string) {

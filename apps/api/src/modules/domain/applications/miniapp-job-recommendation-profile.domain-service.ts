@@ -48,12 +48,12 @@ export class MiniappJobRecommendationProfileDomainService {
       return null;
     }
 
-    const expectedTitle = expectation.title.trim();
+    const expectedTitle = expectation.standardJobName.trim();
     if (!expectedTitle) {
       return null;
     }
 
-    const expectedCities = expectation.cities.map((item) => item.trim()).filter(Boolean);
+    const expectedCities = [expectation.cityName.trim()].filter(Boolean);
     const expectedProvinces = await this.readExpectedProvinces(expectedCities);
 
     return {

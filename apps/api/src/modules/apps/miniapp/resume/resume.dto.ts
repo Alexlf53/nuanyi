@@ -103,24 +103,12 @@ function invalidJobExpectationInput(): BadRequestException {
   });
 }
 
-export interface MiniappCurrentJobExpectationProfileDto {
+export interface MiniappCurrentJobExpectationProfileDto extends MiniappJobExpectationWriteDto {
   expectationId: string;
-  expectedPosition: string;
-  standardJobCode?: string;
-  standardJobName?: string;
-  expectedCities: string[];
-  expectedSalary?: string;
-  salaryMode?: 'range' | 'negotiable';
-  jobSeekingStatus?: string;
+  standardJobName: string;
 }
 
-export interface SaveMiniappJobExpectationSegmentRequestDto {
-  expectedPosition?: string;
-  expectedCities?: string[];
-  expectedSalary?: string;
-  salaryMode?: 'range' | 'negotiable';
-  jobSeekingStatus?: string;
-}
+export type SaveMiniappJobExpectationSegmentRequestDto = MiniappJobExpectationWriteDto;
 
 export interface MiniappAddressDto {
   address: string;

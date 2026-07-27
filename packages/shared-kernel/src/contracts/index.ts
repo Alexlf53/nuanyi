@@ -1007,7 +1007,17 @@ export interface MiniappJobExpectationPersistenceWriteDto extends MiniappJobExpe
   cities: string[];
 }
 
-export interface MiniappJobExpectationDto extends ResumeJobExpectationDto {
+export interface MiniappJobExpectationDto {
+  expectationId: string;
+  standardJobCode: string;
+  standardJobName: string;
+  provinceCode: string;
+  provinceName: string;
+  cityCode: string;
+  cityName: string;
+  salaryMin: number;
+  salaryMax: number;
+  industries?: string[];
   isCurrent: boolean;
   createdAt: string;
 }
