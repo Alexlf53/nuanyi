@@ -5,6 +5,7 @@ import {
   getPublicJobDisabilityLevelUpperBound,
   getPublicJobSalaryRangeBounds,
   JobStatus,
+  type JobPostingAuditStatusCountsDto,
   enterpriseJobPostingStatusGroupStatuses,
   type EnterpriseJobPostingStatusGroup,
   PublicJobSearchQueryDto,
@@ -80,6 +81,7 @@ export interface JobPostingPrismaClient extends JobPostingPrismaTransaction {
     findFirst(args: Record<string, unknown>): Promise<PrismaJobAuditTaskRowLike | null>;
     findMany(args: Record<string, unknown>): Promise<PrismaJobAuditTaskRowLike[]>;
     count(args: Record<string, unknown>): Promise<number>;
+    groupBy(args: Record<string, unknown>): Promise<Array<{ status: string; _count: { _all: number } }>>;
   };
   jobAuditHistory: JobPostingPrismaTransaction['jobAuditHistory'] & {
     findMany(args: Record<string, unknown>): Promise<PrismaJobAuditHistoryRowLike[]>;
@@ -110,7 +112,7 @@ export interface JobPostingPrismaRepositoryPort {
   listPublished(): Promise<JobPostingRecord[]>;
   listPublishedPage(input: PublishedJobPageInput): Promise<{ items: JobPostingRecord[]; total: number }>;
   listAuditTasks(status?: JobStatus): Promise<JobPostingAuditTask[]>;
-  listAuditTasksPage(input: { status?: JobStatus; keyword?: string; page: number; pageSize: number }): Promise<{ items: JobPostingAuditTask[]; total: number }>;
+  listAuditTasksPage(input: { status?: JobStatus; keyword?: string; page: number; pageSize: number }): Promise<{ items: JobPostingAuditTask[]; total: number; statusCounts: JobPostingAuditStatusCountsDto }>;
   appendAuditHistory(entry: JobPostingAuditHistoryEntry): Promise<void>;
   listAuditHistory(auditTaskId: string): Promise<JobPostingAuditHistoryEntry[]>;
   listAuditHistoryByJobId(jobId: string): Promise<JobPostingAuditHistoryEntry[]>;
@@ -395,16 +397,20 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
 
   async listAuditTasksPage(input: { status?: JobStatus; keyword?: string; page: number; pageSize: number }) {
     const keyword = input.keyword?.trim();
-    const where = {
+    const baseWhere = {
       auditType: AuditType.JobPosting,
-      ...(input.status ? { status: input.status } : {}),
       ...(keyword ? { OR: [{ title: { contains: keyword, mode: 'insensitive' } }, { companyName: { contains: keyword, mode: 'insensitive' } }] } : {}),
     };
-    const [rows, total] = await Promise.all([
+    const matchedStatuses = input.status === JobStatus.Approved
+      ? [JobStatus.Approved, JobStatus.Published]
+      : input.status ? [input.status] : undefined;
+    const where = { ...baseWhere, ...(matchedStatuses ? { status: { in: matchedStatuses } } : {}) };
+    const [rows, total, statusRows] = await Promise.all([
       this.prisma.jobAuditTask.findMany({ where, orderBy: [{ latestUpdatedAt: 'desc' }, { id: 'desc' }], skip: (input.page - 1) * input.pageSize, take: input.pageSize }),
       this.prisma.jobAuditTask.count({ where }),
+      this.prisma.jobAuditTask.groupBy({ by: ['status'], where: baseWhere, _count: { _all: true } }),
     ]);
-    return { items: rows.map(mapPrismaAuditTaskRow), total };
+    return { items: rows.map(mapPrismaAuditTaskRow), total, statusCounts: toAuditStatusCounts(statusRows) };
   }
 
   async appendAuditHistory(entry: JobPostingAuditHistoryEntry): Promise<void> {
@@ -439,6 +445,14 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
       },
     });
   }
+}
+
+function toAuditStatusCounts(rows: Array<{ status: string; _count: { _all: number } }>): JobPostingAuditStatusCountsDto {
+  const counts = new Map(rows.map((row) => [row.status, row._count._all]));
+  const pendingAudit = counts.get(JobStatus.PendingAudit) ?? 0;
+  const approved = (counts.get(JobStatus.Approved) ?? 0) + (counts.get(JobStatus.Published) ?? 0);
+  const auditRejected = counts.get(JobStatus.AuditRejected) ?? 0;
+  return { total: pendingAudit + approved + auditRejected, pending_audit: pendingAudit, approved, audit_rejected: auditRejected };
 }
 
 export function createJobPostingPrismaRepositoryProvider(
@@ -767,7 +781,7 @@ function mapPrismaAuditTaskRow(row: PrismaJobAuditTaskRowLike): JobPostingAuditT
     salaryMin: null,
     salaryMax: null,
     salaryMonths: null,
-    status: row.status as JobPostingAuditTask['status'],
+    status: (row.status === JobStatus.Published ? JobStatus.Approved : row.status) as JobPostingAuditTask['status'],
     submittedAt: row.submittedAt.toISOString(),
     latestUpdatedAt: row.latestUpdatedAt.toISOString(),
     reviewedAt: row.reviewedAt?.toISOString(),

@@ -928,6 +928,19 @@ export interface JobPostingAuditTaskDto {
   rejectReason?: string | null;
 }
 
+export interface JobPostingAuditStatusCountsDto {
+  total: number;
+  pending_audit: number;
+  approved: number;
+  audit_rejected: number;
+}
+
+export interface JobPostingAuditTaskListDto {
+  items: JobPostingAuditTaskDto[];
+  pagination: PageMetaDto;
+  statusCounts: JobPostingAuditStatusCountsDto;
+}
+
 export type JobPostingReviewResult = 'approved' | 'rejected';
 
 export interface ReviewJobPostingRequestDto {

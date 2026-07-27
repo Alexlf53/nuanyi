@@ -5,6 +5,7 @@ import {
   JOB_SALARY_MONTHS_MAX,
   JOB_SALARY_MONTHS_MIN,
   JobStatus,
+  type JobPostingAuditStatusCountsDto,
   PublicJobSearchQueryDto,
 } from '@nuanyi/shared-kernel';
 import {
@@ -550,15 +551,17 @@ export class JobPostingDomainService {
       auditStatuses.includes(status as JobPostingAuditListStatus);
 
     const normalizedKeyword = keyword?.trim().toLowerCase();
+    const baseItems = rawTasks
+      .filter((task) => isVisibleAuditTaskStatus(task.status))
+      .filter((task) => !normalizedKeyword || task.title.toLowerCase().includes(normalizedKeyword) || task.companyName.toLowerCase().includes(normalizedKeyword));
     return {
-      items: rawTasks
+      items: baseItems
         .filter((task) => !matchedStatuses || matchedStatuses.includes(task.status))
-        .filter((task) => isVisibleAuditTaskStatus(task.status))
-        .filter((task) => !normalizedKeyword || task.title.toLowerCase().includes(normalizedKeyword) || task.companyName.toLowerCase().includes(normalizedKeyword))
         .map<JobPostingAuditTask>((task) => ({
           ...task,
           status: normalizeAuditTaskStatus(task.status),
         })),
+      statusCounts: countAuditTaskStatuses(baseItems),
     };
   }
 
@@ -786,4 +789,11 @@ export class JobPostingDomainService {
   private hasText(value: unknown): value is string {
     return typeof value === 'string' && value.trim().length > 0;
   }
+}
+
+function countAuditTaskStatuses(tasks: Array<Omit<JobPostingAuditTask, 'status'> & { status: JobPostingAuditListStatus }>): JobPostingAuditStatusCountsDto {
+  const pendingAudit = tasks.filter((task) => task.status === JobStatus.PendingAudit).length;
+  const approved = tasks.filter((task) => task.status === JobStatus.Approved || task.status === JobStatus.Published).length;
+  const auditRejected = tasks.filter((task) => task.status === JobStatus.AuditRejected).length;
+  return { total: pendingAudit + approved + auditRejected, pending_audit: pendingAudit, approved, audit_rejected: auditRejected };
 }
