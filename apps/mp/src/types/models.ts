@@ -83,15 +83,6 @@ export interface JobSummary {
   publishedAtText: string;
 }
 
-export interface ApplicationCheckItem {
-  id: string;
-  title: string;
-  statusText: string;
-  actionText: string;
-  complete: boolean;
-  mockAction: MockNavigationTarget;
-}
-
 export interface ResumeExperienceSummary {
   id: string;
   title: string;

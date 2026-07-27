@@ -38,8 +38,6 @@ const section = ref<ResumeEditSection>('basic');
 const { largeTextEnabled } = useLargeText();
 const action = ref<ResumeEditAction>('edit');
 const requestedIndex = ref(-1);
-const returnTo = ref('');
-const returnJobId = ref('');
 const resume = ref<ResumeCenterViewModel | undefined>();
 const loading = ref(false);
 const saving = ref(false);
@@ -127,9 +125,6 @@ const saveButtonText = computed(() => {
   return saving.value ? '保存中...' : '保存并返回';
 });
 const secondaryButtonText = computed(() => {
-  if (saveSucceeded.value && returnTo.value === 'application-check' && returnJobId.value) {
-    return '回到投递校验';
-  }
   if (saveSucceeded.value) {
     return '回到简历首页';
   }
@@ -149,8 +144,6 @@ onLoad((query) => {
   action.value = normalizeResumeEditAction(query?.action);
   const parsedIndex = Number(query?.index);
   requestedIndex.value = Number.isInteger(parsedIndex) && parsedIndex >= 0 ? parsedIndex : -1;
-  returnTo.value = typeof query?.returnTo === 'string' ? query.returnTo : '';
-  returnJobId.value = typeof query?.jobId === 'string' ? query.jobId : '';
   uni.setNavigationBarTitle({ title: pageTitle.value });
   void loadResume();
   if (section.value === 'attachment') void loadAttachments();
@@ -471,10 +464,6 @@ async function handleSave() {
 }
 
 function handleCancelExperienceEdit() {
-  if (saveSucceeded.value && returnTo.value === 'application-check' && returnJobId.value) {
-    uni.redirectTo({ url: `/pages/applications/check?jobId=${encodeURIComponent(returnJobId.value)}` });
-    return;
-  }
   if (saveSucceeded.value) {
     uni.navigateBack();
     return;

@@ -1,7 +1,5 @@
 export {
   createApplication,
-  getApplicationCheckData,
-  loadApplicationCheckData,
   precheckApplication,
 } from './application-command-facade';
 

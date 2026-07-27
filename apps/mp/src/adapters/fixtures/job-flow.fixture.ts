@@ -1,14 +1,9 @@
-import type { ApplicationCheckItem, JobExpectation, ListRuntimeCopy } from '@/types/models';
+import type { JobExpectation, ListRuntimeCopy } from '@/types/models';
 
 export const expectations: JobExpectation[] = [
   { id: 'exp-product', title: '产品经理', workCity: '杭州', salaryRange: '10-20K', industry: '互联网/软件/信息技术', isCurrent: true },
   { id: 'exp-ops', title: '运营专员', workCity: '杭州', salaryRange: '5-10K', industry: '不限', isCurrent: false },
   { id: 'exp-admin', title: '行政助理', workCity: '杭州', salaryRange: '5-8K', industry: '专业服务', isCurrent: false }
-];
-
-export const applicationCheckItems: ApplicationCheckItem[] = [
-  { id: 'disability-auth', title: '残疾人认证', statusText: '认证资料待完善', actionText: '查看说明', complete: false, mockAction: { type: 'disabilityCertification' } },
-  { id: 'resume', title: '在线简历', statusText: '缺少教育或工作经历', actionText: '补简历', complete: false, mockAction: { type: 'toast', title: '在线简历暂不可用' } }
 ];
 
 export const jobHomeRuntimeCopy: ListRuntimeCopy = {

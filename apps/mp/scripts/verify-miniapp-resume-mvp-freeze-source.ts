@@ -12,7 +12,6 @@ function readSource(path: string) {
 const resumePageSource = readSource('src/pages/resume/index.vue');
 const resumeEditSource = readSource('src/pages/resume/edit.vue');
 const resumeEditViewSource = readSource('src/pages/resume/edit-view.ts');
-const applicationCheckSource = readSource('src/pages/applications/check.vue');
 const applicationDetailSource = readSource('src/pages/applications/detail.vue');
 const applicationDetailViewSource = readSource('src/pages/applications/application-detail-view.ts');
 const applicationInterviewSectionSource = readSource('src/components/applications/ApplicationInterviewSection.vue');
@@ -28,7 +27,6 @@ const pageAndComponentSource = [
   resumePageSource,
   resumeEditSource,
   resumeEditViewSource,
-  applicationCheckSource,
   applicationDetailSource,
   applicationDetailViewSource,
   applicationInterviewSectionSource,

@@ -56,7 +56,6 @@ const disabilityCertificationAdapterSource = readSource('src/adapters/disability
 const pagesSource = [
   readSource('src/pages/jobs/index.vue'),
   readSource('src/pages/jobs/detail.vue'),
-  readSource('src/pages/applications/check.vue'),
   readSource('src/pages/applications/detail.vue'),
   readSource('src/pages/messages/index.vue'),
   readSource('src/pages/profile/index.vue'),
@@ -66,7 +65,6 @@ const pagesSource = [
 const migratedPagesSource = [
   readSource('src/pages/jobs/index.vue'),
   readSource('src/pages/jobs/detail.vue'),
-  readSource('src/pages/applications/check.vue'),
   readSource('src/pages/applications/detail.vue'),
   readSource('src/pages/records/index.vue'),
   readSource('src/pages/messages/index.vue'),

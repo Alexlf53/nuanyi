@@ -2,10 +2,8 @@
 // New pages, components, and composables should use the business adapter directly.
 export {
   createApplication,
-  getApplicationCheckData,
   getApplicationDetail,
   getRecordData,
-  loadApplicationCheckData,
   loadApplicationDetail,
   loadApplicationDetailWithState,
   loadRecordData,

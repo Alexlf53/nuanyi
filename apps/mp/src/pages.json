@@ -92,15 +92,6 @@
       }
     },
     {
-      "path": "pages/applications/check",
-      "style": {
-        "navigationBarTitleText": "投递校验",
-        "navigationBarBackgroundColor": "#FFFFFF",
-        "navigationBarTextStyle": "black",
-        "backgroundColor": "#F4F5F5"
-      }
-    },
-    {
       "path": "pages/applications/detail",
       "style": {
         "navigationBarTitleText": "投递详情",

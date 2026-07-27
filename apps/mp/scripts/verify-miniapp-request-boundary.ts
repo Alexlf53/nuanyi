@@ -76,7 +76,6 @@ const resumeEditPageSource = readSource('src/pages/resume/edit.vue');
 const jobExpectationPageSource = readSource('src/pages/jobs/expectations.vue');
 const jobExpectationAdapterSource = readSource('src/adapters/job-expectation-adapter.ts');
 const recordsPageSource = readSource('src/pages/records/index.vue');
-const applicationCheckPageSource = readSource('src/pages/applications/check.vue');
 const applicationDetailPageSource = readSource('src/pages/applications/detail.vue');
 const certificationPageSource = readSource('src/pages/certification/disability.vue');
 const profilePageSource = readSource('src/pages/profile/index.vue');
@@ -88,7 +87,6 @@ const pageComponentSource = [
   readSource('src/pages/resume/index.vue'),
   readSource('src/pages/resume/edit.vue'),
   readSource('src/pages/records/index.vue'),
-  readSource('src/pages/applications/check.vue'),
   readSource('src/pages/applications/detail.vue'),
   readSource('src/pages/certification/disability.vue'),
   readSource('src/pages/profile/index.vue'),
@@ -105,7 +103,6 @@ const displaySources = [
   resumePageSource,
   resumeEditPageSource,
   recordsPageSource,
-  applicationCheckPageSource,
   applicationDetailPageSource,
   certificationPageSource,
   profilePageSource,

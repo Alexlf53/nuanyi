@@ -4,6 +4,7 @@ import { onLoad } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import EntityAvatar from '@/components/EntityAvatar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
+import { createApplication, precheckApplication } from '@/adapters/application-adapter';
 import { loadCompanyDetail, mergeJobEmployeeBenefits, type CompanyDetailViewModel } from '@/adapters/company-detail-adapter';
 import { getNearbyJobDependencyState } from '@/adapters/address-adapter';
 import { getJobDetail, loadJobDetailWithState } from '@/adapters/job-adapter';
@@ -45,7 +46,7 @@ const residenceDistanceText = computed(() => {
   if (distance) return `距住址${distance}`;
   return nearbyAddressState.value.state === 'missing-address' ? '未填写住址' : '距离暂不可用';
 });
-const primaryActionText = computed(() => openingCheck.value ? '正在打开' : '立即投递');
+const primaryActionText = computed(() => openingCheck.value ? '正在投递' : '立即投递');
 const { largeTextEnabled } = useLargeText();
 const loadingStateCopy: RuntimeStateCopy = {
   state: 'loading',
@@ -81,7 +82,7 @@ async function refreshJobDetail() {
   }
 }
 
-function goCheck() {
+async function goCheck() {
   if (openingCheck.value) {
     return;
   }
@@ -93,11 +94,68 @@ function goCheck() {
   }
 
   openingCheck.value = true;
-  uni.showToast({ title: '正在打开投递条件', icon: 'none' });
-  uni.navigateTo({
-    url: `/pages/applications/check?jobId=${job.value.id}`,
-    complete: () => {
-      openingCheck.value = false;
+  try {
+    const precheck = await precheckApplication(job.value.id);
+    const blockingReason = precheck?.blockReasons.find((reason) => reason !== 'resume_incomplete');
+    if (blockingReason) {
+      showApplicationBlockedModal(blockingReason);
+      return;
+    }
+
+    const created = await createApplication(job.value.id);
+    if (!created) {
+      uni.showToast({ title: '投递失败，请稍后重试', icon: 'none' });
+      return;
+    }
+
+    uni.showToast({ title: '投递成功', icon: 'success', duration: 1500 });
+    setTimeout(() => {
+      uni.switchTab({ url: '/pages/records/index' });
+    }, 1500);
+  } finally {
+    openingCheck.value = false;
+  }
+}
+
+function showApplicationBlockedModal(reason: 'job_not_found' | 'job_not_published' | 'duplicate_application' | 'realname_required' | 'disability_certification_required') {
+  if (reason === 'disability_certification_required') {
+    uni.showModal({
+      title: '请先完成残障认证',
+      content: '完成后即可继续投递。',
+      cancelText: '取消投递',
+      confirmText: '去认证',
+      success: ({ confirm }) => {
+        if (confirm) uni.navigateTo({ url: '/pages/certification/disability' });
+      }
+    });
+    return;
+  }
+
+  if (reason === 'realname_required') {
+    uni.showModal({ title: '请先完成实名认证', content: '完成后即可继续投递。', showCancel: false, confirmText: '知道了' });
+    return;
+  }
+
+  if (reason === 'duplicate_application') {
+    uni.showModal({
+      title: '你已投递该职位',
+      content: '可前往投递记录查看进度。',
+      cancelText: '取消投递',
+      confirmText: '查看投递记录',
+      success: ({ confirm }) => {
+        if (confirm) uni.switchTab({ url: '/pages/records/index' });
+      }
+    });
+    return;
+  }
+
+  uni.showModal({
+    title: '该职位暂不可投递',
+    content: reason === 'job_not_found' ? '职位不存在或已被删除。' : '职位已下线。',
+    cancelText: '取消投递',
+    confirmText: '返回职位列表',
+    success: ({ confirm }) => {
+      if (confirm) uni.switchTab({ url: '/pages/jobs/index' });
     }
   });
 }

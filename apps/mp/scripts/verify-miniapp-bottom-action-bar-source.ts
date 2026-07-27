@@ -12,14 +12,13 @@ function readSource(path: string) {
 const bottomActionBarSource = readSource('src/components/BottomActionBar.vue');
 const resumeEditSource = readSource('src/pages/resume/edit.vue');
 const jobDetailSource = readSource('src/pages/jobs/detail.vue');
-const applicationCheckSource = readSource('src/pages/applications/check.vue');
 const certificationPageSource = readSource('src/pages/certification/disability.vue');
 const certificationMaterialStatePanelSource = readSource('src/components/certification/CertificationMaterialStatePanel.vue');
 const certificationProgressPanelSource = readSource('src/components/certification/CertificationProgressPanel.vue');
 const certificationStatusHeroSource = readSource('src/components/certification/CertificationStatusHero.vue');
 const statusBadgeSource = readSource('src/components/StatusBadge.vue');
 
-const migratedPageSource = [resumeEditSource, jobDetailSource, applicationCheckSource, certificationPageSource].join('\n');
+const migratedPageSource = [resumeEditSource, jobDetailSource, certificationPageSource].join('\n');
 
 assert.match(bottomActionBarSource, /bottom-action-bar--fixed[\s\S]*position:\s*fixed[\s\S]*bottom:\s*0/, 'BottomActionBar must own fixed bottom positioning');
 assert.match(bottomActionBarSource, /env\(safe-area-inset-bottom\)/, 'BottomActionBar must include safe-area bottom padding');
@@ -32,14 +31,8 @@ assert.match(resumeEditSource, /<BottomActionBar[\s\S]*aria-label="简历编辑�
 assert.match(resumeEditSource, /padding:[^;]*calc\(144rpx \+ env\(safe-area-inset-bottom\)\)/, 'resume edit page must reserve bottom padding for shared action bar');
 
 assert.match(jobDetailSource, /import BottomActionBar from ['"]@\/components\/BottomActionBar\.vue['"]/, 'job detail page must import shared BottomActionBar');
-assert.match(jobDetailSource, /<BottomActionBar[\s\S]*aria-label="职位详情操作"[\s\S]*:primary-disabled="openingCheck"[\s\S]*:primary-text="primaryActionText"[\s\S]*secondary-text="返回职位首页"/, 'job detail page must render shared precheck action bar without claiming local application success');
+assert.match(jobDetailSource, /<BottomActionBar[\s\S]*aria-label="职位详情操作"[\s\S]*:primary-disabled="openingCheck"[\s\S]*:primary-text="primaryActionText"/, 'job detail page must render the shared direct-application action bar');
 assert.match(jobDetailSource, /padding:\s*20rpx var\(--ny-page-padding-x\) 220rpx/, 'job detail page must keep enough bottom padding for shared action bar');
-
-assert.match(applicationCheckSource, /import BottomActionBar from ['"]@\/components\/BottomActionBar\.vue['"]/, 'application check page must import shared BottomActionBar');
-assert.match(applicationCheckSource, /<BottomActionBar[\s\S]*aria-label="投递确认操作"[\s\S]*layout="stacked"[\s\S]*secondary-text="查看投递记录"/, 'application check page must render stacked shared action bar');
-assert.match(applicationCheckSource, /primaryActionDisabled/, 'application check page must keep disabled state derived outside the template');
-assert.match(applicationCheckSource, /calc\(252rpx \+ env\(safe-area-inset-bottom\)\)/, 'application check page must reserve bottom padding for stacked actions');
-assert.match(applicationCheckSource, /calc\(280rpx \+ env\(safe-area-inset-bottom\)\)/, 'application check large-text mode must reserve bottom padding for stacked actions');
 
 assert.match(certificationPageSource, /import BottomActionBar from ['"]@\/components\/BottomActionBar\.vue['"]/, 'certification page must import shared BottomActionBar');
 assert.match(certificationPageSource, /<BottomActionBar[\s\S]*aria-label="残疾人认证操作"[\s\S]*primary-text="提交审核"/, 'certification page must render shared fixed submit-review action bar');

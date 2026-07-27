@@ -21,8 +21,6 @@ assert.match(readFacadeSource, /source:\s*['"]api['"][\s\S]*source:\s*['"]error[
 assert.match(readFacadeSource, /notice:\s*getReadErrorNotice\(error, recordReadErrorNotice\)|notice:\s*getReadErrorNotice\(error, interviewReadErrorNotice\)|notice:\s*getReadErrorNotice\(error, applicationId \? applicationDetailReadErrorNotice : interviewDetailReadErrorNotice\)/, 'application read facade must centralize candidate-facing read error copy');
 assert.doesNotMatch(readFacadeSource, /source:\s*['"]fallback['"]|fixture|mock.*success|模拟成功|兜底成功/, 'application read facade must not introduce mock or fake-success fallback paths');
 
-assert.match(commandFacadeSource, /export function getApplicationCheckData/, 'application command facade must own application check seed data');
-assert.match(commandFacadeSource, /export async function loadApplicationCheckData/, 'application command facade must own runtime check data hydration');
 assert.match(commandFacadeSource, /export async function precheckApplication/, 'application command facade must own precheck');
 assert.match(commandFacadeSource, /export async function createApplication/, 'application command facade must own create');
 assert.doesNotMatch(commandFacadeSource, /loadRecordDataWithState|loadInterviewRecordsWithState|loadApplicationDetailWithState/, 'application command facade must stay out of record and detail read concerns');

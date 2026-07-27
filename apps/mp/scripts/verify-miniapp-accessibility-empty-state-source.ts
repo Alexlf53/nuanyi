@@ -128,7 +128,6 @@ const applicationInterviewSectionSource = readSource('src/components/application
 const jobListPageSource = readSource('src/pages/jobs/index.vue');
 const jobHomeFiltersSource = readSource('src/components/jobs/JobHomeFilters.vue');
 const jobListSectionSource = readSource('src/components/jobs/JobListSection.vue');
-const applicationCheckSource = readSource('src/pages/applications/check.vue');
 const navigationSource = readSource('src/adapters/mp-navigation.ts');
 const applicationAdapterSource = readSource('src/adapters/application-adapter.ts');
 const disabilityCertificationMapperSource = readSource('src/adapters/miniapp-disability-certification-mapper.ts');
@@ -225,12 +224,6 @@ assert.doesNotMatch(jobHomeFiltersSource, /expectation-scroll|getExpectationAria
 assert.match(jobListSectionSource, /RuntimeState[\s\S]*正在加载更多职位[\s\S]*更多职位加载失败，请稍后重试[\s\S]*aria-label="重试加载更多职位"[\s\S]*重试加载更多/, 'job list section must render runtime state plus accessible load-more feedback and retry copy');
 assert.match(jobListSectionSource, /padding:\s*var\(--jobs-list-top-gap\)\s*var\(--ny-page-padding-x\)\s*0[\s\S]*padding:\s*12rpx 24rpx 0/, 'job list section top spacing must stay dense in both normal and large-text modes');
 assert.doesNotMatch(jobListPageSource, /jobs-page__refresh-feedback|职位已更新/, 'job list page must not render a gray refresh feedback bar between tabs and the job list');
-assert.match(applicationCheckSource, /正在读取投递前置结果[\s\S]*完整度和缺失项以平台同步结果为准/, 'application check page must keep user-facing precheck copy');
-assert.match(applicationCheckSource, /资料准备[\s\S]*data\.items[\s\S]*application-check__item-action/, 'application check page must keep the preparation section and action affordance');
-assert.match(applicationCheckSource, /application-check__item-action[\s\S]*min-height:\s*72rpx[\s\S]*white-space:\s*normal/, 'application check preparation actions must keep readable touch height and wrapping');
-assert.match(applicationCheckSource, /ny-large-text\.application-check \.application-check__item-action[\s\S]*min-height:\s*84rpx/, 'application check preparation actions must keep large-text touch height');
-assert.match(applicationCheckSource, /application-check__item-status,[\s\S]*application-check__item-title[\s\S]*overflow-wrap:\s*anywhere[\s\S]*word-break:\s*break-word/, 'application check preparation labels must wrap in normal and large-text modes');
-
 assert.doesNotMatch(pageComponentSource, /uni\.request|\/api\/v1/, 'pages and components must not request or compose real API paths directly');
 assert.doesNotMatch(
   userFacingRuntimeCopySource,

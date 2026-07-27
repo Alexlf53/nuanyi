@@ -9,7 +9,6 @@ function readSource(path) {
   return readFileSync(join(projectRoot, path), 'utf8');
 }
 
-const checkSource = readSource('src/pages/applications/check.vue');
 const recordsSource = readSource('src/pages/records/index.vue');
 const recordCardSource = readSource('src/components/records/RecordCard.vue');
 const recordStatusSectionSource = readSource('src/components/records/RecordStatusSection.vue');
@@ -25,7 +24,6 @@ const fixtureSource = readSource('src/adapters/fixtures/records.fixture.ts');
 const interviewStatusSource = readSource('src/adapters/miniapp-interview-status.ts');
 const modelSource = readSource('src/types/models.ts');
 const applicationAndInterviewRuntimeSource = [
-  checkSource,
   recordsSource,
   recordCardSource,
   recordStatusSectionSource,
@@ -36,8 +34,7 @@ const applicationAndInterviewRuntimeSource = [
   fixtureSource
 ].join('\n');
 
-assert.match(checkSource, /if \(created\.value\)[\s\S]*uni\.showToast\(\{ title: ['"]投递成功['"][\s\S]*function openCreatedApplicationDetail\(\)[\s\S]*created\.value\?\.applicationId[\s\S]*uni\.navigateTo/, 'application create success must offer detail navigation only from the API-created application id');
-assert.match(recordsSource, /onShow\(async \(\) => \{[\s\S]*recordData\.value = getRecordData\(\)[\s\S]*await refreshRecords\(\)/, 'records page must refresh application and interview data on show after actions');
+assert.match(recordsSource, /onShow\(\(\) => \{[\s\S]*recordData\.value = getRecordData\(\)[\s\S]*void refreshRecords\(\)/, 'records page must refresh application and interview data on show after actions');
 assert.match(recordsSource, /正在读取投递和面试进展，请稍候/, 'records page must show a formal loading state while reading records');
 assert.match(recordsSource, /暂未收到面试安排[\s\S]*会展示面试状态与安排/, 'records page must keep clear Chinese interview empty state');
 assert.match(detailSource, /正在同步面试进展[\s\S]*正在读取这次投递关联的面试安排/, 'application detail must keep clear Chinese loading copy');
@@ -54,7 +51,7 @@ assert.match(mapperSource, /statusText:\s*['"]简历快照已生成['"]/, 'recor
 assert.match(applicationAdapterSource, /from ['"]\.\/application-command-facade['"]/, 'application adapter must expose command facade through a thin entry seam');
 assert.match(applicationAdapterSource, /from ['"]\.\/application-read-facade['"]/, 'application adapter must expose read facade through a thin entry seam');
 assert.match(applicationCommandFacadeSource, /export async function createApplication\(jobId: string\)[\s\S]*createMiniappApplication\(\{ jobId \}\)/, 'application create success must only come from the API create result');
-assert.match(applicationCommandFacadeSource, /loadApplicationCheckData[\s\S]*loadJobDetail[\s\S]*precheckApplication[\s\S]*precheckMiniappApplication[\s\S]*createApplication[\s\S]*createMiniappApplication/, 'application UOW smoke checklist must keep precheck and create behind the command facade/API seam');
+assert.match(applicationCommandFacadeSource, /precheckApplication[\s\S]*precheckMiniappApplication[\s\S]*createApplication[\s\S]*createMiniappApplication/, 'application command facade must keep precheck and create behind the API seam');
 assert.match(applicationReadFacadeSource, /loadApplicationDetailWithState[\s\S]*fetchMiniappInterviewDetail/, 'application read facade must own application detail read chain');
 assert.match(applicationReadFacadeSource, /loadApplicationDetailWithState[\s\S]*fetchMiniappApplicationRecordDetail[\s\S]*fetchMiniappInterviewDetail[\s\S]*source:\s*['"]api['"][\s\S]*catch[\s\S]*data:\s*undefined[\s\S]*source:\s*['"]error['"]/, 'application detail must use the API read seam and return an error without cached data when it fails');
 assert.match(interviewAdapterSource, /acceptInterviewInvitation[\s\S]*rejectInterviewInvitation/, 'interview adapter must own accept/reject action facade');
@@ -85,10 +82,10 @@ assert.match(applicationReadFacadeSource, /source:\s*['"]api['"][\s\S]*source:\s
 assert.match(interviewAdapterSource, /source:\s*['"]api['"][\s\S]*source:\s*['"]error['"]/, 'interview adapter must keep explicit API and error source boundaries');
 assert.doesNotMatch(`${applicationReadFacadeSource}\n${interviewAdapterSource}`, /source:\s*['"]fallback['"]/, 'application and interview runtime paths must not label cached data as API fallback success');
 assert.doesNotMatch(detailSource, /getApplicationDetail\(/, 'application detail page must not render cached details before the API read seam succeeds');
-assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}`, /uni\.request/, 'application pages must not call uni.request directly');
-assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}`, /\/api\/v1|actions\/accept|actions\/reject|API|DTO/, 'application pages and presentation components must not compose API paths or expose engineering wording directly');
+assert.doesNotMatch(`${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}`, /uni\.request/, 'application pages must not call uni.request directly');
+assert.doesNotMatch(`${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}`, /\/api\/v1|actions\/accept|actions\/reject|API|DTO/, 'application pages and presentation components must not compose API paths or expose engineering wording directly');
 assert.doesNotMatch(`${recordsSource}\n${recordCardSource}`, /面试待确认/, 'records page must not hardcode interview pending-confirmation copy');
-assert.doesNotMatch(`${checkSource}\n${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}\n${storeSource}\n${mapperSource}\n${fixtureSource}\n${interviewStatusSource}`, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单|客服跟进|线索池主状态/, 'application records must not expose platform lead pool states or service follow-up states');
+assert.doesNotMatch(`${recordsSource}\n${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}\n${storeSource}\n${mapperSource}\n${fixtureSource}\n${interviewStatusSource}`, /pending_assignment|pending_follow|following|待分配|待跟进|跟进中|已完单|客服跟进|线索池主状态/, 'application records must not expose platform lead pool states or service follow-up states');
 assert.doesNotMatch(`${recordCardSource}\n${recordStatusSectionSource}\n${detailSource}\n${applicationInterviewSectionSource}\n${fixtureSource}\n${interviewStatusSource}`, /no_show|爽约|已爽约/, 'miniapp interview display must not expose no-show wording');
 assert.doesNotMatch(applicationAndInterviewRuntimeSource, /投递模块已完成|面试模块已完成|投递完整模块|面试完整模块|生产闭环|完整闭环/, 'application and interview runtime copy must not claim full module closeout or production loop completion');
 assert.doesNotMatch(applicationAndInterviewRuntimeSource, /scopedRead|reviewerScope|reviewerDataScope|availableActions|disabledReason|dataScope/, 'application and interview runtime paths must not consume platform or enterprise scoped RBAC fields');
