@@ -9,8 +9,10 @@ const VIDEO_URL =
 const LIQUID_VIDEO_URL =
   "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260703_053131_1ec3dd1c-d627-44fb-ab20-6e1fce41b0d5.mp4";
 
-const SUCCESS_MESSAGE = "信息已记录，我们会尽快联系您。";
+const ENTERPRISE_SUCCESS_MESSAGE = "公司端账号已创建，请使用短信验证码登录并设置密码";
+const JOBSEEKER_SUCCESS_MESSAGE = "小程序账号已创建，请使用短信验证码登录并设置密码";
 const ERROR_MESSAGE = "提交失败，请稍后重试";
+const CONFLICT_MESSAGES = ["手机号已注册公司端", "手机号已注册小程序"] as const;
 
 function normalizePhone(value: string) {
   return value.replace(/\D/g, "");
@@ -23,6 +25,24 @@ function isValidPhone(value: string) {
 
 function normalizeOptionalSelect(value: string) {
   return value.startsWith("请选择") ? "" : value;
+}
+
+function getSuccessMessage(identity: "enterprise" | "jobseeker") {
+  return identity === "enterprise" ? ENTERPRISE_SUCCESS_MESSAGE : JOBSEEKER_SUCCESS_MESSAGE;
+}
+
+async function getSubmitErrorMessage(response: Response) {
+  if (response.status !== 409) {
+    return ERROR_MESSAGE;
+  }
+
+  try {
+    const data = (await response.json()) as { message?: string };
+    const message = data.message;
+    return message && CONFLICT_MESSAGES.includes(message as (typeof CONFLICT_MESSAGES)[number]) ? message : ERROR_MESSAGE;
+  } catch {
+    return ERROR_MESSAGE;
+  }
 }
 
 const navItems = ["首页", "业务", "企业服务", "平台服务", "求职服务", "案例"];
@@ -877,10 +897,11 @@ function CareContact() {
                 });
 
                 if (!response.ok) {
-                  throw new Error("request failed");
+                  setSubmitError(await getSubmitErrorMessage(response));
+                  return;
                 }
 
-                setSubmitMessage(SUCCESS_MESSAGE);
+                setSubmitMessage(getSuccessMessage("enterprise"));
                 form.reset();
               } catch {
                 setSubmitError(ERROR_MESSAGE);
@@ -918,10 +939,11 @@ function CareContact() {
               });
 
               if (!response.ok) {
-                throw new Error("request failed");
+                setSubmitError(await getSubmitErrorMessage(response));
+                return;
               }
 
-              setSubmitMessage(SUCCESS_MESSAGE);
+              setSubmitMessage(getSuccessMessage("jobseeker"));
               form.reset();
             } catch {
               setSubmitError(ERROR_MESSAGE);

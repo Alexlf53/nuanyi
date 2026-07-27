@@ -116,7 +116,16 @@ test("Nuanyi marketing contact form submits to the marketing contact leads endpo
   assert.match(source, /\/api\/v1\/marketing\/contact-leads/);
   assert.match(source, /fetch\(MARKETING_CONTACT_ENDPOINT/);
   assert.match(source, /提交失败，请稍后重试/);
-  assert.match(source, /信息已记录，我们会尽快联系您。/);
+  assert.match(source, /公司端账号已创建，请使用短信验证码登录并设置密码/);
+  assert.match(source, /小程序账号已创建，请使用短信验证码登录并设置密码/);
+  assert.match(source, /response\.status !== 409/);
+  assert.match(source, /await response\.json\(\)/);
+  assert.match(source, /message\?: string/);
+  assert.match(source, /手机号已注册公司端/);
+  assert.match(source, /手机号已注册小程序/);
+  assert.match(source, /setSubmitError\(await getSubmitErrorMessage\(response\)\)/);
+  assert.match(source, /setSubmitMessage\(getSuccessMessage\("enterprise"\)\)/);
+  assert.match(source, /setSubmitMessage\(getSuccessMessage\("jobseeker"\)\)/);
   assert.match(source, /identity:\s*"enterprise"/);
   assert.match(source, /identity:\s*"jobseeker"/);
   assert.match(source, /companyName/);
