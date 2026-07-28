@@ -7,6 +7,7 @@ import RuntimeState from '@/components/RuntimeState.vue';
 import { createApplication, precheckApplication } from '@/adapters/application-adapter';
 import { getNearbyJobDependencyState } from '@/adapters/address-adapter';
 import { getJobDetail, loadJobDetailWithState } from '@/adapters/job-adapter';
+import { hasMiniappSession } from '@/adapters/miniapp-session';
 import { useLargeText } from '@/composables/useLargeText';
 import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import type { JobSummary, RuntimeStateCopy } from '@/types/models';
@@ -20,6 +21,7 @@ const openingCheck = ref(false);
 const runtimeCopy = ref<RuntimeStateCopy | undefined>();
 const runtimeActionKind = ref<'back' | 'retry'>('back');
 const nearbyAddressState = ref(getNearbyJobDependencyState());
+const existingApplicationId = ref<string>();
 const jobDetail = computed(() => job.value);
 const companyMetaText = computed(() => {
   if (!job.value) return '';
@@ -43,7 +45,9 @@ const residenceDistanceText = computed(() => {
   if (distance) return `距住址${distance}`;
   return nearbyAddressState.value.state === 'missing-address' ? '未填写住址' : '距离暂不可用';
 });
-const primaryActionText = computed(() => openingCheck.value ? '正在投递' : '立即投递');
+const primaryActionText = computed(() => existingApplicationId.value
+  ? '查看投递记录'
+  : openingCheck.value ? '正在投递' : '立即投递');
 const { largeTextEnabled } = useLargeText();
 const loadingStateCopy: RuntimeStateCopy = {
   state: 'loading',
@@ -63,14 +67,28 @@ onBeforeUnmount(() => {
 
 async function refreshJobDetail() {
   loading.value = true;
+  existingApplicationId.value = undefined;
   const result = await loadJobDetailWithState(jobId.value);
   job.value = result.data;
   runtimeCopy.value = result.source === 'api' ? undefined : result.runtimeCopy;
   runtimeActionKind.value = result.actionKind ?? 'back';
+  if (result.data && hasMiniappSession()) {
+    try {
+      const precheck = await precheckApplication(result.data.id);
+      existingApplicationId.value = precheck?.existingApplicationId;
+    } catch {
+      // 投递预校验失败不能阻断职位详情读取。
+    }
+  }
   loading.value = false;
 }
 
 async function goCheck() {
+  if (existingApplicationId.value) {
+    openApplicationRecord(existingApplicationId.value);
+    return;
+  }
+
   if (openingCheck.value) {
     return;
   }
@@ -86,7 +104,7 @@ async function goCheck() {
     const precheck = await precheckApplication(job.value.id);
     const blockingReason = precheck?.blockReasons.find((reason) => reason !== 'resume_incomplete');
     if (blockingReason) {
-      showApplicationBlockedModal(blockingReason);
+      showApplicationBlockedModal(blockingReason, precheck?.existingApplicationId);
       return;
     }
 
@@ -105,7 +123,7 @@ async function goCheck() {
   }
 }
 
-function showApplicationBlockedModal(reason: 'job_not_found' | 'job_not_published' | 'duplicate_application' | 'realname_required' | 'disability_certification_required') {
+function showApplicationBlockedModal(reason: 'job_not_found' | 'job_not_published' | 'duplicate_application' | 'realname_required' | 'disability_certification_required', applicationId?: string) {
   if (reason === 'disability_certification_required') {
     uni.showModal({
       title: '请先完成残障认证',
@@ -131,7 +149,7 @@ function showApplicationBlockedModal(reason: 'job_not_found' | 'job_not_publishe
       cancelText: '取消投递',
       confirmText: '查看投递记录',
       success: ({ confirm }) => {
-        if (confirm) uni.switchTab({ url: '/pages/records/index' });
+        if (confirm && applicationId) openApplicationRecord(applicationId);
       }
     });
     return;
@@ -146,6 +164,10 @@ function showApplicationBlockedModal(reason: 'job_not_found' | 'job_not_publishe
       if (confirm) uni.switchTab({ url: '/pages/jobs/index' });
     }
   });
+}
+
+function openApplicationRecord(applicationId: string) {
+  navigateToMiniappPage(`/pages/applications/detail?id=${encodeURIComponent(applicationId)}`);
 }
 
 function goJobs() {

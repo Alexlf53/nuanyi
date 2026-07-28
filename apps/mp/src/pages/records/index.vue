@@ -98,6 +98,12 @@ function openDetail(applicationId: string, focus?: 'interview') {
   navigateToMiniappPage(getApplicationDetailUrl(applicationId, focus));
 }
 
+function changeTab(tab: RecordTab) {
+  if (tab === activeTab.value) return;
+  activeTab.value = tab;
+  void refreshRecords();
+}
+
 function refreshRecords() {
   if (refreshPromise) return refreshPromise;
   return trackRefreshPromise(() => refreshRecordData());
@@ -129,7 +135,7 @@ function clearRefreshPromise(promise: Promise<void>) {
 <template>
   <view class="ny-page records-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <view class="records-page__toolbar">
-      <RecordTabs :active-tab="activeTab" :tabs="tabs" @change="(tab) => activeTab = tab" />
+      <RecordTabs :active-tab="activeTab" :tabs="tabs" @change="changeTab" />
       <RecordDateFilter :range="dateRange" @change="applyDateRange" />
     </view>
 
