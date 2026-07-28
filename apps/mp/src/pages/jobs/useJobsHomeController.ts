@@ -258,6 +258,7 @@ export function useJobsHomeController() {
       expectations.value = nextExpectations;
       expectationState.value = nextExpectations.length ? 'ready' : 'empty';
       if (nextExpectations.length) {
+        syncCurrentExpectationCity(nextExpectations);
         void refreshJobs('initial');
       } else {
         clearJobsForEmptyExpectations();
@@ -308,7 +309,8 @@ export function useJobsHomeController() {
       expectationState.value = 'ready';
       expectationActionPending.value = false;
       pendingExpectationId.value = undefined;
-      void refreshJobs('query');
+      syncCurrentExpectationCity(nextExpectations);
+      void refreshJobs('pull-down');
     } catch (error) {
       if (requestVersion !== expectationRequestVersion.value) {
         return;
@@ -335,6 +337,7 @@ export function useJobsHomeController() {
     expectationState.value = nextExpectations.length ? 'ready' : 'empty';
     expectationError.value = undefined;
     if (nextExpectations.length) {
+      syncCurrentExpectationCity(nextExpectations);
       void refreshJobs('query');
     } else {
       clearJobsForEmptyExpectations();
@@ -358,6 +361,13 @@ export function useJobsHomeController() {
       }
     };
     setRuntimeState('empty');
+  }
+
+  function syncCurrentExpectationCity(items: StoredJobExpectation[]) {
+    const current = items.find((item) => item.isCurrent);
+    if (current) {
+      activeQuery.value = { ...activeQuery.value, city: current.location.cityName };
+    }
   }
 
   function clearRefreshFeedback() {
