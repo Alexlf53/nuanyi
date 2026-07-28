@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import BottomActionBar from '@/components/BottomActionBar.vue';
+import JobCard from '@/components/JobCard.vue';
 import ApplicationInterviewSection from './components/ApplicationInterviewSection.vue';
-import ApplicationResumeSnapshot from '@/components/applications/ApplicationResumeSnapshot.vue';
-import ApplicationSummaryCard from '@/components/applications/ApplicationSummaryCard.vue';
 import ApplicationTimeline from '@/components/applications/ApplicationTimeline.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { loadApplicationDetailWithState } from '@/adapters/application-adapter';
@@ -21,6 +21,8 @@ const loadingDetail = ref(false);
 const detailNotice = ref('');
 const detailError = ref('');
 const actionSubmitting = ref<InterviewAction | ''>('');
+const snapshotOnly = ref(false);
+const pageTitle = computed(() => snapshotOnly.value ? '职位快照' : '投递详情');
 
 const loadingCopy: RuntimeStateCopy = {
   state: 'loading',
@@ -38,8 +40,14 @@ const errorCopy: RuntimeStateCopy = {
 onLoad((query) => {
   applicationId.value = typeof query?.id === 'string' ? query.id : undefined;
   focusInterview.value = query?.focus === 'interview';
+  snapshotOnly.value = query?.view === 'snapshot';
+  uni.setNavigationBarTitle({ title: pageTitle.value });
   void refreshApplicationDetail();
 });
+
+function openJobSnapshot() {
+  uni.navigateTo({ url: `/subpackages/applications/detail?id=${encodeURIComponent(applicationId.value ?? '')}&view=snapshot` });
+}
 
 async function refreshApplicationDetail(apiNotice = '') {
   loadingDetail.value = true;
@@ -89,15 +97,6 @@ async function submitInterviewAction(action: InterviewAction) {
 
 <template>
   <view class="ny-page application-detail" :class="{ 'ny-large-text': largeTextEnabled }">
-    <ApplicationSummaryCard v-if="application" :application="application" />
-    <view v-if="application" class="application-detail__status-source ny-card" role="region" aria-label="投递状态来源">
-      <text class="application-detail__status-source-title">本次反馈</text>
-      <text class="application-detail__status-source-body">状态来源：{{ application.statusSourceText ?? '系统记录' }}</text>
-      <text v-if="application.latestRemark" class="application-detail__status-source-body">最新说明：{{ application.latestRemark }}</text>
-      <text class="application-detail__status-source-body">更新时间：{{ application.updatedAt }}</text>
-    </view>
-    <ApplicationTimeline v-if="application" :timeline="application.timeline" />
-
     <RuntimeState v-if="loadingDetail" :copy="loadingCopy" compact />
     <view v-else-if="detailError" class="application-detail__notice ny-card application-detail__notice--error" role="status" aria-label="投递详情同步失败">
       <text>{{ detailError }}</text>
@@ -107,17 +106,41 @@ async function submitInterviewAction(action: InterviewAction) {
       <text>{{ detailNotice }}</text>
     </view>
 
-    <ApplicationInterviewSection
-      v-if="application"
-      :action-submitting="actionSubmitting"
-      :application="application"
-      :focused="focusInterview"
-      @accept="submitInterviewAction('accept')"
-      @refresh="refreshApplicationDetail"
-      @reject="submitInterviewAction('reject')"
-    />
+    <template v-else-if="application">
+      <template v-if="snapshotOnly">
+        <JobCard :interactive="false" :job="application.job" />
+        <view class="application-detail__snapshot-section ny-card">
+          <text class="ny-section-title">职位详情</text>
+          <text class="application-detail__snapshot-body">{{ application.job.detail }}</text>
+        </view>
+        <view v-if="application.job.benefits.length" class="application-detail__snapshot-section ny-card">
+          <text class="ny-section-title">员工福利</text>
+          <view class="application-detail__snapshot-tags">
+            <text v-for="tag in application.job.benefits" :key="tag" class="application-detail__snapshot-tag">{{ tag }}</text>
+          </view>
+        </view>
+        <view class="application-detail__snapshot-section ny-card">
+          <text class="ny-section-title">工作地址</text>
+          <text class="application-detail__snapshot-body">{{ application.job.workAddress }}</text>
+        </view>
+      </template>
 
-    <ApplicationResumeSnapshot v-if="application" :completion="application.resumeSnapshotCompletion" @open="showMockToast('简历快照暂不可查看')" />
+      <template v-else>
+        <JobCard :interactive="false" :job="application.job" />
+        <view class="application-detail__record ny-card" role="region" aria-label="投递记录">
+          <text class="ny-section-title">投递记录</text>
+          <ApplicationTimeline :timeline="application.timeline" />
+          <ApplicationInterviewSection
+            :action-submitting="actionSubmitting"
+            :application="application"
+            :focused="focusInterview"
+            @accept="submitInterviewAction('accept')"
+            @reject="submitInterviewAction('reject')"
+          />
+        </view>
+        <BottomActionBar aria-label="投递详情操作" primary-text="查看职位快照" @primary="openJobSnapshot" />
+      </template>
+    </template>
   </view>
 </template>
 
@@ -126,7 +149,7 @@ async function submitInterviewAction(action: InterviewAction) {
   display: flex;
   flex-direction: column;
   gap: var(--ny-space-3);
-  padding: 20rpx var(--ny-page-padding-x) 0;
+  padding: 20rpx var(--ny-page-padding-x) 220rpx;
 }
 
 .application-detail__notice {
@@ -136,24 +159,46 @@ async function submitInterviewAction(action: InterviewAction) {
   padding: 32rpx;
 }
 
-.application-detail__status-source {
+.application-detail__record,
+.application-detail__snapshot-section {
   display: flex;
   flex-direction: column;
-  gap: 12rpx;
+  gap: 20rpx;
   padding: 32rpx;
 }
 
-.application-detail__status-source-title {
-  color: var(--ny-color-title);
+.application-detail__record :deep(.application-timeline),
+.application-detail__record :deep(.application-interview-section) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.application-detail__record :deep(.application-interview-section) {
+  border-top: 1rpx solid var(--ny-color-border);
+  padding-top: 20rpx;
+}
+
+.application-detail__snapshot-body {
+  color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-secondary-size);
-  font-weight: 800;
   line-height: var(--ny-font-secondary-line);
 }
 
-.application-detail__status-source-body {
+.application-detail__snapshot-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.application-detail__snapshot-tag {
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-filter-bg);
   color: var(--ny-color-text-secondary);
-  font-size: var(--ny-font-assist-size);
-  line-height: var(--ny-font-assist-line);
+  font-size: var(--ny-font-tag-size);
+  line-height: var(--ny-font-tag-line);
+  padding: 8rpx 16rpx;
 }
 
 .application-detail__notice {
@@ -172,7 +217,8 @@ async function submitInterviewAction(action: InterviewAction) {
 }
 
 .ny-large-text.application-detail .application-detail__notice,
-.ny-large-text.application-detail .application-detail__status-source {
+.ny-large-text.application-detail .application-detail__record,
+.ny-large-text.application-detail .application-detail__snapshot-section {
   gap: 20rpx;
   border-radius: 36rpx;
   padding: 40rpx 32rpx;

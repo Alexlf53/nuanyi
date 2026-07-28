@@ -8,6 +8,7 @@ const props = defineProps<{
   job: JobSummary;
   compact?: boolean;
   large?: boolean;
+  interactive?: boolean;
   ariaLabel?: string;
 }>();
 
@@ -21,16 +22,22 @@ const displayTags = computed(() => [
   ...props.job.tags.slice(0, 3)
 ].slice(0, 5));
 const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistrict].filter(Boolean).join('·'));
+
+function selectJob() {
+  if (props.interactive !== false) {
+    emit('select', props.job.id);
+  }
+}
 </script>
 
 <template>
   <view
     class="job-card ny-card"
     :class="{ 'job-card--compact': compact, 'job-card--large': large }"
-    role="button"
-    tabindex="0"
-    :aria-label="ariaLabel ?? `${job.title}，${job.salaryRange}，${job.companyName}，查看职位详情`"
-    @tap="emit('select', job.id)"
+    :role="interactive === false ? undefined : 'button'"
+    :tabindex="interactive === false ? undefined : 0"
+    :aria-label="interactive === false ? undefined : ariaLabel ?? `${job.title}，${job.salaryRange}，${job.companyName}，查看职位详情`"
+    @tap="selectJob"
   >
     <view class="job-card__headline">
       <text class="job-card__title">{{ job.title }}</text>
