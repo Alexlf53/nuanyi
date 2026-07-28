@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import JobCard from '@/components/JobCard.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
-import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import type { JobSummary, RuntimeStateCopy } from '@/types/models';
 
 defineProps<{
@@ -18,16 +17,21 @@ defineEmits<{
   runtimeAction: [];
 }>();
 
-function openJobDetail(jobId: string) {
-  navigateToMiniappPage(`/pages/jobs/detail?id=${encodeURIComponent(jobId)}`);
-}
 </script>
 
 <template>
   <view class="job-list-section" :class="{ 'is-large': large }" role="list" aria-label="职位列表">
     <RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" :illustrated-empty="runtimeCopy.state === 'empty'" @action="$emit('runtimeAction')" />
     <template v-else>
-      <JobCard v-for="job in jobs" :key="job.id" :job="job" :large="large" @select="openJobDetail" />
+      <navigator
+        v-for="job in jobs"
+        :key="job.id"
+        class="job-list-section__job-link"
+        hover-class="none"
+        :url="`/pages/jobs/detail?id=${encodeURIComponent(job.id)}`"
+      >
+        <JobCard :interactive="false" :job="job" :large="large" />
+      </navigator>
       <view v-if="loadingMore || loadMoreFailed || showEnd" class="job-list-section__footer">
         <view v-if="loadingMore" class="job-list-section__loading" role="status" aria-label="正在加载更多职位">
           <view class="job-list-section__spinner" />
@@ -50,6 +54,10 @@ function openJobDetail(jobId: string) {
   gap: var(--jobs-list-gap);
   background: var(--ny-color-page-bg);
   padding: 0 var(--ny-page-padding-x);
+}
+
+.job-list-section__job-link {
+  display: block;
 }
 
 .job-list-section__footer,
