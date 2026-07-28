@@ -11,7 +11,7 @@ import { getJobDetail, loadJobDetailWithState } from '@/adapters/job-adapter';
 import { useLargeText } from '@/composables/useLargeText';
 import type { JobSummary, RuntimeStateCopy } from '@/types/models';
 
-const jobLocationStaticMap = './job-location-static-map.png';
+const jobLocationStaticMap = './job-location-static-map.jpg';
 
 const job = ref<JobSummary | undefined>(getJobDetail());
 const companyDetail = ref<CompanyDetailViewModel>();
