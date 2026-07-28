@@ -25,7 +25,6 @@ const runtimeCopy = ref<RuntimeStateCopy | undefined>({
   title: '正在加载求职期望',
   description: '正在同步你当前的求职期望，请稍候。',
 });
-const operationError = ref<string>();
 const industryState = ref<'idle' | 'loading' | 'ready' | 'error'>('idle');
 const industryError = ref<string>();
 const industryOptions = ref<Array<{ value: string; label: string }>>([]);
@@ -83,7 +82,6 @@ function handleJobCatalogLeafSelection(item: JobCatalogLeafSelection) {
 }
 
 async function refresh(nextEditingId?: string) {
-  operationError.value = undefined;
   runtimeCopy.value = {
     state: 'loading',
     title: '正在加载求职期望',
@@ -194,18 +192,17 @@ function retryRuntime() {
 
 async function submit() {
   if (!canSave.value) {
-    operationError.value = '请先选择工作城市和期望职位，并确认薪资区间。';
+    uni.showToast({ title: '请先选择工作城市和期望职位，并确认薪资区间。', icon: 'none' });
     return;
   }
 
   try {
     const savedExpectations = await saveStoredJobExpectation(form.value, editingId.value, industryOptions.value.map((item) => item.value));
     uni.$emit('jobs-expectations-updated', savedExpectations);
-    operationError.value = undefined;
     uni.showToast({ title: editingId.value ? '期望已更新' : '期望已保存', icon: 'none' });
     uni.navigateBack();
   } catch (error) {
-    operationError.value = error instanceof Error ? error.message : '保存失败，请稍后重试。';
+    uni.showToast({ title: error instanceof Error ? error.message : '保存失败，请稍后重试。', icon: 'none' });
   }
 }
 
@@ -217,7 +214,7 @@ async function deleteEditingExpectation() {
     uni.showToast({ title: '期望已删除', icon: 'none' });
     uni.navigateBack();
   } catch (error) {
-    operationError.value = error instanceof Error ? error.message : '删除失败，请稍后重试。';
+    uni.showToast({ title: error instanceof Error ? error.message : '删除失败，请稍后重试。', icon: 'none' });
   }
 }
 </script>
@@ -226,7 +223,6 @@ async function deleteEditingExpectation() {
   <view class="ny-page job-expectations-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" @action="retryRuntime" />
     <template v-else>
-      <view v-if="operationError" class="job-expectations-page__operation-error" role="alert">{{ operationError }}</view>
       <view v-if="editorMode === 'list'" class="job-expectations-page__section">
         <view class="job-expectations-page__section-head">
           <text class="ny-section-title">{{ viewModel.currentSectionTitle }}</text>
@@ -286,7 +282,6 @@ async function deleteEditingExpectation() {
 <style scoped lang="scss">
 .job-expectations-page { min-height: 100vh; box-sizing: border-box; padding: 28rpx var(--ny-page-padding-x) calc(180rpx + env(safe-area-inset-bottom)); background: var(--ny-color-page-bg); }
 .job-expectations-page__section { margin-top: 20rpx; padding: 26rpx; border: 1rpx solid var(--ny-color-border); border-radius: var(--ny-radius-card); background: var(--ny-color-card-bg); }
-.job-expectations-page__operation-error { margin-top: 20rpx; padding: 22rpx 26rpx; border: 1rpx solid var(--ny-color-danger); border-radius: var(--ny-radius-card); background: #fff; color: var(--ny-color-danger); font-size: 26rpx; line-height: 1.55; }
 .job-expectations-page__section-head, .job-expectations-page__expectation, .job-expectations-page__salary-row, .job-expectations-page__bottom, .job-expectations-page__state { display: flex; align-items: center; }
 .job-expectations-page__section-head { justify-content: space-between; gap: 20rpx; margin-bottom: 18rpx; }
 .job-expectations-page__count, .job-expectations-page__expectation-meta, .job-expectations-page__notice { color: var(--ny-color-text-muted); font-size: 26rpx; line-height: 1.5; }
