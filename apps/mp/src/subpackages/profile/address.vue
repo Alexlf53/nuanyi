@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import BottomActionBar from '@/components/BottomActionBar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { readPrimaryAddressWithState, savePrimaryAddress } from '@/adapters/address-adapter';
 import { useLargeText } from '@/composables/useLargeText';
@@ -111,28 +112,27 @@ function retryAddressRuntime() {
 
     <view v-else class="address-page__card ny-card" role="form" aria-label="住址管理表单，选择所在地区并填写详细地址">
       <text class="address-page__title" aria-label="住址管理">住址管理</text>
-      <label class="address-page__field">
+      <view class="address-page__field">
         <text class="address-page__label">所在地区</text>
         <button class="address-page__region-picker" aria-label="选择省、市、区县" @tap="openRegionPicker">
           <text :class="{ 'is-placeholder': !form.province || !form.city || !form.district }">{{ regionLabel }}</text>
           <text class="address-page__region-caret" aria-hidden="true" />
         </button>
-      </label>
+      </view>
 
-      <label class="address-page__field">
+      <view class="address-page__field">
         <text class="address-page__label">详细地址</text>
         <textarea v-model="form.detailAddress" class="address-page__textarea" aria-label="详细地址，结构化住址第4项，必填，最多200个字" placeholder="如：文三路 1 号某单元 502 室" auto-height maxlength="200" />
-      </label>
-
-      <button class="address-page__submit" aria-label="保存结构化住址并重新读取最新地址" @tap="submit">保存住址</button>
+      </view>
     </view>
+    <BottomActionBar v-if="!addressRuntimeCopy" aria-label="住址管理操作" primary-text="保存住址" @primary="submit" />
   </view>
 </template>
 
 <style scoped lang="scss">
 .address-page {
   min-height: 100vh;
-  padding: 24rpx var(--ny-page-padding-x);
+  padding: 24rpx var(--ny-page-padding-x) calc(160rpx + env(safe-area-inset-bottom));
   background: var(--ny-color-page-bg);
 }
 
@@ -215,26 +215,6 @@ function retryAddressRuntime() {
   min-height: 160rpx;
 }
 
-.address-page__submit {
-  display: flex;
-  width: 100%;
-  min-height: 88rpx;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 22rpx;
-  background: var(--ny-color-primary);
-  color: #ffffff;
-  font-size: var(--ny-font-body-size);
-  font-weight: 800;
-  line-height: var(--ny-font-body-line);
-  padding: 24rpx;
-}
-
-.address-page__submit::after {
-  border: 0;
-}
-
 .ny-large-text.address-page .address-page__title {
   font-size: 44rpx;
   line-height: 64rpx;
@@ -256,10 +236,4 @@ function retryAddressRuntime() {
   min-height: 220rpx;
 }
 
-.ny-large-text.address-page .address-page__submit {
-  min-height: 96rpx;
-  border-radius: 28rpx;
-  font-size: 34rpx;
-  line-height: 48rpx;
-}
 </style>
