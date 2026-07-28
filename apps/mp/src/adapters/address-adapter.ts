@@ -1,7 +1,7 @@
 import { getAddressStorageKey, readStructuredAddressCache, writeStructuredAddressCache } from './address-cache';
 import { fetchMiniappAddress, saveMiniappAddress, type MiniappAddressContract } from './miniapp-preference-api';
 import { readAddressSessionSubject } from './address-session';
-import { createEmptyAddressForm, type AddressFormValue, type LoadablePrimaryAddressViewModel } from './address-types';
+import { type AddressFormValue, type LoadablePrimaryAddressViewModel } from './address-types';
 import type { RuntimeStateCopy } from '@/types/models';
 
 export { type AddressFormValue, type LoadablePrimaryAddressViewModel } from './address-types';
@@ -81,13 +81,12 @@ export function composeStructuredAddress(input: Pick<AddressFormValue, 'province
   return [input.province.trim(), input.city.trim(), input.district.trim(), input.detailAddress.trim()].join('');
 }
 
-function mergeStructuredAddressFields(cachedAddress: AddressFormValue | undefined, response: MiniappAddressContract): AddressFormValue {
-  const structuredFields = cachedAddress?.summaryAddress.trim() === response.address.trim()
-    ? cachedAddress
-    : createEmptyAddressForm();
-
+function mergeStructuredAddressFields(response: MiniappAddressContract): AddressFormValue {
   return {
-    ...structuredFields,
+    province: response.province,
+    city: response.city,
+    district: response.district,
+    detailAddress: response.detailAddress,
     summaryAddress: response.address,
     longitude: response.longitude,
     latitude: response.latitude
@@ -100,7 +99,7 @@ async function readAddressFromApi(subject: string): Promise<AddressFormValue | u
     return undefined;
   }
 
-  const value = mergeStructuredAddressFields(readStructuredAddressCache(subject), response);
+  const value = mergeStructuredAddressFields(response);
   writeStructuredAddressCache(subject, value);
   return value;
 }
@@ -161,7 +160,15 @@ export async function savePrimaryAddress(input: AddressFormValue) {
   const latitude = normalizeCoordinate(input.latitude, '纬度', LATITUDE_PATTERN);
   const subject = requireAddressSessionSubject();
   const value: AddressFormValue = { province, city, district, detailAddress, summaryAddress, longitude, latitude };
-  const payload: MiniappAddressContract = { address: value.summaryAddress, longitude: value.longitude, latitude: value.latitude };
+  const payload: MiniappAddressContract = {
+    address: value.summaryAddress,
+    longitude: value.longitude,
+    latitude: value.latitude,
+    province: value.province,
+    city: value.city,
+    district: value.district,
+    detailAddress: value.detailAddress,
+  };
 
   await addressApiSeam.save(payload);
   writeStructuredAddressCache(subject, value);

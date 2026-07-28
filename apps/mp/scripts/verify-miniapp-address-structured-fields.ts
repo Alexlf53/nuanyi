@@ -14,9 +14,30 @@ assert.equal(__addressStorageTestSeams.composeStructuredAddress(input), '浙江�
 
 const originalFetch = __addressStorageTestSeams.addressApiSeam.fetch;
 const originalSave = __addressStorageTestSeams.addressApiSeam.save;
-__addressStorageTestSeams.addressApiSeam.save = async (payload) => payload;
-__addressStorageTestSeams.addressApiSeam.fetch = async () => ({ address: '浙江省杭州市西湖区文三路 1 号', longitude: '120.1551', latitude: '30.2741' });
+let savedPayload: unknown;
+__addressStorageTestSeams.addressApiSeam.save = async (payload) => {
+  savedPayload = payload;
+  return payload;
+};
+__addressStorageTestSeams.addressApiSeam.fetch = async () => ({
+  address: '浙江省杭州市西湖区文三路 1 号',
+  province: '浙江省',
+  city: '杭州市',
+  district: '西湖区',
+  detailAddress: '文三路 1 号',
+  longitude: '120.1551',
+  latitude: '30.2741'
+});
 assert.deepEqual(await savePrimaryAddress(input), { ...input, summaryAddress: '浙江省杭州市西湖区文三路 1 号' });
+assert.deepEqual(savedPayload, {
+  address: '浙江省杭州市西湖区文三路 1 号',
+  province: '浙江省',
+  city: '杭州市',
+  district: '西湖区',
+  detailAddress: '文三路 1 号',
+  longitude: '120.1551',
+  latitude: '30.2741'
+});
 assert.deepEqual(await readPrimaryAddressWithState(), { source: 'api', data: { ...input, summaryAddress: '浙江省杭州市西湖区文三路 1 号' } });
 __addressStorageTestSeams.addressApiSeam.fetch = async () => ({ address: '', longitude: '', latitude: '' });
 assert.deepEqual(await readPrimaryAddressWithState(), { source: 'empty' }, 'API no-address response must stay distinct from failure');

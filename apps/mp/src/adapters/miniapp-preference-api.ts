@@ -13,12 +13,20 @@ export interface MiniappAddressDto {
   address: string;
   longitude?: number | string;
   latitude?: number | string;
+  province?: string;
+  city?: string;
+  district?: string;
+  detailAddress?: string;
 }
 
 export interface MiniappAddressContract {
   address: string;
   longitude: string;
   latitude: string;
+  province: string;
+  city: string;
+  district: string;
+  detailAddress: string;
 }
 
 function unwrap<T>(input: MiniappApiEnvelope<T> | T, fallbackTitle: string): T {
@@ -40,14 +48,22 @@ export function normalizeMiniappAddressContract(input: MiniappAddressDto): Minia
     address: input.address ?? '',
     longitude: normalizeCoordinate(input.longitude),
     latitude: normalizeCoordinate(input.latitude),
+    province: input.province ?? '',
+    city: input.city ?? '',
+    district: input.district ?? '',
+    detailAddress: input.detailAddress ?? '',
   };
 }
 
 export function createMiniappAddressPayload(input: MiniappAddressContract): MiniappAddressDto {
   return {
     address: input.address,
-    longitude: input.longitude || undefined,
-    latitude: input.latitude || undefined,
+    longitude: input.longitude ? Number(input.longitude) : undefined,
+    latitude: input.latitude ? Number(input.latitude) : undefined,
+    province: input.province,
+    city: input.city,
+    district: input.district,
+    detailAddress: input.detailAddress,
   };
 }
 
