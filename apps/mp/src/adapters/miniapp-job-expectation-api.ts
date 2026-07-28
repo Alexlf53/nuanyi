@@ -46,6 +46,7 @@ export async function createMiniappJobExpectation(data: MiniappJobExpectationWri
     data,
     header: createMiniappSessionHeader(),
     errorTitle: '求职期望保存失败',
+    preserveErrorMessage: true,
   });
 
   return unwrap(response, '求职期望保存失败');
@@ -59,6 +60,7 @@ export async function updateMiniappJobExpectation(expectationId: string, data: M
     data,
     header: createMiniappSessionHeader(),
     errorTitle: '求职期望保存失败',
+    preserveErrorMessage: true,
   });
 
   return unwrap(response, '求职期望保存失败');

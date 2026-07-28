@@ -3,11 +3,7 @@ import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import type { JobCatalogLeafSearchItemDto, JobCatalogTreeDto } from '@nuanyi/shared-kernel';
 import {
-  buildMiniappJobCatalogLeavesQuery,
-  createInitialJobCatalogBrowseSelection,
-  getJobCatalogLeaves,
   toJobCatalogLeafSelection,
-  type JobCatalogBrowseSelection,
 } from '@/adapters/miniapp-job-catalog-browser';
 import { fetchMiniappJobCatalogTree, searchMiniappJobCatalogLeaves } from '@/adapters/miniapp-job-catalog-api';
 import { useLargeText } from '@/composables/useLargeText';
@@ -15,7 +11,7 @@ import { useLargeText } from '@/composables/useLargeText';
 const { largeTextEnabled } = useLargeText();
 const keyword = ref('');
 const tree = ref<JobCatalogTreeDto>();
-const selection = ref<JobCatalogBrowseSelection>();
+const selectedLevel1Name = ref<string>();
 const searchItems = ref<JobCatalogLeafSearchItemDto[]>([]);
 const state = ref<'loading' | 'ready' | 'error' | 'empty'>('loading');
 const errorMessage = ref('');
@@ -23,8 +19,9 @@ const requestVersion = ref(0);
 
 const browsing = computed(() => !keyword.value.trim());
 const level1Categories = computed(() => tree.value?.categories ?? []);
-const level2Categories = computed(() => tree.value?.categories.find((item) => item.name === selection.value?.level1Name)?.categories ?? []);
-const browseLeaves = computed(() => tree.value && selection.value ? getJobCatalogLeaves(tree.value, selection.value) : []);
+const selectedLevel1 = computed(() => level1Categories.value.find((item) => item.name === selectedLevel1Name.value));
+const browseGroups = computed(() => selectedLevel1.value?.categories ?? []);
+const hasBrowseLeaves = computed(() => browseGroups.value.some((group) => group.leaves.length > 0));
 
 onLoad(() => {
   void loadTree();
@@ -38,8 +35,8 @@ async function loadTree() {
     const result = await fetchMiniappJobCatalogTree();
     if (version !== requestVersion.value || !browsing.value) return;
     tree.value = result;
-    selection.value = createInitialJobCatalogBrowseSelection(result);
-    state.value = selection.value && browseLeaves.value.length ? 'ready' : 'empty';
+    selectedLevel1Name.value = result.categories[0]?.name;
+    state.value = selectedLevel1Name.value && hasBrowseLeaves.value ? 'ready' : 'empty';
   } catch (error) {
     if (version !== requestVersion.value || !browsing.value) return;
     state.value = 'error';
@@ -48,22 +45,15 @@ async function loadTree() {
 }
 
 function selectLevel1(level1Name: string) {
-  const level2Name = tree.value?.categories.find((item) => item.name === level1Name)?.categories[0]?.name;
-  if (!level2Name) return;
-  selection.value = { level1Name, level2Name };
-  state.value = browseLeaves.value.length ? 'ready' : 'empty';
-}
-
-function selectLevel2(level2Name: string) {
-  if (!selection.value) return;
-  selection.value = { ...selection.value, level2Name };
-  state.value = browseLeaves.value.length ? 'ready' : 'empty';
+  if (!level1Categories.value.some((item) => item.name === level1Name)) return;
+  selectedLevel1Name.value = level1Name;
+  state.value = hasBrowseLeaves.value ? 'ready' : 'empty';
 }
 
 async function searchByKeyword() {
   const normalizedKeyword = keyword.value.trim();
   if (!normalizedKeyword) {
-    state.value = selection.value && browseLeaves.value.length ? 'ready' : 'empty';
+    state.value = selectedLevel1Name.value && hasBrowseLeaves.value ? 'ready' : 'empty';
     return;
   }
 
@@ -71,7 +61,7 @@ async function searchByKeyword() {
   state.value = 'loading';
   errorMessage.value = '';
   try {
-    const result = await searchMiniappJobCatalogLeaves(buildMiniappJobCatalogLeavesQuery(normalizedKeyword, selection.value ?? { level1Name: '', level2Name: '' }));
+    const result = await searchMiniappJobCatalogLeaves({ keyword: normalizedKeyword, page: 1, pageSize: 20 });
     if (version !== requestVersion.value || browsing.value) return;
     searchItems.value = result.items;
     state.value = result.items.length ? 'ready' : 'empty';
@@ -90,9 +80,9 @@ function retry() {
   void searchByKeyword();
 }
 
-function selectBrowseLeaf(leaf: { id: string; name: string }) {
-  if (!selection.value) return;
-  applySelection(toJobCatalogLeafSelection(leaf, selection.value));
+function selectBrowseLeaf(leaf: { id: string; name: string }, level2Name: string) {
+  if (!selectedLevel1Name.value) return;
+  applySelection(toJobCatalogLeafSelection(leaf, { level1Name: selectedLevel1Name.value, level2Name }));
 }
 
 function selectSearchLeaf(leaf: JobCatalogLeafSearchItemDto) {
@@ -120,13 +110,15 @@ function applySelection(item: ReturnType<typeof toJobCatalogLeafSelection>) {
 
     <view v-else-if="browsing" class="expectation-job-picker__browser">
       <scroll-view class="expectation-job-picker__level1" scroll-y role="tablist" aria-label="一级职位分类">
-        <view v-for="level1 in level1Categories" :key="level1.name" class="expectation-job-picker__category" :class="{ 'is-active': selection?.level1Name === level1.name }" role="tab" :aria-selected="selection?.level1Name === level1.name" @tap="selectLevel1(level1.name)">{{ level1.name }}</view>
+        <view v-for="level1 in level1Categories" :key="level1.name" class="expectation-job-picker__category" :class="{ 'is-active': selectedLevel1Name === level1.name }" role="tab" :aria-selected="selectedLevel1Name === level1.name" @tap="selectLevel1(level1.name)">{{ level1.name }}</view>
       </scroll-view>
-      <scroll-view class="expectation-job-picker__level2" scroll-y role="tablist" aria-label="二级职位分类">
-        <view v-for="level2 in level2Categories" :key="level2.name" class="expectation-job-picker__category" :class="{ 'is-active': selection?.level2Name === level2.name }" role="tab" :aria-selected="selection?.level2Name === level2.name" @tap="selectLevel2(level2.name)">{{ level2.name }}</view>
-      </scroll-view>
-      <scroll-view class="expectation-job-picker__leaves" scroll-y role="list" aria-label="三级职位">
-        <view v-for="leaf in browseLeaves" :key="leaf.id" class="expectation-job-picker__leaf" role="button" tabindex="0" :aria-label="`选择${leaf.name}`" @tap="selectBrowseLeaf(leaf)">{{ leaf.name }}</view>
+      <scroll-view class="expectation-job-picker__groups" scroll-y role="list" aria-label="二级职位分类及三级职位">
+        <view v-for="group in browseGroups" :key="group.name" class="expectation-job-picker__group" role="group" :aria-label="group.name">
+          <text class="expectation-job-picker__group-title">{{ group.name }}</text>
+          <view class="expectation-job-picker__leaf-grid" role="list">
+            <view v-for="leaf in group.leaves" :key="leaf.id" class="expectation-job-picker__leaf" role="button" tabindex="0" :aria-label="`选择${leaf.name}`" @tap="selectBrowseLeaf(leaf, group.name)">{{ leaf.name }}</view>
+          </view>
+        </view>
       </scroll-view>
     </view>
 
@@ -146,13 +138,15 @@ function applySelection(item: ReturnType<typeof toJobCatalogLeafSelection>) {
 .expectation-job-picker__state { display: flex; min-height: 180rpx; flex: 1; align-items: center; justify-content: center; gap: 16rpx; color: var(--ny-color-text-muted); font-size: 28rpx; text-align: center; }
 .expectation-job-picker__state.is-error { color: var(--ny-color-danger); }
 .expectation-job-picker__retry { min-height: 64rpx; border: 0; border-radius: var(--ny-radius-control); padding: 0 24rpx; background: var(--ny-color-filter-bg); color: var(--ny-color-primary); font-size: 26rpx; font-weight: 700; }
-.expectation-job-picker__browser { display: grid; min-height: 0; flex: 1; margin-top: 20rpx; grid-template-columns: 164rpx 184rpx minmax(0, 1fr); border-top: 1rpx solid var(--ny-color-border); background: var(--ny-color-card-bg); }
-.expectation-job-picker__level1, .expectation-job-picker__level2 { background: var(--ny-color-filter-bg); }
-.expectation-job-picker__level2 { border-left: 1rpx solid var(--ny-color-border); }
-.expectation-job-picker__leaves { border-left: 1rpx solid var(--ny-color-border); }
-.expectation-job-picker__category, .expectation-job-picker__leaf { display: flex; min-height: 92rpx; align-items: center; box-sizing: border-box; padding: 0 18rpx; color: var(--ny-color-text-secondary); font-size: 27rpx; line-height: 1.35; }
+.expectation-job-picker__browser { display: grid; min-height: 0; flex: 1; margin-top: 20rpx; grid-template-columns: 184rpx minmax(0, 1fr); border-top: 1rpx solid var(--ny-color-border); background: var(--ny-color-card-bg); }
+.expectation-job-picker__level1 { background: var(--ny-color-filter-bg); }
+.expectation-job-picker__groups { min-width: 0; border-left: 1rpx solid var(--ny-color-border); }
+.expectation-job-picker__category { display: flex; min-height: 92rpx; align-items: center; box-sizing: border-box; padding: 0 18rpx; color: var(--ny-color-text-secondary); font-size: 27rpx; line-height: 1.35; }
 .expectation-job-picker__category.is-active { background: #fff; color: var(--ny-color-primary); font-weight: 800; }
-.expectation-job-picker__leaf { color: var(--ny-color-text-strong); font-size: 29rpx; font-weight: 700; border-bottom: 1rpx solid var(--ny-color-border); }
+.expectation-job-picker__group { padding: 26rpx 20rpx 0; }
+.expectation-job-picker__group-title { display: block; margin-bottom: 18rpx; color: var(--ny-color-text-strong); font-size: 30rpx; font-weight: 800; line-height: 1.4; }
+.expectation-job-picker__leaf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16rpx; }
+.expectation-job-picker__leaf { display: flex; min-height: 76rpx; align-items: center; justify-content: center; box-sizing: border-box; padding: 12rpx 16rpx; border-radius: var(--ny-radius-card); background: var(--ny-color-filter-bg); color: var(--ny-color-text-strong); font-size: 27rpx; font-weight: 700; line-height: 1.35; text-align: center; }
 .expectation-job-picker__search-results { min-height: 0; flex: 1; margin-top: 20rpx; background: var(--ny-color-card-bg); }
 .expectation-job-picker__search-item { display: flex; min-height: 108rpx; flex-direction: column; justify-content: center; gap: 8rpx; padding: 16rpx 24rpx; border-bottom: 1rpx solid var(--ny-color-border); }
 .expectation-job-picker__leaf-name { color: var(--ny-color-text-strong); font-size: 30rpx; font-weight: 800; }
