@@ -21,7 +21,7 @@ defineEmits<{
 
 <template>
   <view class="job-list-section" :class="{ 'is-large': large }" role="list" aria-label="职位列表">
-    <RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" @action="$emit('runtimeAction')" />
+    <RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" :illustrated-empty="runtimeCopy.state === 'empty'" @action="$emit('runtimeAction')" />
     <template v-else>
       <JobCard v-for="job in jobs" :key="job.id" :job="job" :large="large" @select="$emit('jobTap', $event)" />
       <view v-if="loadingMore || loadMoreFailed || showEnd" class="job-list-section__footer">

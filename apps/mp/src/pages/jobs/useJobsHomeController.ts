@@ -54,8 +54,8 @@ export function useJobsHomeController() {
     ? {
         state: 'empty',
         title: '请先添加期望职位',
-        description: '添加期望职位后即可查看匹配职位。',
-        actionText: '添加期望职位'
+        description: '请先添加期望职位',
+        actionText: '去添加'
       }
     : undefined);
   const runtimeCopy = computed(() => expectationRuntimeCopy.value ?? nearbyRuntimeCopy.value ?? baseRuntimeCopy.value);

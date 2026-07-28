@@ -42,8 +42,8 @@ const errorCopy = computed(() => recordNotice.value ? {
 } : undefined);
 const emptyCopy = computed(() => !recordLoading.value && !recordNotice.value && activeScene.value.items.length === 0 ? {
   state: 'empty' as const,
-  title: activeTab.value === '面试' ? '暂无面试安排' : '暂无投递记录',
-  description: activeTab.value === '面试' ? '企业发起邀约后，这里会展示面试状态与安排。' : '完成投递后，这里会展示最新进展。',
+  title: '暂无投递记录',
+  description: '暂无投递记录',
 } : undefined);
 let refreshPromise: Promise<void> | undefined;
 let recordsNeedRefresh = true;
@@ -134,7 +134,7 @@ function clearRefreshPromise(promise: Promise<void>) {
 
     <RuntimeState v-if="recordLoading" class="records-page__state" :copy="loadingCopy" />
     <RuntimeState v-else-if="errorCopy" class="records-page__state" :copy="errorCopy" @action="refreshRecords" />
-    <RuntimeState v-else-if="emptyCopy" class="records-page__state" :copy="emptyCopy" />
+    <RuntimeState v-else-if="emptyCopy" class="records-page__state" :copy="emptyCopy" illustrated-empty />
 
     <view v-else-if="!recordLoading && !recordNotice" class="records-page__group" role="list" :aria-label="`${activeTab}记录`">
       <view v-for="group in recordDateGroups" :key="group.key" class="records-page__date-group">
@@ -237,6 +237,10 @@ function clearRefreshPromise(promise: Promise<void>) {
 
 .records-page__state {
   margin: 24rpx var(--ny-page-padding-x) 0;
+}
+
+.records-page__state:deep(.runtime-state--illustrated-empty) {
+  margin-top: 0;
 }
 
 .records-page__empty {
