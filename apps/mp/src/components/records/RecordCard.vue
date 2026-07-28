@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import EntityAvatar from '@/components/EntityAvatar.vue';
-import StatusBadge from '@/components/StatusBadge.vue';
+import JobCard from '@/components/JobCard.vue';
 import RecordStatusSection from './RecordStatusSection.vue';
 import type { ApplicationRecord } from '@/types/models';
 
@@ -15,51 +14,46 @@ defineEmits<{
 </script>
 
 <template>
-  <view
-    class="record-card ny-card"
-    role="button"
-    tabindex="0"
+  <JobCard
     :aria-label="`${item.job.title}，${item.job.companyName}，查看投递详情`"
-    @tap="$emit('tap')"
+    :job="item.job"
+    @select="$emit('tap')"
   >
-    <view class="record-card__main">
-      <EntityAvatar
-        :image-url="item.job.companyLogoUrl"
-        kind="company"
-        :name="item.job.companyName"
-        shape="rounded"
-        size="small"
-      />
-      <text class="record-card__job">{{ item.job.title }}</text>
-      <StatusBadge
-        v-if="mode === 'interview' && item.interview"
-        :text="item.interview.statusView.label"
-        :tone="item.interview.statusView.tone"
-      />
-      <text v-else class="record-card__salary">{{ item.job.salaryRange }}</text>
-    </view>
-
-    <template v-if="mode === 'interview'">
-        <text class="record-card__meta">{{ item.job.companyName }} · {{ item.interview?.method }} · {{ item.interview?.addressOrLink }}</text>
-        <text v-if="item.statusSourceText" class="record-card__source">{{ item.statusSourceText }} · {{ item.latestRemark }}</text>
+    <template #footer>
+      <template v-if="mode === 'interview'">
+        <text v-if="item.interview" class="record-card__meta"
+          >{{ item.interview.method }} ·
+          {{ item.interview.addressOrLink }}</text
+        >
+        <text v-if="item.statusSourceText" class="record-card__source"
+          >{{ item.statusSourceText }} · {{ item.latestRemark }}</text
+        >
         <RecordStatusSection
           v-if="item.interview"
           action-hint="查看投递详情和面试安排"
           compact
-          :description="item.latestRemark ?? item.interview.statusView.description"
+          :description="
+            item.latestRemark ?? item.interview.statusView.description
+          "
           :status-text="item.interview.statusView.label"
           :time-label="`更新时间：${item.updatedAt}`"
           :tone="item.interview.statusView.tone"
         />
-        <text v-if="item.interview" class="record-card__meta">面试时间：{{ item.interview.time }}</text>
-    </template>
-    <template v-else>
-        <text class="record-card__meta">{{ item.job.companyName }} · {{ item.job.workDistrict }}</text>
-        <text v-if="item.statusSourceText" class="record-card__source">{{ item.statusSourceText }} · {{ item.latestRemark }}</text>
+        <text v-if="item.interview" class="record-card__meta"
+          >面试时间：{{ item.interview.time }}</text
+        >
+      </template>
+      <template v-else>
+        <text v-if="item.statusSourceText" class="record-card__source"
+          >{{ item.statusSourceText }} · {{ item.latestRemark }}</text
+        >
         <RecordStatusSection
           v-if="!item.interview"
           compact
-          :description="item.latestRemark ?? '先看当前进度和投递时间，面试进展会在企业反馈后同步。'"
+          :description="
+            item.latestRemark ??
+            '先看当前进度和投递时间，面试进展会在企业反馈后同步。'
+          "
           :status-text="item.statusText"
           :time-label="`${item.statusSourceText ?? '系统记录'} · 更新时间：${item.updatedAt}`"
           :tone="item.statusTone"
@@ -72,45 +66,12 @@ defineEmits<{
           :tone="item.interview.statusView.tone"
           :time-label="`面试时间：${item.interview.time}`"
         />
+      </template>
     </template>
-  </view>
+  </JobCard>
 </template>
 
 <style scoped lang="scss">
-.record-card {
-  display: flex;
-  flex-direction: column;
-  gap: 14rpx;
-  padding: 28rpx;
-}
-
-.record-card__main {
-  display: flex;
-  align-items: center;
-  gap: 20rpx;
-}
-
-.record-card__main {
-  justify-content: space-between;
-}
-
-.record-card__job {
-  min-width: 0;
-  flex: 1;
-  color: var(--ny-color-title);
-  font-size: var(--ny-font-section-size);
-  font-weight: 900;
-  line-height: var(--ny-font-section-line);
-}
-
-.record-card__salary {
-  flex-shrink: 0;
-  color: var(--ny-color-primary);
-  font-size: var(--ny-font-body-size);
-  font-weight: 900;
-  line-height: var(--ny-font-body-line);
-}
-
 .record-card__meta {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
@@ -123,33 +84,4 @@ defineEmits<{
   font-weight: 700;
   line-height: var(--ny-font-assist-line);
 }
-
-:global(.ny-large-text.records-page) .record-card {
-  gap: 24rpx;
-  border-radius: 36rpx;
-  padding: 40rpx 32rpx;
-}
-
-:global(.ny-large-text.records-page) .record-card__main {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 20rpx;
-}
-
-:global(.ny-large-text.records-page) .record-card__job {
-  min-width: 0;
-  flex: 1;
-  font-size: var(--ny-font-job-title-size);
-  line-height: var(--ny-font-job-title-line);
-}
-
-:global(.ny-large-text.records-page) .record-card__salary {
-  width: auto;
-  max-width: 100%;
-  flex: none;
-  font-size: 44rpx;
-  line-height: 56rpx;
-  text-align: left;
-}
-
 </style>

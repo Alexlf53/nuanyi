@@ -8,6 +8,7 @@ const props = defineProps<{
   job: JobSummary;
   compact?: boolean;
   large?: boolean;
+  ariaLabel?: string;
 }>();
 
 const emit = defineEmits<{
@@ -28,7 +29,7 @@ const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistric
     :class="{ 'job-card--compact': compact, 'job-card--large': large }"
     role="button"
     tabindex="0"
-    :aria-label="`${job.title}，${job.salaryRange}，${job.companyName}，查看职位详情`"
+    :aria-label="ariaLabel ?? `${job.title}，${job.salaryRange}，${job.companyName}，查看职位详情`"
     @tap="emit('select', job.id)"
   >
     <view class="job-card__headline">
@@ -59,6 +60,9 @@ const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistric
     <view class="job-card__place">
       <text>{{ jobWorkSummary }}</text>
       <text v-if="job.distanceText && job.distanceText !== '距离待同步'"> {{ job.distanceText.startsWith('·') ? '' : ' ' }}{{ job.distanceText }}</text>
+    </view>
+    <view v-if="$slots.footer" class="job-card__footer">
+      <slot name="footer" />
     </view>
   </view>
 </template>
@@ -148,6 +152,11 @@ const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistric
   font-size: var(--ny-font-assist-size);
   font-weight: 500;
   line-height: var(--ny-font-assist-line);
+}
+
+.job-card__footer {
+  border-top: 1rpx solid rgba(229, 231, 235, 0.82);
+  padding-top: 20rpx;
 }
 
 .job-card--large {

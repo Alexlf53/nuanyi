@@ -106,6 +106,7 @@ function createDemoApplication(
     jobId: input.jobId,
     jobGroupId: 'job-group-demo-1',
     jobTitle: input.jobTitle,
+    jobSnapshot: createDemoJobSnapshot(input),
     resumeSnapshotId: `resume-snapshot-${input.applicationId}`,
     resumeSnapshot: resume,
     status: input.status,
@@ -123,6 +124,35 @@ function createDemoApplication(
         createdAt: input.submittedAt,
       },
     ],
+  };
+}
+
+function createDemoJobSnapshot(input: { jobId: string; companyId: string; companyName: string; jobTitle: string; updatedAt: string }) {
+  return {
+    jobId: input.jobId,
+    title: input.jobTitle,
+    companyId: input.companyId,
+    companyName: input.companyName,
+    salaryMode: 'range' as const,
+    salaryMin: 5000,
+    salaryMax: 8000,
+    salaryMonths: 12,
+    headcount: 1,
+    experienceRequirement: '经验不限',
+    educationRequirement: '学历不限',
+    tags: [],
+    accessibilityTags: [],
+    benefits: [],
+    description: '',
+    province: '浙江省',
+    city: '杭州市',
+    district: '西湖区',
+    address: '暖益路 88 号',
+    latitude: 30.123456,
+    longitude: 120.123456,
+    coordinateSystem: 'BD-09' as const,
+    publishedAt: input.updatedAt,
+    updatedAt: input.updatedAt,
   };
 }
 
@@ -167,6 +197,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
         companyName: '暖益科技有限公司',
         title: '客服专员',
         status: JobStatus.Published,
+        snapshot: createDemoJobSnapshot({ jobId: 'job-demo-1', companyId: 'company-demo-1', companyName: '暖益科技有限公司', jobTitle: '客服专员', updatedAt: now }),
       },
       {
         jobId: 'job-demo-2',
@@ -175,6 +206,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
         companyName: '暖益科技有限公司',
         title: '行政专员',
         status: JobStatus.Published,
+        snapshot: createDemoJobSnapshot({ jobId: 'job-demo-2', companyId: 'company-demo-1', companyName: '暖益科技有限公司', jobTitle: '行政专员', updatedAt: now }),
       },
       {
         jobId: 'job-demo-3',
@@ -183,6 +215,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
         companyName: '暖益科技有限公司',
         title: '运营助理',
         status: JobStatus.Published,
+        snapshot: createDemoJobSnapshot({ jobId: 'job-demo-3', companyId: 'company-demo-1', companyName: '暖益科技有限公司', jobTitle: '运营助理', updatedAt: now }),
       },
       {
         jobId: 'job-demo-offline',
@@ -191,6 +224,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
         companyName: '暖益科技有限公司',
         title: '已下架职位',
         status: JobStatus.Offline,
+        snapshot: createDemoJobSnapshot({ jobId: 'job-demo-offline', companyId: 'company-demo-1', companyName: '暖益科技有限公司', jobTitle: '已下架职位', updatedAt: now }),
       },
     ];
     const rows = [

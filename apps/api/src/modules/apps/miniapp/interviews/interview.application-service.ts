@@ -6,7 +6,6 @@ import { parseMiniappRecordDateRange } from '../record-date-filter';
 import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
 import {
-  toInterviewActionResult,
   toMiniappInterviewDetail,
   toMiniappInterviewListItem,
 } from '../../resume-lead.mapper';
@@ -104,7 +103,7 @@ export class MiniappInterviewApplicationService {
         relatedType: 'interview',
         relatedId: interview.interviewId,
       });
-      return toInterviewActionResult(interview);
+      return { interview: toMiniappInterviewDetail(detail) };
     } catch (error) {
       return await mapInterviewActionError(error, interviewId, this.domainService);
     }

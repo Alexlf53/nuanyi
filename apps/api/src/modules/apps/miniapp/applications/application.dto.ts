@@ -19,8 +19,31 @@ export interface MiniappApplicationRecordListItemDto {
   };
   job: {
     jobId: string;
-    jobGroupId: string;
     title: string;
+    standardJobName?: string;
+    companyId: string;
+    companyName: string;
+    salaryMode: 'range' | 'negotiable';
+    salaryMin?: number;
+    salaryMax?: number;
+    salaryMonths?: number;
+    headcount: number;
+    experienceRequirement: string;
+    educationRequirement: string;
+    tags: string[];
+    accessibilityTags: string[];
+    benefits: string[];
+    description: string;
+    workTime?: string;
+    province: string;
+    city: string;
+    district?: string;
+    address: string;
+    latitude: number;
+    longitude: number;
+    coordinateSystem: string;
+    publishedAt: string;
+    updatedAt: string;
   };
   company: {
     companyId: string;

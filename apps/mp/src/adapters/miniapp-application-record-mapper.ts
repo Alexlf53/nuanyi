@@ -1,7 +1,11 @@
-import { ApplicationStatus, applicationStatusMeta } from '@nuanyi/shared-kernel';
-import type { ApplicationCreateViewModel, ApplicationRecord, ApplicationStatusTone, JobSummary } from '@/types/models';
+import {
+  ApplicationStatus,
+  applicationStatusMeta,
+} from '@nuanyi/shared-kernel';
+import { mapMiniappJob, type MiniappJobDto } from './miniapp-job-mapper';
+import type { ApplicationCreateViewModel } from './miniapp-application-mapper';
+import type { ApplicationRecord, ApplicationStatusTone } from '@/types/models';
 
-type ApplicationRecordJob = Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'companyLogoUrl' | 'workDistrict'>;
 type ApplicationSourceType = 'enterprise' | 'platform' | 'system';
 
 export interface MiniappApplicationRecordListItemDto {
@@ -17,11 +21,7 @@ export interface MiniappApplicationRecordListItemDto {
     concludedAt: string;
     remark?: string;
   };
-  job: {
-    jobId: string;
-    jobGroupId: string;
-    title: string;
-  };
+  job: MiniappJobDto;
   company: {
     companyId: string;
     companyName: string;
@@ -92,57 +92,44 @@ function formatTimelineTime(value: string) {
   return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function normalizeJob(created: ApplicationCreateViewModel, job?: ApplicationRecordJob): ApplicationRecordJob {
-  return {
-    id: job?.id ?? created.jobId,
-    title: job?.title ?? created.jobTitle,
-    salaryRange: job?.salaryRange ?? '薪资待同步',
-    companyName: job?.companyName ?? created.companyName,
-    companyLogoUrl: job?.companyLogoUrl,
-    workDistrict: job?.workDistrict ?? '地区待同步'
-  };
-}
-
 function sourceText(sourceType?: ApplicationSourceType) {
   const sourceMap: Record<ApplicationSourceType, string> = {
     enterprise: '企业反馈',
     platform: '平台客服',
-    system: '系统记录'
+    system: '系统记录',
   };
 
   return sourceType ? sourceMap[sourceType] : '系统记录';
 }
 
-function statusView(status: ApplicationStatus | string): { label: string; tone: ApplicationStatusTone; description: string } {
+function statusView(status: ApplicationStatus | string): {
+  label: string;
+  tone: ApplicationStatusTone;
+  description: string;
+} {
   const meta = applicationStatusMeta[status as ApplicationStatus];
 
   if (meta) {
     return {
-      label: status === ApplicationStatus.PlatformFollowing ? '进度同步中' : meta.label,
+      label:
+        status === ApplicationStatus.PlatformFollowing
+          ? '进度同步中'
+          : meta.label,
       tone: meta.tone as ApplicationStatusTone,
-      description: meta.description
+      description: meta.description,
     };
   }
 
   return {
     label: '进度已更新',
     tone: 'info',
-    description: '投递进度已更新，请查看详情。'
+    description: '投递进度已更新，请查看详情。',
   };
 }
 
-function normalizeApiJob(dto: MiniappApplicationRecordListItemDto): ApplicationRecordJob {
-  return {
-    id: dto.job.jobId,
-    title: dto.job.title,
-    salaryRange: '薪资见职位详情',
-    companyName: dto.company.companyName,
-    companyLogoUrl: dto.company.companyLogoUrl,
-    workDistrict: '地点见职位详情'
-  };
-}
-
-export function mapMiniappApplicationRecordListItem(dto: MiniappApplicationRecordListItemDto): ApplicationRecord {
+export function mapMiniappApplicationRecordListItem(
+  dto: MiniappApplicationRecordListItemDto,
+): ApplicationRecord {
   const view = statusView(dto.status);
   const submittedAt = formatDateTime(dto.submittedAt);
   const updatedAt = formatDateTime(dto.updatedAt);
@@ -151,7 +138,7 @@ export function mapMiniappApplicationRecordListItem(dto: MiniappApplicationRecor
 
   return {
     id: dto.applicationId,
-    job: normalizeApiJob(dto),
+    job: mapMiniappJob(dto.job),
     statusText: view.label,
     statusTone: view.tone,
     submittedAt,
@@ -166,13 +153,15 @@ export function mapMiniappApplicationRecordListItem(dto: MiniappApplicationRecor
         time: formatTimelineTime(dto.updatedAt),
         statusText: view.label,
         sourceText: sourceText(statusSource),
-        remark: latestRemark
-      }
-    ]
+        remark: latestRemark,
+      },
+    ],
   };
 }
 
-export function mapMiniappApplicationRecordPage(dto: MiniappApplicationRecordPageDto): MiniappApplicationRecordPageViewModel {
+export function mapMiniappApplicationRecordPage(
+  dto: MiniappApplicationRecordPageDto,
+): MiniappApplicationRecordPageViewModel {
   const { page, pageSize, totalItems, totalPages } = dto.pagination;
 
   return {
@@ -187,41 +176,48 @@ export function mapMiniappApplicationRecordPage(dto: MiniappApplicationRecordPag
   };
 }
 
-export function mapMiniappApplicationRecordDetail(dto: MiniappApplicationRecordDetailDto): ApplicationRecord {
+export function mapMiniappApplicationRecordDetail(
+  dto: MiniappApplicationRecordDetailDto,
+): ApplicationRecord {
   const base = mapMiniappApplicationRecordListItem(dto);
-  const timeline = [...dto.statusHistory].sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime());
+  const timeline = [...dto.statusHistory].sort(
+    (left, right) =>
+      new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
+  );
   const latestHistory = timeline[0];
 
   return {
     ...base,
     statusSource: latestHistory?.sourceType ?? base.statusSource,
-    statusSourceText: latestHistory ? sourceText(latestHistory.sourceType) : base.statusSourceText,
+    statusSourceText: latestHistory
+      ? sourceText(latestHistory.sourceType)
+      : base.statusSourceText,
     latestRemark: latestHistory?.remark ?? base.latestRemark,
-    timeline: timeline.length > 0
-      ? timeline.map((item) => {
-        const view = statusView(item.toStatus);
-        return {
-          id: item.historyId,
-          time: formatTimelineTime(item.createdAt),
-          statusText: view.label,
-          sourceText: sourceText(item.sourceType),
-          remark: item.remark ?? view.description
-        };
-      })
-      : base.timeline
+    timeline:
+      timeline.length > 0
+        ? timeline.map((item) => {
+            const view = statusView(item.toStatus);
+            return {
+              id: item.historyId,
+              time: formatTimelineTime(item.createdAt),
+              statusText: view.label,
+              sourceText: sourceText(item.sourceType),
+              remark: item.remark ?? view.description,
+            };
+          })
+        : base.timeline,
   };
 }
 
 export function createApplicationRecordFromCreated(
   created: ApplicationCreateViewModel,
-  job?: ApplicationRecordJob
 ): ApplicationRecord {
   const submittedAt = formatDateTime(created.submittedAt);
   const timelineTime = formatTimelineTime(created.submittedAt);
 
   return {
     id: created.applicationId,
-    job: normalizeJob(created, job),
+    job: mapMiniappJob(created.job),
     statusText: '已投递',
     statusTone: 'info',
     submittedAt,
@@ -236,15 +232,15 @@ export function createApplicationRecordFromCreated(
         time: timelineTime,
         statusText: '已投递',
         sourceText: '系统记录',
-        remark: '投递成功，已生成求职者侧投递记录。'
+        remark: '投递成功，已生成求职者侧投递记录。',
       },
       {
         id: `${created.applicationId}-resume-snapshot`,
         time: timelineTime,
         statusText: '简历快照已生成',
         sourceText: '系统记录',
-        remark: `投递时简历快照完整度 ${created.resumeSnapshotCompletion.score}%。`
-      }
-    ]
+        remark: `投递时简历快照完整度 ${created.resumeSnapshotCompletion.score}%。`,
+      },
+    ],
   };
 }

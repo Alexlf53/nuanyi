@@ -85,7 +85,9 @@ export interface ApiErrorResponse {
 }
 
 export type MarketingContactLeadIdentityDto = 'enterprise' | 'jobseeker';
-export type MarketingContactLeadRegistrationSurfaceDto = 'enterprise' | 'miniapp';
+export type MarketingContactLeadRegistrationSurfaceDto =
+  | 'enterprise'
+  | 'miniapp';
 
 export interface CreateMarketingContactLeadResponseDto {
   leadId: string;
@@ -93,9 +95,13 @@ export interface CreateMarketingContactLeadResponseDto {
   registrationSurface: MarketingContactLeadRegistrationSurfaceDto;
 }
 
-export const miniappSmsLoginRegistrationOptions = ['registered', 'existing'] as const;
+export const miniappSmsLoginRegistrationOptions = [
+  'registered',
+  'existing',
+] as const;
 
-export type MiniappSmsLoginRegistration = (typeof miniappSmsLoginRegistrationOptions)[number];
+export type MiniappSmsLoginRegistration =
+  (typeof miniappSmsLoginRegistrationOptions)[number];
 
 export interface MiniappSmsLoginResponseDto {
   token: string;
@@ -181,7 +187,11 @@ export interface EnterpriseRbacAccountListQueryDto extends EnterpriseRbacListQue
   status?: EnterpriseRbacAccountStatus;
 }
 
-export const publicJobSortOptions = ['latest', 'nearby', 'recommended'] as const;
+export const publicJobSortOptions = [
+  'latest',
+  'nearby',
+  'recommended',
+] as const;
 export type PublicJobSort = (typeof publicJobSortOptions)[number];
 
 export const publicJobRecommendationReasonCodes = [
@@ -199,7 +209,8 @@ export const publicJobRecommendationReasonCodes = [
   'RECENTLY_PUBLISHED',
 ] as const;
 
-export type PublicJobRecommendationReasonCode = (typeof publicJobRecommendationReasonCodes)[number];
+export type PublicJobRecommendationReasonCode =
+  (typeof publicJobRecommendationReasonCodes)[number];
 
 export interface PublicJobRecommendationReasonDto {
   code: PublicJobRecommendationReasonCode;
@@ -409,7 +420,10 @@ export interface AdminCompanyOnboardingAuditListQueryDto {
   pageSize?: string;
 }
 
-export type AdminCompanyOnboardingAuditStatusCountsDto = Record<AdminCompanyOnboardingAuditStatusDto, number>;
+export type AdminCompanyOnboardingAuditStatusCountsDto = Record<
+  AdminCompanyOnboardingAuditStatusDto,
+  number
+>;
 
 export interface CompanyOnboardingAuditTaskDto {
   auditTaskId: string;
@@ -506,7 +520,8 @@ export const disabilityCertificationMaterialTypeOptions = [
   'supplementary',
 ] as const;
 
-export type DisabilityCertificationMaterialType = (typeof disabilityCertificationMaterialTypeOptions)[number];
+export type DisabilityCertificationMaterialType =
+  (typeof disabilityCertificationMaterialTypeOptions)[number];
 
 export interface DisabilityCertificationApplicantDto {
   userId: string;
@@ -731,10 +746,10 @@ export interface FileUploadPreparationDto {
 
 export type DevMaterialUploadPreparationDto = FileUploadPreparationDto;
 
-export type MiniappDisabilityCertificationUploadPreparationDto = DevMaterialUploadPreparationDto;
+export type MiniappDisabilityCertificationUploadPreparationDto =
+  DevMaterialUploadPreparationDto;
 
-export interface CommitMiniappDisabilityCertificationMaterialUploadRequestDto
-  extends PrepareMiniappDisabilityCertificationUploadRequestDto {
+export interface CommitMiniappDisabilityCertificationMaterialUploadRequestDto extends PrepareMiniappDisabilityCertificationUploadRequestDto {
   fileId: string;
   uploadToken: string;
   replaceMaterialId?: string;
@@ -890,7 +905,10 @@ export const enterpriseJobPostingStatusGroupStatuses = {
   pending_review: [JobStatus.PendingAudit],
   pending_publish: [JobStatus.Approved, JobStatus.Offline],
   published: [JobStatus.Published],
-} as const satisfies Record<EnterpriseJobPostingStatusGroup, readonly JobStatus[]>;
+} as const satisfies Record<
+  EnterpriseJobPostingStatusGroup,
+  readonly JobStatus[]
+>;
 
 export type EnterpriseJobPostingStatusCountsDto = Record<JobStatus, number>;
 
@@ -920,7 +938,10 @@ export interface JobPostingAuditTaskDto {
   salaryMin?: number | null;
   salaryMax?: number | null;
   salaryMonths?: number | null;
-  status: Extract<JobStatus, JobStatus.PendingAudit | JobStatus.AuditRejected | JobStatus.Approved>;
+  status: Extract<
+    JobStatus,
+    JobStatus.PendingAudit | JobStatus.AuditRejected | JobStatus.Approved
+  >;
   submittedAt: string;
   latestUpdatedAt: string;
   reviewedAt?: string;
@@ -963,7 +984,10 @@ export interface JobPostingAuditLogEntryDto {
 }
 
 export interface JobPostingAuditLogsDto {
-  profile: Pick<JobPostingDto, 'jobId' | 'jobGroupId' | 'companyId' | 'companyName' | 'title'>;
+  profile: Pick<
+    JobPostingDto,
+    'jobId' | 'jobGroupId' | 'companyId' | 'companyName' | 'title'
+  >;
   logs: JobPostingAuditLogEntryDto[];
   pagination: {
     page: number;
@@ -972,7 +996,6 @@ export interface JobPostingAuditLogsDto {
     totalPages: number;
   };
 }
-
 
 export interface PageMetaDto {
   page: number;
@@ -1166,7 +1189,10 @@ export interface AdminMarketingContactLeadListQueryDto {
   pageSize?: string;
 }
 
-export type AdminMarketingContactLeadStatusCountsDto = Record<AdminMarketingContactLeadStatusDto, number>;
+export type AdminMarketingContactLeadStatusCountsDto = Record<
+  AdminMarketingContactLeadStatusDto,
+  number
+>;
 
 export interface PrepareMiniappResumeAttachmentUploadRequestDto {
   fileName: string;
@@ -1240,7 +1266,8 @@ export interface MiniappApplicationCreateRequestDto {
   jobId: string;
 }
 
-export type MiniappApplicationPrecheckRequestDto = MiniappApplicationCreateRequestDto;
+export type MiniappApplicationPrecheckRequestDto =
+  MiniappApplicationCreateRequestDto;
 
 export interface MiniappApplicationPrecheckResultDto {
   canApply: boolean;
@@ -1254,17 +1281,42 @@ export interface MiniappApplicationPrecheckResultDto {
   existingApplicationId?: string;
 }
 
+export interface MiniappApplicationJobSnapshotDto {
+  jobId: string;
+  title: string;
+  standardJobName?: string;
+  companyId: string;
+  companyName: string;
+  salaryMode: 'range' | 'negotiable';
+  salaryMin?: number;
+  salaryMax?: number;
+  salaryMonths?: number;
+  headcount: number;
+  experienceRequirement: string;
+  educationRequirement: string;
+  tags: string[];
+  accessibilityTags: string[];
+  benefits: string[];
+  description: string;
+  workTime?: string;
+  province: string;
+  city: string;
+  district?: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  coordinateSystem: CoordinateSystem;
+  publishedAt: string;
+  updatedAt: string;
+}
+
 export interface MiniappApplicationCreateResultDto {
   applicationId: string;
   leadId: string;
   status: ApplicationStatus.Submitted;
   leadStatus: DeliveryLeadStatus.PendingAssignment;
   submittedAt: string;
-  job: {
-    jobId: string;
-    jobGroupId: string;
-    title: string;
-  };
+  job: MiniappApplicationJobSnapshotDto;
   company: {
     companyId: string;
     companyName: string;
@@ -1302,7 +1354,8 @@ export const enterpriseApplicationActionCodes = [
   'invite_interview',
 ] as const;
 
-export type EnterpriseApplicationActionCode = (typeof enterpriseApplicationActionCodes)[number];
+export type EnterpriseApplicationActionCode =
+  (typeof enterpriseApplicationActionCodes)[number];
 
 export interface EnterpriseApplicationAvailableActionDto {
   action: EnterpriseApplicationActionCode;
@@ -1344,7 +1397,10 @@ export function getEnterpriseApplicationActionDisabledReason(
   status: ApplicationStatus,
   action: EnterpriseApplicationActionCode,
 ): string {
-  if (status === ApplicationStatus.SuitablePendingInvite && action === 'mark_suitable') {
+  if (
+    status === ApplicationStatus.SuitablePendingInvite &&
+    action === 'mark_suitable'
+  ) {
     return '简历已标记为合适待邀约';
   }
 
@@ -1380,7 +1436,9 @@ export function getEnterpriseApplicationAvailableActions(
     return {
       action,
       enabled,
-      disabledReason: enabled ? undefined : getEnterpriseApplicationActionDisabledReason(status, action),
+      disabledReason: enabled
+        ? undefined
+        : getEnterpriseApplicationActionDisabledReason(status, action),
     };
   });
 }
@@ -1442,7 +1500,9 @@ export const interviewTransitionTargets = {
 export type InterviewTransitionTarget<TStatus extends InterviewStatus> =
   (typeof interviewTransitionTargets)[TStatus][number];
 
-export function getInterviewTransitionTargets(status: InterviewStatus): InterviewStatus[] {
+export function getInterviewTransitionTargets(
+  status: InterviewStatus,
+): InterviewStatus[] {
   return [...interviewTransitionTargets[status]];
 }
 
@@ -1453,7 +1513,9 @@ export function canTransitionInterviewStatus(
   return getInterviewTransitionTargets(fromStatus).includes(toStatus);
 }
 
-export function canReinviteFromInterviewStatus(status: InterviewStatus): boolean {
+export function canReinviteFromInterviewStatus(
+  status: InterviewStatus,
+): boolean {
   return [
     InterviewStatus.Rejected,
     InterviewStatus.Expired,
@@ -1485,7 +1547,8 @@ export interface InterviewActionRequestDto {
 }
 
 export const interviewReadStatusGroupOptions = ['exception'] as const;
-export type InterviewReadStatusGroup = (typeof interviewReadStatusGroupOptions)[number];
+export type InterviewReadStatusGroup =
+  (typeof interviewReadStatusGroupOptions)[number];
 
 export interface InterviewReadQueryDto extends DateRangeQuery {
   status?: InterviewStatus | string;
@@ -1637,7 +1700,9 @@ export interface EnterpriseInterviewDetailDto extends EnterpriseInterviewListIte
   resumeSnapshot?: MaskedResumeSnapshotDto;
 }
 
-export type MiniappInterviewListItemDto = InterviewReadBaseDto;
+export type MiniappInterviewListItemDto = Omit<InterviewReadBaseDto, 'job'> & {
+  job: MiniappApplicationJobSnapshotDto;
+};
 
 export type MiniappInterviewDetailDto = MiniappInterviewListItemDto;
 
@@ -1741,7 +1806,12 @@ export interface EnterpriseTalentKeywordSearchItemDto {
 
 export interface EnterpriseTalentKeywordSearchResponseDto {
   items: EnterpriseTalentKeywordSearchItemDto[];
-  pagination: { page: number; pageSize: number; totalItems: number; totalPages: number };
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
 }
 
 export interface EnterpriseCandidateListItemDto {
@@ -2122,20 +2192,32 @@ export function hasEnterprisePermission(
   return session.permissions.includes(permission);
 }
 
-export type CompanyProfileContentSection = Record<string, string | number | boolean | null>;
+export type CompanyProfileContentSection = Record<
+  string,
+  string | number | boolean | null
+>;
 
-export type CompanyOvertimePolicy = 'no_overtime' | 'occasional_overtime' | 'flexible_work';
+export type CompanyOvertimePolicy =
+  | 'no_overtime'
+  | 'occasional_overtime'
+  | 'flexible_work';
 export type CompanyRestSchedule = 'weekends_off' | 'shift_rotation';
 
 export const companyWorkScheduleMinuteStep = 5;
 
-export const companyOvertimePolicyOptions: ReadonlyArray<{ value: CompanyOvertimePolicy; label: string }> = [
+export const companyOvertimePolicyOptions: ReadonlyArray<{
+  value: CompanyOvertimePolicy;
+  label: string;
+}> = [
   { value: 'no_overtime', label: '不加班' },
   { value: 'occasional_overtime', label: '偶尔加班' },
   { value: 'flexible_work', label: '弹性工作' },
 ];
 
-export const companyRestScheduleOptions: ReadonlyArray<{ value: CompanyRestSchedule; label: string }> = [
+export const companyRestScheduleOptions: ReadonlyArray<{
+  value: CompanyRestSchedule;
+  label: string;
+}> = [
   { value: 'weekends_off', label: '双休' },
   { value: 'shift_rotation', label: '排班轮休' },
 ];
@@ -2147,16 +2229,49 @@ export interface CompanyWorkScheduleDto {
   restSchedule?: CompanyRestSchedule;
 }
 
-export type CompanyBenefitGroupCode = 'insurance' | 'compensation' | 'leave' | 'living';
+export type CompanyBenefitGroupCode =
+  | 'insurance'
+  | 'compensation'
+  | 'leave'
+  | 'living';
 export type CompanyBenefitCode =
-  | 'social_insurance_housing_fund' | 'supplemental_medical' | 'accident_insurance' | 'health_check'
-  | 'year_end_bonus' | 'performance_bonus' | 'guaranteed_salary' | 'base_salary_commission' | 'stock_options' | 'enterprise_annuity' | 'overtime_allowance' | 'night_shift_allowance' | 'holiday_overtime_pay' | 'triple_holiday_pay'
-  | 'paid_annual_leave' | 'employee_trip'
-  | 'meals_provided' | 'meal_allowance' | 'snacks' | 'team_building' | 'accommodation_provided' | 'housing_allowance' | 'work_uniform' | 'shuttle_bus' | 'communication_allowance' | 'heat_allowance' | 'holiday_benefits' | 'birthday_benefits' | 'transportation_allowance';
+  | 'social_insurance_housing_fund'
+  | 'supplemental_medical'
+  | 'accident_insurance'
+  | 'health_check'
+  | 'year_end_bonus'
+  | 'performance_bonus'
+  | 'guaranteed_salary'
+  | 'base_salary_commission'
+  | 'stock_options'
+  | 'enterprise_annuity'
+  | 'overtime_allowance'
+  | 'night_shift_allowance'
+  | 'holiday_overtime_pay'
+  | 'triple_holiday_pay'
+  | 'paid_annual_leave'
+  | 'employee_trip'
+  | 'meals_provided'
+  | 'meal_allowance'
+  | 'snacks'
+  | 'team_building'
+  | 'accommodation_provided'
+  | 'housing_allowance'
+  | 'work_uniform'
+  | 'shuttle_bus'
+  | 'communication_allowance'
+  | 'heat_allowance'
+  | 'holiday_benefits'
+  | 'birthday_benefits'
+  | 'transportation_allowance';
 
 export interface CompanyBenefitDisplayMetaDto {
   maxSelectedItems: number;
-  groups: ReadonlyArray<{ code: CompanyBenefitGroupCode; label: string; items: ReadonlyArray<{ code: CompanyBenefitCode; label: string }> }>;
+  groups: ReadonlyArray<{
+    code: CompanyBenefitGroupCode;
+    label: string;
+    items: ReadonlyArray<{ code: CompanyBenefitCode; label: string }>;
+  }>;
 }
 
 export interface UpdateCompanyWorkScheduleRequestDto {
@@ -2182,9 +2297,31 @@ export interface UpdateCompanyIntroductionRequestDto {
   culture?: string | null;
 }
 
-export type CompanyPromotionCode = 'assessment_promotion' | 'regular_promotion' | 'career_path';
-export type CompanyIncentiveCode = 'regular_salary_adjustment' | 'performance_salary_adjustment' | 'promotion_salary_increase' | 'project_bonus' | 'team_bonus' | 'individual_bonus' | 'performance_commission' | 'stock_options' | 'talent_subsidy';
-export type CompanyTrainingCode = 'senior_junior_mentoring' | 'one_to_one_mentor' | 'paid_pre_job_training' | 'regular_internal_training' | 'professional_skills_training' | 'internal_course_resources' | 'expert_led_team' | 'networking' | 'domestic_overseas_study' | 'campus_training';
+export type CompanyPromotionCode =
+  | 'assessment_promotion'
+  | 'regular_promotion'
+  | 'career_path';
+export type CompanyIncentiveCode =
+  | 'regular_salary_adjustment'
+  | 'performance_salary_adjustment'
+  | 'promotion_salary_increase'
+  | 'project_bonus'
+  | 'team_bonus'
+  | 'individual_bonus'
+  | 'performance_commission'
+  | 'stock_options'
+  | 'talent_subsidy';
+export type CompanyTrainingCode =
+  | 'senior_junior_mentoring'
+  | 'one_to_one_mentor'
+  | 'paid_pre_job_training'
+  | 'regular_internal_training'
+  | 'professional_skills_training'
+  | 'internal_course_resources'
+  | 'expert_led_team'
+  | 'networking'
+  | 'domestic_overseas_study'
+  | 'campus_training';
 
 export interface CompanyTalentDevelopmentDto {
   promotionCodes: CompanyPromotionCode[];
@@ -2201,9 +2338,24 @@ export interface UpdateCompanyTalentDevelopmentRequestDto {
 }
 
 export type CompanyTalentDevelopmentDisplayGroupDto =
-  | { code: 'promotion'; field: 'promotionCodes'; label: string; items: ReadonlyArray<{ code: CompanyPromotionCode; label: string }> }
-  | { code: 'incentive'; field: 'incentiveCodes'; label: string; items: ReadonlyArray<{ code: CompanyIncentiveCode; label: string }> }
-  | { code: 'training'; field: 'trainingCodes'; label: string; items: ReadonlyArray<{ code: CompanyTrainingCode; label: string }> };
+  | {
+      code: 'promotion';
+      field: 'promotionCodes';
+      label: string;
+      items: ReadonlyArray<{ code: CompanyPromotionCode; label: string }>;
+    }
+  | {
+      code: 'incentive';
+      field: 'incentiveCodes';
+      label: string;
+      items: ReadonlyArray<{ code: CompanyIncentiveCode; label: string }>;
+    }
+  | {
+      code: 'training';
+      field: 'trainingCodes';
+      label: string;
+      items: ReadonlyArray<{ code: CompanyTrainingCode; label: string }>;
+    };
 
 export interface CompanyTalentDevelopmentDisplayMetaDto {
   groups: ReadonlyArray<CompanyTalentDevelopmentDisplayGroupDto>;

@@ -17,7 +17,10 @@ export function maskMobile(mobile?: string): string | undefined {
   return `${mobile.slice(0, 3)}****${mobile.slice(-4)}`;
 }
 
-export function toPublicResume(resume: ResumeRecord, avatar: MiniappProfileAvatarDto | null = null) {
+export function toPublicResume(
+  resume: ResumeRecord,
+  avatar: MiniappProfileAvatarDto | null = null,
+) {
   return {
     resumeId: resume.resumeId,
     userId: resume.userId,
@@ -86,7 +89,9 @@ export function toMaskedResumeSnapshot(resume: ResumeRecord) {
   };
 }
 
-export function toEnterpriseApplicationListItem(application: ApplicationRecord) {
+export function toEnterpriseApplicationListItem(
+  application: ApplicationRecord,
+) {
   return {
     applicationId: application.applicationId,
     job: {
@@ -105,8 +110,12 @@ export function toEnterpriseApplicationListItem(application: ApplicationRecord) 
     },
     status: application.status,
     statusSource: application.statusSource,
-    availableActions: getEnterpriseApplicationAvailableActions(application.status),
-    interviewResultSummary: toInterviewResultSummary(application.latestInterview),
+    availableActions: getEnterpriseApplicationAvailableActions(
+      application.status,
+    ),
+    interviewResultSummary: toInterviewResultSummary(
+      application.latestInterview,
+    ),
     submittedAt: application.submittedAt,
     updatedAt: application.updatedAt,
   };
@@ -156,12 +165,10 @@ export function toMiniappApplicationListItem(application: ApplicationRecord) {
     status: application.status,
     submittedAt: application.submittedAt,
     updatedAt: application.updatedAt,
-    interviewResultSummary: toInterviewResultSummary(application.latestInterview),
-    job: {
-      jobId: application.jobId,
-      jobGroupId: application.jobGroupId,
-      title: application.jobTitle,
-    },
+    interviewResultSummary: toInterviewResultSummary(
+      application.latestInterview,
+    ),
+    job: application.jobSnapshot,
     company: {
       companyId: application.companyId,
       companyName: application.companyName,
@@ -177,8 +184,13 @@ export function toMiniappApplicationListItem(application: ApplicationRecord) {
   };
 }
 
-function toInterviewResultSummary(interview: ApplicationInterviewRecord | undefined) {
-  if (!interview || (interview.status !== 'passed' && interview.status !== 'not_passed')) {
+function toInterviewResultSummary(
+  interview: ApplicationInterviewRecord | undefined,
+) {
+  if (
+    !interview ||
+    (interview.status !== 'passed' && interview.status !== 'not_passed')
+  ) {
     return undefined;
   }
 
@@ -222,7 +234,9 @@ export function toEnterpriseInterviewListItem(input: {
     candidate: {
       userId: input.application.userId,
       name: input.application.resumeSnapshot.basicInfo.name,
-      mobileMasked: maskMobile(input.application.resumeSnapshot.basicInfo.mobile),
+      mobileMasked: maskMobile(
+        input.application.resumeSnapshot.basicInfo.mobile,
+      ),
     },
   };
 }
@@ -241,7 +255,10 @@ export function toMiniappInterviewListItem(input: {
   interview: ApplicationInterviewRecord;
   application: ApplicationRecord;
 }) {
-  return toInterviewReadBase(input.interview, input.application);
+  return {
+    ...toInterviewReadBase(input.interview, input.application),
+    job: input.application.jobSnapshot,
+  };
 }
 
 export function toMiniappInterviewDetail(input: {
@@ -257,7 +274,8 @@ export function toAdminInterviewListItem(input: {
 }) {
   return {
     ...toEnterpriseInterviewListItem(input),
-    latestRemark: input.interview.followRecords?.at(-1)?.note ?? input.interview.remark,
+    latestRemark:
+      input.interview.followRecords?.at(-1)?.note ?? input.interview.remark,
   };
 }
 
@@ -302,13 +320,16 @@ export function toEnterpriseCandidateDetail(resume: ResumeRecord) {
     },
     accessibilityTags: resume.accessibilityTags,
     skills: resume.experienceSummary.skills,
-    educationSummary: resume.experienceSummary.educationExperiences.map((item) =>
-      [item.school, item.degree, item.major].filter(Boolean).join(' / '),
+    educationSummary: resume.experienceSummary.educationExperiences.map(
+      (item) =>
+        [item.school, item.degree, item.major].filter(Boolean).join(' / '),
     ),
     workSummary: resume.experienceSummary.workExperiences.map((item) =>
       [item.company, item.title].filter(Boolean).join(' / '),
     ),
-    detailContactNote: resume.disabilityInfo.disabilityAuthStatus ? '联系方式仅供企业沟通候选人使用' : undefined,
+    detailContactNote: resume.disabilityInfo.disabilityAuthStatus
+      ? '联系方式仅供企业沟通候选人使用'
+      : undefined,
     attachmentResumeUrl: attachment?.downloadUrl,
   };
 }
@@ -347,31 +368,39 @@ export function toAdminLeadListItem(lead: ApplicationLeadRecord) {
   };
 }
 
-export function toAdminLeadDetail(lead: ApplicationLeadRecord, application: ApplicationRecord) {
+export function toAdminLeadDetail(
+  lead: ApplicationLeadRecord,
+  application: ApplicationRecord,
+) {
   return {
     ...toAdminLeadListItem(lead),
     resumeSummary: toMaskedResumeSnapshot(application.resumeSnapshot),
     statusHistory: application.statusHistory,
     followRecords: lead.followRecords,
     followUpRecords: lead.followRecords,
-    latestInterview: application.latestInterview ? {
-      interviewId: application.latestInterview.interviewId,
-      applicationId: application.latestInterview.applicationId,
-      status: application.latestInterview.status,
-      interviewTime: application.latestInterview.interviewTime,
-      interviewMethod: application.latestInterview.interviewMethod,
-      interviewAddress: application.latestInterview.interviewAddress,
-      contactName: application.latestInterview.contactName,
-      contactMobile: application.latestInterview.contactMobile,
-      remark: application.latestInterview.remark,
-      statusHistory: application.latestInterview.statusHistory,
-      createdAt: application.latestInterview.createdAt,
-      updatedAt: application.latestInterview.updatedAt,
-    } : undefined,
+    latestInterview: application.latestInterview
+      ? {
+          interviewId: application.latestInterview.interviewId,
+          applicationId: application.latestInterview.applicationId,
+          status: application.latestInterview.status,
+          interviewTime: application.latestInterview.interviewTime,
+          interviewMethod: application.latestInterview.interviewMethod,
+          interviewAddress: application.latestInterview.interviewAddress,
+          contactName: application.latestInterview.contactName,
+          contactMobile: application.latestInterview.contactMobile,
+          remark: application.latestInterview.remark,
+          statusHistory: application.latestInterview.statusHistory,
+          createdAt: application.latestInterview.createdAt,
+          updatedAt: application.latestInterview.updatedAt,
+        }
+      : undefined,
   };
 }
 
-function toInterviewReadBase(interview: ApplicationInterviewRecord, application: ApplicationRecord) {
+function toInterviewReadBase(
+  interview: ApplicationInterviewRecord,
+  application: ApplicationRecord,
+) {
   return {
     interviewId: interview.interviewId,
     applicationId: interview.applicationId,

@@ -1,21 +1,48 @@
 import type { ApplicationRecord, ListRuntimeCopy } from '@/types/models';
 import { getInterviewStatusView } from '@/adapters/miniapp-interview-status';
+import { mapMiniappJob } from '@/adapters/miniapp-job-mapper';
 
 const recordJobSummaries: Array<ApplicationRecord['job']> = [
-  {
-    id: 'job-accessible-pm',
+  mapMiniappJob({
+    jobId: 'job-accessible-pm',
     title: '无障碍产品经理',
-    salaryRange: '12-18K',
     companyName: '益达科技',
-    workDistrict: '滨江区'
-  },
-  {
-    id: 'job-service-qa',
+    salaryMode: 'range',
+    salaryMin: 12000,
+    salaryMax: 18000,
+    headcount: 1,
+    experienceRequirement: '经验不限',
+    educationRequirement: '学历不限',
+    city: '杭州市',
+    district: '滨江区',
+    address: '滨江区',
+    tags: [],
+    accessibilityTags: [],
+    benefits: [],
+    description: '',
+    publishedAt: '2026-06-25T00:00:00.000Z',
+    updatedAt: '2026-06-25T00:00:00.000Z',
+  }),
+  mapMiniappJob({
+    jobId: 'job-service-qa',
     title: '客服质检专员',
-    salaryRange: '6-9K',
     companyName: '暖云服务',
-    workDistrict: '上城区'
-  }
+    salaryMode: 'range',
+    salaryMin: 6000,
+    salaryMax: 9000,
+    headcount: 1,
+    experienceRequirement: '经验不限',
+    educationRequirement: '学历不限',
+    city: '杭州市',
+    district: '上城区',
+    address: '上城区',
+    tags: [],
+    accessibilityTags: [],
+    benefits: [],
+    description: '',
+    publishedAt: '2026-06-24T00:00:00.000Z',
+    updatedAt: '2026-06-24T00:00:00.000Z',
+  }),
 ];
 
 export const applicationRecords: ApplicationRecord[] = [
@@ -27,9 +54,27 @@ export const applicationRecords: ApplicationRecord[] = [
     submittedAt: '2026-06-25 09:30',
     updatedAt: '2026-06-26 10:15',
     timeline: [
-      { id: 'tl-1', time: '06-26 10:15', statusText: '待确认', sourceText: '企业反馈', remark: '企业发起第一轮线上面试，请确认是否参加。' },
-      { id: 'tl-2', time: '06-25 14:20', statusText: '企业已查看', sourceText: '企业反馈', remark: '益达科技已查看你的在线简历。' },
-      { id: 'tl-3', time: '06-25 09:30', statusText: '已投递', sourceText: '系统记录', remark: '投递成功，已生成投递记录。' }
+      {
+        id: 'tl-1',
+        time: '06-26 10:15',
+        statusText: '待确认',
+        sourceText: '企业反馈',
+        remark: '企业发起第一轮线上面试，请确认是否参加。',
+      },
+      {
+        id: 'tl-2',
+        time: '06-25 14:20',
+        statusText: '企业已查看',
+        sourceText: '企业反馈',
+        remark: '益达科技已查看你的在线简历。',
+      },
+      {
+        id: 'tl-3',
+        time: '06-25 09:30',
+        statusText: '已投递',
+        sourceText: '系统记录',
+        remark: '投递成功，已生成投递记录。',
+      },
     ],
     interview: {
       roundIndex: 1,
@@ -40,8 +85,8 @@ export const applicationRecords: ApplicationRecord[] = [
       addressOrLink: '腾讯会议，链接将在确认后展示',
       contactName: '陈老师',
       contactPhone: '0571-88990011',
-      remark: '如需文字沟通，请在确认时备注。'
-    }
+      remark: '如需文字沟通，请在确认时备注。',
+    },
   },
   {
     id: 'app-2',
@@ -51,9 +96,27 @@ export const applicationRecords: ApplicationRecord[] = [
     submittedAt: '2026-06-24 16:08',
     updatedAt: '2026-06-25 11:06',
     timeline: [
-      { id: 'tl-4', time: '06-26 09:30', statusText: '待面试', sourceText: '企业反馈', remark: '你已接受面试邀约，请按约定时间参加。' },
-      { id: 'tl-5', time: '06-25 11:06', statusText: '企业正在继续处理', sourceText: '企业反馈', remark: '企业还在评估岗位匹配情况。' },
-      { id: 'tl-6', time: '06-24 16:08', statusText: '已投递', sourceText: '系统记录', remark: '投递成功，已生成投递记录。' }
+      {
+        id: 'tl-4',
+        time: '06-26 09:30',
+        statusText: '待面试',
+        sourceText: '企业反馈',
+        remark: '你已接受面试邀约，请按约定时间参加。',
+      },
+      {
+        id: 'tl-5',
+        time: '06-25 11:06',
+        statusText: '企业正在继续处理',
+        sourceText: '企业反馈',
+        remark: '企业还在评估岗位匹配情况。',
+      },
+      {
+        id: 'tl-6',
+        time: '06-24 16:08',
+        statusText: '已投递',
+        sourceText: '系统记录',
+        remark: '投递成功，已生成投递记录。',
+      },
     ],
     interview: {
       roundIndex: 1,
@@ -64,8 +127,8 @@ export const applicationRecords: ApplicationRecord[] = [
       addressOrLink: '杭州市上城区暖云服务中心 3 楼',
       contactName: '周老师',
       contactPhone: '0571-88001234',
-      remark: '到达后请联系前台协助引导。'
-    }
+      remark: '到达后请联系前台协助引导。',
+    },
   },
   {
     id: 'app-3',
@@ -76,12 +139,30 @@ export const applicationRecords: ApplicationRecord[] = [
     updatedAt: '2026-06-27 17:20',
     resumeSnapshotCompletion: {
       score: 92,
-      missingItems: []
+      missingItems: [],
     },
     timeline: [
-      { id: 'tl-7', time: '06-27 17:20', statusText: '通过', sourceText: '企业反馈', remark: '企业反馈本轮面试通过，请等待后续联系。' },
-      { id: 'tl-8', time: '06-26 15:00', statusText: '待面试', sourceText: '企业反馈', remark: '面试已结束，正在等待企业反馈最终结果。' },
-      { id: 'tl-9', time: '06-20 13:12', statusText: '已投递', sourceText: '系统记录', remark: '投递成功，已生成投递记录。' }
+      {
+        id: 'tl-7',
+        time: '06-27 17:20',
+        statusText: '通过',
+        sourceText: '企业反馈',
+        remark: '企业反馈本轮面试通过，请等待后续联系。',
+      },
+      {
+        id: 'tl-8',
+        time: '06-26 15:00',
+        statusText: '待面试',
+        sourceText: '企业反馈',
+        remark: '面试已结束，正在等待企业反馈最终结果。',
+      },
+      {
+        id: 'tl-9',
+        time: '06-20 13:12',
+        statusText: '已投递',
+        sourceText: '系统记录',
+        remark: '投递成功，已生成投递记录。',
+      },
     ],
     interview: {
       roundIndex: 1,
@@ -92,26 +173,26 @@ export const applicationRecords: ApplicationRecord[] = [
       addressOrLink: '企业会议系统',
       contactName: '陈老师',
       contactPhone: '0571-88990011',
-      remark: '企业反馈本轮面试通过。'
-    }
-  }
+      remark: '企业反馈本轮面试通过。',
+    },
+  },
 ];
 
 export const recordRuntimeCopy: ListRuntimeCopy = {
   loading: {
     state: 'loading',
     title: '正在加载记录',
-    description: '正在同步你的投递和面试记录，请稍候。'
+    description: '正在同步你的投递和面试记录，请稍候。',
   },
   empty: {
     state: 'empty',
     title: '暂无记录',
-    description: '当前分类还没有记录，有新的投递或面试进展后会在这里展示。'
+    description: '当前分类还没有记录，有新的投递或面试进展后会在这里展示。',
   },
   error: {
     state: 'error',
     title: '记录暂时加载失败',
     description: '当前网络或服务状态不稳定，稍后可重试刷新。',
-    actionText: '重试'
-  }
+    actionText: '重试',
+  },
 };

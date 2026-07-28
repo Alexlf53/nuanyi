@@ -97,7 +97,7 @@ export interface ResumeExperienceSummary {
 
 export interface ApplicationRecord {
   id: string;
-  job: Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'companyLogoUrl' | 'workDistrict'>;
+  job: JobSummary;
   statusText: string;
   statusTone: ApplicationStatusTone;
   submittedAt: string;
