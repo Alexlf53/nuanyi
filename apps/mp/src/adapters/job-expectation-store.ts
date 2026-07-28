@@ -31,6 +31,8 @@ export interface JobExpectationPageViewModel {
   addAction: { text: string; disabled: boolean; unavailableText: string };
   saveAction: { text: string; disabled: boolean; unavailableText: string };
   expectations: Array<StoredJobExpectation & {
+    listTitle: string;
+    listMeta: string;
     editAction: { text: string; disabled: boolean; unavailableText: string };
   }>;
   form: JobExpectationFormValues;
@@ -93,6 +95,15 @@ function createEmptyForm(): JobExpectationFormValues {
   };
 }
 
+function createExpectationListItem(item: StoredJobExpectation) {
+  return {
+    ...item,
+    listTitle: `${item.location.cityName.replace(/市$/, '')}${item.title}`,
+    listMeta: `${item.salaryRange}｜${item.industry}`,
+    editAction: { text: '编辑', disabled: false, unavailableText: '' },
+  };
+}
+
 export function createJobExpectationPageViewModel(editingId?: string): JobExpectationPageViewModel {
   const expectations = sortStoredExpectations(readStoredExpectations());
   const selected = expectations.find((item) => item.id === editingId)
@@ -109,10 +120,7 @@ export function createJobExpectationPageViewModel(editingId?: string): JobExpect
       unavailableText: '最多添加 3 条求职期望',
     },
     saveAction: { text: editingId ? '保存修改' : '保存期望', disabled: false, unavailableText: '' },
-    expectations: expectations.map((item) => ({
-      ...item,
-      editAction: { text: '编辑', disabled: false, unavailableText: '' },
-    })),
+    expectations: expectations.map(createExpectationListItem),
     form: selected ? {
       location: selected.location,
       standardJobCode: selected.standardJobCode,
@@ -125,4 +133,4 @@ export function createJobExpectationPageViewModel(editingId?: string): JobExpect
   };
 }
 
-export const __jobExpectationStoreTestSeams = { jobExpectationsApiSeam, validateForm };
+export const __jobExpectationStoreTestSeams = { jobExpectationsApiSeam, validateForm, createExpectationListItem };

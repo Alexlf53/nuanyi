@@ -228,16 +228,15 @@ async function deleteEditingExpectation() {
           <text class="ny-section-title">{{ viewModel.currentSectionTitle }}</text>
           <text class="job-expectations-page__count" aria-label="已创建期望数量">{{ viewModel.countText }}</text>
         </view>
-        <button v-if="!viewModel.addAction.disabled" class="job-expectations-page__add" @tap="startAdd">{{ viewModel.addAction.text }}</button>
         <view class="job-expectations-page__expectation-list">
-          <view v-for="item in viewModel.expectations" :key="item.id" class="job-expectations-page__expectation" :class="{ 'is-current': item.isCurrent }" role="button" tabindex="0" :aria-label="`编辑${item.title}`" @tap="startEdit(item.id)">
+          <view v-for="item in viewModel.expectations" :key="item.id" class="job-expectations-page__expectation" :class="{ 'is-current': item.isCurrent }" role="button" tabindex="0" :aria-label="`编辑${item.listTitle}`" @tap="startEdit(item.id)">
             <view class="job-expectations-page__expectation-main">
-              <text class="job-expectations-page__expectation-title">{{ item.title }}</text>
-              <text v-if="item.jobCatalogPath" class="job-expectations-page__expectation-meta">{{ item.jobCatalogPath.join(' - ') }}</text>
-              <text class="job-expectations-page__expectation-meta">{{ item.workCity }} · {{ item.salaryRange }} · {{ item.industry }}</text>
+              <text class="job-expectations-page__expectation-title">{{ item.listTitle }}</text>
+              <text class="job-expectations-page__expectation-meta">{{ item.listMeta }}</text>
             </view>
             <text class="job-expectations-page__edit-arrow" aria-hidden="true">›</text>
           </view>
+          <button v-if="!viewModel.addAction.disabled" class="job-expectations-page__add" @tap="startAdd">{{ viewModel.addAction.text }}</button>
         </view>
       </view>
       <template v-else>
@@ -285,7 +284,7 @@ async function deleteEditingExpectation() {
 .job-expectations-page__section-head, .job-expectations-page__expectation, .job-expectations-page__salary-row, .job-expectations-page__bottom, .job-expectations-page__state { display: flex; align-items: center; }
 .job-expectations-page__section-head { justify-content: space-between; gap: 20rpx; margin-bottom: 18rpx; }
 .job-expectations-page__count, .job-expectations-page__expectation-meta, .job-expectations-page__notice { color: var(--ny-color-text-muted); font-size: 26rpx; line-height: 1.5; }
-.job-expectations-page__add { width: 100%; min-height: 80rpx; margin-bottom: 18rpx; border: 1rpx solid var(--ny-color-border); border-radius: var(--ny-radius-control); background: var(--ny-color-filter-bg); color: var(--ny-color-text-secondary); font-size: 28rpx; font-weight: 700; }
+.job-expectations-page__add { width: 100%; min-height: 80rpx; border: 1rpx solid var(--ny-color-border); border-radius: var(--ny-radius-control); background: var(--ny-color-filter-bg); color: var(--ny-color-text-secondary); font-size: 28rpx; font-weight: 700; }
 .job-expectations-page__expectation-list, .job-expectations-page__form { display: flex; flex-direction: column; gap: 18rpx; }
 .job-expectations-page__expectation { justify-content: space-between; gap: 18rpx; padding: 22rpx; border: 1rpx solid var(--ny-color-border); border-radius: var(--ny-radius-card); background: #f9fafb; }
 .job-expectations-page__expectation.is-current { border-color: rgba(16, 167, 163, .42); background: rgba(16, 167, 163, .08); }

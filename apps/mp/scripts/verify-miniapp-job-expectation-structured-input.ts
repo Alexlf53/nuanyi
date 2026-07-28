@@ -51,6 +51,12 @@ assert.equal(stored.title, '文员');
 assert.equal(stored.workCity, '浙江省·杭州市');
 assert.equal(stored.salaryRange, '5000-8000元');
 assert.deepEqual(stored.jobCatalogPath, ['行政', '文职', '文员']);
+assert.deepEqual(__jobExpectationStoreTestSeams.createExpectationListItem(stored), {
+  ...stored,
+  listTitle: '杭州文员',
+  listMeta: '5000-8000元｜互联网/软件/信息技术',
+  editAction: { text: '编辑', disabled: false, unavailableText: '' },
+});
 
 assert.throws(() => __jobExpectationStoreTestSeams.validateForm({
   location,
