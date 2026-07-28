@@ -20,11 +20,7 @@ assert.equal(
   'mp-weixin app.json must expose subPackages as an array for WeChat DevTools preview compatibility'
 );
 assert.equal('subpackages' in appJson, false, 'mp-weixin app.json must not emit an empty lower-case subpackages field that conflicts with subPackages');
-assert.equal(
-  appJson.lazyCodeLoading,
-  'requiredComponents',
-  'mp-weixin app.json must enable required component lazy loading for WeChat DevTools'
-);
+assert.equal('lazyCodeLoading' in appJson, false, 'mp-weixin app.json must not enable lazy component loading because it can delay DevTools app-service startup');
 
 function assertLaunchCondition(configPath) {
   const config = JSON.parse(readFileSync(configPath, 'utf8'));
