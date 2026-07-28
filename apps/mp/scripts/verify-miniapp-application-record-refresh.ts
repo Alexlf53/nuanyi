@@ -2,7 +2,31 @@ import assert from 'node:assert/strict';
 import {
   createApplicationRecordFromCreated
 } from '../src/adapters/miniapp-application-record-mapper.ts';
-import type { ApplicationCreateViewModel, JobSummary } from '../src/types/models.ts';
+import type { ApplicationCreateViewModel, MiniappApplicationCreateResultDto } from '../src/adapters/miniapp-application-mapper.ts';
+
+const job: MiniappApplicationCreateResultDto['job'] = {
+  jobId: 'job-demo-1',
+  title: '客服专员',
+  companyId: 'company-demo-1',
+  companyName: '暖益科技有限公司',
+  salaryMode: 'negotiable',
+  headcount: 1,
+  experienceRequirement: '不限',
+  educationRequirement: '不限',
+  tags: [],
+  accessibilityTags: [],
+  benefits: [],
+  description: '负责客户服务。',
+  province: '浙江省',
+  city: '杭州市',
+  district: '西湖区',
+  address: '西湖区文三路',
+  latitude: 30.2741,
+  longitude: 120.1551,
+  coordinateSystem: 'BD-09',
+  publishedAt: '2026-07-02T02:10:00.000Z',
+  updatedAt: '2026-07-02T02:10:00.000Z',
+};
 
 const created: ApplicationCreateViewModel = {
   applicationId: 'application-new',
@@ -12,6 +36,7 @@ const created: ApplicationCreateViewModel = {
   jobTitle: '客服专员',
   companyId: 'company-demo-1',
   companyName: '暖益科技有限公司',
+  job,
   resumeSnapshotId: 'snapshot-new',
   resumeSnapshotCompletion: {
     score: 86,
@@ -19,15 +44,7 @@ const created: ApplicationCreateViewModel = {
   }
 };
 
-const job: Pick<JobSummary, 'id' | 'title' | 'salaryRange' | 'companyName' | 'workDistrict'> = {
-  id: 'job-demo-1',
-  title: '客服专员',
-  salaryRange: '面议',
-  companyName: '暖益科技有限公司',
-  workDistrict: '西湖区'
-};
-
-const record = createApplicationRecordFromCreated(created, job);
+const record = createApplicationRecordFromCreated(created);
 assert.equal(record.id, 'application-new');
 assert.equal(record.statusText, '已投递');
 assert.equal(record.statusTone, 'info');
