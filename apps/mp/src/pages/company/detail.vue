@@ -86,20 +86,20 @@ function markImageFailed(albumItemId: string) {
     <RuntimeState v-else-if="runtimeCopy" :copy="runtimeCopy" @action="refresh" />
     <template v-else-if="detail">
       <view class="company-detail-page__hero ny-card">
-        <EntityAvatar :image-url="companyLogoUrl" kind="company" :name="companyName" shape="rounded" size="large" />
-        <view class="company-detail-page__identity">
-          <text class="company-detail-page__title">{{ companyName }}</text>
-          <text v-if="companyMeta" class="company-detail-page__meta">{{ companyMeta }}</text>
+        <view class="company-detail-page__hero-header">
+          <EntityAvatar :image-url="companyLogoUrl" kind="company" :name="companyName" shape="rounded" size="large" />
+          <view class="company-detail-page__identity">
+            <text class="company-detail-page__title">{{ companyName }}</text>
+            <text v-if="companyMeta" class="company-detail-page__meta">{{ companyMeta }}</text>
+          </view>
         </view>
-      </view>
-
-      <view class="company-detail-page__quick-info ny-card" role="region" aria-label="公司工作与福利信息">
-        <view v-if="detail.workSchedule.length" class="company-detail-page__schedule">
-          <text v-for="item in detail.workSchedule" :key="item" class="company-detail-page__body">{{ item }}</text>
-        </view>
-        <text class="company-detail-page__subsection-title">福利待遇</text>
-        <view v-if="detail.benefits.length" class="company-detail-page__tags" aria-label="福利待遇">
-          <text v-for="item in detail.benefits" :key="item" class="company-detail-page__tag">{{ item }}</text>
+        <view v-if="detail.workSchedule.length || detail.benefits.length" class="company-detail-page__quick-info" role="region" aria-label="公司工作与福利信息">
+          <view v-if="detail.workSchedule.length" class="company-detail-page__schedule">
+            <text v-for="item in detail.workSchedule" :key="item" class="company-detail-page__body">{{ item }}</text>
+          </view>
+          <view v-if="detail.benefits.length" class="company-detail-page__tags" aria-label="福利待遇">
+            <text v-for="item in detail.benefits" :key="item" class="company-detail-page__tag">{{ item }}</text>
+          </view>
         </view>
       </view>
 
@@ -159,9 +159,15 @@ function markImageFailed(albumItemId: string) {
 
 .company-detail-page__hero {
   display: flex;
+  flex-direction: column;
+  gap: 28rpx;
+  padding: 32rpx;
+}
+
+.company-detail-page__hero-header {
+  display: flex;
   align-items: center;
   gap: 24rpx;
-  padding: 32rpx;
 }
 
 .company-detail-page__identity {
@@ -211,7 +217,6 @@ function markImageFailed(albumItemId: string) {
 .company-detail-page__quick-info {
   flex-direction: column;
   gap: 20rpx;
-  padding: 32rpx;
 }
 
 .company-detail-page__tag {
@@ -227,13 +232,6 @@ function markImageFailed(albumItemId: string) {
 .company-detail-page__section-title {
   font-size: 40rpx;
   line-height: 56rpx;
-}
-
-.company-detail-page__subsection-title {
-  color: var(--ny-color-title);
-  font-size: var(--ny-font-body-size);
-  font-weight: 700;
-  line-height: var(--ny-font-body-line);
 }
 
 .company-detail-page__body {
