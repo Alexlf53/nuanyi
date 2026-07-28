@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import EntityAvatar from '@/components/EntityAvatar.vue';
+import { getJobRequirementTags } from '@/components/job-requirement-tags';
 import type { JobSummary } from '@/types/models';
 
 const props = defineProps<{
@@ -13,7 +14,7 @@ const emit = defineEmits<{
   select: [jobId: string];
 }>();
 
-const jobRequirementTags = computed(() => [props.job.educationRequirement, props.job.experienceRequirement].filter(Boolean));
+const jobRequirementTags = computed(() => getJobRequirementTags(props.job.educationRequirement, props.job.experienceRequirement));
 const displayTags = computed(() => [
   ...jobRequirementTags.value,
   ...props.job.tags.slice(0, 3)

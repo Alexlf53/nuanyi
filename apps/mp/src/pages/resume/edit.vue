@@ -15,6 +15,7 @@ import type {
   SaveMiniappResumeRequestDto
 } from '@/adapters/miniapp-resume-mapper';
 import { createResumeExperienceEditor } from './edit-experience';
+import { buildWorkEndYearOptions, workEndMonthOptions } from './work-experience-period';
 import {
   loadResumeAttachments,
   openResumeAttachment,
@@ -82,6 +83,11 @@ const basicForm = reactive<{
 const genderOptions = [...resumeGenderOptions] as ResumeGender[];
 const workYearsOptions = [...resumeWorkYearsOptions];
 const educationOptions = [...resumeEducationOptions];
+const workEndYearOptions = buildWorkEndYearOptions();
+const workEndPickerYearIndex = ref(0);
+const workEndPickerMonthIndex = ref(0);
+const workEndPickerIsCurrent = ref(false);
+const workEndPickerRange = computed(() => [workEndYearOptions, workEndPickerIsCurrent.value ? [''] : workEndMonthOptions]);
 const defaultBirthMonth = '1988-08';
 
 const advantageForm = reactive({
@@ -205,11 +211,26 @@ function setEducationDegree(event: { detail: { value: number } }) {
   educationDraft.degree = educationOptions[event.detail.value] ?? educationOptions[0];
 }
 
-function setWorkCurrent(event: { detail: { value: number } }) {
-  workDraft.isCurrent = event.detail.value === 1;
-  if (workDraft.isCurrent) {
-    workDraft.endMonth = '';
+function openWorkEndTimePicker() {
+  workEndPickerIsCurrent.value = workDraft.isCurrent;
+  workEndPickerYearIndex.value = workDraft.isCurrent ? 0 : Math.max(workEndYearOptions.indexOf(workDraft.endMonth.slice(0, 4)), 1);
+  workEndPickerMonthIndex.value = Math.max(workEndMonthOptions.indexOf(workDraft.endMonth.slice(5)), 0);
+}
+
+function updateWorkEndTimeColumn(event: { detail: { column: number; value: number } }) {
+  if (event.detail.column === 0) {
+    workEndPickerYearIndex.value = event.detail.value;
+    workEndPickerIsCurrent.value = workEndYearOptions[event.detail.value] === '至今';
+    return;
   }
+  workEndPickerMonthIndex.value = event.detail.value;
+}
+
+function setWorkEndTime(event: { detail: { value: [number, number] } }) {
+  const [yearIndex, monthIndex] = event.detail.value;
+  const year = workEndYearOptions[yearIndex];
+  workDraft.isCurrent = year === '至今';
+  workDraft.endMonth = workDraft.isCurrent ? '' : `${year}-${workEndMonthOptions[monthIndex]}`;
 }
 
 function setBirthMonth(event: { detail: { value: string } }) {
@@ -295,15 +316,15 @@ function verifyWorkDraft() {
     return false;
   }
   if (!workDraft.startMonth) {
-    showError('请选择入职月份');
+    showError('请选择入职时间');
     return false;
   }
   if (!workDraft.isCurrent && !workDraft.endMonth) {
-    showError('请选择离职月份或选择至今');
+    showError('请选择离职时间或选择至今');
     return false;
   }
   if (!workDraft.isCurrent && workDraft.endMonth < workDraft.startMonth) {
-    showError('离职月份不能早于入职月份');
+    showError('离职时间不能早于入职时间');
     return false;
   }
   return true;
@@ -320,11 +341,11 @@ function verifyEducationDraft() {
     return false;
   }
   if (!educationDraft.startMonth || !educationDraft.endMonth) {
-    showError('请选择入学和毕业月份');
+    showError('请选择入学和毕业时间');
     return false;
   }
   if (educationDraft.endMonth < educationDraft.startMonth) {
-    showError('毕业月份不能早于入学月份');
+    showError('毕业时间不能早于入学时间');
     return false;
   }
   return true;
@@ -511,9 +532,9 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
           </picker>
         </label>
         <label class="resume-edit-page__field">
-          <text class="resume-edit-page__label">工作年限</text>
+          <text class="resume-edit-page__label">工作经验</text>
           <picker mode="selector" :range="workYearsOptions" :value="pickerIndex(workYearsOptions, basicForm.workYears)" @change="setWorkYears">
-            <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="工作年限">{{ basicForm.workYears || '请选择工作年限' }}</view>
+            <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="工作经验">{{ basicForm.workYears || '请选择工作经验' }}</view>
           </picker>
         </label>
         <label class="resume-edit-page__field">
@@ -568,21 +589,15 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
             <textarea v-model="workDraft.performance" class="resume-edit-page__textarea resume-edit-page__textarea--compact" aria-label="工作业绩" placeholder="请输入工作业绩（选填）" auto-height />
           </label>
           <label class="resume-edit-page__field">
-            <text class="resume-edit-page__label">入职月份</text>
+            <text class="resume-edit-page__label">入职时间</text>
             <picker mode="date" fields="month" :value="workDraft.startMonth" @change="workDraft.startMonth = $event.detail.value">
-              <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="入职月份">{{ workDraft.startMonth || '请选择入职月份' }}</view>
+              <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="入职时间">{{ workDraft.startMonth || '请选择入职时间' }}</view>
             </picker>
           </label>
           <label class="resume-edit-page__field">
-            <text class="resume-edit-page__label">结束时间</text>
-            <picker mode="selector" :range="['结束月份', '至今']" :value="workDraft.isCurrent ? 1 : 0" @change="setWorkCurrent">
-              <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="结束时间">{{ workDraft.isCurrent ? '至今' : '选择结束月份' }}</view>
-            </picker>
-          </label>
-          <label v-if="!workDraft.isCurrent" class="resume-edit-page__field">
-            <text class="resume-edit-page__label">离职月份</text>
-            <picker mode="date" fields="month" :value="workDraft.endMonth" @change="workDraft.endMonth = $event.detail.value">
-              <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="离职月份">{{ workDraft.endMonth || '请选择离职月份' }}</view>
+            <text class="resume-edit-page__label">离职时间</text>
+            <picker mode="multiSelector" :range="workEndPickerRange" :value="[workEndPickerYearIndex, workEndPickerMonthIndex]" @columnchange="updateWorkEndTimeColumn" @change="setWorkEndTime">
+              <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="离职时间" @tap="openWorkEndTimePicker">{{ workDraft.isCurrent ? '至今' : (workDraft.endMonth || '请选择离职时间') }}</view>
             </picker>
           </label>
         </view>
@@ -619,15 +634,15 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
             <input v-model="educationDraft.major" class="resume-edit-page__input" aria-label="专业" placeholder="请输入专业" />
           </label>
           <label class="resume-edit-page__field">
-            <text class="resume-edit-page__label">入学月份</text>
+            <text class="resume-edit-page__label">入学时间</text>
             <picker mode="date" fields="month" :value="educationDraft.startMonth" @change="educationDraft.startMonth = $event.detail.value">
-              <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="入学月份">{{ educationDraft.startMonth || '请选择入学月份' }}</view>
+              <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="入学时间">{{ educationDraft.startMonth || '请选择入学时间' }}</view>
             </picker>
           </label>
           <label class="resume-edit-page__field">
-            <text class="resume-edit-page__label">毕业月份</text>
+            <text class="resume-edit-page__label">毕业时间</text>
             <picker mode="date" fields="month" :value="educationDraft.endMonth" @change="educationDraft.endMonth = $event.detail.value">
-              <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="毕业月份">{{ educationDraft.endMonth || '请选择毕业月份' }}</view>
+              <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="毕业时间">{{ educationDraft.endMonth || '请选择毕业时间' }}</view>
             </picker>
           </label>
         </view>

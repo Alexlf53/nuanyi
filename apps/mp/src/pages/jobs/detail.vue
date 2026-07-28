@@ -37,7 +37,7 @@ const jobMetaItems = computed(() => {
 
   return [
     { kind: 'location', label: '工作地点', value: [job.value.workCity, job.value.workDistrict].filter(Boolean).join('·') },
-    { kind: 'experience', label: '工作年限', value: job.value.experienceRequirement },
+    { kind: 'experience', label: '工作经验', value: job.value.experienceRequirement },
     { kind: 'education', label: '学历要求', value: job.value.educationRequirement },
   ];
 });
