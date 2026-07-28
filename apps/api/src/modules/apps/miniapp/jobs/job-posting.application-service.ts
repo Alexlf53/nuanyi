@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Inject, Injectable, Optional } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
 import {
   DEFAULT_COORDINATE_SYSTEM,
   companySizeOptions,
@@ -41,9 +41,8 @@ export class MiniappJobPostingApplicationService {
     private readonly recommendationProfileDomainService: MiniappJobRecommendationProfileDomainService,
     @Inject(MiniappSessionService)
     private readonly miniappSessionService: MiniappSessionService,
-    @Optional()
     @Inject(MiniappCompanyPublicSummaryApplicationService)
-    private readonly companySummaryService?: MiniappCompanyPublicSummaryApplicationService,
+    private readonly companySummaryService: MiniappCompanyPublicSummaryApplicationService,
   ) {}
 
   async list(
@@ -181,7 +180,7 @@ export class MiniappJobPostingApplicationService {
   }
 
   private async getCompanySummaries(companyIds: string[]) {
-    return this.companySummaryService?.listByCompanyIds(companyIds) ?? new Map<string, PublicCompanySummary>();
+    return this.companySummaryService.listByCompanyIds(companyIds);
   }
 
   private toPositiveInt(

@@ -3,7 +3,6 @@ import {
   Inject,
   Injectable,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import {
@@ -47,9 +46,8 @@ export class MiniappApplicationApplicationService {
     private readonly jobDomainService: JobPostingDomainService,
     @Inject(StationMessageService)
     private readonly stationMessageService: StationMessageService,
-    @Optional()
     @Inject(MiniappCompanyPublicSummaryApplicationService)
-    private readonly companySummaryService?: MiniappCompanyPublicSummaryApplicationService,
+    private readonly companySummaryService: MiniappCompanyPublicSummaryApplicationService,
   ) {}
 
   async precheck(
@@ -311,7 +309,7 @@ export class MiniappApplicationApplicationService {
   }
 
   private async getCompanySummaries(companyIds: string[]) {
-    return this.companySummaryService?.listByCompanyIds(companyIds) ?? new Map<string, PublicCompanySummary>();
+    return this.companySummaryService.listByCompanyIds(companyIds);
   }
 
   private withCompanySummary<T extends { job: object; company: { companyId: string; companyName: string } }>(item: T, company?: PublicCompanySummary): T {

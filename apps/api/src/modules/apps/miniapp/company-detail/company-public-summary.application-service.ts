@@ -18,7 +18,7 @@ export class MiniappCompanyPublicSummaryApplicationService {
     if (ids.length === 0) return new Map();
 
     const tasks = await this.prisma.companyOnboardingAuditTask.findMany({
-      where: { companyId: { in: ids }, authStatus: 'approved' },
+      where: { companyId: { in: ids }, status: 'approved' },
       orderBy: [{ companyId: 'asc' }, { latestUpdatedAt: 'desc' }, { id: 'desc' }],
       select: {
         companyId: true,
