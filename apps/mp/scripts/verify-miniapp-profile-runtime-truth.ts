@@ -21,13 +21,14 @@ assert.match(profileAdapter, /loadDisabilityCertificationView/, 'profile adapter
 assert.match(profileAdapter, /function mergeCertificationStatus/, 'profile adapter must own certification-to-profile mapping');
 assert.match(profileAdapter, /const resume = await fetchMiniappCurrentResume\(\)/, 'profile API failure must reject instead of returning a local profile');
 assert.match(profileAdapter, /pendingNotice\.state === ['"]error['"] \? ['"]['"] : certification\.status\.description/, 'profile model must suppress redundant certification error copy while retaining the warning status');
-assert.match(profileAdapter, /const profile = await getProfileOverview\(\);[\s\S]*return mergeCertificationStatus\(profile, await loadDisabilityCertificationView\(\)\);/, 'profile and certification reads must resolve together through the profile facade');
+assert.match(profileAdapter, /const avatarUrl = resume\.avatar[\s\S]*profile: createProfileOverview\(resume\)[\s\S]*certification: loadDisabilityCertificationView\(\)/, 'profile shell must render before avatar and certification reads settle');
 assert.doesNotMatch(profileAdapter, /catch\s*\{\s*return profile;/, 'certification read failure must not be swallowed as a successful profile response');
 assert.doesNotMatch(certificationApi, /catch\s*\{/, 'certification API failure must reject instead of returning a local success-shaped state');
 assert.match(profileAdapter, /loadDisabilityCertificationView\(\)/, 'profile certification read must reuse the same fail-closed API seam');
 assert.doesNotMatch(overviewAdapter, /getProfileOverview\(\)/, 'profile overview must not recover from profile fixtures');
 assert.match(profilePage, /RuntimeState[\s\S]*profileRuntimeCopy/, 'profile page must expose formal loading or error state when profile API data is unavailable');
 assert.match(profilePage, /loadProfileOverviewWithCertificationStatus\(\)/, 'profile page must build the overview from the profile API');
+assert.match(profilePage, /certification[\s\S]*mergeCertificationStatus/, 'profile page must apply certification state after rendering the profile shell');
 assert.doesNotMatch(profilePage, /loadProfileTodoSummary|todoSummary/, 'profile page must not render removed todo sections');
 assert.match(profilePage, /function retryProfileRuntime\(\)[\s\S]*refreshProfileRuntime\(\)/, 'profile error retry must reuse the profile runtime read flow');
 assert.match(accountCard, /aria-label="编辑个人信息"[\s\S]*@tap="\$emit\('tap'\)"/, 'profile account card must expose the personal-info edit target');

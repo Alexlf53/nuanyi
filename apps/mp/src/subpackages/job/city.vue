@@ -3,7 +3,6 @@ import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import type { AdministrativeDivisionDto } from '@nuanyi/shared-kernel';
 import { listMiniappAdministrativeDivisions } from '@/adapters/miniapp-administrative-division-api';
-import { savePendingAddressRegionSelection } from '@/adapters/address-region-selection';
 import { useLargeText } from '@/composables/useLargeText';
 import { parseCityRouteQuery } from './job-filter-route-query';
 
@@ -19,13 +18,13 @@ const errorMessage = ref('');
 const initialCity = ref('');
 const initialProvinceCode = ref('');
 const initialCityCode = ref('');
-const selectionTarget = ref<'jobs' | 'address' | 'expectation'>('jobs');
+const selectionTarget = ref<'jobs' | 'expectation'>('jobs');
 
 onLoad((query) => {
   initialCity.value = parseCityRouteQuery(query?.city);
   initialProvinceCode.value = parseCityRouteQuery(query?.provinceCode);
   initialCityCode.value = parseCityRouteQuery(query?.cityCode);
-  selectionTarget.value = query?.target === 'address' ? 'address' : query?.target === 'expectation' ? 'expectation' : 'jobs';
+  selectionTarget.value = query?.target === 'expectation' ? 'expectation' : 'jobs';
   void loadProvinces();
 });
 
@@ -91,20 +90,6 @@ function selectDistrict(code: string) {
 function applyCity() {
   if (!selectedCity.value) {
     uni.showToast({ title: '请选择城市后再应用', icon: 'none' });
-    return;
-  }
-
-  if (selectionTarget.value === 'address') {
-    if (!selectedDistrict.value) {
-      uni.showToast({ title: '请选择区县后再确认', icon: 'none' });
-      return;
-    }
-    savePendingAddressRegionSelection({
-      province: selectedProvince.value?.name || '',
-      city: selectedCity.value.name,
-      district: selectedDistrict.value.name
-    });
-    uni.navigateBack();
     return;
   }
 

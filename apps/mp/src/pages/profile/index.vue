@@ -10,7 +10,7 @@ import ProfileSettingsList from '@/components/profile/ProfileSettingsList.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { clearMiniappSession } from '@/adapters/miniapp-session';
 import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
-import { loadProfileOverviewWithCertificationStatus } from '@/adapters/profile-adapter';
+import { loadProfileOverviewWithCertificationStatus, mergeCertificationStatus } from '@/adapters/profile-adapter';
 import { runMockNavigation } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import type { ProfileAction, ProfileOverview, RuntimeStateCopy } from '@/types/models';
@@ -70,9 +70,23 @@ async function refreshProfileRuntime() {
     description: '正在同步个人资料和求职概览，请稍候。'
   };
   try {
-    const nextProfile = await loadProfileOverviewWithCertificationStatus();
+    const { profile: nextProfile, avatarUrl, certification } = await loadProfileOverviewWithCertificationStatus();
     profile.value = nextProfile;
     profileRuntimeCopy.value = undefined;
+    if (avatarUrl) {
+      void avatarUrl.then((nextAvatarUrl) => {
+        if (profile.value?.id === nextProfile.id) {
+          profile.value = { ...profile.value, avatarUrl: nextAvatarUrl };
+        }
+      });
+    }
+    void certification
+      .then((nextCertification) => {
+        if (profile.value?.id === nextProfile.id) {
+          profile.value = mergeCertificationStatus(profile.value, nextCertification);
+        }
+      })
+      .catch(() => undefined);
   } catch {
     profileRuntimeCopy.value = {
       state: 'error',

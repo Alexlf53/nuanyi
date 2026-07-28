@@ -3,14 +3,19 @@ import { fetchMiniappCurrentResume } from './miniapp-resume-api';
 import { loadMiniappProfileAvatarImage } from './miniapp-profile-avatar-api';
 import type { DisabilityCertificationPendingViewModel, ProfileOverview, ResumeCenterViewModel } from '@/types/models';
 
-async function createProfileOverview(resume: ResumeCenterViewModel): Promise<ProfileOverview> {
+export interface ProfileOverviewLoadResult {
+  profile: ProfileOverview;
+  avatarUrl?: Promise<string | undefined>;
+  certification: Promise<DisabilityCertificationPendingViewModel>;
+}
+
+function createProfileOverview(resume: ResumeCenterViewModel): ProfileOverview {
   const name = resume.basicInfo.name;
 
   return {
     id: resume.userId,
     name,
     avatarText: name.slice(0, 1) || '我',
-    avatarUrl: resume.avatar ? await loadMiniappProfileAvatarImage(resume.avatar) : undefined,
     realNameAuthStatus: '实名状态待同步',
     realNameAuthStatusTone: 'muted',
     disabilityAuthStatus: '认证状态待同步',
@@ -28,7 +33,7 @@ async function createProfileOverview(resume: ResumeCenterViewModel): Promise<Pro
   };
 }
 
-function mergeCertificationStatus(
+export function mergeCertificationStatus(
   profile: ProfileOverview,
   certification: DisabilityCertificationPendingViewModel,
 ): ProfileOverview {
@@ -58,7 +63,17 @@ export async function getProfileOverview(): Promise<ProfileOverview> {
   return createProfileOverview(resume);
 }
 
-export async function loadProfileOverviewWithCertificationStatus(): Promise<ProfileOverview> {
-  const profile = await getProfileOverview();
-  return mergeCertificationStatus(profile, await loadDisabilityCertificationView());
+export async function loadProfileOverviewWithCertificationStatus(): Promise<ProfileOverviewLoadResult> {
+  const resume = await fetchMiniappCurrentResume();
+  if (!resume) {
+    throw new Error('个人资料暂不可用');
+  }
+
+  const avatarUrl = resume.avatar ? loadMiniappProfileAvatarImage(resume.avatar) : undefined;
+
+  return {
+    profile: createProfileOverview(resume),
+    avatarUrl,
+    certification: loadDisabilityCertificationView()
+  };
 }

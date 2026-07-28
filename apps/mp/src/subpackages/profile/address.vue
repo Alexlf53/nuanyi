@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
-import { onLoad, onShow } from '@dcloudio/uni-app';
+import { onLoad } from '@dcloudio/uni-app';
+import type { AdministrativeDivisionDto } from '@nuanyi/shared-kernel';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { readPrimaryAddressWithState, savePrimaryAddress } from '@/adapters/address-adapter';
-import { takePendingAddressRegionSelection } from '@/adapters/address-region-selection';
+import { listMiniappAdministrativeDivisions } from '@/adapters/miniapp-administrative-division-api';
 import { useLargeText } from '@/composables/useLargeText';
 import type { RuntimeStateCopy } from '@/types/models';
 
@@ -23,6 +24,9 @@ const addressRuntimeCopy = ref<RuntimeStateCopy | undefined>({
   description: '正在同步你保存的常用住址，请稍候。'
 });
 const { largeTextEnabled } = useLargeText();
+const regionOptions = ref<AdministrativeDivisionDto[][]>([[], [], []]);
+const regionIndexes = ref([0, 0, 0]);
+const regionPickerLoading = ref(false);
 const regionLabel = computed(() => {
   const value = [form.province, form.city, form.district].filter(Boolean).join(' / ');
   return value || '请选择省、市、区县';
@@ -30,25 +34,56 @@ const regionLabel = computed(() => {
 
 onLoad(() => {
   void refreshAddressRuntime();
+  void loadRegionOptions();
 });
 
-onShow(() => {
-  const selection = takePendingAddressRegionSelection();
-  if (selection) {
-    handleRegionSelection(selection);
+async function loadRegionOptions() {
+  regionPickerLoading.value = true;
+  try {
+    const provinces = await listMiniappAdministrativeDivisions();
+    const cities = await listMiniappAdministrativeDivisions(provinces[0]!.code);
+    const districts = await listMiniappAdministrativeDivisions(cities[0]!.code);
+    regionOptions.value = [provinces, cities, districts];
+  } catch (error) {
+    uni.showToast({ title: error instanceof Error ? error.message : '行政区划加载失败', icon: 'none' });
+  } finally {
+    regionPickerLoading.value = false;
   }
-});
-
-function handleRegionSelection(data: { province: string; city: string; district: string }) {
-  form.province = data.province;
-  form.city = data.city;
-  form.district = data.district;
-  form.longitude = '';
-  form.latitude = '';
 }
 
-function openRegionPicker() {
-  uni.navigateTo({ url: '/subpackages/job/city?target=address' });
+async function handleRegionColumnChange(event: { detail: { column: number; value: number } }) {
+  const { column, value } = event.detail;
+  const nextIndexes = [...regionIndexes.value];
+  nextIndexes[column] = value;
+
+  if (column === 0) {
+    const cities = await listMiniappAdministrativeDivisions(regionOptions.value[0][value]!.code);
+    const districts = await listMiniappAdministrativeDivisions(cities[0]!.code);
+    regionOptions.value = [regionOptions.value[0], cities, districts];
+    regionIndexes.value = [value, 0, 0];
+    return;
+  }
+
+  if (column === 1) {
+    const districts = await listMiniappAdministrativeDivisions(regionOptions.value[1][value]!.code);
+    regionOptions.value = [regionOptions.value[0], regionOptions.value[1], districts];
+    regionIndexes.value = [nextIndexes[0], value, 0];
+    return;
+  }
+
+  regionIndexes.value = nextIndexes;
+}
+
+function applyRegionSelection(event: { detail: { value: number[] } }) {
+  const [provinceIndex, cityIndex, districtIndex] = event.detail.value;
+  const province = regionOptions.value[0][provinceIndex]!;
+  const city = regionOptions.value[1][cityIndex]!;
+  const district = regionOptions.value[2][districtIndex]!;
+  form.province = province.name;
+  form.city = city.name;
+  form.district = district.name;
+  form.longitude = '';
+  form.latitude = '';
 }
 
 async function refreshAddressRuntime() {
@@ -117,10 +152,21 @@ function retryAddressRuntime() {
       <text class="address-page__title" aria-label="住址管理">住址管理</text>
       <view class="address-page__field">
         <text class="address-page__label">所在地区</text>
-        <button class="address-page__region-picker" aria-label="选择省、市、区县" @tap="openRegionPicker">
-          <text :class="{ 'is-placeholder': !form.province || !form.city || !form.district }">{{ regionLabel }}</text>
-          <text class="address-page__region-caret" aria-hidden="true" />
-        </button>
+        <picker
+          class="address-page__region-picker"
+          mode="multiSelector"
+          :disabled="regionPickerLoading"
+          :range="regionOptions"
+          range-key="name"
+          :value="regionIndexes"
+          @change="applyRegionSelection"
+          @columnchange="handleRegionColumnChange"
+        >
+          <view class="address-page__region-picker-content">
+            <text :class="{ 'is-placeholder': !form.province || !form.city || !form.district }">{{ regionPickerLoading ? '正在加载省、市、区县' : regionLabel }}</text>
+            <text class="address-page__region-caret" aria-hidden="true" />
+          </view>
+        </picker>
       </view>
 
       <view class="address-page__field">
@@ -177,7 +223,7 @@ function retryAddressRuntime() {
 }
 
 .address-page__detail-input,
-.address-page__region-picker {
+.address-page__region-picker-content {
   width: 100%;
   box-sizing: border-box;
   border: 1rpx solid var(--ny-color-border);
@@ -190,16 +236,15 @@ function retryAddressRuntime() {
 }
 
 .address-page__region-picker {
-  display: flex;
   width: 100%;
+}
+
+.address-page__region-picker-content {
+  display: flex;
   min-height: 80rpx;
   align-items: center;
   justify-content: space-between;
   text-align: left;
-}
-
-.address-page__region-picker::after {
-  border: 0;
 }
 
 .address-page__region-picker .is-placeholder {
@@ -232,7 +277,7 @@ function retryAddressRuntime() {
 }
 
 .ny-large-text.address-page .address-page__detail-input,
-.ny-large-text.address-page .address-page__region-picker {
+.ny-large-text.address-page .address-page__region-picker-content {
   padding: 26rpx 28rpx;
   font-size: 34rpx;
   line-height: 48rpx;
