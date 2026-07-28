@@ -9,9 +9,9 @@ function readSource(path: string) {
   return readFileSync(join(projectRoot, path), 'utf8');
 }
 
-const resumePageSource = readSource('src/pages/resume/index.vue');
-const resumeEditSource = readSource('src/pages/resume/edit.vue');
-const resumeEditViewSource = readSource('src/pages/resume/edit-view.ts');
+const resumePageSource = readSource('src/subpackages/resume/index.vue');
+const resumeEditSource = readSource('src/subpackages/resume/edit.vue');
+const resumeEditViewSource = readSource('src/subpackages/resume/edit-view.ts');
 
 assert.match(resumePageSource, /resume-page__profile[\s\S]*resume-page__profile-edit[\s\S]*>编辑<\/button>/, 'resume overview must keep the profile edit entry');
 assert.doesNotMatch(resumePageSource, /resume-page__input|<input|<textarea/, 'resume overview must not edit fields inline');

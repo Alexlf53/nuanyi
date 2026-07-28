@@ -5,7 +5,7 @@ import { join } from 'node:path';
 const root = join(import.meta.dirname, '..');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
-const page = read('src/pages/certification/disability.vue');
+const page = read('src/subpackages/certification/disability.vue');
 const adapter = read('src/adapters/disability-certification-adapter.ts');
 const api = read('src/adapters/miniapp-disability-certification-api.ts');
 const mapper = read('src/adapters/miniapp-disability-certification-mapper.ts');

@@ -20,9 +20,9 @@ const recordStoreSource = readSource('src/adapters/miniapp-application-record-st
 const messagesSource = readSource('src/adapters/fixtures/messages.fixture.ts');
 const recordsPageSource = readSource('src/pages/records/index.vue');
 const recordViewSource = readSource('src/pages/records/record-view.ts');
-const detailPageSource = readSource('src/pages/applications/detail.vue');
-const interviewSectionSource = readSource('src/components/applications/ApplicationInterviewSection.vue');
-const messagesPageSource = readSource('src/pages/messages/index.vue');
+const detailPageSource = readSource('src/subpackages/applications/detail.vue');
+const interviewSectionSource = readSource('src/subpackages/applications/components/ApplicationInterviewSection.vue');
+const messagesPageSource = readSource('src/subpackages/messages/index.vue');
 
 assert.match(interviewApiSource, /\/api\/v1\/miniapp\/interviews/, 'interview adapter must call miniapp interviews list API');
 assert.match(interviewApiSource, /\/api\/v1\/miniapp\/interviews\/\$\{encodeURIComponent\(interviewId\)\}/, 'interview adapter must call miniapp interview detail API');

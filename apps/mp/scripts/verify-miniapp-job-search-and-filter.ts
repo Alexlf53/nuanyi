@@ -9,8 +9,8 @@ function readSource(relativePath: string) {
 }
 
 const filtersSource = readSource('src/components/jobs/JobHomeFilters.vue');
-const advancedFiltersSource = readSource('src/pages/jobs/filters.vue');
-const searchPageSource = readSource('src/pages/jobs/search.vue');
+const advancedFiltersSource = readSource('src/subpackages/job/filters.vue');
+const searchPageSource = readSource('src/subpackages/job/search.vue');
 const controllerSource = readSource('src/pages/jobs/useJobSearchController.ts');
 const adapterSource = readSource('src/adapters/job-adapter.ts');
 

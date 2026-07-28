@@ -9,7 +9,7 @@ function readSource(path: string) {
   return readFileSync(join(projectRoot, path), 'utf8');
 }
 
-const messagesPageSource = readSource('src/pages/messages/index.vue');
+const messagesPageSource = readSource('src/subpackages/messages/index.vue');
 const fixtureSource = readSource('src/adapters/fixtures/messages.fixture.ts');
 const modelSource = readSource('src/types/models.ts');
 const adapterSource = [

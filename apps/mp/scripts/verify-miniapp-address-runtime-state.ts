@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const readSource = (path: string) => readFileSync(join(root, path), 'utf8');
-const pageSource = readSource('src/pages/profile/address.vue');
+const pageSource = readSource('src/subpackages/profile/address.vue');
 const adapterSource = readSource('src/adapters/address-adapter.ts');
 
 assert.match(pageSource, /const result = await readPrimaryAddressWithState\(\);[\s\S]*result\.source === 'error'[\s\S]*result\.source === 'empty'/, 'address page must distinguish API error from no-address state');

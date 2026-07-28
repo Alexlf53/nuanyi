@@ -6,7 +6,7 @@ import {
   getInterviewActionButtonText,
   getInterviewActionSyncText,
   type InterviewAction
-} from '@/pages/applications/application-detail-view';
+} from '../application-detail-view';
 
 const props = defineProps<{
   actionSubmitting: InterviewAction | '';

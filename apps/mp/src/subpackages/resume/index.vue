@@ -54,11 +54,11 @@ onShow(() => {
 
 function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit', index?: number) {
   const indexQuery = index === undefined ? '' : `&index=${index}`;
-  uni.navigateTo({ url: `/pages/resume/edit?section=${section}&action=${action}${indexQuery}` });
+  uni.navigateTo({ url: `/subpackages/resume/edit?section=${section}&action=${action}${indexQuery}` });
 }
 
 function openJobExpectations() {
-  uni.navigateTo({ url: '/pages/jobs/expectations' });
+  uni.navigateTo({ url: '/subpackages/job/expectations' });
 }
 </script>
 

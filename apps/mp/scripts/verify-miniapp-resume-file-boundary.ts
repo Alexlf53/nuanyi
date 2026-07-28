@@ -5,7 +5,7 @@ const overviewApi = readFileSync(new URL('../src/adapters/miniapp-resume-api.ts'
 const attachmentReadApi = readFileSync(new URL('../src/adapters/miniapp-resume-attachment-read-api.ts', import.meta.url), 'utf8');
 const attachmentUploadApi = readFileSync(new URL('../src/adapters/miniapp-resume-attachment-upload-api.ts', import.meta.url), 'utf8');
 const adapter = readFileSync(new URL('../src/adapters/resume-adapter.ts', import.meta.url), 'utf8');
-const editPage = readFileSync(new URL('../src/pages/resume/edit.vue', import.meta.url), 'utf8');
+const editPage = readFileSync(new URL('../src/subpackages/resume/edit.vue', import.meta.url), 'utf8');
 
 assert.match(overviewApi, /fetchMiniappCurrentResume[\s\S]*saveMiniappCurrentResume/, 'resume overview must stay behind its dedicated read/write API');
 assert.doesNotMatch(overviewApi, /uploadToken|uploadUrl|attachments\/prepare|downloadMiniappFile/, 'resume overview API must not own attachment upload or read transport');

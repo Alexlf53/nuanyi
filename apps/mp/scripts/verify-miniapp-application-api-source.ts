@@ -12,8 +12,8 @@ function readSource(path: string) {
 const applicationApiSource = readSource('src/adapters/miniapp-application-api.ts');
 const applicationMapperSource = readSource('src/adapters/miniapp-application-mapper.ts');
 const applicationRecordSource = readSource('src/pages/records/index.vue');
-const applicationDetailSource = readSource('src/pages/applications/detail.vue');
-const jobDetailSource = readSource('src/pages/jobs/detail.vue');
+const applicationDetailSource = readSource('src/subpackages/applications/detail.vue');
+const jobDetailSource = readSource('src/subpackages/job/detail.vue');
 
 assert.match(applicationApiSource, /\/api\/v1\/miniapp\/applications\/precheck/, 'application adapter must call precheck API');
 assert.match(applicationApiSource, /\/api\/v1\/miniapp\/applications/, 'application adapter must call create API');

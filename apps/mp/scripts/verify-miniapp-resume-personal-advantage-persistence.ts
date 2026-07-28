@@ -7,7 +7,7 @@ import { mapMiniappResumeResponse } from '../src/adapters/miniapp-resume-mapper'
 const miniappRoot = fileURLToPath(new URL('..', import.meta.url));
 const read = (path: string) => readFileSync(join(miniappRoot, path), 'utf8');
 const mapperSource = read('src/adapters/miniapp-resume-mapper.ts');
-const editSource = read('src/pages/resume/edit.vue');
+const editSource = read('src/subpackages/resume/edit.vue');
 
 const mapped = mapMiniappResumeResponse({
   success: true,

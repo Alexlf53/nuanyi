@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const readSource = (path: string) => readFileSync(join(root, path), 'utf8');
 
-const pageSource = readSource('src/pages/certification/disability.vue');
+const pageSource = readSource('src/subpackages/certification/disability.vue');
 const preflightSource = readSource('src/pages/certification/useDisabilityCertificationPreflight.ts');
 
 assert.match(pageSource, /<CertificationProgressPanel[\s\S]*:status="view\.status"/, 'disability certification page must render progress and current status from the API view');

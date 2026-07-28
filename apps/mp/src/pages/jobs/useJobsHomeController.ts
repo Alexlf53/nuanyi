@@ -436,7 +436,7 @@ export function useJobsHomeController() {
 
   function handleRuntimeAction() {
     if (nearbyRuntimeCopy.value) {
-      uni.navigateTo({ url: '/pages/profile/address' });
+      uni.navigateTo({ url: '/subpackages/profile/address' });
       return;
     }
 

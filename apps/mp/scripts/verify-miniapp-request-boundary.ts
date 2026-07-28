@@ -71,29 +71,29 @@ const profileAdapterSource = readSource('src/adapters/profile-adapter.ts');
 const disabilityCertificationMapperSource = readSource('src/adapters/miniapp-disability-certification-mapper.ts');
 const materialUploadAdapterSource = readSource('src/adapters/disability-certification-upload-adapter.ts');
 const materialViewSource = readSource('src/adapters/disability-certification-material-view.ts');
-const resumePageSource = readSource('src/pages/resume/index.vue');
-const resumeEditPageSource = readSource('src/pages/resume/edit.vue');
-const jobExpectationPageSource = readSource('src/pages/jobs/expectations.vue');
+const resumePageSource = readSource('src/subpackages/resume/index.vue');
+const resumeEditPageSource = readSource('src/subpackages/resume/edit.vue');
+const jobExpectationPageSource = readSource('src/subpackages/job/expectations.vue');
 const jobExpectationAdapterSource = readSource('src/adapters/job-expectation-adapter.ts');
 const recordsPageSource = readSource('src/pages/records/index.vue');
-const applicationDetailPageSource = readSource('src/pages/applications/detail.vue');
-const certificationPageSource = readSource('src/pages/certification/disability.vue');
+const applicationDetailPageSource = readSource('src/subpackages/applications/detail.vue');
+const certificationPageSource = readSource('src/subpackages/certification/disability.vue');
 const profilePageSource = readSource('src/pages/profile/index.vue');
-const messagesPageSource = readSource('src/pages/messages/index.vue');
+const messagesPageSource = readSource('src/subpackages/messages/index.vue');
 const pageComponentSource = [
   readSource('src/pages/jobs/index.vue'),
-  readSource('src/pages/jobs/detail.vue'),
+  readSource('src/subpackages/job/detail.vue'),
   jobExpectationPageSource,
-  readSource('src/pages/resume/index.vue'),
-  readSource('src/pages/resume/edit.vue'),
+  readSource('src/subpackages/resume/index.vue'),
+  readSource('src/subpackages/resume/edit.vue'),
   readSource('src/pages/records/index.vue'),
-  readSource('src/pages/applications/detail.vue'),
-  readSource('src/pages/certification/disability.vue'),
+  readSource('src/subpackages/applications/detail.vue'),
+  readSource('src/subpackages/certification/disability.vue'),
   readSource('src/pages/profile/index.vue'),
-  readSource('src/pages/messages/index.vue'),
+  readSource('src/subpackages/messages/index.vue'),
   readSource('src/components/BottomActionBar.vue'),
   readSource('src/components/JobCard.vue'),
-  readSource('src/components/applications/ApplicationInterviewSection.vue'),
+  readSource('src/subpackages/applications/components/ApplicationInterviewSection.vue'),
   readSource('src/components/certification/SafeMaterialPreview.vue'),
   readSource('src/components/profile/ProfileCertificationEntry.vue'),
   readSource('src/components/records/RecordCard.vue'),
@@ -152,7 +152,7 @@ const mvpRuntimeBoundarySource = [
 ].join('\n');
 const publishedJobSource = [
   readSource('src/pages/jobs/index.vue'),
-  readSource('src/pages/jobs/detail.vue'),
+  readSource('src/subpackages/job/detail.vue'),
   readSource('src/components/jobs/JobListSection.vue'),
   readSource('src/components/JobCard.vue'),
   readSource('src/adapters/job-adapter.ts'),

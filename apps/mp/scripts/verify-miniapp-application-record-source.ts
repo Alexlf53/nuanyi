@@ -12,8 +12,8 @@ function readSource(path) {
 const recordsSource = readSource('src/pages/records/index.vue');
 const recordCardSource = readSource('src/components/records/RecordCard.vue');
 const recordStatusSectionSource = readSource('src/components/records/RecordStatusSection.vue');
-const detailSource = readSource('src/pages/applications/detail.vue');
-const applicationInterviewSectionSource = readSource('src/components/applications/ApplicationInterviewSection.vue');
+const detailSource = readSource('src/subpackages/applications/detail.vue');
+const applicationInterviewSectionSource = readSource('src/subpackages/applications/components/ApplicationInterviewSection.vue');
 const storeSource = readSource('src/adapters/miniapp-application-record-store.ts');
 const mapperSource = readSource('src/adapters/miniapp-application-record-mapper.ts');
 const applicationAdapterSource = readSource('src/adapters/application-adapter.ts');

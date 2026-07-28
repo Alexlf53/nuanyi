@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { PublicCompanyDetailContentDto } from '@nuanyi/shared-kernel';
 import { mapCompanyDetail, mergeJobEmployeeBenefits } from '../src/adapters/company-detail-adapter.ts';
 
-const page = readFileSync(new URL('../src/pages/jobs/detail.vue', import.meta.url), 'utf8');
+const page = readFileSync(new URL('../src/subpackages/job/detail.vue', import.meta.url), 'utf8');
 const adapter = readFileSync(new URL('../src/adapters/company-detail-adapter.ts', import.meta.url), 'utf8');
 const jobApi = readFileSync(new URL('../src/adapters/miniapp-job-api.ts', import.meta.url), 'utf8');
 

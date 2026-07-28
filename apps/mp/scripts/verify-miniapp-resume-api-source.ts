@@ -12,8 +12,8 @@ function readSource(path: string) {
 const resumeApiSource = readSource('src/adapters/miniapp-resume-api.ts');
 const resumeAdapterSource = readSource('src/adapters/resume-adapter.ts');
 const resumeMapperSource = readSource('src/adapters/miniapp-resume-mapper.ts');
-const resumePageSource = readSource('src/pages/resume/index.vue');
-const resumeEditSource = readSource('src/pages/resume/edit.vue');
+const resumePageSource = readSource('src/subpackages/resume/index.vue');
+const resumeEditSource = readSource('src/subpackages/resume/edit.vue');
 const profilePageSource = readSource('src/pages/profile/index.vue');
 const pagesSource = readSource('src/pages.json');
 

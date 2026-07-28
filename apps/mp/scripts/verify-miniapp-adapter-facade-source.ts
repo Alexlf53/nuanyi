@@ -55,21 +55,21 @@ const resumeAdapterSource = readSource('src/adapters/resume-adapter.ts');
 const disabilityCertificationAdapterSource = readSource('src/adapters/disability-certification-adapter.ts');
 const pagesSource = [
   readSource('src/pages/jobs/index.vue'),
-  readSource('src/pages/jobs/detail.vue'),
-  readSource('src/pages/applications/detail.vue'),
-  readSource('src/pages/messages/index.vue'),
+  readSource('src/subpackages/job/detail.vue'),
+  readSource('src/subpackages/applications/detail.vue'),
+  readSource('src/subpackages/messages/index.vue'),
   readSource('src/pages/profile/index.vue'),
-  readSource('src/pages/resume/index.vue'),
-  readSource('src/pages/certification/disability.vue')
+  readSource('src/subpackages/resume/index.vue'),
+  readSource('src/subpackages/certification/disability.vue')
 ].join('\n');
 const migratedPagesSource = [
   readSource('src/pages/jobs/index.vue'),
-  readSource('src/pages/jobs/detail.vue'),
-  readSource('src/pages/applications/detail.vue'),
+  readSource('src/subpackages/job/detail.vue'),
+  readSource('src/subpackages/applications/detail.vue'),
   readSource('src/pages/records/index.vue'),
-  readSource('src/pages/messages/index.vue'),
+  readSource('src/subpackages/messages/index.vue'),
   readSource('src/pages/profile/index.vue'),
-  readSource('src/pages/resume/index.vue')
+  readSource('src/subpackages/resume/index.vue')
 ].join('\n');
 const pageComponentComposableSource = collectSourceFiles('src/pages')
   .concat(collectSourceFiles('src/components'), collectSourceFiles('src/composables'))

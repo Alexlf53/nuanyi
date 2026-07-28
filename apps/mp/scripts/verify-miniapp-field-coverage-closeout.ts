@@ -7,8 +7,8 @@ import { mapMiniappJob } from '../src/adapters/miniapp-job-mapper';
 
 const miniappRoot = fileURLToPath(new URL('..', import.meta.url));
 const read = (path: string) => readFileSync(join(miniappRoot, path), 'utf8');
-const resumeEdit = read('src/pages/resume/edit.vue');
-const resumePage = read('src/pages/resume/index.vue');
+const resumeEdit = read('src/subpackages/resume/edit.vue');
+const resumePage = read('src/subpackages/resume/index.vue');
 assert.match(resumeEdit, /basicForm\.birthMonth/);
 assert.match(resumeEdit, /birthMonth: basicForm\.birthMonth\.trim\(\) \|\| undefined/);
 assert.equal(formatExpectationCity({ provinceCode: '330000', provinceName: '浙江省', cityCode: '330100', cityName: '杭州市' }), '浙江省·杭州市');

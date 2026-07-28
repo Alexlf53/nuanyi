@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
-const page = read('src/pages/jobs/city.vue');
+const page = read('src/subpackages/job/city.vue');
 const adapter = read('src/adapters/miniapp-administrative-division-api.ts');
 const controller = read('src/pages/jobs/useJobsHomeController.ts');
 

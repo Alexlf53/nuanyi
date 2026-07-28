@@ -8,7 +8,7 @@ const readSource = (path: string) => readFileSync(join(root, path), 'utf8');
 
 const adapterSource = readSource('src/adapters/message-adapter.ts');
 const storeSource = readSource('src/adapters/notification-store.ts');
-const pageSource = readSource('src/pages/messages/index.vue');
+const pageSource = readSource('src/subpackages/messages/index.vue');
 
 assert.match(adapterSource, /export type DataSourceState = 'api' \| 'error';/, 'message adapter must expose explicit API and error states');
 assert.match(adapterSource, /export function getInitialMessageState\(\)/, 'message page must start from an explicit loading-safe empty state');

@@ -118,7 +118,7 @@ onBeforeUnmount(() => {
 });
 
 function openJob(jobId: string) {
-  uni.navigateTo({ url: `/pages/jobs/detail?id=${jobId}` });
+  uni.navigateTo({ url: `/subpackages/job/detail?id=${jobId}` });
 }
 
 </script>

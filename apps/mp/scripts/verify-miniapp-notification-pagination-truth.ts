@@ -8,7 +8,7 @@ const readSource = (path: string) => readFileSync(join(root, path), 'utf8');
 
 const store = readSource('src/adapters/notification-store.ts');
 const adapter = readSource('src/adapters/message-adapter.ts');
-const page = readSource('src/pages/messages/index.vue');
+const page = readSource('src/subpackages/messages/index.vue');
 
 assert.match(store, /function applyReadState[\s\S]*items\.map[\s\S]*unread: false/, 'message store must update read state within the loaded items');
 assert.match(store, /markNotificationRead\(messageId: string, current\?:/, 'single read must accept the current loaded message window');

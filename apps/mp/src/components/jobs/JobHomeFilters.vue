@@ -43,7 +43,7 @@ const selectedExpectationCity = computed(() => selectedExpectation.value?.workCi
 
 function openCityPage() {
   const city = encodeURIComponent(selectedExpectationCity.value === '城市' ? '' : selectedExpectationCity.value);
-  uni.navigateTo({ url: `/pages/jobs/city?city=${city}` });
+  uni.navigateTo({ url: `/subpackages/job/city?city=${city}` });
 }
 
 function openFilterPage() {
@@ -58,15 +58,15 @@ function openFilterPage() {
     disabilityType: props.query.disabilityType,
     disabilityLevel: props.query.disabilityLevel,
   }));
-  uni.navigateTo({ url: `/pages/jobs/filters?query=${query}` });
+  uni.navigateTo({ url: `/subpackages/job/filters?query=${query}` });
 }
 
 function openExpectations() {
-  uni.navigateTo({ url: '/pages/jobs/expectations' });
+  uni.navigateTo({ url: '/subpackages/job/expectations' });
 }
 
 function openSearchPage() {
-  uni.navigateTo({ url: '/pages/jobs/search' });
+  uni.navigateTo({ url: '/subpackages/job/search' });
 }
 
 function selectLatest() {
@@ -87,7 +87,7 @@ function selectNearby() {
       confirmText: '前往添加住址',
       success: ({ confirm }) => {
         if (confirm) {
-          uni.navigateTo({ url: '/pages/profile/address' });
+          uni.navigateTo({ url: '/subpackages/profile/address' });
         }
       }
     });

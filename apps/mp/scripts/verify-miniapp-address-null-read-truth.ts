@@ -16,7 +16,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const readSource = (path: string) => readFileSync(join(root, path), 'utf8');
 const apiSource = readSource('src/adapters/miniapp-preference-api.ts');
 const adapterSource = readSource('src/adapters/address-adapter.ts');
-const pageSource = readSource('src/pages/profile/address.vue');
+const pageSource = readSource('src/subpackages/profile/address.vue');
 
 assert.match(apiSource, /MiniappApiEnvelope<MiniappAddressDto \| null> \| MiniappAddressDto \| null/, 'address read must accept the formal null response');
 assert.match(apiSource, /const address = unwrap\(response, '住址加载失败'\);[\s\S]*address === null \? undefined : normalizeMiniappAddressContract\(address\)/, 'null must be handled before normalization');

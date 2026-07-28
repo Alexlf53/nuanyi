@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
-import ApplicationInterviewSection from '@/components/applications/ApplicationInterviewSection.vue';
+import ApplicationInterviewSection from './components/ApplicationInterviewSection.vue';
 import ApplicationResumeSnapshot from '@/components/applications/ApplicationResumeSnapshot.vue';
 import ApplicationSummaryCard from '@/components/applications/ApplicationSummaryCard.vue';
 import ApplicationTimeline from '@/components/applications/ApplicationTimeline.vue';

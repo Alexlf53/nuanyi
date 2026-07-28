@@ -9,7 +9,7 @@ function readSource(path: string) {
   return readFileSync(join(projectRoot, path), 'utf8');
 }
 
-const pageSource = readSource('src/pages/certification/disability.vue');
+const pageSource = readSource('src/subpackages/certification/disability.vue');
 const adapterSource = readSource('src/adapters/disability-certification-adapter.ts');
 const mapperSource = readSource('src/adapters/miniapp-disability-certification-mapper.ts');
 const apiSource = readSource('src/adapters/miniapp-disability-certification-api.ts');

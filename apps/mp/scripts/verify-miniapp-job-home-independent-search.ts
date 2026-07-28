@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const miniappRoot = fileURLToPath(new URL('..', import.meta.url));
 const readMiniapp = (path: string) => readFileSync(join(miniappRoot, path), 'utf8');
 
-const pageSource = readMiniapp('src/pages/jobs/search.vue');
+const pageSource = readMiniapp('src/subpackages/job/search.vue');
 const controllerSource = readMiniapp('src/pages/jobs/useJobSearchController.ts');
 const homeFiltersSource = readMiniapp('src/components/jobs/JobHomeFilters.vue');
 const pagesJsonSource = readMiniapp('src/pages.json');

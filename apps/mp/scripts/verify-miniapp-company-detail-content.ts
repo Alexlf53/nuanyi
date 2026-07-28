@@ -4,8 +4,8 @@ import { mapAddressDetail } from '../src/adapters/company-detail-adapter.ts';
 
 const adapter = readFileSync(new URL('../src/adapters/miniapp-company-detail-api.ts', import.meta.url), 'utf8');
 const mapper = readFileSync(new URL('../src/adapters/company-detail-adapter.ts', import.meta.url), 'utf8');
-const page = readFileSync(new URL('../src/pages/company/detail.vue', import.meta.url), 'utf8');
-const jobDetail = readFileSync(new URL('../src/pages/jobs/detail.vue', import.meta.url), 'utf8');
+const page = readFileSync(new URL('../src/subpackages/company/detail.vue', import.meta.url), 'utf8');
+const jobDetail = readFileSync(new URL('../src/subpackages/job/detail.vue', import.meta.url), 'utf8');
 
 assert.match(adapter, /miniapp\/companies/);
 assert.match(adapter, /PublicCompanyDetailContentDto/);

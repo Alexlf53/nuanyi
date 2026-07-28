@@ -9,7 +9,7 @@ const readSource = (path: string) => readFileSync(join(projectRoot, path), 'utf8
 const runtimeMockSource = readSource('src/composables/useRuntimeMock.ts');
 const jobPageSource = readSource('src/pages/jobs/index.vue');
 const recordsPageSource = readSource('src/pages/records/index.vue');
-const messagesPageSource = readSource('src/pages/messages/index.vue');
+const messagesPageSource = readSource('src/subpackages/messages/index.vue');
 
 assert.match(runtimeMockSource, /const runtimeEnvironment = import\.meta\.env as RuntimeDebugEnvironment/, 'runtime debug controls must read build-time environment through an explicit type boundary');
 assert.match(runtimeMockSource, /runtimeEnvironment\.DEV/, 'runtime debug controls must be limited to development builds');

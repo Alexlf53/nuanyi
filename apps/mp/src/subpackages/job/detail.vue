@@ -9,8 +9,9 @@ import { loadCompanyDetail, mergeJobEmployeeBenefits, type CompanyDetailViewMode
 import { getNearbyJobDependencyState } from '@/adapters/address-adapter';
 import { getJobDetail, loadJobDetailWithState } from '@/adapters/job-adapter';
 import { useLargeText } from '@/composables/useLargeText';
-import jobLocationStaticMap from '@/static/jobs/job-location-static-map.png';
 import type { JobSummary, RuntimeStateCopy } from '@/types/models';
+
+const jobLocationStaticMap = './job-location-static-map.png';
 
 const job = ref<JobSummary | undefined>(getJobDetail());
 const companyDetail = ref<CompanyDetailViewModel>();
@@ -125,7 +126,7 @@ function showApplicationBlockedModal(reason: 'job_not_found' | 'job_not_publishe
       cancelText: '取消投递',
       confirmText: '去认证',
       success: ({ confirm }) => {
-        if (confirm) uni.navigateTo({ url: '/pages/certification/disability' });
+        if (confirm) uni.navigateTo({ url: '/subpackages/certification/disability' });
       }
     });
     return;
@@ -166,11 +167,11 @@ function goJobs() {
 
 function openCompanyDetail() {
   if (!job.value?.companyId || job.value.companyId === 'company-id-pending') return;
-  uni.navigateTo({ url: `/pages/company/detail?companyId=${encodeURIComponent(job.value.companyId)}&companyName=${encodeURIComponent(job.value.companyName)}` });
+  uni.navigateTo({ url: `/subpackages/company/detail?companyId=${encodeURIComponent(job.value.companyId)}&companyName=${encodeURIComponent(job.value.companyName)}` });
 }
 
 function openAddressManagement() {
-  uni.navigateTo({ url: '/pages/profile/address' });
+  uni.navigateTo({ url: '/subpackages/profile/address' });
 }
 
 function handleAddressUpdated() {

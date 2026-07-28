@@ -9,15 +9,15 @@ function readSource(path: string) {
   return readFileSync(join(projectRoot, path), 'utf8');
 }
 
-const resumePageSource = readSource('src/pages/resume/index.vue');
-const resumeEditSource = readSource('src/pages/resume/edit.vue');
-const resumeEditViewSource = readSource('src/pages/resume/edit-view.ts');
-const applicationDetailSource = readSource('src/pages/applications/detail.vue');
-const applicationDetailViewSource = readSource('src/pages/applications/application-detail-view.ts');
-const applicationInterviewSectionSource = readSource('src/components/applications/ApplicationInterviewSection.vue');
+const resumePageSource = readSource('src/subpackages/resume/index.vue');
+const resumeEditSource = readSource('src/subpackages/resume/edit.vue');
+const resumeEditViewSource = readSource('src/subpackages/resume/edit-view.ts');
+const applicationDetailSource = readSource('src/subpackages/applications/detail.vue');
+const applicationDetailViewSource = readSource('src/subpackages/applications/application-detail-view.ts');
+const applicationInterviewSectionSource = readSource('src/subpackages/applications/components/ApplicationInterviewSection.vue');
 const recordsPageSource = readSource('src/pages/records/index.vue');
 const recordCardSource = readSource('src/components/records/RecordCard.vue');
-const messagesPageSource = readSource('src/pages/messages/index.vue');
+const messagesPageSource = readSource('src/subpackages/messages/index.vue');
 const applicationAdapterSource = readSource('src/adapters/application-adapter.ts');
 const interviewAdapterSource = readSource('src/adapters/interview-adapter.ts');
 const interviewStatusSource = readSource('src/adapters/miniapp-interview-status.ts');

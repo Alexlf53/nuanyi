@@ -9,11 +9,11 @@ const readMiniapp = (path: string) => readFileSync(join(miniappRoot, path), 'utf
 
 const filtersSource = readMiniapp('src/components/jobs/JobHomeFilters.vue');
 const controllerSource = readMiniapp('src/pages/jobs/useJobsHomeController.ts');
-const expectationsPageSource = readMiniapp('src/pages/jobs/expectations.vue');
+const expectationsPageSource = readMiniapp('src/subpackages/job/expectations.vue');
 const expectationApiSource = readMiniapp('src/adapters/miniapp-job-expectation-api.ts');
 const storeSource = readMiniapp('src/adapters/job-expectation-store.ts');
 const querySource = readMiniapp('src/adapters/miniapp-job-list-query.ts');
-const citySource = readMiniapp('src/pages/jobs/city.vue');
+const citySource = readMiniapp('src/subpackages/job/city.vue');
 const sharedSource = readFileSync(join(miniappRoot, '..', '..', 'packages/shared-kernel/src/contracts/index.ts'), 'utf8');
 const expectationContract = sharedSource.slice(sharedSource.indexOf('export interface MiniappJobExpectationDto'), sharedSource.indexOf('export interface MiniappJobExpectationsDto'));
 

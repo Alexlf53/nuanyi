@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
-const page = read('src/pages/jobs/filters.vue');
+const page = read('src/subpackages/job/filters.vue');
 const pageController = read('src/pages/jobs/index.vue');
 const controller = read('src/pages/jobs/useJobsHomeController.ts');
 const query = read('src/adapters/miniapp-job-list-query.ts');

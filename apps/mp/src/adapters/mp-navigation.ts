@@ -3,31 +3,31 @@ import type { MessageItem } from '@/types/models';
 
 export function navigateMessage(item: MessageItem) {
   if (item.relatedId && (item.relatedType === 'application' || item.relatedType === 'interview')) {
-    uni.navigateTo({ url: `/pages/applications/detail?id=${item.relatedId}${item.relatedType === 'interview' ? '&focus=interview' : ''}` });
+    uni.navigateTo({ url: `/subpackages/applications/detail?id=${item.relatedId}${item.relatedType === 'interview' ? '&focus=interview' : ''}` });
     return;
   }
 
-  uni.navigateTo({ url: '/pages/messages/index' });
+  uni.navigateTo({ url: '/subpackages/messages/index' });
 }
 
 export function runMockNavigation(target: MockNavigationTarget) {
   switch (target.type) {
     case 'applicationDetail':
       uni.navigateTo({
-        url: `/pages/applications/detail?id=${target.applicationId}${target.focus === 'interview' ? '&focus=interview' : ''}`
+        url: `/subpackages/applications/detail?id=${target.applicationId}${target.focus === 'interview' ? '&focus=interview' : ''}`
       });
       return;
     case 'disabilityCertification':
-      uni.navigateTo({ url: '/pages/certification/disability' });
+      uni.navigateTo({ url: '/subpackages/certification/disability' });
       return;
     case 'jobDetail':
-      uni.navigateTo({ url: `/pages/jobs/detail?id=${target.jobId}` });
+      uni.navigateTo({ url: `/subpackages/job/detail?id=${target.jobId}` });
       return;
     case 'jobExpectations':
-      uni.navigateTo({ url: '/pages/jobs/expectations' });
+      uni.navigateTo({ url: '/subpackages/job/expectations' });
       return;
     case 'address':
-      uni.navigateTo({ url: '/pages/profile/address' });
+      uni.navigateTo({ url: '/subpackages/profile/address' });
       return;
     case 'login':
       uni.navigateTo({ url: '/pages/auth/login' });
@@ -35,10 +35,10 @@ export function runMockNavigation(target: MockNavigationTarget) {
     case 'resume':
       uni.navigateTo({
         url: target.section === 'attachment'
-          ? '/pages/resume/edit?section=attachment&action=edit'
+          ? '/subpackages/resume/edit?section=attachment&action=edit'
           : target.section === 'basic'
-            ? '/pages/resume/edit?section=basic&action=edit'
-            : '/pages/resume/index'
+            ? '/subpackages/resume/edit?section=basic&action=edit'
+            : '/subpackages/resume/index'
       });
       return;
     case 'resetPassword':
@@ -48,7 +48,7 @@ export function runMockNavigation(target: MockNavigationTarget) {
       uni.switchTab({ url: '/pages/records/index' });
       return;
     case 'messages':
-      uni.navigateTo({ url: '/pages/messages/index' });
+      uni.navigateTo({ url: '/subpackages/messages/index' });
       return;
     case 'toast':
       uni.showToast({ title: target.title, icon: 'none' });

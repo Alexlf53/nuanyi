@@ -65,11 +65,11 @@ onBeforeUnmount(() => {
 
 function openWorkCityPicker() {
   const { provinceCode, cityCode, cityName } = form.value.location;
-  uni.navigateTo({ url: `/pages/jobs/city?target=expectation&provinceCode=${encodeURIComponent(provinceCode)}&cityCode=${encodeURIComponent(cityCode)}&city=${encodeURIComponent(cityName)}` });
+  uni.navigateTo({ url: `/subpackages/job/city?target=expectation&provinceCode=${encodeURIComponent(provinceCode)}&cityCode=${encodeURIComponent(cityCode)}&city=${encodeURIComponent(cityName)}` });
 }
 
 function openStandardJobPicker() {
-  uni.navigateTo({ url: '/pages/jobs/expectation-job-picker' });
+  uni.navigateTo({ url: '/subpackages/job/expectation-job-picker' });
 }
 
 function handleWorkCitySelection(location: JobExpectationFormValues['location']) {
@@ -168,7 +168,7 @@ function startAdd() {
     uni.showToast({ title: '最多添加 3 条求职期望', icon: 'none' });
     return;
   }
-  uni.navigateTo({ url: '/pages/jobs/expectations?mode=add' });
+  uni.navigateTo({ url: '/subpackages/job/expectations?mode=add' });
 }
 
 function prepareAdd() {
@@ -185,7 +185,7 @@ function prepareAdd() {
 }
 
 function startEdit(expectationId: string) {
-  uni.navigateTo({ url: `/pages/jobs/expectations?mode=edit&id=${encodeURIComponent(expectationId)}` });
+  uni.navigateTo({ url: `/subpackages/job/expectations?mode=edit&id=${encodeURIComponent(expectationId)}` });
 }
 
 function retryRuntime() {

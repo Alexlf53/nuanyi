@@ -7,7 +7,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const readSource = (path: string) => readFileSync(join(root, path), 'utf8');
 
 const profilePage = readSource('src/pages/profile/index.vue');
-const certificationPage = readSource('src/pages/certification/disability.vue');
+const certificationPage = readSource('src/subpackages/certification/disability.vue');
 const profileAdapter = readSource('src/adapters/profile-adapter.ts');
 const overviewAdapter = readSource('src/adapters/me-overview-adapter.ts');
 const pagesConfig = readSource('src/pages.json');

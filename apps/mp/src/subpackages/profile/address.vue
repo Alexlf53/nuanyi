@@ -44,7 +44,7 @@ function handleRegionSelection(data: { province: string; city: string; district:
 }
 
 function openRegionPicker() {
-  uni.navigateTo({ url: '/pages/jobs/city?target=address' });
+  uni.navigateTo({ url: '/subpackages/job/city?target=address' });
 }
 
 async function refreshAddressRuntime() {

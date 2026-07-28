@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const pageSource = readFileSync(join(root, 'src/pages/profile/address.vue'), 'utf8');
+const pageSource = readFileSync(join(root, 'src/subpackages/profile/address.vue'), 'utf8');
 
 assert.match(pageSource, /role="form" aria-label="住址管理表单，选择所在地区并填写详细地址"/, 'form label must describe the reduced address form');
 assert.match(pageSource, /所在地区[\s\S]*aria-label="选择省、市、区县"[\s\S]*详细地址/, 'address page must expose one region picker and a detail address field');

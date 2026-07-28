@@ -13,10 +13,10 @@ const interviewApiSource = readSource('src/adapters/miniapp-interview-api.ts');
 const interviewMapperSource = readSource('src/adapters/miniapp-interview-mapper.ts');
 const adapterSource = readSource('src/adapters/mp-adapter.ts');
 const interviewAdapterSource = readSource('src/adapters/interview-adapter.ts');
-const detailPageSource = readSource('src/pages/applications/detail.vue');
-const detailViewSource = readSource('src/pages/applications/application-detail-view.ts');
-const interviewSectionSource = readSource('src/components/applications/ApplicationInterviewSection.vue');
-const messagesPageSource = readSource('src/pages/messages/index.vue');
+const detailPageSource = readSource('src/subpackages/applications/detail.vue');
+const detailViewSource = readSource('src/subpackages/applications/application-detail-view.ts');
+const interviewSectionSource = readSource('src/subpackages/applications/components/ApplicationInterviewSection.vue');
+const messagesPageSource = readSource('src/subpackages/messages/index.vue');
 
 assert.match(interviewApiSource, /actions\/accept/, 'interview adapter must call accept action API');
 assert.match(interviewApiSource, /actions\/reject/, 'interview adapter must call reject action API');

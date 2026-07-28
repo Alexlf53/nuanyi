@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const readSource = (path: string) => readFileSync(join(root, path), 'utf8');
 const adapterSource = readSource('src/adapters/miniapp-company-industry-api.ts');
 const storeSource = readSource('src/adapters/job-expectation-store.ts');
-const pageSource = readSource('src/pages/jobs/expectations.vue');
+const pageSource = readSource('src/subpackages/job/expectations.vue');
 
 assert.match(adapterSource, /dictionaries\/company-industries/, 'industry adapter must use the formal dictionary route');
 assert.match(adapterSource, /auth: 'anonymous'/, 'industry dictionary must remain publicly readable');

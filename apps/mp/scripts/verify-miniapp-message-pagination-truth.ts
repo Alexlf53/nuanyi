@@ -8,7 +8,7 @@ const read = (path: string) => readFileSync(join(root, path), 'utf8');
 const api = read('src/adapters/miniapp-message-api.ts');
 const store = read('src/adapters/notification-store.ts');
 const adapter = read('src/adapters/message-adapter.ts');
-const page = read('src/pages/messages/index.vue');
+const page = read('src/subpackages/messages/index.vue');
 
 assert.match(api, /MiniappStationMessagePageDto[\s\S]*page:\s*query\.page \?\? 1[\s\S]*pageSize:\s*query\.pageSize \?\? 20/, 'message API must request the formal page/pageSize contract');
 assert.match(api, /totalItems[\s\S]*totalPages[\s\S]*hasMore/, 'message API must require all formal pagination fields');

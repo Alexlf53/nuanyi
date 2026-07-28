@@ -10,7 +10,7 @@ const adapterSource = readSource('src/adapters/address-adapter.ts');
 const cacheSource = readSource('src/adapters/address-cache.ts');
 const sessionSource = readSource('src/adapters/address-session.ts');
 const typesSource = readSource('src/adapters/address-types.ts');
-const pageSource = readSource('src/pages/profile/address.vue');
+const pageSource = readSource('src/subpackages/profile/address.vue');
 const jobsSource = readSource('src/pages/jobs/job-view.ts');
 
 assert.match(typesSource, /source: 'api'; data: AddressFormValue[\s\S]*source: 'empty'[\s\S]*source: 'error'; runtimeCopy: RuntimeStateCopy/, 'address read state must distinguish API data, no address, and read errors');

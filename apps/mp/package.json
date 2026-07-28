@@ -16,6 +16,7 @@
     "verify:runtime:application": "pnpm --filter @nuanyi/api exec tsx ../../apps/mp/scripts/verify-miniapp-application-runtime-e2e.ts",
     "verify:runtime:disability": "tsx scripts/verify-miniapp-disability-certification-runtime.ts",
     "verify:weixin-preview": "node scripts/verify-miniapp-weixin-preview-config.mjs",
+    "verify:mp-package-size": "node scripts/report-miniapp-package-size.mjs",
     "verify:application-pagination-readback": "pnpm --filter @nuanyi/api exec tsx --tsconfig ../../apps/mp/tsconfig.json ../../apps/mp/scripts/verify-miniapp-application-pagination-readback.ts",
     "verify:interview-pagination-readback": "pnpm --filter @nuanyi/api exec tsx --tsconfig ../../apps/mp/tsconfig.json ../../apps/mp/scripts/verify-miniapp-interview-pagination-readback.ts",
     "typecheck": "vue-tsc --noEmit",

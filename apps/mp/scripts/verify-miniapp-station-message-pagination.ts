@@ -9,7 +9,7 @@ const readSource = (path: string) => readFileSync(join(root, path), 'utf8');
 const apiSource = readSource('src/adapters/miniapp-message-api.ts');
 const storeSource = readSource('src/adapters/notification-store.ts');
 const adapterSource = readSource('src/adapters/message-adapter.ts');
-const pageSource = readSource('src/pages/messages/index.vue');
+const pageSource = readSource('src/subpackages/messages/index.vue');
 
 assert.match(apiSource, /fetchMiniappMessagePage/, 'message API adapter must expose a paged read seam');
 assert.match(apiSource, /page\??:|pageSize\??:|totalItems|totalPages|hasMore/, 'message API adapter must model formal page pagination metadata');

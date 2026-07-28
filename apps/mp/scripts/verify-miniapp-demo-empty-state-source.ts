@@ -10,7 +10,7 @@ function readSource(path: string) {
 }
 
 const jobFlowFixtureSource = readSource('src/adapters/fixtures/job-flow.fixture.ts');
-const disabilityCertificationPageSource = readSource('src/pages/certification/disability.vue');
+const disabilityCertificationPageSource = readSource('src/subpackages/certification/disability.vue');
 
 assert.match(
   jobFlowFixtureSource,

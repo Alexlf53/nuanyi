@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 const source = readFileSync(join(projectRoot, 'src/components/jobs/JobHomeFilters.vue'), 'utf8');
-const filterPageSource = readFileSync(join(projectRoot, 'src/pages/jobs/filters.vue'), 'utf8');
+const filterPageSource = readFileSync(join(projectRoot, 'src/subpackages/job/filters.vue'), 'utf8');
 const controllerSource = readFileSync(join(projectRoot, 'src/pages/jobs/useJobsHomeController.ts'), 'utf8');
 const style = source.slice(source.indexOf('<style'));
 

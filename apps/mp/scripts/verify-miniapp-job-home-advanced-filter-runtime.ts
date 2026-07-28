@@ -8,7 +8,7 @@ import { parseJobFilterRouteQuery } from '../src/pages/jobs/job-filter-route-que
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 const querySource = read('src/adapters/miniapp-job-list-query.ts');
-const filterSource = read('src/pages/jobs/filters.vue');
+const filterSource = read('src/subpackages/job/filters.vue');
 const routeSource = read('src/pages/jobs/job-filter-route-query.ts');
 const homeSource = read('src/components/jobs/JobHomeFilters.vue');
 const indexSource = read('src/pages/jobs/index.vue');

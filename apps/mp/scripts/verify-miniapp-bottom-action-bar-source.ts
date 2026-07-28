@@ -10,9 +10,9 @@ function readSource(path: string) {
 }
 
 const bottomActionBarSource = readSource('src/components/BottomActionBar.vue');
-const resumeEditSource = readSource('src/pages/resume/edit.vue');
-const jobDetailSource = readSource('src/pages/jobs/detail.vue');
-const certificationPageSource = readSource('src/pages/certification/disability.vue');
+const resumeEditSource = readSource('src/subpackages/resume/edit.vue');
+const jobDetailSource = readSource('src/subpackages/job/detail.vue');
+const certificationPageSource = readSource('src/subpackages/certification/disability.vue');
 const certificationMaterialStatePanelSource = readSource('src/components/certification/CertificationMaterialStatePanel.vue');
 const certificationProgressPanelSource = readSource('src/components/certification/CertificationProgressPanel.vue');
 const certificationStatusHeroSource = readSource('src/components/certification/CertificationStatusHero.vue');

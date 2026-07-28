@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const readSource = (path: string) => readFileSync(join(root, path), 'utf8');
-const pageSource = readSource('src/pages/profile/address.vue');
+const pageSource = readSource('src/subpackages/profile/address.vue');
 const typesSource = readSource('src/adapters/address-types.ts');
 const apiSource = readSource('src/adapters/miniapp-preference-api.ts');
 

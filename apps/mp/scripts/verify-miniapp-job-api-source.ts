@@ -17,7 +17,7 @@ const jobCard = read('src/components/JobCard.vue');
 const listPage = read('src/pages/jobs/index.vue');
 const controller = read('src/pages/jobs/useJobsHomeController.ts');
 const filters = read('src/components/jobs/JobHomeFilters.vue');
-const detail = read('src/pages/jobs/detail.vue');
+const detail = read('src/subpackages/job/detail.vue');
 const pageSources = [listPage, controller, detail].join('\n');
 const visibilitySources = [adapter, api, mapper, listPage, controller, filters].join('\n');
 
