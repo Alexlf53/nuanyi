@@ -75,6 +75,13 @@ function markStaticMapFailed() {
 function markImageFailed(albumItemId: string) {
   if (!failedImages.value.includes(albumItemId)) failedImages.value.push(albumItemId);
 }
+
+function previewAlbumImage(current: string) {
+  uni.previewImage({
+    current,
+    urls: visibleAlbumItems.value.map((item) => item.imageUrl),
+  });
+}
 </script>
 
 <template>
@@ -94,13 +101,6 @@ function markImageFailed(albumItemId: string) {
           <view v-if="detail.workSchedule.length" class="company-detail-page__schedule">
             <text v-for="item in detail.workSchedule" :key="item" class="company-detail-page__body">{{ item }}</text>
           </view>
-        </view>
-      </view>
-
-      <view v-if="detail.benefits.length" class="company-detail-page__section ny-card" role="region" aria-label="福利待遇">
-        <text class="company-detail-page__section-title">福利待遇</text>
-        <view class="company-detail-page__tags">
-          <text v-for="item in detail.benefits" :key="item" class="company-detail-page__tag">{{ item }}</text>
         </view>
       </view>
 
@@ -129,6 +129,13 @@ function markImageFailed(albumItemId: string) {
         <text v-for="item in introduction" v-else :key="item" class="company-detail-page__body">{{ item }}</text>
       </view>
 
+      <view v-if="detail.benefits.length" class="company-detail-page__section ny-card" role="region" aria-label="福利待遇">
+        <text class="company-detail-page__section-title">福利待遇</text>
+        <view class="company-detail-page__tags">
+          <text v-for="item in detail.benefits" :key="item" class="company-detail-page__tag">{{ item }}</text>
+        </view>
+      </view>
+
       <view v-if="detail.talentDevelopment.length" class="company-detail-page__section ny-card" role="region" aria-label="人才发展">
         <text class="company-detail-page__section-title">人才发展</text>
         <view class="company-detail-page__tags">
@@ -147,6 +154,7 @@ function markImageFailed(albumItemId: string) {
             :src="item.imageUrl"
             mode="aspectFill"
             :alt="`${companyName}相册图片`"
+            @click="previewAlbumImage(item.imageUrl)"
             @error="markImageFailed(item.albumItemId)"
           />
         </scroll-view>
