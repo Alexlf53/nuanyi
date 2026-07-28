@@ -14,11 +14,13 @@ if (!Array.isArray(appJson.subPackages)) {
 if (!Array.isArray(appJson.subpackages)) {
   appJson.subpackages = [];
 }
+appJson.lazyCodeLoading = 'requiredComponents';
 
 writeFileSync(`${appJsonPath}`, `${JSON.stringify(appJson, null, 2)}\n`);
 
 function normalizeProjectCondition(configPath) {
   const config = existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')) : {};
+  const setting = config.setting && typeof config.setting === 'object' ? config.setting : {};
   const condition = config.condition && typeof config.condition === 'object' ? config.condition : {};
   const miniprogram = condition.miniprogram && typeof condition.miniprogram === 'object' ? condition.miniprogram : {};
   const list = Array.isArray(miniprogram.list) ? miniprogram.list : [];
@@ -49,6 +51,10 @@ function normalizeProjectCondition(configPath) {
       current: 0,
       list: nextList,
     },
+  };
+  config.setting = {
+    ...setting,
+    minified: true,
   };
 
   writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);

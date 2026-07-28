@@ -24,6 +24,11 @@ assert.equal(
   true,
   'mp-weixin app.json must expose subpackages as an array for older WeChat DevTools preview compatibility'
 );
+assert.equal(
+  appJson.lazyCodeLoading,
+  'requiredComponents',
+  'mp-weixin app.json must enable required component lazy loading for WeChat DevTools'
+);
 
 function assertLaunchCondition(configPath) {
   const config = JSON.parse(readFileSync(configPath, 'utf8'));
@@ -37,6 +42,7 @@ function assertLaunchCondition(configPath) {
     'pages/jobs/index',
     `${configPath} must provide a concrete default launch page so DevTools hot reload does not read undefined.subPackages`
   );
+  assert.equal(config.setting?.minified, true, `${configPath} must enable JS minification for WeChat DevTools`);
 }
 
 assertLaunchCondition(projectConfigPath);
