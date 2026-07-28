@@ -9,10 +9,8 @@ import { parseCityRouteQuery } from './job-filter-route-query';
 const { largeTextEnabled } = useLargeText();
 const provinceOptions = ref<AdministrativeDivisionDto[]>([]);
 const cityOptions = ref<AdministrativeDivisionDto[]>([]);
-const districtOptions = ref<AdministrativeDivisionDto[]>([]);
 const selectedProvince = ref<AdministrativeDivisionDto>();
 const selectedCity = ref<AdministrativeDivisionDto>();
-const selectedDistrict = ref<AdministrativeDivisionDto>();
 const state = ref<'loading' | 'ready' | 'error' | 'empty'>('loading');
 const errorMessage = ref('');
 const initialCity = ref('');
@@ -34,7 +32,7 @@ async function loadProvinces() {
   try {
     provinceOptions.value = await listMiniappAdministrativeDivisions();
     state.value = provinceOptions.value.length ? 'ready' : 'empty';
-    if (selectionTarget.value === 'expectation' && initialProvinceCode.value && initialCityCode.value) {
+    if (initialProvinceCode.value && initialCityCode.value) {
       await selectProvince(initialProvinceCode.value, initialCityCode.value);
     }
   } catch (error) {
@@ -48,9 +46,7 @@ async function selectProvince(code: string, cityCodeToRestore?: string) {
   if (!province) return;
   selectedProvince.value = province;
   selectedCity.value = undefined;
-  selectedDistrict.value = undefined;
   cityOptions.value = [];
-  districtOptions.value = [];
   state.value = 'ready';
   try {
     cityOptions.value = await listMiniappAdministrativeDivisions(province.code);
@@ -68,23 +64,6 @@ async function selectCity(code: string) {
   const city = cityOptions.value.find((item) => item.code === code);
   if (!city) return;
   selectedCity.value = city;
-  selectedDistrict.value = undefined;
-  districtOptions.value = [];
-  if (selectionTarget.value === 'expectation') {
-    state.value = 'ready';
-    return;
-  }
-
-  try {
-    districtOptions.value = await listMiniappAdministrativeDivisions(city.code);
-  } catch (error) {
-    state.value = 'error';
-    errorMessage.value = error instanceof Error ? error.message : '区县加载失败，请重试。';
-  }
-}
-
-function selectDistrict(code: string) {
-  selectedDistrict.value = districtOptions.value.find((item) => item.code === code);
 }
 
 function applyCity() {
@@ -111,9 +90,7 @@ function applyCity() {
 function clearCity() {
   selectedProvince.value = undefined;
   selectedCity.value = undefined;
-  selectedDistrict.value = undefined;
   cityOptions.value = [];
-  districtOptions.value = [];
   state.value = provinceOptions.value.length ? 'ready' : 'empty';
 }
 
@@ -130,7 +107,7 @@ function clearCity() {
       </view>
       <view v-else-if="state === 'empty'" class="jobs-city-page__state" role="status">暂无可用行政区</view>
       <template v-else>
-        <view class="jobs-city-page__columns" :class="{ 'is-city-only': selectionTarget === 'expectation' }" role="group" aria-label="省市区县选择">
+        <view class="jobs-city-page__columns" role="group" aria-label="省市选择">
           <scroll-view class="jobs-city-page__column" scroll-y aria-label="省" role="list">
             <view v-for="item in provinceOptions" :key="item.code" class="jobs-city-page__option" :class="{ 'is-active': selectedProvince?.code === item.code }" role="listitem" @tap="selectProvince(item.code)">{{ item.name }}</view>
             <view class="jobs-city-page__scroll-spacer" aria-hidden="true"></view>
@@ -138,12 +115,6 @@ function clearCity() {
           <scroll-view class="jobs-city-page__column" scroll-y aria-label="市" role="list">
             <view v-if="!selectedProvince" class="jobs-city-page__placeholder">请选择省</view>
             <view v-else v-for="item in cityOptions" :key="item.code" class="jobs-city-page__option" :class="{ 'is-active': selectedCity?.code === item.code }" role="listitem" @tap="selectCity(item.code)">{{ item.name }}</view>
-            <view class="jobs-city-page__scroll-spacer" aria-hidden="true"></view>
-          </scroll-view>
-          <scroll-view v-if="selectionTarget !== 'expectation'" class="jobs-city-page__column" scroll-y aria-label="区县" role="list">
-            <view v-if="!selectedCity" class="jobs-city-page__placeholder">请选择市</view>
-            <view v-else-if="!districtOptions.length" class="jobs-city-page__placeholder">暂无区县</view>
-            <view v-else v-for="item in districtOptions" :key="item.code" class="jobs-city-page__option" :class="{ 'is-active': selectedDistrict?.code === item.code }" role="listitem" @tap="selectDistrict(item.code)">{{ item.name }}</view>
             <view class="jobs-city-page__scroll-spacer" aria-hidden="true"></view>
           </scroll-view>
         </view>
@@ -165,8 +136,7 @@ function clearCity() {
 .jobs-city-page__retry, .jobs-city-page__secondary, .jobs-city-page__primary { min-height: 68rpx; border: 0; border-radius: var(--ny-radius-control); padding: 0 22rpx; font-size: var(--ny-font-assist-size); font-weight: 700; line-height: var(--ny-font-assist-line); }
 .jobs-city-page__retry, .jobs-city-page__secondary { background: var(--ny-color-filter-bg); color: var(--ny-color-primary); }
 .jobs-city-page__primary { background: var(--ny-color-primary); color: #fff; }
-.jobs-city-page__columns { display: grid; min-width: 0; min-height: 0; height: auto; flex: 1 1 auto; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; border-top: 1rpx solid var(--ny-color-border); border-bottom: 1rpx solid var(--ny-color-border); background: var(--ny-color-card-bg); }
-.jobs-city-page__columns.is-city-only { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.jobs-city-page__columns { display: grid; min-width: 0; min-height: 0; height: auto; flex: 1 1 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; border-top: 1rpx solid var(--ny-color-border); border-bottom: 1rpx solid var(--ny-color-border); background: var(--ny-color-card-bg); }
 .jobs-city-page__column { min-width: 0; min-height: 0; height: 100%; overflow-y: scroll; background: var(--ny-color-card-bg); }
 .jobs-city-page__column + .jobs-city-page__column { border-left: 1rpx solid var(--ny-color-border); }
 .jobs-city-page__scroll-spacer { height: 240rpx; flex: none; }

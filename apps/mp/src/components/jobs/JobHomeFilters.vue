@@ -8,6 +8,10 @@ export interface JobHomeExpectationTab {
   id: string;
   title: string;
   workCity: string;
+  location: {
+    provinceCode: string;
+    cityCode: string;
+  };
   isCurrent: boolean;
 }
 
@@ -43,7 +47,9 @@ const selectedExpectationCity = computed(() => selectedExpectation.value?.workCi
 
 function openCityPage() {
   const city = encodeURIComponent(selectedExpectationCity.value === '城市' ? '' : selectedExpectationCity.value);
-  uni.navigateTo({ url: `/subpackages/job/city?city=${city}` });
+  const provinceCode = encodeURIComponent(selectedExpectation.value?.location.provinceCode ?? '');
+  const cityCode = encodeURIComponent(selectedExpectation.value?.location.cityCode ?? '');
+  uni.navigateTo({ url: `/subpackages/job/city?city=${city}&provinceCode=${provinceCode}&cityCode=${cityCode}` });
 }
 
 function openFilterPage() {

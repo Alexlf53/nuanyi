@@ -99,6 +99,7 @@ const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistric
 }
 
 .job-card__salary {
+  align-self: flex-start;
   flex-shrink: 0;
   color: var(--ny-color-primary);
   font-size: 30rpx;
