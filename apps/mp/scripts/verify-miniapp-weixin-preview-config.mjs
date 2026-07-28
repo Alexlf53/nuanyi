@@ -19,11 +19,7 @@ assert.equal(
   true,
   'mp-weixin app.json must expose subPackages as an array for WeChat DevTools preview compatibility'
 );
-assert.equal(
-  Array.isArray(appJson.subpackages),
-  true,
-  'mp-weixin app.json must expose subpackages as an array for older WeChat DevTools preview compatibility'
-);
+assert.equal('subpackages' in appJson, false, 'mp-weixin app.json must not emit an empty lower-case subpackages field that conflicts with subPackages');
 assert.equal(
   appJson.lazyCodeLoading,
   'requiredComponents',

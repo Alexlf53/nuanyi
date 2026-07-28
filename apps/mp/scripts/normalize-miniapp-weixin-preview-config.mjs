@@ -11,9 +11,6 @@ const appJson = JSON.parse(readFileSync(appJsonPath, 'utf8'));
 if (!Array.isArray(appJson.subPackages)) {
   appJson.subPackages = [];
 }
-if (!Array.isArray(appJson.subpackages)) {
-  appJson.subpackages = [];
-}
 appJson.lazyCodeLoading = 'requiredComponents';
 
 writeFileSync(`${appJsonPath}`, `${JSON.stringify(appJson, null, 2)}\n`);
