@@ -19,6 +19,7 @@ const {
   recordNotice,
   dateRange,
   recordLoading,
+  hasLoadedRecords,
   applicationLoadingMore,
   applicationLoadMoreFailed,
   applicationPagination,
@@ -33,14 +34,13 @@ const {
   loadMoreApplicationRecords,
   loadMoreInterviewRecords,
 } = useRecordCenterController(activeTab);
-const loadingCopy = { state: 'loading' as const, title: '正在同步记录', description: '正在读取投递和面试进展，请稍候。' };
 const errorCopy = computed(() => recordNotice.value ? {
   state: 'error' as const,
   title: '记录暂时不可用',
   description: recordNotice.value,
   actionText: '重试',
 } : undefined);
-const emptyCopy = computed(() => !recordLoading.value && !recordNotice.value && activeScene.value.items.length === 0 ? {
+const emptyCopy = computed(() => hasLoadedRecords.value && !recordLoading.value && !recordNotice.value && activeScene.value.items.length === 0 ? {
   state: 'empty' as const,
   title: '暂无投递记录',
   description: '暂无投递记录',
@@ -132,7 +132,7 @@ function clearRefreshPromise(promise: Promise<void>) {
       <RecordDateFilter :range="dateRange" @change="applyDateRange" />
     </view>
 
-    <RuntimeState v-if="recordLoading" class="records-page__state" :copy="loadingCopy" />
+    <view v-if="recordLoading" role="status" aria-label="正在同步记录" />
     <RuntimeState v-else-if="errorCopy" class="records-page__state" :copy="errorCopy" @action="refreshRecords" />
     <RuntimeState v-else-if="emptyCopy" class="records-page__state" :copy="emptyCopy" illustrated-empty />
 
@@ -150,7 +150,7 @@ function clearRefreshPromise(promise: Promise<void>) {
     </view>
 
     <view
-      v-if="(activeTab === '全部' || activeTab === '投递') && !recordLoading && !recordNotice"
+      v-if="(activeTab === '全部' || activeTab === '投递') && activeScene.items.length > 0 && !recordLoading && !recordNotice"
       class="records-page__load-more"
       role="status"
       aria-live="polite"
@@ -160,7 +160,7 @@ function clearRefreshPromise(promise: Promise<void>) {
       <text v-else-if="!applicationPagination.hasMore">已加载全部投递记录</text>
     </view>
 
-    <view v-if="activeTab === '面试' && !recordLoading && !recordNotice" class="records-page__load-more" role="status" aria-live="polite">
+    <view v-if="activeTab === '面试' && activeScene.items.length > 0 && !recordLoading && !recordNotice" class="records-page__load-more" role="status" aria-live="polite">
       <text v-if="interviewLoadingMore">正在加载更多面试记录</text>
       <button v-else-if="interviewLoadMoreFailed" class="ny-plain-button" aria-label="重新加载更多面试记录" @tap="loadMoreInterviewRecords">重新加载更多面试记录</button>
       <text v-else-if="!interviewPagination.hasMore">已加载全部面试记录</text>

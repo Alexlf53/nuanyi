@@ -23,6 +23,7 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
   const recordNotice = ref('');
   const dateRange = ref<RecordDateRange>(getCurrentMonthDateRange());
   const recordLoading = ref(true);
+  const hasLoadedRecords = ref(false);
   const applicationLoadingMore = ref(false);
   const applicationLoadMoreFailed = ref(false);
   const applicationPagination = ref<ApplicationRecordPagination>({
@@ -105,6 +106,7 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
     } else {
       recordNotice.value = result.notice;
     }
+    hasLoadedRecords.value = true;
     recordLoading.value = false;
     return result;
   }
@@ -180,6 +182,7 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
     recordNotice,
     dateRange,
     recordLoading,
+    hasLoadedRecords,
     applicationLoadingMore,
     applicationLoadMoreFailed,
     applicationPagination,

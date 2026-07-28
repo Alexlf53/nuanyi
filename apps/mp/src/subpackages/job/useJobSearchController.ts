@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { onHide, onLoad, onReachBottom } from '@dcloudio/uni-app';
+import { onHide, onReachBottom } from '@dcloudio/uni-app';
 import { JOB_LIST_PAGE_SIZE, getJobHomeData, loadJobHomePageData } from '@/adapters/job-adapter';
 import type { RuntimeStateCopy } from '@/types/models';
 
@@ -7,6 +7,12 @@ const loadingCopy: RuntimeStateCopy = {
   state: 'loading',
   title: '正在搜索职位',
   description: '正在从公开职位服务读取结果，请稍候。'
+};
+
+const searchPromptCopy: RuntimeStateCopy = {
+  state: 'empty',
+  title: '请输入想要查找的职位关键词',
+  description: '请输入想要查找的职位关键词',
 };
 
 const emptyCopy: RuntimeStateCopy = {
@@ -27,15 +33,11 @@ export function useJobSearchController() {
   const homeData = ref(getJobHomeData());
   const keyword = ref('');
   const inputKeyword = ref('');
-  const runtimeCopy = ref<RuntimeStateCopy | undefined>(loadingCopy);
+  const runtimeCopy = ref<RuntimeStateCopy | undefined>(searchPromptCopy);
   const isRefreshing = ref(false);
   const isLoadingMore = ref(false);
   const loadMoreFailed = ref(false);
   const requestVersion = ref(0);
-
-  onLoad(() => {
-    void refreshSearch('', 'initial');
-  });
 
   onReachBottom(() => {
     void loadMoreSearchResults();
@@ -51,7 +53,7 @@ export function useJobSearchController() {
     requestVersion.value += 1;
   }
 
-  async function refreshSearch(nextKeyword: string, source: 'initial' | 'query' | 'retry') {
+  async function refreshSearch(nextKeyword: string, source: 'query' | 'retry') {
     if (isRefreshing.value) {
       if (source === 'query') {
         requestVersion.value += 1;
@@ -64,6 +66,12 @@ export function useJobSearchController() {
     const normalizedKeyword = nextKeyword.trim();
     keyword.value = normalizedKeyword;
     inputKeyword.value = normalizedKeyword;
+    if (!normalizedKeyword) {
+      homeData.value = getJobHomeData();
+      runtimeCopy.value = searchPromptCopy;
+      return;
+    }
+
     isRefreshing.value = true;
     isLoadingMore.value = false;
     loadMoreFailed.value = false;

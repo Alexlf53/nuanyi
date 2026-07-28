@@ -58,7 +58,13 @@ export function useJobsHomeController() {
         actionText: '去添加'
       }
     : undefined);
-  const runtimeCopy = computed(() => expectationRuntimeCopy.value ?? nearbyRuntimeCopy.value ?? baseRuntimeCopy.value);
+  const runtimeCopy = computed(() => {
+    if (expectationState.value === 'loading' || runtimeState.value === 'loading') {
+      return undefined;
+    }
+
+    return expectationRuntimeCopy.value ?? nearbyRuntimeCopy.value ?? baseRuntimeCopy.value;
+  });
   let isLoadingJobs = false;
   let refreshSuccessTimer: ReturnType<typeof setTimeout> | undefined;
 
