@@ -148,7 +148,7 @@ function applySelection(item: ReturnType<typeof toJobCatalogLeafSelection>) {
 .expectation-job-picker__group:last-child { padding-bottom: 240rpx; }
 .expectation-job-picker__group-title { display: block; margin-bottom: 18rpx; color: var(--ny-color-text-strong); font-size: 30rpx; font-weight: 800; line-height: 1.4; }
 .expectation-job-picker__leaf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16rpx; }
-.expectation-job-picker__leaf { display: flex; min-height: 76rpx; align-items: center; justify-content: center; box-sizing: border-box; padding: 12rpx 16rpx; border-radius: var(--ny-radius-card); background: var(--ny-color-filter-bg); color: var(--ny-color-text-strong); font-size: 27rpx; font-weight: 700; line-height: 1.35; text-align: center; }
+.expectation-job-picker__leaf { display: flex; min-height: 76rpx; align-items: center; justify-content: center; box-sizing: border-box; padding: 12rpx 16rpx; border-radius: var(--ny-radius-card); background: var(--ny-color-filter-bg); color: var(--ny-color-text-strong); font-size: 24rpx; font-weight: 700; line-height: 1.35; text-align: center; }
 .expectation-job-picker__search-results { min-height: 0; flex: 1; margin-top: 20rpx; background: var(--ny-color-card-bg); }
 .expectation-job-picker__search-item { display: flex; min-height: 108rpx; flex-direction: column; justify-content: center; gap: 8rpx; padding: 16rpx 24rpx; border-bottom: 1rpx solid var(--ny-color-border); }
 .expectation-job-picker__leaf-name { color: var(--ny-color-text-strong); font-size: 30rpx; font-weight: 800; }
