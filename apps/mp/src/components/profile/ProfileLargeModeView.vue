@@ -14,6 +14,7 @@ const props = defineProps<{
 defineEmits<{
   actionTap: [target: MockNavigationTarget];
   accountTap: [];
+  avatarTap: [];
   certificationTap: [];
   largeTextTap: [];
   logout: [];
@@ -26,7 +27,7 @@ defineEmits<{
     <view class="profile-large-mode__account ny-card" role="button" tabindex="0" aria-label="编辑个人信息" @tap="$emit('accountTap')">
       <view class="profile-large-mode__head">
         <EntityAvatar
-          @tap.stop
+          @tap.stop="$emit('avatarTap')"
           :fallback-text="profile.avatarText"
           :image-url="profile.avatarUrl"
           kind="user"

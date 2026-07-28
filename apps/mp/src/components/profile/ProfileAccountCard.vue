@@ -8,13 +8,14 @@ defineProps<{
 
 defineEmits<{
   tap: [];
+  avatarTap: [];
 }>();
 </script>
 
 <template>
   <view class="profile-account-card ny-card" role="button" tabindex="0" aria-label="编辑个人信息" @tap="$emit('tap')">
     <EntityAvatar
-      @tap.stop
+      @tap.stop="$emit('avatarTap')"
       :fallback-text="profile.avatarText"
       :image-url="profile.avatarUrl"
       kind="user"

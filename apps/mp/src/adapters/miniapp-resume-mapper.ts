@@ -1,5 +1,6 @@
 import type { ResumeCenterViewModel, ResumeEditForm } from '@/types/models';
 import type {
+  MiniappProfileAvatarDto,
   ResumeEducationExperienceDto,
   ResumeGender,
   ResumeWorkExperienceDto,
@@ -49,6 +50,7 @@ export type CreateResumeAttachmentRequestDto = PrepareMiniappResumeAttachmentUpl
 export interface MiniappResumeDto {
   resumeId: string;
   userId: string;
+  avatar: MiniappProfileAvatarDto | null;
   basicInfo: ResumeBasicInfoDto;
   disabilityInfo: ResumeDisabilityInfoDto;
   experienceSummary: ResumeExperienceSummaryDto;
@@ -166,6 +168,7 @@ export function mapMiniappResumeResponse(response: MiniappResumeResponse): Resum
   return {
     resumeId: dto.resumeId,
     userId: dto.userId,
+    avatar: dto.avatar ?? undefined,
     basicInfo: {
       name: firstText(basicInfo.name) ?? '姓名待补充',
       mobile: firstText(basicInfo.mobile),

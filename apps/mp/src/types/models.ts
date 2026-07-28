@@ -271,6 +271,7 @@ export interface ProfileAction {
 export interface ResumeCenterViewModel {
   resumeId: string;
   userId: string;
+  avatar?: { fileId: string; fileName: string; mimeType: string; fileSize: number; readUrl: string };
   basicInfo: {
     name: string;
     mobile?: string;

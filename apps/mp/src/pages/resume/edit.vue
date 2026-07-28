@@ -4,10 +4,12 @@ import { onLoad } from '@dcloudio/uni-app';
 import { resumeEducationOptions, resumeGenderOptions, resumeWorkYearsOptions } from '@nuanyi/shared-kernel';
 import type { ResumeEducation, ResumeGender } from '@nuanyi/shared-kernel';
 import BottomActionBar from '@/components/BottomActionBar.vue';
+import EntityAvatar from '@/components/EntityAvatar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { useLargeText } from '@/composables/useLargeText';
 import { readMiniappSessionMobile } from '@/adapters/miniapp-session';
 import { loadCurrentResume, saveCurrentResume } from '@/adapters/resume-adapter';
+import { commitMiniappProfileAvatarUpload, loadMiniappProfileAvatarImage, prepareMiniappProfileAvatarUpload, uploadMiniappProfileAvatar } from '@/adapters/miniapp-profile-avatar-api';
 import type { ResumeCenterViewModel } from '@/types/models';
 import type {
   ResumeBasicInfoDto,
@@ -47,6 +49,7 @@ const attachmentItems = ref<Array<{ attachmentId: string; fileName: string; file
 const attachmentLoading = ref(false);
 const attachmentError = ref('');
 const attachmentProgress = ref(0);
+const avatarImageUrl = ref<string>();
 const {
   experienceMode,
   editingIndex,
@@ -129,6 +132,7 @@ async function loadResume() {
   loading.value = true;
   const currentResume = await loadCurrentResume();
   resume.value = currentResume;
+  avatarImageUrl.value = currentResume?.avatar ? await loadMiniappProfileAvatarImage(currentResume.avatar) : undefined;
   hydrateForms(currentResume);
   loading.value = false;
 }
@@ -355,6 +359,54 @@ function showError(title: string) {
   uni.showToast({ title, icon: 'none' });
 }
 
+function chooseAvatar() {
+  return new Promise<{ filePath: string; fileName: string; mimeType: 'image/jpeg' | 'image/png' | 'image/webp'; fileSize: number } | undefined>((resolve, reject) => uni.chooseImage({
+    count: 1,
+    sizeType: ['compressed'],
+    sourceType: ['album', 'camera'],
+    success: ({ tempFilePaths }) => {
+      const filePath = tempFilePaths[0];
+      const extension = filePath.split('.').pop()?.toLowerCase();
+      const mimeType = extension === 'jpg' || extension === 'jpeg'
+        ? 'image/jpeg'
+        : extension === 'png'
+          ? 'image/png'
+          : extension === 'webp'
+            ? 'image/webp'
+            : undefined;
+      if (!mimeType) {
+        reject(new Error('请选择 JPEG、PNG 或 WebP 图片'));
+        return;
+      }
+      uni.getFileInfo({
+        filePath,
+        success: ({ size }) => resolve({ filePath, fileName: filePath.split('/').pop() ?? 'avatar.jpg', mimeType, fileSize: size }),
+        fail: reject,
+      });
+    },
+    fail: reject,
+  }));
+}
+
+async function handleUploadAvatar() {
+  try {
+    const selected = await chooseAvatar();
+    if (!selected) return;
+    if (selected.fileSize > 5 * 1024 * 1024) {
+      showError('头像图片不能超过5MB');
+      return;
+    }
+    const prepared = await prepareMiniappProfileAvatarUpload(selected);
+    await uploadMiniappProfileAvatar(prepared, selected.filePath);
+    const avatar = await commitMiniappProfileAvatarUpload({ ...selected, fileId: prepared.fileId, uploadToken: prepared.uploadToken });
+    avatarImageUrl.value = await loadMiniappProfileAvatarImage(avatar);
+    await loadResume();
+    uni.$emit('profile-overview-changed');
+  } catch {
+    showError('头像上传失败，请重试');
+  }
+}
+
 async function submitSave(payload: SaveMiniappResumeRequestDto, successText = '已保存', reloadAfterSave = true) {
   if (saving.value) {
     return false;
@@ -507,6 +559,13 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
       </view>
 
       <view v-if="section === 'basic'" class="resume-edit-page__card resume-edit-page__form-card">
+        <view class="resume-edit-page__avatar-card">
+          <text class="resume-edit-page__label">头像</text>
+          <view class="resume-edit-page__avatar-row">
+            <EntityAvatar kind="user" :name="basicForm.name || '用户'" :image-url="avatarImageUrl" shape="circle" size="large" />
+            <button class="resume-edit-page__mini-button" @tap="handleUploadAvatar">上传</button>
+          </view>
+        </view>
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">姓名</text>
           <input v-model="basicForm.name" class="resume-edit-page__input" aria-label="姓名" placeholder="请输入姓名" />
@@ -723,6 +782,10 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
   flex-direction: column;
   gap: 12rpx;
 }
+
+.resume-edit-page__avatar-card,
+.resume-edit-page__avatar-row { display: flex; align-items: center; justify-content: space-between; }
+.resume-edit-page__avatar-card { flex-direction: column; align-items: stretch; gap: 12rpx; }
 
 .resume-edit-page__label {
   color: var(--ny-color-text-secondary);

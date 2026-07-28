@@ -104,6 +104,10 @@ function handleSettingTap(item: (typeof settings)[number]) {
   }
 }
 
+function previewAvatar() {
+  if (profile.value?.avatarUrl) uni.previewImage({ current: profile.value.avatarUrl, urls: [profile.value.avatarUrl] });
+}
+
 </script>
 
 <template>
@@ -117,6 +121,7 @@ function handleSettingTap(item: (typeof settings)[number]) {
         :profile="profile"
         @action-tap="runMockNavigation"
         @account-tap="runMockNavigation({ type: 'resume', section: 'basic' })"
+        @avatar-tap="previewAvatar"
         @certification-tap="runMockNavigation(profile.disabilityCertificationEntry.target)"
         @large-text-tap="handleSettingTap({ id: 'large-text', label: '大字模式', target: { type: 'toast', title: '' } })"
         @toggle-large-text="toggleLargeTextMode"
@@ -125,7 +130,7 @@ function handleSettingTap(item: (typeof settings)[number]) {
     </template>
 
     <template v-else-if="profile">
-      <ProfileAccountCard :profile="profile" @tap="runMockNavigation({ type: 'resume', section: 'basic' })" />
+      <ProfileAccountCard :profile="profile" @tap="runMockNavigation({ type: 'resume', section: 'basic' })" @avatar-tap="previewAvatar" />
       <ProfileResumeCard :completeness="profile.resumeCompleteness" />
 
       <ProfileCertificationEntry

@@ -1,14 +1,16 @@
 import { loadDisabilityCertificationView } from './disability-certification-adapter';
 import { fetchMiniappCurrentResume } from './miniapp-resume-api';
+import { loadMiniappProfileAvatarImage } from './miniapp-profile-avatar-api';
 import type { DisabilityCertificationPendingViewModel, ProfileOverview, ResumeCenterViewModel } from '@/types/models';
 
-function createProfileOverview(resume: ResumeCenterViewModel): ProfileOverview {
+async function createProfileOverview(resume: ResumeCenterViewModel): Promise<ProfileOverview> {
   const name = resume.basicInfo.name;
 
   return {
     id: resume.userId,
     name,
     avatarText: name.slice(0, 1) || '我',
+    avatarUrl: resume.avatar ? await loadMiniappProfileAvatarImage(resume.avatar) : undefined,
     realNameAuthStatus: '实名状态待同步',
     realNameAuthStatusTone: 'muted',
     disabilityAuthStatus: '认证状态待同步',
