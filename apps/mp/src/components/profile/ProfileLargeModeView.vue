@@ -50,7 +50,6 @@ defineEmits<{
 
     <ProfileCertificationEntry
       :entry="profile.disabilityCertificationEntry"
-      :status-text="profile.disabilityAuthStatus"
       @tap="$emit('certificationTap')"
     />
 

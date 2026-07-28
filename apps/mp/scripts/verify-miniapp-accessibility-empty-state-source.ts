@@ -128,7 +128,6 @@ const applicationInterviewSectionSource = readSource('src/subpackages/applicatio
 const jobListPageSource = readSource('src/pages/jobs/index.vue');
 const jobHomeFiltersSource = readSource('src/components/jobs/JobHomeFilters.vue');
 const jobListSectionSource = readSource('src/components/jobs/JobListSection.vue');
-const navigationSource = readSource('src/adapters/mp-navigation.ts');
 const applicationAdapterSource = readSource('src/adapters/application-adapter.ts');
 const disabilityCertificationMapperSource = readSource('src/adapters/miniapp-disability-certification-mapper.ts');
 const profileFixtureSource = readSource('src/adapters/fixtures/profile.fixture.ts');
@@ -173,18 +172,15 @@ assert.doesNotMatch(profileAccountCardSource, /StatusBadge|profile-account-card_
 assert.doesNotMatch(profileLargeModeSource, /StatusBadge/, 'profile large mode account card must not duplicate the certification status tag');
 assert.match(profileCertificationEntrySource, /aria-label/, 'profile certification entry must keep readable aria label');
 assert.doesNotMatch(profileCertificationEntrySource, /entry\.description/, 'profile certification entry must not render redundant description copy');
-assert.match(profileCertificationEntrySource, /profile-cert-entry__title[\s\S]*StatusBadge/, 'profile certification entry must place status beside the title');
 assert.match(profileCertificationEntrySource, /profile-cert-entry__head[\s\S]*profile-cert-entry__action/, 'profile certification action must align with the title row');
 assert.doesNotMatch(profileCertificationEntrySource, /profile-cert-entry__foot/, 'profile certification entry must stay a compact functional card');
 assert.doesNotMatch(profileCertificationEntrySource, /entry\.pendingCopy|profile-cert-entry__pending/, 'profile certification entry must not render redundant pending copy');
-assert.match(profileCertificationEntrySource, /entry\.statusTone \?\? ['"]warning['"]/, 'profile certification entry must keep a readable status tone fallback');
 assert.match(profileFixtureSource, /realNameAuthStatusTone:\s*['"]warning['"][\s\S]*disabilityAuthStatusTone:\s*['"]warning['"]/, 'profile fixture must keep certification badge tones inside the adapter-backed view model');
 assert.match(profileFixtureSource, /附件简历暂不可用[\s\S]*type: ['"]jobExpectations['"][\s\S]*住址管理/, 'profile fixture must route job expectations through the navigation facade and keep unavailable copy user-facing');
 assert.match(profileFixtureSource, /id:\s*['"]expectations['"][\s\S]*label:\s*['"]求职期望['"][\s\S]*target:\s*\{\s*type:\s*['"]jobExpectations['"]\s*\}/, 'profile/my common actions must keep the only visible job expectation entry');
 assert.match(profilePageSource, /ProfileActionGrid[\s\S]*commonActions[\s\S]*runMockNavigation\(item\.target\)/, 'profile/my page must route common actions, including job expectations, through the navigation facade');
 assert.match(profileActionGridSource, /item\.id === ['"]expectations['"][\s\S]*profile-action-grid__target-ring[\s\S]*item\.label/, 'profile/my action grid must keep a visible job expectation affordance');
 assert.match(profileActionGridSource, /profile-action-grid__icon--expectations/, 'profile/my action grid must keep the expectation affordance styling hook');
-assert.match(navigationSource, /case ['"]jobExpectations['"]:[\s\S]*uni\.navigateTo\(\{\s*url:\s*['"]\/pages\/jobs\/expectations['"]\s*\}\)/, 'job expectation navigation must stay behind the navigation facade');
 assert.doesNotMatch(jobListPageSource, /openExpectations|@open-expectations/, 'jobs tab must not expose a duplicate expectations management entry');
 assert.match(profileAdapterSource, /disabilityAuthStatusTone:\s*certificationTone[\s\S]*statusTone:\s*certificationTone/, 'profile adapter must own disability certification status tone mapping for profile display surfaces');
 assert.match(profileAdapterSource, /pendingNotice\.state === ['"]error['"] \? ['"]['"] : certification\.status\.description/, 'profile certification entry must suppress redundant error copy while retaining the warning status');

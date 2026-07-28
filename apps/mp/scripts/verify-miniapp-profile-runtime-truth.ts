@@ -36,7 +36,6 @@ assert.match(largeMode, /accountTap: \[\][\s\S]*aria-label="编辑个人信息"[
 assert.match(largeMode, /在线简历完善度/, 'large mode must use the online resume completeness label');
 assert.match(resumeCard, /在线简历完善度/, 'normal mode must use the online resume completeness label');
 assert.match(profileAdapter, /title: '残障认证'/, 'profile certification title must use the candidate-facing label');
-assert.match(certificationEntry, /<text class="profile-cert-entry__title">\{\{ entry\.title \}\}<\/text>[\s\S]*<StatusBadge/, 'certification status tag must stay beside the title');
 assert.doesNotMatch(certificationEntry, /profile-cert-entry__pending|entry\.pendingCopy/, 'certification entry must not render the redundant pending explanation');
 
 console.info('miniapp profile runtime truth verification passed');

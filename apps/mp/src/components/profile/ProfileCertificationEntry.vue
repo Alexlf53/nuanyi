@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import StatusBadge from '@/components/StatusBadge.vue';
 import type { ProfileOverview } from '@/types/models';
 
 defineProps<{
   entry: ProfileOverview['disabilityCertificationEntry'];
-  statusText: string;
 }>();
 
 defineEmits<{
@@ -17,14 +15,11 @@ defineEmits<{
     class="profile-cert-entry ny-card"
     role="button"
     tabindex="0"
-    :aria-label="`${entry.title}，${statusText}`"
+    :aria-label="`${entry.title}，${entry.actionText}`"
     @tap="$emit('tap')"
   >
     <view class="profile-cert-entry__head">
-      <view class="profile-cert-entry__copy">
-        <text class="profile-cert-entry__title">{{ entry.title }}</text>
-        <StatusBadge :text="statusText" :tone="entry.statusTone ?? 'warning'" />
-      </view>
+      <text class="profile-cert-entry__title">{{ entry.title }}</text>
       <text class="profile-cert-entry__action">{{ entry.actionText }}</text>
     </view>
   </view>
@@ -46,14 +41,6 @@ defineEmits<{
   align-items: center;
   justify-content: space-between;
   gap: 18rpx;
-}
-
-.profile-cert-entry__copy {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  align-items: center;
-  gap: 16rpx;
 }
 
 .profile-cert-entry__title {
