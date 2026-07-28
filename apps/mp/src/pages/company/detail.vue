@@ -26,10 +26,7 @@ const companyMeta = computed(() => [companyScale.value, companyIndustry.value]
   .join(' · '));
 const visibleAlbumItems = computed(() => detail.value?.albumItems
   .filter((item) => !failedImages.value.includes(item.albumItemId)) ?? []);
-const contentSections = computed(() => detail.value ? [
-  { title: '公司介绍', items: detail.value.introduction, empty: '公司暂未公开公司介绍。' },
-  { title: '人才发展', items: detail.value.talentDevelopment, empty: '公司暂未公开人才发展信息。' },
-] : []);
+const introduction = computed(() => detail.value?.introduction ?? []);
 
 onLoad((query) => {
   companyId.value = typeof query?.companyId === 'string' ? query.companyId : '';
@@ -93,13 +90,17 @@ function markImageFailed(albumItemId: string) {
             <text v-if="companyMeta" class="company-detail-page__meta">{{ companyMeta }}</text>
           </view>
         </view>
-        <view v-if="detail.workSchedule.length || detail.benefits.length" class="company-detail-page__quick-info" role="region" aria-label="公司工作与福利信息">
+        <view v-if="detail.workSchedule.length" class="company-detail-page__quick-info" role="region" aria-label="公司工作信息">
           <view v-if="detail.workSchedule.length" class="company-detail-page__schedule">
             <text v-for="item in detail.workSchedule" :key="item" class="company-detail-page__body">{{ item }}</text>
           </view>
-          <view v-if="detail.benefits.length" class="company-detail-page__tags" aria-label="福利待遇">
-            <text v-for="item in detail.benefits" :key="item" class="company-detail-page__tag">{{ item }}</text>
-          </view>
+        </view>
+      </view>
+
+      <view v-if="detail.benefits.length" class="company-detail-page__section ny-card" role="region" aria-label="福利待遇">
+        <text class="company-detail-page__section-title">福利待遇</text>
+        <view class="company-detail-page__tags">
+          <text v-for="item in detail.benefits" :key="item" class="company-detail-page__tag">{{ item }}</text>
         </view>
       </view>
 
@@ -122,10 +123,17 @@ function markImageFailed(albumItemId: string) {
         </view>
       </view>
 
-      <view v-for="section in contentSections" :key="section.title" class="company-detail-page__section ny-card" role="region" :aria-label="section.title">
-        <text class="company-detail-page__section-title">{{ section.title }}</text>
-        <text v-if="!section.items.length" class="company-detail-page__empty">{{ section.empty }}</text>
-        <text v-for="item in section.items" v-else :key="item" class="company-detail-page__body">{{ item }}</text>
+      <view class="company-detail-page__section ny-card" role="region" aria-label="公司介绍">
+        <text class="company-detail-page__section-title">公司介绍</text>
+        <text v-if="!introduction.length" class="company-detail-page__empty">公司暂未公开公司介绍。</text>
+        <text v-for="item in introduction" v-else :key="item" class="company-detail-page__body">{{ item }}</text>
+      </view>
+
+      <view v-if="detail.talentDevelopment.length" class="company-detail-page__section ny-card" role="region" aria-label="人才发展">
+        <text class="company-detail-page__section-title">人才发展</text>
+        <view class="company-detail-page__tags">
+          <text v-for="item in detail.talentDevelopment" :key="item" class="company-detail-page__tag">{{ item }}</text>
+        </view>
       </view>
 
       <view class="company-detail-page__section ny-card" role="region" aria-label="公司相册">
