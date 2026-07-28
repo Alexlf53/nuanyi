@@ -119,6 +119,7 @@ export interface ApplicationRecord {
   jobId: string;
   jobGroupId: string;
   jobTitle: string;
+  jobSnapshot: ApplicationJobSnapshot;
   resumeSnapshotId: string;
   resumeSnapshot: ResumeRecord;
   status: ApplicationStatus;
@@ -194,6 +195,36 @@ export interface ApplicationJobRecord {
   companyName: string;
   title: string;
   status: JobStatus;
+  snapshot: ApplicationJobSnapshot;
+}
+
+export interface ApplicationJobSnapshot {
+  jobId: string;
+  title: string;
+  standardJobName?: string;
+  companyId: string;
+  companyName: string;
+  salaryMode: 'range' | 'negotiable';
+  salaryMin?: number;
+  salaryMax?: number;
+  salaryMonths?: number;
+  headcount: number;
+  experienceRequirement: string;
+  educationRequirement: string;
+  tags: string[];
+  accessibilityTags: string[];
+  benefits: string[];
+  description: string;
+  workTime?: string;
+  province: string;
+  city: string;
+  district?: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  coordinateSystem: CoordinateSystem;
+  publishedAt: string;
+  updatedAt: string;
 }
 
 export interface InterviewReadFilter {

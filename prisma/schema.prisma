@@ -323,6 +323,7 @@ model Application {
   jobId            String
   jobGroupId       String
   jobTitle         String
+  jobSnapshot      Json
   resumeSnapshotId String
   resumeSnapshot   Json
   status           String

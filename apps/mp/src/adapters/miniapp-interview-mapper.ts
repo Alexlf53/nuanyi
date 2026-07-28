@@ -1,5 +1,10 @@
 import { getInterviewStatusView } from './miniapp-interview-status';
-import type { ApplicationRecord, InterviewStatus, InterviewStatusView } from '@/types/models';
+import { mapMiniappJob, type MiniappJobDto } from './miniapp-job-mapper';
+import type {
+  ApplicationRecord,
+  InterviewStatus,
+  InterviewStatusView,
+} from '@/types/models';
 
 interface ApiResponseDto<T> {
   success: boolean;
@@ -14,11 +19,6 @@ interface PageResponseDto<T> {
     totalItems: number;
     totalPages: number;
   };
-}
-
-interface MiniappInterviewJobDto {
-  jobId: string;
-  title: string;
 }
 
 interface MiniappInterviewCompanyDto {
@@ -52,29 +52,29 @@ export interface MiniappInterviewDto {
   contactMethod?: string;
   addressOrLink?: string;
   contactPhone?: string;
-  job: MiniappInterviewJobDto;
+  job: MiniappJobDto;
   company: MiniappInterviewCompanyDto;
 }
 
-export type MiniappInterviewListResponse = ApiResponseDto<PageResponseDto<MiniappInterviewDto>> | PageResponseDto<MiniappInterviewDto>;
-export type MiniappInterviewDetailResponse = ApiResponseDto<MiniappInterviewDto> | MiniappInterviewDto;
+export type MiniappInterviewListResponse =
+  | ApiResponseDto<PageResponseDto<MiniappInterviewDto>>
+  | PageResponseDto<MiniappInterviewDto>;
+export type MiniappInterviewDetailResponse =
+  | ApiResponseDto<MiniappInterviewDto>
+  | MiniappInterviewDto;
 export interface MiniappInterviewActionRequestDto {
   remark?: string;
 }
-export type MiniappInterviewActionResponse = ApiResponseDto<{ interview: MiniappInterviewDto }> | { interview: MiniappInterviewDto };
+export type MiniappInterviewActionResponse =
+  | ApiResponseDto<{ interview: MiniappInterviewDto }>
+  | { interview: MiniappInterviewDto };
 
 export interface MiniappInterviewViewModel {
   interviewId: string;
   applicationId: string;
   status: InterviewStatus;
   statusView: InterviewStatusView;
-  job: {
-    id: string;
-    title: string;
-    salaryRange: string;
-    companyName: string;
-    workDistrict: string;
-  };
+  job: ApplicationRecord['job'];
   time: string;
   method: string;
   addressOrLink: string;
@@ -106,7 +106,9 @@ export interface MiniappInterviewPageViewModel {
 }
 
 function unwrapResponse<T>(response: ApiResponseDto<T> | T): T {
-  return typeof response === 'object' && response !== null && 'data' in response ? response.data : response;
+  return typeof response === 'object' && response !== null && 'data' in response
+    ? response.data
+    : response;
 }
 
 function formatDisplayTime(value?: string) {
@@ -124,38 +126,41 @@ function formatDisplayTime(value?: string) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function sourceText(sourceType: MiniappInterviewStatusHistoryDto['sourceType']) {
-  const sourceMap: Record<MiniappInterviewStatusHistoryDto['sourceType'], string> = {
+function sourceText(
+  sourceType: MiniappInterviewStatusHistoryDto['sourceType'],
+) {
+  const sourceMap: Record<
+    MiniappInterviewStatusHistoryDto['sourceType'],
+    string
+  > = {
     candidate: '求职者',
     enterprise: '企业反馈',
     platform: '平台客服',
-    system: '系统记录'
+    system: '系统记录',
   };
 
   return sourceMap[sourceType];
 }
 
-export function mapMiniappInterview(input: MiniappInterviewDto): MiniappInterviewViewModel {
+export function mapMiniappInterview(
+  input: MiniappInterviewDto,
+): MiniappInterviewViewModel {
   const statusView = getInterviewStatusView(input.status);
-  const statusHistory = [...input.statusHistory].sort((left, right) => (
-    new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime()
-  ));
+  const statusHistory = [...input.statusHistory].sort(
+    (left, right) =>
+      new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
+  );
 
   return {
     interviewId: input.interviewId,
     applicationId: input.applicationId,
     status: input.status,
     statusView,
-    job: {
-      id: input.job.jobId,
-      title: input.job.title,
-      salaryRange: '薪资见投递记录',
-      companyName: input.company.companyName,
-      workDistrict: '地点见面试安排'
-    },
+    job: mapMiniappJob(input.job),
     time: formatDisplayTime(input.scheduledAt ?? input.interviewTime),
     method: input.contactMethod ?? input.interviewMethod ?? '方式待企业同步',
-    addressOrLink: input.addressOrLink ?? input.interviewAddress ?? '地点/链接待企业同步',
+    addressOrLink:
+      input.addressOrLink ?? input.interviewAddress ?? '地点/链接待企业同步',
     contactName: input.contactName ?? '联系人待同步',
     contactPhone: input.contactPhone ?? input.contactMobile ?? '电话待同步',
     remark: input.remark ?? statusView.description,
@@ -168,12 +173,14 @@ export function mapMiniappInterview(input: MiniappInterviewDto): MiniappIntervie
       statusView: getInterviewStatusView(item.toStatus),
       sourceText: sourceText(item.sourceType),
       remark: item.remark,
-      createdAt: formatDisplayTime(item.createdAt)
-    }))
+      createdAt: formatDisplayTime(item.createdAt),
+    })),
   };
 }
 
-export function mapMiniappInterviewListResponse(response: MiniappInterviewListResponse): MiniappInterviewPageViewModel {
+export function mapMiniappInterviewListResponse(
+  response: MiniappInterviewListResponse,
+): MiniappInterviewPageViewModel {
   const page = unwrapResponse(response);
 
   return {
@@ -185,15 +192,21 @@ export function mapMiniappInterviewListResponse(response: MiniappInterviewListRe
   };
 }
 
-export function mapMiniappInterviewDetailResponse(response: MiniappInterviewDetailResponse): MiniappInterviewViewModel {
+export function mapMiniappInterviewDetailResponse(
+  response: MiniappInterviewDetailResponse,
+): MiniappInterviewViewModel {
   return mapMiniappInterview(unwrapResponse(response));
 }
 
-export function mapMiniappInterviewActionResponse(response: MiniappInterviewActionResponse): MiniappInterviewViewModel {
+export function mapMiniappInterviewActionResponse(
+  response: MiniappInterviewActionResponse,
+): MiniappInterviewViewModel {
   return mapMiniappInterview(unwrapResponse(response).interview);
 }
 
-export function createApplicationRecordFromInterview(interview: MiniappInterviewViewModel): ApplicationRecord {
+export function createApplicationRecordFromInterview(
+  interview: MiniappInterviewViewModel,
+): ApplicationRecord {
   const latestHistory = interview.statusHistory[0];
   return {
     id: interview.applicationId,
@@ -202,17 +215,23 @@ export function createApplicationRecordFromInterview(interview: MiniappInterview
     statusTone: interview.statusView.tone,
     submittedAt: interview.createdAt,
     updatedAt: interview.updatedAt,
-    statusSource: latestHistory?.sourceText === '平台客服' ? 'platform' : latestHistory?.sourceText === '企业反馈' ? 'enterprise' : 'system',
+    statusSource:
+      latestHistory?.sourceText === '平台客服'
+        ? 'platform'
+        : latestHistory?.sourceText === '企业反馈'
+          ? 'enterprise'
+          : 'system',
     statusSourceText: latestHistory?.sourceText ?? '系统记录',
     latestRemark: latestHistory?.remark ?? interview.remark,
     timeline: [
       {
         id: `${interview.interviewId}-status`,
-        time: latestHistory?.createdAt ?? formatDisplayTime(interview.updatedAt),
+        time:
+          latestHistory?.createdAt ?? formatDisplayTime(interview.updatedAt),
         statusText: interview.statusView.label,
         sourceText: latestHistory?.sourceText ?? '企业反馈',
-        remark: latestHistory?.remark ?? interview.statusView.description
-      }
+        remark: latestHistory?.remark ?? interview.statusView.description,
+      },
     ],
     interview: {
       interviewId: interview.interviewId,
@@ -226,30 +245,39 @@ export function createApplicationRecordFromInterview(interview: MiniappInterview
       contactPhone: interview.contactPhone,
       remark: interview.remark,
       updatedAt: interview.updatedAt,
-      statusHistory: interview.statusHistory
-    }
+      statusHistory: interview.statusHistory,
+    },
   };
 }
 
-export function mergeApplicationRecordWithInterview(record: ApplicationRecord, interview: MiniappInterviewViewModel): ApplicationRecord {
+export function mergeApplicationRecordWithInterview(
+  record: ApplicationRecord,
+  interview: MiniappInterviewViewModel,
+): ApplicationRecord {
   const latestHistory = interview.statusHistory[0];
   return {
     ...record,
     statusText: interview.statusView.label,
     statusTone: interview.statusView.tone,
     updatedAt: interview.updatedAt,
-    statusSource: latestHistory?.sourceText === '平台客服' ? 'platform' : latestHistory?.sourceText === '企业反馈' ? 'enterprise' : 'system',
+    statusSource:
+      latestHistory?.sourceText === '平台客服'
+        ? 'platform'
+        : latestHistory?.sourceText === '企业反馈'
+          ? 'enterprise'
+          : 'system',
     statusSourceText: latestHistory?.sourceText ?? '系统记录',
     latestRemark: latestHistory?.remark ?? interview.remark,
-    timeline: interview.statusHistory.length > 0
-      ? interview.statusHistory.map((item) => ({
-        id: item.id,
-        time: item.createdAt,
-        statusText: item.statusView.label,
-        sourceText: item.sourceText,
-        remark: item.remark ?? item.statusView.description
-      }))
-      : record.timeline,
+    timeline:
+      interview.statusHistory.length > 0
+        ? interview.statusHistory.map((item) => ({
+            id: item.id,
+            time: item.createdAt,
+            statusText: item.statusView.label,
+            sourceText: item.sourceText,
+            remark: item.remark ?? item.statusView.description,
+          }))
+        : record.timeline,
     interview: {
       interviewId: interview.interviewId,
       roundIndex: record.interview?.roundIndex ?? 1,
@@ -262,7 +290,7 @@ export function mergeApplicationRecordWithInterview(record: ApplicationRecord, i
       contactPhone: interview.contactPhone,
       remark: interview.remark,
       updatedAt: interview.updatedAt,
-      statusHistory: interview.statusHistory
-    }
+      statusHistory: interview.statusHistory,
+    },
   };
 }

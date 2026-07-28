@@ -1,10 +1,22 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
-import { ApplicationStatus, DeliveryLeadStatus, MiniappRecordDateQueryDto } from '@nuanyi/shared-kernel';
+import {
+  ApplicationStatus,
+  DeliveryLeadStatus,
+  MiniappRecordDateQueryDto,
+} from '@nuanyi/shared-kernel';
 import { parseMiniappRecordDateRange } from '../record-date-filter';
 import { ResumeLeadDomainService } from '../../../domain/applications/resume-lead.domain-service';
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
-import { JobPostingDomainError, JobPostingErrorCode } from '../../../domain/jobs/job-posting.errors';
+import {
+  JobPostingDomainError,
+  JobPostingErrorCode,
+} from '../../../domain/jobs/job-posting.errors';
 import { ApplicationInterviewRecord } from '../../../domain/applications/resume-lead.contracts';
 import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
 import { assertMiniappSelfScope } from '../../../foundation/auth/data-scope-policy';
@@ -19,7 +31,10 @@ import {
   MiniappApplicationPrecheckResultDto,
 } from './application.dto';
 import { mapMiniappApplicationError } from './application-error.mapper';
-import { toMiniappApplicationDetail, toMiniappApplicationListItem } from '../../resume-lead.mapper';
+import {
+  toMiniappApplicationDetail,
+  toMiniappApplicationListItem,
+} from '../../resume-lead.mapper';
 
 @Injectable()
 export class MiniappApplicationApplicationService {
@@ -41,8 +56,13 @@ export class MiniappApplicationApplicationService {
       scope,
       body,
       (publishedJobId) => this.readPublishedJob(publishedJobId),
-      (userId) => this.domainService.getRuntimeCandidateApplicationEligibility(userId),
-      (userId, publishedJobId) => this.domainService.findRuntimeCandidateApplication(userId, publishedJobId),
+      (userId) =>
+        this.domainService.getRuntimeCandidateApplicationEligibility(userId),
+      (userId, publishedJobId) =>
+        this.domainService.findRuntimeCandidateApplication(
+          userId,
+          publishedJobId,
+        ),
     );
 
     return {
@@ -81,17 +101,30 @@ export class MiniappApplicationApplicationService {
   ): Promise<PageResponseDto<MiniappApplicationRecordListItemDto>> {
     try {
       const userId = this.requireUserId(scope.userId);
-      const page = this.normalizePositiveInteger(query.page === undefined ? undefined : String(query.page), 1);
-      const pageSize = this.normalizePositiveInteger(query.pageSize === undefined ? undefined : String(query.pageSize), 20);
-      const applications = await this.domainService.listCandidateApplicationsReadPage({ userId }, { page, pageSize }, parseMiniappRecordDateRange(query));
-      const latestInterviews = await this.getLatestInterviewsByApplicationId(userId);
+      const page = this.normalizePositiveInteger(
+        query.page === undefined ? undefined : String(query.page),
+        1,
+      );
+      const pageSize = this.normalizePositiveInteger(
+        query.pageSize === undefined ? undefined : String(query.pageSize),
+        20,
+      );
+      const applications =
+        await this.domainService.listCandidateApplicationsReadPage(
+          { userId },
+          { page, pageSize },
+          parseMiniappRecordDateRange(query),
+        );
+      const latestInterviews =
+        await this.getLatestInterviewsByApplicationId(userId);
 
       return {
-        items: applications.items
-          .map((application) => {
-            assertMiniappSelfScope({ userId }, application);
-            return toMiniappApplicationListItem(this.attachLatestInterview(application, latestInterviews));
-          }),
+        items: applications.items.map((application) => {
+          assertMiniappSelfScope({ userId }, application);
+          return toMiniappApplicationListItem(
+            this.attachLatestInterview(application, latestInterviews),
+          );
+        }),
         pagination: applications.pagination,
       };
     } catch (error) {
@@ -106,10 +139,17 @@ export class MiniappApplicationApplicationService {
   ): Promise<MiniappApplicationRecordDetailDto> {
     try {
       const userId = this.requireUserId(scope.userId);
-      const application = await this.domainService.cancelCandidateApplication({ userId }, applicationId, body);
-      const latestInterviews = await this.getLatestInterviewsByApplicationId(userId);
+      const application = await this.domainService.cancelCandidateApplication(
+        { userId },
+        applicationId,
+        body,
+      );
+      const latestInterviews =
+        await this.getLatestInterviewsByApplicationId(userId);
 
-      return toMiniappApplicationDetail(this.attachLatestInterview(application, latestInterviews));
+      return toMiniappApplicationDetail(
+        this.attachLatestInterview(application, latestInterviews),
+      );
     } catch (error) {
       mapMiniappApplicationError(error);
     }
@@ -128,13 +168,23 @@ export class MiniappApplicationApplicationService {
   ): Promise<MiniappApplicationRecordDetailDto> {
     try {
       const userId = this.requireUserId(scope.userId);
-      const application = await this.domainService.getCandidateApplicationRead({ userId }, applicationId);
+      const application = await this.domainService.getCandidateApplicationRead(
+        { userId },
+        applicationId,
+      );
       assertMiniappSelfScope({ userId }, application);
-      const latestInterviews = await this.getLatestInterviewsByApplicationId(userId);
+      const latestInterviews =
+        await this.getLatestInterviewsByApplicationId(userId);
 
-      return toMiniappApplicationDetail(this.attachLatestInterview(application, latestInterviews));
+      return toMiniappApplicationDetail(
+        this.attachLatestInterview(application, latestInterviews),
+      );
     } catch (error) {
-      return await mapMiniappApplicationDetailReadError(error, applicationId, this.domainService);
+      return await mapMiniappApplicationDetailReadError(
+        error,
+        applicationId,
+        this.domainService,
+      );
     }
   }
 
@@ -145,13 +195,18 @@ export class MiniappApplicationApplicationService {
     this.normalizeJobId(body.jobId);
 
     try {
-      const { application, lead } = await this.domainService.createMiniappApplicationRuntime(
-        scope,
-        body,
-        (jobId) => this.readPublishedJob(jobId),
-        (userId) => this.domainService.getRuntimeCandidateApplicationEligibility(userId),
-        (userId, jobId) => this.domainService.findRuntimeCandidateApplication(userId, jobId),
-      );
+      const { application, lead } =
+        await this.domainService.createMiniappApplicationRuntime(
+          scope,
+          body,
+          (jobId) => this.readPublishedJob(jobId),
+          (userId) =>
+            this.domainService.getRuntimeCandidateApplicationEligibility(
+              userId,
+            ),
+          (userId, jobId) =>
+            this.domainService.findRuntimeCandidateApplication(userId, jobId),
+        );
       await this.stationMessageService.push({
         userId: application.userId,
         type: 'delivery_progress',
@@ -167,11 +222,7 @@ export class MiniappApplicationApplicationService {
         status: ApplicationStatus.Submitted,
         leadStatus: DeliveryLeadStatus.PendingAssignment,
         submittedAt: application.submittedAt,
-        job: {
-          jobId: application.jobId,
-          jobGroupId: application.jobGroupId,
-          title: application.jobTitle,
-        },
+        job: application.jobSnapshot,
         company: {
           companyId: application.companyId,
           companyName: application.companyName,
@@ -193,9 +244,52 @@ export class MiniappApplicationApplicationService {
   private async readPublishedJob(jobId: string) {
     try {
       const job = await this.jobDomainService.getPublishedJob(jobId);
-      return { jobId: job.jobId, jobGroupId: job.jobGroupId, companyId: job.companyId, companyName: job.companyName, title: job.title, status: job.status };
+      return {
+        jobId: job.jobId,
+        jobGroupId: job.jobGroupId,
+        companyId: job.companyId,
+        companyName: job.companyName,
+        title: job.title,
+        status: job.status,
+        snapshot: {
+          jobId: job.jobId,
+          title: job.title,
+          ...(job.standardJobName
+            ? { standardJobName: job.standardJobName }
+            : {}),
+          companyId: job.companyId,
+          companyName: job.companyName,
+          salaryMode: job.salaryMode,
+          ...(job.salaryMin != null ? { salaryMin: job.salaryMin } : {}),
+          ...(job.salaryMax != null ? { salaryMax: job.salaryMax } : {}),
+          ...(job.salaryMonths != null
+            ? { salaryMonths: job.salaryMonths }
+            : {}),
+          headcount: job.headcount,
+          experienceRequirement: job.experienceRequirement,
+          educationRequirement: job.educationRequirement,
+          tags: job.tags ?? [],
+          accessibilityTags: job.accessibilityTags ?? [],
+          benefits: job.benefits ?? [],
+          description: job.description,
+          ...(job.workTime ? { workTime: job.workTime } : {}),
+          province: job.province,
+          city: job.city,
+          ...(job.district ? { district: job.district } : {}),
+          address: job.address,
+          latitude: job.latitude,
+          longitude: job.longitude,
+          coordinateSystem: job.coordinateSystem ?? 'BD-09',
+          publishedAt: job.publishedAt ?? job.updatedAt,
+          updatedAt: job.updatedAt,
+        },
+      };
     } catch (error) {
-      if (error instanceof JobPostingDomainError && error.code === JobPostingErrorCode.JobNotFound) return null;
+      if (
+        error instanceof JobPostingDomainError &&
+        error.code === JobPostingErrorCode.JobNotFound
+      )
+        return null;
       throw error;
     }
   }
@@ -225,7 +319,10 @@ export class MiniappApplicationApplicationService {
     throw new Error('Candidate scope is required');
   }
 
-  private normalizePositiveInteger(value: string | undefined, fallback: number): number {
+  private normalizePositiveInteger(
+    value: string | undefined,
+    fallback: number,
+  ): number {
     if (value === undefined) {
       return fallback;
     }
@@ -238,8 +335,13 @@ export class MiniappApplicationApplicationService {
     throw new Error('Miniapp application pagination is invalid');
   }
 
-  private async getLatestInterviewsByApplicationId(userId: string): Promise<Map<string, ApplicationInterviewRecord>> {
-    const interviews = await this.domainService.listCandidateInterviewsRead({ userId }, {});
+  private async getLatestInterviewsByApplicationId(
+    userId: string,
+  ): Promise<Map<string, ApplicationInterviewRecord>> {
+    const interviews = await this.domainService.listCandidateInterviewsRead(
+      { userId },
+      {},
+    );
     const latestInterviews = new Map<string, ApplicationInterviewRecord>();
 
     for (const item of interviews.items) {
@@ -262,7 +364,8 @@ export class MiniappApplicationApplicationService {
 }
 
 function mapMiniappApplicationReadError(error: unknown): never {
-  const message = error instanceof Error ? error.message : 'Miniapp application read failed';
+  const message =
+    error instanceof Error ? error.message : 'Miniapp application read failed';
 
   if (message === 'Application not found') {
     throw new NotFoundException(message);
@@ -276,10 +379,14 @@ async function mapMiniappApplicationDetailReadError(
   applicationId: string | undefined,
   domainService: ResumeLeadDomainService,
 ): Promise<never> {
-  const message = error instanceof Error ? error.message : 'Miniapp application read failed';
+  const message =
+    error instanceof Error ? error.message : 'Miniapp application read failed';
 
   if (message === 'Application not found') {
-    if (applicationId && await domainService.hasApplicationRead(applicationId)) {
+    if (
+      applicationId &&
+      (await domainService.hasApplicationRead(applicationId))
+    ) {
       throw createDataScopeDeniedException();
     }
     throw new NotFoundException(message);

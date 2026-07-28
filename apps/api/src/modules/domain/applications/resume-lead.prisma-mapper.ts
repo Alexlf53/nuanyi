@@ -47,6 +47,7 @@ export interface PrismaApplicationReadRowLike {
   jobId: string;
   jobGroupId: string;
   jobTitle: string;
+  jobSnapshot: ApplicationRecord['jobSnapshot'];
   resumeSnapshotId: string;
   resumeSnapshot: ResumeRecord;
   status: string;
@@ -550,6 +551,7 @@ function mapApplicationReadRow(row: PrismaApplicationReadRowLike): ApplicationRe
     jobId: row.jobId,
     jobGroupId: row.jobGroupId,
     jobTitle: row.jobTitle,
+    jobSnapshot: row.jobSnapshot,
     resumeSnapshotId: row.resumeSnapshotId,
     resumeSnapshot: {
       ...row.resumeSnapshot,

@@ -21,7 +21,8 @@ export interface MiniappApplicationCreateRequestDto {
   jobId: string;
 }
 
-export type MiniappApplicationPrecheckRequestDto = MiniappApplicationCreateRequestDto;
+export type MiniappApplicationPrecheckRequestDto =
+  MiniappApplicationCreateRequestDto;
 
 export interface MiniappApplicationPrecheckResultDto {
   canApply: boolean;
@@ -43,8 +44,31 @@ export interface MiniappApplicationCreateResultDto {
   submittedAt: string;
   job: {
     jobId: string;
-    jobGroupId: string;
     title: string;
+    standardJobName?: string;
+    companyId: string;
+    companyName: string;
+    salaryMode: 'range' | 'negotiable';
+    salaryMin?: number;
+    salaryMax?: number;
+    salaryMonths?: number;
+    headcount: number;
+    experienceRequirement: string;
+    educationRequirement: string;
+    tags: string[];
+    accessibilityTags: string[];
+    benefits: string[];
+    description: string;
+    workTime?: string;
+    province: string;
+    city: string;
+    district?: string;
+    address: string;
+    latitude: number;
+    longitude: number;
+    coordinateSystem: 'BD-09';
+    publishedAt: string;
+    updatedAt: string;
   };
   company: {
     companyId: string;
@@ -77,6 +101,7 @@ export interface ApplicationCreateViewModel {
   jobTitle: string;
   companyId: string;
   companyName: string;
+  job: MiniappApplicationCreateResultDto['job'];
   resumeSnapshotId: string;
   resumeSnapshotCompletion: ResumeCompletionDto;
 }
@@ -95,11 +120,13 @@ const blockReasonText: Record<MiniappApplicationPrecheckBlockReason, string> = {
   resume_incomplete: '简历不完整',
   duplicate_application: '已投递',
   realname_required: '请先完成实名认证',
-  disability_certification_required: '请先完成残疾人认证'
+  disability_certification_required: '请先完成残疾人认证',
 };
 
 function firstText(...values: Array<string | null | undefined>) {
-  return values.find((value) => typeof value === 'string' && value.trim().length > 0)?.trim();
+  return values
+    .find((value) => typeof value === 'string' && value.trim().length > 0)
+    ?.trim();
 }
 
 function normalizeScore(score?: number) {
@@ -110,33 +137,46 @@ function normalizeScore(score?: number) {
   return Math.max(0, Math.min(100, Math.round(score)));
 }
 
-function normalizeCompletion(completion?: ResumeCompletionDto): ResumeCompletionDto {
+function normalizeCompletion(
+  completion?: ResumeCompletionDto,
+): ResumeCompletionDto {
   return {
     score: normalizeScore(completion?.score),
     missingItems: Array.isArray(completion?.missingItems)
-      ? completion.missingItems.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-      : []
+      ? completion.missingItems.filter(
+          (item): item is string =>
+            typeof item === 'string' && item.trim().length > 0,
+        )
+      : [],
   };
 }
 
 function unwrapResponse<T>(response: MiniappApiResponse<T> | T): T | undefined {
-  if ('success' in (response as MiniappApiResponse<T>) && (response as MiniappApiResponse<T>).success === false) {
+  if (
+    'success' in (response as MiniappApiResponse<T>) &&
+    (response as MiniappApiResponse<T>).success === false
+  ) {
     return undefined;
   }
 
-  if ('data' in (response as MiniappApiResponse<T>) && (response as MiniappApiResponse<T>).data) {
+  if (
+    'data' in (response as MiniappApiResponse<T>) &&
+    (response as MiniappApiResponse<T>).data
+  ) {
     return (response as MiniappApiResponse<T>).data;
   }
 
   return response as T;
 }
 
-export function mapApplicationBlockReason(reason: MiniappApplicationPrecheckBlockReason) {
+export function mapApplicationBlockReason(
+  reason: MiniappApplicationPrecheckBlockReason,
+) {
   return blockReasonText[reason] ?? '暂不可投递';
 }
 
 export function mapMiniappApplicationPrecheckResponse(
-  response: MiniappApplicationPrecheckResponse
+  response: MiniappApplicationPrecheckResponse,
 ): ApplicationPrecheckViewModel | undefined {
   const dto = unwrapResponse<MiniappApplicationPrecheckResultDto>(response);
   if (!dto) {
@@ -154,12 +194,12 @@ export function mapMiniappApplicationPrecheckResponse(
     resumeCompletion: normalizeCompletion(dto.resumeCompletion),
     blockReasons,
     blockMessages: blockReasons.map(mapApplicationBlockReason),
-    existingApplicationId: firstText(dto.existingApplicationId)
+    existingApplicationId: firstText(dto.existingApplicationId),
   };
 }
 
 export function mapMiniappApplicationCreateResponse(
-  response: MiniappApplicationCreateResponse
+  response: MiniappApplicationCreateResponse,
 ): ApplicationCreateViewModel | undefined {
   const dto = unwrapResponse<MiniappApplicationCreateResultDto>(response);
   if (!dto) {
@@ -174,7 +214,10 @@ export function mapMiniappApplicationCreateResponse(
     jobTitle: firstText(dto.job.title) ?? '职位信息待同步',
     companyId: dto.company.companyId,
     companyName: firstText(dto.company.companyName) ?? '企业信息待同步',
+    job: dto.job,
     resumeSnapshotId: dto.resumeSnapshot.resumeSnapshotId,
-    resumeSnapshotCompletion: normalizeCompletion(dto.resumeSnapshot.completion)
+    resumeSnapshotCompletion: normalizeCompletion(
+      dto.resumeSnapshot.completion,
+    ),
   };
 }

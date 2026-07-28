@@ -43,9 +43,20 @@ import {
 
 const resumeEducation: ResumeEducation = resumeEducationOptions[3];
 const resumeWorkYears: ResumeWorkYears = resumeWorkYearsOptions[3];
-const resumeEducationMustNotIncludeUnlimited: Extract<ResumeEducation, '不限'> extends never ? true : never = true;
-const resumeWorkYearsMustNotIncludeUnlimited: Extract<ResumeWorkYears, '不限'> extends never ? true : never = true;
-const resumeEducationFieldLabel: '简历最高学历' = resumeFieldLabels.resumeEducation;
+const resumeEducationMustNotIncludeUnlimited: Extract<
+  ResumeEducation,
+  '不限'
+> extends never
+  ? true
+  : never = true;
+const resumeWorkYearsMustNotIncludeUnlimited: Extract<
+  ResumeWorkYears,
+  '不限'
+> extends never
+  ? true
+  : never = true;
+const resumeEducationFieldLabel: '简历最高学历' =
+  resumeFieldLabels.resumeEducation;
 const resumeExperienceFieldKey: ResumeFieldKey = 'resumeExperience';
 
 const resume: MiniappResumeDto = {
@@ -63,14 +74,37 @@ const resume: MiniappResumeDto = {
     disabilityLevel: '三级',
     disabilityAuthStatus: 'approved',
   },
-  jobExpectations: [{ expectationId: 'expectation-1', title: '售后客服专员', cities: ['杭州市'], standardJobCode: 'OCC-CS-001', standardJobName: '售后客服专员', provinceCode: '330000', provinceName: '浙江省', cityCode: '330100', cityName: '杭州市', salaryMin: 4000, salaryMax: 6000 }],
+  jobExpectations: [
+    {
+      expectationId: 'expectation-1',
+      title: '售后客服专员',
+      cities: ['杭州市'],
+      standardJobCode: 'OCC-CS-001',
+      standardJobName: '售后客服专员',
+      provinceCode: '330000',
+      provinceName: '浙江省',
+      cityCode: '330100',
+      cityName: '杭州市',
+      salaryMin: 4000,
+      salaryMax: 6000,
+    },
+  ],
   experienceSummary: {
     educationExperiences: [{ school: '杭州职业技术学院', degree: '大专' }],
     workExperiences: [],
     skills: ['普通话'],
   },
   accessibilityTags: ['无障碍办公'],
-  attachments: [{ attachmentId: 'attachment-1', fileName: 'resume.pdf', fileType: 'application/pdf', fileSize: 1, uploadedAt: '2026-07-01T00:00:00.000Z', downloadUrl: '/materials/dev/user-1/resume.pdf' }],
+  attachments: [
+    {
+      attachmentId: 'attachment-1',
+      fileName: 'resume.pdf',
+      fileType: 'application/pdf',
+      fileSize: 1,
+      uploadedAt: '2026-07-01T00:00:00.000Z',
+      downloadUrl: '/materials/dev/user-1/resume.pdf',
+    },
+  ],
   completion: { score: 100, missingItems: [] },
   completenessScore: 100,
   missingRequiredFields: [],
@@ -80,9 +114,15 @@ const resume: MiniappResumeDto = {
 const resumeSave: SaveMiniappResumeRequestDto = {
   basicInfo: { name: resume.basicInfo.name, mobile: resume.basicInfo.mobile },
   jobExpectations: resume.jobExpectations,
-  educationExperiences: [{
-    school: '杭州职业技术学院', degree: '大专', major: '护理', startMonth: '2020-09', endMonth: '2023-06',
-  }],
+  educationExperiences: [
+    {
+      school: '杭州职业技术学院',
+      degree: '大专',
+      major: '护理',
+      startMonth: '2020-09',
+      endMonth: '2023-06',
+    },
+  ],
 };
 
 const applicationCreateRequest: MiniappApplicationCreateRequestDto = {
@@ -103,7 +143,31 @@ const applicationCreateResult: MiniappApplicationCreateResultDto = {
   status: ApplicationStatus.Submitted,
   leadStatus: DeliveryLeadStatus.PendingAssignment,
   submittedAt: '2026-07-01T00:00:00.000Z',
-  job: { jobId: 'job-1', jobGroupId: 'job-group-1', title: '客服' },
+  job: {
+    jobId: 'job-1',
+    title: '客服',
+    companyId: 'company-1',
+    companyName: '暖益科技有限公司',
+    salaryMode: 'range',
+    salaryMin: 5000,
+    salaryMax: 8000,
+    salaryMonths: 12,
+    headcount: 1,
+    experienceRequirement: '经验不限',
+    educationRequirement: '学历不限',
+    tags: [],
+    accessibilityTags: [],
+    benefits: [],
+    description: '负责客户服务',
+    province: '浙江省',
+    city: '杭州市',
+    address: '西湖区暖益路 1 号',
+    latitude: 30.2,
+    longitude: 120.1,
+    coordinateSystem: 'BD-09',
+    publishedAt: '2026-07-01T00:00:00.000Z',
+    updatedAt: '2026-07-01T00:00:00.000Z',
+  },
   company: { companyId: 'company-1', companyName: '暖益科技有限公司' },
   resumeSnapshot: {
     resumeSnapshotId: 'resume-snapshot-1',
@@ -126,13 +190,22 @@ const enterpriseQuery: EnterpriseApplicationQueryDto = {
 const enterpriseDetail: EnterpriseApplicationDetailDto = {
   applicationId: 'application-1',
   job: { jobId: 'job-1', jobGroupId: 'job-group-1', title: '客服' },
-  resumeSummary: { userId: 'user-1', name: '林小暖', mobileMasked: '138****5678', cities: ['杭州市'] },
+  resumeSummary: {
+    userId: 'user-1',
+    name: '林小暖',
+    mobileMasked: '138****5678',
+    cities: ['杭州市'],
+  },
   status: ApplicationStatus.Submitted,
   statusSource: 'system',
   availableActions: [
     { action: 'mark_suitable', enabled: true },
     { action: 'mark_not_suitable', enabled: true },
-    { action: 'invite_interview', enabled: false, disabledReason: '仅合适待邀约状态可邀约面试' },
+    {
+      action: 'invite_interview',
+      enabled: false,
+      disabledReason: '仅合适待邀约状态可邀约面试',
+    },
   ],
   submittedAt: '2026-07-01T00:00:00.000Z',
   updatedAt: '2026-07-01T00:00:00.000Z',
@@ -142,8 +215,15 @@ const enterpriseDetail: EnterpriseApplicationDetailDto = {
     userId: 'user-1',
     name: '林小暖',
     mobileMasked: '138****5678',
-    basicInfo: { name: '林小暖', mobileMasked: '138****5678', mobile: '13812345678' },
-    disabilityInfo: { disabilityType: '肢体残疾', disabilityAuthStatus: 'approved' },
+    basicInfo: {
+      name: '林小暖',
+      mobileMasked: '138****5678',
+      mobile: '13812345678',
+    },
+    disabilityInfo: {
+      disabilityType: '肢体残疾',
+      disabilityAuthStatus: 'approved',
+    },
     jobExpectations: resume.jobExpectations,
     experienceSummary: resume.experienceSummary,
     accessibilityTags: resume.accessibilityTags,
@@ -152,7 +232,14 @@ const enterpriseDetail: EnterpriseApplicationDetailDto = {
     missingRequiredFields: [],
     updatedAt: '2026-07-01T00:00:00.000Z',
   },
-  statusHistory: [{ historyId: 'history-1', toStatus: ApplicationStatus.Submitted, sourceType: 'system', createdAt: '2026-07-01T00:00:00.000Z' }],
+  statusHistory: [
+    {
+      historyId: 'history-1',
+      toStatus: ApplicationStatus.Submitted,
+      sourceType: 'system',
+      createdAt: '2026-07-01T00:00:00.000Z',
+    },
+  ],
 };
 
 const enterpriseAttachmentDownload = {
@@ -200,7 +287,12 @@ const enterpriseActionResult: EnterpriseApplicationActionResultDto = {
 
 const interviewAcceptedTarget: InterviewTransitionTarget<InterviewStatus.PendingConfirmation> =
   InterviewStatus.PendingInterview;
-const interviewStatusMustNotIncludeNoShow: Extract<InterviewStatus, 'no_show'> extends never ? true : never = true;
+const interviewStatusMustNotIncludeNoShow: Extract<
+  InterviewStatus,
+  'no_show'
+> extends never
+  ? true
+  : never = true;
 const transitionInterviewRequest: TransitionInterviewRequestDto = {
   status: InterviewStatus.Accepted,
   remark: '求职者接受邀约',
@@ -211,7 +303,9 @@ const interviewActionRequest: InterviewActionRequestDto = {
   remark: '安排复试',
 };
 const interviewActionResult: InterviewActionResultDto = {
-  interview: enterpriseActionResult.interview as NonNullable<EnterpriseApplicationActionResultDto['interview']>,
+  interview: enterpriseActionResult.interview as NonNullable<
+    EnterpriseApplicationActionResultDto['interview']
+  >,
 };
 const enterpriseInterviewQuery: EnterpriseInterviewQueryDto = {
   statusGroup: 'exception',
@@ -233,7 +327,9 @@ const miniappInterviewQuery: MiniappInterviewQueryDto = {
   pageSize: 20,
 };
 const enterpriseInterviewDetail: EnterpriseInterviewDetailDto = {
-  ...(enterpriseActionResult.interview as NonNullable<EnterpriseApplicationActionResultDto['interview']>),
+  ...(enterpriseActionResult.interview as NonNullable<
+    EnterpriseApplicationActionResultDto['interview']
+  >),
   scheduledAt: inviteInterviewRequest.interviewTime,
   contactMethod: inviteInterviewRequest.interviewMethod,
   addressOrLink: 'https://meeting.example.com/nuanyi',
@@ -244,37 +340,49 @@ const enterpriseInterviewDetail: EnterpriseInterviewDetailDto = {
   resumeSnapshot: enterpriseDetail.resumeSnapshot,
 };
 const miniappInterviewDetail: MiniappInterviewDetailDto = {
-  ...(enterpriseActionResult.interview as NonNullable<EnterpriseApplicationActionResultDto['interview']>),
+  ...(enterpriseActionResult.interview as NonNullable<
+    EnterpriseApplicationActionResultDto['interview']
+  >),
   scheduledAt: inviteInterviewRequest.interviewTime,
   contactMethod: inviteInterviewRequest.interviewMethod,
-  job: enterpriseDetail.job,
+  job: applicationCreateResult.job,
   company: enterpriseDetail.company,
 };
-const interviewTransitionTargets = getInterviewTransitionTargets(InterviewStatus.Completed);
-const interviewCanPass: boolean = canTransitionInterviewStatus(InterviewStatus.Completed, InterviewStatus.Passed);
-const interviewCanReinvite: boolean = canReinviteFromInterviewStatus(InterviewStatus.NotPassed);
-const reinviteInterviewResult: ReinviteEnterpriseApplicationInterviewResultDto = {
-  previousInterview: {
-    ...enterpriseActionResult.interview,
-    interviewId: 'interview-1',
-    applicationId: enterpriseDetail.applicationId,
-    status: InterviewStatus.NotPassed,
-    statusHistory: enterpriseActionResult.interview?.statusHistory ?? [],
-    createdAt: '2026-07-01T00:00:00.000Z',
-    updatedAt: '2026-07-01T00:00:00.000Z',
-  },
-  interview: {
-    ...enterpriseActionResult.interview,
-    interviewId: 'interview-2',
-    applicationId: enterpriseDetail.applicationId,
-    status: InterviewStatus.PendingConfirmation,
-    statusHistory: enterpriseActionResult.interview?.statusHistory ?? [],
-    createdAt: '2026-07-02T00:00:00.000Z',
-    updatedAt: '2026-07-02T00:00:00.000Z',
-  },
-};
+const interviewTransitionTargets = getInterviewTransitionTargets(
+  InterviewStatus.Completed,
+);
+const interviewCanPass: boolean = canTransitionInterviewStatus(
+  InterviewStatus.Completed,
+  InterviewStatus.Passed,
+);
+const interviewCanReinvite: boolean = canReinviteFromInterviewStatus(
+  InterviewStatus.NotPassed,
+);
+const reinviteInterviewResult: ReinviteEnterpriseApplicationInterviewResultDto =
+  {
+    previousInterview: {
+      ...enterpriseActionResult.interview,
+      interviewId: 'interview-1',
+      applicationId: enterpriseDetail.applicationId,
+      status: InterviewStatus.NotPassed,
+      statusHistory: enterpriseActionResult.interview?.statusHistory ?? [],
+      createdAt: '2026-07-01T00:00:00.000Z',
+      updatedAt: '2026-07-01T00:00:00.000Z',
+    },
+    interview: {
+      ...enterpriseActionResult.interview,
+      interviewId: 'interview-2',
+      applicationId: enterpriseDetail.applicationId,
+      status: InterviewStatus.PendingConfirmation,
+      statusHistory: enterpriseActionResult.interview?.statusHistory ?? [],
+      createdAt: '2026-07-02T00:00:00.000Z',
+      updatedAt: '2026-07-02T00:00:00.000Z',
+    },
+  };
 
-const enterpriseActionAvailability = getEnterpriseApplicationAvailableActions(ApplicationStatus.Submitted);
+const enterpriseActionAvailability = getEnterpriseApplicationAvailableActions(
+  ApplicationStatus.Submitted,
+);
 const firstEnterpriseAction: EnterpriseApplicationActionCode =
   enterpriseActionAvailability[0].action;
 
@@ -318,10 +426,11 @@ const enterprisePage: PageResponseDto<EnterpriseApplicationDetailDto> = {
   items: [enterpriseDetail],
   pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 },
 };
-const enterpriseInterviewPage: PageResponseDto<EnterpriseInterviewListItemDto> = {
-  items: [enterpriseInterviewDetail],
-  pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 },
-};
+const enterpriseInterviewPage: PageResponseDto<EnterpriseInterviewListItemDto> =
+  {
+    items: [enterpriseInterviewDetail],
+    pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 },
+  };
 const miniappInterviewPage: PageResponseDto<MiniappInterviewListItemDto> = {
   items: [miniappInterviewDetail],
   pagination: { page: 1, pageSize: 20, totalItems: 1, totalPages: 1 },

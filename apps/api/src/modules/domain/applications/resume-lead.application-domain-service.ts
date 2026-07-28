@@ -550,6 +550,7 @@ export class ResumeLeadApplicationDomainService {
       jobId: job.jobId,
       jobGroupId: job.jobGroupId,
       jobTitle: job.title,
+      jobSnapshot: job.snapshot,
       resumeSnapshotId: `resume-snapshot-${applicationId}`,
       resumeSnapshot,
       status: ApplicationStatus.Submitted,
