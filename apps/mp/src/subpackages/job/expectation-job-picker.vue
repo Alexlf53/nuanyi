@@ -138,11 +138,11 @@ function applySelection(item: ReturnType<typeof toJobCatalogLeafSelection>) {
 .expectation-job-picker__state { display: flex; min-height: 180rpx; flex: 1; align-items: center; justify-content: center; gap: 16rpx; color: var(--ny-color-text-muted); font-size: 28rpx; text-align: center; }
 .expectation-job-picker__state.is-error { color: var(--ny-color-danger); }
 .expectation-job-picker__retry { min-height: 64rpx; border: 0; border-radius: var(--ny-radius-control); padding: 0 24rpx; background: var(--ny-color-filter-bg); color: var(--ny-color-primary); font-size: 26rpx; font-weight: 700; }
-.expectation-job-picker__browser { display: grid; min-height: 0; flex: 1; margin-top: 20rpx; grid-template-columns: 184rpx minmax(0, 1fr); overflow: hidden; border-top: 1rpx solid var(--ny-color-border); background: var(--ny-color-card-bg); }
+.expectation-job-picker__browser { display: grid; min-height: 0; flex: 1; margin-top: 20rpx; grid-template-columns: 250rpx minmax(0, 1fr); overflow: hidden; border-top: 1rpx solid var(--ny-color-border); background: var(--ny-color-card-bg); }
 .expectation-job-picker__level1, .expectation-job-picker__groups { height: 100%; box-sizing: border-box; }
 .expectation-job-picker__level1 { background: var(--ny-color-filter-bg); }
 .expectation-job-picker__groups { min-width: 0; border-left: 1rpx solid var(--ny-color-border); background: var(--ny-color-card-bg); }
-.expectation-job-picker__category { display: flex; min-height: 92rpx; align-items: center; box-sizing: border-box; padding: 0 18rpx; color: var(--ny-color-text-secondary); font-size: 27rpx; line-height: 1.35; }
+.expectation-job-picker__category { display: flex; min-height: 92rpx; align-items: center; box-sizing: border-box; padding: 0 14rpx; color: var(--ny-color-text-secondary); font-size: 27rpx; line-height: 1.35; white-space: nowrap; }
 .expectation-job-picker__category.is-active { background: #fff; color: var(--ny-color-primary); font-weight: 800; }
 .expectation-job-picker__group { padding: 26rpx 20rpx 0; }
 .expectation-job-picker__group:last-child { padding-bottom: 240rpx; }
