@@ -5,10 +5,12 @@ import type {
   PrepareMiniappProfileAvatarUploadRequestDto,
 } from '@nuanyi/shared-kernel';
 import { downloadMiniappFile, uploadMiniappPreparedFile } from './miniapp-file-upload';
-import { createMiniappSessionHeader } from './miniapp-session';
+import { createMiniappSessionHeader, hasMiniappSession } from './miniapp-session';
 import { buildMpRequestURL, mpRequest } from './mp-request';
 
 const MINIAPP_PROFILE_AVATAR_PATH = '/api/v1/miniapp/profile/avatar';
+const AVATAR_READ_FAILURE_TOAST_DURATION = 1500;
+let avatarReadFailureToastTimer: ReturnType<typeof setTimeout> | undefined;
 
 interface ApiResponse<T> { data?: T; }
 
@@ -17,8 +19,26 @@ function unwrap<T>(response: ApiResponse<T>, title: string): T {
   return response.data;
 }
 
-export async function loadMiniappProfileAvatarImage(avatar: MiniappProfileAvatarDto) {
-  return downloadMiniappFile(buildMpRequestURL(avatar.readUrl), 'protected', createMiniappSessionHeader());
+function notifyAvatarReadFailure() {
+  if (avatarReadFailureToastTimer) {
+    return;
+  }
+
+  uni.showToast({ title: '网络繁忙，刷新重试', icon: 'none' });
+  avatarReadFailureToastTimer = setTimeout(() => {
+    avatarReadFailureToastTimer = undefined;
+  }, AVATAR_READ_FAILURE_TOAST_DURATION);
+}
+
+export async function loadMiniappProfileAvatarImage(avatar: MiniappProfileAvatarDto): Promise<string | undefined> {
+  try {
+    return await downloadMiniappFile(buildMpRequestURL(avatar.readUrl), 'protected', createMiniappSessionHeader());
+  } catch {
+    if (hasMiniappSession()) {
+      notifyAvatarReadFailure();
+    }
+    return undefined;
+  }
 }
 
 export async function prepareMiniappProfileAvatarUpload(data: PrepareMiniappProfileAvatarUploadRequestDto) {

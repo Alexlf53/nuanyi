@@ -3,11 +3,27 @@ import assert from 'node:assert/strict';
 const requests: Array<{ url: string; method?: string; data?: unknown; header?: Record<string, string> }> = [];
 let uploadedBody: unknown;
 let downloadedRequest: { url: string; header?: Record<string, string> } | undefined;
+let downloadSucceeds = true;
+let downloadStatusCode = 200;
+const toasts: string[] = [];
+let session: { token: string; userId: string } | undefined = { token: 'candidate-token', userId: 'candidate-1' };
+const resumeResponse = {
+  resumeId: 'resume-1',
+  userId: 'candidate-1',
+  avatar: { fileId: 'file-1', fileName: 'avatar.png', mimeType: 'image/png', fileSize: 1024, readUrl: '/api/v1/files/file-1' },
+  basicInfo: { name: '王明' },
+  disabilityInfo: {},
+  experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] },
+  accessibilityTags: [],
+  attachments: [],
+  updatedAt: '2026-07-28T00:00:00.000Z',
+};
 
 Object.assign(globalThis, {
   uni: {
-    getStorageSync: () => ({ token: 'candidate-token', userId: 'candidate-1' }),
-    showToast: () => undefined,
+    getStorageSync: () => session,
+    removeStorageSync: () => { session = undefined; },
+    showToast: ({ title }: { title: string }) => toasts.push(title),
     getFileSystemManager: () => ({
       readFile: ({ success }: { success: (result: { data: ArrayBuffer }) => void }) => success({ data: new ArrayBuffer(8) }),
     }),
@@ -27,6 +43,8 @@ Object.assign(globalThis, {
       } else if (options.url.endsWith('/uploads/file-1')) {
         uploadedBody = options.data;
         options.success({ statusCode: 204, data: {} });
+      } else if (options.url.endsWith('/api/v1/miniapp/resume/current')) {
+        options.success({ statusCode: 200, data: { data: resumeResponse } });
       } else {
         options.success({
           statusCode: 201,
@@ -41,10 +59,16 @@ Object.assign(globalThis, {
       success: (response: { statusCode: number; tempFilePath: string }) => void;
     }) => {
       downloadedRequest = options;
-      options.success({ statusCode: 200, tempFilePath: 'wxfile://avatar.png' });
+      if (downloadSucceeds) {
+        options.success({ statusCode: downloadStatusCode, tempFilePath: 'wxfile://avatar.png' });
+        return;
+      }
+      (options as typeof options & { fail: () => void }).fail();
     },
   },
 });
+const originalSetTimeout = globalThis.setTimeout;
+globalThis.setTimeout = ((() => 1) as unknown) as typeof setTimeout;
 
 const {
   commitMiniappProfileAvatarUpload,
@@ -53,6 +77,9 @@ const {
   uploadMiniappProfileAvatar,
 } = await import('../src/adapters/miniapp-profile-avatar-api.ts');
 const { mapMiniappResumeResponse } = await import('../src/adapters/miniapp-resume-mapper.ts');
+const { getProfileOverview } = await import('../src/adapters/profile-adapter.ts');
+const { loadCurrentResume } = await import('../src/adapters/resume-adapter.ts');
+const { registerMiniappSession401Recovery } = await import('../src/adapters/miniapp-session-recovery.ts');
 
 const uploadInput = { fileName: 'avatar.png', mimeType: 'image/png' as const, fileSize: 1024 };
 const prepared = await prepareMiniappProfileAvatarUpload(uploadInput);
@@ -83,5 +110,26 @@ const mappedResume = mapMiniappResumeResponse({
 });
 
 assert.deepEqual(mappedResume?.avatar, avatar, 'resume read model must retain the formal avatar DTO');
+
+downloadSucceeds = false;
+const editorResume = await loadCurrentResume();
+assert.equal(editorResume?.basicInfo.name, '王明', 'editor resume data must remain available when the avatar file cannot be downloaded');
+assert.equal(await loadMiniappProfileAvatarImage(avatar), undefined, 'failed avatar download must fall back to the avatar placeholder');
+assert.equal(await loadMiniappProfileAvatarImage(avatar), undefined, 'repeated avatar failures must remain non-blocking');
+assert.deepEqual(toasts, ['网络繁忙，刷新重试'], 'avatar download failure must show one unified retry toast');
+
+const profile = await getProfileOverview();
+assert.equal(profile.name, '王明', 'profile data must remain available when the avatar file cannot be downloaded');
+assert.equal(profile.avatarUrl, undefined, 'profile must render its name fallback after avatar download failure');
+
+session = { token: 'candidate-token', userId: 'candidate-1' };
+downloadSucceeds = true;
+downloadStatusCode = 401;
+registerMiniappSession401Recovery(() => { session = undefined; });
+assert.equal(await loadMiniappProfileAvatarImage(avatar), undefined, '401 avatar download must still stop image rendering');
+assert.equal(session, undefined, '401 avatar download must preserve the registered session recovery');
+assert.deepEqual(toasts, ['网络繁忙，刷新重试'], '401 recovery must not add a duplicate network retry toast');
+
+globalThis.setTimeout = originalSetTimeout;
 
 console.info('miniapp profile avatar upload verification passed');
