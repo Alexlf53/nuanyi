@@ -5,6 +5,7 @@ import JobHomeFilters from '@/components/jobs/JobHomeFilters.vue';
 import JobListSection from '@/components/jobs/JobListSection.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import { useLargeText } from '@/composables/useLargeText';
+import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
 import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
 import { useJobsHomeController } from './useJobsHomeController';
@@ -118,7 +119,7 @@ onBeforeUnmount(() => {
 });
 
 function openJob(jobId: string) {
-  uni.navigateTo({ url: `/subpackages/job/detail?id=${jobId}` });
+  navigateToMiniappPage(`/pages/jobs/detail?id=${jobId}`);
 }
 
 </script>

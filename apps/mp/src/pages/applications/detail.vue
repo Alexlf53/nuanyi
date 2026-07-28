@@ -3,12 +3,12 @@ import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import JobCard from '@/components/JobCard.vue';
-import ApplicationInterviewSection from './components/ApplicationInterviewSection.vue';
+import ApplicationInterviewSection from '@/components/applications/ApplicationInterviewSection.vue';
 import ApplicationTimeline from '@/components/applications/ApplicationTimeline.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { loadApplicationDetailWithState } from '@/adapters/application-adapter';
 import { acceptInterviewInvitation, rejectInterviewInvitation } from '@/adapters/interview-adapter';
-import { showMockToast } from '@/adapters/mp-navigation';
+import { navigateToMiniappPage, showMockToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import type { ApplicationRecord, RuntimeStateCopy } from '@/types/models';
 import type { InterviewAction } from './application-detail-view';
@@ -46,7 +46,7 @@ onLoad((query) => {
 });
 
 function openJobSnapshot() {
-  uni.navigateTo({ url: `/subpackages/applications/detail?id=${encodeURIComponent(applicationId.value ?? '')}&view=snapshot` });
+  navigateToMiniappPage(`/pages/applications/detail?id=${encodeURIComponent(applicationId.value ?? '')}&view=snapshot`);
 }
 
 async function refreshApplicationDetail(apiNotice = '') {

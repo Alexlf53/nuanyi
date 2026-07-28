@@ -5,6 +5,7 @@ import EntityAvatar from '@/components/EntityAvatar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { loadCurrentResume } from '@/adapters/resume-adapter';
 import { loadJobExpectations } from '@/adapters/job-expectation-store';
+import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import type { ResumeCenterViewModel, RuntimeStateCopy } from '@/types/models';
 import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
@@ -54,11 +55,11 @@ onShow(() => {
 
 function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit', index?: number) {
   const indexQuery = index === undefined ? '' : `&index=${index}`;
-  uni.navigateTo({ url: `/subpackages/resume/edit?section=${section}&action=${action}${indexQuery}` });
+  navigateToMiniappPage(`/pages/resume/edit?section=${section}&action=${action}${indexQuery}`);
 }
 
 function openJobExpectations() {
-  uni.navigateTo({ url: '/subpackages/job/expectations' });
+  navigateToMiniappPage('/pages/jobs/expectations');
 }
 </script>
 

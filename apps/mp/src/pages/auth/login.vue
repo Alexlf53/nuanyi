@@ -11,6 +11,7 @@ import {
   type MiniappLoginMode
 } from '@/adapters/miniapp-session';
 import { consumeMiniappPendingRoute, resetMiniappLoginRedirectState } from '@/adapters/miniapp-auth-gate';
+import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 
 const mode = ref<MiniappLoginMode>('password');
 const mobile = ref('');
@@ -103,7 +104,7 @@ function continueAfterLogin() {
     if (route === '/pages/jobs/index' || route === '/pages/records/index' || route === '/pages/profile/index') {
       uni.switchTab({ url: pendingRoute });
     } else {
-      uni.navigateTo({ url: pendingRoute });
+      navigateToMiniappPage(pendingRoute);
     }
     return;
   }

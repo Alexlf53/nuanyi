@@ -45,57 +45,57 @@
         "navigationBarTextStyle": "black",
         "backgroundColor": "#F4F5F5"
       }
-    }
+    },
     {
-      "path": "subpackages/job/search",
+      "path": "pages/jobs/search",
       "style": { "navigationBarTitleText": "搜索职位", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black", "backgroundColor": "#F4F5F5" }
     },
     {
-      "path": "subpackages/job/city",
+      "path": "pages/jobs/city",
       "style": { "navigationBarTitleText": "选择城市", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black", "backgroundColor": "#F4F5F5" }
     },
     {
-      "path": "subpackages/job/filters",
+      "path": "pages/jobs/filters",
       "style": { "navigationBarTitleText": "高级筛选", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black", "backgroundColor": "#F4F5F5" }
     },
     {
-      "path": "subpackages/job/detail",
+      "path": "pages/jobs/detail",
       "style": { "navigationBarTitleText": "职位详情", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black", "backgroundColor": "#F4F5F5" }
     },
     {
-      "path": "subpackages/job/expectations",
+      "path": "pages/jobs/expectations",
       "style": { "navigationBarTitleText": "求职期望", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black", "backgroundColor": "#F4F5F5" }
     },
     {
-      "path": "subpackages/job/expectation-job-picker",
+      "path": "pages/jobs/expectation-job-picker",
       "style": { "navigationBarTitleText": "选择期望职位", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black", "backgroundColor": "#F4F5F5" }
     },
     {
-      "path": "subpackages/resume/index",
+      "path": "pages/resume/index",
       "style": { "navigationBarTitleText": "在线简历", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black", "backgroundColor": "#F4F5F5" }
     },
     {
-      "path": "subpackages/resume/edit",
+      "path": "pages/resume/edit",
       "style": { "navigationBarTitleText": "简历编辑", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black", "backgroundColor": "#F4F5F5" }
     },
     {
-      "path": "subpackages/profile/address",
+      "path": "pages/profile/address",
       "style": { "navigationBarTitleText": "住址管理", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black", "backgroundColor": "#F4F5F5" }
     },
     {
-      "path": "subpackages/certification/disability",
+      "path": "pages/certification/disability",
       "style": { "navigationBarTitleText": "残疾人认证", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black", "backgroundColor": "#F4F5F5" }
     },
     {
-      "path": "subpackages/messages/index",
+      "path": "pages/messages/index",
       "style": { "navigationBarTitleText": "消息", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black", "backgroundColor": "#F4F5F5" }
     },
     {
-      "path": "subpackages/company/detail",
+      "path": "pages/company/detail",
       "style": { "navigationBarTitleText": "公司资料", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black", "backgroundColor": "#F4F5F5" }
     },
     {
-      "path": "subpackages/applications/detail",
+      "path": "pages/applications/detail",
       "style": { "navigationBarTitleText": "投递详情", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black", "backgroundColor": "#F4F5F5" }
     }
   ],

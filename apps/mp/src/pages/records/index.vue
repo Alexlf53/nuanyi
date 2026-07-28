@@ -7,6 +7,7 @@ import RecordTabs from '@/components/records/RecordTabs.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { getRecordData } from '@/adapters/application-adapter';
 import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
+import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { getApplicationDetailUrl, recordTabs, type RecordTab } from './record-view';
 import { useRecordCenterController } from './useRecordCenterController';
@@ -94,7 +95,7 @@ onReachBottom(() => {
 });
 
 function openDetail(applicationId: string, focus?: 'interview') {
-  uni.navigateTo({ url: getApplicationDetailUrl(applicationId, focus) });
+  navigateToMiniappPage(getApplicationDetailUrl(applicationId, focus));
 }
 
 function refreshRecords() {

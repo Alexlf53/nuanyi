@@ -26,5 +26,5 @@ export function formatRecordMonth(range: { startDate?: string }) {
 }
 
 export function getApplicationDetailUrl(applicationId: string, focus?: 'interview') {
-  return `/subpackages/applications/detail?id=${applicationId}${focus === 'interview' ? '&focus=interview' : ''}`;
+  return `/pages/applications/detail?id=${applicationId}${focus === 'interview' ? '&focus=interview' : ''}`;
 }

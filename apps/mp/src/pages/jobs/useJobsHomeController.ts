@@ -9,7 +9,7 @@ import {
 } from '@/adapters/job-expectation-store';
 import { setCurrentJobExpectation } from '@/adapters/job-expectation-actions';
 import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
-import { showMockToast } from '@/adapters/mp-navigation';
+import { navigateToMiniappPage, showMockToast } from '@/adapters/mp-navigation';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 import { MiniappRequestError } from '@/adapters/mp-request-error';
 import { getNearbyJobDependencyState } from '@/adapters/address-adapter';
@@ -483,12 +483,12 @@ export function useJobsHomeController() {
 
   function handleRuntimeAction() {
     if (expectationRuntimeCopy.value) {
-      uni.navigateTo({ url: '/subpackages/job/expectations?mode=list' });
+      navigateToMiniappPage('/pages/jobs/expectations?mode=list');
       return;
     }
 
     if (nearbyRuntimeCopy.value) {
-      uni.navigateTo({ url: '/subpackages/profile/address' });
+      navigateToMiniappPage('/pages/profile/address');
       return;
     }
 
