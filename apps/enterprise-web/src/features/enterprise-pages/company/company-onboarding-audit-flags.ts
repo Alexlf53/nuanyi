@@ -78,10 +78,6 @@ export function getCompanyOnboardingReviewingHint() {
   return '公司认证资料已提交，请等待平台审核结果。';
 }
 
-export function getCompanyOnboardingApprovedHint() {
-  return '当前仅表示公司认证已通过，可继续公司资料维护和职位操作。';
-}
-
 export function getCompanyOnboardingSubmitErrorMessage(error?: unknown) {
   return error instanceof Error ? error.message : '提交审核暂不可用，请稍后重试';
 }

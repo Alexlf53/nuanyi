@@ -10,8 +10,9 @@ import {
   companyRestScheduleOptions,
   companyWorkScheduleMinuteStep,
 } from '@nuanyi/shared-kernel';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Divider, Flex, Form, message, Skeleton, Space, Typography } from 'antd';
+import dayjs from 'dayjs';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Button, Card, Divider, Flex, Form, message, Skeleton, Space, TimePicker, Typography } from 'antd';
 
 import { toEnterpriseApiErrorMessage } from '../enterprise-session/enterprise-api-error';
 import { notifyCompanyContentCompletionChanged } from './company/company-content-completion-events';
@@ -36,37 +37,24 @@ interface CompanyWorkScheduleBoardProps {
 interface TimePickerFieldProps {
   ariaLabel: string;
   value?: string;
-  initialPickerValue: string;
+  defaultOpenTime: string;
   disabled: boolean;
-  onChange: (value: string) => void;
+  onChange: (value: string | undefined) => void;
 }
 
-function TimePickerField({ ariaLabel, value, initialPickerValue, disabled, onChange }: TimePickerFieldProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  function openPicker() {
-    const input = inputRef.current;
-    if (!input) return;
-    input.value = value ?? initialPickerValue;
-    input.showPicker();
-  }
-
+function TimePickerField({ ariaLabel, value, defaultOpenTime, disabled, onChange }: TimePickerFieldProps) {
   return (
-    <div className="enterprise-time-picker-field">
-      <button type="button" className="enterprise-time-picker-trigger" aria-label={ariaLabel} disabled={disabled} onClick={openPicker}>
-        {value ?? '--:--'}
-      </button>
-      <input
-        ref={inputRef}
-        className="enterprise-time-picker-native"
-        type="time"
-        step={companyWorkScheduleMinuteStep * 60}
-        tabIndex={-1}
-        aria-hidden="true"
-        value={value ?? ''}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </div>
+    <TimePicker
+      aria-label={ariaLabel}
+      format="HH:mm"
+      minuteStep={companyWorkScheduleMinuteStep}
+      needConfirm
+      placeholder="请选择"
+      value={value ? dayjs(`2000-01-01T${value}:00`) : null}
+      defaultOpenValue={dayjs(`2000-01-01T${defaultOpenTime}:00`)}
+      disabled={disabled}
+      onChange={(time) => onChange(time?.format('HH:mm'))}
+    />
   );
 }
 
@@ -162,12 +150,12 @@ export function CompanyWorkScheduleBoard({ canEdit }: CompanyWorkScheduleBoardPr
                       <Form.Item name="workStartTime" hidden>
                         <input />
                       </Form.Item>
-                      <TimePickerField ariaLabel="上班时间" value={workStartTime} initialPickerValue="09:00" disabled={!canEdit} onChange={(value) => form.setFieldValue('workStartTime', value)} />
+                      <TimePickerField ariaLabel="上班时间" value={workStartTime} defaultOpenTime="09:00" disabled={!canEdit} onChange={(value) => form.setFieldValue('workStartTime', value)} />
                       <span aria-hidden="true">至</span>
                       <Form.Item name="workEndTime" hidden>
                         <input />
                       </Form.Item>
-                      <TimePickerField ariaLabel="下班时间" value={workEndTime} initialPickerValue="18:00" disabled={!canEdit} onChange={(value) => form.setFieldValue('workEndTime', value)} />
+                      <TimePickerField ariaLabel="下班时间" value={workEndTime} defaultOpenTime="18:00" disabled={!canEdit} onChange={(value) => form.setFieldValue('workEndTime', value)} />
                       <Form.Item name="overtimePolicy" hidden><input /></Form.Item>
                       <Form.Item name="restSchedule" hidden><input /></Form.Item>
                     </Flex>

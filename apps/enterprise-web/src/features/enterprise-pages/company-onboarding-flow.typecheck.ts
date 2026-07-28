@@ -2,7 +2,6 @@ import { CompanyAuthStatus } from '@nuanyi/shared-kernel';
 
 import {
   defaultCompanyOnboardingAuditFlags,
-  getCompanyOnboardingApprovedHint,
   getCompanyOnboardingReviewStatusForDisplay,
   getCompanyOnboardingReviewingHint,
   getCompanyOnboardingSubmitErrorMessage,
@@ -64,10 +63,6 @@ if (!getCompanyOnboardingSubmitSuccessSubtitle(defaultCompanyOnboardingAuditFlag
 
 if (getCompanyOnboardingReviewingHint() !== '公司认证资料已提交，请等待平台审核结果。') {
   throw new Error('Company onboarding reviewing hint must stay aligned.');
-}
-
-if (getCompanyOnboardingApprovedHint() !== '当前仅表示公司认证已通过，可继续公司资料维护和职位操作。') {
-  throw new Error('Company onboarding approved hint must stay aligned.');
 }
 
 if (getCompanyOnboardingSubmitErrorMessage() !== '提交审核暂不可用，请稍后重试') {

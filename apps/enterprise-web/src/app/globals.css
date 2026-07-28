@@ -430,43 +430,6 @@ a {
   max-width: 440px;
 }
 
-.enterprise-time-picker-field {
-  position: relative;
-  flex: 1 1 0;
-}
-
-.enterprise-time-picker-trigger {
-  width: 100%;
-  height: 32px;
-  padding: 4px 11px;
-  border: 1px solid #d9d9d9;
-  border-radius: 4px;
-  background: #fff;
-  color: #3d4654;
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
-}
-
-.enterprise-time-picker-trigger:hover:not(:disabled),
-.enterprise-time-picker-trigger:focus-visible {
-  border-color: #1677ff;
-  outline: 0;
-}
-
-.enterprise-time-picker-trigger:disabled {
-  cursor: not-allowed;
-  color: rgba(0, 0, 0, 0.25);
-}
-
-.enterprise-time-picker-native {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-
 .enterprise-company-choice-section {
   width: 100%;
 }

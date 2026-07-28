@@ -4,7 +4,6 @@ import { Alert, Button, Card, Flex, Result, Space, Steps, Tag } from 'antd';
 import { useState } from 'react';
 
 import {
-  getCompanyOnboardingApprovedHint,
   getCompanyOnboardingStepItems,
   getCompanyOnboardingReviewingHint,
   getCompanyOnboardingSubmitSuccessSubtitle,
@@ -149,7 +148,6 @@ function CompanyAuthResultDescription({
   return (
     <Space className="enterprise-auth-result-description" direction="vertical" size={4}>
       {mode === 'reviewing' ? <span>{getCompanyOnboardingReviewingHint()}</span> : null}
-      {mode === 'approved' ? <span>{getCompanyOnboardingApprovedHint()}</span> : null}
       {submittedAt ? <span>提交时间：{submittedAt}</span> : null}
       {reviewedAt ? <span>审核时间：{reviewedAt}</span> : null}
       {hasRejectReason ? (
