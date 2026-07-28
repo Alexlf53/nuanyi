@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { computed, reactive, ref } from 'vue';
+import { onLoad, onShow } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { readPrimaryAddressWithState, savePrimaryAddress } from '@/adapters/address-adapter';
+import { takePendingAddressRegionSelection } from '@/adapters/address-region-selection';
 import { useLargeText } from '@/composables/useLargeText';
 import type { RuntimeStateCopy } from '@/types/models';
 
@@ -28,12 +29,14 @@ const regionLabel = computed(() => {
 });
 
 onLoad(() => {
-  uni.$on('address-city-selection-applied', handleRegionSelection);
   void refreshAddressRuntime();
 });
 
-onBeforeUnmount(() => {
-  uni.$off('address-city-selection-applied', handleRegionSelection);
+onShow(() => {
+  const selection = takePendingAddressRegionSelection();
+  if (selection) {
+    handleRegionSelection(selection);
+  }
 });
 
 function handleRegionSelection(data: { province: string; city: string; district: string }) {

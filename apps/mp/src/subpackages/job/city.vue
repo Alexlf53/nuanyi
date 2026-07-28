@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import type { AdministrativeDivisionDto } from '@nuanyi/shared-kernel';
 import { listMiniappAdministrativeDivisions } from '@/adapters/miniapp-administrative-division-api';
+import { savePendingAddressRegionSelection } from '@/adapters/address-region-selection';
 import { useLargeText } from '@/composables/useLargeText';
 import { parseCityRouteQuery } from './job-filter-route-query';
 
@@ -98,7 +99,7 @@ function applyCity() {
       uni.showToast({ title: '请选择区县后再确认', icon: 'none' });
       return;
     }
-    uni.$emit('address-city-selection-applied', {
+    savePendingAddressRegionSelection({
       province: selectedProvince.value?.name || '',
       city: selectedCity.value.name,
       district: selectedDistrict.value.name
