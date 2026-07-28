@@ -112,7 +112,7 @@ const saveButtonText = computed(() => {
   }
 
   if (section.value === 'attachment') {
-    return saveSucceeded.value ? '继续选择附件简历' : '选择附件简历';
+    return '上传附件';
   }
 
   if (saveSucceeded.value) {
@@ -708,15 +708,15 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
       </template>
 
       <view v-else-if="section === 'attachment'" class="resume-edit-page__card resume-edit-page__form-card">
-        <text class="resume-edit-page__body">先选择附件简历文件；上传成功后会同步回简历首页和投递校验。</text>
         <view v-if="attachmentLoading" class="resume-edit-page__attachment-box" role="status"><text>正在读取附件简历。</text></view>
         <view v-else-if="attachmentError" class="resume-edit-page__attachment-box" role="alert"><text>{{ attachmentError }}</text><button class="resume-edit-page__mini-button" aria-label="重试加载附件简历" @tap="retryLoadAttachments">重试</button></view>
-        <view v-else-if="!attachmentItems.length" class="resume-edit-page__attachment-box" role="status"><text>暂未上传附件简历。</text></view>
         <view v-else v-for="attachment in attachmentItems" :key="attachment.attachmentId" class="resume-edit-page__attachment-box" role="listitem">
           <text class="resume-edit-page__experience-title">{{ attachment.fileName }}</text>
           <text class="resume-edit-page__hint">{{ attachment.fileSizeText }} · {{ attachment.uploadedAt }}</text>
-          <button class="resume-edit-page__mini-button" :aria-label="`查看或下载附件 ${attachment.fileName}`" @tap="handleOpenAttachment(attachment.attachmentId)">查看/下载</button>
-          <button class="resume-edit-page__mini-button is-danger" :aria-label="`删除附件 ${attachment.fileName}`" @tap="handleDeleteAttachment(attachment.attachmentId)">删除</button>
+          <view class="resume-edit-page__attachment-actions">
+            <button class="resume-edit-page__mini-button" :aria-label="`查看附件 ${attachment.fileName}`" @tap="handleOpenAttachment(attachment.attachmentId)">查看</button>
+            <button class="resume-edit-page__mini-button is-danger" :aria-label="`删除附件 ${attachment.fileName}`" @tap="handleDeleteAttachment(attachment.attachmentId)">删除</button>
+          </view>
         </view>
         <view v-if="!attachmentLoading && !attachmentError && !attachmentItems.length" class="resume-edit-page__attachment-box">
           <text class="resume-edit-page__experience-title">{{ attachmentDraft?.name || '未选择附件简历' }}</text>
@@ -888,5 +888,15 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
   border-radius: var(--ny-radius-control);
   background: var(--ny-color-filter-bg);
   padding: 24rpx;
+}
+
+.resume-edit-page__attachment-actions {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.resume-edit-page__attachment-actions .resume-edit-page__mini-button {
+  flex: 1;
 }
 </style>

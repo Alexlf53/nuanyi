@@ -39,7 +39,7 @@ export function mergeJobEmployeeBenefits(jobBenefits: readonly string[], company
 export function mapCompanyDetail(dto: PublicCompanyDetailContentDto): CompanyDetailViewModel {
   return {
     companyId: dto.companyId,
-    addressDetail: mapAddressDetail(dto.address),
+    addressDetail: dto.address?.trim() ?? '',
     workSchedule: mapWorkSchedule(dto.workSchedule),
     benefits: dto.benefitCodes.map((code) => findCodeLabel(companyBenefitDisplayMeta.groups.flatMap((group) => group.items), code)),
     introduction: mapIntroduction(dto.introduction),
@@ -58,10 +58,6 @@ export function mapCompanyDetail(dto: PublicCompanyDetailContentDto): CompanyDet
         }
       : dto.staticMap,
   };
-}
-
-export function mapAddressDetail(address: string | null): string {
-  return (address ?? '').trim().replace(/^(?:[^省市区县]{2,8}(?:省|自治区|特别行政区)|[^省市区县]{2,8}市|[^省市区县]{2,8}区|[^省市区县]{2,8}县){1,3}/, '').trim();
 }
 
 function mapWorkSchedule(schedule: CompanyWorkScheduleDto | null): string[] {

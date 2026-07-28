@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import EntityAvatar from '@/components/EntityAvatar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { useLargeText } from '@/composables/useLargeText';
 import { loadCompanyDetail, type CompanyDetailViewModel } from '@/adapters/company-detail-adapter';
@@ -9,6 +10,9 @@ import type { RuntimeStateCopy } from '@/types/models';
 const { largeTextEnabled } = useLargeText();
 const companyId = ref('');
 const companyName = ref('公司资料');
+const companyLogoUrl = ref('');
+const companyScale = ref('');
+const companyIndustry = ref('');
 const detail = ref<CompanyDetailViewModel>();
 const loading = ref(true);
 const runtimeCopy = ref<RuntimeStateCopy>();
@@ -17,18 +21,28 @@ const staticMapImageLoading = ref(false);
 const staticMapImageFailed = ref(false);
 
 const loadingCopy: RuntimeStateCopy = { state: 'loading', title: '正在加载公司资料', description: '正在读取公开公司资料，请稍候。' };
+const companyMeta = computed(() => [companyScale.value, companyIndustry.value]
+  .filter((value) => value && !value.endsWith('待同步'))
+  .join(' · '));
+const visibleAlbumItems = computed(() => detail.value?.albumItems
+  .filter((item) => !failedImages.value.includes(item.albumItemId)) ?? []);
 const contentSections = computed(() => detail.value ? [
-  { title: '工作时间', items: detail.value.workSchedule, empty: '公司暂未公开工作时间。' },
-  { title: '福利待遇', items: detail.value.benefits, empty: '公司暂未公开福利待遇。' },
   { title: '公司介绍', items: detail.value.introduction, empty: '公司暂未公开公司介绍。' },
   { title: '人才发展', items: detail.value.talentDevelopment, empty: '公司暂未公开人才发展信息。' },
 ] : []);
 
 onLoad((query) => {
   companyId.value = typeof query?.companyId === 'string' ? query.companyId : '';
-  companyName.value = typeof query?.companyName === 'string' && query.companyName.trim() ? query.companyName : '公司资料';
+  companyName.value = readRouteText(query?.companyName) || '公司资料';
+  companyLogoUrl.value = readRouteText(query?.companyLogoUrl);
+  companyScale.value = readRouteText(query?.companyScale);
+  companyIndustry.value = readRouteText(query?.companyIndustry);
   void refresh();
 });
+
+function readRouteText(value: unknown): string {
+  return typeof value === 'string' ? decodeURIComponent(value) : '';
+}
 
 async function refresh() {
   loading.value = true;
@@ -64,39 +78,34 @@ function markStaticMapFailed() {
 function markImageFailed(albumItemId: string) {
   if (!failedImages.value.includes(albumItemId)) failedImages.value.push(albumItemId);
 }
-
-function goBack() {
-  uni.navigateBack();
-}
 </script>
 
 <template>
-  <view class="ny-page company-detail-page" :class="{ 'ny-large-text': largeTextEnabled }">
+  <view class="company-detail-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <RuntimeState v-if="loading" :copy="loadingCopy" />
     <RuntimeState v-else-if="runtimeCopy" :copy="runtimeCopy" @action="refresh" />
     <template v-else-if="detail">
-      <view class="company-detail-page__hero ny-card">
-        <text class="company-detail-page__title">{{ companyName }}</text>
-        <text class="company-detail-page__meta">公开公司资料</text>
-      </view>
-      <view v-for="section in contentSections" :key="section.title" class="company-detail-page__section ny-card" role="region" :aria-label="section.title">
-        <text class="ny-section-title">{{ section.title }}</text>
-        <text v-if="!section.items.length" class="company-detail-page__empty">{{ section.empty }}</text>
-        <text v-for="item in section.items" v-else :key="item" class="company-detail-page__body">{{ item }}</text>
-      </view>
-      <view class="company-detail-page__section ny-card" role="region" aria-label="公司相册">
-        <text class="ny-section-title">公司相册</text>
-        <text v-if="!detail.albumItems.length" class="company-detail-page__empty">公司暂未公开相册。</text>
-        <view v-else class="company-detail-page__album">
-          <view v-for="item in detail.albumItems" :key="item.albumItemId" class="company-detail-page__album-item">
-            <image v-if="!failedImages.includes(item.albumItemId)" class="company-detail-page__image" :src="item.imageUrl" mode="aspectFill" :alt="`${companyName}相册图片`" @error="markImageFailed(item.albumItemId)" />
-            <text v-else class="company-detail-page__image-error">图片加载失败</text>
-          </view>
+      <view class="company-detail-page__hero">
+        <EntityAvatar :image-url="companyLogoUrl" kind="company" :name="companyName" shape="rounded" size="large" />
+        <view class="company-detail-page__identity">
+          <text class="company-detail-page__title">{{ companyName }}</text>
+          <text v-if="companyMeta" class="company-detail-page__meta">{{ companyMeta }}</text>
         </view>
       </view>
-      <view class="company-detail-page__section ny-card" role="region" aria-label="公司位置图">
-        <text class="ny-section-title">公司位置</text>
-        <text v-if="!detail.addressDetail" class="company-detail-page__empty">公司暂未公开详细地址。</text>
+
+      <view v-if="detail.workSchedule.length || detail.benefits.length" class="company-detail-page__quick-info" role="region" aria-label="公司工作与福利信息">
+        <view v-if="detail.workSchedule.length" class="company-detail-page__schedule">
+          <text v-for="item in detail.workSchedule" :key="item" class="company-detail-page__body">{{ item }}</text>
+        </view>
+        <view v-if="detail.benefits.length" class="company-detail-page__tags" aria-label="福利待遇">
+          <text v-for="item in detail.benefits" :key="item" class="company-detail-page__tag">{{ item }}</text>
+        </view>
+      </view>
+
+      <view class="company-detail-page__section" role="region" aria-label="公司地址">
+        <text class="company-detail-page__section-title">公司地址</text>
+        <text v-if="detail.addressDetail" class="company-detail-page__body">{{ detail.addressDetail }}</text>
+        <text v-else class="company-detail-page__empty">公司暂未公开详细地址。</text>
         <view v-if="detail.staticMap.status === 'ready'" class="company-detail-page__map">
           <text v-if="staticMapImageLoading" class="company-detail-page__map-state" role="status">正在加载公司位置图</text>
           <image
@@ -109,32 +118,177 @@ function goBack() {
             @error="markStaticMapFailed"
           />
           <text v-if="staticMapImageFailed" class="company-detail-page__map-state is-error" role="alert">公司位置图加载失败，请稍后重试。</text>
-          <text v-if="!staticMapImageFailed && detail.addressDetail" class="company-detail-page__map-address">{{ detail.addressDetail }}</text>
         </view>
-        <text v-else class="company-detail-page__empty">公司暂未公开可用位置图。</text>
       </view>
-      <button class="ny-plain-button company-detail-page__back" aria-label="返回职位详情" @tap="goBack">返回职位详情</button>
+
+      <view v-for="section in contentSections" :key="section.title" class="company-detail-page__section" role="region" :aria-label="section.title">
+        <text class="company-detail-page__section-title">{{ section.title }}</text>
+        <text v-if="!section.items.length" class="company-detail-page__empty">{{ section.empty }}</text>
+        <text v-for="item in section.items" v-else :key="item" class="company-detail-page__body">{{ item }}</text>
+      </view>
+
+      <view class="company-detail-page__section" role="region" aria-label="公司相册">
+        <text class="company-detail-page__section-title">公司相册</text>
+        <text v-if="!detail.albumItems.length" class="company-detail-page__empty">公司暂未公开相册。</text>
+        <scroll-view v-else class="company-detail-page__album" scroll-x enhanced show-scrollbar="false">
+          <image
+            v-for="item in visibleAlbumItems"
+            :key="item.albumItemId"
+            class="company-detail-page__image"
+            :src="item.imageUrl"
+            mode="aspectFill"
+            :alt="`${companyName}相册图片`"
+            @error="markImageFailed(item.albumItemId)"
+          />
+        </scroll-view>
+      </view>
     </template>
   </view>
 </template>
 
 <style scoped lang="scss">
-.company-detail-page { display: flex; flex-direction: column; gap: var(--ny-space-3); padding: 20rpx var(--ny-page-padding-x) 80rpx; }
-.company-detail-page__hero, .company-detail-page__section { display: flex; flex-direction: column; gap: 20rpx; padding: 32rpx; }
-.company-detail-page__title { color: var(--ny-color-title); font-size: var(--ny-font-title-size); font-weight: 900; line-height: var(--ny-font-title-line); }
-.company-detail-page__meta, .company-detail-page__body, .company-detail-page__empty { color: var(--ny-color-text-secondary); font-size: var(--ny-font-secondary-size); line-height: var(--ny-font-secondary-line); white-space: pre-wrap; }
-.company-detail-page__empty, .company-detail-page__image-error { color: var(--ny-color-text-muted); }
-.company-detail-page__album { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16rpx; }
-.company-detail-page__album-item { display: flex; min-height: 220rpx; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--ny-radius-control); background: var(--ny-color-filter-bg); }
-.company-detail-page__image { width: 100%; height: 220rpx; }
-.company-detail-page__map { position: relative; display: flex; min-height: 260rpx; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--ny-radius-control); background: var(--ny-color-filter-bg); }
-.company-detail-page__map-image { width: 100%; height: 260rpx; }
-.company-detail-page__map-state { color: var(--ny-color-text-muted); font-size: var(--ny-font-secondary-size); line-height: var(--ny-font-secondary-line); }
-.company-detail-page__map-state.is-error { color: var(--ny-color-danger); }
-.company-detail-page__map-address { position: absolute; top: 24rpx; left: 50%; max-width: 80%; padding: 8rpx 16rpx; transform: translateX(-50%); color: var(--ny-color-title); font-size: var(--ny-font-secondary-size); line-height: var(--ny-font-secondary-line); background: var(--ny-color-surface); border-radius: var(--ny-radius-control); text-align: center; overflow-wrap: anywhere; }
-.company-detail-page__back { align-self: flex-start; }
-.ny-large-text.company-detail-page { gap: 32rpx; }
-.ny-large-text.company-detail-page .company-detail-page__hero, .ny-large-text.company-detail-page .company-detail-page__section { gap: 28rpx; padding: 40rpx 32rpx; }
-.ny-large-text.company-detail-page .company-detail-page__body, .ny-large-text.company-detail-page .company-detail-page__empty { font-size: 40rpx; line-height: 64rpx; }
-.ny-large-text.company-detail-page .company-detail-page__map-address, .ny-large-text.company-detail-page .company-detail-page__map-state { font-size: 36rpx; line-height: 56rpx; }
+.company-detail-page {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  gap: 64rpx;
+  background: #26344D;
+  color: #FFFFFF;
+  padding: 64rpx 48rpx calc(80rpx + env(safe-area-inset-bottom));
+}
+
+.company-detail-page__hero {
+  display: flex;
+  align-items: center;
+  gap: 28rpx;
+  padding-top: 20rpx;
+}
+
+.company-detail-page__identity {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.company-detail-page__title,
+.company-detail-page__section-title {
+  color: #FFFFFF;
+  font-weight: 900;
+}
+
+.company-detail-page__title {
+  font-size: 48rpx;
+  line-height: 64rpx;
+}
+
+.company-detail-page__meta,
+.company-detail-page__body,
+.company-detail-page__empty,
+.company-detail-page__map-state {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: var(--ny-font-secondary-size);
+  line-height: var(--ny-font-secondary-line);
+  white-space: pre-wrap;
+}
+
+.company-detail-page__section {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.company-detail-page__quick-info,
+.company-detail-page__schedule,
+.company-detail-page__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20rpx;
+}
+
+.company-detail-page__quick-info {
+  flex-direction: column;
+}
+
+.company-detail-page__tag {
+  border: 1rpx solid rgba(255, 255, 255, 0.34);
+  border-radius: var(--ny-radius-control);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+  padding: 12rpx 20rpx;
+}
+
+.company-detail-page__section-title {
+  font-size: 40rpx;
+  line-height: 56rpx;
+}
+
+.company-detail-page__body {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.company-detail-page__map {
+  position: relative;
+  min-height: 320rpx;
+  overflow: hidden;
+  border-radius: var(--ny-radius-card);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.company-detail-page__map-image {
+  width: 100%;
+  height: 320rpx;
+}
+
+.company-detail-page__map-state {
+  position: absolute;
+  top: 50%;
+  right: 32rpx;
+  left: 32rpx;
+  z-index: 1;
+  text-align: center;
+  transform: translateY(-50%);
+}
+
+.company-detail-page__map-state.is-error {
+  color: #FFFFFF;
+}
+
+.company-detail-page__album {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.company-detail-page__image {
+  width: 520rpx;
+  height: 360rpx;
+  margin-right: 20rpx;
+  border-radius: var(--ny-radius-card);
+  vertical-align: top;
+}
+
+.ny-large-text.company-detail-page {
+  gap: 72rpx;
+  padding: 72rpx 32rpx calc(96rpx + env(safe-area-inset-bottom));
+}
+
+.ny-large-text.company-detail-page .company-detail-page__title {
+  font-size: 56rpx;
+  line-height: 72rpx;
+}
+
+.ny-large-text.company-detail-page .company-detail-page__section-title {
+  font-size: 48rpx;
+  line-height: 64rpx;
+}
+
+.ny-large-text.company-detail-page .company-detail-page__meta,
+.ny-large-text.company-detail-page .company-detail-page__body,
+.ny-large-text.company-detail-page .company-detail-page__empty,
+.ny-large-text.company-detail-page .company-detail-page__map-state {
+  font-size: 36rpx;
+  line-height: 56rpx;
+}
 </style>

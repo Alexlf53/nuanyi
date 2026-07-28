@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
+import EntityAvatar from '@/components/EntityAvatar.vue';
 import JobCard from '@/components/JobCard.vue';
 import ApplicationInterviewSection from '@/components/applications/ApplicationInterviewSection.vue';
 import ApplicationTimeline from '@/components/applications/ApplicationTimeline.vue';
@@ -23,6 +24,16 @@ const detailError = ref('');
 const actionSubmitting = ref<InterviewAction | ''>('');
 const snapshotOnly = ref(false);
 const pageTitle = computed(() => snapshotOnly.value ? '职位快照' : '投递详情');
+const jobLocationStaticMap = '/static/jobs/job-location-static-map.jpg';
+const snapshotCompanyMeta = computed(() => application.value
+  ? [application.value.job.companyScale, application.value.job.companyIndustry]
+    .filter((value) => !value.endsWith('待同步'))
+    .join(' · ')
+  : '');
+const snapshotDistanceText = computed(() => {
+  const distance = application.value?.job.distanceText.trim();
+  return distance ? `距住址${distance}` : '距离暂不可用';
+});
 
 const loadingCopy: RuntimeStateCopy = {
   state: 'loading',
@@ -121,7 +132,24 @@ async function submitInterviewAction(action: InterviewAction) {
         </view>
         <view class="application-detail__snapshot-section ny-card">
           <text class="ny-section-title">工作地址</text>
-          <text class="application-detail__snapshot-body">{{ application.job.workAddress }}</text>
+          <view class="application-detail__snapshot-company">
+            <EntityAvatar
+              :image-url="application.job.companyLogoUrl"
+              kind="company"
+              :name="application.job.companyName"
+              shape="rounded"
+              size="medium"
+            />
+            <view class="application-detail__snapshot-company-copy">
+              <text class="application-detail__snapshot-company-name">{{ application.job.companyName }}</text>
+              <text v-if="snapshotCompanyMeta" class="application-detail__snapshot-body">{{ snapshotCompanyMeta }}</text>
+            </view>
+          </view>
+          <view class="application-detail__snapshot-map" role="img" :aria-label="`工作地点示意图：${application.job.workAddress}`">
+            <image class="application-detail__snapshot-map-image" :src="jobLocationStaticMap" mode="aspectFill" />
+            <text class="application-detail__snapshot-map-address">{{ application.job.workAddress }}</text>
+          </view>
+          <text class="application-detail__snapshot-body">{{ snapshotDistanceText }}</text>
         </view>
       </template>
 
@@ -190,6 +218,57 @@ async function submitInterviewAction(action: InterviewAction) {
   display: flex;
   flex-wrap: wrap;
   gap: 16rpx;
+}
+
+.application-detail__snapshot-company {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.application-detail__snapshot-company-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.application-detail__snapshot-company-name {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-body-size);
+  font-weight: 800;
+  line-height: var(--ny-font-body-line);
+}
+
+.application-detail__snapshot-map {
+  position: relative;
+  height: 360rpx;
+  overflow: hidden;
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-filter-bg);
+}
+
+.application-detail__snapshot-map-image {
+  width: 100%;
+  height: 100%;
+}
+
+.application-detail__snapshot-map-address {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  max-width: calc(100% - 48rpx);
+  transform: translateX(-50%);
+  border-radius: var(--ny-radius-control);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-assist-size);
+  font-weight: 700;
+  line-height: var(--ny-font-assist-line);
+  padding: 10rpx 16rpx;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .application-detail__snapshot-tag {

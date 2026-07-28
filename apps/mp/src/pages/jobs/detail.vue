@@ -168,7 +168,7 @@ function goJobs() {
 
 function openCompanyDetail() {
   if (!job.value?.companyId || job.value.companyId === 'company-id-pending') return;
-  navigateToMiniappPage(`/pages/company/detail?companyId=${encodeURIComponent(job.value.companyId)}&companyName=${encodeURIComponent(job.value.companyName)}`);
+  navigateToMiniappPage(`/pages/company/detail?companyId=${encodeURIComponent(job.value.companyId)}&companyName=${encodeURIComponent(job.value.companyName)}&companyLogoUrl=${encodeURIComponent(job.value.companyLogoUrl ?? '')}&companyScale=${encodeURIComponent(job.value.companyScale)}&companyIndustry=${encodeURIComponent(job.value.companyIndustry)}`);
 }
 
 function openAddressManagement() {
