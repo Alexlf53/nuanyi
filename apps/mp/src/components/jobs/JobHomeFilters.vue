@@ -62,7 +62,7 @@ function openFilterPage() {
 }
 
 function openExpectations() {
-  uni.navigateTo({ url: '/subpackages/job/expectations' });
+  uni.navigateTo({ url: '/subpackages/job/expectations?mode=list' });
 }
 
 function openSearchPage() {

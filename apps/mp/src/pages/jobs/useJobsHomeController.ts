@@ -483,7 +483,7 @@ export function useJobsHomeController() {
 
   function handleRuntimeAction() {
     if (expectationRuntimeCopy.value) {
-      uni.navigateTo({ url: '/subpackages/job/expectations' });
+      uni.navigateTo({ url: '/subpackages/job/expectations?mode=list' });
       return;
     }
 
