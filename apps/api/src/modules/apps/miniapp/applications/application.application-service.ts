@@ -3,6 +3,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import {
@@ -35,6 +36,7 @@ import {
   toMiniappApplicationDetail,
   toMiniappApplicationListItem,
 } from '../../resume-lead.mapper';
+import { MiniappCompanyPublicSummaryApplicationService, type PublicCompanySummary } from '../company-detail/company-public-summary.application-service';
 
 @Injectable()
 export class MiniappApplicationApplicationService {
@@ -45,6 +47,9 @@ export class MiniappApplicationApplicationService {
     private readonly jobDomainService: JobPostingDomainService,
     @Inject(StationMessageService)
     private readonly stationMessageService: StationMessageService,
+    @Optional()
+    @Inject(MiniappCompanyPublicSummaryApplicationService)
+    private readonly companySummaryService?: MiniappCompanyPublicSummaryApplicationService,
   ) {}
 
   async precheck(
@@ -118,12 +123,13 @@ export class MiniappApplicationApplicationService {
       const latestInterviews =
         await this.getLatestInterviewsByApplicationId(userId);
 
+      const companies = await this.getCompanySummaries(applications.items.map((application) => application.companyId));
       return {
         items: applications.items.map((application) => {
           assertMiniappSelfScope({ userId }, application);
-          return toMiniappApplicationListItem(
+          return this.withCompanySummary(toMiniappApplicationListItem(
             this.attachLatestInterview(application, latestInterviews),
-          );
+          ), companies.get(application.companyId));
         }),
         pagination: applications.pagination,
       };
@@ -147,9 +153,9 @@ export class MiniappApplicationApplicationService {
       const latestInterviews =
         await this.getLatestInterviewsByApplicationId(userId);
 
-      return toMiniappApplicationDetail(
+      return this.withCompanySummary(toMiniappApplicationDetail(
         this.attachLatestInterview(application, latestInterviews),
-      );
+      ), await this.getCompanySummary(application.companyId));
     } catch (error) {
       mapMiniappApplicationError(error);
     }
@@ -176,9 +182,9 @@ export class MiniappApplicationApplicationService {
       const latestInterviews =
         await this.getLatestInterviewsByApplicationId(userId);
 
-      return toMiniappApplicationDetail(
+      return this.withCompanySummary(toMiniappApplicationDetail(
         this.attachLatestInterview(application, latestInterviews),
-      );
+      ), await this.getCompanySummary(application.companyId));
     } catch (error) {
       return await mapMiniappApplicationDetailReadError(
         error,
@@ -216,16 +222,18 @@ export class MiniappApplicationApplicationService {
         relatedId: application.applicationId,
       });
 
+      const company = await this.getCompanySummary(application.companyId);
       return {
         applicationId: application.applicationId,
         leadId: lead.leadId,
         status: ApplicationStatus.Submitted,
         leadStatus: DeliveryLeadStatus.PendingAssignment,
         submittedAt: application.submittedAt,
-        job: application.jobSnapshot,
+        job: this.withCompanySummary({ job: application.jobSnapshot, company: { companyId: application.companyId, companyName: application.companyName } }, company).job,
         company: {
           companyId: application.companyId,
-          companyName: application.companyName,
+          companyName: company?.companyName ?? application.companyName,
+          ...(company?.companyLogoUrl ? { companyLogoUrl: company.companyLogoUrl } : {}),
         },
         resumeSnapshot: {
           resumeSnapshotId: application.resumeSnapshotId,
@@ -244,11 +252,12 @@ export class MiniappApplicationApplicationService {
   private async readPublishedJob(jobId: string) {
     try {
       const job = await this.jobDomainService.getPublishedJob(jobId);
+      const company = await this.getCompanySummary(job.companyId);
       return {
         jobId: job.jobId,
         jobGroupId: job.jobGroupId,
         companyId: job.companyId,
-        companyName: job.companyName,
+        companyName: company?.companyName ?? job.companyName,
         title: job.title,
         status: job.status,
         snapshot: {
@@ -258,7 +267,10 @@ export class MiniappApplicationApplicationService {
             ? { standardJobName: job.standardJobName }
             : {}),
           companyId: job.companyId,
-          companyName: job.companyName,
+          companyName: company?.companyName ?? job.companyName,
+          ...(company?.companyLogoUrl ? { companyLogoUrl: company.companyLogoUrl } : {}),
+          ...(company?.companyScale ? { companyScale: company.companyScale } : {}),
+          ...(company?.companyIndustry ? { companyIndustry: company.companyIndustry } : {}),
           salaryMode: job.salaryMode,
           ...(job.salaryMin != null ? { salaryMin: job.salaryMin } : {}),
           ...(job.salaryMax != null ? { salaryMax: job.salaryMax } : {}),
@@ -292,6 +304,33 @@ export class MiniappApplicationApplicationService {
         return null;
       throw error;
     }
+  }
+
+  private async getCompanySummary(companyId: string) {
+    return (await this.getCompanySummaries([companyId])).get(companyId);
+  }
+
+  private async getCompanySummaries(companyIds: string[]) {
+    return this.companySummaryService?.listByCompanyIds(companyIds) ?? new Map<string, PublicCompanySummary>();
+  }
+
+  private withCompanySummary<T extends { job: object; company: { companyId: string; companyName: string } }>(item: T, company?: PublicCompanySummary): T {
+    if (!company) return item;
+    return {
+      ...item,
+      job: {
+        ...item.job,
+        companyName: company.companyName,
+        ...(company.companyLogoUrl ? { companyLogoUrl: company.companyLogoUrl } : {}),
+        ...(company.companyScale ? { companyScale: company.companyScale } : {}),
+        ...(company.companyIndustry ? { companyIndustry: company.companyIndustry } : {}),
+      },
+      company: {
+        ...item.company,
+        companyName: company.companyName,
+        ...(company.companyLogoUrl ? { companyLogoUrl: company.companyLogoUrl } : {}),
+      },
+    } as T;
   }
 
   private normalizeJobId(jobId: string): string {

@@ -13,6 +13,7 @@ import {
 } from '@/adapters/job-expectation-store';
 import type { JobCatalogLeafSelection } from '@/adapters/miniapp-job-catalog-browser';
 import { useLargeText } from '@/composables/useLargeText';
+import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import type { RuntimeStateCopy } from '@/types/models';
 
 const salaryOptions = Array.from({ length: 50 }, (_, index) => (index + 1) * 1000);
@@ -64,11 +65,11 @@ onBeforeUnmount(() => {
 
 function openWorkCityPicker() {
   const { provinceCode, cityCode, cityName } = form.value.location;
-  uni.navigateTo({ url: `/subpackages/job/city?target=expectation&provinceCode=${encodeURIComponent(provinceCode)}&cityCode=${encodeURIComponent(cityCode)}&city=${encodeURIComponent(cityName)}` });
+  navigateToMiniappPage(`/pages/jobs/city?target=expectation&provinceCode=${encodeURIComponent(provinceCode)}&cityCode=${encodeURIComponent(cityCode)}&city=${encodeURIComponent(cityName)}`);
 }
 
 function openStandardJobPicker() {
-  uni.navigateTo({ url: '/subpackages/job/expectation-job-picker' });
+  navigateToMiniappPage('/pages/jobs/expectation-job-picker');
 }
 
 function handleWorkCitySelection(location: JobExpectationFormValues['location']) {
@@ -166,7 +167,7 @@ function startAdd() {
     uni.showToast({ title: '最多添加 3 条求职期望', icon: 'none' });
     return;
   }
-  uni.navigateTo({ url: '/subpackages/job/expectations?mode=add' });
+  navigateToMiniappPage('/pages/jobs/expectations?mode=add');
 }
 
 function prepareAdd() {
@@ -183,7 +184,7 @@ function prepareAdd() {
 }
 
 function startEdit(expectationId: string) {
-  uni.navigateTo({ url: `/subpackages/job/expectations?mode=edit&id=${encodeURIComponent(expectationId)}` });
+  navigateToMiniappPage(`/pages/jobs/expectations?mode=edit&id=${encodeURIComponent(expectationId)}`);
 }
 
 function retryRuntime() {
@@ -302,7 +303,7 @@ async function deleteEditingExpectation() {
 .job-expectations-page__state { min-height: 88rpx; justify-content: space-between; gap: 16rpx; color: var(--ny-color-text-muted); font-size: 28rpx; }
 .job-expectations-page__state.is-error, .job-expectations-page__notice { color: var(--ny-color-danger); }
 .job-expectations-page__state button { min-height: 60rpx; border: 0; background: var(--ny-color-filter-bg); color: var(--ny-color-primary); font-size: 26rpx; }
-.job-expectations-page__bottom { position: fixed; right: 0; bottom: 0; left: 0; gap: 18rpx; min-height: 112rpx; padding: 12rpx var(--ny-page-padding-x) calc(12rpx + env(safe-area-inset-bottom)); background: #fff; box-shadow: 0 -6rpx 18rpx rgba(15, 23, 42, .06); }
+.job-expectations-page__bottom { gap: 18rpx; min-height: 112rpx; margin-top: 24rpx; padding: 12rpx var(--ny-page-padding-x) calc(12rpx + env(safe-area-inset-bottom)); background: #fff; box-shadow: 0 -6rpx 18rpx rgba(15, 23, 42, .06); }
 .job-expectations-page__save, .job-expectations-page__delete { display: inline-flex; min-height: 76rpx; align-items: center; justify-content: center; border: 0; border-radius: var(--ny-radius-control); font-size: 28rpx; font-weight: 800; }
 .job-expectations-page__save { flex: 1; background: var(--ny-color-primary); color: #fff; }
 .job-expectations-page__save[disabled] { background: #b9c8c8; }

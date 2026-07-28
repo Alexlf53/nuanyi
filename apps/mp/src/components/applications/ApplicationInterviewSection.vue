@@ -6,7 +6,7 @@ import {
   getInterviewActionButtonText,
   getInterviewActionSyncText,
   type InterviewAction
-} from '../application-detail-view';
+} from '@/pages/applications/application-detail-view';
 
 const props = defineProps<{
   actionSubmitting: InterviewAction | '';
@@ -16,7 +16,6 @@ const props = defineProps<{
 
 defineEmits<{
   accept: [];
-  refresh: [];
   reject: [];
 }>();
 
@@ -54,7 +53,7 @@ const interviewSummary = computed(() => {
 </script>
 
 <template>
-  <view v-if="application.interview" class="application-interview-section ny-card" :class="{ 'application-interview-section--focused': focused }">
+  <view v-if="application.interview" class="application-interview-section" :class="{ 'application-interview-section--focused': focused }">
     <text v-if="focused" class="application-interview-section__focus-copy">已从面试通知进入，下面是这次邀约的当前安排。</text>
     <text class="application-interview-section__summary">{{ interviewSummary }}</text>
     <RecordStatusSection
@@ -94,10 +93,9 @@ const interviewSummary = computed(() => {
     </view>
   </view>
 
-  <view v-else class="application-interview-section ny-card">
+  <view v-else class="application-interview-section">
     <text class="ny-section-title">面试进展</text>
-    <text class="application-interview-section__body">暂未收到面试安排。企业有新反馈后，会在记录和消息中提醒你。</text>
-    <button class="ny-plain-button application-interview-section__retry" aria-label="刷新面试进展" @tap="$emit('refresh')">刷新面试进展</button>
+    <text class="application-interview-section__body">暂未收到面试安排</text>
   </view>
 </template>
 
@@ -176,11 +174,6 @@ const interviewSummary = computed(() => {
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
   padding: 18rpx 20rpx;
-}
-
-.application-interview-section__retry {
-  align-self: flex-start;
-  padding: 0 24rpx;
 }
 
 :global(.ny-large-text.application-detail) .application-interview-section {

@@ -7,6 +7,7 @@ import RecordTabs from '@/components/records/RecordTabs.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { getRecordData } from '@/adapters/application-adapter';
 import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
+import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { getApplicationDetailUrl, recordTabs, type RecordTab } from './record-view';
 import { useRecordCenterController } from './useRecordCenterController';
@@ -42,8 +43,8 @@ const errorCopy = computed(() => recordNotice.value ? {
 } : undefined);
 const emptyCopy = computed(() => hasLoadedRecords.value && !recordLoading.value && !recordNotice.value && activeScene.value.items.length === 0 ? {
   state: 'empty' as const,
-  title: '暂无投递记录',
-  description: '暂无投递记录',
+  title: '暂无数据',
+  description: '暂无数据',
 } : undefined);
 let refreshPromise: Promise<void> | undefined;
 let recordsNeedRefresh = true;
@@ -94,7 +95,7 @@ onReachBottom(() => {
 });
 
 function openDetail(applicationId: string, focus?: 'interview') {
-  uni.navigateTo({ url: getApplicationDetailUrl(applicationId, focus) });
+  navigateToMiniappPage(getApplicationDetailUrl(applicationId, focus));
 }
 
 function refreshRecords() {

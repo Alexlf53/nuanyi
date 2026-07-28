@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import type { MiniappJobListQuery } from '@/adapters/miniapp-job-api';
 import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
 import { hasMiniappSession } from '@/adapters/miniapp-session';
+import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 
 export interface JobHomeExpectationTab {
   id: string;
@@ -49,7 +50,7 @@ function openCityPage() {
   const city = encodeURIComponent(selectedExpectationCity.value === '城市' ? '' : selectedExpectationCity.value);
   const provinceCode = encodeURIComponent(selectedExpectation.value?.location.provinceCode ?? '');
   const cityCode = encodeURIComponent(selectedExpectation.value?.location.cityCode ?? '');
-  uni.navigateTo({ url: `/subpackages/job/city?city=${city}&provinceCode=${provinceCode}&cityCode=${cityCode}` });
+  navigateToMiniappPage(`/pages/jobs/city?city=${city}&provinceCode=${provinceCode}&cityCode=${cityCode}`);
 }
 
 function openFilterPage() {
@@ -64,15 +65,15 @@ function openFilterPage() {
     disabilityType: props.query.disabilityType,
     disabilityLevel: props.query.disabilityLevel,
   }));
-  uni.navigateTo({ url: `/subpackages/job/filters?query=${query}` });
+  navigateToMiniappPage(`/pages/jobs/filters?query=${query}`);
 }
 
 function openExpectations() {
-  uni.navigateTo({ url: '/subpackages/job/expectations?mode=list' });
+  navigateToMiniappPage('/pages/jobs/expectations?mode=list');
 }
 
 function openSearchPage() {
-  uni.navigateTo({ url: '/subpackages/job/search' });
+  navigateToMiniappPage('/pages/jobs/search');
 }
 
 function selectLatest() {
@@ -93,7 +94,7 @@ function selectNearby() {
       confirmText: '前往添加住址',
       success: ({ confirm }) => {
         if (confirm) {
-          uni.navigateTo({ url: '/subpackages/profile/address' });
+          navigateToMiniappPage('/pages/profile/address');
         }
       }
     });

@@ -9,7 +9,7 @@ withDefaults(defineProps<{
   fixed?: boolean;
 }>(), {
   ariaLabel: '页面底部操作',
-  fixed: true,
+  fixed: false,
   layout: 'single',
   primaryDisabled: false,
   secondaryDisabled: false,
@@ -60,13 +60,7 @@ const emit = defineEmits<{
   padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
 }
 
-.bottom-action-bar--fixed {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 40;
-}
+.bottom-action-bar--fixed { position: static; }
 
 .bottom-action-bar--inline {
   border-radius: var(--ny-radius-card);

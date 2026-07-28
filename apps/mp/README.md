@@ -7,7 +7,6 @@
 1. 先运行不依赖服务的检查：
 
    ```bash
-   pnpm --filter @nuanyi/mp verify:preflight
    pnpm --filter @nuanyi/mp lint
    pnpm --filter @nuanyi/mp typecheck
    pnpm --filter @nuanyi/mp build
@@ -38,11 +37,10 @@
    DATABASE_URL="$DATABASE_URL" pnpm --filter @nuanyi/mp verify:runtime:application
    ```
 
-5. 微信预览先生成产物，再导入微信开发者工具。`verify:weixin-preview` 只校验已经生成的目录；没有先运行 `build:mp-weixin` 时会明确报环境未准备，而不是源码通过：
+5. 微信预览先生成产物，再导入微信开发者工具：
 
    ```bash
    pnpm --filter @nuanyi/mp build:mp-weixin
-   pnpm --filter @nuanyi/mp verify:weixin-preview
    ```
 
    使用微信开发者工具导入 `apps/mp/dist/build/mp-weixin`。真机预览不能使用本机 `127.0.0.1:3001`，需配置可由设备访问的 `VITE_MP_API_BASE_URL`。

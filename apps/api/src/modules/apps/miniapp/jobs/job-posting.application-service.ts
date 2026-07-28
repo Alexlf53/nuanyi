@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, Optional } from '@nestjs/common';
 import {
   DEFAULT_COORDINATE_SYSTEM,
   companySizeOptions,
@@ -24,6 +24,7 @@ import { calculatePublicJobDistanceMeters, formatPublicJobDistance } from '../..
 import { scorePublicJobRecommendation } from '../../../domain/jobs/public-job-recommendation';
 import { mapJobPostingDomainError } from '../../job-posting-error.mapper';
 import { MiniappJobPostingDto, MiniappJobPostingQueryDto } from './job-posting.dto';
+import { MiniappCompanyPublicSummaryApplicationService, type PublicCompanySummary } from '../company-detail/company-public-summary.application-service';
 
 type PublicJobDtoContext = Pick<PublishedJobPageInput, 'viewerLocation' | 'recommendationProfile'> & {
   sort?: PublicJobSearchQueryDto['sort'];
@@ -40,6 +41,9 @@ export class MiniappJobPostingApplicationService {
     private readonly recommendationProfileDomainService: MiniappJobRecommendationProfileDomainService,
     @Inject(MiniappSessionService)
     private readonly miniappSessionService: MiniappSessionService,
+    @Optional()
+    @Inject(MiniappCompanyPublicSummaryApplicationService)
+    private readonly companySummaryService?: MiniappCompanyPublicSummaryApplicationService,
   ) {}
 
   async list(
@@ -64,7 +68,8 @@ export class MiniappJobPostingApplicationService {
     try {
       const job = await this.domainService.getPublishedJob(jobId);
 
-      return this.toPublicDto(job, { viewerLocation: await this.toDetailViewerLocation(requestContext) });
+      const company = await this.getCompanySummary(job.companyId);
+      return this.toPublicDto(job, { viewerLocation: await this.toDetailViewerLocation(requestContext) }, company);
     } catch (error) {
       return mapJobPostingDomainError(error);
     }
@@ -115,17 +120,18 @@ export class MiniappJobPostingApplicationService {
     return this.domainService.listPublishedPage(input);
   }
 
-  private toPageResponse(
+  private async toPageResponse(
     result: { items: JobPostingRecord[]; total: number },
     input: PublishedJobPageInput,
-  ): PageResponseDto<MiniappJobPostingDto> {
+  ): Promise<PageResponseDto<MiniappJobPostingDto>> {
+    const companies = await this.getCompanySummaries(result.items.map((job) => job.companyId));
     return {
-      items: result.items.map((job) => this.toPublicDto(job, input)),
+      items: result.items.map((job) => this.toPublicDto(job, input, companies.get(job.companyId))),
       pagination: toPageMeta(input.page, input.pageSize, result.total),
     };
   }
 
-  private toPublicDto(job: JobPostingRecord, input?: PublicJobDtoContext): MiniappJobPostingDto {
+  private toPublicDto(job: JobPostingRecord, input?: PublicJobDtoContext, company?: PublicCompanySummary): MiniappJobPostingDto {
     const distanceText = input?.viewerLocation && isValidBd09Coordinate(job.longitude, job.latitude, job.coordinateSystem)
       ? formatPublicJobDistance(calculatePublicJobDistanceMeters(input.viewerLocation, job))
       : undefined;
@@ -135,7 +141,10 @@ export class MiniappJobPostingApplicationService {
       title: job.title,
       standardJobName: job.standardJobName,
       companyId: job.companyId,
-      companyName: job.companyName,
+      companyName: company?.companyName ?? job.companyName,
+      ...(company?.companyLogoUrl ? { companyLogoUrl: company.companyLogoUrl } : {}),
+      ...(company?.companyScale ? { companyScale: company.companyScale } : {}),
+      ...(company?.companyIndustry ? { companyIndustry: company.companyIndustry } : {}),
       salaryMode: job.salaryMode,
       salaryRange: job.salaryRange,
       salaryMin: job.salaryMin,
@@ -165,6 +174,14 @@ export class MiniappJobPostingApplicationService {
         ? scorePublicJobRecommendation(job, input.recommendationProfile).reasons
         : undefined,
     };
+  }
+
+  private async getCompanySummary(companyId: string) {
+    return (await this.getCompanySummaries([companyId])).get(companyId);
+  }
+
+  private async getCompanySummaries(companyIds: string[]) {
+    return this.companySummaryService?.listByCompanyIds(companyIds) ?? new Map<string, PublicCompanySummary>();
   }
 
   private toPositiveInt(

@@ -13,6 +13,9 @@ export interface MiniappJobPostingDto {
   standardJobName?: string;
   companyId: string;
   companyName: string;
+  companyLogoUrl?: string;
+  companyScale?: string;
+  companyIndustry?: string;
   salaryMode: JobSalaryMode;
   salaryRange?: JobSalaryRangeDto | null;
   salaryMin?: number | null;

@@ -8,6 +8,8 @@ const props = defineProps<{
   job: JobSummary;
   compact?: boolean;
   large?: boolean;
+  interactive?: boolean;
+  footerVisible?: boolean;
   ariaLabel?: string;
 }>();
 
@@ -21,22 +23,30 @@ const displayTags = computed(() => [
   ...props.job.tags.slice(0, 3)
 ].slice(0, 5));
 const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistrict].filter(Boolean).join('·'));
+const companyMeta = computed(() => [props.job.companyScale, props.job.companyIndustry]
+  .filter((value) => !value.endsWith('待同步'))
+  .join(' · '));
+
+function selectJob() {
+  if (props.interactive !== false) {
+    emit('select', props.job.id);
+  }
+}
 </script>
 
 <template>
   <view
     class="job-card ny-card"
     :class="{ 'job-card--compact': compact, 'job-card--large': large }"
-    role="button"
-    tabindex="0"
-    :aria-label="ariaLabel ?? `${job.title}，${job.salaryRange}，${job.companyName}，查看职位详情`"
-    @tap="emit('select', job.id)"
+    :role="interactive === false ? undefined : 'button'"
+    :tabindex="interactive === false ? undefined : 0"
+    :aria-label="interactive === false ? undefined : ariaLabel ?? `${job.title}，${job.salaryRange}，${job.companyName}，查看职位详情`"
+    @tap="selectJob"
   >
     <view class="job-card__headline">
       <text class="job-card__title">{{ job.title }}</text>
       <text class="job-card__salary">{{ job.salaryRange }}</text>
     </view>
-    <text v-if="job.standardJobName" class="job-card__standard-name">标准职位：{{ job.standardJobName }}</text>
     <view class="job-card__company">
       <EntityAvatar
         :image-url="job.companyLogoUrl"
@@ -47,10 +57,8 @@ const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistric
       />
       <view class="job-card__company-copy">
         <text>{{ job.companyName }}</text>
-        <text>
-          <text v-if="job.companyCertified">已认证 · </text>
-          <text>{{ job.companyScale }}</text>
-          <text v-if="!compact"> · {{ job.companyIndustry }}</text>
+        <text v-if="companyMeta">
+          <text v-if="job.companyCertified">已认证 · </text>{{ companyMeta }}
         </text>
       </view>
     </view>
@@ -61,7 +69,7 @@ const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistric
       <text>{{ jobWorkSummary }}</text>
       <text v-if="job.distanceText && job.distanceText !== '距离待同步'"> {{ job.distanceText.startsWith('·') ? '' : ' ' }}{{ job.distanceText }}</text>
     </view>
-    <view v-if="$slots.footer" class="job-card__footer">
+    <view v-if="footerVisible !== false && $slots.footer" class="job-card__footer">
       <slot name="footer" />
     </view>
   </view>
@@ -130,6 +138,7 @@ const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistric
   min-width: 0;
   flex: 1;
   flex-direction: column;
+  justify-content: center;
   gap: 4rpx;
 }
 

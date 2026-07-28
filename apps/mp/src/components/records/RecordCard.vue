@@ -16,6 +16,7 @@ defineEmits<{
 <template>
   <JobCard
     :aria-label="`${item.job.title}，${item.job.companyName}，查看投递详情`"
+    :footer-visible="mode === 'interview'"
     :job="item.job"
     @select="$emit('tap')"
   >
@@ -43,30 +44,7 @@ defineEmits<{
           >面试时间：{{ item.interview.time }}</text
         >
       </template>
-      <template v-else>
-        <text v-if="item.statusSourceText" class="record-card__source"
-          >{{ item.statusSourceText }} · {{ item.latestRemark }}</text
-        >
-        <RecordStatusSection
-          v-if="!item.interview"
-          compact
-          :description="
-            item.latestRemark ??
-            '先看当前进度和投递时间，面试进展会在企业反馈后同步。'
-          "
-          :status-text="item.statusText"
-          :time-label="`${item.statusSourceText ?? '系统记录'} · 更新时间：${item.updatedAt}`"
-          :tone="item.statusTone"
-        />
-        <RecordStatusSection
-          v-if="item.interview"
-          compact
-          :description="item.interview.statusView.description"
-          :status-text="item.interview.statusView.label"
-          :tone="item.interview.statusView.tone"
-          :time-label="`面试时间：${item.interview.time}`"
-        />
-      </template>
+      <template v-else />
     </template>
   </JobCard>
 </template>

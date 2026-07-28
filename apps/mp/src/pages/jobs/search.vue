@@ -2,6 +2,7 @@
 import { onBeforeUnmount } from 'vue';
 import JobListSection from '@/components/jobs/JobListSection.vue';
 import { useLargeText } from '@/composables/useLargeText';
+import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import { useJobSearchController } from './useJobSearchController';
 
 const { largeTextEnabled } = useLargeText();
@@ -23,7 +24,7 @@ onBeforeUnmount(() => {
 });
 
 function openJob(jobId: string) {
-  uni.navigateTo({ url: `/subpackages/job/detail?id=${jobId}` });
+  navigateToMiniappPage(`/pages/jobs/detail?id=${jobId}`);
 }
 
 </script>
