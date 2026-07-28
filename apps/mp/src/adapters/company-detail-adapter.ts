@@ -28,14 +28,6 @@ export async function loadCompanyDetail(companyId: string): Promise<CompanyDetai
   return mapCompanyDetail(await fetchMiniappCompanyDetail(companyId));
 }
 
-export function mergeJobEmployeeBenefits(jobBenefits: readonly string[], companyDetail?: Pick<CompanyDetailViewModel, 'benefits' | 'talentDevelopment'>): string[] {
-  const companyBenefits = companyDetail
-    ? [...companyDetail.benefits, ...companyDetail.talentDevelopment]
-    : [];
-
-  return [...new Set([...jobBenefits, ...companyBenefits].map((value) => value.trim()).filter((value) => value.length > 0))];
-}
-
 export function mapCompanyDetail(dto: PublicCompanyDetailContentDto): CompanyDetailViewModel {
   return {
     companyId: dto.companyId,

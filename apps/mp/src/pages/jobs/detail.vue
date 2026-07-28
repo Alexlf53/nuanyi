@@ -5,7 +5,6 @@ import BottomActionBar from '@/components/BottomActionBar.vue';
 import EntityAvatar from '@/components/EntityAvatar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { createApplication, precheckApplication } from '@/adapters/application-adapter';
-import { loadCompanyDetail, mergeJobEmployeeBenefits, type CompanyDetailViewModel } from '@/adapters/company-detail-adapter';
 import { getNearbyJobDependencyState } from '@/adapters/address-adapter';
 import { getJobDetail, loadJobDetailWithState } from '@/adapters/job-adapter';
 import { useLargeText } from '@/composables/useLargeText';
@@ -15,7 +14,6 @@ import type { JobSummary, RuntimeStateCopy } from '@/types/models';
 const jobLocationStaticMap = '/static/jobs/job-location-static-map.jpg';
 
 const job = ref<JobSummary | undefined>(getJobDetail());
-const companyDetail = ref<CompanyDetailViewModel>();
 const jobId = ref<string>();
 const loading = ref(true);
 const openingCheck = ref(false);
@@ -23,9 +21,6 @@ const runtimeCopy = ref<RuntimeStateCopy | undefined>();
 const runtimeActionKind = ref<'back' | 'retry'>('back');
 const nearbyAddressState = ref(getNearbyJobDependencyState());
 const jobDetail = computed(() => job.value);
-const employeeBenefitTags = computed(() => job.value
-  ? mergeJobEmployeeBenefits(job.value.benefits, companyDetail.value)
-  : []);
 const companyMetaText = computed(() => {
   if (!job.value) return '';
 
@@ -68,20 +63,11 @@ onBeforeUnmount(() => {
 
 async function refreshJobDetail() {
   loading.value = true;
-  companyDetail.value = undefined;
   const result = await loadJobDetailWithState(jobId.value);
   job.value = result.data;
   runtimeCopy.value = result.source === 'api' ? undefined : result.runtimeCopy;
   runtimeActionKind.value = result.actionKind ?? 'back';
   loading.value = false;
-
-  if (result.data?.companyId && result.data.companyId !== 'company-id-pending') {
-    try {
-      companyDetail.value = await loadCompanyDetail(result.data.companyId);
-    } catch {
-      // 企业公开资料异常不影响已成功读取的职位详情，保留职位福利展示。
-    }
-  }
 }
 
 async function goCheck() {
@@ -213,13 +199,6 @@ function handleRuntimeAction() {
       <view class="job-detail__section ny-card" role="region" aria-label="职位详情">
         <text class="ny-section-title">职位详情</text>
         <text class="job-detail__body">{{ jobDetail.detail }}</text>
-      </view>
-
-      <view v-if="employeeBenefitTags.length" class="job-detail__section ny-card" role="region" aria-label="员工福利">
-        <text class="ny-section-title">员工福利</text>
-        <view class="job-detail__tags">
-          <text v-for="tag in employeeBenefitTags" :key="tag" class="job-detail__tag">{{ tag }}</text>
-        </view>
       </view>
 
       <view class="job-detail__section ny-card" role="region" aria-label="公司与工作地址">
@@ -389,21 +368,6 @@ function handleRuntimeAction() {
   transform: rotate(-45deg);
 }
 
-.job-detail__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx;
-}
-
-.job-detail__tag {
-  border-radius: var(--ny-radius-control);
-  background: var(--ny-color-filter-bg);
-  color: #5F666D;
-  font-size: var(--ny-font-tag-size);
-  line-height: var(--ny-font-tag-line);
-  padding: 8rpx 18rpx;
-}
-
 .job-detail__company {
   display: flex;
   min-width: 0;
@@ -554,11 +518,6 @@ function handleRuntimeAction() {
 .ny-large-text.job-detail .job-detail__meta-item {
   font-size: 34rpx;
   line-height: 52rpx;
-}
-
-.ny-large-text.job-detail .job-detail__tag {
-  border-radius: 20rpx;
-  padding: 6rpx 18rpx;
 }
 
 .ny-large-text.job-detail .job-detail__company-name {
