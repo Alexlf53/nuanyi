@@ -93,9 +93,6 @@ async function main() {
     const sessionA = await createSession(first.prisma, first.baseUrl, userA, `13${phoneBase}`);
     const sessionB = await createSession(first.prisma, first.baseUrl, userB, `15${phoneBase}`);
 
-    const anonymous = await requestJson<ApiError>(first.baseUrl, '/api/v1/miniapp/profile/avatar');
-    assert.equal(anonymous.status, 401);
-
     for (const body of [
       { fileName: 'avatar.gif', mimeType: 'image/gif', fileSize: 12 },
       { fileName: 'avatar.png', mimeType: 'image/png', fileSize: 5 * 1024 * 1024 + 1 },
@@ -146,11 +143,10 @@ async function main() {
       readUrl: '/api/v1/miniapp/profile/avatar/file',
     });
 
-    const profile = await requestJson<ApiSuccess<Avatar | null>>(first.baseUrl, '/api/v1/miniapp/profile/avatar', {
+    const removed = await requestJson<ApiError>(first.baseUrl, '/api/v1/miniapp/profile/avatar', {
       headers: headers(sessionA.token),
     });
-    assert.equal(profile.status, 200);
-    assert.deepEqual(profile.body.data, committed.body.data);
+    assert.equal(removed.status, 404);
 
     const resume = await requestJson<ApiSuccess<{ avatar: Avatar | null }>>(first.baseUrl, '/api/v1/miniapp/resume/current', {
       headers: headers(sessionA.token),
@@ -163,11 +159,11 @@ async function main() {
     assert.equal(file.headers.get('content-type'), 'image/png');
     assert.deepEqual(Buffer.from(await file.arrayBuffer()), Buffer.from([1, 2, 3, 4]));
 
-    const otherProfile = await requestJson<ApiSuccess<Avatar | null>>(first.baseUrl, '/api/v1/miniapp/profile/avatar', {
+    const otherResume = await requestJson<ApiSuccess<{ avatar: Avatar | null }>>(first.baseUrl, '/api/v1/miniapp/resume/current', {
       headers: headers(sessionB.token),
     });
-    assert.equal(otherProfile.status, 200);
-    assert.equal(otherProfile.body.data, null);
+    assert.equal(otherResume.status, 200);
+    assert.equal(otherResume.body.data.avatar, null);
     const otherRead = await requestJson<ApiError>(first.baseUrl, '/api/v1/miniapp/profile/avatar/file', {
       headers: headers(sessionB.token),
     });
@@ -177,11 +173,6 @@ async function main() {
 
     await first.app.close();
     second = await boot();
-    const profileAfterRestart = await requestJson<ApiSuccess<Avatar | null>>(second.baseUrl, '/api/v1/miniapp/profile/avatar', {
-      headers: headers(sessionA.token),
-    });
-    assert.equal(profileAfterRestart.status, 200, JSON.stringify(profileAfterRestart.body));
-    assert.deepEqual(profileAfterRestart.body.data, committed.body.data);
     const resumeAfterRestart = await requestJson<ApiSuccess<{ avatar: Avatar | null }>>(second.baseUrl, '/api/v1/miniapp/resume/current', {
       headers: headers(sessionA.token),
     });

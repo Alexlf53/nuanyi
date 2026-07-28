@@ -25,12 +25,6 @@ export class MiniappProfileController {
     private readonly avatarApplicationService: MiniappProfileAvatarApplicationService,
   ) {}
 
-  @Get('avatar')
-  @RequireRoutePermission('miniapp.profile.avatar.read')
-  getAvatar(@Req() request: { requestContext: RequestContext }): Promise<ApiResponseDto<MiniappProfileAvatarDto | null>> {
-    return this.avatarApplicationService.getCurrent(request.requestContext).then(ok);
-  }
-
   @Post('avatar/prepare')
   @RequireRoutePermission('miniapp.profile.avatar.write')
   prepareAvatar(

@@ -24,10 +24,6 @@ export class MiniappProfileAvatarApplicationService {
     private readonly prisma: PrismaService,
   ) {}
 
-  async getCurrent(requestContext: RequestContext): Promise<MiniappProfileAvatarDto | null> {
-    return this.getByUserId(this.miniappSessionService.fromRequestContext(requestContext).userId);
-  }
-
   async getByUserId(userId: string): Promise<MiniappProfileAvatarDto | null> {
     const file = await this.prisma.file.findFirst({
       where: { id: avatarFileIdFor(userId), ownerType: 'user', ownerId: userId, purpose: 'profile_avatar' },
