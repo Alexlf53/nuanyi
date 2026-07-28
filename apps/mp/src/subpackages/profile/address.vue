@@ -122,7 +122,7 @@ function retryAddressRuntime() {
 
       <view class="address-page__field">
         <text class="address-page__label">详细地址</text>
-        <textarea v-model="form.detailAddress" class="address-page__textarea" aria-label="详细地址，结构化住址第4项，必填，最多200个字" placeholder="如：文三路 1 号某单元 502 室" auto-height maxlength="200" />
+        <input v-model="form.detailAddress" class="address-page__detail-input" aria-label="详细地址，结构化住址第4项，必填，最多200个字" placeholder="如：文三路 1 号某单元 502 室" maxlength="200" confirm-type="done" />
       </view>
     </view>
     <BottomActionBar v-if="!addressRuntimeCopy" aria-label="住址管理操作" primary-text="保存住址" @primary="submit" />
@@ -173,7 +173,7 @@ function retryAddressRuntime() {
   word-break: break-word;
 }
 
-.address-page__textarea,
+.address-page__detail-input,
 .address-page__region-picker {
   width: 100%;
   box-sizing: border-box;
@@ -211,8 +211,11 @@ function retryAddressRuntime() {
   transform: rotate(-45deg);
 }
 
-.address-page__textarea {
-  min-height: 160rpx;
+.address-page__detail-input {
+  height: 88rpx;
+  min-height: 88rpx;
+  padding: 0 24rpx;
+  line-height: 40rpx;
 }
 
 .ny-large-text.address-page .address-page__title {
@@ -225,15 +228,17 @@ function retryAddressRuntime() {
   line-height: 46rpx;
 }
 
-.ny-large-text.address-page .address-page__textarea,
+.ny-large-text.address-page .address-page__detail-input,
 .ny-large-text.address-page .address-page__region-picker {
   padding: 26rpx 28rpx;
   font-size: 34rpx;
   line-height: 48rpx;
 }
 
-.ny-large-text.address-page .address-page__textarea {
-  min-height: 220rpx;
+.ny-large-text.address-page .address-page__detail-input {
+  height: 104rpx;
+  min-height: 104rpx;
+  padding: 0 28rpx;
 }
 
 </style>

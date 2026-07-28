@@ -5,7 +5,7 @@ import ProfileCertificationEntry from '@/components/profile/ProfileCertification
 import ProfileLargeTextSwitch from '@/components/profile/ProfileLargeTextSwitch.vue';
 import type { MockNavigationTarget, ProfileAction, ProfileOverview } from '@/types/models';
 
-const props = defineProps<{
+const { largeTextEnabled, profile, commonActions } = defineProps<{
   largeTextEnabled: boolean;
   profile: ProfileOverview;
   commonActions: ProfileAction[];

@@ -16,7 +16,7 @@ const apiControllerSource = readRepo('apps/api/src/modules/apps/miniapp/jobs/job
 const apiDtoSource = readRepo('apps/api/src/modules/apps/miniapp/jobs/job-posting.dto.ts');
 const apiServiceSource = readRepo('apps/api/src/modules/apps/miniapp/jobs/job-posting.application-service.ts');
 const apiQueryDto = apiDtoSource.match(/export interface MiniappJobPostingQueryDto \{[\s\S]*?\n\}/)?.[0] ?? '';
-const apiQueryMapper = apiServiceSource.match(/private toPublicSearchQuery[\s\S]*?\n  \}/)?.[0] ?? '';
+const apiQueryMapper = apiServiceSource.match(/private toPublicSearchQuery[\s\S]*?\n {2}\}/)?.[0] ?? '';
 
 assert.match(apiSource, /path:\s*['"]\/api\/v1\/miniapp\/jobs['"]/, 'miniapp jobs must use the formal public jobs route');
 assert.match(apiControllerSource, /@Controller\(['"]miniapp\/jobs['"]\)[\s\S]*@Get\(\)/, 'API must expose the public jobs list route');

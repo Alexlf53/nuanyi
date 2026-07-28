@@ -6,7 +6,7 @@ import {
   sendMiniappSmsCodeByApi
 } from './miniapp-auth-client';
 import { createMiniappUnauthenticatedError } from './mp-request-error';
-import type { MiniappSmsLoginRegistration, MiniappSmsLoginResponseDto } from '@nuanyi/shared-kernel';
+import type { MiniappSmsLoginRegistration } from '@nuanyi/shared-kernel';
 
 const MINIAPP_SESSION_STORAGE_KEY = 'nuanyi-miniapp-session';
 

@@ -44,7 +44,14 @@ export async function uploadMiniappPreparedFile(input: MiniappPreparedFileUpload
   const data = await readFile(input.filePath);
   return new Promise((resolve, reject) => {
     const task = uni.request({ url: input.uploadUrl, method: 'POST', data, header: { ...input.headers, 'x-upload-token': input.uploadToken, 'content-type': 'application/octet-stream' }, success: ({ statusCode }) => statusCode >= 200 && statusCode < 300 ? resolve() : reject(new Error('附件文件上传失败')), fail: () => reject(new Error('附件文件上传失败')) });
-    (task as typeof task & { onProgressUpdate?: (callback: (event: { progress: number }) => void) => void }).onProgressUpdate?.(({ progress }) => input.onProgress?.(progress));
+    const progressTask = task as typeof task & { onProgressUpdate?: (callback: (event: { progress: number }) => void) => void };
+    if (progressTask.onProgressUpdate) {
+      progressTask.onProgressUpdate(({ progress }) => {
+        if (input.onProgress) {
+          input.onProgress(progress);
+        }
+      });
+    }
   });
 }
 
@@ -53,6 +60,10 @@ export function downloadMiniappFile(url: string, auth: MiniappFileRequestAuth, h
     if (statusCode === 401 && auth === 'protected') {
       recoverMiniappSessionFrom401();
     }
-    statusCode >= 200 && statusCode < 300 && tempFilePath ? resolve(tempFilePath) : reject(new Error('附件下载失败'));
+    if (statusCode >= 200 && statusCode < 300 && tempFilePath) {
+      resolve(tempFilePath);
+      return;
+    }
+    reject(new Error('附件下载失败'));
   }, fail: () => reject(new Error('附件下载失败')) }));
 }
