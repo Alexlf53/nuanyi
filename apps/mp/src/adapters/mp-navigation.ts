@@ -2,7 +2,18 @@ import type { MockNavigationTarget } from '@/types/models';
 import type { MessageItem } from '@/types/models';
 
 export function navigateToMiniappPage(url: string) {
-  uni.navigateTo({ url, animationType: 'none' });
+  uni.navigateTo({
+    url,
+    animationType: 'none',
+    fail: ({ errMsg }) => {
+      if (errMsg.includes('page limit')) {
+        uni.redirectTo({ url, animationType: 'none' });
+        return;
+      }
+
+      uni.showToast({ title: '页面打开失败，请重试', icon: 'none' });
+    },
+  });
 }
 
 export function navigateMessage(item: MessageItem) {

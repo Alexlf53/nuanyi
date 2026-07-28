@@ -22,7 +22,7 @@ const displayTags = computed(() => [
   ...jobRequirementTags.value,
   ...props.job.tags.slice(0, 3)
 ].slice(0, 5));
-const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistrict].filter(Boolean).join('·'));
+const jobWorkSummary = computed(() => props.job.workDistrict || props.job.workCity);
 const companyMeta = computed(() => [props.job.companyScale, props.job.companyIndustry]
   .filter((value) => !value.endsWith('待同步'))
   .join(' · '));
@@ -56,8 +56,8 @@ function selectJob() {
         size="small"
       />
       <view class="job-card__company-copy">
-        <text>{{ job.companyName }}</text>
-        <text v-if="companyMeta">
+        <text class="job-card__company-name">{{ job.companyName }}</text>
+        <text v-if="companyMeta" class="job-card__company-meta">
           <text v-if="job.companyCertified">已认证 · </text>{{ companyMeta }}
         </text>
       </view>
@@ -140,6 +140,19 @@ function selectJob() {
   flex-direction: column;
   justify-content: center;
   gap: 4rpx;
+}
+
+.job-card__company-name {
+  color: var(--ny-color-text-strong);
+  font-size: 30rpx;
+  font-weight: 700;
+  line-height: 42rpx;
+}
+
+.job-card__company-meta {
+  color: var(--ny-color-text-muted);
+  font-size: 24rpx;
+  line-height: 34rpx;
 }
 
 .job-card__tags {
