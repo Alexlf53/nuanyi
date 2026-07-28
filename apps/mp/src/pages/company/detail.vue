@@ -85,7 +85,7 @@ function markImageFailed(albumItemId: string) {
     <RuntimeState v-if="loading" :copy="loadingCopy" />
     <RuntimeState v-else-if="runtimeCopy" :copy="runtimeCopy" @action="refresh" />
     <template v-else-if="detail">
-      <view class="company-detail-page__hero">
+      <view class="company-detail-page__hero ny-card">
         <EntityAvatar :image-url="companyLogoUrl" kind="company" :name="companyName" shape="rounded" size="large" />
         <view class="company-detail-page__identity">
           <text class="company-detail-page__title">{{ companyName }}</text>
@@ -93,16 +93,17 @@ function markImageFailed(albumItemId: string) {
         </view>
       </view>
 
-      <view v-if="detail.workSchedule.length || detail.benefits.length" class="company-detail-page__quick-info" role="region" aria-label="公司工作与福利信息">
+      <view class="company-detail-page__quick-info ny-card" role="region" aria-label="公司工作与福利信息">
         <view v-if="detail.workSchedule.length" class="company-detail-page__schedule">
           <text v-for="item in detail.workSchedule" :key="item" class="company-detail-page__body">{{ item }}</text>
         </view>
+        <text class="company-detail-page__subsection-title">福利待遇</text>
         <view v-if="detail.benefits.length" class="company-detail-page__tags" aria-label="福利待遇">
           <text v-for="item in detail.benefits" :key="item" class="company-detail-page__tag">{{ item }}</text>
         </view>
       </view>
 
-      <view class="company-detail-page__section" role="region" aria-label="公司地址">
+      <view class="company-detail-page__section ny-card" role="region" aria-label="公司地址">
         <text class="company-detail-page__section-title">公司地址</text>
         <text v-if="detail.addressDetail" class="company-detail-page__body">{{ detail.addressDetail }}</text>
         <text v-else class="company-detail-page__empty">公司暂未公开详细地址。</text>
@@ -121,13 +122,13 @@ function markImageFailed(albumItemId: string) {
         </view>
       </view>
 
-      <view v-for="section in contentSections" :key="section.title" class="company-detail-page__section" role="region" :aria-label="section.title">
+      <view v-for="section in contentSections" :key="section.title" class="company-detail-page__section ny-card" role="region" :aria-label="section.title">
         <text class="company-detail-page__section-title">{{ section.title }}</text>
         <text v-if="!section.items.length" class="company-detail-page__empty">{{ section.empty }}</text>
         <text v-for="item in section.items" v-else :key="item" class="company-detail-page__body">{{ item }}</text>
       </view>
 
-      <view class="company-detail-page__section" role="region" aria-label="公司相册">
+      <view class="company-detail-page__section ny-card" role="region" aria-label="公司相册">
         <text class="company-detail-page__section-title">公司相册</text>
         <text v-if="!detail.albumItems.length" class="company-detail-page__empty">公司暂未公开相册。</text>
         <scroll-view v-else class="company-detail-page__album" scroll-x enhanced show-scrollbar="false">
@@ -151,17 +152,16 @@ function markImageFailed(albumItemId: string) {
   display: flex;
   min-height: 100vh;
   flex-direction: column;
-  gap: 64rpx;
-  background: #26344D;
-  color: #FFFFFF;
-  padding: 64rpx 48rpx calc(80rpx + env(safe-area-inset-bottom));
+  gap: var(--ny-space-3);
+  background: var(--ny-color-page-bg);
+  padding: 20rpx var(--ny-page-padding-x) calc(80rpx + env(safe-area-inset-bottom));
 }
 
 .company-detail-page__hero {
   display: flex;
   align-items: center;
-  gap: 28rpx;
-  padding-top: 20rpx;
+  gap: 24rpx;
+  padding: 32rpx;
 }
 
 .company-detail-page__identity {
@@ -174,7 +174,7 @@ function markImageFailed(albumItemId: string) {
 
 .company-detail-page__title,
 .company-detail-page__section-title {
-  color: #FFFFFF;
+  color: var(--ny-color-title);
   font-weight: 900;
 }
 
@@ -187,7 +187,7 @@ function markImageFailed(albumItemId: string) {
 .company-detail-page__body,
 .company-detail-page__empty,
 .company-detail-page__map-state {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-secondary-size);
   line-height: var(--ny-font-secondary-line);
   white-space: pre-wrap;
@@ -197,6 +197,7 @@ function markImageFailed(albumItemId: string) {
   display: flex;
   flex-direction: column;
   gap: 24rpx;
+  padding: 32rpx;
 }
 
 .company-detail-page__quick-info,
@@ -209,12 +210,15 @@ function markImageFailed(albumItemId: string) {
 
 .company-detail-page__quick-info {
   flex-direction: column;
+  gap: 20rpx;
+  padding: 32rpx;
 }
 
 .company-detail-page__tag {
-  border: 1rpx solid rgba(255, 255, 255, 0.34);
+  border: 0;
   border-radius: var(--ny-radius-control);
-  color: rgba(255, 255, 255, 0.92);
+  background: var(--ny-color-filter-bg);
+  color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
   padding: 12rpx 20rpx;
@@ -225,8 +229,15 @@ function markImageFailed(albumItemId: string) {
   line-height: 56rpx;
 }
 
+.company-detail-page__subsection-title {
+  color: var(--ny-color-title);
+  font-size: var(--ny-font-body-size);
+  font-weight: 700;
+  line-height: var(--ny-font-body-line);
+}
+
 .company-detail-page__body {
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--ny-color-text-secondary);
 }
 
 .company-detail-page__map {
@@ -234,7 +245,7 @@ function markImageFailed(albumItemId: string) {
   min-height: 320rpx;
   overflow: hidden;
   border-radius: var(--ny-radius-card);
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--ny-color-filter-bg);
 }
 
 .company-detail-page__map-image {
@@ -253,7 +264,7 @@ function markImageFailed(albumItemId: string) {
 }
 
 .company-detail-page__map-state.is-error {
-  color: #FFFFFF;
+  color: var(--ny-color-error);
 }
 
 .company-detail-page__album {
@@ -270,8 +281,8 @@ function markImageFailed(albumItemId: string) {
 }
 
 .ny-large-text.company-detail-page {
-  gap: 72rpx;
-  padding: 72rpx 32rpx calc(96rpx + env(safe-area-inset-bottom));
+  gap: 32rpx;
+  padding: 24rpx 32rpx calc(96rpx + env(safe-area-inset-bottom));
 }
 
 .ny-large-text.company-detail-page .company-detail-page__title {

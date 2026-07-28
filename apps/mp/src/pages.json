@@ -92,7 +92,7 @@
     },
     {
       "path": "pages/company/detail",
-      "style": { "navigationBarTitleText": "公司资料", "navigationBarBackgroundColor": "#26344D", "navigationBarTextStyle": "white", "backgroundColor": "#26344D" }
+      "style": { "navigationBarTitleText": "公司资料", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black", "backgroundColor": "#F4F5F5" }
     },
     {
       "path": "pages/applications/detail",
