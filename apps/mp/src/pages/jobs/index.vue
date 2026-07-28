@@ -5,7 +5,6 @@ import JobHomeFilters from '@/components/jobs/JobHomeFilters.vue';
 import JobListSection from '@/components/jobs/JobListSection.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import { useLargeText } from '@/composables/useLargeText';
-import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
 import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
 import { useJobsHomeController } from './useJobsHomeController';
@@ -118,10 +117,6 @@ onBeforeUnmount(() => {
   uni.$off('jobs-address-updated', handleAddressUpdated);
 });
 
-function openJob(jobId: string) {
-  navigateToMiniappPage(`/pages/jobs/detail?id=${jobId}`);
-}
-
 </script>
 
 <template>
@@ -167,7 +162,6 @@ function openJob(jobId: string) {
           :load-more-failed="loadMoreFailed"
           :show-end="homeData.jobListScene.items.length > 0 && !homeData.hasMore"
           :runtime-copy="runtimeCopy"
-          @job-tap="openJob"
           @load-more-retry="handleLoadMoreRetry"
           @runtime-action="handleRuntimeAction"
         />

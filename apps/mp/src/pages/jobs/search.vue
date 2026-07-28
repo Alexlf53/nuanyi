@@ -2,7 +2,6 @@
 import { onBeforeUnmount } from 'vue';
 import JobListSection from '@/components/jobs/JobListSection.vue';
 import { useLargeText } from '@/composables/useLargeText';
-import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import { useJobSearchController } from './useJobSearchController';
 
 const { largeTextEnabled } = useLargeText();
@@ -22,10 +21,6 @@ const {
 onBeforeUnmount(() => {
   dispose();
 });
-
-function openJob(jobId: string) {
-  navigateToMiniappPage(`/pages/jobs/detail?id=${jobId}`);
-}
 
 </script>
 
@@ -51,7 +46,6 @@ function openJob(jobId: string) {
       :load-more-failed="loadMoreFailed"
       :show-end="homeData.jobListScene.items.length > 0 && !homeData.hasMore"
       :runtime-copy="runtimeCopy"
-      @job-tap="openJob"
       @load-more-retry="retryLoadMoreSearchResults"
       @runtime-action="handleRuntimeAction"
     />

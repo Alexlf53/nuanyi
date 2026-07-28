@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import JobCard from '@/components/JobCard.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
+import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import type { JobSummary, RuntimeStateCopy } from '@/types/models';
 
 defineProps<{
@@ -13,17 +14,20 @@ defineProps<{
 }>();
 
 defineEmits<{
-  jobTap: [jobId: string];
   loadMoreRetry: [];
   runtimeAction: [];
 }>();
+
+function openJobDetail(jobId: string) {
+  navigateToMiniappPage(`/pages/jobs/detail?id=${encodeURIComponent(jobId)}`);
+}
 </script>
 
 <template>
   <view class="job-list-section" :class="{ 'is-large': large }" role="list" aria-label="职位列表">
     <RuntimeState v-if="runtimeCopy" :copy="runtimeCopy" :illustrated-empty="runtimeCopy.state === 'empty'" @action="$emit('runtimeAction')" />
     <template v-else>
-      <JobCard v-for="job in jobs" :key="job.id" :job="job" :large="large" @select="$emit('jobTap', $event)" />
+      <JobCard v-for="job in jobs" :key="job.id" :job="job" :large="large" @select="openJobDetail" />
       <view v-if="loadingMore || loadMoreFailed || showEnd" class="job-list-section__footer">
         <view v-if="loadingMore" class="job-list-section__loading" role="status" aria-label="正在加载更多职位">
           <view class="job-list-section__spinner" />
