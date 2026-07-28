@@ -30,7 +30,6 @@ const industryState = ref<'idle' | 'loading' | 'ready' | 'error'>('idle');
 const industryError = ref<string>();
 const industryOptions = ref<Array<{ value: string; label: string }>>([]);
 const industryNotice = ref<string>();
-const pendingJobCatalogLeaf = ref<JobCatalogLeafSelection>();
 const hasLoaded = ref(false);
 const { largeTextEnabled } = useLargeText();
 
@@ -42,8 +41,8 @@ const canSave = computed(() => Boolean(
   && form.value.standardJobCode
   && form.value.standardJobName
   && form.value.salaryMin < form.value.salaryMax,
-) && !pendingJobCatalogLeaf.value);
-const selectedJobName = computed(() => pendingJobCatalogLeaf.value?.name ?? form.value.standardJobName);
+));
+const selectedJobPath = computed(() => form.value.jobCatalogPath?.join(' - '));
 
 onLoad((options) => {
   editorMode.value = options?.mode === 'edit' && options.id ? 'edit' : options?.mode === 'add' ? 'add' : 'list';
@@ -78,9 +77,9 @@ function handleWorkCitySelection(location: JobExpectationFormValues['location'])
 }
 
 function handleJobCatalogLeafSelection(item: JobCatalogLeafSelection) {
-  pendingJobCatalogLeaf.value = item;
-  form.value.standardJobCode = '';
-  form.value.standardJobName = '';
+  form.value.standardJobCode = item.id;
+  form.value.standardJobName = item.name;
+  form.value.jobCatalogPath = [item.level1Name, item.level2Name, item.name];
 }
 
 async function refresh(nextEditingId?: string) {
@@ -157,8 +156,11 @@ function sync(nextEditingId?: string) {
   const selectedId = nextEditingId ?? listStoredJobExpectations().find((item) => item.isCurrent)?.id;
   editingId.value = selectedId;
   viewModel.value = createJobExpectationPageViewModel(selectedId);
-  form.value = { ...viewModel.value.form, location: { ...viewModel.value.form.location } };
-  pendingJobCatalogLeaf.value = undefined;
+  form.value = {
+    ...viewModel.value.form,
+    location: { ...viewModel.value.form.location },
+    jobCatalogPath: viewModel.value.form.jobCatalogPath ? [...viewModel.value.form.jobCatalogPath] : undefined,
+  };
 }
 
 function startAdd() {
@@ -175,11 +177,11 @@ function prepareAdd() {
     location: { provinceCode: '', provinceName: '', cityCode: '', cityName: '' },
     standardJobCode: '',
     standardJobName: '',
+    jobCatalogPath: undefined,
     salaryMin: 5000,
     salaryMax: 8000,
     industry: '',
   };
-  pendingJobCatalogLeaf.value = undefined;
 }
 
 function startEdit(expectationId: string) {
@@ -235,6 +237,7 @@ async function deleteEditingExpectation() {
           <view v-for="item in viewModel.expectations" :key="item.id" class="job-expectations-page__expectation" :class="{ 'is-current': item.isCurrent }" role="button" tabindex="0" :aria-label="`编辑${item.title}`" @tap="startEdit(item.id)">
             <view class="job-expectations-page__expectation-main">
               <text class="job-expectations-page__expectation-title">{{ item.title }}</text>
+              <text v-if="item.jobCatalogPath" class="job-expectations-page__expectation-meta">{{ item.jobCatalogPath.join(' - ') }}</text>
               <text class="job-expectations-page__expectation-meta">{{ item.workCity }} · {{ item.salaryRange }} · {{ item.industry }}</text>
             </view>
             <text class="job-expectations-page__edit-arrow" aria-hidden="true">›</text>
@@ -251,8 +254,8 @@ async function deleteEditingExpectation() {
             </label>
             <label class="job-expectations-page__field">
               <text class="job-expectations-page__label">期望职位<text class="job-expectations-page__required" aria-label="必填">*</text></text>
-              <button class="job-expectations-page__select" :class="{ 'is-placeholder': !selectedJobName }" @tap="openStandardJobPicker">{{ selectedJobName || '搜索并选择期望职位' }}</button>
-              <text v-if="pendingJobCatalogLeaf" class="job-expectations-page__notice" role="status">已选择 {{ pendingJobCatalogLeaf.level1Name }} - {{ pendingJobCatalogLeaf.level2Name }}；等待正式保存接口接入</text>
+              <button class="job-expectations-page__select" :class="{ 'is-placeholder': !form.standardJobName }" @tap="openStandardJobPicker">{{ form.standardJobName || '搜索并选择期望职位' }}</button>
+              <text v-if="selectedJobPath" class="job-expectations-page__notice">{{ selectedJobPath }}</text>
             </label>
             <view class="job-expectations-page__field">
               <text class="job-expectations-page__label">薪资要求<text class="job-expectations-page__required" aria-label="必填">*</text></text>

@@ -18,6 +18,7 @@ export interface JobExpectationFormValues {
   location: JobExpectationLocation;
   standardJobCode: string;
   standardJobName: string;
+  jobCatalogPath?: [string, string, string];
   salaryMin: number;
   salaryMax: number;
   industry: string;
@@ -116,6 +117,7 @@ export function createJobExpectationPageViewModel(editingId?: string): JobExpect
       location: selected.location,
       standardJobCode: selected.standardJobCode,
       standardJobName: selected.title,
+      jobCatalogPath: selected.jobCatalogPath,
       salaryMin: selected.salaryMin,
       salaryMax: selected.salaryMax,
       industry: selected.industry === '不限' ? '' : selected.industry,

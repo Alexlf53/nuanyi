@@ -9,6 +9,7 @@ export interface StoredJobExpectation {
   workCity: string;
   salaryRange: string;
   standardJobCode: string;
+  jobCatalogPath?: [string, string, string];
   location: JobExpectationLocation;
   salaryMin: number;
   salaryMax: number;
@@ -63,6 +64,7 @@ export function toStoredExpectation(dto: MiniappJobExpectationDto): StoredJobExp
     }),
     salaryRange: formatExpectationSalary(dto.salaryMin, dto.salaryMax),
     standardJobCode: dto.jobCatalogLeafId,
+    jobCatalogPath: dto.jobCatalogPath,
     location: {
       provinceCode: dto.provinceCode,
       provinceName: dto.provinceName,

@@ -6,6 +6,7 @@ import {
   saveStoredJobExpectation,
 } from '../src/adapters/job-expectation-store.ts';
 import { __jobExpectationActionTestSeams, setCurrentJobExpectation } from '../src/adapters/job-expectation-actions.ts';
+import type { MiniappJobExpectationDto } from '@nuanyi/shared-kernel';
 
 const originalUni = globalThis.uni;
 const storage = new Map<string, unknown>();
@@ -18,9 +19,9 @@ storage.set('nuanyi-miniapp-session', { userId: 'candidate-crud', token: 'token-
 
 const hangzhou = { provinceCode: '330000', provinceName: '浙江省', cityCode: '330100', cityName: '杭州市' };
 const ningbo = { provinceCode: '330000', provinceName: '浙江省', cityCode: '330200', cityName: '宁波市' };
-let apiItems = [
-  { expectationId: 'expectation-1', ...hangzhou, standardJobCode: 'OCC-WY-001', standardJobName: '文员', salaryMin: 5000, salaryMax: 8000, industries: ['互联网'], isCurrent: true, createdAt: '2026-07-01T00:00:00.000Z' },
-  { expectationId: 'expectation-2', ...ningbo, standardJobCode: 'OCC-CS-001', standardJobName: '售后客服专员', salaryMin: 6000, salaryMax: 9000, industries: ['服务业'], isCurrent: false, createdAt: '2026-07-02T00:00:00.000Z' },
+let apiItems: MiniappJobExpectationDto[] = [
+  { expectationId: 'expectation-1', ...hangzhou, jobCatalogLeafId: 'leaf-office-clerk', jobCatalogLeafName: '文员', jobCatalogPath: ['行政', '文职', '文员'], salaryMin: 5000, salaryMax: 8000, industries: ['互联网'], isCurrent: true, createdAt: '2026-07-01T00:00:00.000Z' },
+  { expectationId: 'expectation-2', ...ningbo, jobCatalogLeafId: 'leaf-customer-service', jobCatalogLeafName: '售后客服专员', jobCatalogPath: ['服务业', '客户服务', '售后客服专员'], salaryMin: 6000, salaryMax: 9000, industries: ['服务业'], isCurrent: false, createdAt: '2026-07-02T00:00:00.000Z' },
 ];
 
 const api = __jobExpectationStoreTestSeams.jobExpectationsApiSeam;
@@ -29,7 +30,15 @@ const actionApi = __jobExpectationActionTestSeams.jobExpectationActionApiSeam;
 const originalActionApi = { ...actionApi };
 api.fetch = async () => [...apiItems].reverse();
 api.create = async (payload) => {
-  apiItems = [...apiItems, { expectationId: 'expectation-3', ...payload, isCurrent: false, createdAt: '2026-07-03T00:00:00.000Z' }];
+  assert.equal(payload.jobCatalogLeafId, 'leaf-operations-specialist', 'save must write the selected catalog leaf ID');
+  apiItems = [...apiItems, {
+    expectationId: 'expectation-3',
+    ...payload,
+    jobCatalogLeafName: '运营专员',
+    jobCatalogPath: ['运营', '内容运营', '运营专员'],
+    isCurrent: false,
+    createdAt: '2026-07-03T00:00:00.000Z',
+  }];
   return apiItems;
 };
 api.update = async (expectationId, payload) => {
@@ -50,7 +59,7 @@ assert.equal((await loadJobExpectations())[0]?.workCity, '浙江省·杭州市',
 
 const created = await saveStoredJobExpectation({
   location: ningbo,
-  standardJobCode: 'OCC-YY-001',
+  standardJobCode: 'leaf-operations-specialist',
   standardJobName: '运营专员',
   salaryMin: 7000,
   salaryMax: 9000,
@@ -58,10 +67,11 @@ const created = await saveStoredJobExpectation({
 }, undefined, ['互联网', '服务业']);
 assert.equal(created.length, 3, 'create must use API readback');
 assert.equal(apiItems[2]?.salaryMax, 9000, 'create must send numeric salary boundaries');
+assert.deepEqual(created[2]?.jobCatalogPath, ['运营', '内容运营', '运营专员'], 'readback must retain the API catalog path');
 
 await assert.rejects(() => saveStoredJobExpectation({
   location: ningbo,
-  standardJobCode: 'OCC-YY-001',
+  standardJobCode: 'leaf-operations-specialist',
   standardJobName: '运营专员',
   salaryMin: 9000,
   salaryMax: 9000,

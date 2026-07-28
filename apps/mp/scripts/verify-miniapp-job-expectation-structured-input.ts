@@ -16,7 +16,7 @@ const location = {
 
 const payload = toDto({
   location,
-  standardJobCode: 'OCC-WY-001',
+  standardJobCode: 'leaf-office-clerk',
   standardJobName: '文员',
   salaryMin: 5000,
   salaryMax: 8000,
@@ -28,20 +28,21 @@ assert.deepEqual(payload, {
   provinceName: '浙江省',
   cityCode: '330100',
   cityName: '杭州市',
-  standardJobCode: 'OCC-WY-001',
+  jobCatalogLeafId: 'leaf-office-clerk',
   salaryMin: 5000,
   salaryMax: 8000,
   industries: ['互联网/软件/信息技术'],
 });
 assert.equal('salaryExpectation' in payload, false, 'structured writes must not restore the legacy salary string');
-assert.equal('cities' in payload, false, 'structured writes must not restore legacy city arrays');
+assert.equal('standardJobCode' in payload, false, 'writes must use the formal catalog leaf ID');
 assert.equal(formatExpectationCity(location), '浙江省·杭州市');
 assert.equal(formatExpectationSalary(1000, 12000), '1000-12000元');
 
 const stored = toStoredExpectation({
   expectationId: 'expectation-1',
   ...payload,
-  standardJobName: '文员',
+  jobCatalogLeafName: '文员',
+  jobCatalogPath: ['行政', '文职', '文员'],
   industries: ['互联网/软件/信息技术'],
   isCurrent: true,
   createdAt: '2026-07-27T00:00:00.000Z',
@@ -49,6 +50,7 @@ const stored = toStoredExpectation({
 assert.equal(stored.title, '文员');
 assert.equal(stored.workCity, '浙江省·杭州市');
 assert.equal(stored.salaryRange, '5000-8000元');
+assert.deepEqual(stored.jobCatalogPath, ['行政', '文职', '文员']);
 
 assert.throws(() => __jobExpectationStoreTestSeams.validateForm({
   location,
