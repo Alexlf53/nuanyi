@@ -308,7 +308,6 @@ export function useJobsHomeController() {
       expectationState.value = 'ready';
       expectationActionPending.value = false;
       pendingExpectationId.value = undefined;
-      uni.showToast({ title: '已切换当前期望；职位接口暂不支持按期望筛选', icon: 'none' });
       void refreshJobs('query');
     } catch (error) {
       if (requestVersion !== expectationRequestVersion.value) {
