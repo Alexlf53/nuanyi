@@ -140,6 +140,12 @@ async function runSubmitAndResubmitContract() {
   assertPublicMaterialMetadata(submitted.certification.materials[0]);
   assertNoSensitiveLeak(submitted);
 
+  const submittedWithoutCertificateNumber = await service.submit(
+    miniappContext('user-new-certification-without-certificate-number'),
+    validSubmission({ certificateNumber: undefined }),
+  );
+  assert.equal(submittedWithoutCertificateNumber.certification.status, AuditStatus.PlatformPending);
+
   await assert.rejects(
     () => service.submit(miniappContext('user-new-certification'), validSubmission()),
     ConflictException,
@@ -237,10 +243,6 @@ async function runValidationContract() {
 
   await assert.rejects(
     () => service.submit(miniappContext('user-invalid-1'), validSubmission({ disabilityType: '' })),
-    BadRequestException,
-  );
-  await assert.rejects(
-    () => service.submit(miniappContext('user-invalid-2'), validSubmission({ certificateNumber: '' })),
     BadRequestException,
   );
   await assert.rejects(

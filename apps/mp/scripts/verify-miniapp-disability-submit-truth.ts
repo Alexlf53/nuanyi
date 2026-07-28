@@ -9,6 +9,7 @@ const page = read('src/subpackages/certification/disability.vue');
 const adapter = read('src/adapters/disability-certification-adapter.ts');
 const api = read('src/adapters/miniapp-disability-certification-api.ts');
 const upload = read('src/adapters/disability-certification-upload-adapter.ts');
+const materialPreview = read('src/components/certification/SafeMaterialPreview.vue');
 
 assert.match(api, /MINIAPP_DISABILITY_CERTIFICATION_CURRENT_PATH[\s\S]*fetchMiniappDisabilityCertification/, 'certification read must consume the formal current API');
 assert.match(api, /upload-preparations[\s\S]*materials[\s\S]*submissions/, 'certification API client must expose formal upload, commit, and submission paths');
@@ -18,8 +19,10 @@ assert.match(adapter, /loadDisabilityCertificationView[\s\S]*prepareMiniappDisab
 assert.match(page, /try \{[\s\S]*await loadDisabilityCertificationView\(\)[\s\S]*catch \{[\s\S]*getDisabilityCertificationReadFailureView/, 'certification page must expose a retryable read error state');
 assert.match(page, /materialType[\s\S]*uploadMiniappPreparedFile[\s\S]*replaceMaterialId/, 'certification page must upload and replace materials through the adapter seam');
 assert.match(page, /deleteMiniappDisabilityCertificationMaterial[\s\S]*handleRemove/, 'certification page must expose material deletion');
-assert.match(page, /submitMiniappDisabilityCertification\(\{[\s\S]*certificateNumber/, 'certification page must submit certification metadata without a materials payload');
+assert.doesNotMatch(page, /certificateNumber/, 'certificate number must not be rendered or managed by the miniapp certification page');
 assert.doesNotMatch(page, /materials:\s*\[/, 'certification submission must use persisted material drafts as the API source of truth');
 assert.doesNotMatch(upload, /mp-fixture|hasSubmittableDisabilityCertificationMaterials/, 'material adapter must not derive a local submit state');
+assert.doesNotMatch(materialPreview, /safe-material-preview__placeholder/, 'empty material cards must use the single header upload action instead of a placeholder tag');
+assert.match(materialPreview, /uploadedItems\(card\)/, 'material actions must only render for uploaded files');
 
 console.info('miniapp disability submit truth verification passed');

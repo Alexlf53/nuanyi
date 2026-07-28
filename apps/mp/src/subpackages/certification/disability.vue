@@ -28,7 +28,6 @@ const busyKey = ref('');
 const error = ref('');
 const disabilityType = ref('');
 const disabilityLevel = ref('');
-const certificateNumber = ref('');
 const { largeTextEnabled } = useLargeText();
 
 async function refreshCertificationView() {
@@ -111,14 +110,14 @@ async function handleSubmit() {
     uni.showToast({ title: '请先上传残疾证正反面', icon: 'none' });
     return;
   }
-  if (!disabilityType.value.trim() || !disabilityLevel.value.trim() || !certificateNumber.value.trim()) {
+  if (!disabilityType.value.trim() || !disabilityLevel.value.trim()) {
     uni.showToast({ title: '请补齐认证信息', icon: 'none' });
     return;
   }
   saving.value = true;
   error.value = '';
   try {
-    view.value = await submitMiniappDisabilityCertification({ disabilityType: disabilityType.value.trim(), disabilityLevel: disabilityLevel.value.trim(), certificateNumber: certificateNumber.value.trim() });
+    view.value = await submitMiniappDisabilityCertification({ disabilityType: disabilityType.value.trim(), disabilityLevel: disabilityLevel.value.trim() });
     uni.$emit('profile-overview-changed');
     uni.showToast({ title: '认证资料已提交', icon: 'none' });
   } catch (submitError) {
@@ -142,7 +141,6 @@ onLoad(async () => {
       <view class="disability-cert-page__form ny-card">
         <label class="disability-cert-page__field"><text class="disability-cert-page__label">残障类别</text><input v-model="disabilityType" :disabled="view.actionDisabled" class="disability-cert-page__input" placeholder="请输入残障类别" /></label>
         <label class="disability-cert-page__field"><text class="disability-cert-page__label">残障等级</text><input v-model="disabilityLevel" :disabled="view.actionDisabled" class="disability-cert-page__input" placeholder="请输入残障等级" /></label>
-        <label class="disability-cert-page__field"><text class="disability-cert-page__label">残疾证号</text><input v-model="certificateNumber" :disabled="view.actionDisabled" class="disability-cert-page__input" placeholder="请输入残疾证号" /></label>
       </view>
       <SafeMaterialPreview :materials="view.requiredMaterials" :busy-key="busyKey" :error="error" :disabled="view.actionDisabled" @upload="handleUpload" @remove="handleRemove" />
     </template>

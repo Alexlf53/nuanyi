@@ -294,20 +294,17 @@ export class DisabilityCertificationDomainService {
     );
   }
 
-  private normalizeSubmission(input: SubmitDisabilityCertificationInput): SubmitDisabilityCertificationInput & { materials: NonNullable<SubmitDisabilityCertificationInput['materials']> } {
+  private normalizeSubmission(input: SubmitDisabilityCertificationInput): SubmitDisabilityCertificationInput & {
+    certificateNumber: string;
+    materials: NonNullable<SubmitDisabilityCertificationInput['materials']>;
+  } {
     const disabilityType = input.disabilityType?.trim();
-    const certificateNumber = input.certificateNumber?.trim();
+    const certificateNumber = input.certificateNumber?.trim() ?? '';
 
     if (!disabilityType) {
       throw new DisabilityCertificationDomainError(
         DisabilityCertificationErrorCode.InvalidSubmission,
         '残疾类别必填',
-      );
-    }
-    if (!certificateNumber) {
-      throw new DisabilityCertificationDomainError(
-        DisabilityCertificationErrorCode.InvalidSubmission,
-        '证件编号必填',
       );
     }
     if (!Array.isArray(input.materials) || input.materials.length === 0) {
@@ -416,6 +413,10 @@ function toLogSource(operation: string) {
 }
 
 function maskCertificateNumber(certificateNumber: string): string {
+  if (!certificateNumber) {
+    return '';
+  }
+
   if (certificateNumber.length <= 8) {
     return '********';
   }

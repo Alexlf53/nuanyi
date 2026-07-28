@@ -699,7 +699,7 @@ export interface SubmitMiniappDisabilityCertificationMaterialDto {
 export interface SubmitMiniappDisabilityCertificationRequestDto {
   disabilityType: string;
   disabilityLevel?: string;
-  certificateNumber: string;
+  certificateNumber?: string;
   certificateValidFrom?: string | null;
   certificateValidTo?: string | null;
   materials?: SubmitMiniappDisabilityCertificationMaterialDto[];
