@@ -16,6 +16,7 @@ defineEmits<{
 <template>
   <JobCard
     :aria-label="`${item.job.title}，${item.job.companyName}，查看投递详情`"
+    :footer-visible="mode === 'interview'"
     :job="item.job"
     @select="$emit('tap')"
   >

@@ -160,7 +160,7 @@ function clearAll() {
 .jobs-filters-page__option[disabled] { color: var(--ny-color-text-secondary); opacity: 0.7; }
 .jobs-filters-page__option.is-selected { color: var(--ny-color-primary); font-weight: 800; }
 .jobs-filters-page__check { font-size: 34rpx; font-weight: 800; }
-.jobs-filters-page__actions { position: fixed; z-index: 20; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: stretch; gap: 18rpx; min-height: 116rpx; background: var(--ny-color-card-bg); box-shadow: 0 -6rpx 18rpx rgba(15, 23, 42, 0.06); padding: 12rpx var(--ny-page-padding-x) calc(12rpx + env(safe-area-inset-bottom)); }
+.jobs-filters-page__actions { display: flex; flex: none; align-items: center; justify-content: stretch; gap: 18rpx; min-height: 116rpx; background: var(--ny-color-card-bg); box-shadow: 0 -6rpx 18rpx rgba(15, 23, 42, 0.06); padding: 12rpx var(--ny-page-padding-x) calc(12rpx + env(safe-area-inset-bottom)); }
 .jobs-filters-page__secondary, .jobs-filters-page__primary { display: inline-flex; align-items: center; justify-content: center; min-width: 220rpx; min-height: 72rpx; border: 0; border-radius: var(--ny-radius-control); padding: 0 28rpx; font-size: var(--ny-font-secondary-size); font-weight: 800; line-height: var(--ny-font-secondary-line); }
 .jobs-filters-page__secondary { background: #f1f2f3; color: #8a8f98; }
 .jobs-filters-page__secondary { flex: 0 0 30%; }

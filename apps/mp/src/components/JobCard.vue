@@ -9,6 +9,7 @@ const props = defineProps<{
   compact?: boolean;
   large?: boolean;
   interactive?: boolean;
+  footerVisible?: boolean;
   ariaLabel?: string;
 }>();
 
@@ -46,7 +47,6 @@ function selectJob() {
       <text class="job-card__title">{{ job.title }}</text>
       <text class="job-card__salary">{{ job.salaryRange }}</text>
     </view>
-    <text v-if="job.standardJobName" class="job-card__standard-name">标准职位：{{ job.standardJobName }}</text>
     <view class="job-card__company">
       <EntityAvatar
         :image-url="job.companyLogoUrl"
@@ -69,7 +69,7 @@ function selectJob() {
       <text>{{ jobWorkSummary }}</text>
       <text v-if="job.distanceText && job.distanceText !== '距离待同步'"> {{ job.distanceText.startsWith('·') ? '' : ' ' }}{{ job.distanceText }}</text>
     </view>
-    <view v-if="$slots.footer" class="job-card__footer">
+    <view v-if="footerVisible !== false && $slots.footer" class="job-card__footer">
       <slot name="footer" />
     </view>
   </view>
