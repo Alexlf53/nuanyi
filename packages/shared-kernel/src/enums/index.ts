@@ -19,6 +19,7 @@ export enum DataScope {
 
 export * from './resume';
 export * from './company';
+export * from './disability-certification';
 export * from './public-job';
 export * from './standard-job-catalog';
 export * from './administrative-division';

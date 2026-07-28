@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
-import type { DisabilityCertificationMaterialType } from '@nuanyi/shared-kernel';
+import {
+  disabilityCertificationLevelOptions,
+  publicJobDisabilityTypeOptions,
+  type DisabilityCertificationMaterialType,
+} from '@nuanyi/shared-kernel';
 import CertificationProgressPanel from '@/components/certification/CertificationProgressPanel.vue';
 import SafeMaterialPreview from '@/components/certification/SafeMaterialPreview.vue';
 import BottomActionBar from '@/components/BottomActionBar.vue';
@@ -74,6 +78,19 @@ function mimeTypeFromName(name: string) {
   return 'image/jpeg';
 }
 
+function pickerIndex(options: readonly string[], value: string) {
+  const index = options.indexOf(value);
+  return index < 0 ? 0 : index;
+}
+
+function selectDisabilityType(event: { detail: { value: string } }) {
+  disabilityType.value = publicJobDisabilityTypeOptions[Number(event.detail.value)] ?? '';
+}
+
+function selectDisabilityLevel(event: { detail: { value: string } }) {
+  disabilityLevel.value = disabilityCertificationLevelOptions[Number(event.detail.value)] ?? '';
+}
+
 async function handleUpload(materialType: DisabilityCertificationMaterialType, replaceMaterialId?: string) {
   const key = `${materialType}:${replaceMaterialId ?? 'new'}`;
   busyKey.value = key;
@@ -139,8 +156,18 @@ onLoad(async () => {
     <template v-else-if="!loading">
       <CertificationProgressPanel :status="view.status" />
       <view class="disability-cert-page__form ny-card">
-        <label class="disability-cert-page__field"><text class="disability-cert-page__label">残障类别</text><input v-model="disabilityType" :disabled="view.actionDisabled" class="disability-cert-page__input" placeholder="请输入残障类别" /></label>
-        <label class="disability-cert-page__field"><text class="disability-cert-page__label">残障等级</text><input v-model="disabilityLevel" :disabled="view.actionDisabled" class="disability-cert-page__input" placeholder="请输入残障等级" /></label>
+        <view class="disability-cert-page__field">
+          <text class="disability-cert-page__label">残障类别</text>
+          <picker mode="selector" :range="publicJobDisabilityTypeOptions" :value="pickerIndex(publicJobDisabilityTypeOptions, disabilityType)" :disabled="view.actionDisabled" @change="selectDisabilityType">
+            <view class="disability-cert-page__select" :class="{ 'is-placeholder': !disabilityType }">{{ disabilityType || '请选择残障类别' }}</view>
+          </picker>
+        </view>
+        <view class="disability-cert-page__field">
+          <text class="disability-cert-page__label">残障等级</text>
+          <picker mode="selector" :range="disabilityCertificationLevelOptions" :value="pickerIndex(disabilityCertificationLevelOptions, disabilityLevel)" :disabled="view.actionDisabled" @change="selectDisabilityLevel">
+            <view class="disability-cert-page__select" :class="{ 'is-placeholder': !disabilityLevel }">{{ disabilityLevel || '请选择残障等级' }}</view>
+          </picker>
+        </view>
       </view>
       <SafeMaterialPreview :materials="view.requiredMaterials" :busy-key="busyKey" :error="error" :disabled="view.actionDisabled" @upload="handleUpload" @remove="handleRemove" />
     </template>
@@ -153,6 +180,7 @@ onLoad(async () => {
 .disability-cert-page__form { display: flex; flex-direction: column; gap: 20rpx; padding: 28rpx; }
 .disability-cert-page__field { display: flex; flex-direction: column; gap: 10rpx; }
 .disability-cert-page__label { color: var(--ny-color-text-secondary); font-size: var(--ny-font-assist-size); }
-.disability-cert-page__input { box-sizing: border-box; width: 100%; min-height: 88rpx; padding: 0 24rpx; border-radius: var(--ny-radius-control); background: var(--ny-color-filter-bg); color: var(--ny-color-text-primary); line-height: 40rpx; }
+.disability-cert-page__select { display: flex; min-height: 88rpx; align-items: center; padding: 0 24rpx; border-radius: var(--ny-radius-control); background: var(--ny-color-filter-bg); color: var(--ny-color-text-primary); line-height: 40rpx; }
+.disability-cert-page__select.is-placeholder { color: var(--ny-color-text-muted); }
 :global(.ny-large-text.disability-cert-page) { gap: 32rpx; padding: 24rpx 32rpx calc(176rpx + env(safe-area-inset-bottom)); }
 </style>

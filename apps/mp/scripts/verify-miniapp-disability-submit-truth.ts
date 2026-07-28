@@ -20,6 +20,9 @@ assert.match(page, /try \{[\s\S]*await loadDisabilityCertificationView\(\)[\s\S]
 assert.match(page, /materialType[\s\S]*uploadMiniappPreparedFile[\s\S]*replaceMaterialId/, 'certification page must upload and replace materials through the adapter seam');
 assert.match(page, /deleteMiniappDisabilityCertificationMaterial[\s\S]*handleRemove/, 'certification page must expose material deletion');
 assert.doesNotMatch(page, /certificateNumber/, 'certificate number must not be rendered or managed by the miniapp certification page');
+assert.match(page, /publicJobDisabilityTypeOptions[\s\S]*disabilityCertificationLevelOptions/, 'certification page must consume the shared disability dictionaries');
+assert.match(page, /<picker[^>]*:range="publicJobDisabilityTypeOptions"[\s\S]*<picker[^>]*:range="disabilityCertificationLevelOptions"/, 'certification type and level must be selected from native pickers');
+assert.doesNotMatch(page, /placeholder="请输入残障类别"|placeholder="请输入残障等级"/, 'certification type and level must not be free-text inputs');
 assert.doesNotMatch(page, /materials:\s*\[/, 'certification submission must use persisted material drafts as the API source of truth');
 assert.doesNotMatch(upload, /mp-fixture|hasSubmittableDisabilityCertificationMaterials/, 'material adapter must not derive a local submit state');
 assert.doesNotMatch(materialPreview, /safe-material-preview__placeholder/, 'empty material cards must use the single header upload action instead of a placeholder tag');
