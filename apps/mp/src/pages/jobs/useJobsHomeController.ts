@@ -12,7 +12,7 @@ import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
 import { navigateToMiniappPage, showMockToast } from '@/adapters/mp-navigation';
 import { useRuntimeMock } from '@/composables/useRuntimeMock';
 import { MiniappRequestError } from '@/adapters/mp-request-error';
-import { getNearbyJobDependencyState } from '@/adapters/address-adapter';
+import { getNearbyJobDependencyState, readPrimaryAddressWithState } from '@/adapters/address-adapter';
 import type { RuntimeStateCopy } from '@/types/models';
 
 export interface JobHomeCityDraft {
@@ -69,7 +69,7 @@ export function useJobsHomeController() {
   let refreshSuccessTimer: ReturnType<typeof setTimeout> | undefined;
 
   onLoad(() => {
-    nearbyDependencyState.value = getNearbyJobDependencyState();
+    void hydrateNearbyDependency();
     void refreshExpectations();
   });
 
@@ -521,6 +521,13 @@ export function useJobsHomeController() {
 
   function syncNearbyDependency() {
     nearbyDependencyState.value = getNearbyJobDependencyState();
+  }
+
+  async function hydrateNearbyDependency() {
+    const result = await readPrimaryAddressWithState();
+    if (result.source !== 'error') {
+      syncNearbyDependency();
+    }
   }
 
   function applyQuery(query: MiniappJobListQuery) {
