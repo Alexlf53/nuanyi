@@ -20,6 +20,7 @@ import { MiniappJobPostingController } from '../miniapp/jobs/job-posting.control
 import { MiniappJobCatalogController } from '../miniapp/jobs/job-catalog.controller';
 import { EnterpriseJobCatalogApplicationService } from '../enterprise/job-catalog/job-catalog.application-service';
 import { MiniappCompanyPublicDetailApplicationService } from '../miniapp/company-detail/company-public-detail.application-service';
+import { MiniappCompanyPublicSummaryApplicationService } from '../miniapp/company-detail/company-public-summary.application-service';
 import { MiniappCompanyPublicDetailController } from '../miniapp/company-detail/company-public-detail.controller';
 import { CompanyProfileContentRepository } from '../enterprise/company-profile-content/company-profile-content.repository';
 import { CompanyAlbumPrismaRepository } from '../../foundation/files/company-album.prisma-repository';
@@ -62,6 +63,7 @@ import { MiniappJobExpectationController } from '../miniapp/resume/job-expectati
     MiniappJobPostingApplicationService,
     EnterpriseJobCatalogApplicationService,
     MiniappCompanyPublicDetailApplicationService,
+    MiniappCompanyPublicSummaryApplicationService,
     CompanyProfileContentRepository,
     CompanyAlbumPrismaRepository,
     MiniappResumeApplicationService,

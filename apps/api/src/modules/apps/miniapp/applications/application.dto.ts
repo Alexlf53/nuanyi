@@ -23,6 +23,9 @@ export interface MiniappApplicationRecordListItemDto {
     standardJobName?: string;
     companyId: string;
     companyName: string;
+    companyLogoUrl?: string;
+    companyScale?: string;
+    companyIndustry?: string;
     salaryMode: 'range' | 'negotiable';
     salaryMin?: number;
     salaryMax?: number;
@@ -48,6 +51,7 @@ export interface MiniappApplicationRecordListItemDto {
   company: {
     companyId: string;
     companyName: string;
+    companyLogoUrl?: string;
   };
   resumeSnapshot: {
     resumeSnapshotId: string;

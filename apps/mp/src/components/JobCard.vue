@@ -22,6 +22,9 @@ const displayTags = computed(() => [
   ...props.job.tags.slice(0, 3)
 ].slice(0, 5));
 const jobWorkSummary = computed(() => [props.job.workCity, props.job.workDistrict].filter(Boolean).join('·'));
+const companyMeta = computed(() => [props.job.companyScale, props.job.companyIndustry]
+  .filter((value) => !value.endsWith('待同步'))
+  .join(' · '));
 
 function selectJob() {
   if (props.interactive !== false) {
@@ -54,10 +57,8 @@ function selectJob() {
       />
       <view class="job-card__company-copy">
         <text>{{ job.companyName }}</text>
-        <text>
-          <text v-if="job.companyCertified">已认证 · </text>
-          <text>{{ job.companyScale }}</text>
-          <text v-if="!compact"> · {{ job.companyIndustry }}</text>
+        <text v-if="companyMeta">
+          <text v-if="job.companyCertified">已认证 · </text>{{ companyMeta }}
         </text>
       </view>
     </view>
@@ -137,6 +138,7 @@ function selectJob() {
   min-width: 0;
   flex: 1;
   flex-direction: column;
+  justify-content: center;
   gap: 4rpx;
 }
 
