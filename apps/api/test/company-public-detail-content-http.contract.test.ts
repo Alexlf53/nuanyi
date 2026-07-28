@@ -15,7 +15,7 @@ import {
 
 type PublicDetail = {
   companyId: string;
-  address: string | null;
+  address: string;
   workSchedule: { workStartTime?: string; restSchedule?: string } | null;
   benefitCodes: string[];
   introduction: { overview?: string } | null;
@@ -142,7 +142,7 @@ async function main() {
     assert.equal(empty.status, 200);
     assert.deepEqual(empty.body.data, {
       companyId: emptyCompanyId,
-      address: null,
+      address: '公开地址',
       workSchedule: null,
       benefitCodes: [],
       introduction: null,

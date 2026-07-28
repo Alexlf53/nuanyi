@@ -8,10 +8,18 @@ export class CompanyProfileContentRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   find(companyId: string) { return this.prisma.companyProfileContent.findUnique({ where: { companyId } }); }
-  save(companyId: string, data: { location?: AddressCoordinateDto | null; workSchedule?: CompanyWorkScheduleDto | null; benefitCodes?: string[]; introduction?: CompanyIntroductionDto | null; talentDevelopment?: CompanyTalentDevelopmentDto | null }): Promise<CompanyProfileContent> {
-    const { location, ...rest } = data;
+  async findWithFallbackAddress(companyId: string) {
+    const [content, onboarding] = await Promise.all([
+      this.find(companyId),
+      this.prisma.companyOnboardingAuditTask.findFirst({ where: { companyId }, orderBy: { latestUpdatedAt: 'desc' }, select: { registeredAddress: true } }),
+    ]);
+    return { content, address: content?.address?.trim() || onboarding?.registeredAddress.trim() || null };
+  }
+  save(companyId: string, data: { address?: string; location?: AddressCoordinateDto | null; workSchedule?: CompanyWorkScheduleDto | null; benefitCodes?: string[]; introduction?: CompanyIntroductionDto | null; talentDevelopment?: CompanyTalentDevelopmentDto | null }): Promise<CompanyProfileContent> {
+    const { address, location, ...rest } = data;
     const normalized = {
       ...rest,
+      ...(address === undefined ? {} : { address, longitude: null, latitude: null, coordinateSystem: null }),
       ...(location === undefined
         ? {}
         : {

@@ -35,14 +35,16 @@ export class MiniappCompanyPublicDetailApplicationService {
 
   async get(companyId: string): Promise<PublicCompanyDetailContentDto> {
     const normalizedCompanyId = await this.requirePublicCompany(companyId);
-    const [content, albumItems] = await Promise.all([
-      this.contentRepository.find(normalizedCompanyId),
+    const [contentWithAddress, albumItems] = await Promise.all([
+      this.contentRepository.findWithFallbackAddress(normalizedCompanyId),
       this.albumRepository.listByCompanyId(normalizedCompanyId),
     ]);
+    const { content, address } = contentWithAddress;
+    if (!address) throw publicCompanyNotFound();
 
     return {
       companyId: normalizedCompanyId,
-      address: toPublicAddress(content),
+      address,
       workSchedule: (content?.workSchedule as unknown as CompanyWorkScheduleDto | null) ?? null,
       benefitCodes: (content?.benefitCodes ?? []) as CompanyBenefitCode[],
       introduction: (content?.introduction as unknown as CompanyIntroductionDto | null) ?? null,
@@ -162,11 +164,4 @@ function toLocation(
     latitude: Number(value.latitude.toString()),
     coordinateSystem: DEFAULT_COORDINATE_SYSTEM,
   };
-}
-
-function toPublicAddress(
-  value: Awaited<ReturnType<CompanyProfileContentRepository['find']>>,
-): string | null {
-  const address = value?.address?.trim();
-  return address ? address : null;
 }

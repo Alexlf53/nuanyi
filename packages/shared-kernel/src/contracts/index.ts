@@ -299,7 +299,7 @@ export type PublicCompanyStaticMapDto =
 
 export interface PublicCompanyDetailContentDto {
   companyId: string;
-  address: string | null;
+  address: string;
   workSchedule: CompanyWorkScheduleDto | null;
   benefitCodes: CompanyBenefitCode[];
   introduction: CompanyIntroductionDto | null;
@@ -2363,6 +2363,7 @@ export interface CompanyTalentDevelopmentDisplayMetaDto {
 
 export interface CompanyProfileContentDto {
   companyId: string;
+  address: string | null;
   location: AddressCoordinateDto | null;
   workSchedule: CompanyWorkScheduleDto | null;
   benefitCodes: string[];
@@ -2372,6 +2373,7 @@ export interface CompanyProfileContentDto {
 }
 
 export interface UpdateCompanyProfileContentRequestDto {
+  address?: string;
   location?: AddressCoordinateDto | null;
   workSchedule?: UpdateCompanyWorkScheduleRequestDto | null;
   benefitCodes?: string[];

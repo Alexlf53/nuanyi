@@ -15,7 +15,8 @@ export class EnterpriseCompanyProfileContentApplicationService {
   ) {}
   async get(context: RequestContext): Promise<CompanyProfileContentDto> {
     const companyId = this.session.fromRequestContext(context).companyId;
-    return this.toDto(companyId, await this.repository.find(companyId));
+    const result = await this.repository.findWithFallbackAddress(companyId);
+    return this.toDto(companyId, result.content, result.address);
   }
   async update(context: RequestContext, input: UpdateCompanyProfileContentRequestDto): Promise<CompanyProfileContentDto> {
     try {
@@ -26,13 +27,14 @@ export class EnterpriseCompanyProfileContentApplicationService {
         companyId,
         await this.resolveLocationUpdate(normalized, current),
       );
-      return this.toDto(companyId, saved);
+      const result = await this.repository.findWithFallbackAddress(companyId);
+      return this.toDto(companyId, saved, result.address);
     } catch (error) {
       createLocationGeocodingHttpException(error);
     }
   }
-  private toDto(companyId: string, value: CompanyProfileContent | null): CompanyProfileContentDto {
-    return { companyId, location: toLocation(value), workSchedule: toWorkSchedule(value?.workSchedule), benefitCodes: value?.benefitCodes ?? [], introduction: toIntroduction(value?.introduction), talentDevelopment: toTalentDevelopment(value?.talentDevelopment), updatedAt: value?.updatedAt?.toISOString() ?? null };
+  private toDto(companyId: string, value: CompanyProfileContent | null, address: string | null): CompanyProfileContentDto {
+    return { companyId, address, location: toLocation(value), workSchedule: toWorkSchedule(value?.workSchedule), benefitCodes: value?.benefitCodes ?? [], introduction: toIntroduction(value?.introduction), talentDevelopment: toTalentDevelopment(value?.talentDevelopment), updatedAt: value?.updatedAt?.toISOString() ?? null };
   }
 
   private async resolveLocationUpdate(
@@ -74,13 +76,15 @@ export class EnterpriseCompanyProfileContentApplicationService {
 }
 
 type LocationInput = { address: string; longitude?: number; latitude?: number; coordinateSystem?: CoordinateSystem };
-type NormalizedProfileContentUpdate = Omit<UpdateCompanyProfileContentRequestDto, 'location' | 'workSchedule' | 'introduction' | 'talentDevelopment'> & { location?: LocationInput | null; workSchedule?: CompanyWorkScheduleDto | null; introduction?: CompanyIntroductionDto | null; talentDevelopment?: CompanyTalentDevelopmentDto | null };
+type NormalizedProfileContentUpdate = Omit<UpdateCompanyProfileContentRequestDto, 'address' | 'location' | 'workSchedule' | 'introduction' | 'talentDevelopment'> & { address?: string; location?: LocationInput | null; workSchedule?: CompanyWorkScheduleDto | null; introduction?: CompanyIntroductionDto | null; talentDevelopment?: CompanyTalentDevelopmentDto | null };
 type PersistedProfileContentUpdate = Omit<UpdateCompanyProfileContentRequestDto, 'location' | 'workSchedule' | 'introduction' | 'talentDevelopment'> & { location?: AddressCoordinateDto | null; workSchedule?: CompanyWorkScheduleDto | null; introduction?: CompanyIntroductionDto | null; talentDevelopment?: CompanyTalentDevelopmentDto | null };
 
 function normalizeInput(input: UpdateCompanyProfileContentRequestDto, current: CompanyProfileContent | null): NormalizedProfileContentUpdate {
   const { workSchedule, introduction, talentDevelopment, ...rest } = input;
-  return { ...rest, ...(input.location !== undefined ? { location: normalizeLocation(input.location) } : {}), ...(workSchedule !== undefined ? { workSchedule: mergeWorkSchedule(toWorkSchedule(current?.workSchedule), workSchedule) } : {}), ...(introduction !== undefined ? { introduction: mergeIntroduction(toIntroduction(current?.introduction), introduction) } : {}), ...(talentDevelopment !== undefined ? { talentDevelopment: mergeTalentDevelopment(toTalentDevelopment(current?.talentDevelopment), talentDevelopment) } : {}), ...(input.benefitCodes !== undefined ? { benefitCodes: normalizeCodes(input.benefitCodes) } : {}) };
+  if (input.address !== undefined && input.location !== undefined) throw new BadRequestException('公司详细地址与坐标地址不能同时提交');
+  return { ...rest, ...(input.address !== undefined ? { address: normalizeAddress(input.address) } : {}), ...(input.location !== undefined ? { location: normalizeLocation(input.location) } : {}), ...(workSchedule !== undefined ? { workSchedule: mergeWorkSchedule(toWorkSchedule(current?.workSchedule), workSchedule) } : {}), ...(introduction !== undefined ? { introduction: mergeIntroduction(toIntroduction(current?.introduction), introduction) } : {}), ...(talentDevelopment !== undefined ? { talentDevelopment: mergeTalentDevelopment(toTalentDevelopment(current?.talentDevelopment), talentDevelopment) } : {}), ...(input.benefitCodes !== undefined ? { benefitCodes: normalizeCodes(input.benefitCodes) } : {}) };
 }
+function normalizeAddress(value: string): string { const address = typeof value === 'string' ? value.trim() : ''; if (!address) throw new BadRequestException('公司详细地址无效'); return address; }
 function mergeTalentDevelopment(current: CompanyTalentDevelopmentDto | null, input: UpdateCompanyTalentDevelopmentRequestDto | null): CompanyTalentDevelopmentDto | null {
   if (input === null) return null;
   const keys = ['promotionCodes', 'incentiveCodes', 'trainingCodes', 'moreInfo'];
