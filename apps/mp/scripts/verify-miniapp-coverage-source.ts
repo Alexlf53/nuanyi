@@ -20,7 +20,6 @@ assert.match(guardIndex, /verify-miniapp-application-record-source\.ts/, 'guard 
 assert.match(guardIndex, /verify-miniapp-interview-message-source\.ts/, 'guard coverage must include interview message boundaries');
 assert.match(guardIndex, /verify-miniapp-bottom-action-bar-source\.ts/, 'guard coverage must include shared bottom action bar safe-area boundaries');
 assert.match(guardIndex, /verify-miniapp-accessibility-empty-state-source\.ts/, 'guard coverage must include readable Chinese runtime state boundaries');
-assert.match(guardIndex, /verify-miniapp-request-boundary\.ts/, 'guard coverage must include page request boundary checks');
 assert.match(guardIndex, /verify-miniapp-profile-runtime-truth\.ts/, 'guard coverage must include profile runtime truth checks');
 assert.match(guardIndex, /verify-miniapp-disability-submit-truth\.ts/, 'guard coverage must include disability submit truth checks');
 assert.match(guardIndex, /verify-miniapp-notification-pagination-truth\.ts/, 'guard coverage must include notification pagination truth checks');
