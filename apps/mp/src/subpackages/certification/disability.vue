@@ -13,13 +13,16 @@ import RuntimeState from '@/components/RuntimeState.vue';
 import {
   commitMiniappDisabilityCertificationMaterialUpload,
   deleteMiniappDisabilityCertificationMaterial,
+  getDisabilityCertificationPendingView,
+  getDisabilityCertificationReadFailureView,
+  handleDisabilityCertificationMaterialAction,
   loadDisabilityCertificationView,
   prepareMiniappDisabilityCertificationMaterialUpload,
   submitMiniappDisabilityCertification,
 } from '@/adapters/disability-certification-adapter';
 import { buildMpRequestURL } from '@/adapters/mp-request';
-import { uploadMiniappPreparedFile } from '@/adapters/miniapp-file-upload';
-import { getDisabilityCertificationReadFailureView, getDisabilityCertificationPendingView } from '@/adapters/disability-certification-adapter';
+import { downloadMiniappFile, uploadMiniappPreparedFile } from '@/adapters/miniapp-file-upload';
+import { previewDisabilityCertificationMaterial } from '@/adapters/disability-certification-material-preview';
 import type { DisabilityCertificationPendingViewModel } from '@/types/models';
 import { useLargeText } from '@/composables/useLargeText';
 
@@ -120,6 +123,27 @@ async function handleRemove(materialId: string) {
   }
 }
 
+async function handlePreview(material: DisabilityCertificationPendingViewModel['requiredMaterials'][number]) {
+  const feedback = await handleDisabilityCertificationMaterialAction(material);
+  if (feedback.type === 'toast') {
+    uni.showToast({ title: feedback.title, icon: 'none' });
+    return;
+  }
+
+  try {
+    const filePath = await downloadMiniappFile(feedback.request.url, 'protected', feedback.request.header);
+    await previewDisabilityCertificationMaterial({
+      fileName: material.fileName ?? material.description,
+      mimeType: material.mimeType,
+      filePath,
+      previewImage: uni.previewImage,
+      openDocument: uni.openDocument,
+    });
+  } catch {
+    uni.showToast({ title: '材料查看失败，请重试', icon: 'none' });
+  }
+}
+
 async function handleSubmit() {
   if (saving.value) return;
   const materials = view.value.requiredMaterials;
@@ -169,7 +193,7 @@ onLoad(async () => {
           </picker>
         </view>
       </view>
-      <SafeMaterialPreview :materials="view.requiredMaterials" :busy-key="busyKey" :error="error" :disabled="view.actionDisabled" @upload="handleUpload" @remove="handleRemove" />
+      <SafeMaterialPreview :materials="view.requiredMaterials" :busy-key="busyKey" :error="error" :disabled="view.actionDisabled" :read-only="view.status.key === 'approved'" @upload="handleUpload" @remove="handleRemove" @preview="handlePreview" />
     </template>
     <BottomActionBar v-if="!loading && view.pendingNotice.state !== 'error' && !view.actionDisabled" aria-label="残障认证操作" :primary-text="view.actionText" :primary-disabled="saving || Boolean(busyKey)" @primary="handleSubmit" />
   </view>

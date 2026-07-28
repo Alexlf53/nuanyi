@@ -236,6 +236,7 @@ export interface DisabilityCertificationPendingViewModel {
     actionKind: 'prepare_upload' | 'view_material' | 'unavailable';
     materialId?: string;
     fileName?: string;
+    mimeType?: string;
     fileSize?: number;
     uploadedAt?: string;
   }>;

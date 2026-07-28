@@ -5,6 +5,7 @@ export interface MiniappSafeDisabilityMaterialSummary {
   materialId: string;
   materialType?: 'certificate_front' | 'certificate_back' | 'supplementary';
   fileName: string;
+  mimeType?: string;
   fileSize?: number;
   uploadedAt: string;
 }
@@ -29,6 +30,7 @@ export interface MiniappSafeMaterialView extends MiniappSafeMaterialViewBase {
   actionKind: 'prepare_upload' | 'view_material' | 'unavailable';
   materialId?: string;
   fileName?: string;
+  mimeType?: string;
   fileSize?: number;
   uploadedAt?: string;
 }
@@ -82,6 +84,7 @@ function createSyncedMaterialView(
     actionKind: 'view_material',
     materialId: material.materialId,
     fileName: material.fileName,
+    mimeType: material.mimeType,
     fileSize: material.fileSize,
     uploadedAt: material.uploadedAt,
   };
