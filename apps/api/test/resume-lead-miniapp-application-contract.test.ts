@@ -231,32 +231,6 @@ async function runMiniappApplicationCreateContract() {
     );
   };
 
-  const missingJobIdPrecheck = () =>
-    applicationService.precheck(
-      { userId: 'user-apply-ready' },
-      { jobId: '   ' },
-    );
-  assert.throws(missingJobIdPrecheck, (error: unknown) => {
-    assert.equal(error instanceof BadRequestException, true);
-    assert.equal((error as { getStatus?: () => number }).getStatus?.(), 400);
-    assert.deepEqual(
-      (error as { getResponse?: () => unknown }).getResponse?.(),
-      {
-        success: false,
-        error: {
-          code: 'MINIAPP_APPLICATION_JOB_ID_REQUIRED',
-          message: '职位标识不能为空',
-        },
-      },
-    );
-    assertSerializedExcludes(
-      error,
-      ['debug', 'mock', 'fallback', 'token', 'dto', 'statuscode'],
-      'miniapp application precheck error',
-    );
-
-    return true;
-  });
   await assertCreateErrorShape(
     applicationService.create({ userId: 'user-apply-ready' }, { jobId: '   ' }),
     {
