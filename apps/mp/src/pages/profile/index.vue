@@ -87,6 +87,11 @@ function retryProfileRuntime() {
   void refreshProfileRuntime();
 }
 
+async function openCertification(target: ProfileOverview['disabilityCertificationEntry']['target']) {
+  await refreshProfileRuntime();
+  runMockNavigation(target);
+}
+
 function toggleLargeTextMode() {
   toggleLargeText();
 }
@@ -122,7 +127,7 @@ function previewAvatar() {
         @action-tap="runMockNavigation"
         @account-tap="runMockNavigation({ type: 'resume', section: 'basic' })"
         @avatar-tap="previewAvatar"
-        @certification-tap="runMockNavigation(profile.disabilityCertificationEntry.target)"
+        @certification-tap="openCertification(profile.disabilityCertificationEntry.target)"
         @large-text-tap="handleSettingTap({ id: 'large-text', label: '大字模式', target: { type: 'toast', title: '' } })"
         @toggle-large-text="toggleLargeTextMode"
         @logout="handleSettingTap({ id: 'logout', label: '退出登录', target: { type: 'login' } })"
@@ -136,7 +141,7 @@ function previewAvatar() {
       <ProfileCertificationEntry
         :entry="profile.disabilityCertificationEntry"
         :status-text="profile.disabilityAuthStatus"
-        @tap="runMockNavigation(profile.disabilityCertificationEntry.target)"
+        @tap="openCertification(profile.disabilityCertificationEntry.target)"
       />
 
       <view class="profile-page__section profile-page__actions-section ny-card">

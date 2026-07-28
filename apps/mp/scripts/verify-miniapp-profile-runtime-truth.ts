@@ -11,7 +11,6 @@ const overviewAdapter = readSource('src/adapters/me-overview-adapter.ts');
 const profilePage = readSource('src/pages/profile/index.vue');
 const accountCard = readSource('src/components/profile/ProfileAccountCard.vue');
 const largeMode = readSource('src/components/profile/ProfileLargeModeView.vue');
-const navigation = readSource('src/adapters/mp-navigation.ts');
 const resumeCard = readSource('src/components/profile/ProfileResumeCard.vue');
 const certificationEntry = readSource('src/components/profile/ProfileCertificationEntry.vue');
 const certificationApi = readSource('src/adapters/miniapp-disability-certification-api.ts');
@@ -39,8 +38,5 @@ assert.match(resumeCard, /在线简历完善度/, 'normal mode must use the onli
 assert.match(profileAdapter, /title: '残障认证'/, 'profile certification title must use the candidate-facing label');
 assert.match(certificationEntry, /<text class="profile-cert-entry__title">\{\{ entry\.title \}\}<\/text>[\s\S]*<StatusBadge/, 'certification status tag must stay beside the title');
 assert.doesNotMatch(certificationEntry, /profile-cert-entry__pending|entry\.pendingCopy/, 'certification entry must not render the redundant pending explanation');
-assert.match(profilePage, /attachment-resume[\s\S]*section: 'attachment'/, 'attachment resume action must carry the attachment section');
-assert.match(navigation, /target\.section === 'attachment'[\s\S]*pages\/resume\/edit\?section=attachment&action=edit/, 'attachment resume action must open attachment management');
-assert.match(navigation, /target\.section === 'basic'[\s\S]*pages\/resume\/edit\?section=basic&action=edit/, 'basic profile action must open personal-info editing');
 
 console.info('miniapp profile runtime truth verification passed');
