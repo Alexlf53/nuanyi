@@ -32,6 +32,7 @@ interface PublicJobListResponse {
     experienceRequirement: string;
     educationRequirement: string;
     publishedAt: string;
+    distanceText?: string;
   }>;
   pagination: {
     page: number;
@@ -138,6 +139,20 @@ async function main() {
   const runtime = await boot();
   try {
     const session = await createMiniappToken(runtime.prisma, runtime.baseUrl, suffix.replace(/-/g, ''));
+    await runtime.prisma.candidateProfile.create({
+      data: {
+        userId: `latest-sort-user-${suffix.replace(/-/g, '')}`,
+        resume: {
+          userId: `latest-sort-user-${suffix.replace(/-/g, '')}`,
+          currentAddress: {
+            address: '浙江省杭州市西湖区暖益路 100 号',
+            longitude: 120.223,
+            latitude: 30.223,
+            coordinateSystem: 'BD-09',
+          },
+        } as never,
+      },
+    });
     const visibleIds = [
       `job-latest-top-${suffix}`,
       `job-latest-same-a-${suffix}`,
@@ -252,6 +267,7 @@ async function main() {
     assert.equal(firstPage.status, 200, JSON.stringify(firstPage.body));
     assert.equal(firstPage.body.success, true);
     assert.deepEqual(firstPage.body.data.items.map((item) => item.jobId), [visibleIds[0], visibleIds[1]]);
+    assert.match(firstPage.body.data.items[0].distanceText ?? '', /^\d+(\.\d+)?(米|千米)$/);
 
     const secondPageBeforeUpdate = await request<ApiSuccess<PublicJobListResponse> | ApiFailure>(
       runtime.baseUrl,
@@ -315,6 +331,7 @@ async function main() {
       await prisma.authSession.deleteMany({ where: { accountId: account.id } });
     }
     await prisma.authAccount.deleteMany({ where: { accountKey } });
+    await prisma.candidateProfile.deleteMany({ where: { userId: `latest-sort-user-${suffix.replace(/-/g, '')}` } });
     await runtime.app.close();
     delete process.env.NUNYI_API_SESSION_SOURCE_MODE;
   }

@@ -118,7 +118,6 @@ function selectRecommended() {
           <text>{{ expectationError || '求职期望加载失败' }}</text>
           <button class="job-home-filters__expectation-retry" aria-label="重试加载求职期望" @tap="emit('retryExpectations')">重试</button>
         </view>
-        <view v-else-if="expectationState === 'empty' || !expectations.length" class="job-home-filters__expectation-state">请先添加职位期望</view>
         <template v-else>
           <button
             v-for="item in expectations"

@@ -30,6 +30,7 @@ interface PublicJobListResponse {
     title: string;
     city: string;
     publishedAt: string;
+    distanceText?: string;
     recommendationReasons?: Array<{
       code: string;
       label: string;
@@ -177,6 +178,10 @@ async function main() {
     sameScoreTie: `recommended-job-user-b-tie-${suffix}`,
     draft: `recommended-job-draft-${suffix}`,
   };
+  const catalogLeafIds = {
+    a: `recommended-catalog-a-${suffix}`,
+    b: `recommended-catalog-b-${suffix}`,
+  };
   const runtime = await boot();
 
   try {
@@ -206,6 +211,12 @@ async function main() {
               highestEducation: '大专',
               workYears: '1-3年',
             },
+            currentAddress: {
+              address: '浙江省杭州市西湖区暖益路 100 号',
+              longitude: 120.1,
+              latitude: 30.2,
+              coordinateSystem: 'BD-09',
+            },
             accessibilityTags: ['无障碍办公', '弹性通勤'],
           } as never,
         },
@@ -234,12 +245,46 @@ async function main() {
       ],
     });
 
+    await runtime.prisma.jobCatalogLeaf.createMany({
+      data: [
+        {
+          id: catalogLeafIds.a,
+          level1Name: '商务服务',
+          level2Name: '文职',
+          name: '数据录入文员',
+          level1Order: 1,
+          level2Order: 1,
+          leafOrder: 1,
+        },
+        {
+          id: catalogLeafIds.b,
+          level1Name: '商务服务',
+          level2Name: '运营',
+          name: '运营专员',
+          level1Order: 1,
+          level2Order: 2,
+          leafOrder: 1,
+        },
+      ],
+    });
+
     await runtime.prisma.miniappJobExpectation.createMany({
       data: [
         {
           id: `expectation-a-${suffix}`,
           userId: userIds.a,
           title: '数据录入文员',
+          standardJobCode: null,
+          standardJobName: '数据录入文员',
+          jobCatalogLeafId: catalogLeafIds.a,
+          jobCatalogLevel1Name: '商务服务',
+          jobCatalogLevel2Name: '文职',
+          provinceCode: '330000',
+          provinceName: '浙江省',
+          cityCode: '330100',
+          cityName: '杭州市',
+          salaryMin: 6000,
+          salaryMax: 9000,
           cities: ['杭州市'],
           salaryExpectation: null,
           industries: [],
@@ -249,6 +294,17 @@ async function main() {
           id: `expectation-b-${suffix}`,
           userId: userIds.b,
           title: '运营专员',
+          standardJobCode: null,
+          standardJobName: '运营专员',
+          jobCatalogLeafId: catalogLeafIds.b,
+          jobCatalogLevel1Name: '商务服务',
+          jobCatalogLevel2Name: '运营',
+          provinceCode: '330000',
+          provinceName: '浙江省',
+          cityCode: '330200',
+          cityName: '宁波市',
+          salaryMin: 6000,
+          salaryMax: 9000,
           cities: ['宁波市'],
           salaryExpectation: null,
           industries: [],
@@ -396,6 +452,7 @@ async function main() {
       { code: 'EXPECTED_CITY_EXACT', label: '工作城市符合期望' },
     ]);
     assert.equal(personalized.body.data.items[0].recommendationReasons?.length, 2);
+    assert.match(personalized.body.data.items[0].distanceText ?? '', /^\d+(\.\d+)?(米|千米)$/);
     assert.deepEqual(personalized.body.data.items.slice(4, 6).map((item) => item.jobId), [
       jobIds.userBExact,
       jobIds.sameScoreTie,
@@ -453,6 +510,7 @@ async function main() {
   } finally {
     await runtime.prisma.job.deleteMany({ where: { id: { contains: suffix } } });
     await runtime.prisma.miniappJobExpectation.deleteMany({ where: { userId: { in: Object.values(userIds) } } });
+    await runtime.prisma.jobCatalogLeaf.deleteMany({ where: { id: { in: Object.values(catalogLeafIds) } } });
     await runtime.prisma.candidateProfile.deleteMany({ where: { userId: { in: Object.values(userIds) } } });
     const accounts = await runtime.prisma.authAccount.findMany({
       where: { accountKey: { in: Object.values(accountKeys) } },

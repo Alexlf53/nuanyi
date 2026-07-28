@@ -51,7 +51,7 @@ export class MiniappJobPostingApplicationService {
       ? await this.toNearbySearchQuery(input, requestContext)
       : input.sort === 'recommended'
         ? await this.toRecommendedSearchQuery(input, requestContext)
-        : input;
+        : await this.toOptionalLocationSearchQuery(input, requestContext);
 
     try {
       return this.toPageResponse(await this.readPublishedJobs(searchInput), searchInput);
@@ -275,6 +275,17 @@ export class MiniappJobPostingApplicationService {
     return {
       ...input,
       recommendationProfile: await this.recommendationProfileDomainService.getCurrent({ userId: session.userId }),
+      viewerLocation: await this.toDetailViewerLocation(requestContext),
+    };
+  }
+
+  private async toOptionalLocationSearchQuery(
+    input: PublicJobSearchQueryDto,
+    requestContext?: RequestContext,
+  ): Promise<PublishedJobPageInput> {
+    return {
+      ...input,
+      viewerLocation: await this.toDetailViewerLocation(requestContext),
     };
   }
 
