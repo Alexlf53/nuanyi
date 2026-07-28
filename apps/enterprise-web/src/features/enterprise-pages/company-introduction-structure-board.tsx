@@ -32,6 +32,7 @@ interface CompanyIntroductionStructureBoardProps {
 export function CompanyIntroductionStructureBoard({ canEdit }: CompanyIntroductionStructureBoardProps) {
   const [messageApi, messageContextHolder] = message.useMessage();
   const [introduction, setIntroduction] = useState<CompanyIntroductionDto>({});
+  const [address, setAddress] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string>();
   const [saveError, setSaveError] = useState<string>();
@@ -45,7 +46,9 @@ export function CompanyIntroductionStructureBoard({ canEdit }: CompanyIntroducti
     setLoading(true);
     setLoadError(undefined);
     try {
-      applyIntroduction((await getCompanyProfileContent()).introduction);
+      const content = await getCompanyProfileContent();
+      applyIntroduction(content.introduction);
+      setAddress(content.address ?? '');
     } catch (error) {
       setLoadError(toEnterpriseApiErrorMessage(error, '公司介绍加载失败，请稍后重试。'));
     } finally {
@@ -76,10 +79,11 @@ export function CompanyIntroductionStructureBoard({ canEdit }: CompanyIntroducti
     setSaveError(undefined);
     try {
       const content = await updateCompanyProfileContent(
-        { introduction: input },
+        { address: address.trim(), introduction: input },
         '保存公司介绍失败，请稍后重试。',
       );
       applyIntroduction(content.introduction);
+      setAddress(content.address ?? '');
       notifyCompanyContentCompletionChanged('introduction');
       messageApi.success('公司介绍已保存。');
     } catch (error) {
@@ -99,6 +103,26 @@ export function CompanyIntroductionStructureBoard({ canEdit }: CompanyIntroducti
           <div className="enterprise-company-content-scroll">
             <Space direction="vertical" size={16} style={{ width: '100%' }}>
               {!canEdit ? <Alert type="info" showIcon message="当前账号仅可查看公司介绍" /> : null}
+              <section>
+                <Flex align="flex-start" gap={16} justify="space-between">
+                  <Space direction="vertical" size={8} style={{ flex: 1, minWidth: 0 }}>
+                    <Typography.Text strong>详细地址</Typography.Text>
+                    {canEdit ? (
+                      <Input
+                        aria-label="详细地址"
+                        placeholder="请输入小程序公开展示的详细地址"
+                        value={address}
+                        onChange={(event) => setAddress(event.target.value)}
+                      />
+                    ) : (
+                      <Typography.Paragraph style={{ margin: 0, whiteSpace: 'pre-wrap' }}>
+                        {address || '暂未设置'}
+                      </Typography.Paragraph>
+                    )}
+                  </Space>
+                </Flex>
+                <Divider style={{ margin: '16px 0' }} />
+              </section>
               {introductionFields.map((field, index) => (
                 <section key={field.key}>
                   <Flex align="flex-start" gap={16} justify="space-between">

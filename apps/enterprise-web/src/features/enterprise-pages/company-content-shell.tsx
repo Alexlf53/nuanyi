@@ -36,7 +36,7 @@ const completionSectionPath: Record<CompanyContentCompletionSection, CompanyCont
 
 let cachedCompletion: CompanyContentCompletion | undefined;
 
-function hasText(value: string | undefined) {
+function hasText(value: string | null | undefined) {
   return Boolean(value?.trim());
 }
 
@@ -51,8 +51,8 @@ function buildCompanyContentCompletion(content: CompanyProfileContentDto, albumC
     },
     '/company/benefits': { completed: Number(content.benefitCodes.length > 0), total: 1 },
     '/company/introduction': {
-      completed: [introduction?.tagline, introduction?.overview, introduction?.history, introduction?.honors, introduction?.culture].filter(hasText).length,
-      total: 5,
+      completed: [content.address, introduction?.tagline, introduction?.overview, introduction?.history, introduction?.honors, introduction?.culture].filter(hasText).length,
+      total: 6,
     },
     '/company/album': { completed: Math.min(albumCount, companyAlbumDisplayMeta.maxItems), total: companyAlbumDisplayMeta.maxItems },
     '/company/talent-development': {
