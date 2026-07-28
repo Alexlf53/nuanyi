@@ -14,11 +14,6 @@ function normalizeRoute(url: string) {
   return route.startsWith('/') ? route : `/${route}`;
 }
 
-export function isPublicNavigation(url: string) {
-  const route = normalizeRoute(url);
-  return route === '/pages/jobs/index' || AUTH_ROUTES.has(route);
-}
-
 export function rememberMiniappPendingRoute(url: string) {
   const normalized = normalizeRoute(url);
   if (!url.trim() || !normalized.startsWith('/pages/') || AUTH_ROUTES.has(normalized)) {
@@ -95,26 +90,4 @@ export function resetMiniappLoginRedirectState() {
     clearTimeout(redirectResetTimer);
     redirectResetTimer = undefined;
   }
-}
-
-export function installMiniappNavigationGate() {
-  type NavigationArgs = { url: string };
-  type NavigationInterceptor = { invoke: (args: NavigationArgs) => NavigationArgs | false };
-  type UniWithInterceptors = typeof uni & { addInterceptor: (name: 'navigateTo' | 'switchTab' | 'redirectTo' | 'reLaunch', interceptor: NavigationInterceptor) => void };
-  const runtime = uni as UniWithInterceptors;
-  const guard: NavigationInterceptor = {
-    invoke(args) {
-      if (hasMiniappSession() || isPublicNavigation(args.url)) {
-        return args;
-      }
-
-      redirectToMiniappLogin(args.url);
-      return false;
-    },
-  };
-
-  runtime.addInterceptor('navigateTo', guard);
-  runtime.addInterceptor('switchTab', guard);
-  runtime.addInterceptor('redirectTo', guard);
-  runtime.addInterceptor('reLaunch', guard);
 }
