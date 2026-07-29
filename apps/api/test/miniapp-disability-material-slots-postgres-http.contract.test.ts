@@ -11,7 +11,7 @@ type ApiSuccess<T> = { success: true; data: T };
 type ApiError = { success: false; error: { code: string; message: string } };
 type Preparation = { fileId: string; fileName: string; mimeType: string; fileSize: number; uploadToken: string; uploadUrl: string; headers: Record<string, string> };
 type Material = { materialId: string; materialType?: string; fileName: string; mimeType?: string; fileSize?: number };
-type Current = { status: string; materials: Material[] };
+type Current = { status: string; auditTaskId?: string | null; materials: Material[] };
 
 async function boot() {
   assert.ok(process.env.DATABASE_URL, 'DATABASE_URL is required');
@@ -106,15 +106,38 @@ async function main() {
     const crossRead = await request<ApiError>(first.baseUrl, `/api/v1/materials/${officialMaterialId}/miniapp`, { headers: headers(sessionB.token) });
     assert.equal(crossRead.status, 403, JSON.stringify(crossRead.body));
 
+    await first.prisma.disabilityCertificationApplication.update({
+      where: { auditTaskId: submitted.body.data.certification.auditTaskId! },
+      data: { status: 'rejected', rejectReason: '请更换正面材料' },
+    });
+    const rejected = await request<ApiSuccess<Current>>(first.baseUrl, '/api/v1/miniapp/disability-certification/current', { headers: headers(sessionA.token) });
+    assert.equal(rejected.status, 200, JSON.stringify(rejected.body));
+    assert.equal(rejected.body.data.status, 'rejected');
+    const rejectedFrontId = rejected.body.data.materials.find((item) => item.materialType === 'certificate_front')!.materialId;
+    const replacedRejectedFront = await uploadAndCommit(first.baseUrl, sessionA.token, 'certificate_front', 'front-rejected.png', 'image/png', rejectedFrontId);
+    assert.equal(replacedRejectedFront.status, 201, JSON.stringify(replacedRejectedFront.body));
+    assert.equal(replacedRejectedFront.body.data.status, 'rejected');
+    assert.equal(replacedRejectedFront.body.data.materials.some((item) => item.materialId === rejectedFrontId), false);
+    const rejectedSupplementaryId = replacedRejectedFront.body.data.materials.find((item) => item.materialType === 'supplementary')!.materialId;
+    const deletedRejectedSupplementary = await request<ApiSuccess<Current>>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${rejectedSupplementaryId}`, { method: 'DELETE', headers: headers(sessionA.token) });
+    assert.equal(deletedRejectedSupplementary.status, 200, JSON.stringify(deletedRejectedSupplementary.body));
+    assert.equal(deletedRejectedSupplementary.body.data.materials.some((item) => item.materialId === rejectedSupplementaryId), false);
+    const resubmitted = await request<ApiSuccess<{ certification: Current }>>(first.baseUrl, '/api/v1/miniapp/disability-certification/submissions', { method: 'POST', headers: headers(sessionA.token), body: JSON.stringify({ disabilityType: '肢体残疾', disabilityLevel: '三级', certificateNumber: '330106199001011234' }) });
+    assert.equal(resubmitted.status, 201, JSON.stringify(resubmitted.body));
+    assert.equal(resubmitted.body.data.certification.status, 'platform_pending');
+    assert.equal(resubmitted.body.data.certification.materials.some((item) => item.materialId === rejectedFrontId), false);
+    assert.equal(resubmitted.body.data.certification.materials.some((item) => item.materialId === rejectedSupplementaryId), false);
+
     await first.app.close();
     second = await boot();
     const afterRestart = await request<ApiSuccess<Current>>(second.baseUrl, '/api/v1/miniapp/disability-certification/current', { headers: headers(sessionA.token) });
     assert.equal(afterRestart.status, 200, JSON.stringify(afterRestart.body));
     assert.equal(afterRestart.body.data.materials.filter((item) => item.materialType === 'certificate_front').length, 1);
     assert.equal(afterRestart.body.data.materials.filter((item) => item.materialType === 'certificate_back').length, 1);
-    assert.equal(afterRestart.body.data.materials.filter((item) => item.materialType === 'supplementary').length, 4);
+    assert.equal(afterRestart.body.data.materials.filter((item) => item.materialType === 'supplementary').length, 3);
   } finally {
     const prisma = second?.prisma ?? first.prisma;
+    await prisma.disabilityCertificationMaterialDraftSession.deleteMany({ where: { userId: { in: [userA, userB] } } });
     await prisma.disabilityCertificationMaterialDraft.deleteMany({ where: { userId: { in: [userA, userB] } } });
     await prisma.disabilityCertificationMaterial.deleteMany({ where: { application: { userId: { in: [userA, userB] } } } });
     await prisma.disabilityCertificationStatusHistory.deleteMany({ where: { application: { userId: { in: [userA, userB] } } } });

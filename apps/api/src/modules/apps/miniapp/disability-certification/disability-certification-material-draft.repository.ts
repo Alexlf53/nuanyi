@@ -16,6 +16,41 @@ export class DisabilityCertificationMaterialDraftRepository {
     return this.prisma.disabilityCertificationMaterialDraft.findFirst({ where: { userId, id } });
   }
 
+  async initializeFromRejectedCertification(
+    userId: string,
+    materials: Array<{
+      materialId: string;
+      materialType: string;
+      fileName: string;
+      fileUrl: string;
+      mimeType?: string;
+      fileSize?: number;
+    }>,
+  ) {
+    await this.prisma.$transaction(async (tx) => {
+      const initialized = await tx.disabilityCertificationMaterialDraftSession.createMany({
+        data: { userId },
+        skipDuplicates: true,
+      });
+      if (initialized.count === 0) return;
+
+      await tx.disabilityCertificationMaterialDraft.createMany({
+        data: materials.map((material) => ({
+          id: material.materialId,
+          userId,
+          materialType: material.materialType,
+          fileName: material.fileName,
+          fileUrl: material.fileUrl,
+          mimeType: material.mimeType ?? null,
+          fileSize: material.fileSize ?? null,
+          uploadToken: `rejected-material-${material.materialId}`,
+        })),
+      });
+    });
+
+    return this.list(userId);
+  }
+
   async replace(input: {
     id: string;
     userId: string;
@@ -79,7 +114,10 @@ export class DisabilityCertificationMaterialDraftRepository {
     return draft;
   }
 
-  clear(userId: string) {
-    return this.prisma.disabilityCertificationMaterialDraft.deleteMany({ where: { userId } });
+  async clear(userId: string) {
+    await this.prisma.$transaction([
+      this.prisma.disabilityCertificationMaterialDraft.deleteMany({ where: { userId } }),
+      this.prisma.disabilityCertificationMaterialDraftSession.deleteMany({ where: { userId } }),
+    ]);
   }
 }
