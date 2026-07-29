@@ -230,7 +230,7 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
             ownerId: saved.company.companyId,
             purpose: 'business_license',
           }),
-          update: toFileCreateData({
+          update: toExistingFileWriteData({
             id: saved.company.businessLicenseFile.fileId,
             fileName: saved.company.businessLicenseFile.fileName,
             mimeType: saved.company.businessLicenseFile.mimeType,
@@ -255,7 +255,7 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
             ownerId: saved.company.companyId,
             purpose: 'company_logo',
           }),
-          update: toFileCreateData({
+          update: toExistingFileWriteData({
             id: saved.company.logoFile.fileId,
             fileName: saved.company.logoFile.fileName,
             mimeType: saved.company.logoFile.mimeType,
@@ -603,6 +603,14 @@ function toAuditTaskWriteData(task: Omit<CompanyOnboardingAuditTask, 'auditTaskI
     uniqueKey: task.uniqueKey,
     reviewerId: task.reviewerId,
   };
+}
+
+function toExistingFileWriteData(input: Parameters<typeof toFileCreateData>[0]): Record<string, unknown> {
+  const data = toFileCreateData(input);
+  if (input.publicUrl.startsWith('/api/v1/materials/')) {
+    delete data.publicUrl;
+  }
+  return data;
 }
 
 export function createCompanyOnboardingPrismaRepositoryFromUnknown(

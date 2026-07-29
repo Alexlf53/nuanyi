@@ -70,6 +70,21 @@ async function main() {
     assert.equal(image.headers.get('content-type'), 'image/png');
     assert.deepEqual(Buffer.from(await image.arrayBuffer()), Buffer.from([137, 80, 78, 71]));
 
+    const resaved = await request<ApiSuccess<{ company: { logoFile: { fileUrl: string }; businessLicenseFile: { fileUrl: string } } }>>(
+      baseUrl,
+      '/api/v1/enterprise/company/profile',
+      {
+        method: 'PUT',
+        headers: jsonBearer(session.token),
+        body: JSON.stringify({ companyShortName: '认证上传完整性' }),
+      },
+    );
+    assert.equal(resaved.status, 200, JSON.stringify(resaved.body));
+    const resavedLogo = await fetch(`${baseUrl}${resaved.body.data.company.logoFile.fileUrl}`, { headers: bearer(session.token) });
+    const resavedLicense = await fetch(`${baseUrl}${resaved.body.data.company.businessLicenseFile.fileUrl}`, { headers: bearer(session.token) });
+    assert.equal(resavedLogo.status, 200);
+    assert.equal(resavedLicense.status, 200);
+
     const submitted = await request<ApiSuccess<{ authStatus: string }>>(baseUrl, '/api/v1/enterprise/company-onboarding-submissions', {
       method: 'POST', headers: jsonBearer(session.token), body: JSON.stringify(profile),
     });
