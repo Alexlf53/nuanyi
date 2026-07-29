@@ -195,7 +195,7 @@ export function fromEnterpriseJobApiRecord(record: EnterpriseJobApiRecord): Ente
 export function canDeleteEnterpriseJobRecord(
   job: Pick<EnterpriseJobRecord, 'auditStatus' | 'publishStatus'>,
 ): boolean {
-  return job.auditStatus === 'draft' || job.auditStatus === 'rejected' || job.publishStatus === 'offline';
+  return job.auditStatus !== 'platform_pending' && job.publishStatus !== 'published';
 }
 
 export function normalizeEnterpriseJobActions(job: EnterpriseJobRecord): EnterpriseJobRecord {

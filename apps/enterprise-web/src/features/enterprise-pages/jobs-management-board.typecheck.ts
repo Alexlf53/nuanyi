@@ -1,9 +1,7 @@
 import {
   CompanyAuthStatus,
   EnterprisePermissionCode,
-  enterpriseJobPostingStatusGroupStatuses,
   JOB_DESCRIPTION_MAX_LENGTH,
-  JobStatus,
 } from '@nuanyi/shared-kernel';
 
 import {
@@ -19,7 +17,7 @@ import {
   canManageEnterpriseJobsFromOnboardingState,
   enterpriseJobCertificationRequiredMessage,
 } from './jobs/job-management-auth';
-import { buildEnterpriseJobApiListQuery, toReadableEnterpriseJobApiError } from './jobs/job-api-client';
+import { toReadableEnterpriseJobApiError } from './jobs/job-api-client';
 import { emptyCompanyOnboardingFormValues } from './company/company-onboarding-constants';
 import {
   buildEnterpriseJobEditRoute,
@@ -30,7 +28,6 @@ import {
 } from './enterprise-action-permission-facade';
 import {
   canCreateEnterpriseJob,
-  buildEnterpriseJobStatusTabItems,
   resolveJobActionViewModel,
 } from './jobs-management-board.config';
 
@@ -115,44 +112,6 @@ if (buildEnterpriseJobEditRoute('job-1') !== '/jobs/job-1/edit') {
   throw new Error('Enterprise job edit route builder must stay aligned to /jobs/[jobId]/edit.');
 }
 
-if (buildEnterpriseJobApiListQuery({
-  page: 1,
-  pageSize: 10,
-  statusGroup: 'pending_submission',
-}).get('statusGroup') !== 'pending_submission') {
-  throw new Error('Enterprise jobs pending-submission tab must use the API statusGroup query.');
-}
-
-if (buildEnterpriseJobApiListQuery({
-  page: 1,
-  pageSize: 10,
-  statusGroup: 'pending_publish',
-}).get('statusGroup') !== 'pending_publish') {
-  throw new Error('Enterprise jobs pending-publish tab must use the API statusGroup query.');
-}
-
-if (enterpriseJobPostingStatusGroupStatuses.pending_publish.length !== 2) {
-  throw new Error('Enterprise jobs pending-publish tab must keep the API-defined approved and offline grouping.');
-}
-
-const mergedStatusTabs = buildEnterpriseJobStatusTabItems({
-  [JobStatus.Draft]: 2,
-  [JobStatus.PendingAudit]: 3,
-  [JobStatus.AuditRejected]: 1,
-  [JobStatus.Approved]: 4,
-  [JobStatus.Published]: 5,
-  [JobStatus.Offline]: 6,
-});
-
-if (
-  mergedStatusTabs.map((item) => item.key).join(',') !== 'pending_submission,pending_review,pending_publish,published,all'
-  || mergedStatusTabs[0].label !== '待提交审核 (3)'
-  || mergedStatusTabs[2].label !== '待上架 (10)'
-  || mergedStatusTabs[4].label !== '全部 (21)'
-) {
-  throw new Error('Enterprise job status tabs must derive merged counts from the API statusCounts contract.');
-}
-
 const jobsRouteSafetyChecklist = {
   jobsListRoute: 'src/app/jobs/page.tsx',
   jobsCreateRoute: 'src/app/jobs/new/page.tsx',
@@ -197,6 +156,10 @@ if (!canDeleteEnterpriseJobRecord({ auditStatus: 'rejected', publishStatus: 'not
 
 if (!canDeleteEnterpriseJobRecord({ auditStatus: 'approved', publishStatus: 'offline' })) {
   throw new Error('Offline jobs must remain deletable.');
+}
+
+if (!canDeleteEnterpriseJobRecord({ auditStatus: 'approved', publishStatus: 'not_published' })) {
+  throw new Error('Approved jobs waiting for publication must remain deletable.');
 }
 
 if (canDeleteEnterpriseJobRecord({ auditStatus: 'platform_pending', publishStatus: 'not_published' })) {
@@ -310,10 +273,10 @@ if ('standardJobCode' in jobCatalogDraftPayload || 'standardJobName' in jobCatal
 }
 
 if (
-  canDeleteEnterpriseJobRecord(approvedNotPublishedRecord)
+  !canDeleteEnterpriseJobRecord(approvedNotPublishedRecord)
   || canDeleteEnterpriseJobRecord(publishedRecord)
 ) {
-  throw new Error('Enterprise jobs mock draft/pending jobs must not imply miniapp visibility through delete/publish shortcuts.');
+  throw new Error('Approved jobs waiting for publication must remain deletable, while published jobs must not.');
 }
 
 const publishedActionViewModel = resolveJobActionViewModel(

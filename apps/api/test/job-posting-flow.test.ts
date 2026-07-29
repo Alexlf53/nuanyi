@@ -1098,14 +1098,23 @@ function runDeleteRules() {
     result: 'approved',
     reviewerId: 'admin-job-reviewer',
   });
-  assert.throws(
-    () => service.delete(approvedJob.jobId, { companyId: baseInput.companyId, accountId: baseInput.accountId }),
-    (error) => {
-      assertDomainError(error, JobPostingErrorCode.InvalidTransition);
-      return true;
-    },
-  );
-  const offlineApprovedJob = service.offline(approvedJob.jobId, {
+  service.delete(approvedJob.jobId, { companyId: baseInput.companyId, accountId: baseInput.accountId });
+  assert.equal(service.listByCompany(baseInput.companyId).some((job) => job.jobId === approvedJob.jobId), false);
+
+  const offlineApprovedJob = service.offline(service.review({
+    auditTaskId: service.submitForAudit(
+      service.saveDraft({
+        ...baseInput,
+        title: '审核通过后下架可删',
+      }).jobId,
+      {
+        companyId: baseInput.companyId,
+        accountId: baseInput.accountId,
+      },
+    ).auditTaskId ?? '',
+    result: 'approved',
+    reviewerId: 'admin-job-reviewer',
+  }).jobId, {
     companyId: baseInput.companyId,
     accountId: baseInput.accountId,
   });
@@ -1113,7 +1122,7 @@ function runDeleteRules() {
     companyId: baseInput.companyId,
     accountId: baseInput.accountId,
   });
-  assert.equal(service.listByCompany(baseInput.companyId).some((job) => job.jobId === approvedJob.jobId), false);
+  assert.equal(service.listByCompany(baseInput.companyId).some((job) => job.jobId === offlineApprovedJob.jobId), false);
 
   const publishedApprovedJob = service.review({
     auditTaskId: service.submitForAudit(
