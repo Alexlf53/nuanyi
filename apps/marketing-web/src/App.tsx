@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Menu, X } from "lucide-react";
+import { ArrowRight, CheckCircle2, CircleX, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const MARKETING_CONTACT_ENDPOINT =
@@ -406,8 +406,9 @@ function CareContact() {
   return (
     <section className="relative overflow-hidden bg-[#FAFAF7] px-5 py-20 sm:px-8 lg:px-10" id="care-contact">
       {submitError ? (
-        <div aria-live="assertive" className="pointer-events-none fixed left-1/2 top-6 z-50 -translate-x-1/2 px-5">
-          <p className="rounded-xl bg-[#2E4039] px-5 py-3 text-sm font-bold text-white shadow-[0_8px_16px_rgba(46,64,57,0.24)]" role="alert">
+        <div aria-live="assertive" className="pointer-events-none fixed left-1/2 top-4 z-50 -translate-x-1/2 px-5">
+          <p className="flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-[#1F1F1F] shadow-[0_3px_6px_rgba(0,0,0,0.16)]" role="alert">
+            <CircleX aria-hidden="true" className="h-4 w-4 shrink-0 fill-[#FF4D4F] text-white" strokeWidth={2.5} />
             {submitError}
           </p>
         </div>

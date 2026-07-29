@@ -26,5 +26,8 @@ test("contact form reports submission errors through a transient toast", () => {
 
   assert.match(source, /role="alert"/);
   assert.match(source, /setTimeout/);
+  assert.match(source, /CircleX/);
+  assert.match(source, /rounded-lg bg-white/);
+  assert.doesNotMatch(source, /bg-\[#2E4039\][\s\S]*role="alert"/);
   assert.doesNotMatch(source, /submitError \? <p/);
 });
