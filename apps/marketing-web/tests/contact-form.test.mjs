@@ -33,3 +33,14 @@ test("contact form reports duplicate phones through a confirmation dialog", () =
   assert.doesNotMatch(source, /setTimeout/);
   assert.doesNotMatch(source, /role="alert"/);
 });
+
+test("jobseeker fields block missing required values before the API request", () => {
+  const source = readFileSync(appPath, "utf8");
+
+  assert.match(source, /\[&:user-invalid\]:border-\[#FF4D4F\]/);
+  assert.match(source, /<CareSelect label="残障类别" name="disabilityType"[^>]+required/);
+  assert.match(source, /<CareSelect label="残障等级" name="disabilityLevel"[^>]+required/);
+  assert.match(source, /options=\{\["请选择有无残疾证", "有", "无"\]\}/);
+  assert.ok(source.indexOf('name="jobseekerPhone"') < source.indexOf('name="hasCertificate"'));
+  assert.ok(source.indexOf('name="hasCertificate"') < source.indexOf('name="disabilityType"'));
+});
