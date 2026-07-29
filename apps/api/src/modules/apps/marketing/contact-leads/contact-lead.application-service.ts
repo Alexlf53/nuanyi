@@ -33,7 +33,7 @@ export class MarketingContactLeadApplicationService {
         phone: normalizePhone(body.phone),
         companyName: requireText(body.companyName, '企业名称不能为空'),
         contactName,
-        position: requireText(body.position, '职位不能为空'),
+        position: normalizeOptionalText(body.position),
       }, { registrationSurface: 'enterprise', displayName: contactName });
       return { leadId: lead.leadId, leadType: lead.identity, registrationSurface: 'enterprise' };
     } catch (error) {
@@ -78,6 +78,11 @@ function normalizePhone(value: string | undefined): string {
     throw new BadRequestException('联系电话格式无效');
   }
   return normalized;
+}
+
+function normalizeOptionalText(value: string | undefined): string | undefined {
+  const normalized = value?.trim();
+  return normalized || undefined;
 }
 
 function normalizeCertificateFlag(value: boolean | string | undefined): boolean {

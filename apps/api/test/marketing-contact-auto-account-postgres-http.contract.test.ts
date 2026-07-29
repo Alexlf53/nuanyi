@@ -37,7 +37,7 @@ async function main() {
   const leadIds: string[] = [];
 
   try {
-    const enterprise = await submitEnterprise(baseUrl, phones[0]!, suffix);
+    const enterprise = await submitEnterprise(baseUrl, phones[0]!, suffix, '');
     leadIds.push(enterprise.leadId);
     assert.deepEqual(enterprise, {
       leadId: enterprise.leadId,
@@ -154,16 +154,16 @@ async function main() {
 
 const jsonHeaders = { 'content-type': 'application/json' };
 
-function enterpriseBody(phone: string, suffix: string) {
-  return { identity: 'enterprise', companyName: `官网企业-${suffix}`, contactName: '官网联系人', position: '招聘负责人', phone };
+function enterpriseBody(phone: string, suffix: string, position = '招聘负责人') {
+  return { identity: 'enterprise', companyName: `官网企业-${suffix}`, contactName: '官网联系人', ...(position ? { position } : {}), phone };
 }
 
 function jobseekerBody(phone: string, suffix: string) {
   return { identity: 'jobseeker', jobseekerName: `官网求职者-${suffix}`, jobseekerPhone: phone, selfJobSeeking: '希望找客服工作', disabilityType: '肢体', disabilityLevel: '二级', hasCertificate: '有' };
 }
 
-async function submitEnterprise(baseUrl: string, phone: string, suffix: string): Promise<Submission> {
-  const response = await request<ApiSuccess<Submission>>(baseUrl, '/api/v1/marketing/contact-leads', { method: 'POST', headers: jsonHeaders, body: JSON.stringify(enterpriseBody(phone, suffix)) });
+async function submitEnterprise(baseUrl: string, phone: string, suffix: string, position?: string): Promise<Submission> {
+  const response = await request<ApiSuccess<Submission>>(baseUrl, '/api/v1/marketing/contact-leads', { method: 'POST', headers: jsonHeaders, body: JSON.stringify(enterpriseBody(phone, suffix, position)) });
   assert.equal(response.status, 201, JSON.stringify(response.body));
   return response.body.data;
 }
