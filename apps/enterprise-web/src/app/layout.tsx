@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { AntdRegistry } from '@ant-design/nextjs-registry';
+import { ConfigProvider } from 'antd';
+import zhCN from 'antd/locale/zh_CN';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 
@@ -29,7 +31,9 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable}`}
     >
       <body>
-        <AntdRegistry>{children}</AntdRegistry>
+        <AntdRegistry>
+          <ConfigProvider locale={zhCN}>{children}</ConfigProvider>
+        </AntdRegistry>
       </body>
     </html>
   );
