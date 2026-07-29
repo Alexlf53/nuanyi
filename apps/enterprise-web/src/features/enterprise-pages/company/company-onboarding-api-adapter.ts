@@ -158,7 +158,9 @@ function toFileAssetPatch(
   previousFile: CompanyOnboardingFormValues['logoFileRef'] | undefined,
 ): CompanyOnboardingFilePatchDto | undefined {
   if (previousUploaded === undefined) {
-    return uploaded && file && hasUploadToken(file) ? { action: 'replace', file, uploadToken: file.uploadToken } : undefined;
+    return uploaded && file && hasUploadToken(file)
+      ? { action: 'replace', file: toCompanyFileReference(file), uploadToken: file.uploadToken }
+      : undefined;
   }
 
   if (!uploaded) {
@@ -166,7 +168,9 @@ function toFileAssetPatch(
   }
 
   if (!file || !previousFile || file.fileId !== previousFile.fileId) {
-    return file && hasUploadToken(file) ? { action: 'replace', file, uploadToken: file.uploadToken } : undefined;
+    return file && hasUploadToken(file)
+      ? { action: 'replace', file: toCompanyFileReference(file), uploadToken: file.uploadToken }
+      : undefined;
   }
 
   return undefined;
@@ -174,6 +178,16 @@ function toFileAssetPatch(
 
 function hasUploadToken(file: CompanyOnboardingFormValues['logoFileRef']): file is CompanyOnboardingUploadRef {
   return Boolean(file && 'uploadToken' in file && typeof file.uploadToken === 'string');
+}
+
+function toCompanyFileReference(file: CompanyOnboardingUploadRef): CompanyOnboardingFileRef {
+  return {
+    fileId: file.fileId,
+    fileName: file.fileName,
+    fileUrl: file.fileUrl,
+    mimeType: file.mimeType,
+    fileSize: file.fileSize,
+  };
 }
 
 export function fromCompanyOnboardingApiProfile(profile: CompanyOnboardingApiAuditProfile): CompanyOnboardingState {
