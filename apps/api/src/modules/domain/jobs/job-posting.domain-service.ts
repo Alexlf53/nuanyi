@@ -6,7 +6,6 @@ import {
   JOB_SALARY_MONTHS_MIN,
   JobStatus,
   type JobPostingAuditStatusCountsDto,
-  PublicJobSearchQueryDto,
 } from '@nuanyi/shared-kernel';
 import {
   JobPostingAuditTask,

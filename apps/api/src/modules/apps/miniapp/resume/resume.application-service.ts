@@ -272,12 +272,6 @@ export class MiniappResumeApplicationService {
   }
 }
 
-function requireUserId(userId: string | undefined): string {
-  const normalized = userId?.trim();
-  if (!normalized) throw new BadRequestException('用户登录状态必填');
-  return normalized;
-}
-
 function fromExplicitCoordinate(
   address: string,
   longitude: number | undefined,
@@ -344,14 +338,6 @@ function requireAttachmentFileId(fileId: string): string {
 function requireText(value: string | undefined, message: string) {
   const normalized = value?.trim();
   if (!normalized) {
-    throw new BadRequestException(message);
-  }
-  return normalized;
-}
-
-function requireNonEmptyTextArray(values: string[] | undefined, message: string) {
-  const normalized = values?.map((item) => item.trim()).filter(Boolean) ?? [];
-  if (normalized.length === 0) {
     throw new BadRequestException(message);
   }
   return normalized;

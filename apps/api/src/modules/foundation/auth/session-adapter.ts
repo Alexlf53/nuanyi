@@ -322,15 +322,15 @@ export class RuntimeAuthSessionSource implements RealSessionSourcePort {
     RuntimeAuthSessionSource.instance = this;
   }
 
-  resolveAdmin(headers: SessionHeaderInput): AdminSessionRecord | null {
+  resolveAdmin(): AdminSessionRecord | null {
     throw createAuthHttpException(401, 'AUTH_ADMIN_SESSION_ASYNC_REQUIRED', '平台真实 session 必须通过异步持久化解析');
   }
 
-  resolveEnterprise(headers: SessionHeaderInput): EnterpriseSessionRecord | null {
+  resolveEnterprise(): EnterpriseSessionRecord | null {
     throw createAuthHttpException(401, 'AUTH_ENTERPRISE_SESSION_ASYNC_REQUIRED', '企业真实 session 必须通过异步持久化解析');
   }
 
-  resolveMiniapp(headers: SessionHeaderInput): MiniappSessionRecord | null {
+  resolveMiniapp(): MiniappSessionRecord | null {
     throw createAuthHttpException(401, 'AUTH_MINIAPP_SESSION_ASYNC_REQUIRED', '小程序真实 session 必须通过异步持久化解析');
   }
 

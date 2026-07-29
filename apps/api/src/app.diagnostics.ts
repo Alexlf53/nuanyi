@@ -3,7 +3,6 @@ import { Provider } from '@nestjs/common';
 import {
   createDiagnosticRegistry,
   DiagnosticRegistry,
-  DiagnosticItem,
   DiagnosticProvider,
   DIAGNOSTIC_PROVIDERS,
   DIAGNOSTIC_REGISTRY,

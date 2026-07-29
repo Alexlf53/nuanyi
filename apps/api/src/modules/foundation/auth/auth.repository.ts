@@ -300,12 +300,36 @@ export class AuthRepository implements AuthRepositoryPort {
   }
 }
 
-function toAccount(row: any): AuthAccountRecord {
-  return { id: row.id, surface: row.surface, accountKey: row.accountKey, phone: row.phone, passwordHash: row.passwordHash, passwordSalt: row.passwordSalt, status: row.status, companyId: row.companyId ?? undefined, userId: row.userId ?? undefined, roleCode: row.roleCode ?? undefined, mustChangePassword: row.mustChangePassword, displayName: row.displayName ?? undefined };
+type AuthAccountDatabaseRow = {
+  id: string;
+  surface: string;
+  accountKey: string;
+  phone: string;
+  passwordHash: string;
+  passwordSalt: string;
+  status: string;
+  companyId: string | null;
+  userId: string | null;
+  roleCode: string | null;
+  mustChangePassword: boolean;
+  displayName: string | null;
+};
+
+type AuthSessionDatabaseRow = {
+  token: string;
+  surface: string;
+  accountId: string;
+  companyId: string | null;
+  userId: string | null;
+  mustChangePassword: boolean;
+};
+
+function toAccount(row: AuthAccountDatabaseRow): AuthAccountRecord {
+  return { id: row.id, surface: row.surface as AuthSurface, accountKey: row.accountKey, phone: row.phone, passwordHash: row.passwordHash, passwordSalt: row.passwordSalt, status: row.status as AuthAccountRecord['status'], companyId: row.companyId ?? undefined, userId: row.userId ?? undefined, roleCode: row.roleCode ?? undefined, mustChangePassword: row.mustChangePassword, displayName: row.displayName ?? undefined };
 }
 
-function toSession(row: any): AuthSessionRecord {
-  return { token: row.token, surface: row.surface, accountId: row.accountId, companyId: row.companyId ?? undefined, userId: row.userId ?? undefined, mustChangePassword: row.mustChangePassword };
+function toSession(row: AuthSessionDatabaseRow): AuthSessionRecord {
+  return { token: row.token, surface: row.surface as AuthSurface, accountId: row.accountId, companyId: row.companyId ?? undefined, userId: row.userId ?? undefined, mustChangePassword: row.mustChangePassword };
 }
 
 function isEnterpriseRoleCode(value: string): value is EnterpriseRoleCode {

@@ -1,5 +1,4 @@
 import type {
-  AdminMarketingContactLeadListQueryDto,
   AdminMarketingContactLeadStatusCountsDto,
   DeliveryLeadStatus,
 } from '@nuanyi/shared-kernel';

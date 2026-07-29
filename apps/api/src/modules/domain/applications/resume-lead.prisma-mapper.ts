@@ -199,11 +199,11 @@ export function buildCandidateInterviewReadDetailWhere(userId: string, interview
 }
 
 export function buildAdminInterviewReadWhere(filter: InterviewReadFilter): PrismaInterviewReadWhereInput {
-  return buildInterviewReadWhere({}, filter);
+  return buildInterviewReadWhere(undefined, filter);
 }
 
 export function buildAdminInterviewReadDetailWhere(interviewId: string): PrismaInterviewReadWhereInput {
-  return buildInterviewReadDetailWhere({}, interviewId);
+  return buildInterviewReadDetailWhere(undefined, interviewId);
 }
 
 export function mapPrismaInterviewReadRowToReadModel(row: PrismaInterviewReadRowLike): InterviewReadModel {
@@ -476,13 +476,13 @@ export function mapPrismaApplicationLeadReadRowToReadModel(row: PrismaApplicatio
 }
 
 function buildInterviewReadWhere(
-  scope: { companyId: string } | { userId: string } | {},
+  scope: { companyId: string } | { userId: string } | undefined,
   filter: InterviewReadFilter,
 ): PrismaInterviewReadWhereInput {
   const where: PrismaInterviewReadWhereInput = {};
   const keyword = filter.keyword?.trim();
 
-  if ('companyId' in scope || 'userId' in scope) {
+  if (scope) {
     where.application = {
       ...scope,
     };
@@ -527,10 +527,10 @@ function buildInterviewReadWhere(
 }
 
 function buildInterviewReadDetailWhere(
-  scope: { companyId: string } | { userId: string } | {},
+  scope: { companyId: string } | { userId: string } | undefined,
   interviewId: string,
 ): PrismaInterviewReadWhereInput {
-  if ('companyId' in scope || 'userId' in scope) {
+  if (scope) {
     return {
       id: interviewId,
       application: {

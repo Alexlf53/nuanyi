@@ -3,7 +3,6 @@ import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { EnterpriseInterviewApplicationService } from './interview.application-service';
 import {
   EnterpriseInterviewDetailDto,
-  EnterpriseInterviewListItemDto,
   EnterpriseInterviewListDto,
   EnterpriseInterviewQueryDto,
   InterviewActionRequestDto,

@@ -7,10 +7,24 @@ import {
   createAuditLogWriterDiagnostic,
 } from './audit-log-writer';
 
+type AuditLogTextFilter = { contains: string; mode: 'insensitive' };
+type AuditLogWhereInput = {
+  module?: string;
+  result?: string;
+  OR?: Array<{
+    operatorName?: AuditLogTextFilter;
+    module?: AuditLogTextFilter;
+    actionLabel?: AuditLogTextFilter;
+    targetObject?: AuditLogTextFilter;
+  }>;
+};
+type AuditLogOrderByInput = { operatedAt?: 'asc' | 'desc'; id?: 'asc' | 'desc' };
+type AuditLogCreateData = Omit<AuditLogPrismaRow, 'id'>;
+
 export interface AuditLogPrismaDelegate {
-  create(args: any): Promise<unknown>;
-  findMany(args: any): Promise<AuditLogPrismaRow[]>;
-  count(args: any): Promise<number>;
+  create(args: { data: AuditLogCreateData }): Promise<unknown>;
+  findMany(args: { where?: AuditLogWhereInput; orderBy?: AuditLogOrderByInput[]; skip?: number; take?: number }): Promise<AuditLogPrismaRow[]>;
+  count(args: { where?: AuditLogWhereInput }): Promise<number>;
 }
 
 export interface AuditLogPrismaClient {
@@ -18,6 +32,7 @@ export interface AuditLogPrismaClient {
 }
 
 export interface AuditLogPrismaRow {
+  id?: string | number;
   category: string;
   schemaVersion: number;
   correlationIdPresent: boolean;
@@ -81,7 +96,18 @@ export class PrismaAuditLogWriter implements AuditLogWriterPort {
     return rows.map(toEnvelope);
   }
   async listPage(input: { keyword?: string; module?: string; result?: string; page: number; pageSize: number }) {
-    const where = { ...(input.module ? { module: input.module } : {}), ...(input.result ? { result: input.result } : {}), ...(input.keyword ? { OR: [{ operatorName: { contains: input.keyword, mode: 'insensitive' } }, { module: { contains: input.keyword, mode: 'insensitive' } }, { actionLabel: { contains: input.keyword, mode: 'insensitive' } }, { targetObject: { contains: input.keyword, mode: 'insensitive' } }] } : {}) };
+    const where: AuditLogWhereInput = {
+      ...(input.module ? { module: input.module } : {}),
+      ...(input.result ? { result: input.result } : {}),
+      ...(input.keyword ? {
+        OR: [
+          { operatorName: { contains: input.keyword, mode: 'insensitive' } },
+          { module: { contains: input.keyword, mode: 'insensitive' } },
+          { actionLabel: { contains: input.keyword, mode: 'insensitive' } },
+          { targetObject: { contains: input.keyword, mode: 'insensitive' } },
+        ],
+      } : {}),
+    };
     const [rows, total] = await Promise.all([this.prisma.auditLog.findMany({ where, orderBy: [{ operatedAt: 'desc' }, { id: 'desc' }], skip: (input.page - 1) * input.pageSize, take: input.pageSize }), this.prisma.auditLog.count({ where })]);
     return { items: rows.map(toEnvelope), total };
   }

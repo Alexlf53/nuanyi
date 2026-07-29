@@ -11,7 +11,6 @@ import {
 } from '../../resume-lead.mapper';
 import {
   EnterpriseInterviewDetailDto,
-  EnterpriseInterviewListItemDto,
   EnterpriseInterviewListDto,
   EnterpriseInterviewQueryDto,
   InterviewActionRequestDto,

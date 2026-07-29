@@ -170,7 +170,7 @@ export class UnconfiguredAuditLogWriter implements AuditLogWriterPort {
   listEnvelopes(): AuditLogWriteEventEnvelope[] {
     return [];
   }
-  async listPage(_input: { keyword?: string; module?: string; result?: string; page: number; pageSize: number }): Promise<{ items: AuditLogWriteEventEnvelope[]; total: number }> { return { items: [], total: 0 }; }
+  async listPage(): Promise<{ items: AuditLogWriteEventEnvelope[]; total: number }> { return { items: [], total: 0 }; }
 }
 
 export class InProcessAuditLogWriter implements AuditLogWriterPort {

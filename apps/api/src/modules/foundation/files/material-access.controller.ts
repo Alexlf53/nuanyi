@@ -1,9 +1,9 @@
-import { Body, Controller, Delete, Get, Headers, Inject, Param, Post, Req, Res } from '@nestjs/common';
+import { Controller, Delete, Get, Headers, Inject, Param, Post, Req, Res } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../common/dto/api-response.dto';
 import { AdminSessionService } from '../auth/admin-session.service';
 import { EnterpriseSessionService } from '../auth/enterprise-session.service';
 import { MiniappSessionService } from '../auth/miniapp-session.service';
-import { DevMaterialUploadBody, DevMaterialUploadResult } from './material-access';
+import { DevMaterialUploadResult } from './material-access';
 import { MaterialAccessService } from './material-access.service';
 import { createAuthHttpException } from '../auth/auth-error-response';
 import { RequireRoutePermission } from '../auth/route-permission.decorator';
@@ -87,7 +87,6 @@ export class MaterialAccessController {
   async uploadDevMaterial(
     @Param('userId') userId: string,
     @Param('fileName') fileName: string,
-    @Body() body: DevMaterialUploadBody = {},
     @Headers('x-upload-token') uploadToken?: string,
     @Req() request?: AsyncIterable<Buffer | string>,
   ): Promise<ApiResponseDto<DevMaterialUploadResult>> {

@@ -878,7 +878,8 @@ function matchesAdminLeadSlaStatus(
 }
 
 function withoutStatus(query: AdminLeadQuery): AdminLeadQuery {
-  const { status: _status, ...baseQuery } = query;
+  const baseQuery = { ...query };
+  delete baseQuery.status;
   return baseQuery;
 }
 

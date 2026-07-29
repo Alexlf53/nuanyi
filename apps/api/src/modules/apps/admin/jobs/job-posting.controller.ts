@@ -2,7 +2,6 @@ import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { AdminJobPostingApplicationService } from './job-posting.application-service';
 import {
-  AdminJobPostingAuditTaskDto,
   AdminJobPostingAuditTaskListDto,
   AdminJobPostingDetailDto,
   AdminJobPostingLogsDto,

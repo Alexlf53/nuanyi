@@ -7,7 +7,6 @@ import {
   AdminEntityAggregationQueryDto,
   AdminJobEntityDetailDto,
   AdminJobEntityListItemDto,
-  AuditStatus,
   JobStatus,
   PageResponseDto,
 } from '@nuanyi/shared-kernel';

@@ -5,7 +5,6 @@ import {
   DisabilityCertificationMaterialDto,
   miniappDisabilityCertificationStatusMetaMap,
   MiniappDisabilityCertificationUploadPreparationDto,
-  CommitMiniappDisabilityCertificationMaterialUploadRequestDto,
 } from '@nuanyi/shared-kernel';
 import { mapDisabilityCertificationDomainError } from '../../disability-certification-error.mapper';
 import { DisabilityCertificationAuditTask } from '../../../domain/disability-certification/disability-certification.contracts';

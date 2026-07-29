@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { CompanyProfileContent, Prisma } from '@prisma/client';
-import { AddressCoordinateDto, CompanyIntroductionDto, CompanyProfileContentDto, CompanyProfileContentSection, CompanyTalentDevelopmentDto, CompanyWorkScheduleDto, CoordinateSystem, DEFAULT_COORDINATE_SYSTEM, UpdateCompanyIntroductionRequestDto, UpdateCompanyProfileContentRequestDto, UpdateCompanyTalentDevelopmentRequestDto, UpdateCompanyWorkScheduleRequestDto, companyBenefitDisplayMeta, companyTalentDevelopmentDisplayMeta } from '@nuanyi/shared-kernel';
+import { AddressCoordinateDto, CompanyIntroductionDto, CompanyProfileContentDto, CompanyTalentDevelopmentDto, CompanyWorkScheduleDto, CoordinateSystem, DEFAULT_COORDINATE_SYSTEM, UpdateCompanyIntroductionRequestDto, UpdateCompanyProfileContentRequestDto, UpdateCompanyTalentDevelopmentRequestDto, UpdateCompanyWorkScheduleRequestDto, companyBenefitDisplayMeta, companyTalentDevelopmentDisplayMeta } from '@nuanyi/shared-kernel';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { CompanyProfileContentRepository } from './company-profile-content.repository';
@@ -120,11 +120,6 @@ function normalizeWorkScheduleField(key: keyof CompanyWorkScheduleDto, value: st
   if ((key === 'workStartTime' || key === 'workEndTime') && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value) || Number(value.slice(-2)) % 5 !== 0)) throw new BadRequestException('工作时间无效');
   if (key === 'overtimePolicy' && !['no_overtime', 'occasional_overtime', 'flexible_work'].includes(value)) throw new BadRequestException('加班情况无效');
   if (key === 'restSchedule' && !['weekends_off', 'shift_rotation'].includes(value)) throw new BadRequestException('休息时间无效');
-  return value;
-}
-function normalizeSection(value: CompanyProfileContentSection | null): CompanyProfileContentSection | null {
-  if (value === null) return null;
-  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.values(value).some((item) => item !== null && !['string', 'number', 'boolean'].includes(typeof item))) throw new BadRequestException('公司内容分区格式无效');
   return value;
 }
 function normalizeCodes(value: string[]): string[] {

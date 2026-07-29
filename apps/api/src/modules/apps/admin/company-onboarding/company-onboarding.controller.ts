@@ -3,7 +3,6 @@ import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { AdminCompanyOnboardingApplicationService } from './company-onboarding.application-service';
 import {
   AdminAuditTaskDetailDto,
-  AdminAuditTaskListItemDto,
   AdminAuditTaskLogsDto,
   AdminCompanyOnboardingListQueryDto,
   AdminCompanyOnboardingListResponseDto,

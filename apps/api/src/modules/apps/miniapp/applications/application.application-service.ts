@@ -17,7 +17,7 @@ import {
   JobPostingDomainError,
   JobPostingErrorCode,
 } from '../../../domain/jobs/job-posting.errors';
-import { ApplicationInterviewRecord } from '../../../domain/applications/resume-lead.contracts';
+import { ApplicationInterviewRecord, ApplicationRecord } from '../../../domain/applications/resume-lead.contracts';
 import { createDataScopeDeniedException } from '../../../foundation/auth/data-scope-policy';
 import { assertMiniappSelfScope } from '../../../foundation/auth/data-scope-policy';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
@@ -391,7 +391,7 @@ export class MiniappApplicationApplicationService {
   }
 
   private attachLatestInterview(
-    application: any,
+    application: ApplicationRecord,
     latestInterviews: ReadonlyMap<string, ApplicationInterviewRecord>,
   ) {
     const latestInterview = latestInterviews.get(application.applicationId);
