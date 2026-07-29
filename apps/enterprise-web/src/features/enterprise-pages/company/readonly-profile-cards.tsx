@@ -1,8 +1,5 @@
 import type { ReactNode } from 'react';
 
-import { InboxOutlined } from '@ant-design/icons';
-import { Flex, Space, Typography } from 'antd';
-
 export function ReadOnlyInfoGrid({
   items,
 }: {
@@ -24,31 +21,5 @@ export function ReadOnlyInfoGrid({
         </div>
       ))}
     </div>
-  );
-}
-
-export function ReadOnlyUploadFile({
-  uploaded,
-  fileName,
-  fileTypeText,
-}: {
-  uploaded: boolean;
-  fileName?: string;
-  fileTypeText: string;
-}) {
-  if (!uploaded) {
-    return <Typography.Text type="secondary">未上传{fileTypeText}</Typography.Text>;
-  }
-
-  return (
-    <Flex className="enterprise-readonly-upload-file" justify="space-between" align="center" gap={16} wrap>
-      <Space>
-        <InboxOutlined style={{ color: '#1677ff' }} />
-        <Space orientation="vertical" size={0}>
-          {fileName ? <Typography.Text strong>{fileName}</Typography.Text> : null}
-          <Typography.Text type="secondary">{fileTypeText}</Typography.Text>
-        </Space>
-      </Space>
-    </Flex>
   );
 }

@@ -56,6 +56,15 @@ export function CompanyOnboardingSteps({
           </Space>
         ) : null}
       </Flex>
+      {mode === 'rejected' ? (
+        <Alert
+          className="enterprise-auth-rejected-highlight"
+          type="error"
+          showIcon
+          title={`当前状态：${getCompanyAuthReadableTitle(mode, getCompanyAuthStatusMeta(review.status).label)}`}
+          description={`驳回原因：${review.rejectReason || '平台暂未提供具体原因'}`}
+        />
+      ) : null}
     </Card>
   );
 }

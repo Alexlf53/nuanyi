@@ -1,10 +1,9 @@
 import {
   DeleteOutlined,
   EditOutlined,
-  InboxOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
-import { Button, Card, Col, Flex, Form, Input, Row, Select, Space, Typography } from 'antd';
+import { Button, Card, Col, Flex, Form, Image, Input, Row, Select, Typography } from 'antd';
 import { useRef } from 'react';
 
 import {
@@ -19,8 +18,7 @@ import {
 import type {
   CompanyOnboardingFormValues,
 } from './company-onboarding-model';
-import { ReadOnlyInfoGrid, ReadOnlyUploadFile } from './readonly-profile-cards';
-import { CompanyLogoAvatar } from '../../enterprise-shell/company-logo-avatar';
+import { ReadOnlyInfoGrid } from './readonly-profile-cards';
 
 export function CompanyInfoCard({
   values,
@@ -49,27 +47,6 @@ export function CompanyInfoCard({
       >
         <ReadOnlyInfoGrid
           items={[
-            {
-              label: '公司 Logo',
-              value: (
-                <Space className="enterprise-company-logo-readonly" size={12} align="center">
-                  {values.logoUploaded && values.logoFileRef?.fileUrl ? (
-                    <CompanyLogoAvatar
-                      companyName={values.companyName}
-                      shortName={values.shortName}
-                      src={values.logoFileRef.fileUrl}
-                      size={48}
-                    />
-                  ) : null}
-                  <ReadOnlyUploadFile
-                    uploaded={values.logoUploaded}
-                    fileName={values.logoFileName}
-                    fileTypeText="公司 Logo"
-                  />
-                </Space>
-              ),
-              span: 24,
-            },
             { label: '公司全称', value: values.companyName },
             { label: '公司简称', value: values.shortName },
             { label: '法定代表人姓名', value: values.legalPersonName },
@@ -91,9 +68,6 @@ export function CompanyInfoCard({
           <Form.Item label={null} className="enterprise-logo-upload-form-item">
             <LogoUploadControl
               uploaded={logoUploaded}
-              fileName={logoUploaded ? values.logoFileName : undefined}
-              companyName={values.companyName}
-              shortName={values.shortName}
               logoUrl={values.logoFileRef?.fileUrl}
               onUpload={onLogoUpload}
               onRemove={onLogoRemove}
@@ -181,17 +155,11 @@ export function CompanyInfoCard({
 
 function LogoUploadControl({
   uploaded,
-  fileName,
-  companyName,
-  shortName,
   logoUrl,
   onUpload,
   onRemove,
 }: {
   uploaded: boolean;
-  fileName?: string;
-  companyName?: string;
-  shortName?: string;
   logoUrl?: string;
   onUpload: (file?: File) => void;
   onRemove: () => void;
@@ -213,24 +181,15 @@ function LogoUploadControl({
       />
       <Flex className="enterprise-logo-upload-header" justify="space-between" align="center" gap={16}>
         <Typography.Text>公司 Logo</Typography.Text>
-        <Button className="enterprise-upload-action-button" type="primary" icon={<UploadOutlined />} onClick={() => fileInputRef.current?.click()}>
-          上传图片
-        </Button>
+        {uploaded ? (
+          <Button danger icon={<DeleteOutlined />} onClick={onRemove}>删除</Button>
+        ) : (
+          <Button className="enterprise-upload-action-button" type="primary" icon={<UploadOutlined />} onClick={() => fileInputRef.current?.click()}>
+            上传图片
+          </Button>
+        )}
       </Flex>
-      {uploaded ? (
-        <Flex className="enterprise-logo-upload-file-row" align="center" gap={12}>
-          {logoUrl ? <CompanyLogoAvatar companyName={companyName} shortName={shortName} src={logoUrl} size={48} /> : null}
-          <Space className="enterprise-logo-upload-action" size={8} wrap>
-          <Space className="enterprise-logo-upload-file" size={8}>
-            <InboxOutlined style={{ color: '#1677ff' }} />
-            <Typography.Text strong>{fileName}</Typography.Text>
-            <Button size="small" danger icon={<DeleteOutlined />} onClick={onRemove}>
-              删除
-            </Button>
-          </Space>
-          </Space>
-        </Flex>
-      ) : null}
+      {uploaded && logoUrl ? <Image className="enterprise-material-thumbnail" preview src={logoUrl} alt="公司材料图片" /> : null}
     </div>
   );
 }

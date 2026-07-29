@@ -98,6 +98,10 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
       >
         {isReadOnly ? (
           <Space className="enterprise-readonly-sections" orientation="vertical" size={16}>
+            <AssetInfoCard
+              values={displayValues}
+              licenseUploaded={licenseUploaded}
+            />
             <CompanyInfoCard
               values={displayValues}
               readOnly={isReadOnly}
@@ -107,10 +111,6 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
               onLogoRemove={handleLogoRemove}
             />
             <ContactInfoCard values={displayValues} readOnly={isReadOnly} />
-            <AssetInfoCard
-              values={displayValues}
-              licenseUploaded={licenseUploaded}
-            />
           </Space>
         ) : (
           <>
@@ -119,7 +119,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
                 <Space className="enterprise-license-upload-step" orientation="vertical" size={16}>
                   <LicenseInfoCard
                     licenseUploaded={licenseUploaded}
-                    licenseName={editableInitialValues.licenseName}
+                    licenseUrl={editableInitialValues.licenseFileRef?.fileUrl}
                     onUpload={handleLicenseUpload}
                     onRemove={handleLicenseRemove}
                   />
@@ -140,7 +140,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
               </Col>
             </Row>
             <div className="enterprise-sticky-actions-spacer" aria-hidden="true" />
-            <div className="enterprise-sticky-actions">
+            <div className="enterprise-sticky-actions enterprise-company-profile-sticky-actions">
               <Button size="large" type="primary" htmlType="submit" loading={submitting} icon={<AuditOutlined />}>
                 {submitLabel}
               </Button>
