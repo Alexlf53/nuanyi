@@ -113,9 +113,9 @@ export class JobAuditApiError extends Error {
   }
 }
 
-export function getSafeJobAuditErrorMessage(error: unknown, fallbackMessage: string) {
+export function getSafeJobAuditErrorMessage(error: unknown, defaultMessage: string) {
   if (!(error instanceof JobAuditApiError)) {
-    return fallbackMessage;
+    return defaultMessage;
   }
 
   if (error.status === 401) {
@@ -125,7 +125,7 @@ export function getSafeJobAuditErrorMessage(error: unknown, fallbackMessage: str
     return '暂无权限查看审核任务，请联系管理员';
   }
 
-  return error.message || fallbackMessage;
+  return error.message || defaultMessage;
 }
 
 export function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
@@ -137,7 +137,7 @@ export function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export function buildReviewRequestInit(result: 'approved' | 'rejected', rejectReason?: string): RequestInit {
-  // 审核人由 requestAdminJson 注入的 Bearer 令牌在 API requestContext 中解析，页面不把 reviewerId 写进 body。
+  // 审核人由 requestAdminJson 注入的 Bearer 令牌在 API requestContext 中解析，页面不写身份字段。
   return {
     method: 'POST',
     body: JSON.stringify({ result, ...(rejectReason ? { rejectReason } : {}) }),

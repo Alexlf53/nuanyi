@@ -1,6 +1,6 @@
 'use client';
 
-import { Empty, Space, Table, Typography } from 'antd';
+import { Empty, Table, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { ReactNode } from 'react';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
@@ -49,9 +49,9 @@ export function JobAuditTable({
 }: JobAuditTableProps) {
   const columns: ColumnsType<JobAuditRow> = [
     {
-      title: '职位名称',
-      dataIndex: 'jobTitle',
-      width: 260,
+      title: '公司名称',
+      dataIndex: 'companyName',
+      width: 280,
       render: (value: string) => (
         <Text strong ellipsis={{ tooltip: value }}>
           {value}
@@ -59,14 +59,13 @@ export function JobAuditTable({
       ),
     },
     {
-      title: '公司 / 职位编号',
-      dataIndex: 'companyName',
-      width: 240,
-      render: (companyName: string, record) => (
-        <Space direction="vertical" size={0}>
-          <Text ellipsis={{ tooltip: companyName }}>{companyName}</Text>
-          <Text type="secondary">{record.jobId}</Text>
-        </Space>
+      title: '职位名称',
+      dataIndex: 'jobTitle',
+      width: 260,
+      render: (value: string) => (
+        <Text ellipsis={{ tooltip: value }}>
+          {value}
+        </Text>
       ),
     },
     {
