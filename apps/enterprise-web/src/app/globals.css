@@ -639,7 +639,7 @@ a {
   line-height: 22px;
 }
 
-.enterprise-material-thumbnail.ant-image {
+.enterprise-material-thumbnail.ant-image-img {
   display: block;
   width: 56px;
   height: 40px;
@@ -648,12 +648,6 @@ a {
   border: 1px solid #d9e1ec;
   border-radius: 6px;
   background: #f8fafc;
-}
-
-.enterprise-material-thumbnail .ant-image-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 .enterprise-logo-upload-form-item {

@@ -38,24 +38,26 @@ export function CompanyOnboardingSteps({
   const stepItems = getCompanyOnboardingStepItems(auditFlags);
 
   return (
-    <Card>
-      <Flex className="enterprise-steps-bar" align="center" justify="space-between" gap={16} wrap>
-        <Steps
-          size="small"
-          current={mode === 'success' || mode === 'reviewing' || mode === 'approved' ? stepItems.length - 1 : licenseUploaded ? 1 : 0}
-          items={stepItems}
-        />
-        {showStatusTag || mode === 'reviewing' || mode === 'approved' ? (
-          <Space align="center" wrap className="enterprise-steps-actions">
-            {showStatusTag ? <CompanyAuthStatusTag mode={mode} review={review} /> : null}
-            {mode === 'approved' && canEdit ? (
-              <Button type="primary" icon={<EditOutlined />} onClick={onApprovedEdit}>
-                编辑资料
-              </Button>
-            ) : null}
-          </Space>
-        ) : null}
-      </Flex>
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <Card>
+        <Flex className="enterprise-steps-bar" align="center" justify="space-between" gap={16} wrap>
+          <Steps
+            size="small"
+            current={mode === 'success' || mode === 'reviewing' || mode === 'approved' ? stepItems.length - 1 : licenseUploaded ? 1 : 0}
+            items={stepItems}
+          />
+          {showStatusTag || mode === 'reviewing' || mode === 'approved' ? (
+            <Space align="center" wrap className="enterprise-steps-actions">
+              {showStatusTag ? <CompanyAuthStatusTag mode={mode} review={review} /> : null}
+              {mode === 'approved' && canEdit ? (
+                <Button type="primary" icon={<EditOutlined />} onClick={onApprovedEdit}>
+                  编辑资料
+                </Button>
+              ) : null}
+            </Space>
+          ) : null}
+        </Flex>
+      </Card>
       {mode === 'rejected' ? (
         <Alert
           className="enterprise-auth-rejected-highlight"
@@ -65,7 +67,7 @@ export function CompanyOnboardingSteps({
           description={`驳回原因：${review.rejectReason || '平台暂未提供具体原因'}`}
         />
       ) : null}
-    </Card>
+    </Space>
   );
 }
 
