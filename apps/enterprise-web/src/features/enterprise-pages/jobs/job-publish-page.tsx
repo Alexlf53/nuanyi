@@ -352,8 +352,13 @@ export function EnterpriseJobPublishPage(input: {
       return null;
     }
 
+    const selectedJobCatalog = jobCatalogTree && values.jobCatalogLeafId
+      ? findJobCatalogLeaf(jobCatalogTree, values.jobCatalogLeafId)
+      : undefined;
+
     return {
       ...values,
+      title: selectedJobCatalog?.name ?? values.title,
       regionPath: [selectedAddress.province, selectedAddress.city, selectedAddress.district],
       workAddress: selectedAddress.address,
     };
