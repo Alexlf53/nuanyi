@@ -11,4 +11,5 @@ export const initialCompanyOnboardingState: CompanyOnboardingState = {
     status: CompanyAuthStatus.Submitted,
   },
   auditFlags: defaultCompanyOnboardingAuditFlags,
+  hasOnboardingSubmission: false,
 };

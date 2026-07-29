@@ -24,7 +24,7 @@ export function ContactInfoCard({ values, readOnly }: { values: CompanyOnboardin
       <Row gutter={[16, 0]}>
         <Col xs={24} lg={12}>
           <Form.Item label="管理员姓名" name="recruitmentContact" rules={[{ required: true, message: '请输入管理员姓名' }]}>
-            <Input placeholder="请输入招聘联系人" />
+            <Input disabled />
           </Form.Item>
         </Col>
         <Col xs={24} lg={12}>
@@ -36,7 +36,7 @@ export function ContactInfoCard({ values, readOnly }: { values: CompanyOnboardin
               { pattern: /^1[3-9]\d{9}$/, message: '请输入 11 位有效手机号' },
             ]}
           >
-            <Input placeholder="请输入招聘联系人手机号" />
+            <Input disabled />
           </Form.Item>
         </Col>
         <Col xs={24} lg={12}>

@@ -17,10 +17,12 @@ import { CompanyOnboardingDomainError, CompanyOnboardingErrorCode } from '../../
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { AppConfigService } from '../../../foundation/config/config.service';
+import { PrismaService } from '../../../foundation/database/prisma.service';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
 import {
   EnterpriseCompanyOnboardingDto,
+  EnterpriseCompanyProfileDto,
   PrepareEnterpriseCompanyFileUploadRequestDto,
   PrepareEnterpriseCompanyFileUploadResultDto,
   SaveEnterpriseCompanyProfileRequestDto,
@@ -44,6 +46,8 @@ export class EnterpriseCompanyOnboardingApplicationService {
     @Optional()
     @Inject(COMPANY_ONBOARDING_PRISMA_REPOSITORY)
     private readonly prismaRepository: CompanyOnboardingPrismaRepository | null = null,
+    @Inject(PrismaService)
+    private readonly prisma: PrismaService,
   ) {}
 
   async submit(
@@ -90,13 +94,17 @@ export class EnterpriseCompanyOnboardingApplicationService {
     }
   }
 
-  async getCompanyProfile(requestContext: RequestContext): Promise<EnterpriseCompanyOnboardingDto | null> {
+  async getCompanyProfile(requestContext: RequestContext): Promise<EnterpriseCompanyProfileDto | null> {
     const session = this.enterpriseSessionService.fromRequestContext(requestContext);
     const task = this.prismaRepository
       ? await this.prismaRepository.findLatestByCompanyIdWithFiles(session.companyId)
       : this.domainService.getLatestByCompanyId(session.companyId);
 
-    return task ? this.toDto(task) : null;
+    if (task) {
+      return this.toDto(task);
+    }
+
+    return this.getMarketingRegistrationProfile(session.accountId, session.companyId);
   }
 
   async saveCompanyProfile(
@@ -234,6 +242,60 @@ export class EnterpriseCompanyOnboardingApplicationService {
     };
   }
 
+  private async getMarketingRegistrationProfile(
+    accountId: string | null,
+    companyId: string,
+  ): Promise<EnterpriseCompanyProfileDto | null> {
+    if (!accountId) {
+      return null;
+    }
+
+    const account = await this.prisma.authAccount.findUnique({
+      where: { id: accountId },
+      select: { phone: true, displayName: true },
+    });
+    if (!account) {
+      return null;
+    }
+
+    const lead = await this.prisma.marketingContactLead.findFirst({
+      where: { identity: 'enterprise', phone: account.phone },
+      orderBy: { createdAt: 'desc' },
+      select: { companyName: true, contactName: true },
+    });
+    if (!lead?.companyName) {
+      return null;
+    }
+
+    const contactName = lead.contactName ?? account.displayName ?? '';
+    return {
+      authStatus: 'submitted',
+      company: {
+        companyId,
+        adminMobile: account.phone,
+        companyName: lead.companyName,
+        companyShortName: null,
+        unifiedSocialCreditCode: '',
+        legalPersonName: '',
+        companyNature: '',
+        industry: '',
+        registeredAddress: '',
+        accessibilityTags: [],
+        recruitmentContactName: contactName,
+        recruitmentContactMobile: account.phone,
+        landlinePhone: null,
+        wechatId: null,
+        contactEmail: null,
+        companyBenefits: [],
+        companyIntroduction: null,
+        mainBusiness: null,
+        talentDevelopment: null,
+        logoFile: null,
+        businessLicenseFile: null,
+      },
+    };
+  }
+
   private prepareCompanyFileUpload(
     requestContext: RequestContext,
     input: PrepareEnterpriseCompanyFileUploadRequestDto,
@@ -270,9 +332,7 @@ function normalizeEnterpriseCompanyFileMimeType(
   purpose: 'company_logo' | 'business_license',
 ): string {
   const normalized = mimeType?.trim() ?? '';
-  const allowed = purpose === 'company_logo'
-    ? ['image/png', 'image/jpeg']
-    : ['application/pdf', 'image/png', 'image/jpeg'];
+  const allowed = ['image/png', 'image/jpeg'];
   if (!allowed.includes(normalized)) {
     throw new Error(purpose === 'company_logo' ? '企业 logo 格式无效' : '企业营业执照格式无效');
   }
@@ -280,7 +340,7 @@ function normalizeEnterpriseCompanyFileMimeType(
 }
 
 function normalizeEnterpriseCompanyFileSize(fileSize: number | undefined): number {
-  if (!Number.isFinite(fileSize) || !fileSize || fileSize <= 0 || fileSize > 10 * 1024 * 1024) {
+  if (!Number.isFinite(fileSize) || !fileSize || fileSize <= 0 || fileSize > 4 * 1024 * 1024) {
     throw new Error('企业文件大小无效');
   }
   return Math.floor(fileSize);

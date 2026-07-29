@@ -51,7 +51,7 @@ function LicenseUploadField({
       <input
         ref={fileInputRef}
         type="file"
-        accept=".jpg,.jpeg,.png,.pdf"
+        accept=".jpg,.jpeg,.png"
         hidden
         style={{ display: 'none' }}
         onChange={(event) => {
@@ -59,9 +59,14 @@ function LicenseUploadField({
           event.currentTarget.value = '';
         }}
       />
-      <Typography.Text strong className="enterprise-license-upload-label">
-        营业执照
-      </Typography.Text>
+      <Flex className="enterprise-license-upload-header" justify="space-between" align="center" gap={16}>
+        <Typography.Text className="enterprise-license-upload-label">营业执照</Typography.Text>
+        {!uploaded ? (
+          <Button className="enterprise-upload-action-button" type="primary" icon={<UploadOutlined />} onClick={() => fileInputRef.current?.click()}>
+            上传执照
+          </Button>
+        ) : null}
+      </Flex>
       <div className="enterprise-license-upload-control">
         {uploaded ? (
           <Flex justify="space-between" align="center" gap={12} wrap>
@@ -78,11 +83,7 @@ function LicenseUploadField({
               </Button>
             </Space>
           </Flex>
-        ) : (
-          <Button className="enterprise-upload-action-button" type="primary" icon={<UploadOutlined />} onClick={() => fileInputRef.current?.click()}>
-            上传营业执照
-          </Button>
-        )}
+        ) : null}
       </div>
     </div>
   );
@@ -91,7 +92,7 @@ function LicenseUploadField({
 export function LicenseUploadGuide() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const guideItems = ['营业执照四角完整', '主体名称清晰可读', '统一社会信用代码无遮挡', '注册地址与印章区域清楚'];
-  const fileLimitItems = ['支持 JPG、PNG、PDF 格式', '单个文件不超过 4MB', '建议使用清晰完整的营业执照原件或扫描件'];
+  const fileLimitItems = ['支持 JPG、PNG 格式', '单个文件不超过 4MB', '建议使用清晰完整的营业执照原件或扫描件'];
 
   return (
     <>
@@ -133,7 +134,6 @@ export function LicenseUploadGuide() {
               loading="eager"
               sizes="(max-width: 1199px) 280px, 280px"
             />
-            <span>点击预览</span>
           </button>
           <Typography.Text type="secondary">保持正向拍摄，避免反光、模糊、裁切和遮挡。</Typography.Text>
         </Space>

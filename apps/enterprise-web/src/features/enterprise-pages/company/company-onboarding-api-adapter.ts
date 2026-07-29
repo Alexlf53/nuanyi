@@ -204,6 +204,7 @@ export function fromCompanyOnboardingApiProfile(profile: CompanyOnboardingApiAud
       rejectedFields: profile.rejectedFields,
     },
     auditFlags: resolveCompanyOnboardingAuditFlags(readCompanyOnboardingAuditFlags(profile)),
+    hasOnboardingSubmission: Boolean(profile.auditTaskId),
   };
 }
 

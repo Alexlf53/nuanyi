@@ -26,6 +26,9 @@ import type {
   CompanyOnboardingUiMode,
 } from './company-onboarding-model';
 import {
+  recognizedLicenseFields,
+} from './company-onboarding-constants';
+import {
   prepareCompanyLicenseUpload,
   prepareCompanyLogoUpload,
 } from './company-file-client';
@@ -72,7 +75,9 @@ export function useCompanyOnboardingFlow({
     setOnboardingState(nextState);
     setLicenseUploaded(nextState.formValues.licenseUploaded);
     setLogoUploaded(nextState.formValues.logoUploaded);
-    setUiMode(resolveUiModeFromStatus(getCompanyOnboardingReviewStatusForDisplay(nextState.review, nextState.auditFlags).status));
+    setUiMode(nextState.hasOnboardingSubmission
+      ? resolveUiModeFromStatus(getCompanyOnboardingReviewStatusForDisplay(nextState.review, nextState.auditFlags).status)
+      : 'not_submitted');
     form.setFieldsValue(getEditableInitialValues(
       nextState.formValues,
       nextState.formValues.licenseUploaded,
@@ -198,6 +203,7 @@ export function useCompanyOnboardingFlow({
     setSubmitError(undefined);
     clearRejectedLicenseFields();
     try {
+      validateCompanyImageFile(file, '营业执照');
       const prepared = await prepareCompanyLicenseUpload({
         fileName: file.name,
         mimeType: file.type || undefined,
@@ -206,6 +212,9 @@ export function useCompanyOnboardingFlow({
       setLicenseUploaded(true);
       form.setFieldsValue({
         ...getEditableInitialValues(form.getFieldsValue(true), true, logoUploaded),
+        companyName: recognizedLicenseFields.companyName,
+        creditCode: recognizedLicenseFields.creditCode,
+        registeredAddress: recognizedLicenseFields.address,
         licenseName: prepared.fileName,
         licenseFileRef: prepared,
       });
@@ -242,6 +251,7 @@ export function useCompanyOnboardingFlow({
 
     setSubmitError(undefined);
     try {
+      validateCompanyImageFile(file, '公司 Logo');
       const prepared = await prepareCompanyLogoUpload({
         fileName: file.name,
         mimeType: file.type || undefined,
@@ -295,6 +305,15 @@ export function useCompanyOnboardingFlow({
     auditFlags,
     visibleReview,
   };
+}
+
+function validateCompanyImageFile(file: File, label: string) {
+  if (!['image/jpeg', 'image/png'].includes(file.type)) {
+    throw new Error(`${label}仅支持 JPG、PNG 格式`);
+  }
+  if (file.size > 4 * 1024 * 1024) {
+    throw new Error(`${label}不能超过 4MB`);
+  }
 }
 
 function resolveUiModeFromStatus(status: CompanyAuthStatus): CompanyOnboardingUiMode {

@@ -47,10 +47,16 @@ async function main() {
     });
     assert.equal(unsubmittedProfile.status, 200, JSON.stringify(unsubmittedProfile.body));
     await assertBusinessDenied(baseUrl, unsubmitted.token);
-    const uploadPreparation = await request<{ success: true }>(baseUrl, '/api/v1/enterprise/company/files/license/prepare', {
+    const rejectedPdfUpload = await request(baseUrl, '/api/v1/enterprise/company/files/license/prepare', {
       method: 'POST',
       headers: jsonBearer(unsubmitted.token),
       body: JSON.stringify({ fileName: 'license.pdf', mimeType: 'application/pdf', fileSize: 1024 }),
+    });
+    assert.equal(rejectedPdfUpload.status, 500, JSON.stringify(rejectedPdfUpload.body));
+    const uploadPreparation = await request<{ success: true }>(baseUrl, '/api/v1/enterprise/company/files/license/prepare', {
+      method: 'POST',
+      headers: jsonBearer(unsubmitted.token),
+      body: JSON.stringify({ fileName: 'license.png', mimeType: 'image/png', fileSize: 4 * 1024 * 1024 }),
     });
     assert.equal(uploadPreparation.status, 201, JSON.stringify(uploadPreparation.body));
 
@@ -196,6 +202,7 @@ function companyOnboardingBody() {
     unifiedSocialCreditCode: `91330100${randomUUID().replace(/-/g, '').slice(0, 10)}`,
     legalPersonName: '认证负责人',
     companyNature: '民营企业',
+    companySize: '20-99人',
     industry: '互联网/软件/信息技术',
     registeredAddress: '杭州市西湖区',
     recruitmentContactName: '认证联系人',

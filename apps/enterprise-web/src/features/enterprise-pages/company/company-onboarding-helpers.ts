@@ -5,7 +5,6 @@ import {
   type CompanyOnboardingAuditFlags,
 } from './company-onboarding-audit-flags';
 import {
-  emptyCompanyOnboardingFormValues,
   recognizedLicenseFields,
 } from './company-onboarding-constants';
 import type {
@@ -20,11 +19,12 @@ export function getEditableInitialValues(
   logoUploaded: boolean,
   licenseFields = recognizedLicenseFields,
 ): CompanyOnboardingFormValues {
-  const hasSubmittedValues = hasAnyCompanyOnboardingValue(values);
-
-  if (!licenseUploaded && !hasSubmittedValues) {
+  if (!licenseUploaded) {
     return {
-      ...emptyCompanyOnboardingFormValues,
+      ...values,
+      licenseUploaded: false,
+      licenseName: undefined,
+      licenseFileRef: undefined,
       logoUploaded,
       logoFileName: logoUploaded ? values.logoFileName : undefined,
     };
@@ -42,25 +42,6 @@ export function getEditableInitialValues(
     logoUploaded,
     logoFileName: logoUploaded ? values.logoFileName : undefined,
   };
-}
-
-function hasAnyCompanyOnboardingValue(values: CompanyOnboardingFormValues): boolean {
-  return [
-    values.companyName,
-    values.shortName,
-    values.creditCode,
-    values.registeredAddress,
-    values.legalPersonName,
-    values.registeredRegion?.join(''),
-    values.address,
-    values.recruitmentContact,
-    values.recruitmentContactPhone,
-    values.landlinePhone,
-    values.wechatId,
-    values.contactEmail,
-    values.companyType,
-    values.industry,
-  ].some(Boolean) || (values.accessibilityTags?.length ?? 0) > 0;
 }
 
 export function getVisibleReview(

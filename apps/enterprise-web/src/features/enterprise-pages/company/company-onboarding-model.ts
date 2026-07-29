@@ -45,6 +45,7 @@ export interface CompanyOnboardingState {
   formValues: CompanyOnboardingFormValues;
   review: CompanyOnboardingReview;
   auditFlags: CompanyOnboardingAuditFlags;
+  hasOnboardingSubmission: boolean;
 }
 
 // UI modes are page-local display states and must not become shared review statuses.

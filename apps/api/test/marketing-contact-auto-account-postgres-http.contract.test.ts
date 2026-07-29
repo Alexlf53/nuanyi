@@ -61,7 +61,7 @@ async function main() {
     assert.equal(enterpriseFirstLogin.body.mustChangePassword, true);
 
     const enterpriseSms = await sendCode(baseUrl, 'enterprise', phones[0]!);
-    const enterpriseLogin = await request<{ roles: string[]; companyId: string; mustChangePassword: boolean }>(
+    const enterpriseLogin = await request<{ token: string; roles: string[]; companyId: string; mustChangePassword: boolean }>(
       baseUrl,
       '/api/v1/enterprise/auth/login/sms',
       { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ phone: phones[0], code: enterpriseSms }) },
@@ -70,6 +70,20 @@ async function main() {
     assert.deepEqual(enterpriseLogin.body.roles, [EnterpriseRoleCode.Admin]);
     assert.equal(enterpriseLogin.body.companyId, enterpriseAccount.companyId);
     assert.equal(enterpriseLogin.body.mustChangePassword, false);
+
+    const registrationProfile = await request<ApiSuccess<{
+      authStatus: string;
+      company: { companyName: string; recruitmentContactName: string; recruitmentContactMobile: string };
+    }>>(
+      baseUrl,
+      '/api/v1/enterprise/company/profile',
+      { headers: { Authorization: `Bearer ${enterpriseLogin.body.token}` } },
+    );
+    assert.equal(registrationProfile.status, 200, JSON.stringify(registrationProfile.body));
+    assert.equal(registrationProfile.body.data.authStatus, 'submitted');
+    assert.equal(registrationProfile.body.data.company.companyName, `官网企业-${suffix}`);
+    assert.equal(registrationProfile.body.data.company.recruitmentContactName, '官网联系人');
+    assert.equal(registrationProfile.body.data.company.recruitmentContactMobile, phones[0]);
 
     await changeCurrentPassword(baseUrl, 'enterprise', enterpriseFirstLogin.body.token, 'MarketingEnterprise2026');
     assert.equal(await prisma.authSession.count({ where: { accountId: enterpriseAccount.id } }), 0);

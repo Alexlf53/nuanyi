@@ -70,7 +70,15 @@ export interface EnterpriseCompanyOnboardingDto {
   };
 }
 
-export type EnterpriseCompanyProfileDto = EnterpriseCompanyOnboardingDto;
+export interface EnterpriseCompanyProfileDto {
+  auditTaskId?: string;
+  auditType?: 'company_onboarding';
+  authStatus: string;
+  rejectReason?: string | null;
+  submittedAt?: string;
+  reviewedAt?: string | null;
+  company: EnterpriseCompanyOnboardingDto['company'];
+}
 
 export interface PrepareEnterpriseCompanyFileUploadRequestDto {
   fileName?: string;

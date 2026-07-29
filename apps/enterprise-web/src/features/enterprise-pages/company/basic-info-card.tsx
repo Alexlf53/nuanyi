@@ -88,7 +88,7 @@ export function CompanyInfoCard({
     <Card title="基本信息">
       <Row gutter={[16, 0]}>
         <Col xs={24}>
-          <Form.Item label="公司 Logo">
+          <Form.Item label={null} className="enterprise-logo-upload-form-item">
             <LogoUploadControl
               uploaded={logoUploaded}
               fileName={logoUploaded ? values.logoFileName : undefined}
@@ -203,7 +203,7 @@ function LogoUploadControl({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <Flex className="enterprise-logo-upload-control" align="center" gap={12} wrap>
+    <div className="enterprise-logo-upload-control">
       <input
         ref={fileInputRef}
         type="file"
@@ -215,11 +215,16 @@ function LogoUploadControl({
           event.currentTarget.value = '';
         }}
       />
-      {uploaded && logoUrl ? (
-        <CompanyLogoAvatar companyName={companyName} shortName={shortName} src={logoUrl} size={48} />
-      ) : null}
-      <Space className="enterprise-logo-upload-action" size={8} wrap>
-        {uploaded ? (
+      <Flex className="enterprise-logo-upload-header" justify="space-between" align="center" gap={16}>
+        <Typography.Text>公司 Logo</Typography.Text>
+        <Button className="enterprise-upload-action-button" type="primary" icon={<UploadOutlined />} onClick={() => fileInputRef.current?.click()}>
+          上传图片
+        </Button>
+      </Flex>
+      {uploaded ? (
+        <Flex className="enterprise-logo-upload-file-row" align="center" gap={12}>
+          {logoUrl ? <CompanyLogoAvatar companyName={companyName} shortName={shortName} src={logoUrl} size={48} /> : null}
+          <Space className="enterprise-logo-upload-action" size={8} wrap>
           <Space className="enterprise-logo-upload-file" size={8}>
             <InboxOutlined style={{ color: '#1677ff' }} />
             <Typography.Text strong>{fileName}</Typography.Text>
@@ -227,15 +232,9 @@ function LogoUploadControl({
               删除
             </Button>
           </Space>
-        ) : (
-          <Button className="enterprise-upload-action-button" type="primary" icon={<UploadOutlined />} onClick={() => fileInputRef.current?.click()}>
-            上传图片
-          </Button>
-        )}
-      </Space>
-      <Typography.Text type="secondary" className="enterprise-logo-upload-hint">
-        支持 JPG、PNG，单个文件不超过 2MB；选择后会随公司资料一起保存。
-      </Typography.Text>
-    </Flex>
+          </Space>
+        </Flex>
+      ) : null}
+    </div>
   );
 }

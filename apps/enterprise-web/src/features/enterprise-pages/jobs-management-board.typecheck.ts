@@ -217,6 +217,7 @@ function createCompanyOnboardingGate(status: CompanyAuthStatus) {
       enableThirdPartyVerification: false,
       enablePlatformAudit: true,
     },
+    hasOnboardingSubmission: true,
   });
 }
 
