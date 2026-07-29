@@ -16,6 +16,13 @@ export interface JobHomeExpectationTab {
   isCurrent: boolean;
 }
 
+export interface JobHomeSelectedCity {
+  city: string;
+  label: string;
+  provinceCode: string;
+  cityCode: string;
+}
+
 const props = defineProps<{
   query: MiniappJobListQuery;
   expectations: JobHomeExpectationTab[];
@@ -23,6 +30,7 @@ const props = defineProps<{
   expectationError?: string;
   expectationActionPending: boolean;
   nearbyAvailable: boolean;
+  selectedCity?: JobHomeSelectedCity;
 }>();
 
 const emit = defineEmits<{
@@ -44,12 +52,12 @@ const activeExpectationTabId = computed(() => {
 });
 
 const selectedExpectation = computed(() => props.expectations.find((item) => item.isCurrent));
-const selectedExpectationCity = computed(() => selectedExpectation.value?.workCity || props.query.city || '城市');
+const selectedExpectationCity = computed(() => props.selectedCity?.label || selectedExpectation.value?.workCity || props.query.city || '城市');
 
 function openCityPage() {
   const city = encodeURIComponent(selectedExpectationCity.value === '城市' ? '' : selectedExpectationCity.value);
-  const provinceCode = encodeURIComponent(selectedExpectation.value?.location.provinceCode ?? '');
-  const cityCode = encodeURIComponent(selectedExpectation.value?.location.cityCode ?? '');
+  const provinceCode = encodeURIComponent(props.selectedCity?.provinceCode ?? selectedExpectation.value?.location.provinceCode ?? '');
+  const cityCode = encodeURIComponent(props.selectedCity?.cityCode ?? selectedExpectation.value?.location.cityCode ?? '');
   navigateToMiniappPage(`/pages/jobs/city?city=${city}&provinceCode=${provinceCode}&cityCode=${cityCode}`);
 }
 

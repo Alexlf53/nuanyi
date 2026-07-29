@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount } from 'vue';
+import { onBeforeUnmount, ref } from 'vue';
 import { onLoad, onTabItemTap } from '@dcloudio/uni-app';
-import JobHomeFilters from '@/components/jobs/JobHomeFilters.vue';
+import JobHomeFilters, { type JobHomeSelectedCity } from '@/components/jobs/JobHomeFilters.vue';
 import JobListSection from '@/components/jobs/JobListSection.vue';
 import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import { useLargeText } from '@/composables/useLargeText';
@@ -35,8 +35,10 @@ const {
   applyQuery,
   dispose
 } = useJobsHomeController();
+const selectedCity = ref<JobHomeSelectedCity>();
 
-function handleCitySelection(data: { city?: string }) {
+function handleCitySelection(data: JobHomeSelectedCity) {
+  selectedCity.value = data;
   applyQuery({ ...activeQuery.value, city: data.city });
 }
 
@@ -89,6 +91,7 @@ function handleRuntimeAction() {
 }
 
 function handleClearAllQuery() {
+  selectedCity.value = undefined;
   applyQuery({ sort: 'recommended' });
 }
 
@@ -129,6 +132,7 @@ onBeforeUnmount(() => {
       :expectation-error="expectationError"
       :expectation-action-pending="expectationActionPending"
       :nearby-available="nearbyAvailable"
+      :selected-city="selectedCity"
       @apply="handleQueryApply"
       @select-expectation="handleExpectationSelect"
       @retry-expectations="handleExpectationsRetry"
