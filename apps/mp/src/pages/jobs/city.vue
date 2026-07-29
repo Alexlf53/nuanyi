@@ -83,7 +83,13 @@ function applyCity() {
     return;
   }
 
-  uni.$emit('jobs-city-selection-applied', { city: selectedCity.value.name });
+  const provinceName = selectedProvince.value?.name ?? '';
+  uni.$emit('jobs-city-selection-applied', {
+    city: selectedCity.value.name,
+    label: selectedCity.value.name === '市辖区' ? provinceName : selectedCity.value.name,
+    provinceCode: selectedProvince.value?.code ?? '',
+    cityCode: selectedCity.value.code,
+  });
   uni.navigateBack();
 }
 
