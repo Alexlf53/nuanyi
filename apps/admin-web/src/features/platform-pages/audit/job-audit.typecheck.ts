@@ -24,6 +24,7 @@ import {
 const pageSource = readFileSync(new URL('./job-audit-page.tsx', import.meta.url), 'utf8');
 const adapterSource = readFileSync(new URL('./job-audit-api.ts', import.meta.url), 'utf8');
 const clientSource = readFileSync(new URL('./job-audit-client.ts', import.meta.url), 'utf8');
+const tableSource = readFileSync(new URL('./job-audit-table.tsx', import.meta.url), 'utf8');
 const sharedClientSource = readFileSync(new URL('../shared/admin-api-client.ts', import.meta.url), 'utf8');
 
 if (pageSource.includes('fetch(') || pageSource.includes('/api/v1')) {
@@ -132,6 +133,22 @@ if (JOB_AUDIT_STATUS_RENDER_MODE !== 'dot_text') {
 
 if (JOB_AUDIT_TABLE_SCROLL_X < 1000) {
   throw new Error('Job audit table must keep horizontal scroll width for narrow screens.');
+}
+
+const companyColumnIndex = tableSource.indexOf("title: '公司名称'");
+const jobTitleColumnIndex = tableSource.indexOf("title: '职位名称'");
+
+if (companyColumnIndex < 0 || jobTitleColumnIndex < 0 || companyColumnIndex > jobTitleColumnIndex) {
+  throw new Error('Job audit table must render company full name as the first business column.');
+}
+
+if (
+  tableSource.includes("title: '公司 / 职位编号'") ||
+  tableSource.includes("title: '企业 / 职位编号'") ||
+  tableSource.includes("title: '职位编号'") ||
+  tableSource.includes('record.jobId')
+) {
+  throw new Error('Job audit table must not display jobId in the list.');
 }
 
 const apiListItemSample = {

@@ -29,7 +29,7 @@ const rawPermissionForbiddenPatterns = [
   /permissions\.includes/u,
   /session\.roles/u,
   /internalRoleMap/u,
-  /messageApi\.error\(error/u,
+  /messageApi\.error\(error(?:\)|,|\s)/u,
   /messageApi\.error\(String\(/u,
   /messageApi\.error\(error\?\.message/u,
   /messageApi\.error\(raw/u,
@@ -54,10 +54,10 @@ guardedPageSources.forEach(([label, source]) => {
   ['job audit page', jobAuditPageSource, 'messageApi.error(errorMessage)'],
   ['job audit page', jobAuditPageSource, 'messageApi.error(getListErrorMessage(error))'],
   ['job audit page', jobAuditPageSource, 'messageApi.error(getLogErrorMessage(error))'],
-  ['job audit page', jobAuditPageSource, 'await refreshRows()'],
-  ['job audit page', jobAuditPageSource, 'void refreshRows(false)'],
+  ['job audit page', jobAuditPageSource, 'await refreshAuditState()'],
+  ['job audit page', jobAuditPageSource, 'void refreshAuditState(false)'],
   ['job audit page', jobAuditPageSource, 'const refreshAuditState = useCallback('],
-  ['job audit page', jobAuditPageSource, 'refreshTabCounts(),'],
+  ['job audit page', jobAuditPageSource, 'setTabCounts(result.statusCounts)'],
   ['job audit page detail retry copy', jobAuditPageSource, 'detailErrorMessage'],
   ['job audit page detail retry action', jobAuditPageSource, '重新拉取'],
   ['job audit page approve confirm', jobAuditPageSource, "title: '确认通过职位发布审核？'"],
@@ -68,7 +68,7 @@ guardedPageSources.forEach(([label, source]) => {
   ['job audit page reject modal title', jobAuditPageSource, 'title=\"驳回职位发布审核\"'],
   ['job audit page reject required copy', jobAuditPageSource, "message: '请填写驳回原因'"],
   ['job audit page reject max copy', jobAuditPageSource, "message: '驳回原因不能超过 100 字'"],
-  ['job audit page reject modal loading', jobAuditPageSource, 'confirmLoading={Boolean(rejectingJob) && reviewingJobAuditTaskId === rejectingJob.auditTaskId}'],
+  ['job audit page reject modal loading', jobAuditPageSource, 'confirmLoading={rejectingJob ? reviewingJobAuditTaskId === rejectingJob.auditTaskId : false}'],
   ['job audit page', jobAuditPageSource, 'await jobAuditApi.approve(job.auditTaskId)'],
   ['job audit page', jobAuditPageSource, 'await jobAuditApi.reject(rejectingJob.auditTaskId, values.reason)'],
   ['job audit page', jobAuditPageSource, 'jobAuditApi.logDetail'],
@@ -76,7 +76,8 @@ guardedPageSources.forEach(([label, source]) => {
   ['job audit table', jobAuditTableSource, 'canRejectJob(record.auditStatus)'],
   ['job audit table', jobAuditTableSource, '<AdminTableActionRow>'],
   ['job audit table', jobAuditTableSource, '<AdminTableActionButton'],
-  ['job audit table company job id stack', jobAuditTableSource, "title: '企业 / 职位编号'"],
+  ['job audit table company first column', jobAuditTableSource, "title: '公司名称'"],
+  ['job audit table company full name source', jobAuditTableSource, "dataIndex: 'companyName'"],
   ['job audit table detail copy', jobAuditTableSource, '查看详情'],
   ['job audit table approve copy', jobAuditTableSource, '审核通过'],
   ['job audit table reject copy', jobAuditTableSource, '审核驳回'],
@@ -100,10 +101,10 @@ guardedPageSources.forEach(([label, source]) => {
   ['job audit page log failure copy', jobAuditPageSource, 'messageApi.error(getLogErrorMessage(error))'],
   ['job audit page error empty state copy', jobAuditPageSource, '<Text type="secondary">{listErrorMessage}</Text>'],
   ['job audit page empty state copy', jobAuditPageSource, '暂无职位发布审核任务'],
-  ['job audit page refresh after approve', jobAuditPageSource, 'await refreshRows()'],
-  ['job audit page refresh after reject', jobAuditPageSource, 'await refreshRows()'],
-  ['job audit page refresh after failed approve', jobAuditPageSource, 'void refreshRows(false)'],
-  ['job audit page refresh after failed reject', jobAuditPageSource, 'void refreshRows(false)'],
+  ['job audit page refresh after approve', jobAuditPageSource, 'await refreshAuditState()'],
+  ['job audit page refresh after reject', jobAuditPageSource, 'await refreshAuditState()'],
+  ['job audit page refresh after failed approve', jobAuditPageSource, 'void refreshAuditState(false)'],
+  ['job audit page refresh after failed reject', jobAuditPageSource, 'void refreshAuditState(false)'],
   ['job audit page refresh counts after approve', jobAuditPageSource, 'await refreshAuditState()'],
   ['job audit page refresh counts after reject', jobAuditPageSource, 'await refreshAuditState()'],
   ['job audit page refresh counts after failed approve', jobAuditPageSource, 'void refreshAuditState(false)'],
@@ -112,6 +113,19 @@ guardedPageSources.forEach(([label, source]) => {
   ['job audit page close detail after reject', jobAuditPageSource, 'setIsDetailOpen(false)'],
 ].forEach(([label, source, requiredToken]) => {
   assertContains(label, source, requiredToken);
+});
+
+if (jobAuditTableSource.indexOf("title: '公司名称'") > jobAuditTableSource.indexOf("title: '职位名称'")) {
+  throw new Error('Job audit table must keep company full name before job title.');
+}
+
+[
+  "title: '公司 / 职位编号'",
+  "title: '企业 / 职位编号'",
+  "title: '职位编号'",
+  'record.jobId',
+].forEach((forbiddenToken) => {
+  assertNotContains('job audit table must not display job id in the list', jobAuditTableSource, forbiddenToken);
 });
 
 [
@@ -146,7 +160,6 @@ guardedPageSources.forEach(([label, source]) => {
   'audit_rejected',
   'published',
   'offline',
-  'approved',
 ].forEach((rawStatusToken) => {
   assertNotContains(
     'job audit page must not infer approve/reject/listing success from raw backend status strings',
