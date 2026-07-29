@@ -2,7 +2,6 @@ import type {
   CompanyAuthStatus,
   CompanySize,
   EnterpriseSession,
-  FileAssetPatchDto,
 } from '@nuanyi/shared-kernel';
 
 import {
@@ -19,7 +18,12 @@ import type {
   CompanyOnboardingFormValues,
   CompanyOnboardingReview,
   CompanyOnboardingState,
+  CompanyOnboardingUploadRef,
 } from './company-onboarding-model';
+
+type CompanyOnboardingFilePatchDto =
+  | { action: 'clear' }
+  | { action: 'replace'; file: CompanyOnboardingFileRef; uploadToken: string };
 
 export interface CompanyOnboardingFileRef {
   fileId: string;
@@ -88,8 +92,8 @@ export type CompanyOnboardingApiSubmitInput = Omit<
   CompanyOnboardingApiAuditProfile,
   'companyId' | 'auditTaskId' | 'authStatus' | 'submittedAt' | 'reviewedAt' | 'rejectReason' | 'rejectedFields'
 > & {
-  logoFilePatch?: FileAssetPatchDto;
-  businessLicenseFilePatch?: FileAssetPatchDto;
+  logoFilePatch?: CompanyOnboardingFilePatchDto;
+  businessLicenseFilePatch?: CompanyOnboardingFilePatchDto;
 };
 
 const companyOnboardingEndpoint = '/enterprise/company/onboarding';
@@ -152,9 +156,9 @@ function toFileAssetPatch(
   file: CompanyOnboardingFormValues['logoFileRef'],
   previousUploaded: boolean | undefined,
   previousFile: CompanyOnboardingFormValues['logoFileRef'] | undefined,
-): FileAssetPatchDto | undefined {
+): CompanyOnboardingFilePatchDto | undefined {
   if (previousUploaded === undefined) {
-    return uploaded && file ? { action: 'replace', file: toCompanyFileReference(file) } : undefined;
+    return uploaded && file && hasUploadToken(file) ? { action: 'replace', file, uploadToken: file.uploadToken } : undefined;
   }
 
   if (!uploaded) {
@@ -162,23 +166,14 @@ function toFileAssetPatch(
   }
 
   if (!file || !previousFile || file.fileId !== previousFile.fileId) {
-    return file ? {
-      action: 'replace',
-      file: toCompanyFileReference(file),
-    } : undefined;
+    return file && hasUploadToken(file) ? { action: 'replace', file, uploadToken: file.uploadToken } : undefined;
   }
 
   return undefined;
 }
 
-function toCompanyFileReference(file: NonNullable<CompanyOnboardingFormValues['logoFileRef']>) {
-  return {
-    fileId: file.fileId,
-    fileName: file.fileName,
-    fileUrl: file.fileUrl,
-    mimeType: file.mimeType,
-    fileSize: file.fileSize,
-  };
+function hasUploadToken(file: CompanyOnboardingFormValues['logoFileRef']): file is CompanyOnboardingUploadRef {
+  return Boolean(file && 'uploadToken' in file && typeof file.uploadToken === 'string');
 }
 
 export function fromCompanyOnboardingApiProfile(profile: CompanyOnboardingApiAuditProfile): CompanyOnboardingState {

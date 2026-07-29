@@ -107,7 +107,7 @@ export class MaterialAccessService {
     const uploadToken = randomUUID();
     const preparation: DevMaterialUploadPreparation = {
       ...upload,
-      fileId: `file-${request.userId}-${now}`,
+      fileId: `file-${request.userId}-${now}-${randomUUID()}`,
       uploadToken,
       uploadMethod: 'POST',
       uploadUrl: `/api/v1/materials/uploads/dev/${encodeURIComponent(request.userId)}/${encodeURIComponent(request.fileName.trim())}`,

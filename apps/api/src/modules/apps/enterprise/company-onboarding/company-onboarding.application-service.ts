@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import {
   AccessibilityTag,
   CompanyOnboardingAuditTask,
@@ -58,10 +59,11 @@ export class EnterpriseCompanyOnboardingApplicationService {
       const session = this.enterpriseSessionService.fromRequestContext(requestContext);
       this.enterpriseSessionService.assertCompanyScope(session, input.companyId);
 
+      const normalized = this.resolveUploadedFiles(session.companyId, input, true);
       const saved = await this.domainService.submit(this.toDomainInput(
         session.companyId,
         await this.resolveAdminMobile(session.accountId),
-        input,
+        normalized,
       ), {
           enableThirdPartyVerification: this.configService.enableCompanyOnboardingThirdPartyVerification,
           enablePlatformAudit: this.configService.enableCompanyOnboardingPlatformAudit
@@ -120,9 +122,11 @@ export class EnterpriseCompanyOnboardingApplicationService {
       const latest = this.prismaRepository
         ? await this.prismaRepository.findLatestByCompanyIdWithFiles(session.companyId)
         : this.domainService.getLatestByCompanyId(session.companyId);
+      this.assertProfileFilePatches(input);
       const merged = this.mergeCompanyProfileInput(session.companyId, latest, input);
+      const normalized = this.resolveUploadedFiles(session.companyId, merged, false);
       const saved = await this.domainService.saveProfile(
-        this.toDomainInput(session.companyId, await this.resolveAdminMobile(session.accountId), merged),
+        this.toDomainInput(session.companyId, await this.resolveAdminMobile(session.accountId), normalized),
         {
           enableThirdPartyVerification: this.configService.enableCompanyOnboardingThirdPartyVerification,
           enablePlatformAudit: this.configService.enableCompanyOnboardingPlatformAudit,
@@ -213,12 +217,61 @@ export class EnterpriseCompanyOnboardingApplicationService {
       companyIntroduction: input.companyIntroduction ?? company?.companyIntroduction ?? undefined,
       mainBusiness: input.mainBusiness ?? company?.mainBusiness ?? undefined,
       talentDevelopment: input.talentDevelopment ?? company?.talentDevelopment ?? undefined,
-      logoFile: resolveFilePatch(input.logoFilePatch, company?.logoFile ?? null, input.logoFile),
-      businessLicenseFile: resolveFilePatch(
-        input.businessLicenseFilePatch,
-        company?.businessLicenseFile ?? null,
-        input.businessLicenseFile,
-      ),
+      logoFile: input.logoFile ?? company?.logoFile ?? null,
+      businessLicenseFile: input.businessLicenseFile ?? company?.businessLicenseFile ?? null,
+      logoFilePatch: input.logoFilePatch,
+      businessLicenseFilePatch: input.businessLicenseFilePatch,
+    };
+  }
+
+  private resolveUploadedFiles(
+    companyId: string,
+    input: SubmitCompanyOnboardingRequestDto,
+    requireUploadedFiles: boolean,
+  ): SubmitCompanyOnboardingRequestDto {
+    return {
+      ...input,
+      logoFile: this.resolveUploadedFile(companyId, input.logoFilePatch, input.logoFile, requireUploadedFiles),
+      businessLicenseFile: this.resolveUploadedFile(companyId, input.businessLicenseFilePatch, input.businessLicenseFile, requireUploadedFiles),
+    };
+  }
+
+  private assertProfileFilePatches(input: SaveEnterpriseCompanyProfileRequestDto): void {
+    if (input.logoFile !== undefined && !input.logoFilePatch) {
+      throw new BadRequestException('企业认证文件必须使用已上传的文件引用');
+    }
+    if (input.businessLicenseFile !== undefined && !input.businessLicenseFilePatch) {
+      throw new BadRequestException('企业认证文件必须使用已上传的文件引用');
+    }
+  }
+
+  private resolveUploadedFile(
+    companyId: string,
+    patch: SaveEnterpriseCompanyProfileRequestDto['logoFilePatch'],
+    directFile: FileAssetDto | null | undefined,
+    requireUploadedFile: boolean,
+  ): FileAssetDto | null {
+    if (!patch) {
+      if (requireUploadedFile && directFile) throw new BadRequestException('企业认证文件必须使用已上传的文件引用');
+      return directFile ?? null;
+    }
+    if (patch.action === 'clear') return null;
+    const file = patch.file;
+    if (!file.mimeType || !file.fileSize) throw new BadRequestException('企业认证文件引用无效');
+    const uploaded = this.materialAccessService.requireUploadedDevMaterial({
+      uploadToken: patch.uploadToken,
+      userId: companyId,
+      fileId: file.fileId,
+      fileName: file.fileName,
+      mimeType: file.mimeType,
+      fileSize: file.fileSize,
+    });
+    return {
+      fileId: file.fileId,
+      fileName: file.fileName,
+      fileUrl: this.materialAccessService.createDevUploadResult(uploaded).fileUrl,
+      mimeType: file.mimeType,
+      fileSize: file.fileSize,
     };
   }
 
@@ -370,13 +423,4 @@ function normalizeEnterpriseCompanyFileSize(fileSize: number | undefined): numbe
     throw new Error('企业文件大小无效');
   }
   return Math.floor(fileSize);
-}
-
-function resolveFilePatch(
-  patch: SaveEnterpriseCompanyProfileRequestDto['logoFilePatch'],
-  current: FileAssetDto | null,
-  directFile: FileAssetDto | null | undefined,
-): FileAssetDto | null {
-  if (!patch) return directFile ?? current;
-  return patch.action === 'clear' ? null : patch.file;
 }
