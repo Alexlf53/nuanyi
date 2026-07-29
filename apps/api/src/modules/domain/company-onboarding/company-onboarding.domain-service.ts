@@ -38,7 +38,7 @@ export class CompanyOnboardingDomainService {
     input: SubmitCompanyOnboardingInput,
     config: CompanyOnboardingAuditConfig = defaultCompanyOnboardingAuditConfig,
   ): Promise<CompanyOnboardingAuditTask> {
-    return this.persistSubmission(input, config, false, false);
+    return this.persistSubmission(input, config, true, false);
   }
 
   private async persistSubmission(

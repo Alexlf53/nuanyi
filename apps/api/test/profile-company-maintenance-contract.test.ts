@@ -141,12 +141,15 @@ async function runProfileCompanyMaintenanceContract() {
   assert.equal(replacedLicense.company.businessLicenseFile?.fileId, 'file-license-maintenance-2');
   assert.equal(replacedLicense.company.businessLicenseFile?.fileSize, 4096);
 
-  const clearedLicense = await enterprise.saveCompanyProfile(enterpriseScope, {
-    businessLicenseFilePatch: {
-      action: 'clear',
-    },
-  });
-  assert.equal(clearedLicense.company.businessLicenseFile, null);
+  await assert.rejects(
+    () => enterprise.saveCompanyProfile(enterpriseScope, {
+      businessLicenseFilePatch: {
+        action: 'clear',
+      },
+    }),
+    BadRequestException,
+  );
+  assert.equal((await enterprise.getCompanyProfile(enterpriseScope)).company.businessLicenseFile?.fileId, 'file-license-maintenance-2');
   assert.equal((await enterprise.getCompanyProfile(enterpriseScope)).company.recruitmentContactMobile, '13800138001');
 
   await assert.rejects(

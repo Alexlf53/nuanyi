@@ -122,6 +122,9 @@ export function useCompanyOnboardingFlow({
     setSubmitting(true);
     setSubmitError(undefined);
     try {
+      if (!licenseUploaded) {
+        throw new Error('请上传营业执照');
+      }
       const currentValues = form.getFieldsValue(true);
       const submitValues = {
         ...values,
@@ -218,7 +221,7 @@ export function useCompanyOnboardingFlow({
         licenseName: prepared.fileName,
         licenseFileRef: prepared,
       });
-      messageApi.success('营业执照文件信息已登记，可继续提交公司认证资料。');
+      messageApi.success('上传成功');
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : '营业执照文件准备失败，请稍后重试');
     }

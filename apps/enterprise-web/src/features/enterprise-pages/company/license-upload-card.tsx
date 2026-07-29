@@ -60,7 +60,10 @@ function LicenseUploadField({
         }}
       />
       <Flex className="enterprise-license-upload-header" justify="space-between" align="center" gap={16}>
-        <Typography.Text className="enterprise-license-upload-label">营业执照</Typography.Text>
+        <Typography.Text className="enterprise-license-upload-label">
+          <span aria-hidden="true" style={{ color: '#ff4d4f', marginInlineEnd: 4 }}>*</span>
+          营业执照
+        </Typography.Text>
         {!uploaded ? (
           <Button className="enterprise-upload-action-button" type="primary" icon={<UploadOutlined />} onClick={() => fileInputRef.current?.click()}>
             上传执照

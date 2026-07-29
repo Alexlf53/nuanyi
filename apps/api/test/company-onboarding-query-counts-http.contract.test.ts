@@ -229,7 +229,12 @@ async function submitFixture(
     accessibilityTags: ['可远程'],
     recruitmentContactName: '测试联系人',
     recruitmentContactMobile: '13800138000',
-    businessLicenseFile: null,
+    businessLicenseFile: {
+      fileId: `license-${randomUUID()}`,
+      fileName: 'business-license.png',
+      fileUrl: '/materials/dev/business-license.png',
+      mimeType: 'image/png',
+    },
   }, { enableThirdPartyVerification: false, enablePlatformAudit: true });
   if (status === 'platform_pending') return task;
   return domain.review({ auditTaskId: task.auditTaskId, result: status, reviewerId: `reviewer-${fixture}`, rejectReason: status === 'rejected' ? '资料不完整' : undefined });
