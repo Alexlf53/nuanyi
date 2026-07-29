@@ -10,7 +10,7 @@ import { CompanyAuthResultAlert } from './status-steps-card';
 import { CompanyAuthStatus } from '@nuanyi/shared-kernel';
 
 describe('readonly company file display', () => {
-  it('renders uploaded materials as previewable image thumbnails without file metadata', () => {
+  it('renders uploaded license and logo in separate preview cards', () => {
     const markup = renderToStaticMarkup(
       <AssetInfoCard
         licenseUploaded
@@ -30,8 +30,8 @@ describe('readonly company file display', () => {
 
     assert.match(markup, /company-logo\.png/);
     assert.match(markup, /business-license\.png/);
-    assert.doesNotMatch(markup, /公司 Logo/);
-    assert.doesNotMatch(markup, /营业执照/);
+    assert.match(markup, /公司 Logo/);
+    assert.match(markup, /营业执照/);
   });
 
   it('uses the uploaded file URLs for editable logo and license thumbnails', () => {
