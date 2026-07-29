@@ -45,8 +45,10 @@ export default function LoginPage() {
   const [resetTip, setResetTip] = useState('');
   const [resetError, setResetError] = useState('');
   const [firstPasswordOpen, setFirstPasswordOpen] = useState(false);
+  const [loginSubmitting, setLoginSubmitting] = useState(false);
 
   async function handleSubmit(values: LoginFormValues) {
+    setLoginSubmitting(true);
     setError('');
     try {
       const session = loginMode === 'sms'
@@ -60,6 +62,8 @@ export default function LoginPage() {
       }
     } catch (caught) {
       setError(getErrorMessage(caught, '登录失败，请稍后重试'));
+    } finally {
+      setLoginSubmitting(false);
     }
   }
 
@@ -162,6 +166,7 @@ export default function LoginPage() {
                       { label: '验证码登录', value: 'sms' },
                     ]}
                     value={loginMode}
+                    disabled={loginSubmitting}
                     onChange={(value) => {
                       setError('');
                       setLoginMode(value as LoginMode);
@@ -201,9 +206,7 @@ export default function LoginPage() {
                 </div>
 
                 <Form.Item>
-                  <Button type="primary" htmlType="submit" block>
-                    登录企业端
-                  </Button>
+                  <EnterpriseLoginSubmitButton submitting={loginSubmitting} />
                 </Form.Item>
               </Form>
             </Card>
@@ -266,6 +269,14 @@ export default function LoginPage() {
         }}
       />
     </main>
+  );
+}
+
+export function EnterpriseLoginSubmitButton({ submitting }: { submitting: boolean }) {
+  return (
+    <Button type="primary" htmlType="submit" block loading={submitting} disabled={submitting}>
+      登录企业端
+    </Button>
   );
 }
 

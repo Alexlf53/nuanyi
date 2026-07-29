@@ -86,6 +86,34 @@ if (companySizeFromApi.formValues.companySize !== '20-99人') {
   throw new Error('Company profile must preserve company size returned by the API.');
 }
 
+const uploadedFilesFromApi = fromCompanyOnboardingApiProfile({
+  authStatus: CompanyAuthStatus.Approved,
+  companyName: '暖益科技有限公司',
+  companyShortName: '暖益科技',
+  unifiedSocialCreditCode: '91330100MA1234567X',
+  legalPersonName: '张三',
+  companyNature: '民营企业',
+  industry: '互联网/软件/信息技术',
+  registeredAddress: '浙江省杭州市西湖区古墩路 1 号',
+  accessibilityTags: [],
+  recruitmentContactName: '李四',
+  recruitmentContactMobile: '13800000000',
+  logoFile: uploadRef,
+  businessLicenseFile: {
+    ...uploadRef,
+    fileId: 'file-2',
+    fileName: 'license.png',
+    fileUrl: '/materials/dev/company-1/license.png',
+  },
+});
+
+if (
+  uploadedFilesFromApi.formValues.logoFileRef?.fileUrl !== '/materials/dev/company-1/logo.png'
+  || uploadedFilesFromApi.formValues.licenseFileRef?.fileUrl !== '/materials/dev/company-1/license.png'
+) {
+  throw new Error('Company profile file URLs must flow from the API into current form values.');
+}
+
 const submitInputWithoutLogo = toCompanyOnboardingApiSubmitInput({
   ...companyFormValues,
   logoUploaded: false,
