@@ -15,7 +15,15 @@ const uploadRef: CompanyOnboardingUploadRef = {
   mimeType: 'image/png',
   fileSize: 1024,
   uploadToken: 'upload-token-1',
+  uploadMethod: 'POST',
   uploadUrl: '/api/v1/materials/uploads/dev/company-1/logo.png',
+  headers: { 'x-upload-token': 'upload-token-1' },
+};
+
+const preparedUploadRef = {
+  ...uploadRef,
+  uploadMethod: 'POST' as const,
+  headers: { 'x-upload-token': 'upload-token-1' },
 };
 
 const companyFormValues: CompanyOnboardingFormValues = {
@@ -57,6 +65,23 @@ const submitInput = toCompanyOnboardingApiSubmitInput(companyFormValues, {
 
 if (submitInput.logoFilePatch?.action !== 'replace' || submitInput.logoFilePatch.file.fileUrl !== '/materials/dev/company-1/logo.png') {
   throw new Error('Company logo upload should submit a replace patch.');
+}
+
+const preparedSubmitInput = toCompanyOnboardingApiSubmitInput({
+  ...companyFormValues,
+  logoFileRef: preparedUploadRef,
+}, {
+  companyId: 'company-1',
+  accountId: 'account-1',
+  adminMobile: '13800000000',
+});
+
+if (
+  preparedSubmitInput.logoFilePatch?.action !== 'replace'
+  || 'uploadToken' in preparedSubmitInput.logoFilePatch.file
+  || 'uploadUrl' in preparedSubmitInput.logoFilePatch.file
+) {
+  throw new Error('Company profile save must only submit the formal file reference.');
 }
 
 if (submitInput.businessLicenseFilePatch?.action !== 'replace' || submitInput.businessLicenseFilePatch.file.fileUrl !== '/materials/dev/company-1/license.pdf') {

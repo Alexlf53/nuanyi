@@ -25,6 +25,7 @@ export function CompanyInfoCard({
   values,
   readOnly,
   logoUploaded,
+  logoPreviewUrl,
   onEdit,
   onLogoUpload,
   onLogoRemove,
@@ -32,6 +33,7 @@ export function CompanyInfoCard({
   values: CompanyOnboardingFormValues;
   readOnly: boolean;
   logoUploaded: boolean;
+  logoPreviewUrl?: string;
   onEdit?: () => void;
   onLogoUpload: (file?: File) => void;
   onLogoRemove: () => void;
@@ -70,6 +72,7 @@ export function CompanyInfoCard({
             <LogoUploadControl
               uploaded={logoUploaded}
               logoUrl={values.logoFileRef?.fileUrl}
+              previewUrl={logoPreviewUrl}
               onUpload={onLogoUpload}
               onRemove={onLogoRemove}
             />
@@ -157,16 +160,18 @@ export function CompanyInfoCard({
 function LogoUploadControl({
   uploaded,
   logoUrl,
+  previewUrl,
   onUpload,
   onRemove,
 }: {
   uploaded: boolean;
   logoUrl?: string;
+  previewUrl?: string;
   onUpload: (file?: File) => void;
   onRemove: () => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const previewUrl = useCompanyMaterialPreview(logoUrl);
+  const resolvedPreviewUrl = useCompanyMaterialPreview(previewUrl ?? logoUrl);
 
   return (
     <div className="enterprise-logo-upload-control">
@@ -191,7 +196,7 @@ function LogoUploadControl({
           </Button>
         )}
       </Flex>
-      {uploaded && previewUrl ? <Image className="enterprise-material-thumbnail" preview src={previewUrl} alt="公司材料图片" /> : null}
+      {uploaded && resolvedPreviewUrl ? <Image className="enterprise-material-thumbnail" preview src={resolvedPreviewUrl} alt="公司材料图片" /> : null}
     </div>
   );
 }
