@@ -1,6 +1,9 @@
 import type { CompanyOnboardingSessionContext } from './company-onboarding-api-adapter';
 import type { CompanyOnboardingUploadRef } from './company-onboarding-model';
-import { buildEnterpriseApiHeaders, requestEnterpriseApiDataWithError, resolveEnterpriseApiUrl } from '../../enterprise-session/enterprise-api-transport';
+import {
+  requestEnterpriseApiDataWithError,
+  resolveEnterpriseApiUrl,
+} from '../../enterprise-session/enterprise-api-transport';
 
 export const companyFileEndpoints = {
   prepareLogoUpload: '/api/v1/enterprise/company/files/logo/prepare',
@@ -32,14 +35,20 @@ export async function prepareCompanyLicenseUpload(
 export async function uploadPreparedCompanyFile(
   prepared: CompanyOnboardingUploadRef,
   file: File,
-  sessionContext: CompanyOnboardingSessionContext,
-): Promise<void> {
+): Promise<CompanyOnboardingUploadRef> {
   const response = await fetch(resolveEnterpriseApiUrl(prepared.uploadUrl), {
-    method: 'POST',
-    headers: buildEnterpriseApiHeaders({ 'content-type': file.type, 'x-upload-token': prepared.uploadToken }, sessionContext),
+    method: prepared.uploadMethod,
+    headers: {
+      ...prepared.headers,
+      'content-type': file.type,
+    },
     body: file,
   });
-  if (!response.ok) throw new Error('文件上传失败，请稍后重试');
+  const payload = await response.json() as { success: boolean };
+  if (!response.ok || !payload.success) {
+    throw new Error('文件上传失败，请稍后重试');
+  }
+  return prepared;
 }
 
 async function requestCompanyFilePrepare(

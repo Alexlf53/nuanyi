@@ -61,5 +61,7 @@ export interface CompanyOnboardingFileRef {
 
 export interface CompanyOnboardingUploadRef extends CompanyOnboardingFileRef {
   uploadToken: string;
+  uploadMethod: 'POST';
   uploadUrl: string;
+  headers: Record<string, string>;
 }

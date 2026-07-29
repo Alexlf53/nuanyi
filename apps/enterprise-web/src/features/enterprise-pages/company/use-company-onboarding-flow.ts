@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { CompanyAuthStatus, type EnterpriseSession } from '@nuanyi/shared-kernel';
 import type { FormInstance, FormProps } from 'antd';
@@ -52,6 +52,33 @@ export function useCompanyOnboardingFlow({
   const [loadError, setLoadError] = useState<string>();
   const [reloadTick, setReloadTick] = useState(0);
   const [messageApi, messageContextHolder] = message.useMessage();
+  const localPreviewUrlsRef = useRef<{ license?: string; logo?: string }>({});
+  const [licensePreviewUrl, setLicensePreviewUrl] = useState<string>();
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState<string>();
+
+  const clearLocalPreview = useCallback((kind: 'license' | 'logo') => {
+    const url = localPreviewUrlsRef.current[kind];
+    if (url) {
+      URL.revokeObjectURL(url);
+      delete localPreviewUrlsRef.current[kind];
+    }
+    if (kind === 'license') setLicensePreviewUrl(undefined);
+    else setLogoPreviewUrl(undefined);
+  }, []);
+
+  const setLocalPreview = useCallback((kind: 'license' | 'logo', file: File) => {
+    clearLocalPreview(kind);
+    const url = URL.createObjectURL(file);
+    localPreviewUrlsRef.current[kind] = url;
+    if (kind === 'license') setLicensePreviewUrl(url);
+    else setLogoPreviewUrl(url);
+  }, [clearLocalPreview]);
+
+  useEffect(() => () => {
+    const { license, logo } = localPreviewUrlsRef.current;
+    if (license) URL.revokeObjectURL(license);
+    if (logo) URL.revokeObjectURL(logo);
+  }, []);
 
   const auditFlags = onboardingState.auditFlags ?? defaultCompanyOnboardingAuditFlags;
   const visibleReview = getVisibleReview(uiMode, onboardingState.review, auditFlags);
@@ -65,13 +92,17 @@ export function useCompanyOnboardingFlow({
   const displayValues = isReadOnly ? onboardingState.formValues : editableInitialValues;
 
   const resetToNotSubmitted = useCallback(() => {
+    clearLocalPreview('license');
+    clearLocalPreview('logo');
     setOnboardingState(initialCompanyOnboardingState);
     setUiMode('not_submitted');
     setLicenseUploaded(false);
     setLogoUploaded(false);
-  }, []);
+  }, [clearLocalPreview]);
 
   const applyLoadedState = useCallback((nextState: CompanyOnboardingState) => {
+    clearLocalPreview('license');
+    clearLocalPreview('logo');
     setOnboardingState(nextState);
     setLicenseUploaded(nextState.formValues.licenseUploaded);
     setLogoUploaded(nextState.formValues.logoUploaded);
@@ -83,7 +114,7 @@ export function useCompanyOnboardingFlow({
       nextState.formValues.licenseUploaded,
       nextState.formValues.logoUploaded,
     ));
-  }, [form]);
+  }, [clearLocalPreview, form]);
 
   useEffect(() => {
     let ignore = false;
@@ -195,8 +226,9 @@ export function useCompanyOnboardingFlow({
         mimeType: file.type || undefined,
         fileSize: file.size || undefined,
       }, sessionContext);
-      await uploadPreparedCompanyFile(prepared, file, sessionContext);
+      await uploadPreparedCompanyFile(prepared, file);
       setLicenseUploaded(true);
+      setLocalPreview('license', file);
       form.setFieldsValue({
         ...getEditableInitialValues(form.getFieldsValue(true), true, logoUploaded),
         companyName: recognizedLicenseFields.companyName,
@@ -212,6 +244,7 @@ export function useCompanyOnboardingFlow({
   }
 
   function handleLicenseRemove() {
+    clearLocalPreview('license');
     setLicenseUploaded(false);
     setSubmitError(undefined);
     clearRejectedLicenseFields();
@@ -244,8 +277,9 @@ export function useCompanyOnboardingFlow({
         mimeType: file.type || undefined,
         fileSize: file.size || undefined,
       }, sessionContext);
-      await uploadPreparedCompanyFile(prepared, file, sessionContext);
+      await uploadPreparedCompanyFile(prepared, file);
       setLogoUploaded(true);
+      setLocalPreview('logo', file);
       form.setFieldsValue({
         ...form.getFieldsValue(true),
         logoUploaded: true,
@@ -259,6 +293,7 @@ export function useCompanyOnboardingFlow({
   }
 
   function handleLogoRemove() {
+    clearLocalPreview('logo');
     setLogoUploaded(false);
     setSubmitError(undefined);
     form.setFieldsValue({
@@ -283,9 +318,11 @@ export function useCompanyOnboardingFlow({
     isReadOnly,
     isSubmitSuccess,
     licenseUploaded,
+    licensePreviewUrl,
     loadError,
     loading,
     logoUploaded,
+    logoPreviewUrl,
     messageContextHolder,
     submitError,
     submitting,

@@ -33,9 +33,11 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
     isReadOnly: isProfileReadOnly,
     isSubmitSuccess,
     licenseUploaded,
+    licensePreviewUrl,
     loadError,
     loading,
     logoUploaded,
+    logoPreviewUrl,
     messageContextHolder,
     submitError,
     submitting,
@@ -119,7 +121,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
                 <Space className="enterprise-license-upload-step" orientation="vertical" size={16}>
                   <LicenseInfoCard
                     licenseUploaded={licenseUploaded}
-                    licenseUrl={currentFormValues.licenseFileRef?.fileUrl}
+                    licenseUrl={licensePreviewUrl ?? currentFormValues.licenseFileRef?.fileUrl}
                     onUpload={handleLicenseUpload}
                     onRemove={handleLicenseRemove}
                   />
@@ -127,6 +129,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
                     values={{ ...displayValues, logoFileRef: currentFormValues.logoFileRef }}
                     readOnly={false}
                     logoUploaded={logoUploaded}
+                    logoPreviewUrl={logoPreviewUrl}
                     onLogoUpload={handleLogoUpload}
                     onLogoRemove={handleLogoRemove}
                   />
