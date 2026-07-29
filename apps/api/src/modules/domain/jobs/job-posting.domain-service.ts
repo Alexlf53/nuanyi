@@ -172,27 +172,27 @@ export class JobPostingDomainService {
 
     const now = new Date().toISOString();
     const pendingJob = {
-        ...job,
-        status: JobStatus.PendingAudit,
-        rejectReason: null,
-        submittedAt: now,
-        updatedAt: now,
-        latestUpdatedAt: now,
-        publisherAccountId: scope.accountId,
+      ...job,
+      status: JobStatus.PendingAudit,
+      rejectReason: null,
+      submittedAt: now,
+      updatedAt: now,
+      latestUpdatedAt: now,
+      publisherAccountId: scope.accountId,
     };
     const history = {
-        operation: JobPostingLogOperations.SubmitAudit,
-        fromStatus: job.status,
-        toStatus: JobStatus.PendingAudit,
-        operatorId: scope.accountId,
-        remark: null,
-        time: now,
+      operation: JobPostingLogOperations.SubmitAudit,
+      fromStatus: job.status,
+      toStatus: JobStatus.PendingAudit,
+      operatorId: scope.accountId,
+      remark: null,
+      time: now,
     };
     return job.auditTaskId
       ? this.prismaRepository.updateWithHistory({
-        job: pendingJob,
-        history: { ...history, auditTaskId: job.auditTaskId, jobId: job.jobId },
-      })
+          job: pendingJob,
+          history: { ...history, auditTaskId: job.auditTaskId, jobId: job.jobId },
+        })
       : this.prismaRepository.createAuditTaskWithHistory({ job: pendingJob, history });
   }
 

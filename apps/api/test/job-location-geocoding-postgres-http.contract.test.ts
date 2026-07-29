@@ -69,6 +69,33 @@ async function createEnterpriseSession(prisma: PrismaService, url: string, compa
   return { token: login.body.token, accountId: account.id };
 }
 
+async function createAdminSession(prisma: PrismaService, url: string) {
+  const phone = `1${String(Date.now() + Math.floor(Math.random() * 999)).slice(-10)}`;
+  const password = createPasswordHash('123456');
+  const role = await prisma.rbacRole.findFirstOrThrow({
+    where: { surface: 'platform', code: 'platform_admin' },
+  });
+  const account = await prisma.authAccount.create({
+    data: {
+      surface: 'admin',
+      accountKey: `job-location-admin-${randomUUID()}`,
+      phone,
+      passwordHash: password.passwordHash,
+      passwordSalt: password.passwordSalt,
+      status: 'active',
+    },
+    select: { id: true },
+  });
+  await prisma.rbacAccountRole.create({ data: { accountId: account.id, roleId: role.id } });
+  const login = await json<{ token: string }>(url, '/api/v1/admin/auth/login/password', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ credential: phone, password: '123456' }),
+  });
+  assert.equal(login.status, 201, JSON.stringify(login.body));
+  return { token: login.body.token, accountId: account.id };
+}
+
 async function createApprovedOnboarding(prisma: PrismaService, companyId: string, companyName: string) {
   const now = new Date();
   await prisma.companyOnboardingAuditTask.create({ data: { id: `job-location-onboarding-${randomUUID()}`, auditType: 'company_onboarding', companyId, adminMobile: '13812345678', companyName, unifiedSocialCreditCode: `credit-${randomUUID()}`, legalPersonName: '负责人', companyNature: 'private', industry: 'internet', registeredAddress: '杭州市西湖区', accessibilityTags: [], recruitmentContactName: '招聘负责人', recruitmentContactMobile: '13812345678', companyBenefits: [], authStatus: 'approved', status: 'approved', submittedAt: now, latestUpdatedAt: now, uniqueKey: `job-location-${randomUUID()}` } });
@@ -85,10 +112,13 @@ async function main() {
   const suffix = randomUUID();
   const companyA = `job-location-company-a-${suffix}`;
   const companyB = `job-location-company-b-${suffix}`;
+  let adminAccountId: string | undefined;
   let runtime = await boot();
   try {
     const sessionA = await createEnterpriseSession(runtime.prisma, runtime.url, companyA);
     const sessionB = await createEnterpriseSession(runtime.prisma, runtime.url, companyB);
+    const admin = await createAdminSession(runtime.prisma, runtime.url);
+    adminAccountId = admin.accountId;
     await createApprovedOnboarding(runtime.prisma, companyA, '职位审核真实公司全称');
     await createApprovedOnboarding(runtime.prisma, companyB, '职位审核隔离公司全称');
 
@@ -229,6 +259,24 @@ async function main() {
     assert.equal(persisted.address, '文三路 90 号');
     assert.equal(persisted.longitude.toString(), '120.111111');
     assert.equal(persisted.latitude.toString(), '30.222222');
+
+    const submitted = await json<{ success: true; data: { auditTaskId: string } }>(
+      runtime.url,
+      `/api/v1/enterprise/jobs/${created.body.data.jobId}/submit`,
+      { method: 'POST', headers: headers(sessionA.token) },
+    );
+    assert.equal(submitted.status, 201, JSON.stringify(submitted.body));
+    const audits = await json<{
+      success: true;
+      data: { items: Array<{ auditTaskId: string; companyId: string; companyName: string }> };
+    }>(runtime.url, `/api/v1/admin/job-posting-audit-tasks?keyword=${encodeURIComponent('Java')}`, {
+      headers: headers(admin.token),
+    });
+    assert.equal(audits.status, 200, JSON.stringify(audits.body));
+    const audit = audits.body.data.items.find((item) => item.auditTaskId === submitted.body.data.auditTaskId);
+    assert.equal(audit?.auditTaskId, submitted.body.data.auditTaskId);
+    assert.equal(audit?.companyId, companyA);
+    assert.equal(audit?.companyName, '职位审核真实公司全称');
   } finally {
     resetMockLocationGeocodingProviderState();
     await runtime.prisma.authSession.deleteMany({ where: { companyId: { in: [companyA, companyB] } } });
@@ -243,6 +291,11 @@ async function main() {
     await runtime.prisma.job.deleteMany({ where: { companyId: { in: [companyA, companyB] } } });
     await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId: { in: [companyA, companyB] } } });
     await runtime.prisma.authAccount.deleteMany({ where: { companyId: { in: [companyA, companyB] } } });
+    if (adminAccountId) {
+      await runtime.prisma.authSession.deleteMany({ where: { accountId: adminAccountId } });
+      await runtime.prisma.rbacAccountRole.deleteMany({ where: { accountId: adminAccountId } });
+      await runtime.prisma.authAccount.delete({ where: { id: adminAccountId } });
+    }
     await runtime.app.close();
     delete process.env.NUNYI_API_LOCATION_GEOCODING_PROVIDER;
   }
