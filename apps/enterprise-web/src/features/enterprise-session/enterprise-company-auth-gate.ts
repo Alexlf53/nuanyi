@@ -88,7 +88,8 @@ async function getEnterpriseCompanyProfile(
 }
 
 function getEnterpriseServerApiBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_BASE_URL
+  return process.env.ENTERPRISE_API_PROXY_ORIGIN
+    ?? process.env.NEXT_PUBLIC_API_BASE_URL
     ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL
     ?? 'http://127.0.0.1:3001';
 }
