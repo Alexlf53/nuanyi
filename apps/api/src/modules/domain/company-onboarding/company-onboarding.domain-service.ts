@@ -375,7 +375,7 @@ export class CompanyOnboardingDomainService {
         unifiedSocialCreditCode: task.company.unifiedSocialCreditCode,
         landlinePhone: task.company.landlinePhone ?? undefined
       },
-      logs: this.repository.listAuditHistoryByUniqueKey(task.uniqueKey).map((entry) => ({
+      logs: this.repository.listAuditHistoryByAuditTaskId(task.auditTaskId).map((entry) => ({
         operation: entry.operation,
         time: entry.createdAt,
         remark: entry.reason
@@ -385,7 +385,7 @@ export class CompanyOnboardingDomainService {
 
   async getLogsByAuditTaskIdRuntime(auditTaskId: string): Promise<CompanyOnboardingAuditLogsResult> {
     const task = await this.getByIdRuntime(auditTaskId);
-    const logs = await this.repository.listAuditHistoryByUniqueKeyRuntime(task.uniqueKey);
+    const logs = await this.repository.listAuditHistoryByAuditTaskIdRuntime(task.auditTaskId);
     return {
       profile: {
         adminMobile: task.company.adminMobile,

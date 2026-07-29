@@ -22,14 +22,20 @@ export class CompanyOnboardingRepository {
 
   // 当前入驻审核联调用内存态打通三端闭环；生产化前必须迁到 Prisma 事务、真实 session/RBAC 与文件归属校验。
   async savePending(task: Omit<CompanyOnboardingAuditTask, 'auditTaskId'>): Promise<CompanyOnboardingAuditTask> {
-    const auditTaskId = `company-onboarding-audit-${this.sequence}`;
-    this.sequence += 1;
+    const previous = this.findLatestByCompanyId(task.company.companyId);
+    const auditTaskId = previous?.auditTaskId ?? `company-onboarding-audit-${this.sequence}`;
+    if (!previous) {
+      this.sequence += 1;
+    }
 
     const savedTask: CompanyOnboardingAuditTask = {
       ...task,
       auditTaskId
     };
 
+    if (previous && previous.uniqueKey !== savedTask.uniqueKey) {
+      this.latestAuditTaskIdByUniqueKey.delete(previous.uniqueKey);
+    }
     this.auditTasks.set(auditTaskId, savedTask);
     this.latestAuditTaskIdByCompanyId.set(savedTask.company.companyId, auditTaskId);
     this.latestAuditTaskIdByUniqueKey.set(savedTask.uniqueKey, auditTaskId);
@@ -38,7 +44,7 @@ export class CompanyOnboardingRepository {
       auditTaskId,
       uniqueKey: savedTask.uniqueKey,
       operation: CompanyOnboardingLogOperations.Submit,
-      fromStatus: null,
+      fromStatus: previous?.status ?? null,
       toStatus: savedTask.status,
       operatorId: savedTask.company.companyId,
       reason: null,
@@ -143,6 +149,10 @@ export class CompanyOnboardingRepository {
     return this.listAuditHistoryByUniqueKey(uniqueKey);
   }
 
+  async listAuditHistoryByAuditTaskIdRuntime(auditTaskId: string): Promise<CompanyOnboardingAuditHistoryEntry[]> {
+    return this.listAuditHistoryByAuditTaskId(auditTaskId);
+  }
+
   async saveReviewRuntime(
     task: CompanyOnboardingAuditTask,
     auditHistory: CompanyOnboardingAuditHistoryEntry,
@@ -178,6 +188,10 @@ export class CompanyOnboardingRepository {
       .flat()
       .filter((entry) => entry.uniqueKey === uniqueKey)
       .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+  }
+
+  listAuditHistoryByAuditTaskId(auditTaskId: string): CompanyOnboardingAuditHistoryEntry[] {
+    return this.auditHistories.get(auditTaskId) ?? [];
   }
 }
 

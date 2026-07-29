@@ -18,6 +18,7 @@ interface CompanyOnboardingPrismaTransaction {
   companyOnboardingAuditTask: {
     create(args: Record<string, unknown>): Promise<unknown>;
     update(args: Record<string, unknown>): Promise<unknown>;
+    upsert(args: Record<string, unknown>): Promise<Record<string, unknown>>;
     findFirst(args: Record<string, unknown>): Promise<Record<string, unknown> | null>;
     findUnique(args: Record<string, unknown>): Promise<Record<string, unknown> | null>;
     findMany(args: Record<string, unknown>): Promise<Array<Record<string, unknown>>>;
@@ -27,6 +28,7 @@ interface CompanyOnboardingPrismaTransaction {
   file: {
     upsert(args: Record<string, unknown>): Promise<unknown>;
     findUnique(args: Record<string, unknown>): Promise<PrismaFileRow | null>;
+    findMany(args: Record<string, unknown>): Promise<PrismaFileRow[]>;
   };
   companyOnboardingAuditHistory: {
     create(args: Record<string, unknown>): Promise<unknown>;
@@ -138,7 +140,24 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
       }),
     ]);
 
-    const tasks = rows.map((row) => this.toTaskWithoutFiles(row as unknown as PrismaCompanyOnboardingAuditTaskRow));
+    const taskRows = rows as unknown as PrismaCompanyOnboardingAuditTaskRow[];
+    const logoFileIds = taskRows.flatMap((task) => task.logoFileId ? [task.logoFileId] : []);
+    const logoFiles = logoFileIds.length > 0
+      ? await this.prisma.file.findMany({ where: { id: { in: logoFileIds } } })
+      : [];
+    const logoFileById = new Map(logoFiles.map((file) => [file.id, file]));
+    const tasks = taskRows.map((row) => {
+      const task = this.toTaskWithoutFiles(row);
+      return {
+        ...task,
+        company: {
+          ...task.company,
+          logoFile: row.logoFileId
+            ? this.toCompanyFileAsset(logoFileById.get(row.logoFileId) ?? null, row.companyId, 'company_logo')
+            : null,
+        },
+      };
+    });
     const taskIds = tasks.map((task) => task.auditTaskId);
     const [auditHistoryCounts, operationLogCounts] = await Promise.all([
       this.prisma.companyOnboardingAuditHistory.groupBy({
@@ -167,64 +186,37 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
   }
 
   override async savePending(task: Omit<CompanyOnboardingAuditTask, 'auditTaskId'>): Promise<CompanyOnboardingAuditTask> {
-    const saved: CompanyOnboardingAuditTask = {
-      ...task,
-      auditTaskId: `company-onboarding-audit-${randomUUID()}`,
-    };
-    const auditHistory = {
-      auditTaskId: saved.auditTaskId,
-      uniqueKey: saved.uniqueKey,
-      operation: '企业提交审核' as const,
-      fromStatus: null,
-      toStatus: saved.status,
-      operatorId: saved.company.companyId,
-      reason: null,
-      createdAt: saved.submittedAt,
-    } satisfies CompanyOnboardingAuditHistoryEntry;
-    const operationLog = {
-      auditTaskId: saved.auditTaskId,
-      action: 'submit' as const,
-      operatorId: saved.company.companyId,
-      createdAt: saved.submittedAt,
-    } satisfies CompanyOnboardingOperationLogEntry;
-
-    await this.prisma.$transaction(async (tx) => {
-      await tx.companyOnboardingAuditTask.create({
-        data: {
-          id: saved.auditTaskId,
-          auditType: saved.auditType,
-          companyId: saved.company.companyId,
-          adminMobile: saved.company.adminMobile,
-          companyName: saved.company.companyName,
-          companyShortName: saved.company.companyShortName,
-          unifiedSocialCreditCode: saved.company.unifiedSocialCreditCode,
-          legalPersonName: saved.company.legalPersonName,
-          companyNature: saved.company.companyNature,
-          companySize: saved.company.companySize ?? null,
-          industry: saved.company.industry,
-          registeredAddress: saved.company.registeredAddress,
-          accessibilityTags: saved.company.accessibilityTags,
-          recruitmentContactName: saved.company.recruitmentContactName,
-          recruitmentContactMobile: saved.company.recruitmentContactMobile,
-          landlinePhone: saved.company.landlinePhone,
-          wechatId: saved.company.wechatId,
-          contactEmail: saved.company.contactEmail,
-          companyBenefits: saved.company.companyBenefits,
-          companyIntroduction: saved.company.companyIntroduction,
-          mainBusiness: saved.company.mainBusiness,
-          talentDevelopment: saved.company.talentDevelopment,
-          logoFileId: saved.company.logoFile?.fileId ?? null,
-          businessLicenseFileId: saved.company.businessLicenseFile?.fileId ?? null,
-          authStatus: saved.authStatus,
-          status: saved.status,
-          rejectReason: saved.rejectReason,
-          submittedAt: new Date(saved.submittedAt),
-          reviewedAt: saved.reviewedAt ? new Date(saved.reviewedAt) : null,
-          latestUpdatedAt: new Date(saved.latestUpdatedAt),
-          uniqueKey: saved.uniqueKey,
-          reviewerId: saved.reviewerId,
-        },
+    const nextTaskId = `company-onboarding-audit-${randomUUID()}`;
+    const result = await this.prisma.$transaction(async (tx) => {
+      const previous = await tx.companyOnboardingAuditTask.findUnique({
+        where: { companyId: task.company.companyId },
+        select: { id: true, status: true },
       });
+      const row = await tx.companyOnboardingAuditTask.upsert({
+        where: { companyId: task.company.companyId },
+        create: { id: nextTaskId, ...toAuditTaskWriteData(task) },
+        update: toAuditTaskWriteData(task),
+      });
+      const saved: CompanyOnboardingAuditTask = {
+        ...task,
+        auditTaskId: row.id as string,
+      };
+      const auditHistory = {
+        auditTaskId: saved.auditTaskId,
+        uniqueKey: saved.uniqueKey,
+        operation: '企业提交审核' as const,
+        fromStatus: (previous?.status as CompanyOnboardingAuthStatus | undefined) ?? null,
+        toStatus: saved.status,
+        operatorId: saved.company.companyId,
+        reason: null,
+        createdAt: saved.submittedAt,
+      } satisfies CompanyOnboardingAuditHistoryEntry;
+      const operationLog = {
+        auditTaskId: saved.auditTaskId,
+        action: 'submit' as const,
+        operatorId: saved.company.companyId,
+        createdAt: saved.submittedAt,
+      } satisfies CompanyOnboardingOperationLogEntry;
       if (saved.company.businessLicenseFile) {
         await tx.file.upsert({
           where: { id: saved.company.businessLicenseFile.fileId },
@@ -298,13 +290,14 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
       if (saved.status === 'approved') {
         await this.upsertDefaultMemberProfile(tx, saved.company.companyId, saved.latestUpdatedAt);
       }
+      return { saved, auditHistory, operationLog };
     });
 
-    this.appendAuditHistory(auditHistory);
-    this.appendOperationLog(operationLog);
-    await super.saveReview(saved);
+    this.appendAuditHistory(result.auditHistory);
+    this.appendOperationLog(result.operationLog);
+    await super.saveReview(result.saved);
 
-    return saved;
+    return result.saved;
   }
 
   override async saveReview(task: CompanyOnboardingAuditTask): Promise<CompanyOnboardingAuditTask> {
@@ -354,6 +347,23 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
   override async listAuditHistoryByUniqueKeyRuntime(uniqueKey: string): Promise<CompanyOnboardingAuditHistoryEntry[]> {
     const rows = await this.prisma.companyOnboardingAuditHistory.findMany({
       where: { uniqueKey },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map((row) => ({
+      auditTaskId: row.auditTaskId,
+      uniqueKey: row.uniqueKey,
+      operation: row.operation as CompanyOnboardingAuditHistoryEntry['operation'],
+      fromStatus: row.fromStatus as CompanyOnboardingAuthStatus | null,
+      toStatus: row.toStatus as CompanyOnboardingAuthStatus,
+      operatorId: row.operatorId,
+      reason: row.reason,
+      createdAt: row.createdAt.toISOString(),
+    }));
+  }
+
+  override async listAuditHistoryByAuditTaskIdRuntime(auditTaskId: string): Promise<CompanyOnboardingAuditHistoryEntry[]> {
+    const rows = await this.prisma.companyOnboardingAuditHistory.findMany({
+      where: { auditTaskId },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
     return rows.map((row) => ({
@@ -559,6 +569,42 @@ function toCountByAuditTaskId(rows: PrismaAuditTaskCountRow[]): Map<string, numb
   return new Map(rows.map((row) => [row.auditTaskId, row._count._all]));
 }
 
+function toAuditTaskWriteData(task: Omit<CompanyOnboardingAuditTask, 'auditTaskId'>) {
+  return {
+    auditType: task.auditType,
+    companyId: task.company.companyId,
+    adminMobile: task.company.adminMobile,
+    companyName: task.company.companyName,
+    companyShortName: task.company.companyShortName,
+    unifiedSocialCreditCode: task.company.unifiedSocialCreditCode,
+    legalPersonName: task.company.legalPersonName,
+    companyNature: task.company.companyNature,
+    companySize: task.company.companySize ?? null,
+    industry: task.company.industry,
+    registeredAddress: task.company.registeredAddress,
+    accessibilityTags: task.company.accessibilityTags,
+    recruitmentContactName: task.company.recruitmentContactName,
+    recruitmentContactMobile: task.company.recruitmentContactMobile,
+    landlinePhone: task.company.landlinePhone,
+    wechatId: task.company.wechatId,
+    contactEmail: task.company.contactEmail,
+    companyBenefits: task.company.companyBenefits,
+    companyIntroduction: task.company.companyIntroduction,
+    mainBusiness: task.company.mainBusiness,
+    talentDevelopment: task.company.talentDevelopment,
+    logoFileId: task.company.logoFile?.fileId ?? null,
+    businessLicenseFileId: task.company.businessLicenseFile?.fileId ?? null,
+    authStatus: task.authStatus,
+    status: task.status,
+    rejectReason: task.rejectReason,
+    submittedAt: new Date(task.submittedAt),
+    reviewedAt: task.reviewedAt ? new Date(task.reviewedAt) : null,
+    latestUpdatedAt: new Date(task.latestUpdatedAt),
+    uniqueKey: task.uniqueKey,
+    reviewerId: task.reviewerId,
+  };
+}
+
 export function createCompanyOnboardingPrismaRepositoryFromUnknown(
   prisma: unknown,
 ): CompanyOnboardingPrismaRepository | null {
@@ -568,6 +614,7 @@ export function createCompanyOnboardingPrismaRepositoryFromUnknown(
     typeof candidate.$transaction !== 'function' ||
     !candidate.companyOnboardingAuditTask ||
     typeof candidate.companyOnboardingAuditTask.create !== 'function' ||
+    typeof candidate.companyOnboardingAuditTask.upsert !== 'function' ||
     typeof candidate.companyOnboardingAuditTask.findFirst !== 'function' ||
     typeof candidate.companyOnboardingAuditTask.findMany !== 'function' ||
     typeof candidate.companyOnboardingAuditTask.count !== 'function' ||
@@ -575,6 +622,7 @@ export function createCompanyOnboardingPrismaRepositoryFromUnknown(
     !candidate.file ||
     typeof candidate.file.upsert !== 'function' ||
     typeof candidate.file.findUnique !== 'function' ||
+    typeof candidate.file.findMany !== 'function' ||
     !candidate.companyOnboardingAuditHistory ||
     typeof candidate.companyOnboardingAuditHistory.create !== 'function' ||
     typeof candidate.companyOnboardingAuditHistory.findMany !== 'function' ||

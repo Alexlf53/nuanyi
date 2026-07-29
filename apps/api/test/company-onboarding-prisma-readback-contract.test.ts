@@ -66,6 +66,7 @@ const prisma = {
   companyOnboardingAuditTask: {
     create: async () => undefined,
     update: async () => undefined,
+    upsert: async () => taskRow,
     findFirst: async () => taskRow,
     findUnique: async () => null,
     findMany: async () => [],
@@ -73,6 +74,7 @@ const prisma = {
   file: {
     upsert: async () => undefined,
     findUnique: async ({ where }: { where: { id: string } }) => files.get(where.id) ?? null,
+    findMany: async () => [],
   },
   companyOnboardingAuditHistory: {
     create: async () => undefined,
