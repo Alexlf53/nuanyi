@@ -15,6 +15,8 @@ function createProfileOverview(resume: ResumeCenterViewModel): ProfileOverview {
   return {
     id: resume.userId,
     name,
+    disabilityType: resume.disabilityInfo.disabilityType === '残疾类别待补充' ? undefined : resume.disabilityInfo.disabilityType,
+    disabilityLevel: resume.disabilityInfo.disabilityLevel === '等级待补充' ? undefined : resume.disabilityInfo.disabilityLevel,
     avatarText: name.slice(0, 1) || '我',
     realNameAuthStatus: '实名状态待同步',
     realNameAuthStatusTone: 'muted',

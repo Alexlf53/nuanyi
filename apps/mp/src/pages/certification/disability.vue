@@ -32,14 +32,12 @@ const view = ref<DisabilityCertificationPendingViewModel>(getDisabilityCertifica
 const loading = ref(true);
 const saving = ref(false);
 const busyKey = ref('');
-const error = ref('');
 const disabilityType = ref('');
 const disabilityLevel = ref('');
 const { largeTextEnabled } = useLargeText();
 
 async function refreshCertificationView() {
   loading.value = true;
-  error.value = '';
   try {
     view.value = await loadDisabilityCertificationView();
     if (!disabilityType.value) disabilityType.value = view.value.disabilityType ?? '';
@@ -97,7 +95,6 @@ function selectDisabilityLevel(event: { detail: { value: string } }) {
 async function handleUpload(materialType: DisabilityCertificationMaterialType, replaceMaterialId?: string) {
   const key = `${materialType}:${replaceMaterialId ?? 'new'}`;
   busyKey.value = key;
-  error.value = '';
   try {
     const selected = await chooseCertificationFile(materialType);
     if (!selected) return;
@@ -105,7 +102,7 @@ async function handleUpload(materialType: DisabilityCertificationMaterialType, r
     await uploadMiniappPreparedFile({ uploadUrl: buildMpRequestURL(preparation.uploadUrl), uploadToken: preparation.uploadToken, headers: preparation.headers, filePath: selected.path });
     view.value = await commitMiniappDisabilityCertificationMaterialUpload({ materialType, fileId: preparation.fileId, fileName: selected.name, mimeType: selected.mimeType, fileSize: selected.size, uploadToken: preparation.uploadToken, replaceMaterialId });
   } catch (uploadError) {
-    error.value = uploadError instanceof Error ? uploadError.message : '材料上传失败，请重试';
+    uni.showToast({ title: uploadError instanceof Error ? uploadError.message : '材料上传失败，请重试', icon: 'none' });
   } finally {
     busyKey.value = '';
   }
@@ -113,11 +110,10 @@ async function handleUpload(materialType: DisabilityCertificationMaterialType, r
 
 async function handleRemove(materialId: string) {
   busyKey.value = `remove:${materialId}`;
-  error.value = '';
   try {
     view.value = await deleteMiniappDisabilityCertificationMaterial(materialId);
   } catch (removeError) {
-    error.value = removeError instanceof Error ? removeError.message : '材料删除失败，请重试';
+    uni.showToast({ title: removeError instanceof Error ? removeError.message : '材料删除失败，请重试', icon: 'none' });
   } finally {
     busyKey.value = '';
   }
@@ -156,13 +152,12 @@ async function handleSubmit() {
     return;
   }
   saving.value = true;
-  error.value = '';
   try {
     view.value = await submitMiniappDisabilityCertification({ disabilityType: disabilityType.value.trim(), disabilityLevel: disabilityLevel.value.trim() });
     uni.$emit('profile-overview-changed');
     uni.showToast({ title: '认证资料已提交', icon: 'none' });
   } catch (submitError) {
-    error.value = submitError instanceof Error ? submitError.message : '认证提交失败，请重试';
+    uni.showToast({ title: submitError instanceof Error ? submitError.message : '认证提交失败，请重试', icon: 'none' });
   } finally {
     saving.value = false;
   }
@@ -193,7 +188,7 @@ onLoad(async () => {
           </picker>
         </view>
       </view>
-      <SafeMaterialPreview :materials="view.requiredMaterials" :busy-key="busyKey" :error="error" :disabled="view.actionDisabled" :read-only="view.status.key === 'approved'" @upload="handleUpload" @remove="handleRemove" @preview="handlePreview" />
+      <SafeMaterialPreview :materials="view.requiredMaterials" :busy-key="busyKey" :disabled="view.actionDisabled" :read-only="view.status.key === 'approved'" @upload="handleUpload" @remove="handleRemove" @preview="handlePreview" />
     </template>
     <BottomActionBar v-if="!loading && view.pendingNotice.state !== 'error' && !view.actionDisabled" aria-label="残障认证操作" :primary-text="view.actionText" :primary-disabled="saving || Boolean(busyKey)" @primary="handleSubmit" />
   </view>

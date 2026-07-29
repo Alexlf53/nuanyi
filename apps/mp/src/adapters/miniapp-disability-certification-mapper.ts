@@ -44,6 +44,7 @@ interface StatusView {
   label: string;
   tone: ApplicationStatusTone;
   description: string;
+  rejectReason?: string;
   sourceText: string;
 }
 
@@ -132,7 +133,8 @@ function mapStatus(dto: MiniappDisabilityCertificationCurrentDto): StatusView {
     key: dto.status,
     label: dto.statusMeta.label,
     tone: toTone(dto.statusMeta.tone),
-    description: dto.rejectReason ? `${dto.statusMeta.description} 驳回原因：${dto.rejectReason}` : dto.statusMeta.description,
+    description: dto.statusMeta.description,
+    rejectReason: dto.rejectReason ?? undefined,
     sourceText: '平台同步'
   };
 }

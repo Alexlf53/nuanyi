@@ -37,6 +37,9 @@ defineEmits<{
         />
         <view class="profile-large-mode__account-copy">
           <text class="profile-large-mode__name">{{ profile.name }}</text>
+          <text v-if="profile.disabilityType || profile.disabilityLevel" class="profile-large-mode__disability-info">
+            {{ [profile.disabilityType, profile.disabilityLevel].filter(Boolean).join(' · ') }}
+          </text>
         </view>
         <text class="profile-large-mode__chevron" aria-hidden="true">›</text>
       </view>
@@ -113,6 +116,12 @@ defineEmits<{
   gap: 32rpx;
 }
 
+.profile-large-mode__disability-info {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
 .profile-large-mode__chevron {
   flex: none;
   color: var(--ny-color-text-muted);
@@ -126,7 +135,7 @@ defineEmits<{
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 18rpx;
+  gap: 8rpx;
 }
 
 .profile-large-mode__name {

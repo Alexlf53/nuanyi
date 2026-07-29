@@ -25,6 +25,9 @@ defineEmits<{
     />
     <view class="profile-account-card__copy">
       <text class="profile-account-card__name">{{ profile.name }}</text>
+      <text v-if="profile.disabilityType || profile.disabilityLevel" class="profile-account-card__disability-info">
+        {{ [profile.disabilityType, profile.disabilityLevel].filter(Boolean).join(' · ') }}
+      </text>
     </view>
     <text class="profile-account-card__chevron" aria-hidden="true">›</text>
   </view>
@@ -51,6 +54,12 @@ defineEmits<{
   font-size: var(--ny-font-title-size);
   font-weight: 900;
   line-height: var(--ny-font-title-line);
+}
+
+.profile-account-card__disability-info {
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
 }
 
 .profile-account-card__chevron {

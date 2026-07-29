@@ -13,6 +13,9 @@ defineProps<{
       <text class="ny-section-title">认证进度</text>
       <StatusBadge :text="status.label" :tone="status.tone" />
     </view>
+    <text v-if="status.rejectReason" class="certification-progress-panel__reject-reason" role="alert">
+      驳回原因：{{ status.rejectReason }}
+    </text>
   </view>
 </template>
 
@@ -31,6 +34,12 @@ defineProps<{
   align-items: center;
   justify-content: space-between;
   gap: 20rpx;
+}
+
+.certification-progress-panel__reject-reason {
+  color: var(--ny-color-danger);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
 }
 
 :global(.ny-large-text.disability-cert-page) .certification-progress-panel {
