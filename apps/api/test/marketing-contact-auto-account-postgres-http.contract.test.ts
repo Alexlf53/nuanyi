@@ -100,10 +100,21 @@ async function main() {
     assert.equal(miniappAccount.userId?.startsWith('marketing-user-'), true);
     assert.equal(await prisma.disabilityCertificationApplication.count({ where: { userId: miniappAccount.userId! } }), 0);
     assert.equal(await prisma.disabledMemberProfile.count({ where: { userId: miniappAccount.userId! } }), 0);
-    assert.equal(await prisma.candidateProfile.count({ where: { userId: miniappAccount.userId! } }), 0);
+    assert.equal(await prisma.candidateProfile.count({ where: { userId: miniappAccount.userId! } }), 1);
     const miniappFirstLogin = await loginByPassword(baseUrl, 'miniapp', phones[1]!);
     assert.equal(miniappFirstLogin.status, 201, JSON.stringify(miniappFirstLogin.body));
     assert.equal(miniappFirstLogin.body.mustChangePassword, true);
+
+    const miniappResume = await request<ApiSuccess<{
+      basicInfo: { name?: string };
+      disabilityInfo: { disabilityType?: string; disabilityLevel?: string };
+    }>>(baseUrl, '/api/v1/miniapp/resume/current', {
+      headers: { Authorization: `Bearer ${miniappFirstLogin.body.token}` },
+    });
+    assert.equal(miniappResume.status, 200, JSON.stringify(miniappResume.body));
+    assert.equal(miniappResume.body.data.basicInfo.name, `官网求职者-${suffix}`);
+    assert.equal(miniappResume.body.data.disabilityInfo.disabilityType, '肢体');
+    assert.equal(miniappResume.body.data.disabilityInfo.disabilityLevel, '二级');
 
     const miniappSms = await sendCode(baseUrl, 'miniapp', phones[1]!);
     const miniappLogin = await request<{ userId: string; mustChangePassword: boolean }>(
@@ -155,8 +166,9 @@ async function main() {
 
     assert.equal(await prisma.auditLog.count({ where: { targetObject: { in: leadIds.map((leadId) => `线索:${leadId}`) }, actionLabel: '官网注册账号', result: '成功' } }), leadIds.length);
   } finally {
-    const accounts = await prisma.authAccount.findMany({ where: { phone: { in: phones } }, select: { id: true } });
+    const accounts = await prisma.authAccount.findMany({ where: { phone: { in: phones } }, select: { id: true, userId: true } });
     await prisma.authSession.deleteMany({ where: { accountId: { in: accounts.map((account) => account.id) } } });
+    await prisma.candidateProfile.deleteMany({ where: { userId: { in: accounts.flatMap((account) => account.userId ? [account.userId] : []) } } });
     await prisma.auditLog.deleteMany({ where: { targetObject: { in: leadIds.map((leadId) => `线索:${leadId}`) } } });
     await prisma.marketingContactLead.deleteMany({ where: { id: { in: leadIds } } });
     await prisma.authAccount.deleteMany({ where: { id: { in: accounts.map((account) => account.id) } } });

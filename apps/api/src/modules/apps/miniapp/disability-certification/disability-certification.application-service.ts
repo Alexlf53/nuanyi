@@ -47,7 +47,11 @@ export class MiniappDisabilityCertificationApplicationService {
       const session = this.miniappSessionService.fromRequestContext(requestContext);
       const task = await this.domainService.getCurrentByUserId(session.userId);
 
-      return task ? await this.toCurrent(task) : createNotSubmittedCurrent(await this.draftRepository.list(session.userId));
+      return task
+        ? await this.toCurrent(task, task.status === AuditStatus.Rejected
+          ? await this.ensureRejectedMaterials(session.userId, task)
+          : undefined)
+        : createNotSubmittedCurrent(await this.draftRepository.list(session.userId));
     } catch (error) {
       mapDisabilityCertificationDomainError(error);
     }
@@ -60,7 +64,12 @@ export class MiniappDisabilityCertificationApplicationService {
     try {
       const session = this.miniappSessionService.fromRequestContext(requestContext);
 
-      const drafts = body.materials === undefined ? await this.draftRepository.list(session.userId) : undefined;
+      const current = await this.domainService.getCurrentByUserId(session.userId);
+      const drafts = body.materials === undefined
+        ? current?.status === AuditStatus.Rejected
+          ? await this.ensureRejectedMaterials(session.userId, current)
+          : await this.draftRepository.list(session.userId)
+        : undefined;
       const task = await this.domainService.submit({
         ...body,
         materials: body.materials ?? drafts?.map((material) => ({
@@ -86,6 +95,7 @@ export class MiniappDisabilityCertificationApplicationService {
   ): Promise<MiniappDisabilityCertificationUploadPreparationResponseDto> {
     try {
       const session = this.miniappSessionService.fromRequestContext(requestContext);
+      await this.ensureEditableMaterials(session.userId);
       const fileName = body.fileName?.trim();
 
       if (!fileName) {
@@ -117,6 +127,7 @@ export class MiniappDisabilityCertificationApplicationService {
   ): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
     try {
       const session = this.miniappSessionService.fromRequestContext(requestContext);
+      const current = await this.ensureEditableMaterials(session.userId);
       const fileName = body.fileName?.trim();
       if (!fileName || !body.fileId?.trim() || !body.uploadToken?.trim()) {
         throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '上传材料参数无效');
@@ -138,21 +149,61 @@ export class MiniappDisabilityCertificationApplicationService {
         this.materialAccessService.releaseConsumedDevMaterial(body.uploadToken);
         throw error;
       }
-      return createNotSubmittedCurrent(await this.draftRepository.list(session.userId));
+      const materials = await this.draftRepository.list(session.userId);
+      return current
+        ? this.toCurrent(current, materials)
+        : createNotSubmittedCurrent(materials);
     } catch (error) { mapDisabilityCertificationDomainError(error); }
   }
 
   async deleteMaterial(requestContext: RequestContext, materialId: string): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
     try {
       const session = this.miniappSessionService.fromRequestContext(requestContext);
+      const current = await this.ensureEditableMaterials(session.userId);
       const deleted = await this.draftRepository.delete(session.userId, materialId);
       if (!deleted) throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '无权删除当前材料');
-      this.materialAccessService.deleteDevUpload(deleted.uploadToken);
-      return createNotSubmittedCurrent(await this.draftRepository.list(session.userId));
+      if (!deleted.uploadToken.startsWith('rejected-material-')) {
+        this.materialAccessService.deleteDevUpload(deleted.uploadToken);
+      }
+      const materials = await this.draftRepository.list(session.userId);
+      return current
+        ? this.toCurrent(current, materials)
+        : createNotSubmittedCurrent(materials);
     } catch (error) { mapDisabilityCertificationDomainError(error); }
   }
 
-  private async toCurrent(task: DisabilityCertificationAuditTask): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
+  private async ensureEditableMaterials(userId: string): Promise<DisabilityCertificationAuditTask | null> {
+    const current = await this.domainService.getCurrentByUserId(userId);
+    if (!current) return null;
+    if (current.status !== AuditStatus.Rejected) {
+      throw new DisabilityCertificationDomainError(
+        DisabilityCertificationErrorCode.SubmissionConflict,
+        '仅未提交或审核驳回的残疾证认证可修改材料',
+      );
+    }
+    await this.ensureRejectedMaterials(userId, current);
+    return current;
+  }
+
+  private ensureRejectedMaterials(userId: string, task: DisabilityCertificationAuditTask) {
+    return this.draftRepository.initializeFromRejectedCertification(
+      userId,
+      task.materials.map((material) => {
+        if (!material.materialType) {
+          throw new DisabilityCertificationDomainError(
+            DisabilityCertificationErrorCode.InvalidSubmission,
+            '残疾证材料槽位无效',
+          );
+        }
+        return { ...material, materialType: material.materialType };
+      }),
+    );
+  }
+
+  private async toCurrent(
+    task: DisabilityCertificationAuditTask,
+    draftMaterials?: Awaited<ReturnType<DisabilityCertificationMaterialDraftRepository['list']>>,
+  ): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
     const statusMeta = toMiniappStatusMeta(task.status);
 
     return {
@@ -167,7 +218,9 @@ export class MiniappDisabilityCertificationApplicationService {
       certificateNumberMasked: task.certificateNumberMasked,
       certificateValidFrom: task.certificateValidFrom,
       certificateValidTo: task.certificateValidTo,
-      materials: task.materials.map(toPublicMaterial),
+      materials: draftMaterials
+        ? draftMaterials.map(toPublicDraftMaterial)
+        : task.materials.map(toPublicMaterial),
       submittedAt: task.submittedAt,
       reviewedAt: task.reviewedAt,
       rejectReason: task.rejectReason,
@@ -227,6 +280,19 @@ function toPublicMaterial(
     mimeType: material.mimeType,
     fileSize: material.fileSize,
     uploadedAt: material.uploadedAt,
+  };
+}
+
+function toPublicDraftMaterial(
+  material: Awaited<ReturnType<DisabilityCertificationMaterialDraftRepository['list']>>[number],
+): DisabilityCertificationMaterialDto {
+  return {
+    materialId: material.id,
+    materialType: toMaterialType(material.materialType),
+    fileName: material.fileName,
+    mimeType: material.mimeType ?? undefined,
+    fileSize: material.fileSize ?? undefined,
+    uploadedAt: material.createdAt.toISOString(),
   };
 }
 

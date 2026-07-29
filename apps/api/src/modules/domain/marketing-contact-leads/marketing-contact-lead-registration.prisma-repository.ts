@@ -1,10 +1,27 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 
 import { PrismaAuditLogWriter } from '../../foundation/audit-log/audit-log.prisma-writer';
 import { createPasswordHash } from '../../foundation/auth/auth.repository';
 import { PrismaService } from '../../foundation/database/prisma.service';
 import type { MarketingContactLeadRecord } from './marketing-contact-lead.contracts';
+
+export type MarketingContactLeadRegistration =
+  | {
+      registrationSurface: 'enterprise';
+      displayName: string;
+    }
+  | {
+      registrationSurface: 'miniapp';
+      displayName: string;
+      miniappProfile: {
+        name: string;
+        phone: string;
+        disabilityType: string;
+        disabilityLevel: string;
+      };
+    };
 
 export class MarketingContactLeadPhoneConflictError extends Error {
   constructor(readonly registrationSurface: 'enterprise' | 'miniapp') {
@@ -18,7 +35,7 @@ export class MarketingContactLeadRegistrationPrismaRepository {
 
   async createRegistered(
     lead: MarketingContactLeadRecord,
-    input: { registrationSurface: 'enterprise' | 'miniapp'; displayName: string },
+    input: MarketingContactLeadRegistration,
   ): Promise<void> {
     try {
       await this.prisma.$transaction(async (tx) => {
@@ -48,6 +65,7 @@ export class MarketingContactLeadRegistrationPrismaRepository {
         await tx.marketingContactLead.create({ data: toLeadCreateData(lead) });
 
         const password = createPasswordHash('123456');
+        const miniappUserId = `marketing-user-${crypto.randomUUID()}`;
         const account = await tx.authAccount.create({
           data: input.registrationSurface === 'enterprise'
             ? {
@@ -69,11 +87,20 @@ export class MarketingContactLeadRegistrationPrismaRepository {
                 passwordHash: password.passwordHash,
                 passwordSalt: password.passwordSalt,
                 status: 'active',
-                userId: `marketing-user-${crypto.randomUUID()}`,
+                userId: miniappUserId,
                 mustChangePassword: true,
                 displayName: input.displayName,
               },
         });
+
+        if (input.registrationSurface === 'miniapp') {
+          await tx.candidateProfile.create({
+            data: {
+              userId: miniappUserId,
+              resume: createMarketingMiniappResume(miniappUserId, input.miniappProfile),
+            },
+          });
+        }
 
         await new PrismaAuditLogWriter({ auditLog: tx.auditLog }).write({
           category: 'leadWriteActions',
@@ -100,6 +127,37 @@ export class MarketingContactLeadRegistrationPrismaRepository {
       throw error;
     }
   }
+}
+
+function createMarketingMiniappResume(
+  userId: string,
+  profile: Extract<MarketingContactLeadRegistration, { registrationSurface: 'miniapp' }>['miniappProfile'],
+): Prisma.InputJsonObject {
+  const now = new Date().toISOString();
+  return {
+    resumeId: `resume-${userId}`,
+    userId,
+    basicInfo: {
+      name: profile.name,
+      mobile: profile.phone,
+    },
+    disabilityInfo: {
+      disabilityType: profile.disabilityType,
+      disabilityLevel: profile.disabilityLevel,
+      disabilityAuthStatus: 'not_submitted',
+    },
+    jobExpectations: [],
+    experienceSummary: {
+      educationExperiences: [],
+      workExperiences: [],
+      skills: [],
+    },
+    accessibilityTags: [],
+    attachments: [],
+    completenessScore: 0,
+    missingRequiredFields: ['jobExpectations', 'workCity', 'workExperienceOrEducation'],
+    updatedAt: now,
+  };
 }
 
 function toLeadCreateData(lead: MarketingContactLeadRecord) {

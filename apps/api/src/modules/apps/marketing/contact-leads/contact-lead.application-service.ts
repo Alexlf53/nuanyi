@@ -46,16 +46,23 @@ export class MarketingContactLeadApplicationService {
 
   private async submitJobseeker(body: CreateMarketingContactLeadRequestDto): Promise<CreateMarketingContactLeadResponseDto> {
     const jobseekerName = requireText(body.jobseekerName, '求职者姓名不能为空');
+    const phone = normalizePhone(body.jobseekerPhone);
+    const disabilityType = requireText(body.disabilityType, '残疾类型不能为空');
+    const disabilityLevel = requireText(body.disabilityLevel, '残疾等级不能为空');
     try {
       const lead = await this.domainService.submit({
         identity: 'jobseeker',
-        phone: normalizePhone(body.jobseekerPhone),
+        phone,
         jobseekerName,
         selfJobSeeking: requireText(body.selfJobSeeking, '求职需求不能为空'),
-        disabilityType: requireText(body.disabilityType, '残疾类型不能为空'),
-        disabilityLevel: requireText(body.disabilityLevel, '残疾等级不能为空'),
+        disabilityType,
+        disabilityLevel,
         hasCertificate: normalizeCertificateFlag(body.hasCertificate),
-      }, { registrationSurface: 'miniapp', displayName: jobseekerName });
+      }, {
+        registrationSurface: 'miniapp',
+        displayName: jobseekerName,
+        miniappProfile: { name: jobseekerName, phone, disabilityType, disabilityLevel },
+      });
       return { leadId: lead.leadId, leadType: lead.identity, registrationSurface: 'miniapp' };
     } catch (error) {
       if (error instanceof MarketingContactLeadPhoneConflictError) {

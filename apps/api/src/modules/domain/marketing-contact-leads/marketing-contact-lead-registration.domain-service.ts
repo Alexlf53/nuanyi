@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 
 import type { MarketingContactLeadRecord } from './marketing-contact-lead.contracts';
 import { MarketingContactLeadDomainService } from './marketing-contact-lead.domain-service';
-import { MarketingContactLeadRegistrationPrismaRepository } from './marketing-contact-lead-registration.prisma-repository';
+import {
+  MarketingContactLeadRegistration,
+  MarketingContactLeadRegistrationPrismaRepository,
+} from './marketing-contact-lead-registration.prisma-repository';
 
 @Injectable()
 export class MarketingContactLeadRegistrationDomainService {
@@ -13,7 +16,7 @@ export class MarketingContactLeadRegistrationDomainService {
 
   async submit(
     input: Omit<MarketingContactLeadRecord, 'leadId' | 'status' | 'statusStartedAt' | 'createdAt' | 'updatedAt' | 'followRecords'>,
-    registration: { registrationSurface: 'enterprise' | 'miniapp'; displayName: string },
+    registration: MarketingContactLeadRegistration,
   ): Promise<MarketingContactLeadRecord> {
     const lead = this.leadService.createRecord(input);
     await this.repository.createRegistered(lead, registration);

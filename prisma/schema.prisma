@@ -786,6 +786,14 @@ model DisabilityCertificationMaterialDraft {
   @@map("disability_certification_material_drafts")
 }
 
+model DisabilityCertificationMaterialDraftSession {
+  userId        String   @id
+  initializedAt DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("disability_certification_material_draft_sessions")
+}
+
 model DisabilityCertificationStatusHistory {
   id            String                             @id @default(cuid())
   applicationId String
