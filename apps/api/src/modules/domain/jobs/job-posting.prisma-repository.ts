@@ -742,6 +742,10 @@ function createTextArraySql(values: readonly string[]) {
 
 function toAuditTaskUpdateData(job: JobPostingRecord) {
   return {
+    jobGroupId: job.jobGroupId,
+    companyId: job.companyId,
+    companyName: job.companyName,
+    title: job.title,
     status: job.status,
     rejectReason: job.rejectReason ?? null,
     submittedAt: toRequiredDate(job.submittedAt ?? job.updatedAt),

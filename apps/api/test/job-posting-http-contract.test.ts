@@ -568,7 +568,7 @@ async function runRejectedEditResubmitHttpContract(baseUrl: string) {
   );
   assert.equal(secondPending.status, JobStatus.PendingAudit);
   assert.equal(typeof secondPending.auditTaskId, 'string');
-  assert.notEqual(secondPending.auditTaskId, firstPending.auditTaskId);
+  assert.equal(secondPending.auditTaskId, firstPending.auditTaskId);
   assert.equal(secondPending.jobId, draft.jobId);
   assert.equal(secondPending.title, `${uniqueTitle}（已补充）`);
   assert.equal(secondPending.standardJobCode, draft.standardJobCode);
@@ -587,36 +587,19 @@ async function runRejectedEditResubmitHttpContract(baseUrl: string) {
       },
     ),
   );
-  const currentPendingTask = adminPendingAuditTasks.items.find((item) => item.jobId === draft.jobId);
+  const matchingPendingTasks = adminPendingAuditTasks.items.filter((item) => item.jobId === draft.jobId);
+  assert.equal(matchingPendingTasks.length, 1);
+  const currentPendingTask = matchingPendingTasks[0];
   assert.equal(currentPendingTask?.auditTaskId, secondPending.auditTaskId);
   assert.equal(currentPendingTask?.status, JobStatus.PendingAudit);
   assert.equal(currentPendingTask?.title, `${uniqueTitle}（已补充）`);
   assert.equal(currentPendingTask?.standardJobCode, draft.standardJobCode);
   assert.equal(currentPendingTask?.standardJobName, draft.standardJobName);
 
-  const staleReviewAttempt = await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
-    baseUrl,
-    `/api/v1/admin/job-posting-audit-tasks/${firstPending.auditTaskId}/reviews`,
-    {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-admin-session-account-id': 'admin-http-contract-reviewer',
-      },
-      body: JSON.stringify({
-        result: 'approved',
-        reviewerId: 'admin-http-contract-reviewer',
-      }),
-    },
-  );
-  assert.equal(staleReviewAttempt.status, 404);
-  assert.notEqual(staleReviewAttempt.body.success, true);
-  assert.equal(JSON.stringify(staleReviewAttempt.body).includes('职位审核任务不存在'), true);
-
   const approved = assertSuccess<JobPostingDto>(
     await requestJson<ApiSuccess<JobPostingDto> | ApiFailure>(
       baseUrl,
-      `/api/v1/admin/job-posting-audit-tasks/${secondPending.auditTaskId}/reviews`,
+      `/api/v1/admin/job-posting-audit-tasks/${firstPending.auditTaskId}/reviews`,
       {
         method: 'POST',
         headers: {
