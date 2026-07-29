@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { DEFAULT_COORDINATE_SYSTEM, type CoordinateSystem } from '@nuanyi/shared-kernel';
 import { AppConfigService } from '../config/config.service';
+import { appendBaiduSn } from './baidu-sn-signature';
 
 type StaticMapProviderKind = 'baidu' | 'mock' | 'disabled';
 type StaticMapErrorCode =
@@ -277,7 +278,7 @@ export class BaiduLocationStaticMapProvider implements LocationStaticMapProvider
       url.searchParams.set('zoom', String(normalized.zoom));
       url.searchParams.set('coordtype', 'bd09ll');
       url.searchParams.set('markers', `${normalized.longitude},${normalized.latitude}`);
-      const response = await fetch(url, { signal: controller.signal });
+      const response = await fetch(this.sign(url), { signal: controller.signal });
       if (!response.ok) {
         throw new LocationStaticMapError(
           'LOCATION_STATIC_MAP_UPSTREAM_UNAVAILABLE',
@@ -314,6 +315,11 @@ export class BaiduLocationStaticMapProvider implements LocationStaticMapProvider
     } finally {
       clearTimeout(timeout);
     }
+  }
+
+  private sign(url: URL): URL {
+    const sk = this.config.baiduMapSk;
+    return sk ? appendBaiduSn(url, sk) : url;
   }
 }
 

@@ -23,6 +23,11 @@ export class AppConfigService {
     return value ? value : null;
   }
 
+  get baiduMapSk(): string | null {
+    const value = process.env.BAIDU_MAP_SK?.trim();
+    return value ? value : null;
+  }
+
   get locationGeocodingProvider(): 'baidu' | 'mock' | 'disabled' {
     const value = process.env.NUNYI_API_LOCATION_GEOCODING_PROVIDER?.trim().toLowerCase();
     if (value === 'mock') {

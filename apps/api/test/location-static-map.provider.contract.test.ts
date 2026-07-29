@@ -9,17 +9,22 @@ import {
 async function main() {
   const originalFetch = globalThis.fetch;
   const originalAk = process.env.BAIDU_MAP_AK;
+  const originalSk = process.env.BAIDU_MAP_SK;
 
   try {
     process.env.BAIDU_MAP_AK = 'test-ak';
+    process.env.BAIDU_MAP_SK = 'test-sk';
     const config = new AppConfigService();
     const provider = new BaiduLocationStaticMapProvider(config);
 
-    globalThis.fetch = async () =>
-      new Response(Buffer.from('png-image'), {
+    let requestUrl = '';
+    globalThis.fetch = async (input) => {
+      requestUrl = String(input);
+      return new Response(Buffer.from('png-image'), {
         status: 200,
         headers: { 'content-type': 'image/png' },
       });
+    };
     const success = await provider.render({
       longitude: 120.15507,
       latitude: 30.274084,
@@ -30,6 +35,7 @@ async function main() {
     });
     assert.equal(success.mimeType, 'image/png');
     assert.deepEqual(success.bytes, Buffer.from('png-image'));
+    assert.match(requestUrl, /[?&]sn=[a-f0-9]{32}$/);
 
     globalThis.fetch = async () =>
       new Response('not-an-image', {
@@ -62,6 +68,7 @@ async function main() {
     );
 
     delete process.env.BAIDU_MAP_AK;
+    delete process.env.BAIDU_MAP_SK;
     const unconfiguredProvider = new BaiduLocationStaticMapProvider(new AppConfigService());
     await assert.rejects(
       unconfiguredProvider.render({
@@ -80,6 +87,11 @@ async function main() {
       delete process.env.BAIDU_MAP_AK;
     } else {
       process.env.BAIDU_MAP_AK = originalAk;
+    }
+    if (originalSk === undefined) {
+      delete process.env.BAIDU_MAP_SK;
+    } else {
+      process.env.BAIDU_MAP_SK = originalSk;
     }
   }
 }

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { AddressCoordinateDto, DEFAULT_COORDINATE_SYSTEM } from '@nuanyi/shared-kernel';
 import { AppConfigService } from '../config/config.service';
+import { appendBaiduSn } from './baidu-sn-signature';
 
 type GeocodingProviderKind = 'baidu' | 'mock' | 'disabled';
 type GeocodingErrorCode =
@@ -229,7 +230,7 @@ class BaiduLocationGeocodingProvider implements LocationGeocodingProviderPort {
       if (input.city?.trim()) {
         url.searchParams.set('city', input.city.trim());
       }
-      const response = await fetch(url, { signal: controller.signal });
+      const response = await fetch(this.sign(url), { signal: controller.signal });
       if (!response.ok) {
         throw new LocationGeocodingError(
           'LOCATION_GEOCODING_UPSTREAM_UNAVAILABLE',
@@ -251,6 +252,11 @@ class BaiduLocationGeocodingProvider implements LocationGeocodingProviderPort {
     } finally {
       clearTimeout(timeout);
     }
+  }
+
+  private sign(url: URL): URL {
+    const sk = this.config.baiduMapSk;
+    return sk ? appendBaiduSn(url, sk) : url;
   }
 }
 
