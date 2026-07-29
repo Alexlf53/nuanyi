@@ -26,3 +26,12 @@ test("Care keeps the contact API and core content", () => {
   assert.doesNotMatch(source, /手机号已注册公司端/);
   assert.doesNotMatch(source, /手机号已注册小程序/);
 });
+
+test("Care jobseeker selections start without a business value", () => {
+  const source = readFileSync(pagePath, "utf8");
+
+  assert.match(source, /options=\{\["请选择有无残疾证", "有", "无"\]\}/);
+  assert.match(source, /options=\{\["请选择是否本人求职", "是", "否"\]\} required/);
+  assert.match(source, /options=\{\["请选择残障类别",/);
+  assert.match(source, /options=\{\["请选择残障等级",/);
+});

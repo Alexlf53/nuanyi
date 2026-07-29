@@ -556,7 +556,7 @@ function CareContact() {
               <CareField label="联系人姓名" name="jobseekerName" placeholder="请输入联系人姓名" required />
               <CareField label="联系电话" name="jobseekerPhone" placeholder="请输入联系电话" required type="tel" />
               <CareSelect label="有无残疾证" name="hasCertificate" options={["请选择有无残疾证", "有", "无"]} />
-              <CareSelect label="是否本人求职" name="selfJobSeeking" options={["是", "否"]} required />
+              <CareSelect label="是否本人求职" name="selfJobSeeking" options={["请选择是否本人求职", "是", "否"]} required />
               <CareSelect label="残障类别" name="disabilityType" options={["请选择残障类别", "视力", "听力", "言语", "肢体", "智力", "精神", "多重"]} required />
               <CareSelect label="残障等级" name="disabilityLevel" options={["请选择残障等级", "一级", "二级", "三级", "四级"]} required />
             </div>
