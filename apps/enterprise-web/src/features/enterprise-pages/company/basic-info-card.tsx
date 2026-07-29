@@ -196,7 +196,15 @@ function LogoUploadControl({
           </Button>
         )}
       </Flex>
-      {uploaded && resolvedPreviewUrl ? <Image className="enterprise-material-thumbnail" preview src={resolvedPreviewUrl} alt="公司材料图片" /> : null}
+      {uploaded && resolvedPreviewUrl ? (
+        <Image
+          className="enterprise-material-thumbnail"
+          preview
+          src={resolvedPreviewUrl}
+          alt="公司材料图片"
+          style={{ width: 56, height: 40, objectFit: 'cover' }}
+        />
+      ) : null}
     </div>
   );
 }
