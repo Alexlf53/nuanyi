@@ -35,11 +35,12 @@ export function createEnterpriseJobAddressFromRegisteredAddress(input: {
 
 export function createEnterpriseJobAddressOption(
   values: EnterpriseJobAddressCreateValues,
+  id = `address-${Date.now()}`,
 ): EnterpriseJobAddressOption {
   const [province, city, district] = values.regionPath ?? [];
 
   return {
-    id: `address-${Date.now()}`,
+    id,
     label: values.label.trim(),
     province: province?.trim() || '待填写省份',
     city: city?.trim() || '待填写城市',

@@ -71,6 +71,7 @@ export function EnterpriseJobPublishPage(input: {
   const [editingJob, setEditingJob] = useState<EnterpriseJobRecord>();
   const [addressSelectorOpen, setAddressSelectorOpen] = useState(false);
   const [addressCreateOpen, setAddressCreateOpen] = useState(false);
+  const [editingAddressId, setEditingAddressId] = useState<string>();
   const [addressValidationMessage, setAddressValidationMessage] = useState<string>();
   const [addressOptions, setAddressOptions] = useState<EnterpriseJobAddressOption[]>([]);
   const [selectedAddress, setSelectedAddress] = useState<EnterpriseJobAddressOption>();
@@ -426,11 +427,14 @@ export function EnterpriseJobPublishPage(input: {
   async function handleCreateAddress() {
     try {
       const values = await addressCreateForm.validateFields();
-      const nextAddress = createEnterpriseJobAddressOption(values);
-      setAddressOptions((currentOptions) => mergeEnterpriseJobAddressOptions([nextAddress, ...currentOptions]));
+      const nextAddress = createEnterpriseJobAddressOption(values, editingAddressId);
+      setAddressOptions((currentOptions) => editingAddressId
+        ? currentOptions.map((address) => address.id === editingAddressId ? nextAddress : address)
+        : mergeEnterpriseJobAddressOptions([nextAddress, ...currentOptions]));
       applyAddress(nextAddress);
       setAddressCreateOpen(false);
       setAddressSelectorOpen(false);
+      setEditingAddressId(undefined);
       addressCreateForm.resetFields();
     } catch {
       // Ant Design owns field-level validation feedback.
@@ -523,9 +527,35 @@ export function EnterpriseJobPublishPage(input: {
         addressSelectorOpen={addressSelectorOpen}
         addresses={addressOptions}
         selectedAddress={selectedAddress}
-        onCancelCreateAddress={() => setAddressCreateOpen(false)}
+        editingAddress={Boolean(editingAddressId)}
+        onCancelCreateAddress={() => {
+          setAddressCreateOpen(false);
+          setEditingAddressId(undefined);
+          addressCreateForm.resetFields();
+        }}
         onCancelSelectAddress={() => setAddressSelectorOpen(false)}
-        onCreateAddress={() => setAddressCreateOpen(true)}
+        onCreateAddress={() => {
+          setEditingAddressId(undefined);
+          addressCreateForm.resetFields();
+          setAddressCreateOpen(true);
+        }}
+        onEditAddress={(address) => {
+          setEditingAddressId(address.id);
+          addressCreateForm.setFieldsValue({
+            label: address.label,
+            regionPath: [address.province, address.city, address.district],
+            address: address.address,
+          });
+          setAddressSelectorOpen(false);
+          setAddressCreateOpen(true);
+        }}
+        onDeleteAddress={(address) => {
+          setAddressOptions((currentOptions) => currentOptions.filter((option) => option.id !== address.id));
+          if (selectedAddress?.id === address.id) {
+            setSelectedAddress(undefined);
+            editorForm.setFieldsValue({ regionPath: undefined, workAddress: undefined });
+          }
+        }}
         onSubmitCreateAddress={() => void handleCreateAddress()}
         onUseAddress={(address) => {
           applyAddress(address);

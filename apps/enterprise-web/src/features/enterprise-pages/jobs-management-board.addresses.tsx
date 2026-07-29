@@ -28,6 +28,8 @@ export function JobAddressSelectorModal(input: {
   onCancel: () => void;
   onUseAddress: (address: EnterpriseJobAddressOption) => void;
   onCreateAddress: () => void;
+  onEditAddress: (address: EnterpriseJobAddressOption) => void;
+  onDeleteAddress: (address: EnterpriseJobAddressOption) => void;
 }) {
   return (
     <Modal
@@ -62,9 +64,13 @@ export function JobAddressSelectorModal(input: {
                   </Space>
                 </Col>
                 <Col xs={24} md={6}>
-                  <Radio checked={isSelected} onChange={() => input.onUseAddress(address)}>
-                    使用
-                  </Radio>
+                  <Space>
+                    <Button type="link" onClick={() => input.onEditAddress(address)}>编辑</Button>
+                    <Button danger type="link" onClick={() => input.onDeleteAddress(address)}>删除</Button>
+                    <Radio checked={isSelected} onChange={() => input.onUseAddress(address)}>
+                      使用
+                    </Radio>
+                  </Space>
                 </Col>
               </Row>
             </Card>
@@ -78,12 +84,13 @@ export function JobAddressSelectorModal(input: {
 export function JobAddressCreateModal(input: {
   form: FormInstance<EnterpriseJobAddressCreateValues>;
   open: boolean;
+  editing: boolean;
   onCancel: () => void;
   onSubmit: () => void;
 }) {
   return (
     <Modal
-      title="新增地址"
+      title={input.editing ? '编辑地址' : '新增地址'}
       open={input.open}
       width={560}
       okText="保存并使用"

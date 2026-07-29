@@ -40,9 +40,12 @@ export function JobAddressPickerDialogs(input: {
   addressSelectorOpen: boolean;
   addresses: EnterpriseJobAddressOption[];
   selectedAddress?: EnterpriseJobAddressOption;
+  editingAddress: boolean;
   onCancelCreateAddress: () => void;
   onCancelSelectAddress: () => void;
   onCreateAddress: () => void;
+  onEditAddress: (address: EnterpriseJobAddressOption) => void;
+  onDeleteAddress: (address: EnterpriseJobAddressOption) => void;
   onSubmitCreateAddress: () => void;
   onUseAddress: (address: EnterpriseJobAddressOption) => void;
 }) {
@@ -54,12 +57,15 @@ export function JobAddressPickerDialogs(input: {
         selectedAddress={input.selectedAddress}
         onCancel={input.onCancelSelectAddress}
         onCreateAddress={input.onCreateAddress}
+        onEditAddress={input.onEditAddress}
+        onDeleteAddress={input.onDeleteAddress}
         onUseAddress={input.onUseAddress}
       />
 
       <JobAddressCreateModal
         form={input.addressCreateForm}
         open={input.addressCreateOpen}
+        editing={input.editingAddress}
         onCancel={input.onCancelCreateAddress}
         onSubmit={input.onSubmitCreateAddress}
       />
