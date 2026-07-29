@@ -4,9 +4,10 @@ import { LockOutlined, MobileOutlined, UserOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Form, Input, Modal, Segmented, Space, Typography } from 'antd';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { SmsCodeField } from '../../features/admin-auth/sms-code-field';
+import { createLoginSubmitGate } from '../../features/admin-auth/login-submit-gate';
 import { AdminAuthApiError, adminAuthClient } from '../../features/platform-pages/shared/admin-auth-client';
 import { saveAdminSession } from '../../features/platform-pages/shared/admin-api-client';
 import { AdminErrorToast } from '../../features/admin-error-toast';
@@ -59,6 +60,7 @@ export default function AdminLoginPage() {
   const [resetError, setResetError] = useState('');
   const [resetTip, setResetTip] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submitGateRef = useRef(createLoginSubmitGate());
   const [sendingResetCode, setSendingResetCode] = useState(false);
 
   const pushRedirect = () => {
@@ -67,19 +69,25 @@ export default function AdminLoginPage() {
   };
 
   const handleLogin = async (values: LoginFormValues) => {
+    if (submitGateRef.current.isSubmitting()) {
+      return;
+    }
+
     setError('');
     setSubmitting(true);
 
     try {
-      const session = loginMode === 'sms'
-        ? await adminAuthClient.loginBySms({ mobile: values.mobile.trim(), code: values.smsCode.trim() })
-        : await adminAuthClient.loginByPassword({ account: values.account.trim(), password: values.password });
-      saveAdminSession(session);
-      pushRedirect();
+      await submitGateRef.current.run(async () => {
+        const session = loginMode === 'sms'
+          ? await adminAuthClient.loginBySms({ mobile: values.mobile.trim(), code: values.smsCode.trim() })
+          : await adminAuthClient.loginByPassword({ account: values.account.trim(), password: values.password });
+        saveAdminSession(session);
+        pushRedirect();
+      });
     } catch (caught) {
-      setError(getErrorMessage(caught, '登录失败，请稍后重试'));
-    } finally {
+      submitGateRef.current.reset();
       setSubmitting(false);
+      setError(getErrorMessage(caught, '登录失败，请稍后重试'));
     }
   };
 
@@ -185,6 +193,7 @@ export default function AdminLoginPage() {
                 <Form.Item>
                   <Segmented
                     block
+                    disabled={submitting}
                     options={[
                       { label: '密码登录', value: 'password' },
                       { label: '验证码登录', value: 'sms' },
@@ -203,6 +212,7 @@ export default function AdminLoginPage() {
                     <Form.Item label="账号" name="account" rules={[{ required: true, message: '请输入账号' }]}>
                       <Input
                         autoComplete="username"
+                        disabled={submitting}
                         prefix={<UserOutlined />}
                         placeholder="请输入账号"
                         size="large"
@@ -211,13 +221,14 @@ export default function AdminLoginPage() {
                     <Form.Item label="密码" name="password" rules={[{ required: true, message: '请输入密码' }]}>
                       <Input.Password
                         autoComplete="current-password"
+                        disabled={submitting}
                         prefix={<LockOutlined />}
                         placeholder="请输入密码"
                         size="large"
                       />
                     </Form.Item>
                     <div className="admin-login-forgot-password">
-                      <Button type="link" onClick={openResetModal}>
+                      <Button type="link" disabled={submitting} onClick={openResetModal}>
                         忘记密码？
                       </Button>
                     </div>
@@ -227,6 +238,7 @@ export default function AdminLoginPage() {
                     <Form.Item label="手机号" name="mobile" rules={[{ required: true, message: '请输入手机号' }]}>
                       <Input
                         autoComplete="tel"
+                        disabled={submitting}
                         inputMode="tel"
                         prefix={<MobileOutlined />}
                         placeholder="请输入手机号"
@@ -234,7 +246,7 @@ export default function AdminLoginPage() {
                       />
                     </Form.Item>
                     <Form.Item label="验证码" name="smsCode" rules={[{ required: true, message: '请输入验证码' }]}>
-                      <SmsCodeField onSendCode={handleSendLoginSms} />
+                      <SmsCodeField disabled={submitting} onSendCode={handleSendLoginSms} />
                     </Form.Item>
                   </>
                 )}
@@ -242,6 +254,7 @@ export default function AdminLoginPage() {
                   block
                   className="admin-login-submit"
                   htmlType="submit"
+                  disabled={submitting}
                   loading={submitting}
                   size="large"
                   type="primary"

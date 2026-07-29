@@ -6,6 +6,7 @@ import { useState } from 'react';
 interface SmsCodeFieldProps {
   captchaPlaceholder?: string;
   codePlaceholder?: string;
+  disabled?: boolean;
   onSendCode: () => Promise<void>;
   requireCaptcha?: boolean;
 }
@@ -13,6 +14,7 @@ interface SmsCodeFieldProps {
 export function SmsCodeField({
   captchaPlaceholder = '请输入图形验证码',
   codePlaceholder = '请输入短信验证码',
+  disabled = false,
   onSendCode,
   requireCaptcha = false,
 }: SmsCodeFieldProps) {
@@ -20,7 +22,7 @@ export function SmsCodeField({
   const [seconds, setSeconds] = useState(0);
 
   async function handleSend() {
-    if (seconds > 0 || sending) {
+    if (disabled || seconds > 0 || sending) {
       return;
     }
 
@@ -50,15 +52,17 @@ export function SmsCodeField({
       {requireCaptcha ? (
         <Input
           autoComplete="off"
+          disabled={disabled}
           placeholder={captchaPlaceholder}
           addonAfter={<span style={{ color: '#0f766e', fontWeight: 700 }}>NY8K</span>}
         />
       ) : null}
       <Input
         autoComplete="one-time-code"
+        disabled={disabled}
         placeholder={codePlaceholder}
         addonAfter={
-          <Button type="link" loading={sending} disabled={seconds > 0} onClick={handleSend}>
+          <Button type="link" loading={sending} disabled={disabled || seconds > 0} onClick={handleSend}>
             {seconds > 0 ? `${seconds}s` : '获取验证码'}
           </Button>
         }
