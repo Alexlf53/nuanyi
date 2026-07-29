@@ -135,7 +135,7 @@ export function buildLeadPoolColumns(renderLeadActions: (row: LeadPoolRow) => Re
       title: '操作',
       key: 'action',
       fixed: 'right',
-      width: 280,
+      width: 150,
       render: (_, row) => renderLeadActions(row),
     },
   ];

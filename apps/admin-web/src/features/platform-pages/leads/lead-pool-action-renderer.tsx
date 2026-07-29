@@ -46,9 +46,7 @@ export function LeadPoolActionRenderer({
 
           return (
             <AdminTableActionButton
-              className="admin-lead-action-button"
               key="view"
-              type="default"
               onClick={() => onView(row)}
             >
               查看
@@ -59,10 +57,8 @@ export function LeadPoolActionRenderer({
         if (action === 'assign' || action === 'reassign') {
           return (
             <AdminTableActionButton
-              className="admin-lead-action-button"
               key={action}
               disabled={isSubmitting}
-              type="default"
               onClick={() => onAssign(row)}
             >
               跟进
@@ -73,10 +69,8 @@ export function LeadPoolActionRenderer({
         if (action === 'unifiedFollowup') {
           return (
             <AdminTableActionButton
-              className="admin-lead-action-button"
               key="unified-followup"
               disabled={isSubmitting}
-              type="primary"
               onClick={() => onUnifiedFollowup(row)}
             >
               跟进
@@ -86,11 +80,9 @@ export function LeadPoolActionRenderer({
 
         return (
           <AdminTableActionButton
-            className="admin-lead-action-button"
             key="complete"
             danger
             disabled={isSubmitting}
-            type="primary"
             onClick={() => onComplete(row)}
           >
             完单
