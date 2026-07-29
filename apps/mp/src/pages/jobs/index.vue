@@ -60,9 +60,12 @@ function handleQueryApply(query: Parameters<typeof applyQuery>[0]) {
   }
 }
 
-function handleExpectationSelect(expectationId: string) {
+async function handleExpectationSelect(expectationId: string) {
   if (requireMiniappLogin('/pages/jobs/index')) {
-    selectExpectation(expectationId);
+    await selectExpectation(expectationId);
+    if (expectations.value.some((item) => item.id === expectationId && item.isCurrent)) {
+      selectedCity.value = undefined;
+    }
   }
 }
 
