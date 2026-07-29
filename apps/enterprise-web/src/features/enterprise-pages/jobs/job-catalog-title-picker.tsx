@@ -13,6 +13,7 @@ export function JobCatalogTitlePicker(input: {
   searchLoading?: boolean;
   searchOptions?: JobCatalogLeafSearchItemDto[];
   selectedLabel?: string;
+  onChange?: (leafId: string) => void;
   onInputChange?: (keyword: string) => void;
   onSearch?: (keyword: string) => void;
   onSelect?: (leafId: string) => void;
@@ -43,6 +44,7 @@ export function JobCatalogTitlePicker(input: {
   }
 
   function selectLeaf(leafId: string) {
+    input.onChange?.(leafId);
     input.onSelect?.(leafId);
     setOpen(false);
     setKeyword('');

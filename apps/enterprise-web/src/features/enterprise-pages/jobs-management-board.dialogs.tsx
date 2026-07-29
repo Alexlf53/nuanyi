@@ -74,41 +74,36 @@ export function JobEditorFormContent(input: {
       <Form.Item name="jobId" hidden>
         <Input />
       </Form.Item>
-      <Form.Item
-        name="jobCatalogLeafId"
-        hidden
-        rules={input.legacyJobCatalog ? [] : [{ required: true, message: '请选择三级职位名称' }]}
-      >
-        <Input />
-      </Form.Item>
       <JobEditorSection title="职位基础信息">
         <Form.Item name="title" hidden>
           <Input />
         </Form.Item>
         <Row gutter={12}>
           <Col xs={24} md={8}>
-            <Form.Item label="职位标题">
-              <Space direction="vertical" size={4} style={{ width: '100%' }}>
-                <JobCatalogTitlePicker
-                  disabled={input.legacyJobCatalog}
-                  loading={input.jobCatalogLoading}
-                  options={input.jobCatalogOptions}
-                  path={input.jobCatalogPath}
-                  searchLoading={input.jobCatalogSearchLoading}
-                  searchOptions={input.jobCatalogSearchOptions}
-                  selectedLabel={input.jobCatalogSelectedLabel}
-                  onInputChange={input.onJobCatalogInputChange}
-                  onSearch={input.onSearchJobCatalogLeaves}
-                  onSelect={input.onSelectJobCatalogLeaf}
-                />
-                {input.legacyJobCatalog ? (
-                  <Typography.Text type="secondary">
-                    历史职位“{currentTitle}”尚未关联职位库，当前仅保留只读展示。
-                  </Typography.Text>
-                ) : null}
-                {input.jobCatalogError ? <Typography.Text type="danger">{input.jobCatalogError}</Typography.Text> : null}
-              </Space>
+            <Form.Item
+              label="职位标题"
+              name="jobCatalogLeafId"
+              rules={input.legacyJobCatalog ? [] : [{ required: true, message: '请选择三级职位名称' }]}
+            >
+              <JobCatalogTitlePicker
+                disabled={input.legacyJobCatalog}
+                loading={input.jobCatalogLoading}
+                options={input.jobCatalogOptions}
+                path={input.jobCatalogPath}
+                searchLoading={input.jobCatalogSearchLoading}
+                searchOptions={input.jobCatalogSearchOptions}
+                selectedLabel={input.jobCatalogSelectedLabel}
+                onInputChange={input.onJobCatalogInputChange}
+                onSearch={input.onSearchJobCatalogLeaves}
+                onSelect={input.onSelectJobCatalogLeaf}
+              />
             </Form.Item>
+            {input.legacyJobCatalog ? (
+              <Typography.Text type="secondary">
+                历史职位“{currentTitle}”尚未关联职位库，当前仅保留只读展示。
+              </Typography.Text>
+            ) : null}
+            {input.jobCatalogError ? <Typography.Text type="danger">{input.jobCatalogError}</Typography.Text> : null}
           </Col>
           <Col xs={24} md={8}>
             <Form.Item

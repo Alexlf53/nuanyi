@@ -22,6 +22,8 @@ test('发布职位只消费正式三级职位库，不再展示旧标准岗位�
   assert.match(client, /\/enterprise\/job-catalog\/tree/);
   assert.match(client, /\/enterprise\/job-catalog\/leaves/);
   assert.match(form, /JobCatalogTitlePicker/);
+  assert.match(form, /label="职位标题"\s*name="jobCatalogLeafId"/);
+  assert.doesNotMatch(form, /name="jobCatalogLeafId"\s*hidden/);
   assert.doesNotMatch(form, /标准岗位/);
   assert.doesNotMatch(form, /name="title"[^>]*rules/);
   assert.doesNotMatch(page, /standard-job-catalog/);
@@ -29,6 +31,7 @@ test('发布职位只消费正式三级职位库，不再展示旧标准岗位�
   assert.match(picker, /输入关键词匹配三级职位/);
   assert.match(picker, /input\.onSearch\?\.\(value\)/);
   assert.match(picker, /input\.onInputChange\?\.\(value\)/);
+  assert.match(picker, /input\.onChange\?\.\(leafId\)/);
   assert.match(picker, /inputChanged/);
   assert.doesNotMatch(picker, /onFocus/);
   assert.match(picker, /setOpen\(true\)/);

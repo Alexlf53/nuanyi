@@ -21,7 +21,7 @@ export function JobAddressPickerField(input: {
       validateStatus={input.addressValidationMessage ? 'error' : undefined}
       help={input.addressValidationMessage}
     >
-      <div className="enterprise-job-address-summary-card">
+      <div className={`enterprise-job-address-summary-card${input.addressValidationMessage ? ' enterprise-job-address-summary-card-error' : ''}`}>
         <Space direction="vertical" size={4} style={{ width: '100%' }}>
           <Typography.Text strong>{input.selectedAddressSummary}</Typography.Text>
           <Typography.Text type="secondary">

@@ -975,6 +975,10 @@ a {
   background: #f8fafc;
 }
 
+.enterprise-job-address-summary-card-error {
+  border-color: #ff4d4f;
+}
+
 .enterprise-job-address-card {
   border-color: #e5eaf2;
   border-radius: 10px;

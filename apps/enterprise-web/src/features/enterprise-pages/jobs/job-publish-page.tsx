@@ -269,8 +269,9 @@ export function EnterpriseJobPublishPage(input: {
   }
 
   function insertDescriptionTemplate(template: string) {
-    const currentValue = editorForm.getFieldValue('description')?.trim();
-    editorForm.setFieldValue('description', currentValue ? `${currentValue}\n${template}` : `${template}\n`);
+    const currentValue = editorForm.getFieldValue('description') ?? '';
+    const separator = currentValue && !currentValue.endsWith('\n') ? '\n' : '';
+    editorForm.setFieldValue('description', `${currentValue}${separator}${template}\n`);
   }
 
   function selectJobCatalogLeaf(leafId: string) {
@@ -345,10 +346,10 @@ export function EnterpriseJobPublishPage(input: {
       });
   }
 
-  function buildDraftValues(values: JobEditorValues): JobEditorValues {
+  function buildDraftValues(values: JobEditorValues): JobEditorValues | null {
     if (!selectedAddress) {
       setAddressValidationMessage('请选择工作地址');
-      throw new Error('请选择工作地址');
+      return null;
     }
 
     return {
@@ -359,14 +360,21 @@ export function EnterpriseJobPublishPage(input: {
   }
 
   async function handleSaveDraft() {
-    try {
-      if (certificationGateLoading || !canManageJobs) {
-        messageApi.warning(enterpriseJobCertificationRequiredMessage);
-        return;
-      }
+    if (certificationGateLoading || !canManageJobs) {
+      messageApi.warning(enterpriseJobCertificationRequiredMessage);
+      return;
+    }
 
-      const values = await editorForm.validateFields();
-      const draftValues = buildDraftValues(values);
+    const values = await editorForm.validateFields().catch(() => null);
+    if (!values) {
+      return;
+    }
+    const draftValues = buildDraftValues(values);
+    if (!draftValues) {
+      return;
+    }
+
+    try {
       setSaving(true);
       await saveEnterpriseJobDraft(toJobDraftInput(draftValues, editingJob?.jobId), sessionContext);
       messageApi.success('草稿已保存');
@@ -381,14 +389,21 @@ export function EnterpriseJobPublishPage(input: {
   }
 
   async function handleSubmitReview() {
-    try {
-      if (certificationGateLoading || !canManageJobs) {
-        messageApi.warning(enterpriseJobCertificationRequiredMessage);
-        return;
-      }
+    if (certificationGateLoading || !canManageJobs) {
+      messageApi.warning(enterpriseJobCertificationRequiredMessage);
+      return;
+    }
 
-      const values = await editorForm.validateFields();
-      const draftValues = buildDraftValues(values);
+    const values = await editorForm.validateFields().catch(() => null);
+    if (!values) {
+      return;
+    }
+    const draftValues = buildDraftValues(values);
+    if (!draftValues) {
+      return;
+    }
+
+    try {
       setSaving(true);
       const savedJob = await saveEnterpriseJobDraft(toJobDraftInput(draftValues, editingJob?.jobId), sessionContext);
       await submitEnterpriseJobForReview(savedJob.jobId, sessionContext);
