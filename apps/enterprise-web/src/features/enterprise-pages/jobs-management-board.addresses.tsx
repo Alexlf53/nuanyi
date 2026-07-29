@@ -5,6 +5,7 @@ import {
   Form,
   Input,
   Modal,
+  Radio,
   Row,
   Space,
   Typography,
@@ -66,9 +67,9 @@ export function JobAddressSelectorModal(input: {
                   <Space size={0} wrap={false}>
                     <Button type="link" onClick={() => input.onEditAddress(address)}>编辑</Button>
                     <Button danger type="link" onClick={() => input.onDeleteAddress(address)}>删除</Button>
-                    <Button type="link" disabled={isSelected} onClick={() => input.onUseAddress(address)}>
+                    <Radio checked={isSelected} onChange={() => input.onUseAddress(address)}>
                       使用
-                    </Button>
+                    </Radio>
                   </Space>
                 </Col>
               </Row>
