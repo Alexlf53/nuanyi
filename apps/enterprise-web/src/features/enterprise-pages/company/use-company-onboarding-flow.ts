@@ -46,7 +46,6 @@ export function useCompanyOnboardingFlow({
   const [licenseUploaded, setLicenseUploaded] = useState(false);
   const [logoUploaded, setLogoUploaded] = useState(initialCompanyOnboardingState.formValues.logoUploaded);
   const [submitting, setSubmitting] = useState(false);
-  const [refreshingReview, setRefreshingReview] = useState(false);
   const [submitError, setSubmitError] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string>();
@@ -144,7 +143,7 @@ export function useCompanyOnboardingFlow({
         throw new Error('保存成功后暂未读回公司资料，请稍后刷新重试');
       }
       applyLoadedState(refreshedState);
-      messageApi.success('公司资料已保存并更新到当前页面。');
+      messageApi.success(uiMode === 'editing' ? '公司资料已保存并更新到当前页面。' : '提交审核成功');
     } catch (error) {
       setSubmitError(getCompanyOnboardingSubmitErrorMessage(error));
     } finally {
@@ -173,23 +172,6 @@ export function useCompanyOnboardingFlow({
       onboardingState.formValues.licenseUploaded,
       onboardingState.formValues.logoUploaded,
     ));
-  }
-
-  async function handleConfirmSubmitSuccess() {
-    setRefreshingReview(true);
-    setSubmitError(undefined);
-    try {
-      const nextState = await getCurrentCompanyProfile(sessionContext);
-      if (nextState) {
-        applyLoadedState(nextState);
-        return;
-      }
-      setUiMode('reviewing');
-    } catch (error) {
-      setSubmitError(getCompanyOnboardingSubmitErrorMessage(error));
-    } finally {
-      setRefreshingReview(false);
-    }
   }
 
   async function handleReloadCurrentOnboarding() {
@@ -267,7 +249,7 @@ export function useCompanyOnboardingFlow({
         logoFileName: prepared.fileName,
         logoFileRef: prepared,
       });
-      messageApi.success('公司 Logo 文件信息已登记，可继续提交公司认证资料。');
+      messageApi.success('上传成功');
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : '公司 Logo 文件准备失败，请稍后重试');
     }

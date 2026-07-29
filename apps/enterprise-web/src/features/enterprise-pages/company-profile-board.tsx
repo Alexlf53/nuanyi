@@ -23,7 +23,6 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
   const {
     auditFlags,
     displayValues,
-    editableInitialValues,
     handleApprovedEdit: startApprovedEdit,
     handleLicenseRemove,
     handleLicenseUpload,
@@ -44,6 +43,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
     visibleReview,
   } = useCompanyOnboardingFlow({ form, session });
   const isReadOnly = isProfileReadOnly || !canEdit;
+  const currentFormValues = form.getFieldsValue(true);
   const shouldShowWizard = true;
   const shouldKeepContentVisible = true;
 
@@ -98,6 +98,10 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
       >
         {isReadOnly ? (
           <Space className="enterprise-readonly-sections" orientation="vertical" size={16}>
+            <AssetInfoCard
+              values={displayValues}
+              licenseUploaded={licenseUploaded}
+            />
             <CompanyInfoCard
               values={displayValues}
               readOnly={isReadOnly}
@@ -107,10 +111,6 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
               onLogoRemove={handleLogoRemove}
             />
             <ContactInfoCard values={displayValues} readOnly={isReadOnly} />
-            <AssetInfoCard
-              values={displayValues}
-              licenseUploaded={licenseUploaded}
-            />
           </Space>
         ) : (
           <>
@@ -119,12 +119,12 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
                 <Space className="enterprise-license-upload-step" orientation="vertical" size={16}>
                   <LicenseInfoCard
                     licenseUploaded={licenseUploaded}
-                    licenseName={editableInitialValues.licenseName}
+                    licenseUrl={currentFormValues.licenseFileRef?.fileUrl}
                     onUpload={handleLicenseUpload}
                     onRemove={handleLicenseRemove}
                   />
                   <CompanyInfoCard
-                    values={displayValues}
+                    values={{ ...displayValues, logoFileRef: currentFormValues.logoFileRef }}
                     readOnly={false}
                     logoUploaded={logoUploaded}
                     onLogoUpload={handleLogoUpload}
@@ -140,7 +140,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
               </Col>
             </Row>
             <div className="enterprise-sticky-actions-spacer" aria-hidden="true" />
-            <div className="enterprise-sticky-actions">
+            <div className="enterprise-sticky-actions enterprise-company-profile-sticky-actions">
               <Button size="large" type="primary" htmlType="submit" loading={submitting} icon={<AuditOutlined />}>
                 {submitLabel}
               </Button>

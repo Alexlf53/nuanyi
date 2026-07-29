@@ -5,19 +5,18 @@ import Image from 'next/image';
 import {
   CheckCircleOutlined,
   DeleteOutlined,
-  InboxOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
-import { Button, Card, Flex, Modal, Space, Typography } from 'antd';
+import { Button, Card, Flex, Image as AntImage, Modal, Space, Typography } from 'antd';
 
 export function LicenseInfoCard({
   licenseUploaded,
-  licenseName,
+  licenseUrl,
   onUpload,
   onRemove,
 }: {
   licenseUploaded: boolean;
-  licenseName?: string;
+  licenseUrl?: string;
   onUpload: (file?: File) => void;
   onRemove: () => void;
 }) {
@@ -25,7 +24,7 @@ export function LicenseInfoCard({
     <Card title="证照信息" className="enterprise-license-form-card">
       <LicenseUploadField
         uploaded={licenseUploaded}
-        fileName={licenseUploaded ? licenseName : undefined}
+        fileUrl={licenseUrl}
         onUpload={onUpload}
         onRemove={onRemove}
       />
@@ -35,12 +34,12 @@ export function LicenseInfoCard({
 
 function LicenseUploadField({
   uploaded,
-  fileName,
+  fileUrl,
   onUpload,
   onRemove,
 }: {
   uploaded: boolean;
-  fileName?: string;
+  fileUrl?: string;
   onUpload: (file?: File) => void;
   onRemove: () => void;
 }) {
@@ -64,30 +63,15 @@ function LicenseUploadField({
           <span aria-hidden="true" style={{ color: '#ff4d4f', marginInlineEnd: 4 }}>*</span>
           营业执照
         </Typography.Text>
-        {!uploaded ? (
+        {uploaded ? (
+          <Button danger icon={<DeleteOutlined />} onClick={onRemove}>删除</Button>
+        ) : (
           <Button className="enterprise-upload-action-button" type="primary" icon={<UploadOutlined />} onClick={() => fileInputRef.current?.click()}>
             上传执照
           </Button>
-        ) : null}
+        )}
       </Flex>
-      <div className="enterprise-license-upload-control">
-        {uploaded ? (
-          <Flex justify="space-between" align="center" gap={12} wrap>
-            <Space>
-              <InboxOutlined style={{ fontSize: 22, color: '#1677ff' }} />
-              <Space orientation="vertical" size={0}>
-                {fileName ? <Typography.Text strong>{fileName}</Typography.Text> : null}
-                <Typography.Text type="secondary">营业执照</Typography.Text>
-              </Space>
-            </Space>
-            <Space wrap>
-              <Button danger icon={<DeleteOutlined />} onClick={onRemove}>
-                删除
-              </Button>
-            </Space>
-          </Flex>
-        ) : null}
-      </div>
+      {uploaded && fileUrl ? <AntImage className="enterprise-material-thumbnail" preview src={fileUrl} alt="公司材料图片" /> : null}
     </div>
   );
 }
