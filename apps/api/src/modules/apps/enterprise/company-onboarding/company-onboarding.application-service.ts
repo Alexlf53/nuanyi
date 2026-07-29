@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import {
   AccessibilityTag,
   CompanyOnboardingAuditTask,
@@ -58,10 +59,11 @@ export class EnterpriseCompanyOnboardingApplicationService {
       const session = this.enterpriseSessionService.fromRequestContext(requestContext);
       this.enterpriseSessionService.assertCompanyScope(session, input.companyId);
 
+      const normalized = this.resolveUploadedFiles(session.companyId, input, true);
       const saved = await this.domainService.submit(this.toDomainInput(
         session.companyId,
         await this.resolveAdminMobile(session.accountId),
-        input,
+        normalized,
       ), {
           enableThirdPartyVerification: this.configService.enableCompanyOnboardingThirdPartyVerification,
           enablePlatformAudit: this.configService.enableCompanyOnboardingPlatformAudit
@@ -121,8 +123,9 @@ export class EnterpriseCompanyOnboardingApplicationService {
         ? await this.prismaRepository.findLatestByCompanyIdWithFiles(session.companyId)
         : this.domainService.getLatestByCompanyId(session.companyId);
       const merged = this.mergeCompanyProfileInput(session.companyId, latest, input);
+      const normalized = this.resolveUploadedFiles(session.companyId, merged, false);
       const saved = await this.domainService.saveProfile(
-        this.toDomainInput(session.companyId, await this.resolveAdminMobile(session.accountId), merged),
+        this.toDomainInput(session.companyId, await this.resolveAdminMobile(session.accountId), normalized),
         {
           enableThirdPartyVerification: this.configService.enableCompanyOnboardingThirdPartyVerification,
           enablePlatformAudit: this.configService.enableCompanyOnboardingPlatformAudit,
@@ -213,12 +216,50 @@ export class EnterpriseCompanyOnboardingApplicationService {
       companyIntroduction: input.companyIntroduction ?? company?.companyIntroduction ?? undefined,
       mainBusiness: input.mainBusiness ?? company?.mainBusiness ?? undefined,
       talentDevelopment: input.talentDevelopment ?? company?.talentDevelopment ?? undefined,
-      logoFile: resolveFilePatch(input.logoFilePatch, company?.logoFile ?? null, input.logoFile),
-      businessLicenseFile: resolveFilePatch(
-        input.businessLicenseFilePatch,
-        company?.businessLicenseFile ?? null,
-        input.businessLicenseFile,
-      ),
+      logoFile: input.logoFile ?? company?.logoFile ?? null,
+      businessLicenseFile: input.businessLicenseFile ?? company?.businessLicenseFile ?? null,
+    };
+  }
+
+  private resolveUploadedFiles(
+    companyId: string,
+    input: SubmitCompanyOnboardingRequestDto,
+    requireUploadedFiles: boolean,
+  ): SubmitCompanyOnboardingRequestDto {
+    return {
+      ...input,
+      logoFile: this.resolveUploadedFile(companyId, input.logoFilePatch, input.logoFile, requireUploadedFiles),
+      businessLicenseFile: this.resolveUploadedFile(companyId, input.businessLicenseFilePatch, input.businessLicenseFile, requireUploadedFiles),
+    };
+  }
+
+  private resolveUploadedFile(
+    companyId: string,
+    patch: SaveEnterpriseCompanyProfileRequestDto['logoFilePatch'],
+    directFile: FileAssetDto | null | undefined,
+    requireUploadedFile: boolean,
+  ): FileAssetDto | null {
+    if (!patch) {
+      if (requireUploadedFile && directFile) throw new BadRequestException('企业认证文件必须使用已上传的文件引用');
+      return directFile ?? null;
+    }
+    if (patch.action === 'clear') return null;
+    const file = patch.file;
+    if (!file.mimeType || !file.fileSize) throw new BadRequestException('企业认证文件引用无效');
+    const uploaded = this.materialAccessService.requireUploadedDevMaterial({
+      uploadToken: patch.uploadToken,
+      userId: companyId,
+      fileId: file.fileId,
+      fileName: file.fileName,
+      mimeType: file.mimeType,
+      fileSize: file.fileSize,
+    });
+    return {
+      fileId: file.fileId,
+      fileName: file.fileName,
+      fileUrl: this.materialAccessService.createDevUploadResult(uploaded).fileUrl,
+      mimeType: file.mimeType,
+      fileSize: file.fileSize,
     };
   }
 
