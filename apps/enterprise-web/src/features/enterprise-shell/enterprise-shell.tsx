@@ -41,7 +41,6 @@ import {
 } from '../navigation/enterprise-navigation';
 import { getCompanyMemberGrade, type CompanyMemberGrade } from './company-member-grade-client';
 import { EnterpriseContentLoading } from './enterprise-loading-state';
-import { EnterpriseShellLogo } from './enterprise-shell-logo';
 import { EnterpriseNetworkErrorToast } from './enterprise-network-error-toast';
 import { EnterpriseCurrentPasswordModal } from '../enterprise-session/enterprise-current-password-modal';
 
@@ -137,11 +136,7 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
         collapsedWidth={0}
       >
         <div className="enterprise-logo">
-          <EnterpriseShellLogo session={session} />
-          <div>
-            <p className="enterprise-logo-title">暖益企业端</p>
-            <p className="enterprise-logo-subtitle">Enterprise Console</p>
-          </div>
+          <p className="enterprise-logo-title">暖益公司端</p>
         </div>
 
         <Menu
