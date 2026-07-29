@@ -214,6 +214,8 @@ export function InterviewsPage() {
       {
         title: '操作',
         key: 'action',
+        fixed: 'right',
+        width: 260,
         render: (_, row) => (
           <AdminTableActionRow>
             <AdminTableActionButton onClick={() => void selectInterview(row.interviewId)}>查看详情</AdminTableActionButton>

@@ -1,7 +1,7 @@
 export const LEAD_POOL_DEFAULT_API_SOURCE = 'api' as const;
 export const LEAD_POOL_API_SOURCE = LEAD_POOL_DEFAULT_API_SOURCE;
 export const LEAD_POOL_SEARCH_TRIGGER = 'submit' as const;
-export const LEAD_POOL_TABLE_SCROLL_X = 1760;
+export const LEAD_POOL_TABLE_SCROLL_X = 1810;
 export const leadPoolApiEndpoints = {
   list: 'GET /admin/application-leads',
   detail: 'GET /admin/application-leads/:leadId',

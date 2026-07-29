@@ -160,6 +160,7 @@ export function CandidatesPage() {
       {
         title: '操作',
         key: 'action',
+        fixed: 'right',
         width: 120,
         render: (_, row) => <a onClick={() => void openDetail('candidate', row.entityId)}>查看详情</a>,
       },
@@ -184,6 +185,7 @@ export function CandidatesPage() {
       {
         title: '操作',
         key: 'action',
+        fixed: 'right',
         width: 120,
         render: (_, row) => <a onClick={() => void openDetail('company', row.entityId)}>查看详情</a>,
       },
@@ -208,6 +210,7 @@ export function CandidatesPage() {
       {
         title: '操作',
         key: 'action',
+        fixed: 'right',
         width: 120,
         render: (_, row) => <a onClick={() => void openDetail('job', row.entityId)}>查看详情</a>,
       },

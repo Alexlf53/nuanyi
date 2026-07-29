@@ -255,6 +255,8 @@ export function RolesPage() {
                 {
                   title: '操作',
                   key: 'action',
+                  fixed: 'right',
+                  width: 180,
                   render: (_, row) => (
                     <Space size={4} wrap>
                       {canEditRoles ? (
@@ -294,6 +296,7 @@ export function RolesPage() {
               locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无角色配置" /> }}
               pagination={false}
               rowKey="key"
+              scroll={{ x: 980 }}
               size="middle"
             />
       </Card>

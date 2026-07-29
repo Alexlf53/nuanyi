@@ -312,6 +312,7 @@ export function DisabilityCertificationAuditPage() {
     {
       title: '操作',
       key: 'action',
+      fixed: 'right',
       width: 220,
       render: (_, row) => {
         const actionState = getDisabilityCertificationReviewActionState(row, reviewingCertificationId);
