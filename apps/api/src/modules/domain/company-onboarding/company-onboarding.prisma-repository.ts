@@ -460,7 +460,7 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
     return {
       fileId: file.id,
       fileName: file.fileName,
-      fileUrl: file.publicUrl,
+      fileUrl: `/api/v1/materials/${encodeURIComponent(file.id)}/company`,
       mimeType: file.mimeType ?? undefined,
       fileSize: file.fileSize ?? undefined,
       createdAt: file.createdAt.toISOString(),

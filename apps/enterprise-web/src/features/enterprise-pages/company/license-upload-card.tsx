@@ -9,6 +9,8 @@ import {
 } from '@ant-design/icons';
 import { Button, Card, Flex, Image as AntImage, Modal, Space, Typography } from 'antd';
 
+import { useCompanyMaterialPreview } from './use-company-material-preview';
+
 export function LicenseInfoCard({
   licenseUploaded,
   licenseUrl,
@@ -44,6 +46,7 @@ function LicenseUploadField({
   onRemove: () => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const previewUrl = useCompanyMaterialPreview(fileUrl);
 
   return (
     <div className="enterprise-license-upload-field">
@@ -71,7 +74,7 @@ function LicenseUploadField({
           </Button>
         )}
       </Flex>
-      {uploaded && fileUrl ? <AntImage className="enterprise-material-thumbnail" preview src={fileUrl} alt="公司材料图片" /> : null}
+      {uploaded && previewUrl ? <AntImage className="enterprise-material-thumbnail" preview src={previewUrl} alt="公司材料图片" /> : null}
     </div>
   );
 }

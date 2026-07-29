@@ -58,7 +58,11 @@ export class EnterpriseCompanyOnboardingApplicationService {
       const session = this.enterpriseSessionService.fromRequestContext(requestContext);
       this.enterpriseSessionService.assertCompanyScope(session, input.companyId);
 
-      const saved = await this.domainService.submit(this.toDomainInput(session.companyId, session.accountId ?? '', input), {
+      const saved = await this.domainService.submit(this.toDomainInput(
+        session.companyId,
+        await this.resolveAdminMobile(session.accountId),
+        input,
+      ), {
           enableThirdPartyVerification: this.configService.enableCompanyOnboardingThirdPartyVerification,
           enablePlatformAudit: this.configService.enableCompanyOnboardingPlatformAudit
         });
@@ -70,7 +74,7 @@ export class EnterpriseCompanyOnboardingApplicationService {
         outcome: 'accepted',
         correlationId: `${session.companyId}:company-profile`,
       });
-      return this.toDto(saved);
+      return this.toDto(await this.readSavedTask(session.companyId, saved));
     } catch (error) {
       mapCompanyOnboardingDomainError(error);
     }
@@ -118,14 +122,14 @@ export class EnterpriseCompanyOnboardingApplicationService {
         : this.domainService.getLatestByCompanyId(session.companyId);
       const merged = this.mergeCompanyProfileInput(session.companyId, latest, input);
       const saved = await this.domainService.saveProfile(
-        this.toDomainInput(session.companyId, session.accountId ?? '', merged),
+        this.toDomainInput(session.companyId, await this.resolveAdminMobile(session.accountId), merged),
         {
           enableThirdPartyVerification: this.configService.enableCompanyOnboardingThirdPartyVerification,
           enablePlatformAudit: this.configService.enableCompanyOnboardingPlatformAudit,
         },
       );
       await this.writeProfileAudit(session.companyId);
-      return this.toDto(saved);
+      return this.toDto(await this.readSavedTask(session.companyId, saved));
     } catch (error) {
       mapCompanyOnboardingDomainError(error);
     }
@@ -159,6 +163,28 @@ export class EnterpriseCompanyOnboardingApplicationService {
       industry: input.industry as CompanyIndustry,
       accessibilityTags: (input.accessibilityTags ?? []) as AccessibilityTag[]
     };
+  }
+
+  private async resolveAdminMobile(accountId: string | null): Promise<string> {
+    if (!this.prismaRepository || !accountId) {
+      return accountId ?? '';
+    }
+
+    const account = await this.prisma.authAccount.findUniqueOrThrow({
+      where: { id: accountId },
+      select: { phone: true },
+    });
+    return account.phone;
+  }
+
+  private async readSavedTask(
+    companyId: string,
+    fallback: CompanyOnboardingAuditTask,
+  ): Promise<CompanyOnboardingAuditTask> {
+    if (!this.prismaRepository) {
+      return fallback;
+    }
+    return (await this.prismaRepository.findLatestByCompanyIdWithFiles(companyId)) ?? fallback;
   }
 
   private mergeCompanyProfileInput(

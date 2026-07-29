@@ -19,6 +19,7 @@ import type {
   CompanyOnboardingFormValues,
 } from './company-onboarding-model';
 import { ReadOnlyInfoGrid } from './readonly-profile-cards';
+import { useCompanyMaterialPreview } from './use-company-material-preview';
 
 export function CompanyInfoCard({
   values,
@@ -165,6 +166,7 @@ function LogoUploadControl({
   onRemove: () => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const previewUrl = useCompanyMaterialPreview(logoUrl);
 
   return (
     <div className="enterprise-logo-upload-control">
@@ -189,7 +191,7 @@ function LogoUploadControl({
           </Button>
         )}
       </Flex>
-      {uploaded && logoUrl ? <Image className="enterprise-material-thumbnail" preview src={logoUrl} alt="公司材料图片" /> : null}
+      {uploaded && previewUrl ? <Image className="enterprise-material-thumbnail" preview src={previewUrl} alt="公司材料图片" /> : null}
     </div>
   );
 }

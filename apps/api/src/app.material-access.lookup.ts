@@ -38,15 +38,30 @@ export class AppMaterialAccessLookup implements MaterialAccessLookupPort {
       },
     });
 
-    if (!attachment) {
-      return null;
+    if (attachment) {
+      return {
+        materialId: attachment.id,
+        candidateUserId: attachment.userId,
+        enterpriseCompanyId: attachment.application?.companyId,
+        fileUrl: attachment.fileUrl,
+      };
     }
 
+    const companyFile = await this.prisma.file.findFirst({
+      where: {
+        id: materialId,
+        ownerType: 'company',
+        purpose: { in: ['company_logo', 'business_license'] },
+      },
+      select: { id: true, ownerId: true, publicUrl: true },
+    });
+
+    if (!companyFile) return null;
+
     return {
-      materialId: attachment.id,
-      candidateUserId: attachment.userId,
-      enterpriseCompanyId: attachment.application?.companyId,
-      fileUrl: attachment.fileUrl,
+      materialId: companyFile.id,
+      enterpriseCompanyId: companyFile.ownerId,
+      fileUrl: companyFile.publicUrl,
     };
   }
 }
