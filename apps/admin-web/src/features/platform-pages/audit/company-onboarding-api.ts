@@ -47,6 +47,7 @@ type CompanyOnboardingAuditTaskDto = {
   submittedAt: string;
   industry?: string;
   companyNature?: string;
+  logoFile?: FileAssetDto;
   reviewedAt?: string;
   updatedAt?: string;
   reviewerId?: string;
@@ -368,9 +369,9 @@ function toCompanyOnboardingRow(task: CompanyOnboardingAuditTaskDto): CompanyOnb
     companyName: task.companyName,
     companyShortName: task.companyShortName,
     creditCode: task.unifiedSocialCreditCode,
-    logoFileName: '列表接口未返回企业 Logo',
-    logoMaterialId: undefined,
-    logoUrl: undefined,
+    logoFileName: getFileName(task.logoFile, '未上传企业 Logo'),
+    logoMaterialId: getFileMaterialId(task.logoFile),
+    logoUrl: task.logoFile?.fileUrl,
     industry: task.industry ? getCompanyIndustry(task.industry) : '其他',
     companyNature: task.companyNature ? getCompanyNature(task.companyNature) : '其他',
     registeredAddress: fallback,
