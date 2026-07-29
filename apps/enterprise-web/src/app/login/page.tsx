@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Alert, Button, Card, Form, Input, Modal, Segmented, Space, Typography } from 'antd';
@@ -19,6 +19,7 @@ import {
 import { EnterpriseCurrentPasswordModal } from '../../features/enterprise-session/enterprise-current-password-modal';
 import { EnterpriseErrorToast } from '../../features/enterprise-shell/enterprise-error-toast';
 import { enterpriseRegistrationUrl } from '../login-marketing-web';
+import { runEnterpriseLoginOnce } from './login-submit-lock';
 
 type LoginMode = 'password' | 'sms';
 
@@ -46,23 +47,25 @@ export default function LoginPage() {
   const [resetError, setResetError] = useState('');
   const [firstPasswordOpen, setFirstPasswordOpen] = useState(false);
   const [loginSubmitting, setLoginSubmitting] = useState(false);
+  const loginInFlightRef = useRef(false);
 
   async function handleSubmit(values: LoginFormValues) {
-    setLoginSubmitting(true);
-    setError('');
     try {
-      const session = loginMode === 'sms'
-        ? await loginEnterpriseBySms({ phone: values.phone, code: values.smsCode })
-        : await loginEnterpriseByPassword({ phone: values.phone, password: values.password });
-      saveEnterpriseSession(session);
-      if (session.mustChangePassword) {
-        setFirstPasswordOpen(true);
-      } else {
-        router.push(getLoginRedirectTarget());
-      }
+      await runEnterpriseLoginOnce(loginInFlightRef, async () => {
+        setLoginSubmitting(true);
+        setError('');
+        const session = loginMode === 'sms'
+          ? await loginEnterpriseBySms({ phone: values.phone, code: values.smsCode })
+          : await loginEnterpriseByPassword({ phone: values.phone, password: values.password });
+        saveEnterpriseSession(session);
+        if (session.mustChangePassword) {
+          setFirstPasswordOpen(true);
+        } else {
+          router.push(getLoginRedirectTarget());
+        }
+      });
     } catch (caught) {
       setError(getErrorMessage(caught, '登录失败，请稍后重试'));
-    } finally {
       setLoginSubmitting(false);
     }
   }
