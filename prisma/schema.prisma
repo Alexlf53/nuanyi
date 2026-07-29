@@ -447,7 +447,7 @@ model CompanyAlbumItem {
 model CompanyOnboardingAuditTask {
   id                       String    @id
   auditType                String
-  companyId                String
+  companyId                String    @unique
   adminMobile              String
   companyName              String
   companyShortName         String?
