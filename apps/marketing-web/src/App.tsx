@@ -562,7 +562,6 @@ function CareContact() {
             </button>
             {submitMessage ? <p className="mt-4 text-sm font-bold text-[#8BC34A]">{submitMessage}</p> : null}
             {submitError ? <p className="mt-4 text-sm font-bold text-[#F46F45]">{submitError}</p> : null}
-            <p className="mt-4 text-xs font-bold text-[#8D9B94]">标注为必填项，请如实填写，方便我们更好地为您提供支持。</p>
           </div>
         </form>
       </div>
