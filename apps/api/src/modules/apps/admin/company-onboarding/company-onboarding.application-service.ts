@@ -199,6 +199,14 @@ export class AdminCompanyOnboardingApplicationService {
       recruitmentContactName: task.company.recruitmentContactName,
       recruitmentContactMobile: task.company.recruitmentContactMobile,
       landlinePhone: task.company.landlinePhone,
+      ...(task.company.logoFile ? {
+        logoFile: {
+          fileId: task.company.logoFile.fileId,
+          fileName: task.company.logoFile.fileName,
+          fileUrl: task.company.logoFile.fileUrl,
+          mimeType: task.company.logoFile.mimeType,
+        },
+      } : {}),
       submittedAt: task.submittedAt,
       latestUpdatedAt: task.latestUpdatedAt,
       ...counts

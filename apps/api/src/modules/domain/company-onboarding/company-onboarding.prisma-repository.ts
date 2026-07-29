@@ -28,6 +28,7 @@ interface CompanyOnboardingPrismaTransaction {
   file: {
     upsert(args: Record<string, unknown>): Promise<unknown>;
     findUnique(args: Record<string, unknown>): Promise<PrismaFileRow | null>;
+    findMany(args: Record<string, unknown>): Promise<PrismaFileRow[]>;
   };
   companyOnboardingAuditHistory: {
     create(args: Record<string, unknown>): Promise<unknown>;
@@ -139,7 +140,24 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
       }),
     ]);
 
-    const tasks = rows.map((row) => this.toTaskWithoutFiles(row as unknown as PrismaCompanyOnboardingAuditTaskRow));
+    const taskRows = rows as unknown as PrismaCompanyOnboardingAuditTaskRow[];
+    const logoFileIds = taskRows.flatMap((task) => task.logoFileId ? [task.logoFileId] : []);
+    const logoFiles = logoFileIds.length > 0
+      ? await this.prisma.file.findMany({ where: { id: { in: logoFileIds } } })
+      : [];
+    const logoFileById = new Map(logoFiles.map((file) => [file.id, file]));
+    const tasks = taskRows.map((row) => {
+      const task = this.toTaskWithoutFiles(row);
+      return {
+        ...task,
+        company: {
+          ...task.company,
+          logoFile: row.logoFileId
+            ? this.toCompanyFileAsset(logoFileById.get(row.logoFileId) ?? null, row.companyId, 'company_logo')
+            : null,
+        },
+      };
+    });
     const taskIds = tasks.map((task) => task.auditTaskId);
     const [auditHistoryCounts, operationLogCounts] = await Promise.all([
       this.prisma.companyOnboardingAuditHistory.groupBy({
@@ -596,6 +614,7 @@ export function createCompanyOnboardingPrismaRepositoryFromUnknown(
     typeof candidate.$transaction !== 'function' ||
     !candidate.companyOnboardingAuditTask ||
     typeof candidate.companyOnboardingAuditTask.create !== 'function' ||
+    typeof candidate.companyOnboardingAuditTask.upsert !== 'function' ||
     typeof candidate.companyOnboardingAuditTask.findFirst !== 'function' ||
     typeof candidate.companyOnboardingAuditTask.findMany !== 'function' ||
     typeof candidate.companyOnboardingAuditTask.count !== 'function' ||
@@ -603,6 +622,7 @@ export function createCompanyOnboardingPrismaRepositoryFromUnknown(
     !candidate.file ||
     typeof candidate.file.upsert !== 'function' ||
     typeof candidate.file.findUnique !== 'function' ||
+    typeof candidate.file.findMany !== 'function' ||
     !candidate.companyOnboardingAuditHistory ||
     typeof candidate.companyOnboardingAuditHistory.create !== 'function' ||
     typeof candidate.companyOnboardingAuditHistory.findMany !== 'function' ||

@@ -21,10 +21,18 @@ export interface AdminAuditTaskListItemDto {
   recruitmentContactName: string;
   recruitmentContactMobile: string;
   landlinePhone: string | null;
+  logoFile?: AdminAuditTaskLogoFileDto;
   submittedAt: string;
   latestUpdatedAt: string;
   auditHistoryCount?: number;
   operationLogCount?: number;
+}
+
+export interface AdminAuditTaskLogoFileDto {
+  fileId: string;
+  fileName: string;
+  fileUrl: string;
+  mimeType?: string;
 }
 
 export type AdminCompanyOnboardingListQueryDto = AdminCompanyOnboardingAuditListQueryDto;

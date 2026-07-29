@@ -17,6 +17,7 @@ type ListResponse = {
       auditTaskId: string;
       companyName: string;
       status: OnboardingStatus;
+      logoFile?: { fileId: string; fileName: string; fileUrl: string; mimeType?: string };
       auditHistoryCount: number;
       operationLogCount: number;
     }>;
@@ -85,7 +86,10 @@ async function main() {
   const accountIds: string[] = [];
   const companyIds: string[] = [];
   const auditTaskIds: string[] = [];
+  const createdRoleIds: string[] = [];
+  const createdPermissionCodes: string[] = [];
   try {
+    await ensurePlatformRoles(first.prisma, createdRoleIds, createdPermissionCodes);
     const admin = await createAdminToken(first.prisma, first.baseUrl, 'platform_admin');
     const denied = await createAdminToken(first.prisma, first.baseUrl, 'service_staff');
     accountIds.push(admin.accountId, denied.accountId);
@@ -135,6 +139,15 @@ async function main() {
     assert.equal(dateFiltered.status, 200);
     assert.deepEqual(dateFiltered.body.data.items.map((item) => item.companyName), ['乙医疗服务']);
     assert.equal(dateFiltered.body.data.statusCounts.approved, 1);
+    assert.deepEqual(dateFiltered.body.data.items[0]?.logoFile, {
+      fileId: `company-onboarding-logo-${fixture}`,
+      fileName: 'company-logo.png',
+      fileUrl: '/materials/dev/company-logo.png',
+      mimeType: 'image/png',
+    });
+    const noLogo = await request<ListResponse>(first.baseUrl, '/api/v1/admin/audit-tasks?auditType=company_onboarding&keyword=%E7%94%B2%E5%8C%BB%E7%96%97&page=1&pageSize=20', { headers });
+    assert.equal(noLogo.status, 200, JSON.stringify(noLogo.body));
+    assert.equal(noLogo.body.data.items[0]?.logoFile, undefined);
 
     for (const invalidQuery of ['status=unknown', 'dateFrom=invalid', 'dateFrom=2026-07-03&dateTo=2026-07-01', 'page=0', 'pageSize=101', 'keyword=']) {
       const invalid = await request<{ success: false }>(first.baseUrl, `/api/v1/admin/audit-tasks?auditType=company_onboarding&${invalidQuery}`, { headers });
@@ -199,11 +212,55 @@ async function main() {
     await prisma.companyOnboardingOperationLog.deleteMany({ where: { auditTaskId: { in: auditTaskIds } } });
     await prisma.companyOnboardingAuditHistory.deleteMany({ where: { auditTaskId: { in: auditTaskIds } } });
     await prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId: { in: companyIds } } });
+    await prisma.file.deleteMany({ where: { ownerId: { in: companyIds } } });
     await prisma.authSession.deleteMany({ where: { accountId: { in: accountIds } } });
     await prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accountIds } } });
     await prisma.authAccount.deleteMany({ where: { id: { in: accountIds } } });
+    await prisma.rbacRole.deleteMany({ where: { id: { in: createdRoleIds } } });
+    await prisma.rbacPermission.deleteMany({ where: { code: { in: createdPermissionCodes } } });
     await second?.app.close();
     await first.app.close().catch(() => undefined);
+  }
+}
+
+async function ensurePlatformRoles(
+  prisma: PrismaService,
+  createdRoleIds: string[],
+  createdPermissionCodes: string[],
+): Promise<void> {
+  const auditRead = await prisma.rbacPermission.findUnique({ where: { code: PlatformPermissionCode.AuditRead } });
+  if (!auditRead) {
+    await prisma.rbacPermission.create({
+      data: {
+        code: PlatformPermissionCode.AuditRead,
+        surface: 'platform',
+        name: '审核中心查看',
+        type: 'menu',
+        description: '测试平台审核列表读取权限。',
+      },
+    });
+    createdPermissionCodes.push(PlatformPermissionCode.AuditRead);
+  }
+
+  for (const [code, name, permissionCodes] of [
+    ['platform_admin', '平台管理员', [PlatformPermissionCode.AuditRead]],
+    ['service_staff', '客服专员', []],
+  ] as const) {
+    const existing = await prisma.rbacRole.findFirst({ where: { surface: 'platform', code } });
+    if (existing) continue;
+
+    const role = await prisma.rbacRole.create({
+      data: {
+        id: `company-onboarding-query-role-${code}-${randomUUID()}`,
+        surface: 'platform',
+        code,
+        name,
+        rolePermissions: permissionCodes.length > 0
+          ? { create: permissionCodes.map((permissionCode) => ({ permissionCode })) }
+          : undefined,
+      },
+    });
+    createdRoleIds.push(role.id);
   }
 }
 
@@ -235,6 +292,14 @@ async function submitFixture(
       fileUrl: '/materials/dev/business-license.png',
       mimeType: 'image/png',
     },
+    ...(companyName === '乙医疗服务' ? {
+      logoFile: {
+        fileId: `company-onboarding-logo-${fixture}`,
+        fileName: 'company-logo.png',
+        fileUrl: '/materials/dev/company-logo.png',
+        mimeType: 'image/png',
+      },
+    } : {}),
   }, { enableThirdPartyVerification: false, enablePlatformAudit: true });
   if (status === 'platform_pending') return task;
   return domain.review({ auditTaskId: task.auditTaskId, result: status, reviewerId: `reviewer-${fixture}`, rejectReason: status === 'rejected' ? '资料不完整' : undefined });
