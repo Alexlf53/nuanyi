@@ -1,7 +1,3 @@
-import {
-  defaultRegisteredAddress,
-  defaultRegisteredRegion,
-} from '../company/company-onboarding-constants';
 import type { EnterpriseJobRecord } from './job-contract';
 
 export interface EnterpriseJobAddressOption {
@@ -21,37 +17,20 @@ export interface EnterpriseJobAddressCreateValues {
   address: string;
 }
 
-export function createDefaultEnterpriseJobAddress(): EnterpriseJobAddressOption {
-  return {
-    id: 'address-registered',
-    label: '公司注册地址',
-    province: defaultRegisteredRegion[0] ?? '浙江省',
-    city: defaultRegisteredRegion[1] ?? '杭州市',
-    district: defaultRegisteredRegion[2] ?? '西湖区',
-    address: defaultRegisteredAddress,
-  };
-}
+export function createEnterpriseJobAddressFromRegisteredAddress(input: {
+  registeredRegion: string[];
+  address: string;
+}): EnterpriseJobAddressOption {
+  const [province, city, district] = input.registeredRegion;
 
-export function createMockEnterpriseJobAddresses(): EnterpriseJobAddressOption[] {
-  return [
-    createDefaultEnterpriseJobAddress(),
-    {
-      id: 'address-warehouse',
-      label: '滨江办公点',
-      province: '浙江省',
-      city: '杭州市',
-      district: '滨江区',
-      address: '杭州市滨江区江南大道 3888 号 2 号楼 3 层',
-    },
-    {
-      id: 'address-remote',
-      label: '苏州协作点',
-      province: '江苏省',
-      city: '苏州市',
-      district: '工业园区',
-      address: '苏州市工业园区星湖街 328 号 A 座',
-    },
-  ];
+  return {
+    id: 'company-registered-address',
+    label: '公司注册地址',
+    province,
+    city,
+    district,
+    address: input.address.trim(),
+  };
 }
 
 export function createEnterpriseJobAddressOption(

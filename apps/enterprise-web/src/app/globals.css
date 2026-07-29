@@ -153,6 +153,10 @@ a {
   border-bottom: 0 !important;
 }
 
+.enterprise-list-card .ant-table-placeholder .ant-empty {
+  margin-block: 32px;
+}
+
 .enterprise-count-tabs .ant-tabs-tab {
   min-height: 44px;
   padding: 10px 0 12px;

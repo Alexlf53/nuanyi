@@ -18,9 +18,8 @@ import { getEnterpriseJobCatalogTreeFromApi, searchEnterpriseJobCatalogLeavesFro
 import { buildJobCatalogCascaderOptions, findJobCatalogLeaf, findJobCatalogPath } from './job-catalog-picker';
 import { JobAddressPickerDialogs } from './job-address-picker';
 import {
-  createDefaultEnterpriseJobAddress,
   createEnterpriseJobAddressOption,
-  createMockEnterpriseJobAddresses,
+  createEnterpriseJobAddressFromRegisteredAddress,
   buildEnterpriseJobAddressFromRecord,
   getEnterpriseJobAddressDetailText,
   getEnterpriseJobAddressSummary,
@@ -36,8 +35,9 @@ import {
   JobEditorFormContent,
 } from '../jobs-management-board.dialogs';
 import {
-  defaultRegisteredRegion,
-} from '../company/company-onboarding-constants';
+  createCompanyOnboardingSessionContext,
+  getCurrentCompanyProfile,
+} from '../company/company-onboarding-api-adapter';
 import {
   salaryMaxValue,
   toJobDraftInput,
@@ -59,6 +59,10 @@ export function EnterpriseJobPublishPage(input: {
     () => createEnterpriseJobSessionContext(input.session),
     [input.session],
   );
+  const companyOnboardingSessionContext = useMemo(
+    () => createCompanyOnboardingSessionContext(input.session),
+    [input.session],
+  );
   const [canManageJobs, setCanManageJobs] = useState(false);
   const [certificationGateLoading, setCertificationGateLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -68,12 +72,8 @@ export function EnterpriseJobPublishPage(input: {
   const [addressSelectorOpen, setAddressSelectorOpen] = useState(false);
   const [addressCreateOpen, setAddressCreateOpen] = useState(false);
   const [addressValidationMessage, setAddressValidationMessage] = useState<string>();
-  const [addressOptions, setAddressOptions] = useState<EnterpriseJobAddressOption[]>(
-    mergeEnterpriseJobAddressOptions(createMockEnterpriseJobAddresses()),
-  );
-  const [selectedAddress, setSelectedAddress] = useState<EnterpriseJobAddressOption | undefined>(
-    createDefaultEnterpriseJobAddress(),
-  );
+  const [addressOptions, setAddressOptions] = useState<EnterpriseJobAddressOption[]>([]);
+  const [selectedAddress, setSelectedAddress] = useState<EnterpriseJobAddressOption>();
   const [jobCatalogLoaded, setJobCatalogLoaded] = useState(false);
   const [jobCatalogError, setJobCatalogError] = useState<string>();
   const [jobCatalogTree, setJobCatalogTree] = useState<JobCatalogTreeDto>();
@@ -149,15 +149,33 @@ export function EnterpriseJobPublishPage(input: {
     }
 
     if (input.mode !== 'edit' || !input.jobId) {
-      editorForm.setFieldsValue({
-        jobId: undefined,
-        regionPath: [...defaultRegisteredRegion],
-        workAddress: createDefaultEnterpriseJobAddress().address,
-        accessibilityTags: ['无障碍办公'],
-        salaryNegotiable: false,
-        salaryRange: { months: enterpriseJobDefaultSalaryMonths },
-      });
-      return;
+      let ignore = false;
+
+      void getCurrentCompanyProfile(companyOnboardingSessionContext)
+        .then((profile) => {
+          if (ignore || !profile) {
+            return;
+          }
+
+          const registeredAddress = createEnterpriseJobAddressFromRegisteredAddress({
+            registeredRegion: profile.formValues.registeredRegion,
+            address: profile.formValues.address,
+          });
+          setSelectedAddress(registeredAddress);
+          setAddressOptions([registeredAddress]);
+          editorForm.setFieldsValue({
+            jobId: undefined,
+            regionPath: profile.formValues.registeredRegion,
+            workAddress: registeredAddress.address,
+            accessibilityTags: ['无障碍办公'],
+            salaryNegotiable: false,
+            salaryRange: { months: enterpriseJobDefaultSalaryMonths },
+          });
+        });
+
+      return () => {
+        ignore = true;
+      };
     }
 
     let ignore = false;
@@ -209,7 +227,7 @@ export function EnterpriseJobPublishPage(input: {
     return () => {
       ignore = true;
     };
-  }, [canManageJobs, certificationGateLoading, editorForm, input.jobId, input.mode, sessionContext]);
+  }, [canManageJobs, certificationGateLoading, companyOnboardingSessionContext, editorForm, input.jobId, input.mode, sessionContext]);
 
   useEffect(() => {
     if (certificationGateLoading || !canManageJobs) {
@@ -252,7 +270,7 @@ export function EnterpriseJobPublishPage(input: {
 
   function insertDescriptionTemplate(template: string) {
     const currentValue = editorForm.getFieldValue('description')?.trim();
-    editorForm.setFieldValue('description', currentValue ? `${currentValue}\n${template}` : template);
+    editorForm.setFieldValue('description', currentValue ? `${currentValue}\n${template}` : `${template}\n`);
   }
 
   function selectJobCatalogLeaf(leafId: string) {

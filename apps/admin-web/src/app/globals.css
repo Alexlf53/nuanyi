@@ -167,6 +167,10 @@ nextjs-static-indicator-toast-wrapper {
   min-width: 720px;
 }
 
+.admin-page-fill .ant-table-placeholder .ant-empty {
+  margin-block: 32px;
+}
+
 .admin-inline-loading-state {
   align-items: flex-start;
   background: #ffffff;

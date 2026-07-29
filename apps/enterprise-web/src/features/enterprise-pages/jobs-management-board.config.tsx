@@ -227,6 +227,7 @@ export function buildEnterpriseJobStatusTabItems(
   const label = (text: string, count: number | undefined) => count === undefined ? text : `${text} (${count})`;
 
   return [
+    { key: 'all', label: label('全部', total) },
     ...enterpriseJobStatusTabs.map((tab) => ({
       key: tab.key,
       label: label(
@@ -236,7 +237,6 @@ export function buildEnterpriseJobStatusTabItems(
           : undefined,
       ),
     })),
-    { key: 'all', label: label('全部', total) },
   ];
 }
 
