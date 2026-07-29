@@ -49,9 +49,9 @@ export interface EnterpriseJobApiListData {
 
 export interface EnterpriseJobApiDraftInput {
   jobId?: string;
-  title: string;
+  title?: string;
   jobCatalogLeafId?: string;
-  city: string;
+  city?: string;
   salaryMode: EnterpriseJobApiSalaryMode;
   salaryRange?: EnterpriseJobSalaryRange;
   salaryMin?: number | null;
@@ -62,8 +62,8 @@ export interface EnterpriseJobApiDraftInput {
   accessibilityTags?: string[];
   province?: string;
   district?: string;
-  workAddress: string;
-  description: string;
+  workAddress?: string;
+  description?: string;
 }
 
 export function mapEnterpriseJobDraftInputForTypecheck(input: EnterpriseJobDraftInput): EnterpriseJobApiDraftInput {
@@ -121,9 +121,6 @@ export function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): En
   const salaryText = salaryMode === 'negotiable'
     ? '面议'
     : formatEnterpriseJobSalaryText(salaryRange?.min, salaryRange?.max, salaryRange?.months, input.salaryText?.trim());
-  if (!input.title?.trim() || !input.city?.trim() || !input.workAddress?.trim() || !input.description?.trim()) {
-    throw new Error('请先补齐职位标题、城市、工作地址和职位详情');
-  }
   if (!input.jobCatalogLeafId && !input.jobId) {
     throw new Error('请选择三级职位名称');
   }
@@ -133,9 +130,9 @@ export function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): En
 
   return {
     jobId: input.jobId,
-    title: input.title.trim(),
+    title: input.title?.trim(),
     jobCatalogLeafId: input.jobCatalogLeafId,
-    city: input.city.trim(),
+    city: input.city?.trim(),
     salaryMode,
     salaryRange: salaryMode === 'range' ? salaryRange : undefined,
     salaryText,
@@ -144,8 +141,8 @@ export function toEnterpriseJobApiDraftInput(input: EnterpriseJobDraftInput): En
     accessibilityTags: input.accessibilityTags,
     province: input.province,
     district: input.district,
-    workAddress: input.workAddress.trim(),
-    description: input.description.trim(),
+    workAddress: input.workAddress?.trim(),
+    description: input.description?.trim(),
   };
 }
 
