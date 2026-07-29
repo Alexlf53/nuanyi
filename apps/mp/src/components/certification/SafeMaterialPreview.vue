@@ -5,7 +5,6 @@ import type { DisabilityCertificationPendingViewModel } from '@/types/models';
 const props = defineProps<{
   materials: DisabilityCertificationPendingViewModel['requiredMaterials'];
   busyKey?: string;
-  error?: string;
   disabled?: boolean;
   readOnly?: boolean;
 }>();
@@ -23,7 +22,7 @@ const materialCards = computed(() => [
 ]);
 
 function isBusy(materialType: string, materialId?: string) {
-  return Boolean(props.busyKey) || props.busyKey === `${materialType}:${materialId ?? 'new'}`;
+  return props.busyKey === `${materialType}:${materialId ?? 'new'}` || props.busyKey === `remove:${materialId}`;
 }
 
 function uploadedItems(card: (typeof materialCards.value)[number]) {
@@ -54,13 +53,12 @@ function uploadedItems(card: (typeof materialCards.value)[number]) {
         <view class="safe-material-preview__actions">
           <button v-if="readOnly" class="safe-material-preview__action" @tap="emit('preview', item)">查看</button>
           <template v-else>
-            <button class="safe-material-preview__action" :disabled="disabled || isBusy(card.materialType, item.materialId)" @tap="emit('upload', card.materialType, item.materialId)">替换</button>
-            <button v-if="item.materialId" class="safe-material-preview__action is-danger" :disabled="disabled || isBusy(card.materialType, item.materialId)" @tap="emit('remove', item.materialId)">删除</button>
+            <button class="safe-material-preview__action" :disabled="disabled || Boolean(busyKey)" @tap="emit('upload', card.materialType, item.materialId)">替换</button>
+            <button v-if="item.materialId" class="safe-material-preview__action is-danger" :disabled="disabled || Boolean(busyKey)" @tap="emit('remove', item.materialId)">删除</button>
           </template>
         </view>
       </view>
     </view>
-    <text v-if="error" class="safe-material-preview__error" role="alert">{{ error }}</text>
   </view>
 </template>
 
@@ -78,5 +76,4 @@ function uploadedItems(card: (typeof materialCards.value)[number]) {
 .safe-material-preview__state { color: var(--ny-color-text-secondary); font-size: var(--ny-font-assist-size); }
 .safe-material-preview__actions { flex-shrink: 0; gap: 8rpx; }
 .safe-material-preview__action.is-danger { color: var(--ny-color-danger); }
-.safe-material-preview__error { color: var(--ny-color-danger); font-size: var(--ny-font-assist-size); }
 </style>

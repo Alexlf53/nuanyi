@@ -17,6 +17,8 @@ const certificationApi = readSource('src/adapters/miniapp-disability-certificati
 
 assert.doesNotMatch(profileAdapter, /mp-fixture|profileOverview|profileCommonActions|profileSettings/, 'profile adapter must not source candidate profile data from fixtures');
 assert.match(profileAdapter, /fetchMiniappCurrentResume/, 'profile adapter must read the current resume through the miniapp API client');
+assert.match(profileAdapter, /disabilityType: resume\.disabilityInfo\.disabilityType/, 'profile overview must preserve the disability type returned by the current resume');
+assert.match(profileAdapter, /disabilityLevel: resume\.disabilityInfo\.disabilityLevel/, 'profile overview must preserve the disability level returned by the current resume');
 assert.match(profileAdapter, /loadDisabilityCertificationView/, 'profile adapter must consume certification state through its facade');
 assert.match(profileAdapter, /function mergeCertificationStatus/, 'profile adapter must own certification-to-profile mapping');
 assert.match(profileAdapter, /const resume = await fetchMiniappCurrentResume\(\)/, 'profile API failure must reject instead of returning a local profile');
@@ -33,7 +35,9 @@ assert.doesNotMatch(profilePage, /loadProfileTodoSummary|todoSummary/, 'profile 
 assert.match(profilePage, /function retryProfileRuntime\(\)[\s\S]*refreshProfileRuntime\(\)/, 'profile error retry must reuse the profile runtime read flow');
 assert.match(accountCard, /aria-label="编辑个人信息"[\s\S]*@tap="\$emit\('tap'\)"/, 'profile account card must expose the personal-info edit target');
 assert.match(accountCard, /<EntityAvatar[\s\S]*@tap\.stop/, 'avatar tap must not bubble into personal-info navigation');
+assert.match(accountCard, /profile\.disabilityType \|\| profile\.disabilityLevel/, 'account card must render registered disability data when the resume API provides it');
 assert.match(largeMode, /accountTap: \[\][\s\S]*aria-label="编辑个人信息"[\s\S]*@tap="\$emit\('accountTap'\)"/, 'large mode must keep the same personal-info edit target');
+assert.match(largeMode, /profile\.disabilityType \|\| profile\.disabilityLevel/, 'large mode account card must match registered disability data');
 assert.match(largeMode, /在线简历完善度/, 'large mode must use the online resume completeness label');
 assert.match(resumeCard, /在线简历完善度/, 'normal mode must use the online resume completeness label');
 assert.match(profileAdapter, /title: '残障认证'/, 'profile certification title must use the candidate-facing label');

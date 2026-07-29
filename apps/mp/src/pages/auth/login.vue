@@ -155,12 +155,12 @@ function continueAfterLogin() {
       </view>
     </view>
 
-    <view v-if="firstPasswordOpen" class="auth-page__dialog" role="dialog" aria-label="设置登录密码">
+    <view v-if="firstPasswordOpen" class="auth-page__dialog" role="dialog" aria-label="修改密码">
       <view class="auth-page__mask" aria-hidden="true" />
       <view class="auth-page__sheet ny-card">
         <ResetPasswordForm
-          title="设置登录密码"
-          helper="可选设置，设置后可使用手机号和密码登录。"
+          title="修改密码"
+          helper="首次登录可修改密码，修改后可使用手机号和密码登录。"
           current-session
           submit-text="保存密码"
           cancel-text="稍后再说"
