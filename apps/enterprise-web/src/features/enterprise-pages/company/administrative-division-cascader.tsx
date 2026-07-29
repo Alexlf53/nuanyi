@@ -22,10 +22,13 @@ export function AdministrativeDivisionCascader({ value, onChange, disabled }: { 
   useEffect(() => {
     if (!value?.length || !options.length) return;
     const requestId = ++resolveRequestId.current;
-    void resolveNames(value, options)
-      .then((resolved) => {
+    void resolveAdministrativeDivisionNamePath(value, options)
+      .then(({ codePath, optionsChanged }) => {
         if (requestId !== resolveRequestId.current) return;
-        setCodePath(resolved);
+        if (optionsChanged) {
+          setOptions([...options]);
+        }
+        setCodePath(codePath);
         setResolveError(undefined);
       })
       .catch(() => {
@@ -58,20 +61,26 @@ export function AdministrativeDivisionCascader({ value, onChange, disabled }: { 
   );
 }
 
-async function resolveNames(names: string[], roots: DivisionOption[]) {
+export async function resolveAdministrativeDivisionNamePath(
+  names: string[],
+  roots: DivisionOption[],
+  loadChildren: (parentCode: string) => ReturnType<typeof getAdministrativeDivisions> = getAdministrativeDivisions,
+) {
   const result: string[] = [];
   let options = roots;
+  let optionsChanged = false;
   for (const name of names) {
     const current = options.find((item) => item.label === name);
     if (!current) throw new Error('旧行政区划无法解析');
     result.push(current.value);
     if (result.length < names.length) {
       if (!current.children) {
-        const { items } = await getAdministrativeDivisions(current.value);
+        const { items } = await loadChildren(current.value);
         current.children = items.map((item) => ({ value: item.code, label: item.name, isLeaf: item.level >= 3 }));
+        optionsChanged = true;
       }
       options = current.children;
     }
   }
-  return result;
+  return { codePath: result, optionsChanged };
 }
