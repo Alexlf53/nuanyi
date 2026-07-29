@@ -34,7 +34,8 @@ async function main() {
     const login = await request<{ token: string }>(baseUrl, '/api/v1/enterprise/auth/login/password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: account.phone, password: '123456' }) });
     assert.equal(login.status, 201, JSON.stringify(login.body));
     const headers = { authorization: `Bearer ${login.body.data?.token ?? (login.body as unknown as { token: string }).token}`, 'content-type': 'application/json' };
-    const body = { companyName: '简称合同企业', unifiedSocialCreditCode: `91330100${String(Date.now()).slice(-10)}`, legalPersonName: '张三', companyNature: '民营企业', industry: '互联网/软件/信息技术', registeredAddress: '杭州', accessibilityTags: [], recruitmentContactName: '李四', recruitmentContactMobile: '13800000000', businessLicenseFile: { fileId: `license-${randomUUID()}`, fileName: 'license.png', fileUrl: '/materials/dev/license.png' } };
+    const license = await prepareAndUpload(baseUrl, headers);
+    const body = { companyName: '简称合同企业', unifiedSocialCreditCode: `91330100${String(Date.now()).slice(-10)}`, legalPersonName: '张三', companyNature: '民营企业', companySize: '20-99人', industry: '互联网/软件/信息技术', registeredAddress: '杭州', accessibilityTags: [], recruitmentContactName: '李四', recruitmentContactMobile: '13800000000', businessLicenseFilePatch: { action: 'replace', file: { fileId: license.fileId, fileName: license.fileName, fileUrl: license.fileUrl, mimeType: license.mimeType, fileSize: license.fileSize }, uploadToken: license.uploadToken } };
     for (const shortName of [undefined, null, '']) {
       const saved = await request<{ company: { companyShortName: string | null } }>(baseUrl, '/api/v1/enterprise/company-onboarding-submissions', { method: 'POST', headers, body: JSON.stringify({ ...body, companyShortName: shortName }) });
       assert.equal(saved.status, 201, JSON.stringify(saved.body));
@@ -54,6 +55,16 @@ async function main() {
     delete process.env.NUNYI_API_SESSION_SOURCE_MODE;
     delete process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED;
   }
+}
+
+async function prepareAndUpload(baseUrl: string, headers: Record<string, string>) {
+  const prepared = await request<{ fileId: string; fileName: string; fileUrl: string; mimeType: string; fileSize: number; uploadUrl: string; uploadToken: string }>(baseUrl, '/api/v1/enterprise/company/files/license/prepare', {
+    method: 'POST', headers, body: JSON.stringify({ fileName: 'license.png', mimeType: 'image/png', fileSize: 4 }),
+  });
+  assert.equal(prepared.status, 201, JSON.stringify(prepared.body));
+  const uploaded = await fetch(`${baseUrl}${prepared.body.data?.uploadUrl}`, { method: 'POST', headers: { 'content-type': 'image/png', 'x-upload-token': prepared.body.data?.uploadToken ?? '' }, body: Buffer.from([137, 80, 78, 71]) });
+  assert.equal(uploaded.status, 201);
+  return prepared.body.data!;
 }
 
 void main().then(() => console.log('company short name optional PostgreSQL HTTP contract passed')).catch((error) => { console.error(error); process.exitCode = 1; });

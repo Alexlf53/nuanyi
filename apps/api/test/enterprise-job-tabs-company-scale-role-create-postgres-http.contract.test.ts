@@ -53,8 +53,13 @@ async function main() {
     assert.equal(missingSize.status, 400, JSON.stringify(missingSize.body));
     assert.equal(await prisma.companyOnboardingAuditTask.count({ where: { companyId } }), 0);
 
+    const initialLicense = await uploadCompanyFile(baseUrl, admin.token, 'initial-license.png');
     const submitted = await request<ApiSuccess<{ company: { companySize?: string } }>>(baseUrl, '/api/v1/enterprise/company-onboarding-submissions', {
-      method: 'POST', headers, body: JSON.stringify(companyBody({ companySize: '20-99人' })),
+      method: 'POST', headers, body: JSON.stringify(companyBody({
+        companySize: '20-99人',
+        businessLicenseFile: undefined,
+        businessLicenseFilePatch: { action: 'replace', file: initialLicense, uploadToken: initialLicense.uploadToken },
+      })),
     });
     assert.equal(submitted.status, 201, JSON.stringify(submitted.body));
     assert.equal(submitted.body.data.company.companySize, '20-99人', JSON.stringify(submitted.body));
@@ -72,10 +77,12 @@ async function main() {
         logoFilePatch: {
           action: 'replace',
           file: logo,
+          uploadToken: logo.uploadToken,
         },
         businessLicenseFilePatch: {
           action: 'replace',
           file: license,
+          uploadToken: license.uploadToken,
         },
       }),
       },
@@ -246,7 +253,6 @@ function companyBody(overrides: Record<string, unknown> = {}) {
     unifiedSocialCreditCode: `91330100${randomUUID().replace(/-/g, '').slice(0, 10)}`,
     legalPersonName: '企业负责人', companyNature: '民营企业', industry: '互联网/软件/信息技术',
     registeredAddress: '杭州市西湖区', recruitmentContactName: '招聘联系人', recruitmentContactMobile: '13800000000',
-    businessLicenseFile: { fileId: `license-${randomUUID()}`, fileName: 'license.png', fileUrl: '/materials/dev/license.png' },
     ...overrides,
   };
 }
@@ -283,6 +289,7 @@ async function uploadCompanyFile(baseUrl: string, token: string, fileName: strin
     fileUrl: prepared.body.data.fileUrl,
     mimeType: prepared.body.data.mimeType,
     fileSize: prepared.body.data.fileSize,
+    uploadToken: prepared.body.data.uploadToken,
   };
 }
 

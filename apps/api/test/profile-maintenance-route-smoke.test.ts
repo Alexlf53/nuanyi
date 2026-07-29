@@ -135,6 +135,8 @@ async function runProfileMaintenanceRouteSmoke() {
       'x-enterprise-session-company-id': 'company-profile-route-smoke',
       'x-enterprise-session-account-id': '13800138111',
     };
+    const logo = await prepareAndUploadCompanyFile(baseUrl, enterpriseHeaders, 'logo.png', 'logo');
+    const license = await prepareAndUploadCompanyFile(baseUrl, enterpriseHeaders, 'license.png', 'license');
     const savedCompany = await requestJson<ApiSuccess<CompanyProfile>>(
       baseUrl,
       '/api/v1/enterprise/company/profile',
@@ -152,18 +154,8 @@ async function runProfileMaintenanceRouteSmoke() {
           accessibilityTags: ['可远程'],
           recruitmentContactName: '企业管理员',
           recruitmentContactMobile: '13800138111',
-          logoFile: {
-            fileId: 'file-logo-route-smoke',
-            fileName: 'logo.png',
-            fileUrl: '/materials/dev/company-profile-route-smoke/logo.png',
-            mimeType: 'image/png',
-          },
-          businessLicenseFile: {
-            fileId: 'file-license-route-smoke',
-            fileName: 'license.pdf',
-            fileUrl: '/materials/dev/company-profile-route-smoke/license.pdf',
-            mimeType: 'application/pdf',
-          },
+          logoFilePatch: { action: 'replace', file: fileRef(logo), uploadToken: logo.uploadToken },
+          businessLicenseFilePatch: { action: 'replace', file: fileRef(license), uploadToken: license.uploadToken },
         }),
       },
     );
@@ -180,6 +172,28 @@ async function runProfileMaintenanceRouteSmoke() {
   } finally {
     await app.close();
   }
+}
+
+async function prepareAndUploadCompanyFile(
+  baseUrl: string,
+  headers: Record<string, string>,
+  fileName: string,
+  kind: 'logo' | 'license',
+) {
+  const prepared = await requestJson<ApiSuccess<{ fileId: string; fileName: string; fileUrl: string; mimeType: string; fileSize: number; uploadUrl: string; uploadToken: string }>>(
+    baseUrl, `/api/v1/enterprise/company/files/${kind}/prepare`,
+    { method: 'POST', headers, body: JSON.stringify({ fileName, mimeType: 'image/png', fileSize: 4 }) },
+  );
+  assert.equal(prepared.status, 201, JSON.stringify(prepared.body));
+  const uploaded = await fetch(`${baseUrl}${prepared.body.data.uploadUrl}`, {
+    method: 'POST', headers: { 'content-type': 'image/png', 'x-upload-token': prepared.body.data.uploadToken }, body: Buffer.from([137, 80, 78, 71]),
+  });
+  assert.equal(uploaded.status, 201);
+  return prepared.body.data;
+}
+
+function fileRef(file: { fileId: string; fileName: string; fileUrl: string; mimeType: string; fileSize: number }) {
+  return { fileId: file.fileId, fileName: file.fileName, fileUrl: file.fileUrl, mimeType: file.mimeType, fileSize: file.fileSize };
 }
 
 if (process.argv[1]?.endsWith('profile-maintenance-route-smoke.test.ts')) {

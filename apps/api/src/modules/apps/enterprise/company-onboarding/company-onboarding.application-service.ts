@@ -122,6 +122,7 @@ export class EnterpriseCompanyOnboardingApplicationService {
       const latest = this.prismaRepository
         ? await this.prismaRepository.findLatestByCompanyIdWithFiles(session.companyId)
         : this.domainService.getLatestByCompanyId(session.companyId);
+      this.assertProfileFilePatches(input);
       const merged = this.mergeCompanyProfileInput(session.companyId, latest, input);
       const normalized = this.resolveUploadedFiles(session.companyId, merged, false);
       const saved = await this.domainService.saveProfile(
@@ -218,6 +219,8 @@ export class EnterpriseCompanyOnboardingApplicationService {
       talentDevelopment: input.talentDevelopment ?? company?.talentDevelopment ?? undefined,
       logoFile: input.logoFile ?? company?.logoFile ?? null,
       businessLicenseFile: input.businessLicenseFile ?? company?.businessLicenseFile ?? null,
+      logoFilePatch: input.logoFilePatch,
+      businessLicenseFilePatch: input.businessLicenseFilePatch,
     };
   }
 
@@ -231,6 +234,15 @@ export class EnterpriseCompanyOnboardingApplicationService {
       logoFile: this.resolveUploadedFile(companyId, input.logoFilePatch, input.logoFile, requireUploadedFiles),
       businessLicenseFile: this.resolveUploadedFile(companyId, input.businessLicenseFilePatch, input.businessLicenseFile, requireUploadedFiles),
     };
+  }
+
+  private assertProfileFilePatches(input: SaveEnterpriseCompanyProfileRequestDto): void {
+    if (input.logoFile !== undefined && !input.logoFilePatch) {
+      throw new BadRequestException('企业认证文件必须使用已上传的文件引用');
+    }
+    if (input.businessLicenseFile !== undefined && !input.businessLicenseFilePatch) {
+      throw new BadRequestException('企业认证文件必须使用已上传的文件引用');
+    }
   }
 
   private resolveUploadedFile(
@@ -411,13 +423,4 @@ function normalizeEnterpriseCompanyFileSize(fileSize: number | undefined): numbe
     throw new Error('企业文件大小无效');
   }
   return Math.floor(fileSize);
-}
-
-function resolveFilePatch(
-  patch: SaveEnterpriseCompanyProfileRequestDto['logoFilePatch'],
-  current: FileAssetDto | null,
-  directFile: FileAssetDto | null | undefined,
-): FileAssetDto | null {
-  if (!patch) return directFile ?? current;
-  return patch.action === 'clear' ? null : patch.file;
 }

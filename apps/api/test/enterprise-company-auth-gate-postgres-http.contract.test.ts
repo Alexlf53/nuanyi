@@ -80,10 +80,11 @@ async function main() {
     assert.equal(rejectedCurrent.body.data.authStatus, 'rejected');
     assert.equal(rejectedCurrent.body.data.rejectReason, '营业执照信息不完整');
     await assertBusinessDenied(baseUrl, rejected.token);
+    const license = await uploadCompanyLicense(baseUrl, rejected.token);
     const resubmitted = await request<{ success: true; data: { authStatus: string } }>(baseUrl, '/api/v1/enterprise/company-onboarding-submissions', {
       method: 'POST',
       headers: jsonBearer(rejected.token),
-      body: JSON.stringify(companyOnboardingBody()),
+      body: JSON.stringify(companyOnboardingBody(license)),
     });
     assert.equal(resubmitted.status, 201, JSON.stringify(resubmitted.body));
     assert.equal(resubmitted.body.data.authStatus, 'platform_pending');
@@ -196,7 +197,7 @@ async function assertBusinessDenied(baseUrl: string, token: string): Promise<voi
   });
 }
 
-function companyOnboardingBody() {
+function companyOnboardingBody(license: { fileId: string; fileName: string; fileUrl: string; mimeType?: string; fileSize?: number; uploadToken: string }) {
   return {
     companyName: '认证门禁重提企业',
     unifiedSocialCreditCode: `91330100${randomUUID().replace(/-/g, '').slice(0, 10)}`,
@@ -207,12 +208,20 @@ function companyOnboardingBody() {
     registeredAddress: '杭州市西湖区',
     recruitmentContactName: '认证联系人',
     recruitmentContactMobile: '13800000000',
-    businessLicenseFile: {
-      fileId: `company-auth-gate-license-${randomUUID()}`,
-      fileName: 'license.png',
-      fileUrl: '/materials/dev/company-auth-gate-license.png',
-    },
+    businessLicenseFilePatch: { action: 'replace', file: { fileId: license.fileId, fileName: license.fileName, fileUrl: license.fileUrl, mimeType: license.mimeType, fileSize: license.fileSize }, uploadToken: license.uploadToken },
   };
+}
+
+async function uploadCompanyLicense(baseUrl: string, token: string) {
+  const prepared = await request<{ success: true; data: { fileId: string; fileName: string; fileUrl: string; mimeType?: string; fileSize?: number; uploadUrl: string; uploadToken: string } }>(baseUrl, '/api/v1/enterprise/company/files/license/prepare', {
+    method: 'POST', headers: jsonBearer(token), body: JSON.stringify({ fileName: 'license.png', mimeType: 'image/png', fileSize: 4 }),
+  });
+  assert.equal(prepared.status, 201, JSON.stringify(prepared.body));
+  const uploaded = await fetch(`${baseUrl}${prepared.body.data.uploadUrl}`, {
+    method: 'POST', headers: { 'content-type': 'image/png', 'x-upload-token': prepared.body.data.uploadToken }, body: Buffer.from([137, 80, 78, 71]),
+  });
+  assert.equal(uploaded.status, 201);
+  return prepared.body.data;
 }
 
 function bearer(token: string) {
