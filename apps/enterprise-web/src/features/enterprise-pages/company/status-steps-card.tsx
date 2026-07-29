@@ -103,6 +103,10 @@ export function CompanyAuthResultAlert({
   mode: CompanyOnboardingUiMode;
   review: CompanyOnboardingReview;
 }) {
+  if (mode === 'rejected') {
+    return null;
+  }
+
   if (mode === 'not_submitted' || mode === 'editing') {
     return (
       <Alert

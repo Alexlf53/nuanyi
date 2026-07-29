@@ -7,6 +7,7 @@ import {
   fromCompanyOnboardingApiProfile,
   toCompanyOnboardingApiSubmitInput,
 } from './company-onboarding-api-adapter';
+import { getCompanyUploadPreviewUrls } from './company-onboarding-helpers';
 
 const uploadRef: CompanyOnboardingUploadRef = {
   fileId: 'file-1',
@@ -124,4 +125,14 @@ const submitInputWithoutChanges = toCompanyOnboardingApiSubmitInput(companyFormV
 
 if (submitInputWithoutChanges.logoFilePatch !== undefined || submitInputWithoutChanges.businessLicenseFilePatch !== undefined) {
   throw new Error('Company profile save without file changes should not submit file patches.');
+}
+
+const uploadPreviewUrls = getCompanyUploadPreviewUrls({
+  ...companyFormValues,
+  logoFileRef: { ...uploadRef, fileUrl: '/materials/dev/company-1/new-logo.png' },
+  licenseFileRef: { ...uploadRef, fileId: 'file-3', fileUrl: '/materials/dev/company-1/new-license.png' },
+});
+
+if (uploadPreviewUrls.logoUrl !== '/materials/dev/company-1/new-logo.png' || uploadPreviewUrls.licenseUrl !== '/materials/dev/company-1/new-license.png') {
+  throw new Error('Company certification upload previews must use the current form file references.');
 }

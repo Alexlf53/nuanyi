@@ -3,6 +3,8 @@ import { describe, it } from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { AssetInfoCard } from './asset-info-card';
+import { CompanyAuthResultAlert } from './status-steps-card';
+import { CompanyAuthStatus } from '@nuanyi/shared-kernel';
 
 describe('readonly company file display', () => {
   it('renders uploaded materials as previewable image thumbnails without file metadata', () => {
@@ -27,5 +29,16 @@ describe('readonly company file display', () => {
     assert.match(markup, /business-license\.png/);
     assert.doesNotMatch(markup, /公司 Logo/);
     assert.doesNotMatch(markup, /营业执照/);
+  });
+
+  it('does not repeat the rejection reason outside the rejected status highlight', () => {
+    const markup = renderToStaticMarkup(
+      <CompanyAuthResultAlert
+        mode="rejected"
+        review={{ status: CompanyAuthStatus.Rejected, rejectReason: '营业执照不清晰' }}
+      />,
+    );
+
+    assert.equal(markup, '');
   });
 });

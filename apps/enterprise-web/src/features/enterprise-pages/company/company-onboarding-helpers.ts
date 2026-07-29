@@ -44,6 +44,16 @@ export function getEditableInitialValues(
   };
 }
 
+export function getCompanyUploadPreviewUrls(values: CompanyOnboardingFormValues): {
+  logoUrl: string | undefined;
+  licenseUrl: string | undefined;
+} {
+  return {
+    logoUrl: values.logoFileRef?.fileUrl,
+    licenseUrl: values.licenseFileRef?.fileUrl,
+  };
+}
+
 export function getVisibleReview(
   mode: CompanyOnboardingUiMode,
   review: CompanyOnboardingReview,
