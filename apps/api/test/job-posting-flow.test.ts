@@ -966,7 +966,7 @@ function runCurrentAuditTaskAndJobLogAggregation() {
     accountId: baseInput.accountId,
   });
 
-  assert.notEqual(firstPending.auditTaskId, secondPending.auditTaskId);
+  assert.equal(firstPending.auditTaskId, secondPending.auditTaskId);
   const currentTasks = service.listAuditTasks({}).items.filter((item) => item.jobId === draft.jobId);
   assert.equal(currentTasks.length, 1);
   assert.equal(currentTasks[0]?.auditTaskId, secondPending.auditTaskId);
@@ -984,7 +984,7 @@ function runCurrentAuditTaskAndJobLogAggregation() {
   assert.equal(logsFromOldTask.pagination.totalItems, 3);
 }
 
-function runStaleAuditTaskReviewGuard() {
+function runResubmittedAuditTaskReviewFlow() {
   const service = createService();
   const draft = service.saveDraft({
     ...baseInput,
@@ -1005,29 +1005,17 @@ function runStaleAuditTaskReviewGuard() {
     accountId: baseInput.accountId,
   });
 
-  assert.notEqual(firstPending.auditTaskId, secondPending.auditTaskId);
-  assert.throws(
-    () =>
-      service.review({
-        auditTaskId: firstPending.auditTaskId ?? '',
-        result: 'approved',
-        reviewerId: 'admin-job-reviewer',
-      }),
-    (error) => {
-      assertDomainError(error, JobPostingErrorCode.AuditTaskNotFound);
-      return true;
-    },
-  );
+  assert.equal(firstPending.auditTaskId, secondPending.auditTaskId);
 
   const approved = service.review({
-    auditTaskId: secondPending.auditTaskId ?? '',
+    auditTaskId: firstPending.auditTaskId ?? '',
     result: 'approved',
     reviewerId: 'admin-job-reviewer',
   });
   assert.equal(approved.status, JobStatus.Approved);
 
-  const logsFromOldTask = service.getLogs(firstPending.auditTaskId ?? '', { page: 1, pageSize: 10 });
-  assert.equal(logsFromOldTask.pagination.totalItems, 4);
+  const logs = service.getLogs(firstPending.auditTaskId ?? '', { page: 1, pageSize: 10 });
+  assert.equal(logs.pagination.totalItems, 4);
 }
 
 function runDeleteRules() {
@@ -1707,7 +1695,7 @@ void (async () => {
   runEnterpriseJobBoundaryValidation();
   runApprovedJobEditGuard();
   runCurrentAuditTaskAndJobLogAggregation();
-  runStaleAuditTaskReviewGuard();
+  runResubmittedAuditTaskReviewFlow();
   runDeleteRules();
   runMiniappPublicJobs();
   runEnterprisePublishedJobVisibleToMiniappApplicationService();

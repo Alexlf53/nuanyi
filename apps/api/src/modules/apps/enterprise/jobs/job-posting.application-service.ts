@@ -23,6 +23,7 @@ import {
   SaveEnterpriseJobDraftRequestDto,
 } from './job-posting.dto';
 import { EnterpriseJobCatalogApplicationService } from '../job-catalog/job-catalog.application-service';
+import { PrismaService } from '../../../foundation/database/prisma.service';
 
 @Injectable()
 export class EnterpriseJobPostingApplicationService {
@@ -35,6 +36,8 @@ export class EnterpriseJobPostingApplicationService {
     private readonly coordinateResolver: AddressCoordinateResolverService,
     @Inject(EnterpriseJobCatalogApplicationService)
     private readonly jobCatalogService: EnterpriseJobCatalogApplicationService,
+    @Inject(PrismaService)
+    private readonly prisma: PrismaService,
   ) {}
 
   async saveDraft(
@@ -49,13 +52,14 @@ export class EnterpriseJobPostingApplicationService {
         : null;
       const normalizedBody = await this.normalizeDraftBody(body, current);
       const { longitude, latitude } = await this.resolveDraftCoordinate(normalizedBody, current);
+      const companyName = await this.requireCompanyName(session.companyId);
 
       const input = {
         ...normalizedBody,
         longitude,
         latitude,
         companyId: session.companyId,
-        companyName: session.companyId,
+        companyName,
         accountId: session.accountId ?? '',
         companyAuthStatus: 'approved',
       } as SubmitJobPostingInput;
@@ -69,6 +73,21 @@ export class EnterpriseJobPostingApplicationService {
       }
       createLocationGeocodingHttpException(error);
     }
+  }
+
+  private async requireCompanyName(companyId: string): Promise<string> {
+    if (!process.env.DATABASE_URL) {
+      return companyId;
+    }
+    const onboarding = await this.prisma.companyOnboardingAuditTask.findFirst({
+      where: { companyId },
+      orderBy: { latestUpdatedAt: 'desc' },
+      select: { companyName: true },
+    });
+    if (!onboarding?.companyName.trim()) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '企业认证资料不存在');
+    }
+    return onboarding.companyName.trim();
   }
 
   submit(jobId: string, requestContext: RequestContext): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {

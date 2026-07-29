@@ -16,6 +16,7 @@ type JobResponse = {
   title: string;
   jobCatalogLeafId?: string;
   companyId: string;
+  companyName: string;
   province: string;
   city: string;
   district?: string;
@@ -68,6 +69,11 @@ async function createEnterpriseSession(prisma: PrismaService, url: string, compa
   return { token: login.body.token, accountId: account.id };
 }
 
+async function createApprovedOnboarding(prisma: PrismaService, companyId: string, companyName: string) {
+  const now = new Date();
+  await prisma.companyOnboardingAuditTask.create({ data: { id: `job-location-onboarding-${randomUUID()}`, auditType: 'company_onboarding', companyId, adminMobile: '13812345678', companyName, unifiedSocialCreditCode: `credit-${randomUUID()}`, legalPersonName: '负责人', companyNature: 'private', industry: 'internet', registeredAddress: '杭州市西湖区', accessibilityTags: [], recruitmentContactName: '招聘负责人', recruitmentContactMobile: '13812345678', companyBenefits: [], authStatus: 'approved', status: 'approved', submittedAt: now, latestUpdatedAt: now, uniqueKey: `job-location-${randomUUID()}` } });
+}
+
 function headers(token: string) {
   return {
     'content-type': 'application/json',
@@ -83,6 +89,8 @@ async function main() {
   try {
     const sessionA = await createEnterpriseSession(runtime.prisma, runtime.url, companyA);
     const sessionB = await createEnterpriseSession(runtime.prisma, runtime.url, companyB);
+    await createApprovedOnboarding(runtime.prisma, companyA, '职位审核真实公司全称');
+    await createApprovedOnboarding(runtime.prisma, companyB, '职位审核隔离公司全称');
 
     const firstLookupAddress = '浙江省杭州市西湖区文三路 90 号';
     const failingLookupAddress = '浙江省杭州市西湖区上游失败路 500 号';
@@ -115,6 +123,7 @@ async function main() {
       title: 'Java',
       jobCatalogLeafId: 'JC-001-001-001',
       companyId: companyA,
+      companyName: '职位审核真实公司全称',
       province: '浙江省',
       city: '杭州市',
       district: '西湖区',
@@ -211,9 +220,10 @@ async function main() {
 
     const persisted = await runtime.prisma.job.findUniqueOrThrow({
       where: { id: created.body.data.jobId },
-      select: { title: true, jobCatalogLeafId: true, address: true, longitude: true, latitude: true, companyId: true },
+      select: { title: true, jobCatalogLeafId: true, address: true, longitude: true, latitude: true, companyId: true, companyName: true },
     });
     assert.equal(persisted.companyId, companyA);
+    assert.equal(persisted.companyName, '职位审核真实公司全称');
     assert.equal(persisted.title, 'Java');
     assert.equal(persisted.jobCatalogLeafId, 'JC-001-001-001');
     assert.equal(persisted.address, '文三路 90 号');
@@ -231,6 +241,7 @@ async function main() {
     await runtime.prisma.jobAuditHistory.deleteMany({ where: { job: { companyId: { in: [companyA, companyB] } } } });
     await runtime.prisma.jobAuditTask.deleteMany({ where: { companyId: { in: [companyA, companyB] } } });
     await runtime.prisma.job.deleteMany({ where: { companyId: { in: [companyA, companyB] } } });
+    await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId: { in: [companyA, companyB] } } });
     await runtime.prisma.authAccount.deleteMany({ where: { companyId: { in: [companyA, companyB] } } });
     await runtime.app.close();
     delete process.env.NUNYI_API_LOCATION_GEOCODING_PROVIDER;
