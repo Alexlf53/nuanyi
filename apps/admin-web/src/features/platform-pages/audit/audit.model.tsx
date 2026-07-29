@@ -106,6 +106,7 @@ export type CompanyOnboardingReviewRow = {
   creditCode: string;
   logoFileName: string;
   logoMaterialId?: string;
+  logoUrl?: string;
   industry: CompanyIndustry;
   companyNature: CompanyNature;
   registeredAddress: string;

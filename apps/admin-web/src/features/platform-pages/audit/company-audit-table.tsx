@@ -63,6 +63,7 @@ export function CompanyAuditTable({
             className="admin-company-logo"
             shape="square"
             size={32}
+            src={record.logoUrl}
           >
             {getLogoFallback(companyName)}
           </Avatar>
@@ -99,12 +100,6 @@ export function CompanyAuditTable({
     { title: '招聘联系人手机号', dataIndex: 'recruitmentContactMobile', width: 140 },
     { title: '提交时间', dataIndex: 'submittedAt', width: 130 },
     {
-      title: '审核策略',
-      dataIndex: 'auditPolicySummary',
-      width: 190,
-      ellipsis: true,
-    },
-    {
       title: '当前状态',
       dataIndex: 'status',
       width: 130,
@@ -114,6 +109,7 @@ export function CompanyAuditTable({
       title: '操作',
       key: 'action',
       width: 150,
+      fixed: 'right',
       render: (_, record) => (
         <AdminTableActionRow>
           <AdminTableActionButton href={`/audit/company-onboarding/${encodeURIComponent(record.key)}`}>

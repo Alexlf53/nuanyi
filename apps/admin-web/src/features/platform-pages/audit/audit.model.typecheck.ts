@@ -9,7 +9,7 @@ import {
   searchCompanyOnboardingRows,
 } from './audit.model';
 import { companyOnboardingApiEndpoints } from './company-onboarding-api';
-import { AuditStatus } from '@nuanyi/shared-kernel';
+import { AuditStatus, PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import type { CompanyOnboardingReviewRow, CompanyOnboardingTabKey } from './audit.model';
 import type {
   CompanyOnboardingApiAdapter,
@@ -177,7 +177,8 @@ if (typeof companyOnboardingAuditPolicy.enablePlatformAudit !== 'boolean') {
 }
 
 const pendingRows = filterCompanyOnboardingRows(fixtureRows, 'pending');
-if (!pendingRows.every((row) => canApproveCompany(row.status) && canRejectCompany(row.status))) {
+const auditReviewSession = { permissions: [PlatformPermissionCode.AuditReview] };
+if (!pendingRows.every((row) => canApproveCompany(row.status, auditReviewSession) && canRejectCompany(row.status, auditReviewSession))) {
   throw new Error('Pending company onboarding rows must be approvable and rejectable in mock UI.');
 }
 
@@ -185,7 +186,7 @@ if (!pendingRows.every((row) => row.status === AuditStatus.PlatformPending)) {
   throw new Error('Pending tab must only include platform_pending in P0, not risk_review or direct approved rows.');
 }
 
-if (canApproveCompany(AuditStatus.RiskReview) || canRejectCompany(AuditStatus.RiskReview)) {
+if (canApproveCompany(AuditStatus.RiskReview, auditReviewSession) || canRejectCompany(AuditStatus.RiskReview, auditReviewSession)) {
   throw new Error('Company onboarding P0 must not expose risk_review as a main review action state.');
 }
 
@@ -226,7 +227,7 @@ requiredApiEndpointKeys.forEach((action) => {
 });
 
 const expectedCompanyOnboardingApiEndpoints = {
-  list: 'GET /api/v1/admin/audit-tasks?type=company_onboarding',
+  list: 'GET /api/v1/admin/audit-tasks?auditType=company_onboarding',
   detail: 'GET /api/v1/admin/audit-tasks/:auditTaskId',
   review: 'POST /api/v1/admin/audit-tasks/:auditTaskId/reviews',
   logs: 'GET /api/v1/admin/audit-tasks/:auditTaskId/logs',
