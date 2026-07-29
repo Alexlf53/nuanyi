@@ -86,6 +86,8 @@ const memberColumns = (
   {
     title: '操作',
     key: 'actions',
+    fixed: 'right',
+    width: 180,
     render: (_, record) => (
       <Space size={4} wrap>
         <Button type="link" icon={<EditOutlined />} loading={pendingUserId === `${record.key}:edit`} onClick={() => void onEdit(record)}>
@@ -284,6 +286,7 @@ export function DisabledMembersPage() {
             showTotal: (total) => `共 ${total} 条`,
           }}
           onChange={handleListPageChange}
+          scroll={{ x: 980 }}
           size="middle"
         />
       </Card>

@@ -36,25 +36,29 @@ export function OfficialLeadsActionRow({
     <AdminTableActionRow>
       {officialLeadActionMatrix[row.leadStatus].map((action) => {
         if (action === 'view') {
-          return <AdminTableActionButton key="view" onClick={() => onView(row)}>查看详情</AdminTableActionButton>;
+          return (
+            <AdminTableActionButton className="admin-lead-action-button" key="view" type="default" onClick={() => onView(row)}>
+              查看
+            </AdminTableActionButton>
+          );
         }
         if (action === 'assign' || action === 'reassign') {
           return (
-            <AdminTableActionButton key={action} disabled={isSubmitting} onClick={() => onAssign(row)}>
-              {action === 'assign' ? '分配跟进人' : '重新分配'}
+            <AdminTableActionButton className="admin-lead-action-button" key={action} disabled={isSubmitting} type="primary" onClick={() => onAssign(row)}>
+              跟进
             </AdminTableActionButton>
           );
         }
         if (action === 'followup') {
           return (
-            <AdminTableActionButton key="followup" disabled={isSubmitting} onClick={() => onFollowup(row)}>
-              {row.leadStatus === 'following' ? '记录跟进' : '开始跟进'}
+            <AdminTableActionButton className="admin-lead-action-button" key="followup" disabled={isSubmitting} type="primary" onClick={() => onFollowup(row)}>
+              跟进
             </AdminTableActionButton>
           );
         }
         return (
-          <AdminTableActionButton key="complete" danger disabled={isSubmitting} onClick={() => onComplete(row)}>
-            标记完单
+          <AdminTableActionButton className="admin-lead-action-button" key="complete" danger disabled={isSubmitting} type="primary" onClick={() => onComplete(row)}>
+            完单
           </AdminTableActionButton>
         );
       })}

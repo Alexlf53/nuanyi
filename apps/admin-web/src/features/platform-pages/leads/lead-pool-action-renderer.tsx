@@ -65,7 +65,7 @@ export function LeadPoolActionRenderer({
               type="default"
               onClick={() => onAssign(row)}
             >
-              {action === 'assign' ? '分配跟进人' : '重新分配'}
+              跟进
             </AdminTableActionButton>
           );
         }

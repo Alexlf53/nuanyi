@@ -511,6 +511,7 @@ nextjs-static-indicator-toast-wrapper {
 }
 
 .admin-table-actions:has(.admin-lead-action-button) .ant-space {
+  flex-wrap: nowrap;
   width: auto;
 }
 

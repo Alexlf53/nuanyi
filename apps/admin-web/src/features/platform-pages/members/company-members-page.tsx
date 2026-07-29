@@ -83,6 +83,8 @@ const companyMemberColumns = (
   {
     title: '操作',
     key: 'actions',
+    fixed: 'right',
+    width: 180,
     render: (_, record) => (
       <Space size={4} wrap>
         <Button
@@ -308,6 +310,7 @@ export function CompanyMembersPage() {
             showTotal: (total) => `共 ${total} 条`,
           }}
           onChange={handleTableChange}
+          scroll={{ x: 980 }}
           size="middle"
         />
       </Card>

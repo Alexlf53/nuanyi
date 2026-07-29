@@ -78,6 +78,7 @@ export function JobAuditTable({
     {
       title: '操作',
       key: 'action',
+      fixed: 'right',
       width: 170,
       render: (_, record) => (
         <AdminTableActionRow>
