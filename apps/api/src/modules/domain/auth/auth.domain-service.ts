@@ -110,13 +110,14 @@ export class AuthDomainService {
   }
 
   private async createSession(account: AuthAccountRecord): Promise<AuthLoginSession> {
+    const mustChangePassword = await this.repository.consumePasswordChangePrompt(account.id);
     const session: AuthSessionRecord = {
       token: `dev-token-${randomUUID()}`,
       surface: account.surface,
       accountId: account.id,
       companyId: account.companyId,
       userId: account.userId,
-      mustChangePassword: account.mustChangePassword ?? false,
+      mustChangePassword,
     };
     await this.repository.saveSession(session);
     await this.recordSessionEvent('login', account.surface, account.id, '成功');

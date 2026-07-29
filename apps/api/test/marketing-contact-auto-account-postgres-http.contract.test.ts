@@ -69,7 +69,7 @@ async function main() {
     assert.equal(enterpriseLogin.status, 201, JSON.stringify(enterpriseLogin.body));
     assert.deepEqual(enterpriseLogin.body.roles, [EnterpriseRoleCode.Admin]);
     assert.equal(enterpriseLogin.body.companyId, enterpriseAccount.companyId);
-    assert.equal(enterpriseLogin.body.mustChangePassword, true);
+    assert.equal(enterpriseLogin.body.mustChangePassword, false);
 
     const registrationProfile = await request<ApiSuccess<{
       authStatus: string;
@@ -124,7 +124,7 @@ async function main() {
     );
     assert.equal(miniappLogin.status, 201, JSON.stringify(miniappLogin.body));
     assert.equal(miniappLogin.body.userId, miniappAccount.userId);
-    assert.equal(miniappLogin.body.mustChangePassword, true);
+    assert.equal(miniappLogin.body.mustChangePassword, false);
 
     await changeCurrentPassword(baseUrl, 'miniapp', miniappFirstLogin.body.token, 'MarketingMiniapp2026');
     assert.equal(await prisma.authSession.count({ where: { accountId: miniappAccount.id } }), 0);
