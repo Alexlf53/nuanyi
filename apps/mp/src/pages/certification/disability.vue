@@ -23,6 +23,7 @@ import {
 import { buildMpRequestURL } from '@/adapters/mp-request';
 import { downloadMiniappFile, uploadMiniappPreparedFile } from '@/adapters/miniapp-file-upload';
 import { previewDisabilityCertificationMaterial } from '@/adapters/disability-certification-material-preview';
+import { fetchMiniappCurrentResume } from '@/adapters/miniapp-resume-api';
 import type { DisabilityCertificationPendingViewModel } from '@/types/models';
 import { useLargeText } from '@/composables/useLargeText';
 
@@ -40,8 +41,16 @@ async function refreshCertificationView() {
   loading.value = true;
   try {
     view.value = await loadDisabilityCertificationView();
-    if (!disabilityType.value) disabilityType.value = view.value.disabilityType ?? '';
-    if (!disabilityLevel.value) disabilityLevel.value = view.value.disabilityLevel ?? '';
+    if (!disabilityType.value || !disabilityLevel.value) {
+      const resume = await fetchMiniappCurrentResume();
+      if (!resume) throw new Error('简历资料暂不可用');
+      if (!disabilityType.value) {
+        disabilityType.value = view.value.disabilityType || (resume.disabilityInfo.disabilityType === '残疾类别待补充' ? '' : resume.disabilityInfo.disabilityType);
+      }
+      if (!disabilityLevel.value) {
+        disabilityLevel.value = view.value.disabilityLevel || (resume.disabilityInfo.disabilityLevel === '等级待补充' ? '' : resume.disabilityInfo.disabilityLevel);
+      }
+    }
   } catch {
     view.value = getDisabilityCertificationReadFailureView();
   } finally {

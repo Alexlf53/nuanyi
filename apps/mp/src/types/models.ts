@@ -159,8 +159,6 @@ export interface MessageItem {
 export interface ProfileOverview {
   id: string;
   name: string;
-  disabilityType?: string;
-  disabilityLevel?: string;
   avatarUrl?: string;
   avatarText: string;
   realNameAuthStatus: string;

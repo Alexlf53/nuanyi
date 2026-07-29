@@ -23,6 +23,7 @@ const view = mapMiniappDisabilityCertificationResponse({
 
 assert.equal(view.disabilityType, '肢体残疾', 'current certification response must restore the disability type');
 assert.equal(view.disabilityLevel, '二级', 'current certification response must restore the disability level');
+assert.match(page, /fetchMiniappCurrentResume\(\)[\s\S]*resume\.disabilityInfo\.disabilityType/, 'certification form must restore registered disability data from the current resume when the certification draft has no value');
 assert.equal(view.status.rejectReason, '证件照片不清晰', 'reject reason must stay separate from the progress title');
 assert.match(progressPanel, /认证进度[\s\S]*status\.rejectReason[\s\S]*驳回原因/, 'progress panel must display a rejection reason below its title');
 assert.match(page, /commitMiniappDisabilityCertificationMaterialUpload\([\s\S]*replaceMaterialId/, 'replacement must forward the persisted material id to the API');
