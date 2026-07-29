@@ -30,8 +30,11 @@ test("Care keeps the contact API and core content", () => {
 test("Care jobseeker selections start without a business value", () => {
   const source = readFileSync(pagePath, "utf8");
 
-  assert.match(source, /options=\{\["请选择有无残疾证", "有", "无"\]\}/);
-  assert.match(source, /options=\{\["请选择是否本人求职", "是", "否"\]\} required/);
-  assert.match(source, /options=\{\["请选择残障类别",/);
-  assert.match(source, /options=\{\["请选择残障等级",/);
+  assert.match(source, /options=\{\["", "有", "无"\]\}/);
+  assert.match(source, /options=\{\["", "是", "否"\]\} required/);
+  assert.match(source, /options=\{\["", "视力", "听力", "言语", "肢体", "智力", "精神", "多重"\]\} required/);
+  assert.match(source, /options=\{\["", "一级", "二级", "三级", "四级"\]\} required/);
+  assert.match(source, /defaultValue=""/);
+  assert.match(source, /<option disabled hidden key=\{option\} value="">/);
+  assert.match(source, /请选择/);
 });

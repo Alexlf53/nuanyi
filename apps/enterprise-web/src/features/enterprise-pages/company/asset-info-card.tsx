@@ -22,7 +22,7 @@ export function AssetInfoCard({
             preview
             src={licenseUrl}
             alt="营业执照图片"
-            style={{ width: 22, height: 16, objectFit: 'cover' }}
+            style={{ width: 56, height: 40, objectFit: 'cover' }}
           />
         </Card>
       ) : null}
@@ -33,7 +33,7 @@ export function AssetInfoCard({
             preview
             src={logoUrl}
             alt="公司 Logo 图片"
-            style={{ width: 22, height: 16, objectFit: 'cover' }}
+            style={{ width: 56, height: 40, objectFit: 'cover' }}
           />
         </Card>
       ) : null}

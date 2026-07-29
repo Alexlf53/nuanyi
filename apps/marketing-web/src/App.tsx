@@ -555,10 +555,10 @@ function CareContact() {
             <div className="grid gap-5 md:grid-cols-2">
               <CareField label="联系人姓名" name="jobseekerName" placeholder="请输入联系人姓名" required />
               <CareField label="联系电话" name="jobseekerPhone" placeholder="请输入联系电话" required type="tel" />
-              <CareSelect label="有无残疾证" name="hasCertificate" options={["请选择有无残疾证", "有", "无"]} />
-              <CareSelect label="是否本人求职" name="selfJobSeeking" options={["请选择是否本人求职", "是", "否"]} required />
-              <CareSelect label="残障类别" name="disabilityType" options={["请选择残障类别", "视力", "听力", "言语", "肢体", "智力", "精神", "多重"]} required />
-              <CareSelect label="残障等级" name="disabilityLevel" options={["请选择残障等级", "一级", "二级", "三级", "四级"]} required />
+                  <CareSelect label="有无残疾证" name="hasCertificate" options={["", "有", "无"]} />
+                  <CareSelect label="是否本人求职" name="selfJobSeeking" options={["", "是", "否"]} required />
+                  <CareSelect label="残障类别" name="disabilityType" options={["", "视力", "听力", "言语", "肢体", "智力", "精神", "多重"]} required />
+                  <CareSelect label="残障等级" name="disabilityLevel" options={["", "一级", "二级", "三级", "四级"]} required />
             </div>
           )}
 
@@ -627,13 +627,20 @@ function CareSelect({
       </span>
       <select
         className="h-11 rounded-xl border border-[#E1DED6] bg-white px-4 text-sm font-bold text-[#1F2F2A] outline-none transition-colors duration-200 focus:border-[#F46F45] [&:user-invalid]:border-[#FF4D4F]"
+        defaultValue=""
         name={name}
         required={required}
       >
         {options.map((option) => (
-          <option disabled={option.startsWith("请选择")} key={option} value={option.startsWith("请选择") ? "" : option}>
-            {option}
-          </option>
+          option === "" ? (
+            <option disabled hidden key={option} value="">
+              请选择
+            </option>
+          ) : (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          )
         ))}
       </select>
     </label>
