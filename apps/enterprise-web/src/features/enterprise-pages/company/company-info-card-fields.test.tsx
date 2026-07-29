@@ -57,6 +57,8 @@ function assertCompanyInfoCardFieldCoverage() {
   assert.match(readOnlyMarkup, /20-99人/);
   assert.match(readOnlyMarkup, /梁启明/);
   assert.match(readOnlyMarkup, /编辑资料/);
+  assert.doesNotMatch(editableMarkup, /disabled=""/);
+  assert.doesNotMatch(editableMarkup, /由营业执照 OCR 自动填入/);
 }
 
 assertCompanyInfoCardFieldCoverage();

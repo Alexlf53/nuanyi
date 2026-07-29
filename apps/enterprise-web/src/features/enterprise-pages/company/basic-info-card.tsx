@@ -104,26 +104,23 @@ export function CompanyInfoCard({
           <Form.Item
             label="公司全称"
             name="companyName"
-            help="由营业执照 OCR 自动填入，可重新上传营业执照更新"
-            rules={[{ required: true, message: '请先上传营业执照识别公司全称' }]}
+            rules={[{ required: true, message: '请输入公司全称' }]}
           >
-            <Input disabled={!values.licenseUploaded} placeholder="上传营业执照后自动填入，可人工修改" />
+            <Input placeholder="请输入公司全称" />
           </Form.Item>
         </Col>
         <Col xs={24} lg={12}>
           <Form.Item
             label="统一社会信用代码"
             name="creditCode"
-            help="由营业执照 OCR 自动填入，可重新上传营业执照更新"
             rules={[
-              { required: true, message: '请先上传营业执照识别统一社会信用代码' },
+              { required: true, message: '请输入统一社会信用代码' },
               { pattern: creditCodePattern, message: '统一社会信用代码需为18位英文或数字' },
             ]}
           >
             <Input
-              disabled={!values.licenseUploaded}
               maxLength={18}
-              placeholder="上传营业执照后自动填入，可人工修改"
+              placeholder="请输入统一社会信用代码"
             />
           </Form.Item>
         </Col>
@@ -172,10 +169,9 @@ export function CompanyInfoCard({
           <Form.Item
             label="注册地址"
             name="registeredAddress"
-            help="由营业执照 OCR 自动填入，可重新上传营业执照更新"
-            rules={[{ required: true, message: '请先上传营业执照识别注册地址' }]}
+            rules={[{ required: true, message: '请输入注册地址' }]}
           >
-            <Input disabled={!values.licenseUploaded} maxLength={30} placeholder="上传营业执照后自动填入，可人工修改" />
+            <Input maxLength={30} placeholder="请输入注册地址" />
           </Form.Item>
         </Col>
       </Row>
