@@ -74,7 +74,15 @@ function LicenseUploadField({
           </Button>
         )}
       </Flex>
-      {uploaded && previewUrl ? <AntImage className="enterprise-material-thumbnail" preview src={previewUrl} alt="公司材料图片" /> : null}
+      {uploaded && previewUrl ? (
+        <AntImage
+          className="enterprise-material-thumbnail"
+          preview
+          src={previewUrl}
+          alt="公司材料图片"
+          style={{ width: 56, height: 40, objectFit: 'cover' }}
+        />
+      ) : null}
     </div>
   );
 }

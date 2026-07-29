@@ -52,6 +52,7 @@ describe('readonly company file display', () => {
 
     assert.match(markup, /company-logo\.png/);
     assert.match(markup, /business-license\.png/);
+    assert.match(markup, /height:40px;width:56px;object-fit:cover/);
   });
 
   it('does not repeat the rejection reason outside the rejected status highlight', () => {
