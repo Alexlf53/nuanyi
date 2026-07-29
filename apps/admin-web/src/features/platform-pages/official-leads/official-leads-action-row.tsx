@@ -37,27 +37,27 @@ export function OfficialLeadsActionRow({
       {officialLeadActionMatrix[row.leadStatus].map((action) => {
         if (action === 'view') {
           return (
-            <AdminTableActionButton className="admin-lead-action-button" key="view" type="default" onClick={() => onView(row)}>
+            <AdminTableActionButton key="view" onClick={() => onView(row)}>
               查看
             </AdminTableActionButton>
           );
         }
         if (action === 'assign' || action === 'reassign') {
           return (
-            <AdminTableActionButton className="admin-lead-action-button" key={action} disabled={isSubmitting} type="primary" onClick={() => onAssign(row)}>
+            <AdminTableActionButton key={action} disabled={isSubmitting} onClick={() => onAssign(row)}>
               跟进
             </AdminTableActionButton>
           );
         }
         if (action === 'followup') {
           return (
-            <AdminTableActionButton className="admin-lead-action-button" key="followup" disabled={isSubmitting} type="primary" onClick={() => onFollowup(row)}>
+            <AdminTableActionButton key="followup" disabled={isSubmitting} onClick={() => onFollowup(row)}>
               跟进
             </AdminTableActionButton>
           );
         }
         return (
-          <AdminTableActionButton className="admin-lead-action-button" key="complete" danger disabled={isSubmitting} type="primary" onClick={() => onComplete(row)}>
+          <AdminTableActionButton key="complete" danger disabled={isSubmitting} onClick={() => onComplete(row)}>
             完单
           </AdminTableActionButton>
         );
