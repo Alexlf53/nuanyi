@@ -307,7 +307,7 @@ export function OfficialLeadsPage({
         title: '操作',
         key: 'action',
         fixed: 'right',
-        width: 280,
+        width: 150,
         render: (_, row) => (
           <OfficialLeadsActionRow
             row={row}
@@ -397,7 +397,7 @@ export function OfficialLeadsPage({
             void loadRows(nextQuery);
           }}
           rowKey="leadId"
-          scroll={{ x: title.includes('公司') ? 1220 : 1360 }}
+          scroll={{ x: title.includes('公司') ? 1100 : 1220 }}
           size="middle"
           tableLayout="fixed"
         />

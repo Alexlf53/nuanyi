@@ -505,35 +505,6 @@ nextjs-static-indicator-toast-wrapper {
   white-space: normal;
 }
 
-.admin-table-actions:has(.admin-lead-action-button) {
-  max-width: none;
-  min-width: 0;
-}
-
-.admin-table-actions:has(.admin-lead-action-button) .ant-space {
-  flex-wrap: nowrap;
-  width: auto;
-}
-
-.admin-table-actions:has(.admin-lead-action-button) .ant-space-item {
-  flex: 0 0 auto;
-  min-width: 64px;
-}
-
-.admin-lead-action-button {
-  background: #f5f5f5;
-  border-radius: 6px;
-  min-width: 64px;
-}
-
-.admin-lead-action-button.ant-btn-primary {
-  background: var(--ant-color-primary);
-}
-
-.admin-lead-action-button.ant-btn-dangerous.ant-btn-primary {
-  background: var(--ant-color-error);
-}
-
 .admin-company-detail-drawer .ant-drawer-footer,
 .admin-review-detail-drawer .ant-drawer-footer,
 .admin-job-detail-drawer .ant-drawer-footer {
