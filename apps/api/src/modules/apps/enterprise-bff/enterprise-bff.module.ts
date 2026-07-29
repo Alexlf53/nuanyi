@@ -26,6 +26,8 @@ import { EnterpriseInterviewApplicationService } from '../enterprise/interviews/
 import { EnterpriseInterviewController } from '../enterprise/interviews/interview.controller';
 import { EnterpriseJobPostingApplicationService } from '../enterprise/jobs/job-posting.application-service';
 import { EnterpriseJobPostingController } from '../enterprise/jobs/job-posting.controller';
+import { EnterpriseJobAddressBookApplicationService } from '../enterprise/jobs/job-address-book.application-service';
+import { EnterpriseJobAddressBookController } from '../enterprise/jobs/job-address-book.controller';
 import { EnterpriseJobCatalogApplicationService } from '../enterprise/job-catalog/job-catalog.application-service';
 import { EnterpriseJobCatalogController } from '../enterprise/job-catalog/job-catalog.controller';
 import { EnterpriseRbacApplicationService } from '../enterprise/rbac/rbac.application-service';
@@ -66,6 +68,7 @@ import { EnterpriseCompanyAuthGuard } from './enterprise-company-auth.guard';
     EnterpriseCompanyAlbumController,
     EnterpriseMemberGradeController,
     EnterpriseJobPostingController,
+    EnterpriseJobAddressBookController,
     EnterpriseJobCatalogController,
     EnterpriseApplicationController,
     EnterpriseAuthController,
@@ -84,6 +87,7 @@ import { EnterpriseCompanyAuthGuard } from './enterprise-company-auth.guard';
     CompanyAlbumPrismaRepository,
     EnterpriseMemberGradeApplicationService,
     EnterpriseJobPostingApplicationService,
+    EnterpriseJobAddressBookApplicationService,
     EnterpriseJobCatalogApplicationService,
     EnterpriseApplicationApplicationService,
     EnterpriseCandidateApplicationService,

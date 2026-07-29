@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { buildEnterpriseJobStatusTabItems } from '../jobs-management-board.config';
-import { createEnterpriseJobAddressFromRegisteredAddress } from './job-publish-address-book';
+import { getDefaultEnterpriseJobAddress } from './job-publish-address-book';
 
 test('职位列表将默认的全部状态放在首位', () => {
   const items = buildEnterpriseJobStatusTabItems({
@@ -20,10 +20,17 @@ test('职位列表将默认的全部状态放在首位', () => {
 
 test('新建职位默认使用已认证公司的注册地址', () => {
   assert.deepEqual(
-    createEnterpriseJobAddressFromRegisteredAddress({
-      registeredRegion: ['江苏省', '苏州市', '工业园区'],
-      address: '星湖街 328 号 A 座',
-    }),
+    getDefaultEnterpriseJobAddress([
+      {
+        id: 'company-registered-address',
+        label: '公司注册地址',
+        province: '江苏省',
+        city: '苏州市',
+        district: '工业园区',
+        address: '星湖街 328 号 A 座',
+        isRegisteredAddress: true,
+      },
+    ]),
     {
       id: 'company-registered-address',
       label: '公司注册地址',
@@ -31,6 +38,7 @@ test('新建职位默认使用已认证公司的注册地址', () => {
       city: '苏州市',
       district: '工业园区',
       address: '星湖街 328 号 A 座',
+      isRegisteredAddress: true,
     },
   );
 });

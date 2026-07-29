@@ -1,12 +1,8 @@
+import type { EnterpriseJobAddressDto } from '@nuanyi/shared-kernel';
+
 import type { EnterpriseJobRecord } from './job-contract';
 
-export interface EnterpriseJobAddressOption {
-  id: string;
-  label: string;
-  province: string;
-  city: string;
-  district: string;
-  address: string;
+export interface EnterpriseJobAddressOption extends EnterpriseJobAddressDto {
   latitude?: number;
   longitude?: number;
 }
@@ -15,38 +11,6 @@ export interface EnterpriseJobAddressCreateValues {
   label: string;
   regionPath?: string[];
   address: string;
-}
-
-export function createEnterpriseJobAddressFromRegisteredAddress(input: {
-  registeredRegion: string[];
-  address: string;
-}): EnterpriseJobAddressOption {
-  const [province, city, district] = input.registeredRegion;
-
-  return {
-    id: 'company-registered-address',
-    label: '公司注册地址',
-    province,
-    city,
-    district,
-    address: input.address.trim(),
-  };
-}
-
-export function createEnterpriseJobAddressOption(
-  values: EnterpriseJobAddressCreateValues,
-  id = `address-${Date.now()}`,
-): EnterpriseJobAddressOption {
-  const [province, city, district] = values.regionPath ?? [];
-
-  return {
-    id,
-    label: values.label.trim(),
-    province: province?.trim() || '待填写省份',
-    city: city?.trim() || '待填写城市',
-    district: district?.trim() || '待填写区县',
-    address: values.address.trim(),
-  };
 }
 
 export function buildEnterpriseJobAddressFromRecord(
@@ -59,6 +23,7 @@ export function buildEnterpriseJobAddressFromRecord(
     city: job.city,
     district: job.district ?? '待填写区县',
     address: job.workAddress,
+    isRegisteredAddress: false,
   };
 }
 
@@ -82,6 +47,12 @@ export function mergeEnterpriseJobAddressOptions(
     seen.add(key);
     return true;
   });
+}
+
+export function getDefaultEnterpriseJobAddress(
+  addresses: EnterpriseJobAddressOption[],
+): EnterpriseJobAddressOption | undefined {
+  return addresses.find((address) => address.isRegisteredAddress) ?? addresses[0];
 }
 
 export function getEnterpriseJobAddressRegionText(address: EnterpriseJobAddressOption): string {

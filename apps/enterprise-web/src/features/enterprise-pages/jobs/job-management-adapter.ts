@@ -15,6 +15,12 @@ import {
   unpublishEnterpriseJobFromApi,
 } from './job-actions';
 import {
+  deleteEnterpriseJobAddressFromApi,
+  listEnterpriseJobAddressesFromApi,
+  saveEnterpriseJobAddressFromApi,
+} from './job-address-book-api';
+import type { EnterpriseJobAddressCreateValues, EnterpriseJobAddressOption } from './job-publish-address-book';
+import {
   ensureEnterpriseJobSessionContext,
   getEnterpriseJobFromApi,
   listEnterpriseJobsFromApi,
@@ -88,4 +94,28 @@ export async function unpublishEnterpriseJob(jobId: string, sessionContext: Ente
 export async function deleteEnterpriseJob(jobId: string, sessionContext: EnterpriseJobSessionContext): Promise<void> {
   ensureEnterpriseJobSessionContext(sessionContext);
   await deleteEnterpriseJobFromApi(jobId, sessionContext);
+}
+
+export async function listEnterpriseJobAddresses(
+  sessionContext: EnterpriseJobSessionContext,
+): Promise<EnterpriseJobAddressOption[]> {
+  ensureEnterpriseJobSessionContext(sessionContext);
+  return listEnterpriseJobAddressesFromApi(sessionContext);
+}
+
+export async function saveEnterpriseJobAddress(
+  values: EnterpriseJobAddressCreateValues,
+  addressId: string | undefined,
+  sessionContext: EnterpriseJobSessionContext,
+): Promise<EnterpriseJobAddressOption> {
+  ensureEnterpriseJobSessionContext(sessionContext);
+  return saveEnterpriseJobAddressFromApi(values, addressId, sessionContext);
+}
+
+export async function deleteEnterpriseJobAddress(
+  addressId: string,
+  sessionContext: EnterpriseJobSessionContext,
+): Promise<void> {
+  ensureEnterpriseJobSessionContext(sessionContext);
+  await deleteEnterpriseJobAddressFromApi(addressId, sessionContext);
 }

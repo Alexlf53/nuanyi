@@ -65,8 +65,12 @@ export function JobAddressSelectorModal(input: {
                 </Col>
                 <Col flex="none">
                   <Space size={0} wrap={false}>
-                    <Button type="link" onClick={() => input.onEditAddress(address)}>编辑</Button>
-                    <Button danger type="link" onClick={() => input.onDeleteAddress(address)}>删除</Button>
+                    {!address.isRegisteredAddress ? (
+                      <>
+                        <Button type="link" onClick={() => input.onEditAddress(address)}>编辑</Button>
+                        <Button danger type="link" onClick={() => input.onDeleteAddress(address)}>删除</Button>
+                      </>
+                    ) : null}
                     <Radio checked={isSelected} onChange={() => input.onUseAddress(address)}>
                       使用
                     </Radio>

@@ -500,6 +500,21 @@ model CompanyProfileContent {
   @@map("company_profile_contents")
 }
 
+model CompanyJobAddress {
+  id        String   @id @default(cuid())
+  companyId String
+  label     String
+  province  String
+  city      String
+  district  String
+  address   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId, createdAt(sort: Desc)])
+  @@map("company_job_addresses")
+}
+
 model CompanyOnboardingAuditHistory {
   id          String   @id @default(cuid())
   auditTaskId String

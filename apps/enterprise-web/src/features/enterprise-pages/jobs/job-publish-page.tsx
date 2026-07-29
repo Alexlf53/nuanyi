@@ -9,8 +9,11 @@ import type { EnterpriseSession, JobCatalogLeafSearchItemDto, JobCatalogTreeDto 
 import {
   createEnterpriseJobSessionContext,
   enterpriseJobDefaultSalaryMonths,
+  deleteEnterpriseJobAddress,
   getEnterpriseJob,
+  listEnterpriseJobAddresses,
   saveEnterpriseJobDraft,
+  saveEnterpriseJobAddress,
   submitEnterpriseJobForReview,
   type EnterpriseJobRecord,
 } from './job-management-adapter';
@@ -18,9 +21,8 @@ import { getEnterpriseJobCatalogTreeFromApi, searchEnterpriseJobCatalogLeavesFro
 import { buildJobCatalogCascaderOptions, findJobCatalogLeaf, findJobCatalogPath } from './job-catalog-picker';
 import { JobAddressPickerDialogs } from './job-address-picker';
 import {
-  createEnterpriseJobAddressOption,
-  createEnterpriseJobAddressFromRegisteredAddress,
   buildEnterpriseJobAddressFromRecord,
+  getDefaultEnterpriseJobAddress,
   getEnterpriseJobAddressDetailText,
   getEnterpriseJobAddressSummary,
   mergeEnterpriseJobAddressOptions,
@@ -34,10 +36,6 @@ import {
 import {
   JobEditorFormContent,
 } from '../jobs-management-board.dialogs';
-import {
-  createCompanyOnboardingSessionContext,
-  getCurrentCompanyProfile,
-} from '../company/company-onboarding-api-adapter';
 import {
   salaryMaxValue,
   toJobDraftInput,
@@ -57,10 +55,6 @@ export function EnterpriseJobPublishPage(input: {
   const salaryNegotiable = Form.useWatch('salaryNegotiable', editorForm);
   const sessionContext = useMemo(
     () => createEnterpriseJobSessionContext(input.session),
-    [input.session],
-  );
-  const companyOnboardingSessionContext = useMemo(
-    () => createCompanyOnboardingSessionContext(input.session),
     [input.session],
   );
   const [canManageJobs, setCanManageJobs] = useState(false);
@@ -152,26 +146,27 @@ export function EnterpriseJobPublishPage(input: {
     if (input.mode !== 'edit' || !input.jobId) {
       let ignore = false;
 
-      void getCurrentCompanyProfile(companyOnboardingSessionContext)
-        .then((profile) => {
-          if (ignore || !profile) {
+      void listEnterpriseJobAddresses(sessionContext)
+        .then((addresses) => {
+          if (ignore) {
             return;
           }
-
-          const registeredAddress = createEnterpriseJobAddressFromRegisteredAddress({
-            registeredRegion: profile.formValues.registeredRegion,
-            address: profile.formValues.address,
-          });
-          setSelectedAddress(registeredAddress);
-          setAddressOptions([registeredAddress]);
+          const defaultAddress = getDefaultEnterpriseJobAddress(addresses);
+          setSelectedAddress(defaultAddress);
+          setAddressOptions(addresses);
           editorForm.setFieldsValue({
             jobId: undefined,
-            regionPath: profile.formValues.registeredRegion,
-            workAddress: registeredAddress.address,
+            regionPath: defaultAddress ? [defaultAddress.province, defaultAddress.city, defaultAddress.district] : undefined,
+            workAddress: defaultAddress?.address,
             accessibilityTags: ['无障碍办公'],
             salaryNegotiable: false,
             salaryRange: { months: enterpriseJobDefaultSalaryMonths },
           });
+        })
+        .catch((error) => {
+          if (!ignore) {
+            setLoadErrorMessage(error instanceof Error ? error.message : '工作地址暂不可用');
+          }
         });
 
       return () => {
@@ -181,8 +176,11 @@ export function EnterpriseJobPublishPage(input: {
 
     let ignore = false;
 
-    void getEnterpriseJob(input.jobId, sessionContext)
-      .then((job) => {
+    void Promise.all([
+      getEnterpriseJob(input.jobId, sessionContext),
+      listEnterpriseJobAddresses(sessionContext),
+    ])
+      .then(([job, addresses]) => {
         if (ignore) {
           return;
         }
@@ -190,7 +188,7 @@ export function EnterpriseJobPublishPage(input: {
         const currentAddress = buildEnterpriseJobAddressFromRecord(job);
         setEditingJob(job);
         setSelectedAddress(currentAddress);
-        setAddressOptions((currentOptions) => mergeEnterpriseJobAddressOptions([currentAddress, ...currentOptions]));
+        setAddressOptions(mergeEnterpriseJobAddressOptions([currentAddress, ...addresses]));
         editorForm.setFieldsValue({
           jobId: job.jobId,
           title: job.title,
@@ -228,7 +226,7 @@ export function EnterpriseJobPublishPage(input: {
     return () => {
       ignore = true;
     };
-  }, [canManageJobs, certificationGateLoading, companyOnboardingSessionContext, editorForm, input.jobId, input.mode, sessionContext]);
+  }, [canManageJobs, certificationGateLoading, editorForm, input.jobId, input.mode, sessionContext]);
 
   useEffect(() => {
     if (certificationGateLoading || !canManageJobs) {
@@ -425,9 +423,13 @@ export function EnterpriseJobPublishPage(input: {
   }
 
   async function handleCreateAddress() {
+    const values = await addressCreateForm.validateFields().catch(() => undefined);
+    if (!values) {
+      return;
+    }
+
     try {
-      const values = await addressCreateForm.validateFields();
-      const nextAddress = createEnterpriseJobAddressOption(values, editingAddressId);
+      const nextAddress = await saveEnterpriseJobAddress(values, editingAddressId, sessionContext);
       setAddressOptions((currentOptions) => editingAddressId
         ? currentOptions.map((address) => address.id === editingAddressId ? nextAddress : address)
         : mergeEnterpriseJobAddressOptions([nextAddress, ...currentOptions]));
@@ -436,8 +438,25 @@ export function EnterpriseJobPublishPage(input: {
       setAddressSelectorOpen(false);
       setEditingAddressId(undefined);
       addressCreateForm.resetFields();
-    } catch {
-      // Ant Design owns field-level validation feedback.
+    } catch (error) {
+      if (error instanceof Error) {
+        messageApi.warning(error.message);
+      }
+    }
+  }
+
+  async function handleDeleteAddress(address: EnterpriseJobAddressOption) {
+    try {
+      await deleteEnterpriseJobAddress(address.id, sessionContext);
+      setAddressOptions((currentOptions) => currentOptions.filter((option) => option.id !== address.id));
+      if (selectedAddress?.id === address.id) {
+        setSelectedAddress(undefined);
+        editorForm.setFieldsValue({ regionPath: undefined, workAddress: undefined });
+      }
+    } catch (error) {
+      if (error instanceof Error) {
+        messageApi.warning(error.message);
+      }
     }
   }
 
@@ -549,13 +568,7 @@ export function EnterpriseJobPublishPage(input: {
           setAddressSelectorOpen(false);
           setAddressCreateOpen(true);
         }}
-        onDeleteAddress={(address) => {
-          setAddressOptions((currentOptions) => currentOptions.filter((option) => option.id !== address.id));
-          if (selectedAddress?.id === address.id) {
-            setSelectedAddress(undefined);
-            editorForm.setFieldsValue({ regionPath: undefined, workAddress: undefined });
-          }
-        }}
+        onDeleteAddress={(address) => void handleDeleteAddress(address)}
         onSubmitCreateAddress={() => void handleCreateAddress()}
         onUseAddress={(address) => {
           applyAddress(address);

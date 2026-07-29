@@ -224,7 +224,7 @@ export function parseRegisteredRegion(value: string | undefined): string[] {
   if (municipality) {
     return [municipality[1], municipality[1], municipality[2]];
   }
-  const matched = value.match(/^(.+?(?:省|自治区|特别行政区))(.+?(?:市|自治州|州|盟))(.+?(?:区|县|市))/);
+  const matched = value.match(/^(.+?(?:省|自治区|特别行政区))(.+?(?:自治州|市|盟))(.+?(?:区|县|市))/);
   return matched ? [matched[1], matched[2], matched[3]] : [];
 }
 

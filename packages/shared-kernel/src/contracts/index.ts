@@ -811,6 +811,26 @@ export interface AddressCoordinateDto {
   coordinateSystem: CoordinateSystem;
 }
 
+export interface EnterpriseJobAddressDto {
+  id: string;
+  label: string;
+  province: string;
+  city: string;
+  district: string;
+  address: string;
+  isRegisteredAddress: boolean;
+}
+
+export interface EnterpriseJobAddressListDto {
+  items: EnterpriseJobAddressDto[];
+}
+
+export interface SaveEnterpriseJobAddressRequestDto {
+  label: string;
+  regionPath: string[];
+  address: string;
+}
+
 export const JOB_SALARY_MONTHS_MIN = 12;
 export const JOB_SALARY_MONTHS_MAX = 24;
 export const JOB_SALARY_MONTHS_DEFAULT = 12;
