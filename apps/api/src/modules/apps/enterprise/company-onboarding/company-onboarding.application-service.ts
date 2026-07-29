@@ -58,7 +58,11 @@ export class EnterpriseCompanyOnboardingApplicationService {
       const session = this.enterpriseSessionService.fromRequestContext(requestContext);
       this.enterpriseSessionService.assertCompanyScope(session, input.companyId);
 
-      const saved = await this.domainService.submit(this.toDomainInput(session.companyId, session.accountId ?? '', input), {
+      const saved = await this.domainService.submit(this.toDomainInput(
+        session.companyId,
+        await this.resolveAdminMobile(session.accountId),
+        input,
+      ), {
           enableThirdPartyVerification: this.configService.enableCompanyOnboardingThirdPartyVerification,
           enablePlatformAudit: this.configService.enableCompanyOnboardingPlatformAudit
         });
@@ -118,7 +122,7 @@ export class EnterpriseCompanyOnboardingApplicationService {
         : this.domainService.getLatestByCompanyId(session.companyId);
       const merged = this.mergeCompanyProfileInput(session.companyId, latest, input);
       const saved = await this.domainService.saveProfile(
-        this.toDomainInput(session.companyId, session.accountId ?? '', merged),
+        this.toDomainInput(session.companyId, await this.resolveAdminMobile(session.accountId), merged),
         {
           enableThirdPartyVerification: this.configService.enableCompanyOnboardingThirdPartyVerification,
           enablePlatformAudit: this.configService.enableCompanyOnboardingPlatformAudit,
@@ -159,6 +163,18 @@ export class EnterpriseCompanyOnboardingApplicationService {
       industry: input.industry as CompanyIndustry,
       accessibilityTags: (input.accessibilityTags ?? []) as AccessibilityTag[]
     };
+  }
+
+  private async resolveAdminMobile(accountId: string | null): Promise<string> {
+    if (!this.prismaRepository || !accountId) {
+      return accountId ?? '';
+    }
+
+    const account = await this.prisma.authAccount.findUniqueOrThrow({
+      where: { id: accountId },
+      select: { phone: true },
+    });
+    return account.phone;
   }
 
   private mergeCompanyProfileInput(
