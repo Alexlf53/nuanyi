@@ -138,10 +138,24 @@ test("Nuanyi marketing contact form submits to the marketing contact leads endpo
   assert.match(source, /disabilityType/);
   assert.match(source, /disabilityLevel/);
   assert.match(source, /hasCertificate/);
-  assert.match(source, /请选择残障类别/);
-  assert.match(source, /请选择残障等级/);
+  assert.match(source, /normalizeOptionalSelect/);
+  assert.match(source, /return value\.startsWith\("请选择"\) \? "" : value;/);
   assert.match(source, /replace\(/);
   assert.match(source, /\\D/g);
+});
+
+test("Nuanyi care contact jobseeker selects start empty and require explicit choice", () => {
+  const source = readFileSync(pagePath, "utf8");
+
+  assert.match(source, /<CareSelect label="是否本人求职" name="selfJobSeeking" options=\{\["", "是", "否"\]\} required \/>/);
+  assert.match(source, /<CareSelect label="残障类别" name="disabilityType" options=\{\["", "视力", "听力", "言语", "肢体", "智力", "精神", "多重"\]\} required \/>/);
+  assert.match(source, /<CareSelect label="残障等级" name="disabilityLevel" options=\{\["", "一级", "二级", "三级", "四级"\]\} required \/>/);
+  assert.match(source, /<CareRadio label="有无残疾证" name="hasCertificate" options=\{\["有", "无"\]\} required \/>/);
+  assert.match(source, /<option disabled hidden key=\{`\$\{name\}-placeholder`\} value="">/);
+  assert.match(source, /请选择/);
+  assert.match(source, /required=\{required\}/);
+  assert.match(source, /defaultValue=""/);
+  assert.doesNotMatch(source, /<CareSelect label="是否本人求职" name="selfJobSeeking" options=\{\["是", "否"\]\} required \/>/);
 });
 
 test("Nuanyi care variant scrolls the contact anchor into view after render", () => {
