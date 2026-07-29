@@ -23,6 +23,7 @@ export const enterpriseAuthActionEndpoints = {
   smsLogin: '/api/v1/enterprise/auth/login/sms',
   sendSmsCode: '/api/v1/enterprise/auth/send-sms-code',
   resetPassword: '/api/v1/enterprise/auth/reset-password',
+  changeCurrentPassword: '/api/v1/enterprise/auth/change-password/current',
 } as const;
 
 export class EnterpriseAuthApiError extends Error {
@@ -67,6 +68,14 @@ export async function resetEnterprisePassword(input: EnterpriseResetPasswordInpu
   });
 }
 
+export async function changeEnterpriseCurrentPassword(nextPassword: string, token: string): Promise<void> {
+  await requestAuthWithoutResponse(
+    enterpriseAuthActionEndpoints.changeCurrentPassword,
+    { nextPassword },
+    { Authorization: `Bearer ${token}` },
+  );
+}
+
 async function requestAuth(path: string, body: object): Promise<unknown> {
   const response = await fetch(path, {
     method: 'POST',
@@ -79,6 +88,18 @@ async function requestAuth(path: string, body: object): Promise<unknown> {
   }
 
   return response.json() as Promise<unknown>;
+}
+
+async function requestAuthWithoutResponse(path: string, body: object, headers: HeadersInit): Promise<void> {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    throw new EnterpriseAuthApiError(await readErrorMessage(response), response.status);
+  }
 }
 
 function requireEnterpriseSession(value: unknown): EnterpriseAuthSession {

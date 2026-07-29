@@ -43,6 +43,7 @@ import { getCompanyMemberGrade, type CompanyMemberGrade } from './company-member
 import { EnterpriseContentLoading } from './enterprise-loading-state';
 import { EnterpriseShellLogo } from './enterprise-shell-logo';
 import { EnterpriseNetworkErrorToast } from './enterprise-network-error-toast';
+import { EnterpriseCurrentPasswordModal } from '../enterprise-session/enterprise-current-password-modal';
 
 const { Header, Sider, Content } = Layout;
 
@@ -56,6 +57,7 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
   const router = useRouter();
   const [isNavigationPending, startNavigation] = useTransition();
   const [pendingHref, setPendingHref] = useOptimistic(pathname);
+  const [currentPasswordOpen, setCurrentPasswordOpen] = useState(false);
   const { memberGrade, loading: memberGradeLoading, errorMessage: memberGradeError } = useCompanyMemberGrade();
   const visibleItems = useMemo(() => getVisibleNavigationItems(session), [session]);
   const visibleLeafItems = useMemo(() => getVisibleNavigationLeafItems(session), [session]);
@@ -126,6 +128,7 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
   return (
     <Layout className="enterprise-shell">
       <EnterpriseNetworkErrorToast />
+      <EnterpriseCurrentPasswordModal open={currentPasswordOpen} onClose={() => setCurrentPasswordOpen(false)} />
       <Sider
         width={256}
         theme="dark"
@@ -183,6 +186,12 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
                       key: 'account',
                       label: session.account.name,
                       disabled: true,
+                    },
+                    {
+                      key: 'change-password',
+                      icon: <SettingOutlined />,
+                      label: '修改密码',
+                      onClick: () => setCurrentPasswordOpen(true),
                     },
                     {
                       key: 'switch',

@@ -16,6 +16,7 @@ import {
 import {
   saveEnterpriseSession,
 } from '../../features/enterprise-session/enterprise-session';
+import { EnterpriseCurrentPasswordModal } from '../../features/enterprise-session/enterprise-current-password-modal';
 import { EnterpriseErrorToast } from '../../features/enterprise-shell/enterprise-error-toast';
 import { enterpriseRegistrationUrl } from '../login-marketing-web';
 
@@ -43,6 +44,7 @@ export default function LoginPage() {
   const [resetOpen, setResetOpen] = useState(false);
   const [resetTip, setResetTip] = useState('');
   const [resetError, setResetError] = useState('');
+  const [firstPasswordOpen, setFirstPasswordOpen] = useState(false);
 
   async function handleSubmit(values: LoginFormValues) {
     setError('');
@@ -51,10 +53,11 @@ export default function LoginPage() {
         ? await loginEnterpriseBySms({ phone: values.phone, code: values.smsCode })
         : await loginEnterpriseByPassword({ phone: values.phone, password: values.password });
       saveEnterpriseSession(session);
-      const redirectTarget = getSafeRedirectTarget(
-        new URLSearchParams(window.location.search).get('redirect'),
-      );
-      router.push(redirectTarget);
+      if (session.mustChangePassword) {
+        setFirstPasswordOpen(true);
+      } else {
+        router.push(getLoginRedirectTarget());
+      }
     } catch (caught) {
       setError(getErrorMessage(caught, '登录失败，请稍后重试'));
     }
@@ -255,8 +258,19 @@ export default function LoginPage() {
           </Form>
         </Space>
       </Modal>
+      <EnterpriseCurrentPasswordModal
+        open={firstPasswordOpen}
+        onClose={() => {
+          setFirstPasswordOpen(false);
+          router.push(getLoginRedirectTarget());
+        }}
+      />
     </main>
   );
+}
+
+function getLoginRedirectTarget() {
+  return getSafeRedirectTarget(new URLSearchParams(window.location.search).get('redirect'));
 }
 
 function getSafeRedirectTarget(value: string | null) {

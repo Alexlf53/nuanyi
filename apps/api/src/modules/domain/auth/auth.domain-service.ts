@@ -93,6 +93,14 @@ export class AuthDomainService {
     await this.recordSessionEvent('invalidate', surface, account.id, '成功');
   }
 
+  async changePasswordWithSession(surface: Extract<AuthSurface, 'enterprise' | 'miniapp'>, accountId: string, nextPassword: unknown) {
+    assertPassword(nextPassword);
+    const hashed = createPasswordHash(nextPassword);
+    await this.repository.updatePassword(surface, accountId, hashed.passwordHash, hashed.passwordSalt);
+    await this.repository.deleteSessionsForAccount(accountId);
+    await this.recordSessionEvent('invalidate', surface, accountId, '成功');
+  }
+
   private async verifyCode(surface: AuthSurface, scene: AuthScene, phone: string, code: string) {
     const latest = await this.repository.getLatestVerificationCode(surface, scene, phone);
     if (!latest || latest.consumedAt || latest.code !== code.trim() || Date.parse(latest.expiresAt) < Date.now()) {
@@ -102,13 +110,14 @@ export class AuthDomainService {
   }
 
   private async createSession(account: AuthAccountRecord): Promise<AuthLoginSession> {
+    const mustChangePassword = await this.repository.consumePasswordChangePrompt(account.id);
     const session: AuthSessionRecord = {
       token: `dev-token-${randomUUID()}`,
       surface: account.surface,
       accountId: account.id,
       companyId: account.companyId,
       userId: account.userId,
-      mustChangePassword: account.mustChangePassword ?? false,
+      mustChangePassword,
     };
     await this.repository.saveSession(session);
     await this.recordSessionEvent('login', account.surface, account.id, '成功');

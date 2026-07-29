@@ -2,8 +2,8 @@
 import { computed, ref } from 'vue';
 import SmsCodeInput from '@/components/SmsCodeInput.vue';
 import {
+  changeMiniappPasswordCurrent,
   resetMiniappPassword,
-  resetMiniappPasswordCurrent,
   sendMiniappSmsCode
 } from '@/adapters/miniapp-session';
 
@@ -69,11 +69,11 @@ async function submitReset() {
   submitting.value = true;
   try {
     if (props.currentSession) {
-      await resetMiniappPasswordCurrent({ smsCode: smsCode.value, newPassword: newPassword.value });
+      await changeMiniappPasswordCurrent(newPassword.value);
     } else {
       await resetMiniappPassword({ mobile: account.value, smsCode: smsCode.value, newPassword: newPassword.value });
     }
-    uni.showToast({ title: '密码已重置', icon: 'none' });
+    uni.showToast({ title: props.currentSession ? '密码已修改' : '密码已重置', icon: 'none' });
     emit('success');
   } catch (caught) {
     uni.showToast({ title: caught instanceof Error ? caught.message : '密码重置失败', icon: 'none' });
@@ -90,14 +90,10 @@ async function submitReset() {
       <text v-if="helper" class="reset-password-form__desc">{{ helper }}</text>
     </view>
 
-    <view v-if="!currentSession || !account" class="reset-password-form__field">
-      <template>
-        <text class="reset-password-form__label">账号</text>
-        <text v-if="currentSession" class="reset-password-form__desc">当前会话未保存手机号，仅用于发送验证码；重置仍校验当前 Bearer 账号。</text>
-        <input v-model="account" class="reset-password-form__input" type="number" maxlength="11" aria-label="账号手机号" placeholder="请输入账号手机号" />
-      </template>
+    <view v-if="!currentSession" class="reset-password-form__field">
+      <text class="reset-password-form__label">账号</text>
+      <input v-model="account" class="reset-password-form__input" type="number" maxlength="11" aria-label="账号手机号" placeholder="请输入账号手机号" />
     </view>
-    <view v-else class="reset-password-form__session-phone" role="status">将向当前账号绑定手机号发送验证码</view>
 
     <view class="reset-password-form__field">
       <text class="reset-password-form__label">新密码</text>
@@ -109,7 +105,7 @@ async function submitReset() {
       <input v-model="confirmPassword" class="reset-password-form__input" password aria-label="确认新密码" placeholder="请再次输入新密码" />
     </view>
 
-    <view class="reset-password-form__field">
+    <view v-if="!currentSession" class="reset-password-form__field">
       <text class="reset-password-form__label">短信验证码</text>
       <SmsCodeInput v-model:code="smsCode" v-model:captcha="captcha" :send-action="sendCode" />
     </view>

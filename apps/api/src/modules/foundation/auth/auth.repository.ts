@@ -134,6 +134,20 @@ export class AuthRepository implements AuthRepositoryPort {
     }
   }
 
+  async consumePasswordChangePrompt(accountId: string) {
+    if (this.hasDatabase()) {
+      const result = await this.prisma!.authAccount.updateMany({
+        where: { id: accountId, mustChangePassword: true },
+        data: { mustChangePassword: false },
+      });
+      return result.count > 0;
+    }
+    const current = this.accounts.get(accountId);
+    if (!current?.mustChangePassword) return false;
+    this.accounts.set(accountId, { ...current, mustChangePassword: false });
+    return true;
+  }
+
   async deleteSessionsForAccount(accountId: string) {
     for (const [token, session] of this.sessions) {
       if (session.accountId === accountId) this.sessions.delete(token);

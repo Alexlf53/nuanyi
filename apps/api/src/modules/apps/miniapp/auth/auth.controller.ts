@@ -43,4 +43,14 @@ export class MiniappAuthController {
     const session = this.miniappSessionService.fromRequestContext(request.requestContext);
     return this.auth.resetPasswordWithSession('miniapp', session.accountId, session.userId, body.code, body.nextPassword);
   }
+
+  @Post('change-password/current')
+  @RequireRoutePermission('miniapp.auth.current.reset')
+  changeCurrentPassword(
+    @Req() request: { requestContext: RequestContext },
+    @Body() body: { nextPassword: string },
+  ) {
+    const session = this.miniappSessionService.fromRequestContext(request.requestContext);
+    return this.auth.changePasswordWithSession('miniapp', session.accountId, body.nextPassword);
+  }
 }

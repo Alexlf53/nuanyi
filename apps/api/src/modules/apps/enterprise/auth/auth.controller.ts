@@ -1,9 +1,13 @@
-import { Body, Controller, Inject, Post } from '@nestjs/common';
+import { Body, Controller, Inject, Post, Req } from '@nestjs/common';
 import { AuthDomainService } from '../../../domain/auth/auth.domain-service';
+import { createAuthHttpException } from '../../../foundation/auth/auth-error-response';
+import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
+import { RequestContext } from '../../../foundation/auth/request-context';
+import { AllowUnverifiedEnterprise, RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 
 @Controller('enterprise/auth')
 export class EnterpriseAuthController {
-  constructor(@Inject(AuthDomainService) private readonly auth: AuthDomainService) {}
+  constructor(@Inject(AuthDomainService) private readonly auth: AuthDomainService, @Inject(EnterpriseSessionService) private readonly sessions: EnterpriseSessionService) {}
 
   @Post('send-sms-code')
   sendCode(@Body() body: { phone: string; scene: 'login' | 'reset' }) {
@@ -28,5 +32,16 @@ export class EnterpriseAuthController {
   @Post('reset-password')
   resetPassword(@Body() body: { phone: string; code: string; nextPassword: string }) {
     return this.auth.resetPasswordByCode('enterprise', body.phone, body.code, body.nextPassword);
+  }
+
+  @Post('change-password/current')
+  @RequireRoutePermission('enterprise.auth.current.changePassword')
+  @AllowUnverifiedEnterprise()
+  changeCurrentPassword(@Req() request: { requestContext: RequestContext }, @Body() body: { nextPassword: string }) {
+    const session = this.sessions.fromRequestContext(request.requestContext);
+    if (!session.accountId) {
+      throw createAuthHttpException(401, 'AUTH_ENTERPRISE_SESSION_REQUIRED', '企业登录状态必填');
+    }
+    return this.auth.changePasswordWithSession('enterprise', session.accountId, body.nextPassword);
   }
 }

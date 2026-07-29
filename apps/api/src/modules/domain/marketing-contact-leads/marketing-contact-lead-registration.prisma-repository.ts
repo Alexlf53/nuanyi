@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 
 import { PrismaAuditLogWriter } from '../../foundation/audit-log/audit-log.prisma-writer';
+import { createPasswordHash } from '../../foundation/auth/auth.repository';
 import { PrismaService } from '../../foundation/database/prisma.service';
 import type { MarketingContactLeadRecord } from './marketing-contact-lead.contracts';
 
@@ -46,14 +47,15 @@ export class MarketingContactLeadRegistrationPrismaRepository {
 
         await tx.marketingContactLead.create({ data: toLeadCreateData(lead) });
 
+        const password = createPasswordHash('123456');
         const account = await tx.authAccount.create({
           data: input.registrationSurface === 'enterprise'
             ? {
                 surface: 'enterprise',
                 accountKey: `marketing-enterprise-${lead.phone}`,
                 phone: lead.phone,
-                passwordHash: '',
-                passwordSalt: '',
+                passwordHash: password.passwordHash,
+                passwordSalt: password.passwordSalt,
                 status: 'active',
                 companyId: `marketing-company-${crypto.randomUUID()}`,
                 mustChangePassword: true,
@@ -64,11 +66,11 @@ export class MarketingContactLeadRegistrationPrismaRepository {
                 surface: 'miniapp',
                 accountKey: `marketing-miniapp-${lead.phone}`,
                 phone: lead.phone,
-                passwordHash: '',
-                passwordSalt: '',
+                passwordHash: password.passwordHash,
+                passwordSalt: password.passwordSalt,
                 status: 'active',
                 userId: `marketing-user-${crypto.randomUUID()}`,
-                mustChangePassword: false,
+                mustChangePassword: true,
                 displayName: input.displayName,
               },
         });

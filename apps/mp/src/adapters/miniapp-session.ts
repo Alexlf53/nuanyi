@@ -1,8 +1,8 @@
 import {
+  changeMiniappPasswordCurrentByApi,
   loginMiniappByPasswordApi,
   loginMiniappBySmsApi,
   resetMiniappPasswordByApi,
-  resetMiniappPasswordCurrentByApi,
   sendMiniappSmsCodeByApi
 } from './miniapp-auth-client';
 import { createMiniappUnauthenticatedError } from './mp-request-error';
@@ -17,9 +17,9 @@ export interface MiniappSessionContext {
   header: Record<string, string>;
 }
 
-export interface MiniappSmsLoginResult extends MiniappSessionContext {
-  registration: MiniappSmsLoginRegistration;
+export interface MiniappLoginResult extends MiniappSessionContext {
   mustChangePassword: boolean;
+  registration?: MiniappSmsLoginRegistration;
 }
 
 export type MiniappLoginMode = 'password' | 'sms';
@@ -90,11 +90,15 @@ export async function sendMiniappSmsCode(mobile: string, scene: 'login' | 'reset
 
 export async function loginMiniappByPassword(
   input: MiniappPasswordLoginInput,
-): Promise<MiniappSessionContext> {
-  return saveMiniappSession(await loginMiniappByPasswordApi(input.mobile.trim(), input.password), input.mobile.trim());
+): Promise<MiniappLoginResult> {
+  const response = await loginMiniappByPasswordApi(input.mobile.trim(), input.password);
+  return {
+    ...saveMiniappSession(response, input.mobile.trim()),
+    mustChangePassword: getMustChangePassword(response),
+  };
 }
 
-export async function loginMiniappBySms(input: MiniappSmsLoginInput): Promise<MiniappSmsLoginResult> {
+export async function loginMiniappBySms(input: MiniappSmsLoginInput): Promise<MiniappLoginResult> {
   const response = await loginMiniappBySmsApi(input.mobile.trim(), input.smsCode.trim());
   if (response.registration !== 'registered' && response.registration !== 'existing') {
     throw new Error('登录响应缺少注册状态');
@@ -115,8 +119,8 @@ export async function resetMiniappPassword(input: MiniappResetPasswordInput): Pr
   await resetMiniappPasswordByApi(input.mobile.trim(), input.smsCode.trim(), input.newPassword);
 }
 
-export async function resetMiniappPasswordCurrent(input: Omit<MiniappResetPasswordInput, 'mobile'>): Promise<void> {
-  await resetMiniappPasswordCurrentByApi(input.smsCode.trim(), input.newPassword, createMiniappSessionHeader());
+export async function changeMiniappPasswordCurrent(newPassword: string): Promise<void> {
+  await changeMiniappPasswordCurrentByApi(newPassword, createMiniappSessionHeader());
 }
 
 function saveMiniappSession(response: unknown, mobile?: string): MiniappSessionContext {
@@ -139,6 +143,14 @@ function saveMiniappSession(response: unknown, mobile?: string): MiniappSessionC
   };
   uni.setStorageSync(MINIAPP_SESSION_STORAGE_KEY, context);
   return context;
+}
+
+function getMustChangePassword(response: unknown): boolean {
+  if (!response || typeof response !== 'object' || typeof (response as { mustChangePassword?: unknown }).mustChangePassword !== 'boolean') {
+    throw new Error('登录响应缺少首次改密状态');
+  }
+
+  return (response as { mustChangePassword: boolean }).mustChangePassword;
 }
 
 function isMobile(value: string) {

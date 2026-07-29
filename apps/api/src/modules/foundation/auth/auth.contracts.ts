@@ -47,6 +47,7 @@ export interface AuthRepositoryPort {
   getLatestVerificationCode(surface: AuthSurface, scene: AuthScene, phone: string): Promise<AuthVerificationCodeRecord | null>;
   consumeVerificationCode(id: string, consumedAt: string): Promise<void>;
   updatePassword(surface: AuthSurface, accountId: string, passwordHash: string, passwordSalt: string): Promise<void>;
+  consumePasswordChangePrompt(accountId: string): Promise<boolean>;
   deleteSessionsForAccount(accountId: string): Promise<void>;
   saveSession(session: AuthSessionRecord): Promise<void>;
   getSession(token: string): Promise<AuthSessionRecord | null>;

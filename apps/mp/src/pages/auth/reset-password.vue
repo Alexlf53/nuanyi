@@ -8,10 +8,10 @@ import { clearMiniappSession, readMiniappSessionMobile } from '@/adapters/miniap
 const scene = ref<'forgot' | 'reset'>('forgot');
 const { largeTextEnabled } = useLargeText();
 
-const title = computed(() => (scene.value === 'reset' ? '重置密码' : '忘记密码'));
+const title = computed(() => (scene.value === 'reset' ? '修改密码' : '忘记密码'));
 const helper = computed(() => (
   scene.value === 'reset'
-    ? '登录后按当前账号手机号获取验证码，完成密码重置。'
+    ? '输入新密码后，当前登录状态会失效，请重新登录。'
     : '登录前通过绑定手机号获取验证码，重新设置密码。'
 ));
 const mobile = ref('');
@@ -23,7 +23,7 @@ onLoad((query) => {
 
 function handleSuccess() {
   clearMiniappSession();
-  uni.showToast({ title: '密码已重置，请重新登录', icon: 'none' });
+  uni.showToast({ title: scene.value === 'reset' ? '密码已修改，请重新登录' : '密码已重置，请重新登录', icon: 'none' });
   setTimeout(() => uni.reLaunch({ url: '/pages/auth/login' }), 300);
 }
 

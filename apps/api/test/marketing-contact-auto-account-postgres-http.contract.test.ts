@@ -48,13 +48,17 @@ async function main() {
       where: { surface: 'enterprise', phone: phones[0] },
       include: { roleBindings: { include: { role: true } } },
     });
-    assert.equal(enterpriseAccount.passwordHash, '');
-    assert.equal(enterpriseAccount.passwordSalt, '');
+    assert.notEqual(enterpriseAccount.passwordHash, '');
+    assert.notEqual(enterpriseAccount.passwordSalt, '');
     assert.equal(enterpriseAccount.mustChangePassword, true);
     assert.equal(enterpriseAccount.companyId?.startsWith('marketing-company-'), true);
     assert.equal(enterpriseAccount.roleBindings.some((binding) => binding.role.code === EnterpriseRoleCode.Admin), true);
     assert.equal(await prisma.marketingContactLead.count({ where: { id: enterprise.leadId } }), 1);
     assert.equal(await prisma.companyOnboardingAuditTask.count({ where: { companyId: enterpriseAccount.companyId! } }), 0);
+
+    const enterpriseFirstLogin = await loginByPassword(baseUrl, 'enterprise', phones[0]!);
+    assert.equal(enterpriseFirstLogin.status, 201, JSON.stringify(enterpriseFirstLogin.body));
+    assert.equal(enterpriseFirstLogin.body.mustChangePassword, true);
 
     const enterpriseSms = await sendCode(baseUrl, 'enterprise', phones[0]!);
     const enterpriseLogin = await request<{ roles: string[]; companyId: string; mustChangePassword: boolean }>(
@@ -65,26 +69,43 @@ async function main() {
     assert.equal(enterpriseLogin.status, 201, JSON.stringify(enterpriseLogin.body));
     assert.deepEqual(enterpriseLogin.body.roles, [EnterpriseRoleCode.Admin]);
     assert.equal(enterpriseLogin.body.companyId, enterpriseAccount.companyId);
-    assert.equal(enterpriseLogin.body.mustChangePassword, true);
+    assert.equal(enterpriseLogin.body.mustChangePassword, false);
+
+    await changeCurrentPassword(baseUrl, 'enterprise', enterpriseFirstLogin.body.token, 'MarketingEnterprise2026');
+    assert.equal(await prisma.authSession.count({ where: { accountId: enterpriseAccount.id } }), 0);
+    const enterpriseAfterChange = await loginByPassword(baseUrl, 'enterprise', phones[0]!, 'MarketingEnterprise2026');
+    assert.equal(enterpriseAfterChange.status, 201, JSON.stringify(enterpriseAfterChange.body));
+    assert.equal(enterpriseAfterChange.body.mustChangePassword, false);
 
     const jobseeker = await submitJobseeker(baseUrl, phones[1]!, suffix);
     leadIds.push(jobseeker.leadId);
     assert.equal(jobseeker.registrationSurface, 'miniapp');
     const miniappAccount = await prisma.authAccount.findFirstOrThrow({ where: { surface: 'miniapp', phone: phones[1] } });
-    assert.equal(miniappAccount.passwordHash, '');
-    assert.equal(miniappAccount.passwordSalt, '');
+    assert.notEqual(miniappAccount.passwordHash, '');
+    assert.notEqual(miniappAccount.passwordSalt, '');
     assert.equal(miniappAccount.userId?.startsWith('marketing-user-'), true);
     assert.equal(await prisma.disabilityCertificationApplication.count({ where: { userId: miniappAccount.userId! } }), 0);
     assert.equal(await prisma.disabledMemberProfile.count({ where: { userId: miniappAccount.userId! } }), 0);
     assert.equal(await prisma.candidateProfile.count({ where: { userId: miniappAccount.userId! } }), 0);
+    const miniappFirstLogin = await loginByPassword(baseUrl, 'miniapp', phones[1]!);
+    assert.equal(miniappFirstLogin.status, 201, JSON.stringify(miniappFirstLogin.body));
+    assert.equal(miniappFirstLogin.body.mustChangePassword, true);
+
     const miniappSms = await sendCode(baseUrl, 'miniapp', phones[1]!);
-    const miniappLogin = await request<{ userId: string }>(
+    const miniappLogin = await request<{ userId: string; mustChangePassword: boolean }>(
       baseUrl,
       '/api/v1/miniapp/auth/login/sms',
       { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ phone: phones[1], code: miniappSms }) },
     );
     assert.equal(miniappLogin.status, 201, JSON.stringify(miniappLogin.body));
     assert.equal(miniappLogin.body.userId, miniappAccount.userId);
+    assert.equal(miniappLogin.body.mustChangePassword, false);
+
+    await changeCurrentPassword(baseUrl, 'miniapp', miniappFirstLogin.body.token, 'MarketingMiniapp2026');
+    assert.equal(await prisma.authSession.count({ where: { accountId: miniappAccount.id } }), 0);
+    const miniappAfterChange = await loginByPassword(baseUrl, 'miniapp', phones[1]!, 'MarketingMiniapp2026');
+    assert.equal(miniappAfterChange.status, 201, JSON.stringify(miniappAfterChange.body));
+    assert.equal(miniappAfterChange.body.mustChangePassword, false);
 
     const countsBeforeDuplicate = await counts(prisma, phones[0]!);
     const duplicateEnterprise = await request<ApiError>(baseUrl, '/api/v1/marketing/contact-leads', {
@@ -157,6 +178,21 @@ async function sendCode(baseUrl: string, surface: 'enterprise' | 'miniapp', phon
   const response = await request<{ code: string }>(baseUrl, `/api/v1/${surface}/auth/send-sms-code`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ phone, scene: 'login' }) });
   assert.equal(response.status, 201, JSON.stringify(response.body));
   return response.body.code;
+}
+
+async function loginByPassword(baseUrl: string, surface: 'enterprise' | 'miniapp', phone: string, password = '123456') {
+  return request<{ token: string; mustChangePassword: boolean }>(baseUrl, `/api/v1/${surface}/auth/login/password`, {
+    method: 'POST', headers: jsonHeaders, body: JSON.stringify({ phone, password }),
+  });
+}
+
+async function changeCurrentPassword(baseUrl: string, surface: 'enterprise' | 'miniapp', token: string, nextPassword: string) {
+  const response = await fetch(`${baseUrl}/api/v1/${surface}/auth/change-password/current`, {
+    method: 'POST',
+    headers: { ...jsonHeaders, Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ nextPassword }),
+  });
+  assert.equal(response.status, 201);
 }
 
 async function counts(prisma: PrismaService, phone: string) {

@@ -20,7 +20,6 @@ const smsCode = ref('');
 const captcha = ref('');
 const forgotPasswordOpen = ref(false);
 const firstPasswordOpen = ref(false);
-const firstPasswordMobile = ref('');
 const loginSubmitting = ref(false);
 const { largeTextEnabled } = useLargeText();
 resetMiniappLoginRedirectState();
@@ -48,16 +47,12 @@ async function submitLogin() {
   if (loginSubmitting.value) return;
   loginSubmitting.value = true;
   try {
-    if (mode.value === 'sms') {
-      const result = await loginMiniappBySms({ mobile: mobile.value, smsCode: smsCode.value });
-      if (result.registration === 'registered') {
-        firstPasswordMobile.value = mobile.value.trim();
-        firstPasswordOpen.value = true;
-        uni.showToast({ title: '可设置登录密码，也可稍后设置', icon: 'none' });
-        return;
-      }
-    } else {
-      await loginMiniappByPassword({ mobile: mobile.value, password: password.value });
+    const result = mode.value === 'sms'
+      ? await loginMiniappBySms({ mobile: mobile.value, smsCode: smsCode.value })
+      : await loginMiniappByPassword({ mobile: mobile.value, password: password.value });
+    if (result.mustChangePassword) {
+      firstPasswordOpen.value = true;
+      return;
     }
 
     uni.showToast({ title: '登录成功', icon: 'none' });
@@ -166,9 +161,9 @@ function continueAfterLogin() {
         <ResetPasswordForm
           title="设置登录密码"
           helper="可选设置，设置后可使用手机号和密码登录。"
-          :mobile="firstPasswordMobile"
+          current-session
           submit-text="保存密码"
-          cancel-text="跳过设置"
+          cancel-text="稍后再说"
           @success="handleFirstPasswordSuccess"
           @cancel="skipFirstPassword"
         />
