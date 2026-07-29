@@ -58,7 +58,6 @@ a {
 .enterprise-logo {
   display: flex;
   align-items: center;
-  gap: 10px;
   height: 56px;
   padding: 0 20px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
@@ -77,24 +76,12 @@ a {
   font-weight: 700;
 }
 
-.enterprise-logo .enterprise-company-logo-avatar.ant-avatar {
-  border-color: rgba(255, 255, 255, 0.24);
-  background: rgba(105, 177, 255, 0.16);
-  color: #d6e4ff;
-}
-
 .enterprise-logo-title {
   margin: 0;
   color: rgba(255, 255, 255, 0.92);
   font-size: 16px;
   font-weight: 700;
   line-height: 20px;
-}
-
-.enterprise-logo-subtitle {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 12px;
 }
 
 .enterprise-header {
