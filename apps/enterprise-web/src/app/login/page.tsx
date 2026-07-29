@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Alert, Button, Card, Form, Input, Modal, Segmented, Space, Typography } from 'antd';
@@ -19,6 +19,7 @@ import {
 import { EnterpriseCurrentPasswordModal } from '../../features/enterprise-session/enterprise-current-password-modal';
 import { EnterpriseErrorToast } from '../../features/enterprise-shell/enterprise-error-toast';
 import { enterpriseRegistrationUrl } from '../login-marketing-web';
+import { runEnterpriseLoginOnce } from './login-submit-lock';
 
 type LoginMode = 'password' | 'sms';
 
@@ -45,21 +46,27 @@ export default function LoginPage() {
   const [resetTip, setResetTip] = useState('');
   const [resetError, setResetError] = useState('');
   const [firstPasswordOpen, setFirstPasswordOpen] = useState(false);
+  const [loginSubmitting, setLoginSubmitting] = useState(false);
+  const loginInFlightRef = useRef(false);
 
   async function handleSubmit(values: LoginFormValues) {
-    setError('');
     try {
-      const session = loginMode === 'sms'
-        ? await loginEnterpriseBySms({ phone: values.phone, code: values.smsCode })
-        : await loginEnterpriseByPassword({ phone: values.phone, password: values.password });
-      saveEnterpriseSession(session);
-      if (session.mustChangePassword) {
-        setFirstPasswordOpen(true);
-      } else {
-        router.push(getLoginRedirectTarget());
-      }
+      await runEnterpriseLoginOnce(loginInFlightRef, async () => {
+        setLoginSubmitting(true);
+        setError('');
+        const session = loginMode === 'sms'
+          ? await loginEnterpriseBySms({ phone: values.phone, code: values.smsCode })
+          : await loginEnterpriseByPassword({ phone: values.phone, password: values.password });
+        saveEnterpriseSession(session);
+        if (session.mustChangePassword) {
+          setFirstPasswordOpen(true);
+        } else {
+          router.push(getLoginRedirectTarget());
+        }
+      });
     } catch (caught) {
       setError(getErrorMessage(caught, '登录失败，请稍后重试'));
+      setLoginSubmitting(false);
     }
   }
 
@@ -162,6 +169,7 @@ export default function LoginPage() {
                       { label: '验证码登录', value: 'sms' },
                     ]}
                     value={loginMode}
+                    disabled={loginSubmitting}
                     onChange={(value) => {
                       setError('');
                       setLoginMode(value as LoginMode);
@@ -201,9 +209,7 @@ export default function LoginPage() {
                 </div>
 
                 <Form.Item>
-                  <Button type="primary" htmlType="submit" block>
-                    登录企业端
-                  </Button>
+                  <EnterpriseLoginSubmitButton submitting={loginSubmitting} />
                 </Form.Item>
               </Form>
             </Card>
@@ -266,6 +272,14 @@ export default function LoginPage() {
         }}
       />
     </main>
+  );
+}
+
+export function EnterpriseLoginSubmitButton({ submitting }: { submitting: boolean }) {
+  return (
+    <Button type="primary" htmlType="submit" block loading={submitting} disabled={submitting}>
+      登录企业端
+    </Button>
   );
 }
 
