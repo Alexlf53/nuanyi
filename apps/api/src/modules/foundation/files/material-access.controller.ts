@@ -6,7 +6,7 @@ import { MiniappSessionService } from '../auth/miniapp-session.service';
 import { DevMaterialUploadResult } from './material-access';
 import { MaterialAccessService } from './material-access.service';
 import { createAuthHttpException } from '../auth/auth-error-response';
-import { RequireRoutePermission } from '../auth/route-permission.decorator';
+import { AllowUnverifiedEnterprise, RequireRoutePermission } from '../auth/route-permission.decorator';
 import { RequestContext } from '../auth/request-context';
 
 interface RedirectResponse {
@@ -67,6 +67,26 @@ export class MaterialAccessController {
   @Get(':materialId/enterprise')
   @RequireRoutePermission('enterprise.materials.read')
   async getForEnterprise(
+    @Param('materialId') materialId: string,
+    @Req() request: { requestContext: RequestContext },
+    @Res() response: RedirectResponse,
+  ): Promise<void> {
+    const session = this.enterpriseSessionService.fromRequestContext(request.requestContext);
+    const resolved = await this.materialAccessService.resolveControlledRoute({
+      materialId,
+      actorId: session.accountId ?? session.companyId,
+      actorType: 'enterprise_account',
+      source: 'enterprise',
+      companyId: session.companyId,
+    });
+
+    this.writeResolvedMaterial(response, resolved);
+  }
+
+  @Get(':materialId/company')
+  @AllowUnverifiedEnterprise()
+  @RequireRoutePermission('enterprise.companyMaterials.read')
+  async getCompanyProfileMaterial(
     @Param('materialId') materialId: string,
     @Req() request: { requestContext: RequestContext },
     @Res() response: RedirectResponse,

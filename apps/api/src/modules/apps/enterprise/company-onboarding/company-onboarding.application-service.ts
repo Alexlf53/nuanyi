@@ -74,7 +74,7 @@ export class EnterpriseCompanyOnboardingApplicationService {
         outcome: 'accepted',
         correlationId: `${session.companyId}:company-profile`,
       });
-      return this.toDto(saved);
+      return this.toDto(await this.readSavedTask(session.companyId, saved));
     } catch (error) {
       mapCompanyOnboardingDomainError(error);
     }
@@ -129,7 +129,7 @@ export class EnterpriseCompanyOnboardingApplicationService {
         },
       );
       await this.writeProfileAudit(session.companyId);
-      return this.toDto(saved);
+      return this.toDto(await this.readSavedTask(session.companyId, saved));
     } catch (error) {
       mapCompanyOnboardingDomainError(error);
     }
@@ -175,6 +175,16 @@ export class EnterpriseCompanyOnboardingApplicationService {
       select: { phone: true },
     });
     return account.phone;
+  }
+
+  private async readSavedTask(
+    companyId: string,
+    fallback: CompanyOnboardingAuditTask,
+  ): Promise<CompanyOnboardingAuditTask> {
+    if (!this.prismaRepository) {
+      return fallback;
+    }
+    return (await this.prismaRepository.findLatestByCompanyIdWithFiles(companyId)) ?? fallback;
   }
 
   private mergeCompanyProfileInput(

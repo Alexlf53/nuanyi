@@ -61,6 +61,8 @@ async function main() {
     const readback = await request<ApiSuccess<{ company: { companySize?: string } }>>(baseUrl, '/api/v1/enterprise/company/profile', { headers: bearer(admin.token) });
     assert.equal(readback.status, 200, JSON.stringify(readback.body));
     assert.equal(readback.body.data.company.companySize, '20-99人');
+    const logo = await uploadCompanyFile(baseUrl, admin.token, 'logo.png');
+    const license = await uploadCompanyFile(baseUrl, admin.token, 'license.png');
     const updatedProfile = await request<ApiSuccess<{ company: CompanyProfileRead }>>(
       baseUrl,
       '/api/v1/enterprise/company/profile',
@@ -69,23 +71,11 @@ async function main() {
         companySize: '100-500人',
         logoFilePatch: {
           action: 'replace',
-          file: {
-            fileId: `logo-${randomUUID()}`,
-            fileName: 'company-logo.png',
-            fileUrl: '/materials/dev/company-logo.png',
-            mimeType: 'image/png',
-            fileSize: 1024,
-          },
+          file: logo,
         },
         businessLicenseFilePatch: {
           action: 'replace',
-          file: {
-            fileId: `license-${randomUUID()}`,
-            fileName: 'business-license.png',
-            fileUrl: '/materials/dev/business-license.png',
-            mimeType: 'image/png',
-            fileSize: 2048,
-          },
+          file: license,
         },
       }),
       },
@@ -93,11 +83,11 @@ async function main() {
     assert.equal(updatedProfile.status, 200, JSON.stringify(updatedProfile.body));
     assert.equal(updatedProfile.body.data.company.companySize, '100-500人');
     assert.equal(updatedProfile.body.data.company.adminMobile, admin.phone);
-    assert.equal(updatedProfile.body.data.company.logoFile?.fileName, 'company-logo.png');
-    assert.equal(updatedProfile.body.data.company.logoFile?.fileUrl, '/materials/dev/company-logo.png');
+    assert.equal(updatedProfile.body.data.company.logoFile?.fileName, 'logo.png');
+    assert.equal(updatedProfile.body.data.company.logoFile?.fileUrl, `/api/v1/materials/${logo.fileId}/company`);
     assert.equal(updatedProfile.body.data.company.logoFile?.mimeType, 'image/png');
-    assert.equal(updatedProfile.body.data.company.businessLicenseFile?.fileName, 'business-license.png');
-    assert.equal(updatedProfile.body.data.company.businessLicenseFile?.fileUrl, '/materials/dev/business-license.png');
+    assert.equal(updatedProfile.body.data.company.businessLicenseFile?.fileName, 'license.png');
+    assert.equal(updatedProfile.body.data.company.businessLicenseFile?.fileUrl, `/api/v1/materials/${license.fileId}/company`);
     assert.equal(updatedProfile.body.data.company.businessLicenseFile?.mimeType, 'image/png');
     const profileReadback = await request<ApiSuccess<{ company: CompanyProfileRead }>>(
       baseUrl,
@@ -106,10 +96,22 @@ async function main() {
     );
     assert.equal(profileReadback.status, 200, JSON.stringify(profileReadback.body));
     assert.equal(profileReadback.body.data.company.logoFile?.fileId, updatedProfile.body.data.company.logoFile?.fileId);
-    assert.equal(profileReadback.body.data.company.logoFile?.fileUrl, '/materials/dev/company-logo.png');
+    assert.equal(profileReadback.body.data.company.logoFile?.fileUrl, `/api/v1/materials/${logo.fileId}/company`);
     assert.match(profileReadback.body.data.company.logoFile?.createdAt ?? '', /^\d{4}-\d{2}-\d{2}T/);
     assert.equal(profileReadback.body.data.company.businessLicenseFile?.fileId, updatedProfile.body.data.company.businessLicenseFile?.fileId);
-    assert.equal(profileReadback.body.data.company.businessLicenseFile?.fileUrl, '/materials/dev/business-license.png');
+    assert.equal(profileReadback.body.data.company.businessLicenseFile?.fileUrl, `/api/v1/materials/${license.fileId}/company`);
+    const logoRead = await requestFile(baseUrl, profileReadback.body.data.company.logoFile?.fileUrl ?? '', {
+      headers: bearer(admin.token),
+    });
+    assert.equal(logoRead.status, 200);
+    assert.equal(logoRead.contentType, 'image/png');
+    assert.deepEqual(logoRead.bytes, Buffer.from([137, 80, 78, 71]));
+    const licenseRead = await requestFile(baseUrl, profileReadback.body.data.company.businessLicenseFile?.fileUrl ?? '', {
+      headers: bearer(admin.token),
+    });
+    assert.equal(licenseRead.status, 200);
+    assert.equal(licenseRead.contentType, 'image/png');
+    assert.deepEqual(licenseRead.bytes, Buffer.from([137, 80, 78, 71]));
     assert.match(profileReadback.body.data.company.businessLicenseFile?.createdAt ?? '', /^\d{4}-\d{2}-\d{2}T/);
     const invalidSize = await request<ApiError>(baseUrl, '/api/v1/enterprise/company/profile', {
       method: 'PUT', headers, body: JSON.stringify({ companySize: '未知规模' }),
@@ -249,6 +251,41 @@ function companyBody(overrides: Record<string, unknown> = {}) {
   };
 }
 
+async function uploadCompanyFile(baseUrl: string, token: string, fileName: string) {
+  const prepared = await request<ApiSuccess<{
+    fileId: string;
+    fileName: string;
+    fileUrl: string;
+    mimeType?: string;
+    fileSize?: number;
+    uploadUrl: string;
+    uploadToken: string;
+  }>>(baseUrl, '/api/v1/enterprise/company/files/logo/prepare', {
+    method: 'POST',
+    headers: jsonBearer(token),
+    body: JSON.stringify({ fileName, mimeType: 'image/png', fileSize: 4 }),
+  });
+  assert.equal(prepared.status, 201, JSON.stringify(prepared.body));
+
+  const upload = await fetch(`${baseUrl}${prepared.body.data.uploadUrl}`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'image/png',
+      'x-upload-token': prepared.body.data.uploadToken,
+    },
+    body: Buffer.from([137, 80, 78, 71]),
+  });
+  assert.equal(upload.status, 201);
+
+  return {
+    fileId: prepared.body.data.fileId,
+    fileName: prepared.body.data.fileName,
+    fileUrl: prepared.body.data.fileUrl,
+    mimeType: prepared.body.data.mimeType,
+    fileSize: prepared.body.data.fileSize,
+  };
+}
+
 async function createJobs(prisma: PrismaService, companyId: string) {
   const statuses = [JobStatus.Draft, JobStatus.AuditRejected, JobStatus.PendingAudit, JobStatus.Approved, JobStatus.Offline, JobStatus.Published];
   await prisma.job.createMany({
@@ -292,6 +329,15 @@ function jsonBearer(token: string) { return { ...bearer(token), 'content-type': 
 async function request<T>(baseUrl: string, path: string, init?: RequestInit): Promise<{ status: number; body: T }> {
   const response = await fetch(`${baseUrl}${path}`, init);
   return { status: response.status, body: await response.json() as T };
+}
+
+async function requestFile(baseUrl: string, path: string, init?: RequestInit) {
+  const response = await fetch(`${baseUrl}${path}`, init);
+  return {
+    status: response.status,
+    contentType: response.headers.get('content-type'),
+    bytes: Buffer.from(await response.arrayBuffer()),
+  };
 }
 
 void main().then(() => console.log('enterprise job tabs company size role create PostgreSQL HTTP contract passed'));

@@ -92,6 +92,7 @@ export type EnterpriseRbacP0RouteKey =
   | 'enterprise.interviews.reinvite'
   | 'enterprise.roles.read'
   | 'enterprise.accountSettings.manage'
+  | 'enterprise.companyMaterials.read'
   | 'enterprise.materials.read';
 
 export type MiniappRbacP0RouteKey =
@@ -244,6 +245,7 @@ export const ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS = {
   ],
   'enterprise.roles.read': [EnterprisePermissionCode.RbacManage],
   'enterprise.accountSettings.manage': [EnterprisePermissionCode.RbacManage],
+  'enterprise.companyMaterials.read': [EnterprisePermissionCode.CompanyView],
   'enterprise.materials.read': [EnterprisePermissionCode.ApplicationView],
 } as const satisfies Record<EnterpriseRbacP0RouteKey, readonly EnterprisePermissionCode[]>;
 
