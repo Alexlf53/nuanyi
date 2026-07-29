@@ -64,8 +64,10 @@ export class EnterpriseJobPostingApplicationService {
         ? await this.domainService.saveDraftRuntime(input).catch((error) => mapJobPostingDomainError(error))
         : this.domainService.saveDraft(input);
     } catch (error) {
+      if (error instanceof JobPostingDomainError) {
+        mapJobPostingDomainError(error);
+      }
       createLocationGeocodingHttpException(error);
-      mapJobPostingDomainError(error);
     }
   }
 
