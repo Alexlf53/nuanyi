@@ -11,3 +11,12 @@ test("Care header keeps the three product entries", () => {
   assert.match(source, /href: "http:\/\/127\.0\.0\.1:3000"/);
   assert.match(source, /href: "http:\/\/127\.0\.0\.1:3003"/);
 });
+
+test("contact form replaces fields with a concise success state after submission", () => {
+  const source = readFileSync(appPath, "utf8");
+
+  assert.match(source, /提交成功，请注意手机短信/);
+  assert.match(source, /CheckCircle2/);
+  assert.doesNotMatch(source, /公司端账号已创建/);
+  assert.doesNotMatch(source, /小程序账号已创建/);
+});

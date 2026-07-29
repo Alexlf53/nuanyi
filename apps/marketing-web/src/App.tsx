@@ -1,10 +1,8 @@
-import { ArrowRight, Menu, X } from "lucide-react";
+import { ArrowRight, CheckCircle2, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const MARKETING_CONTACT_ENDPOINT =
   import.meta.env.VITE_MARKETING_CONTACT_API ?? "/api/v1/marketing/contact-leads";
-const ENTERPRISE_SUCCESS_MESSAGE = "公司端账号已创建，请使用短信验证码登录并设置密码";
-const JOBSEEKER_SUCCESS_MESSAGE = "小程序账号已创建，请使用短信验证码登录并设置密码";
 const ERROR_MESSAGE = "提交失败，请稍后重试";
 const CONFLICT_MESSAGES = ["手机号已注册公司端", "手机号已注册小程序"] as const;
 const loginLinks = [
@@ -24,10 +22,6 @@ function isValidPhone(value: string) {
 
 function normalizeOptionalSelect(value: string) {
   return value.startsWith("请选择") ? "" : value;
-}
-
-function getSuccessMessage(identity: "enterprise" | "jobseeker") {
-  return identity === "enterprise" ? ENTERPRISE_SUCCESS_MESSAGE : JOBSEEKER_SUCCESS_MESSAGE;
 }
 
 async function getSubmitErrorMessage(response: Response) {
@@ -408,7 +402,7 @@ function CareCases() {
 
 function CareContact() {
   const [identity, setIdentity] = useState<"enterprise" | "jobseeker">("enterprise");
-  const [submitMessage, setSubmitMessage] = useState("");
+  const [submitSucceeded, setSubmitSucceeded] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -421,11 +415,18 @@ function CareContact() {
           <h2 className="text-3xl font-black tracking-[0.12em] text-[#F46F45] md:text-4xl">联系我们</h2>
           <p className="mt-4 text-sm font-bold text-[#5A6A63]">填写信息后，我们会协助您对接合适机会</p>
         </div>
-        <form
-          className="rounded-2xl bg-white p-6 shadow-[0_16px_34px_rgba(80,95,86,0.10)] md:p-8"
-          onSubmit={async (event) => {
+        {submitSucceeded ? (
+          <div className="flex min-h-[360px] items-center justify-center rounded-2xl bg-white px-6 text-center shadow-[0_16px_34px_rgba(80,95,86,0.10)] md:min-h-[420px] md:px-8">
+            <div className="flex max-w-sm flex-col items-center">
+              <CheckCircle2 aria-hidden="true" className="h-16 w-16 text-[#4E9E54] md:h-20 md:w-20" strokeWidth={2.25} />
+              <p className="mt-6 text-xl font-black text-[#2E4039] md:text-2xl">提交成功，请注意手机短信</p>
+            </div>
+          </div>
+        ) : (
+          <form
+            className="rounded-2xl bg-white p-6 shadow-[0_16px_34px_rgba(80,95,86,0.10)] md:p-8"
+            onSubmit={async (event) => {
             event.preventDefault();
-            setSubmitMessage("");
             setSubmitError("");
 
             const form = event.currentTarget;
@@ -461,7 +462,7 @@ function CareContact() {
                   return;
                 }
 
-                setSubmitMessage(getSuccessMessage("enterprise"));
+                setSubmitSucceeded(true);
                 form.reset();
               } catch {
                 setSubmitError(ERROR_MESSAGE);
@@ -503,15 +504,15 @@ function CareContact() {
                 return;
               }
 
-              setSubmitMessage(getSuccessMessage("jobseeker"));
+              setSubmitSucceeded(true);
               form.reset();
             } catch {
               setSubmitError(ERROR_MESSAGE);
             } finally {
               setSubmitting(false);
             }
-          }}
-        >
+            }}
+          >
           <div className="mx-auto mb-8 grid max-w-md grid-cols-2 rounded-full bg-[#F0EEE8] p-1">
             {[
               { value: "enterprise", label: "企业" },
@@ -525,7 +526,6 @@ function CareContact() {
                 type="button"
                 onClick={() => {
                   setIdentity(item.value as "enterprise" | "jobseeker");
-                  setSubmitMessage("");
                   setSubmitError("");
                 }}
               >
@@ -560,10 +560,10 @@ function CareContact() {
             >
               提交咨询
             </button>
-            {submitMessage ? <p className="mt-4 text-sm font-bold text-[#8BC34A]">{submitMessage}</p> : null}
             {submitError ? <p className="mt-4 text-sm font-bold text-[#F46F45]">{submitError}</p> : null}
           </div>
-        </form>
+          </form>
+        )}
       </div>
     </section>
   );
