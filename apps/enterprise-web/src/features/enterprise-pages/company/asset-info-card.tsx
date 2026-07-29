@@ -14,17 +14,29 @@ export function AssetInfoCard({
   const licenseUrl = useCompanyMaterialPreview(values.licenseFileRef?.fileUrl);
 
   return (
-    <Card title="证照信息/材料信息">
-      <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-        <div className="enterprise-readonly-material-grid">
-          {values.logoUploaded && logoUrl ? (
-            <Image className="enterprise-material-thumbnail" preview src={logoUrl} alt="公司材料图片" />
-          ) : null}
-          {licenseUploaded && licenseUrl ? (
-            <Image className="enterprise-material-thumbnail" preview src={licenseUrl} alt="公司材料图片" />
-          ) : null}
-        </div>
-      </Space>
-    </Card>
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      {licenseUploaded && licenseUrl ? (
+        <Card title="营业执照">
+          <Image
+            className="enterprise-material-thumbnail"
+            preview
+            src={licenseUrl}
+            alt="营业执照图片"
+            style={{ width: 22, height: 16, objectFit: 'cover' }}
+          />
+        </Card>
+      ) : null}
+      {values.logoUploaded && logoUrl ? (
+        <Card title="公司 Logo">
+          <Image
+            className="enterprise-material-thumbnail"
+            preview
+            src={logoUrl}
+            alt="公司 Logo 图片"
+            style={{ width: 22, height: 16, objectFit: 'cover' }}
+          />
+        </Card>
+      ) : null}
+    </Space>
   );
 }
