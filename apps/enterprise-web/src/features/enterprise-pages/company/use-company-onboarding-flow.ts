@@ -31,6 +31,7 @@ import {
 import {
   prepareCompanyLicenseUpload,
   prepareCompanyLogoUpload,
+  uploadPreparedCompanyFile,
 } from './company-file-client';
 
 export function useCompanyOnboardingFlow({
@@ -194,6 +195,7 @@ export function useCompanyOnboardingFlow({
         mimeType: file.type || undefined,
         fileSize: file.size || undefined,
       }, sessionContext);
+      await uploadPreparedCompanyFile(prepared, file, sessionContext);
       setLicenseUploaded(true);
       form.setFieldsValue({
         ...getEditableInitialValues(form.getFieldsValue(true), true, logoUploaded),
@@ -242,6 +244,7 @@ export function useCompanyOnboardingFlow({
         mimeType: file.type || undefined,
         fileSize: file.size || undefined,
       }, sessionContext);
+      await uploadPreparedCompanyFile(prepared, file, sessionContext);
       setLogoUploaded(true);
       form.setFieldsValue({
         ...form.getFieldsValue(true),

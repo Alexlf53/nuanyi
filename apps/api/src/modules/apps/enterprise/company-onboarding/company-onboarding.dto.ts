@@ -1,8 +1,11 @@
 import type {
   DevMaterialUploadPreparationDto,
-  FileAssetPatchDto,
   FileReadDto,
 } from '@nuanyi/shared-kernel';
+
+export type CompanyOnboardingFilePatchDto =
+  | { action: 'clear' }
+  | { action: 'replace'; file: FileReadDto; uploadToken: string };
 
 export interface SubmitCompanyOnboardingRequestDto {
   companyId?: string;
@@ -26,6 +29,8 @@ export interface SubmitCompanyOnboardingRequestDto {
   talentDevelopment?: string;
   logoFile?: FileReadDto | null;
   businessLicenseFile: FileReadDto | null;
+  logoFilePatch?: CompanyOnboardingFilePatchDto;
+  businessLicenseFilePatch?: CompanyOnboardingFilePatchDto;
 }
 
 export type SaveEnterpriseCompanyProfileRequestDto = Partial<
@@ -33,8 +38,8 @@ export type SaveEnterpriseCompanyProfileRequestDto = Partial<
 > & {
   logoFile?: FileReadDto;
   businessLicenseFile?: FileReadDto;
-  logoFilePatch?: FileAssetPatchDto;
-  businessLicenseFilePatch?: FileAssetPatchDto;
+  logoFilePatch?: CompanyOnboardingFilePatchDto;
+  businessLicenseFilePatch?: CompanyOnboardingFilePatchDto;
 };
 
 export interface EnterpriseCompanyOnboardingDto {
