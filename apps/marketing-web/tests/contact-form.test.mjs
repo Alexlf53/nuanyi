@@ -21,13 +21,15 @@ test("contact form replaces fields with a concise success state after submission
   assert.doesNotMatch(source, /小程序账号已创建/);
 });
 
-test("contact form reports submission errors through a transient toast", () => {
+test("contact form reports duplicate phones through a confirmation dialog", () => {
   const source = readFileSync(appPath, "utf8");
 
-  assert.match(source, /role="alert"/);
-  assert.match(source, /setTimeout/);
+  assert.match(source, /role="dialog"/);
+  assert.match(source, /aria-modal="true"/);
+  assert.match(source, />提交失败<\/h3>/);
+  assert.match(source, /该手机号已注册，请检查/);
+  assert.match(source, />\s*知道了\s*<\/button>/);
   assert.match(source, /CircleX/);
-  assert.match(source, /rounded-lg bg-white/);
-  assert.doesNotMatch(source, /bg-\[#2E4039\][\s\S]*role="alert"/);
-  assert.doesNotMatch(source, /submitError \? <p/);
+  assert.doesNotMatch(source, /setTimeout/);
+  assert.doesNotMatch(source, /role="alert"/);
 });

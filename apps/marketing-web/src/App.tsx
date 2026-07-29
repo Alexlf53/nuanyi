@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 const MARKETING_CONTACT_ENDPOINT =
   import.meta.env.VITE_MARKETING_CONTACT_API ?? "/api/v1/marketing/contact-leads";
 const ERROR_MESSAGE = "提交失败，请稍后重试";
-const PHONE_ALREADY_REGISTERED_MESSAGE = "该手机号已注册";
+const PHONE_ALREADY_REGISTERED_MESSAGE = "该手机号已注册，请检查";
 const loginLinks = [
   { label: "小程序", href: "#care-contact", external: false },
   { label: "企业端", href: "http://127.0.0.1:3000", external: true },
@@ -393,24 +393,29 @@ function CareCases() {
 function CareContact() {
   const [identity, setIdentity] = useState<"enterprise" | "jobseeker">("enterprise");
   const [submitSucceeded, setSubmitSucceeded] = useState(false);
-  const [submitError, setSubmitError] = useState("");
+  const [dialogMessage, setDialogMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (!submitError) return;
-
-    const timer = window.setTimeout(() => setSubmitError(""), 3000);
-    return () => window.clearTimeout(timer);
-  }, [submitError]);
 
   return (
     <section className="relative overflow-hidden bg-[#FAFAF7] px-5 py-20 sm:px-8 lg:px-10" id="care-contact">
-      {submitError ? (
-        <div aria-live="assertive" className="pointer-events-none fixed left-1/2 top-4 z-50 -translate-x-1/2 px-5">
-          <p className="flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-[#1F1F1F] shadow-[0_3px_6px_rgba(0,0,0,0.16)]" role="alert">
-            <CircleX aria-hidden="true" className="h-4 w-4 shrink-0 fill-[#FF4D4F] text-white" strokeWidth={2.5} />
-            {submitError}
-          </p>
+      {dialogMessage ? (
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-5 pt-[20vh]" role="presentation">
+          <section aria-labelledby="contact-submit-dialog-title" aria-modal="true" className="w-full max-w-[416px] overflow-hidden rounded-lg bg-white shadow-[0_12px_32px_rgba(0,0,0,0.18)]" role="dialog">
+            <div className="flex items-center gap-3 px-6 pt-5">
+              <CircleX aria-hidden="true" className="h-5 w-5 shrink-0 text-[#FF4D4F]" strokeWidth={2.25} />
+              <h3 className="text-base font-semibold text-[#1F1F1F]" id="contact-submit-dialog-title">提交失败</h3>
+            </div>
+            <p className="px-6 pb-5 pt-4 text-sm leading-6 text-[#595959]">{dialogMessage}</p>
+            <div className="flex justify-end px-6 pb-5 pt-3">
+              <button
+                className="rounded-md bg-[#1677FF] px-4 py-1.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#4096FF]"
+                type="button"
+                onClick={() => setDialogMessage("")}
+              >
+                知道了
+              </button>
+            </div>
+          </section>
         </div>
       ) : null}
       <div className="care-dots absolute right-10 top-16 h-56 w-56 opacity-35" />
@@ -432,7 +437,7 @@ function CareContact() {
             className="rounded-2xl bg-white p-6 shadow-[0_16px_34px_rgba(80,95,86,0.10)] md:p-8"
             onSubmit={async (event) => {
             event.preventDefault();
-            setSubmitError("");
+            setDialogMessage("");
 
             const form = event.currentTarget;
             const formData = new FormData(form);
@@ -441,7 +446,7 @@ function CareContact() {
               const phone = String(formData.get("phone") ?? "");
 
               if (!isValidPhone(phone)) {
-                setSubmitError("请输入正确的联系电话");
+                setDialogMessage("请输入正确的联系电话");
                 return;
               }
 
@@ -463,14 +468,14 @@ function CareContact() {
                 });
 
                 if (!response.ok) {
-                  setSubmitError(await getSubmitErrorMessage(response));
+                  setDialogMessage(await getSubmitErrorMessage(response));
                   return;
                 }
 
                 setSubmitSucceeded(true);
                 form.reset();
               } catch {
-                setSubmitError(ERROR_MESSAGE);
+                setDialogMessage(ERROR_MESSAGE);
               } finally {
                 setSubmitting(false);
               }
@@ -481,7 +486,7 @@ function CareContact() {
             const jobseekerPhone = String(formData.get("jobseekerPhone") ?? "");
 
             if (!isValidPhone(jobseekerPhone)) {
-              setSubmitError("请输入正确的联系电话");
+              setDialogMessage("请输入正确的联系电话");
               return;
             }
 
@@ -505,14 +510,14 @@ function CareContact() {
               });
 
               if (!response.ok) {
-                setSubmitError(await getSubmitErrorMessage(response));
+                setDialogMessage(await getSubmitErrorMessage(response));
                 return;
               }
 
               setSubmitSucceeded(true);
               form.reset();
             } catch {
-              setSubmitError(ERROR_MESSAGE);
+              setDialogMessage(ERROR_MESSAGE);
             } finally {
               setSubmitting(false);
             }
@@ -531,7 +536,7 @@ function CareContact() {
                 type="button"
                 onClick={() => {
                   setIdentity(item.value as "enterprise" | "jobseeker");
-                  setSubmitError("");
+                  setDialogMessage("");
                 }}
               >
                 {item.label}
