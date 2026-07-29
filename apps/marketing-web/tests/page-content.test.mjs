@@ -22,6 +22,7 @@ test("Care keeps the contact API and core content", () => {
   assert.match(source, /care-hero-banner\.png/);
   assert.match(source, /care-service-enterprise\.png/);
   assert.match(source, /\/api\/v1\/marketing\/contact-leads/);
-  assert.match(source, /手机号已注册公司端/);
-  assert.match(source, /手机号已注册小程序/);
+  assert.match(source, /该手机号已注册/);
+  assert.doesNotMatch(source, /手机号已注册公司端/);
+  assert.doesNotMatch(source, /手机号已注册小程序/);
 });

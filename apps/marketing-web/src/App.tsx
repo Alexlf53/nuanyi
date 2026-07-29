@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 const MARKETING_CONTACT_ENDPOINT =
   import.meta.env.VITE_MARKETING_CONTACT_API ?? "/api/v1/marketing/contact-leads";
 const ERROR_MESSAGE = "提交失败，请稍后重试";
-const CONFLICT_MESSAGES = ["手机号已注册公司端", "手机号已注册小程序"] as const;
+const PHONE_ALREADY_REGISTERED_MESSAGE = "该手机号已注册";
 const loginLinks = [
   { label: "小程序", href: "#care-contact", external: false },
   { label: "企业端", href: "http://127.0.0.1:3000", external: true },
@@ -25,17 +25,7 @@ function normalizeOptionalSelect(value: string) {
 }
 
 async function getSubmitErrorMessage(response: Response) {
-  if (response.status !== 409) {
-    return ERROR_MESSAGE;
-  }
-
-  try {
-    const data = (await response.json()) as { message?: string };
-    const message = data.message;
-    return message && CONFLICT_MESSAGES.includes(message as (typeof CONFLICT_MESSAGES)[number]) ? message : ERROR_MESSAGE;
-  } catch {
-    return ERROR_MESSAGE;
-  }
+  return response.status === 409 ? PHONE_ALREADY_REGISTERED_MESSAGE : ERROR_MESSAGE;
 }
 
 const businessCards = [
