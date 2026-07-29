@@ -6,7 +6,7 @@ import { Button, Col, Form, Modal, Row, Space, Spin } from 'antd';
 
 import { AssetInfoCard } from './company/asset-info-card';
 import { CompanyInfoCard } from './company/basic-info-card';
-import { getCompanyUploadPreviewUrls, shouldShowCompanyOnboardingSteps } from './company/company-onboarding-helpers';
+import { shouldShowCompanyOnboardingSteps } from './company/company-onboarding-helpers';
 import type { CompanyOnboardingFormValues } from './company/company-onboarding-model';
 import { ContactInfoCard } from './company/contact-info-card';
 import { LicenseInfoCard, LicenseUploadGuide } from './company/license-upload-card';
@@ -44,7 +44,6 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
   } = useCompanyOnboardingFlow({ form, session });
   const isReadOnly = isProfileReadOnly || !canEdit;
   const currentFormValues = form.getFieldsValue(true);
-  const uploadPreviewUrls = getCompanyUploadPreviewUrls(currentFormValues);
   const shouldShowWizard = true;
   const shouldKeepContentVisible = true;
 
@@ -120,7 +119,7 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
                 <Space className="enterprise-license-upload-step" orientation="vertical" size={16}>
                   <LicenseInfoCard
                     licenseUploaded={licenseUploaded}
-                    licenseUrl={uploadPreviewUrls.licenseUrl}
+                    licenseUrl={currentFormValues.licenseFileRef?.fileUrl}
                     onUpload={handleLicenseUpload}
                     onRemove={handleLicenseRemove}
                   />
