@@ -20,3 +20,11 @@ test("contact form replaces fields with a concise success state after submission
   assert.doesNotMatch(source, /公司端账号已创建/);
   assert.doesNotMatch(source, /小程序账号已创建/);
 });
+
+test("contact form reports submission errors through a transient toast", () => {
+  const source = readFileSync(appPath, "utf8");
+
+  assert.match(source, /role="alert"/);
+  assert.match(source, /setTimeout/);
+  assert.doesNotMatch(source, /submitError \? <p/);
+});

@@ -406,8 +406,22 @@ function CareContact() {
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (!submitError) return;
+
+    const timer = window.setTimeout(() => setSubmitError(""), 3000);
+    return () => window.clearTimeout(timer);
+  }, [submitError]);
+
   return (
     <section className="relative overflow-hidden bg-[#FAFAF7] px-5 py-20 sm:px-8 lg:px-10" id="care-contact">
+      {submitError ? (
+        <div aria-live="assertive" className="pointer-events-none fixed left-1/2 top-6 z-50 -translate-x-1/2 px-5">
+          <p className="rounded-xl bg-[#2E4039] px-5 py-3 text-sm font-bold text-white shadow-[0_8px_16px_rgba(46,64,57,0.24)]" role="alert">
+            {submitError}
+          </p>
+        </div>
+      ) : null}
       <div className="care-dots absolute right-10 top-16 h-56 w-56 opacity-35" />
       <div className="absolute left-8 top-24 h-24 w-24 rounded-full bg-[#F46F45]/12" />
       <div className="mx-auto max-w-6xl">
@@ -560,7 +574,6 @@ function CareContact() {
             >
               提交咨询
             </button>
-            {submitError ? <p className="mt-4 text-sm font-bold text-[#F46F45]">{submitError}</p> : null}
           </div>
           </form>
         )}
