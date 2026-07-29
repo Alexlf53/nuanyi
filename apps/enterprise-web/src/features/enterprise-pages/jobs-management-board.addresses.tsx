@@ -5,7 +5,6 @@ import {
   Form,
   Input,
   Modal,
-  Radio,
   Row,
   Space,
   Typography,
@@ -53,8 +52,8 @@ export function JobAddressSelectorModal(input: {
               className={isSelected ? 'enterprise-job-address-card enterprise-job-address-card-active' : 'enterprise-job-address-card'}
               size="small"
             >
-              <Row gutter={[16, 12]} align="middle">
-                <Col xs={24} md={18}>
+              <Row gutter={16} align="middle" wrap={false}>
+                <Col flex="auto">
                   <Space direction="vertical" size={4}>
                     <Typography.Text strong>{address.label}</Typography.Text>
                     <Typography.Text type="secondary">
@@ -63,13 +62,13 @@ export function JobAddressSelectorModal(input: {
                     <Typography.Text>{address.address}</Typography.Text>
                   </Space>
                 </Col>
-                <Col xs={24} md={6}>
-                  <Space>
+                <Col flex="none">
+                  <Space size={0} wrap={false}>
                     <Button type="link" onClick={() => input.onEditAddress(address)}>编辑</Button>
                     <Button danger type="link" onClick={() => input.onDeleteAddress(address)}>删除</Button>
-                    <Radio checked={isSelected} onChange={() => input.onUseAddress(address)}>
+                    <Button type="link" disabled={isSelected} onClick={() => input.onUseAddress(address)}>
                       使用
-                    </Radio>
+                    </Button>
                   </Space>
                 </Col>
               </Row>
