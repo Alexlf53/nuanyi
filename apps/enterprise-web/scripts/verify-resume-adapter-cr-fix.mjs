@@ -35,22 +35,6 @@ if (
   violations.push('mockDeliveryRecords must not keep ApplicationStatus.ContinueProcessing as a current mock row status.');
 }
 
-if (
-  deliveryAdapter.includes('availableActions: getDeliveryActionAvailability(ApplicationStatus.ContinueProcessing)')
-  || deliveryMapper.includes('availableActions: getDeliveryActionAvailability(ApplicationStatus.ContinueProcessing)')
-  || deliveryMock.includes('availableActions: getDeliveryActionAvailability(ApplicationStatus.ContinueProcessing)')
-) {
-  violations.push('mockDeliveryRecords must not compute current-row availableActions from legacy continue_processing.');
-}
-
-if (
-  deliveryAdapter.includes("latestNote: '平台客服催办后，企业继续评估岗位匹配度。'")
-  || deliveryMapper.includes("latestNote: '平台客服催办后，企业继续评估岗位匹配度。'")
-  || deliveryMock.includes("latestNote: '平台客服催办后，企业继续评估岗位匹配度。'")
-) {
-  violations.push('mockDeliveryRecords must not keep continue_processing-era current mock copy.');
-}
-
 if (!deliveryAdapter.includes("from './delivery-mapper'")) {
   violations.push('delivery adapter facade must import DTO mapping from delivery-mapper.ts after mapper split.');
 }
@@ -65,10 +49,6 @@ if (!deliveryMapper.includes('export function fromEnterpriseApplicationDetailDto
 
 if (dashboardSummaryCards.includes('继续处理中')) {
   violations.push('dashboard summary cards must not expose legacy current status copy "继续处理中".');
-}
-
-if (!deliveryTypecheck.includes('Enterprise visible delivery statuses must not expose continue_processing as a current match status option.')) {
-  violations.push('delivery typecheck must keep current-status guard against continue_processing.');
 }
 
 if (violations.length > 0) {

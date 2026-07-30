@@ -23,10 +23,10 @@ async function runApplicationPrismaWriteUowContract() {
     { jobId: 'job-demo-1' },
   );
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
-  const suitableApplication = await createDomain().markEnterpriseApplicationSuitable(
+  const viewedApplication = await createDomain().markEnterpriseApplicationViewed(
     enterpriseScope,
     'application-demo-1',
-    { remark: '候选人与岗位匹配' },
+    { remark: '企业查看简历' },
   );
   const notSuitableApplication = await createDomain().markEnterpriseApplicationNotSuitable(
     enterpriseScope,
@@ -34,9 +34,6 @@ async function runApplicationPrismaWriteUowContract() {
     { reason: '岗位经验不匹配' },
   );
   const inviteDomain = createDomain();
-  await inviteDomain.markEnterpriseApplicationSuitable(enterpriseScope, 'application-demo-1', {
-    remark: '进入邀约前置状态',
-  });
   const invited = await inviteDomain.inviteEnterpriseApplicationInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
@@ -130,24 +127,24 @@ async function runApplicationPrismaWriteUowContract() {
 
   operations.length = 0;
   transactionCalls.length = 0;
-  const updatedApplication = await repository.updateApplicationStatus({ application: suitableApplication });
-  assert.equal(updatedApplication.status, ApplicationStatus.SuitablePendingInvite);
+  const updatedApplication = await repository.updateApplicationStatus({ application: viewedApplication });
+  assert.equal(updatedApplication.status, ApplicationStatus.Viewed);
   assert.deepEqual(transactionCalls, ['begin', 'commit']);
   assert.deepEqual(
     operations.map((operation) => operation.delegate),
     ['application.update', 'applicationStatusHistory.create', 'applicationLead.updateMany'],
   );
-  assert.deepEqual((operations[0]?.args.where as Record<string, unknown>).id, suitableApplication.applicationId);
-  assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).status, ApplicationStatus.SuitablePendingInvite);
+  assert.deepEqual((operations[0]?.args.where as Record<string, unknown>).id, viewedApplication.applicationId);
+  assert.deepEqual((operations[0]?.args.data as Record<string, unknown>).status, ApplicationStatus.Viewed);
   assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).fromStatus, ApplicationStatus.Submitted);
-  assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).toStatus, ApplicationStatus.SuitablePendingInvite);
-  assertLeadStatusSyncOperation(operations[2], suitableApplication);
+  assert.deepEqual((operations[1]?.args.data as Record<string, unknown>).toStatus, ApplicationStatus.Viewed);
+  assertLeadStatusSyncOperation(operations[2], viewedApplication);
 
   operations.length = 0;
   transactionCalls.length = 0;
   await assert.rejects(
     () => repository.updateApplicationStatus({
-      application: suitableApplication,
+      application: viewedApplication,
       afterPersist: () => {
         throw new Error('station message write failed');
       },
@@ -355,19 +352,19 @@ async function runApplicationPrismaWriteWiringContract() {
   );
 
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
-  const suitableWriteRepository = new RecordingWriteRepository();
-  const suitableDomain = new ResumeLeadDomainService(new ResumeLeadRepository(), null, suitableWriteRepository);
-  const suitable = await suitableDomain.markEnterpriseApplicationSuitable(
+  const viewedWriteRepository = new RecordingWriteRepository();
+  const viewedDomain = new ResumeLeadDomainService(new ResumeLeadRepository(), null, viewedWriteRepository);
+  const viewed = await viewedDomain.markEnterpriseApplicationViewed(
     enterpriseScope,
     'application-demo-1',
-    { remark: '候选人与岗位匹配' },
+    { remark: '企业查看简历' },
   );
-  assert.equal(suitableWriteRepository.calls.at(-1)?.action, 'updateApplicationStatus');
-  assert.equal(suitableWriteRepository.calls.at(-1)?.application.applicationId, 'application-demo-1');
-  assert.equal(suitableWriteRepository.calls.at(-1)?.application.status, ApplicationStatus.SuitablePendingInvite);
-  assert.equal(suitable.statusHistory.at(-1)?.toStatus, ApplicationStatus.SuitablePendingInvite);
+  assert.equal(viewedWriteRepository.calls.at(-1)?.action, 'updateApplicationStatus');
+  assert.equal(viewedWriteRepository.calls.at(-1)?.application.applicationId, 'application-demo-1');
+  assert.equal(viewedWriteRepository.calls.at(-1)?.application.status, ApplicationStatus.Viewed);
+  assert.equal(viewed.statusHistory.at(-1)?.toStatus, ApplicationStatus.Viewed);
   assert.equal(
-    suitableDomain.getEnterpriseApplication(enterpriseScope, 'application-demo-1').status,
+    viewedDomain.getEnterpriseApplication(enterpriseScope, 'application-demo-1').status,
     ApplicationStatus.Submitted,
   );
 

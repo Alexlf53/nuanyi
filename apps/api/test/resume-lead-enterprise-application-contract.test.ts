@@ -3,7 +3,6 @@ import { ForbiddenException } from '@nestjs/common';
 import { AdminApplicationLeadApplicationService } from '../src/modules/apps/admin/application-leads/application-lead.application-service';
 import { EnterpriseApplicationApplicationService } from '../src/modules/apps/enterprise/applications/application.application-service';
 import { EnterpriseInterviewApplicationService } from '../src/modules/apps/enterprise/interviews/interview.application-service';
-import { EnterpriseInterviewController } from '../src/modules/apps/enterprise/interviews/interview.controller';
 import { MiniappApplicationApplicationService } from '../src/modules/apps/miniapp/applications/application.application-service';
 import { MiniappInterviewApplicationService } from '../src/modules/apps/miniapp/interviews/interview.application-service';
 import { MiniappInterviewController } from '../src/modules/apps/miniapp/interviews/interview.controller';
@@ -62,6 +61,7 @@ import { StationMessageRepository } from '../src/modules/foundation/messages/sta
 import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
 import { createRequestContext } from '../src/modules/foundation/auth/request-context';
 import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
+import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
 
 import {
   assertModelContains,
@@ -94,11 +94,8 @@ async function runEnterpriseApplicationsContract() {
   assert.deepEqual(
     list.items[0]?.availableActions.map((action) => [action.action, action.enabled]),
     [
-      ['mark_viewed', false],
-      ['mark_suitable', true],
       ['mark_not_suitable', true],
-      ['cancel', true],
-      ['invite_interview', false],
+      ['invite_interview', true],
     ],
   );
   assert.equal(JSON.stringify(list.items[0]).includes('13812345678'), false);
@@ -143,11 +140,20 @@ async function runEnterpriseApplicationsContract() {
   );
   assert.equal(detail.resumeSnapshot.basicInfo.mobileMasked, '138****5678');
   assert.equal(detail.resumeSnapshot.basicInfo.mobile, '13812345678');
+  assert.equal(detail.resumeSnapshot.basicInfo.wechat, 'linxiaonuan');
   assert.equal(detail.resumeSnapshot.disabilityInfo.disabilityCertificateNumber, undefined);
   assert.equal(detail.resumeSnapshot.attachments?.length, 1);
   assert.equal(typeof detail.resumeSnapshot.attachments?.[0]?.downloadUrl, 'string');
   assert.equal(detail.statusHistory.length >= 1, true);
-  assert.equal(detail.availableActions.find((action) => action.action === 'mark_suitable')?.enabled, true);
+  assert.deepEqual(
+    detail.availableActions.map((action) => [action.action, action.enabled]),
+    [
+      ['mark_viewed', true],
+      ['mark_not_suitable', false],
+      ['cancel', true],
+      ['invite_interview', false],
+    ],
+  );
 
   await assert.rejects(
     () => service.getDetail({ companyId: 'company-other', accountId: 'enterprise-account-2' }, 'application-demo-1'),
@@ -207,8 +213,11 @@ async function runEnterpriseApplicationActionsContract() {
   );
   const miniappService = new MiniappApplicationApplicationService(domain, messageService);
   const adminService = new AdminApplicationLeadApplicationService(domain);
-  const interviewController = new EnterpriseInterviewController(new EnterpriseInterviewApplicationService(domain, messageService));
-  const miniappInterviewController = new MiniappInterviewController(new MiniappInterviewApplicationService(domain, messageService));
+  const interviewService = new EnterpriseInterviewApplicationService(domain, messageService);
+  const miniappInterviewController = new MiniappInterviewController(
+    new MiniappInterviewApplicationService(domain, messageService),
+    new MiniappSessionService(),
+  );
   const scope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
   const viewed = await service.markViewed(scope, 'application-demo-1', { remark: '企业查看简历' });
@@ -218,36 +227,13 @@ async function runEnterpriseApplicationActionsContract() {
   assert.equal(viewed.statusHistory.at(-1)?.toStatus, ApplicationStatus.Viewed);
   assert.equal((await messageService.list('user-demo-1')).some((item) => item.title === '企业已查看您的简历'), true);
 
-  const suitable = await service.markSuitable(scope, 'application-demo-1', { remark: '候选人与岗位匹配' });
-  assert.equal(suitable.status, ApplicationStatus.SuitablePendingInvite);
-  assert.equal(suitable.statusSource, 'enterprise');
-  assert.equal(suitable.statusHistory.at(-1)?.fromStatus, ApplicationStatus.Viewed);
-  assert.equal(suitable.statusHistory.at(-1)?.toStatus, ApplicationStatus.SuitablePendingInvite);
-  assert.equal(suitable.statusHistory.at(-1)?.operatorId, 'enterprise-account-1');
-  assert.equal(suitable.availableActions.find((action) => action.action === 'invite_interview')?.enabled, true);
-  assert.equal(
-    (await service.getDetail(scope, 'application-demo-1')).status,
-    ApplicationStatus.SuitablePendingInvite,
+  assert.deepEqual(
+    viewed.availableActions.map((action) => [action.action, action.enabled]),
+    [
+      ['mark_not_suitable', true],
+      ['invite_interview', true],
+    ],
   );
-  const miniappDetailAfterSuitable = await miniappService.getDetail({ userId: 'user-demo-1' }, 'application-demo-1');
-  assert.equal(miniappDetailAfterSuitable.status, ApplicationStatus.SuitablePendingInvite);
-  assert.equal(miniappDetailAfterSuitable.statusHistory.at(-1)?.sourceType, 'enterprise');
-  const adminDetailAfterSuitable = await adminService.getDetail(
-    createRequestContext({
-      actor: { actorId: 'admin-demo-1', actorType: 'platform_admin', accountId: 'admin-demo-1' },
-      source: 'admin',
-    }),
-    'lead-demo-1',
-  );
-  assert.equal(adminDetailAfterSuitable.applicationStatus, ApplicationStatus.SuitablePendingInvite);
-  assert.equal(adminDetailAfterSuitable.latestRemark, '候选人与岗位匹配');
-
-  const cancelled = await service.cancel(scope, 'application-demo-1', { reason: '企业取消处理' });
-  assert.equal(cancelled.status, ApplicationStatus.Cancelled);
-  assert.equal(cancelled.statusHistory.at(-1)?.fromStatus, ApplicationStatus.SuitablePendingInvite);
-  assert.equal(cancelled.statusHistory.at(-1)?.toStatus, ApplicationStatus.Cancelled);
-  assert.equal(cancelled.availableActions.every((action) => action.enabled === false), true);
-  assert.equal((await messageService.list('user-demo-1')).some((item) => item.summary === '企业已取消本次投递处理。'), true);
 
   const notSuitable = await service.markNotSuitable(scope, 'application-demo-3', { reason: '岗位经验不匹配' });
   assert.equal(notSuitable.status, ApplicationStatus.NotSuitable);
@@ -259,10 +245,6 @@ async function runEnterpriseApplicationActionsContract() {
   );
   assert.equal((await messageService.list('user-demo-3')).some((item) => item.summary === '企业已反馈本次投递暂不匹配。'), true);
 
-  const legacySuitable = await service.markSuitable(scope, 'application-demo-2', { remark: '旧状态迁移到合适待邀约' });
-  assert.equal(legacySuitable.status, ApplicationStatus.SuitablePendingInvite);
-  assert.notEqual(legacySuitable.status, ApplicationStatus.ContinueProcessing);
-
   const invited = await service.inviteInterview(scope, 'application-demo-2', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
@@ -273,11 +255,24 @@ async function runEnterpriseApplicationActionsContract() {
   assert.equal(invited.interview?.applicationId, 'application-demo-2');
   assert.equal(invited.interview?.status, InterviewStatus.PendingConfirmation);
 
-  await miniappInterviewController.accept(invited.interview?.interviewId as string, 'user-demo-2', { remark: '接受面试' });
-  await interviewController.markNotPassed(
+  await miniappInterviewController.accept(
     invited.interview?.interviewId as string,
-    'company-demo-1',
-    'enterprise-account-1',
+    {
+      requestContext: createRequestContext({
+        actor: {
+          actorId: 'user-demo-2',
+          actorType: 'miniapp_user',
+          accountId: 'user-demo-2',
+          userId: 'user-demo-2',
+        },
+        source: 'miniapp',
+      }),
+    },
+    { remark: '接受面试' },
+  );
+  await interviewService.markNotPassed(
+    scope,
+    invited.interview?.interviewId as string,
     { remark: '面试未通过' },
   );
 
@@ -296,11 +291,7 @@ async function runEnterpriseApplicationActionsContract() {
   assert.equal(latestInterviewReadCount, 0, 'enterprise application read must not invoke the interview pagination seam');
   assert.equal(resultItem?.interviewResultSummary?.status, InterviewStatus.NotPassed);
 
-  await assert.rejects(
-    () => service.markSuitable(scope, 'application-demo-2', {}),
-    /Application action is not available/,
-  );
-  assert.notEqual(invited.status, ApplicationStatus.ContinueProcessing);
+  assert.equal(invited.status, ApplicationStatus.InterviewInvited);
 }
 
 export async function runResumeLeadEnterpriseApplicationContract() {

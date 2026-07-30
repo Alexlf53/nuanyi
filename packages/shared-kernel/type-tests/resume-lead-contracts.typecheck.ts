@@ -20,7 +20,6 @@ import {
   InviteEnterpriseApplicationInterviewRequestDto,
   InterviewTransitionTarget,
   MarkEnterpriseApplicationNotSuitableRequestDto,
-  MarkEnterpriseApplicationSuitableRequestDto,
   InterviewStatus,
   ReinviteEnterpriseApplicationInterviewResultDto,
   TransitionInterviewRequestDto,
@@ -199,12 +198,10 @@ const enterpriseDetail: EnterpriseApplicationDetailDto = {
   status: ApplicationStatus.Submitted,
   statusSource: 'system',
   availableActions: [
-    { action: 'mark_suitable', enabled: true },
     { action: 'mark_not_suitable', enabled: true },
     {
       action: 'invite_interview',
-      enabled: false,
-      disabledReason: '仅合适待邀约状态可邀约面试',
+      enabled: true,
     },
   ],
   submittedAt: '2026-07-01T00:00:00.000Z',
@@ -219,6 +216,7 @@ const enterpriseDetail: EnterpriseApplicationDetailDto = {
       name: '林小暖',
       mobileMasked: '138****5678',
       mobile: '13812345678',
+      wechat: 'nuanyi-wechat',
       avatarUrl: '/api/v1/materials/miniapp-profile-avatar-user-1/enterprise',
     },
     disabilityInfo: {
@@ -246,10 +244,6 @@ const enterpriseDetail: EnterpriseApplicationDetailDto = {
 const enterpriseAttachmentDownload = {
   attachmentId: 'attachment-1',
   downloadUrl: '/materials/dev/user-1/resume.pdf',
-};
-
-const markSuitableRequest: MarkEnterpriseApplicationSuitableRequestDto = {
-  remark: '候选人与岗位匹配',
 };
 
 const markNotSuitableRequest: MarkEnterpriseApplicationNotSuitableRequestDto = {
@@ -442,7 +436,6 @@ void applicationCreateRequest;
 void applicationPrecheck;
 void applicationCreateResult;
 void enterpriseQuery;
-void markSuitableRequest;
 void markNotSuitableRequest;
 void inviteInterviewRequest;
 void enterpriseActionResult;

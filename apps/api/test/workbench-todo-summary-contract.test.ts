@@ -43,13 +43,12 @@ async function runWorkbenchTodoSummaryContract() {
     { accountId: 'admin-demo-1' },
     'lead-demo-1',
     {
-      targetStatus: ApplicationStatus.SuitablePendingInvite,
+      targetStatus: ApplicationStatus.Viewed,
       reason: '平台客服代录',
       operatorName: '平台客服',
       contactTarget: 'candidate',
     },
   );
-  await enterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-2', { remark: '合适待邀约' });
   const invited = await enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-2', {
     interviewTime: new Date().toISOString(),
     interviewMethod: 'online',
@@ -123,8 +122,6 @@ async function runWorkbenchTodoSummaryContract() {
   assert.equal(enterpriseSummary.applications.pendingCount >= 1, true);
   assert.equal(typeof enterpriseSummary.applications.submittedCount, 'number');
   assert.equal(typeof enterpriseSummary.applications.viewedCount, 'number');
-  assert.equal(typeof enterpriseSummary.applications.suitablePendingInviteCount, 'number');
-  assert.equal(typeof enterpriseSummary.applications.continueProcessingCount, 'number');
   assert.equal(enterpriseSummary.interviews.pendingConfirmationCount >= 1, true);
   assert.equal(enterpriseSummary.interviews.pendingInterviewCount, 1);
   assert.equal(enterpriseSummary.interviews.todayCount >= 2, true);

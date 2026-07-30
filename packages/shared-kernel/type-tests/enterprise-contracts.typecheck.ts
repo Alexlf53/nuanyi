@@ -214,7 +214,6 @@ const candidateByJobResponse: EnterpriseCandidateByJobListResponseDto = {
       matchScore: 2,
       matchType: 'exact',
       updatedAt: '2026-07-23T10:00:00.000Z',
-      shortlisted: false,
     },
   ],
   pagination: {

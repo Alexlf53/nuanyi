@@ -47,7 +47,6 @@ const completionReasonOptions = Object.entries(
 const applicationStatusOptions = [
   ApplicationStatus.Submitted,
   ApplicationStatus.Viewed,
-  ApplicationStatus.SuitablePendingInvite,
   ApplicationStatus.NotSuitable,
   ApplicationStatus.Cancelled,
   ApplicationStatus.InterviewInvited,

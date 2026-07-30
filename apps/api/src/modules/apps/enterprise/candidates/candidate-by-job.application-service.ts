@@ -52,7 +52,6 @@ export class EnterpriseCandidateByJobApplicationService {
         matchScore: item.matchScore,
         matchType: item.matchType,
         updatedAt: item.updatedAt,
-        shortlisted: item.shortlisted,
       })),
       pagination: toPageMeta(page, pageSize, result.total),
       jobOptions,

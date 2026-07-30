@@ -19,7 +19,6 @@ export interface EnterpriseCandidateJobMatchRow {
   updatedAt: string;
   matchScore: number;
   matchType: 'exact' | 'expanded';
-  shortlisted: boolean;
 }
 
 export type EnterpriseCandidateByJobDetailLookup =
@@ -97,19 +96,13 @@ export class EnterpriseCandidateJobSearchRepository {
         resume: ResumeRecord;
         updatedAt: Date;
         matchScore: number;
-        shortlisted: boolean;
       }>>(
         Prisma.sql`
           SELECT
             cp."userId" AS "candidateId",
             cp.resume,
             cp."updatedAt" AS "updatedAt",
-            ${matchScore} AS "matchScore",
-            EXISTS (
-              SELECT 1
-              FROM enterprise_talent_shortlists ets
-              WHERE ets."companyId" = ${input.companyId} AND ets."candidateId" = cp."userId"
-            ) AS shortlisted
+            ${matchScore} AS "matchScore"
           FROM candidate_profiles cp
           ${where}
           ORDER BY ${order}
@@ -133,7 +126,6 @@ export class EnterpriseCandidateJobSearchRepository {
         updatedAt: row.updatedAt.toISOString(),
         matchScore: Number(row.matchScore),
         matchType: Number(row.matchScore) >= 2 ? 'exact' : 'expanded',
-        shortlisted: row.shortlisted,
       })),
       total: Number(count[0]?.total ?? 0),
     };

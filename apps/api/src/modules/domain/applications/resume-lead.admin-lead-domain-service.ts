@@ -644,8 +644,6 @@ function platformOverrideRemark(status: ApplicationStatus): string {
     [ApplicationStatus.Submitted]: '平台代录投递状态为已投递',
     [ApplicationStatus.Viewed]: '平台代录投递状态为企业已查看',
     [ApplicationStatus.Processing]: '平台代录投递状态为企业处理中',
-    [ApplicationStatus.ContinueProcessing]: '平台代录投递状态为继续处理中',
-    [ApplicationStatus.SuitablePendingInvite]: '平台代录投递状态为合适',
     [ApplicationStatus.NotSuitable]: '平台代录投递状态为不合适',
     [ApplicationStatus.Cancelled]: '平台代录投递状态为已取消',
     [ApplicationStatus.InterviewInvited]: '平台代录面试邀约',
@@ -658,13 +656,11 @@ function isPlatformOverrideApplicationStatus(
   status: ApplicationStatus,
 ): status is
   | ApplicationStatus.Viewed
-  | ApplicationStatus.SuitablePendingInvite
   | ApplicationStatus.NotSuitable
   | ApplicationStatus.Cancelled
   | ApplicationStatus.InterviewInvited {
   return (
     status === ApplicationStatus.Viewed
-    || status === ApplicationStatus.SuitablePendingInvite
     || status === ApplicationStatus.NotSuitable
     || status === ApplicationStatus.Cancelled
     || status === ApplicationStatus.InterviewInvited

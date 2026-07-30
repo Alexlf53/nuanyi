@@ -13,11 +13,6 @@ async function createInvitedInterview() {
   const messages = new StationMessageService(new StationMessageRepository());
   const enterprise = new EnterpriseApplicationApplicationService(domain, null, undefined, messages);
   const miniapp = new MiniappInterviewApplicationService(domain, messages);
-  await enterprise.markSuitable(
-    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
-    'application-demo-1',
-    { remark: '进入邀约流程' },
-  );
   const invited = await enterprise.inviteInterview(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
     'application-demo-1',

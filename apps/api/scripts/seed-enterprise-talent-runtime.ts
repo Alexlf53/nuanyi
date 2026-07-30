@@ -257,7 +257,7 @@ function jobData(now: Date, accountId: string) {
     tags: ['本地演示'],
     accessibilityTags: ['无障碍办公'],
     benefits: [],
-    description: '仅用于本地企业按职位人才搜索和待定验收。',
+    description: '仅用于本地企业按职位人才搜索验收。',
     province: '浙江省',
     city: '杭州市',
     district: '西湖区',

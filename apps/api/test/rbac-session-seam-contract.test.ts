@@ -933,10 +933,6 @@ function runRoutePermissionRegistryContract() {
     [EnterprisePermissionCode.ApplicationView],
   );
   assert.deepEqual(
-    ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.applications.markSuitable'],
-    [EnterprisePermissionCode.ApplicationUpdateStatus],
-  );
-  assert.deepEqual(
     ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS['enterprise.applications.inviteInterview'],
     [
       EnterprisePermissionCode.ApplicationUpdateStatus,

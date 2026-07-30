@@ -239,17 +239,6 @@ async function main() {
         },
       ),
     );
-    assertSuccess<{ applicationId: string; status: string }>(
-      await requestJson<ApiSuccess<{ applicationId: string; status: string }> | ApiFailure>(
-        baseUrl,
-        `/api/v1/enterprise/applications/${created.applicationId}/actions/mark-suitable`,
-        {
-          method: 'POST',
-          headers: enterpriseHeaders,
-          body: JSON.stringify({ remark: '进入面试流程前先标记合适' }),
-        },
-      ),
-    );
     const invited = assertSuccess<EnterpriseApplicationActionResultDto>(
       await requestJson<ApiSuccess<EnterpriseApplicationActionResultDto> | ApiFailure>(
         baseUrl,

@@ -192,20 +192,6 @@ export const applicationStatusMeta: Record<
     isTerminal: false,
     description: '历史兼容状态；新写入应直接使用“合适”“不合适”“已取消”或“已邀约面试”。',
   },
-  [ApplicationStatus.ContinueProcessing]: {
-    value: ApplicationStatus.ContinueProcessing,
-    label: '继续处理中',
-    tone: 'info',
-    isTerminal: false,
-    description: '历史兼容状态；简历匹配状态不再保留“继续处理中”。',
-  },
-  [ApplicationStatus.SuitablePendingInvite]: {
-    value: ApplicationStatus.SuitablePendingInvite,
-    label: '合适',
-    tone: 'warning',
-    isTerminal: false,
-    description: '企业或平台确认该简历匹配，后续可发起面试邀约。',
-  },
   [ApplicationStatus.NotSuitable]: {
     value: ApplicationStatus.NotSuitable,
     label: '不合适',

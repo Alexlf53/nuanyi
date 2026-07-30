@@ -25,7 +25,6 @@ import {
   InviteEnterpriseApplicationInterviewRequestDto,
   MarkEnterpriseApplicationViewedRequestDto,
   MarkEnterpriseApplicationNotSuitableRequestDto,
-  MarkEnterpriseApplicationSuitableRequestDto,
 } from './application.dto';
 
 @Injectable()
@@ -106,30 +105,6 @@ export class EnterpriseApplicationApplicationService {
       select: { id: true },
     });
     return avatar ? `/api/v1/materials/${encodeURIComponent(avatar.id)}/enterprise` : undefined;
-  }
-
-  markSuitable(
-    scope: { companyId: string | undefined; accountId: string | undefined },
-    applicationId: string,
-    body: MarkEnterpriseApplicationSuitableRequestDto | undefined,
-  ): Promise<EnterpriseApplicationActionResultDto> {
-    return this.markSuitableWrite(scope, applicationId, body);
-  }
-
-  async markSuitableWrite(
-    scope: { companyId: string | undefined; accountId: string | undefined },
-    applicationId: string,
-    body: MarkEnterpriseApplicationSuitableRequestDto | undefined,
-  ): Promise<EnterpriseApplicationActionResultDto> {
-    try {
-      return toEnterpriseApplicationActionResult(
-        await this.domainService.markEnterpriseApplicationSuitable(scope, applicationId, body ?? {}, ({ application }) => {
-          this.pushApplicationStatusMessage(application, '投递状态更新', '企业认为您的简历与岗位较匹配，可能会继续邀约面试。');
-        }),
-      );
-    } catch (error) {
-      return await mapEnterpriseApplicationActionError(this.domainService, applicationId, error);
-    }
   }
 
   markNotSuitable(

@@ -12,7 +12,6 @@ import {
   InviteEnterpriseApplicationInterviewRequestDto,
   MarkEnterpriseApplicationViewedRequestDto,
   MarkEnterpriseApplicationNotSuitableRequestDto,
-  MarkEnterpriseApplicationSuitableRequestDto,
 } from './application.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { RequestContext } from '../../../foundation/auth/request-context';
@@ -54,18 +53,8 @@ export class EnterpriseApplicationController {
     return ok(await this.applicationService.getResumeAttachmentDownloadUrlForRequestContext(request.requestContext, attachmentId));
   }
 
-  @Post(':applicationId/actions/mark-suitable')
-  @RequireRoutePermission('enterprise.applications.markSuitable')
-  async markSuitable(
-    @Param('applicationId') applicationId: string,
-    @Req() request: { requestContext: RequestContext },
-    @Body() body: MarkEnterpriseApplicationSuitableRequestDto,
-  ): Promise<ApiResponseDto<EnterpriseApplicationActionResultDto>> {
-    return ok(await this.applicationService.markSuitable(enterpriseScope(request, this.enterpriseSessionService), applicationId, body));
-  }
-
   @Post(':applicationId/actions/mark-viewed')
-  @RequireRoutePermission('enterprise.applications.markSuitable')
+  @RequireRoutePermission('enterprise.applications.markViewed')
   async markViewed(
     @Param('applicationId') applicationId: string,
     @Req() request: { requestContext: RequestContext },

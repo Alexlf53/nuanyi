@@ -206,11 +206,6 @@ async function runAdminLeadOverrideContract() {
   const miniappApplicationService = new MiniappApplicationApplicationService(domain, messageService);
   const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain, null, undefined, messageService);
   const scope = adminContext();
-  await enterpriseApplicationService.markSuitable(
-    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
-    'application-demo-1',
-    { remark: '平台代录前先进入待邀约' },
-  );
 
   const platformViewed = await service.overrideStatus(scope, 'lead-demo-3', {
     targetStatus: ApplicationStatus.Viewed,
@@ -298,13 +293,6 @@ async function runAdminLeadUnifiedFollowupContract() {
   assert.equal(statusOnly.applicationStatus, ApplicationStatus.Viewed);
   assert.equal(statusOnly.followRecords.length, 0);
   assert.equal(statusOnly.statusHistory.at(-1)?.toStatus, ApplicationStatus.Viewed);
-
-  const suitable = await enterpriseApplicationService.markSuitable(
-    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
-    'application-demo-1',
-    { remark: '进入统一邀约前先标记合适' },
-  );
-  assert.equal(suitable.status, ApplicationStatus.SuitablePendingInvite);
 
   const invited = await service.unifiedFollowup(scope, 'application-demo-1', {
     contactTarget: 'enterprise',

@@ -70,6 +70,7 @@ export function toMaskedResumeSnapshot(resume: ResumeRecord) {
     basicInfo: {
       name: resume.basicInfo.name,
       mobileMasked: maskMobile(resume.basicInfo.mobile),
+      wechat: resume.basicInfo.wechat,
       gender: resume.basicInfo.gender,
       birthMonth: resume.basicInfo.birthMonth,
       highestEducation: resume.basicInfo.highestEducation,
