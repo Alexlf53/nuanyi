@@ -64,7 +64,7 @@ function createCandidateResume(userId: string): Prisma.InputJsonObject {
       { expectationId: 'expectation-1', title: '客服专员', standardJobCode: 'OCC-CS-001', standardJobName: '售后客服专员', cities: ['杭州市'], salaryExpectation: '8000-10000', salaryMin: 8000, salaryMax: 10000, industries: ['互联网/软件/信息技术'] },
       { expectationId: 'expectation-2', title: '数据标注员', standardJobCode: 'OCC-DATA-001', standardJobName: '数据标注员', cities: ['宁波市'], salaryExpectation: '6000-7000', salaryMin: 6000, salaryMax: 7000, industries: ['信息服务'] },
     ],
-    experienceSummary: { skills: ['TypeScript'], educationExperiences: [{ school: '浙江大学', degree: '本科', major: '计算机科学', startMonth: '2018-09', endMonth: '2022-06' }], workExperiences: [{ company: '暖益科技', title: '客服专员', startMonth: '2022-07', endMonth: '2025-06', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: false }] },
+    experienceSummary: { skills: ['TypeScript'], educationExperiences: [{ school: '浙江大学', degree: '本科', major: '计算机科学', startMonth: '2018-09', endMonth: '2022-06' }], workExperiences: [{ company: '暖益科技', title: '客服专员', startMonth: '2022-07', endMonth: '2025-06', description: '负责客户服务', achievement: '完成服务流程优化项目', performance: '提升服务响应效率', isCurrent: false }] },
     accessibilityTags: ['无障碍通道'], attachments: [{ attachmentId: 'sensitive-attachment', fileName: 'resume.pdf', fileType: 'application/pdf', fileSize: 1, uploadedAt: '2026-07-30T00:00:00.000Z', downloadUrl: 'https://private.example/resume.pdf' }], completenessScore: 100, missingRequiredFields: [],
   };
 }
@@ -133,7 +133,7 @@ async function main() {
       accessibilityTags: ['无障碍通道'],
       skills: ['TypeScript'],
       educationExperiences: [{ school: '浙江大学', degree: '本科', major: '计算机科学', startMonth: '2018-09', endMonth: '2022-06' }],
-      workExperiences: [{ company: '暖益科技', title: '客服专员', startMonth: '2022-07', endMonth: '2025-06', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: false }],
+      workExperiences: [{ company: '暖益科技', title: '客服专员', startMonth: '2022-07', endMonth: '2025-06', description: '负责客户服务', achievement: '完成服务流程优化项目', performance: '提升服务响应效率', isCurrent: false }],
     });
 
     assert.equal((await request<unknown>(runtime.baseUrl, '/api/v1/enterprise/talent-search/candidates/missing/resume', { headers: { authorization: `Bearer ${allowed.token}` } })).status, 404);
