@@ -26,6 +26,10 @@ export interface JobExpectationLocation {
 }
 
 export function formatExpectationCity(location: JobExpectationLocation) {
+  if (location.cityName === '市辖区') {
+    return location.provinceName;
+  }
+
   return `${location.provinceName}·${location.cityName}`;
 }
 

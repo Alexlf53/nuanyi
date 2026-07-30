@@ -11,6 +11,7 @@ import {
   saveStoredJobExpectation,
   type JobExpectationFormValues,
 } from '@/adapters/job-expectation-store';
+import { formatExpectationCity } from '@/adapters/job-expectation-mapper';
 import type { JobCatalogLeafSelection } from '@/adapters/miniapp-job-catalog-browser';
 import { useLargeText } from '@/composables/useLargeText';
 import { navigateToMiniappPage } from '@/adapters/mp-navigation';
@@ -246,7 +247,7 @@ async function deleteEditingExpectation() {
           <view class="job-expectations-page__form">
             <label class="job-expectations-page__field">
               <text class="job-expectations-page__label">工作城市<text class="job-expectations-page__required" aria-label="必填">*</text></text>
-              <button class="job-expectations-page__select" :class="{ 'is-placeholder': !form.location.cityCode }" @tap="openWorkCityPicker">{{ form.location.cityCode ? `${form.location.provinceName}·${form.location.cityName}` : '请选择工作城市' }}</button>
+              <button class="job-expectations-page__select" :class="{ 'is-placeholder': !form.location.cityCode }" @tap="openWorkCityPicker">{{ form.location.cityCode ? formatExpectationCity(form.location) : '请选择工作城市' }}</button>
             </label>
             <label class="job-expectations-page__field">
               <text class="job-expectations-page__label">期望职位<text class="job-expectations-page__required" aria-label="必填">*</text></text>
