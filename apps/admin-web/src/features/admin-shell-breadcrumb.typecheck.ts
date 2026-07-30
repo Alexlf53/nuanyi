@@ -24,7 +24,7 @@ const forbiddenPageTitleTokens = [
   'title="投递线索池"',
   'title="公司入驻审核"',
   'title="职位发布审核"',
-  'title="残疾证审核"',
+  'title="残障认证审核"',
   'title="角色权限"',
   'title="操作日志"',
 ] as const;
@@ -70,7 +70,7 @@ adminMenuRouteItems.forEach((menuItem) => {
 
 const requiredFullBreadcrumbChains = {
   '/audit/job-postings': ['审核中心', '职位发布审核'],
-  '/audit/disability-certifications': ['审核中心', '残疾证审核'],
+  '/audit/disability-certifications': ['审核中心', '残障认证审核'],
   '/audit/company-onboarding': ['审核中心', '公司入驻审核'],
   '/leads/company-onboarding': ['线索管理', '公司入驻线索'],
   '/leads/disability-registration': ['线索管理', '残障注册线索'],

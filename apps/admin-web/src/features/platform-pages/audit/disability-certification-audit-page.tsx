@@ -290,17 +290,11 @@ export function DisabilityCertificationAuditPage() {
       ),
     },
     { title: '证件号', dataIndex: 'maskedCertificateNumber', width: 190 },
-    { title: '残疾类别', dataIndex: 'disabilityCategory', width: 130 },
+    { title: '残障类别', dataIndex: 'disabilityCategory', width: 130 },
     {
-      title: '残疾等级 / 有效期',
+      title: '残障等级',
       dataIndex: 'disabilityLevel',
-      width: 170,
-      render: (disabilityLevel: string, row) => (
-        <Space orientation="vertical" size={0}>
-          <Text>{disabilityLevel}</Text>
-          <Text type="secondary">{row.certificateValidUntil}</Text>
-        </Space>
-      ),
+      width: 130,
     },
     { title: '提交时间', dataIndex: 'submittedAt', width: 170 },
     {
@@ -320,17 +314,17 @@ export function DisabilityCertificationAuditPage() {
         return (
           <AdminTableActionRow>
             <AdminTableActionButton onClick={() => void openDetail(row)}>
-              查看详情
+              查看
             </AdminTableActionButton>
             <AdminTableActionButton onClick={() => void openLog(row)}>
-              审核日志
+              日志
             </AdminTableActionButton>
             <AdminTableActionButton
               disabled={actionState.disabled}
               loading={actionState.loading}
               onClick={() => openApproveConfirm(row)}
             >
-              审核通过
+              通过
             </AdminTableActionButton>
             <AdminTableActionButton
               danger
@@ -340,7 +334,7 @@ export function DisabilityCertificationAuditPage() {
                 setRejectingRow(row);
               }}
             >
-              审核驳回
+              驳回
             </AdminTableActionButton>
           </AdminTableActionRow>
         );
@@ -362,14 +356,14 @@ export function DisabilityCertificationAuditPage() {
             onPressEnter={handleSearch}
           />
         </Form.Item>
-        <Form.Item label="残疾类别" name="disabilityCategory">
+        <Form.Item label="残障类别" name="disabilityCategory">
           <Select
             allowClear
             placeholder="全部类别"
             options={disabilityCertificationCategoryFilterOptions}
           />
         </Form.Item>
-        <Form.Item label="残疾等级" name="disabilityLevel">
+        <Form.Item label="残障等级" name="disabilityLevel">
           <Select
             allowClear
             placeholder="全部等级"

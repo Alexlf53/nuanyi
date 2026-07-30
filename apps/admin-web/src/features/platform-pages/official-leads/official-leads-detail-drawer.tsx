@@ -1,6 +1,6 @@
 'use client';
 
-import { Drawer, Empty, Space } from 'antd';
+import { Drawer, Empty } from 'antd';
 import type { ReactNode } from 'react';
 import type { CompanyOnboardingOfficialLeadDetail, DisabilityRegistrationOfficialLeadDetail } from './official-leads-contract';
 
@@ -10,7 +10,6 @@ type OfficialLeadsDetailDrawerProps = {
   detail: OfficialLeadDetail | null;
   isOpen: boolean;
   isLoading: boolean;
-  footerActions?: ReactNode;
   onClose: () => void;
   children: ReactNode;
 };
@@ -19,7 +18,6 @@ export function OfficialLeadsDetailDrawer({
   detail,
   isOpen,
   isLoading,
-  footerActions,
   onClose,
   children,
 }: OfficialLeadsDetailDrawerProps) {
@@ -30,7 +28,6 @@ export function OfficialLeadsDetailDrawer({
       size="large"
       rootClassName="admin-lead-detail-drawer"
       onClose={onClose}
-      footer={<Space className="admin-detail-footer">{footerActions}</Space>}
     >
       {isLoading ? (
         <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="正在加载线索详情" />

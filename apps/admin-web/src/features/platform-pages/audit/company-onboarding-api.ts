@@ -309,10 +309,6 @@ function getFileName(file: FileAssetDto | undefined, fallback: string) {
   return file?.fileName ?? fallback;
 }
 
-function getFileUrl(file: FileAssetDto | undefined) {
-  return file?.fileUrl ?? '';
-}
-
 function getFileMaterialId(file: FileAssetDto | undefined) {
   return file?.fileId;
 }
@@ -371,7 +367,6 @@ function toCompanyOnboardingRow(task: CompanyOnboardingAuditTaskDto): CompanyOnb
     creditCode: task.unifiedSocialCreditCode,
     logoFileName: getFileName(task.logoFile, '未上传企业 Logo'),
     logoMaterialId: getFileMaterialId(task.logoFile),
-    logoUrl: task.logoFile?.fileUrl,
     industry: task.industry ? getCompanyIndustry(task.industry) : '其他',
     companyNature: task.companyNature ? getCompanyNature(task.companyNature) : '其他',
     registeredAddress: fallback,
@@ -405,7 +400,6 @@ function toCompanyOnboardingDetail(task: CompanyOnboardingAuditTaskDetailDto): C
     creditCode: company.unifiedSocialCreditCode,
     logoFileName: getFileName(company.logoFile, '未上传企业 Logo'),
     logoMaterialId: getFileMaterialId(company.logoFile),
-    logoUrl: getFileUrl(company.logoFile),
     industry: getCompanyIndustry(company.industry),
     companyNature: getCompanyNature(company.companyNature),
     registeredAddress: company.registeredAddress,

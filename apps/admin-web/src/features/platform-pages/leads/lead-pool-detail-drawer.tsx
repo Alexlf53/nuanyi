@@ -1,7 +1,6 @@
 'use client';
 
-import { Drawer, Empty, Space } from 'antd';
-import type { ReactNode } from 'react';
+import { Drawer, Empty } from 'antd';
 import { AdminCardLoadingSkeleton } from '../shared/admin-loading-state';
 import { AdminErrorToast } from '../../admin-error-toast';
 import type { LeadPoolDetail } from './lead-pool-api';
@@ -12,7 +11,6 @@ type LeadPoolDetailDrawerProps = {
   isOpen: boolean;
   isLoading: boolean;
   readError?: string | null;
-  footerActions?: ReactNode;
   onClose: () => void;
 };
 
@@ -21,7 +19,6 @@ export function LeadPoolDetailDrawer({
   isOpen,
   isLoading,
   readError,
-  footerActions,
   onClose,
 }: LeadPoolDetailDrawerProps) {
   return (
@@ -31,11 +28,6 @@ export function LeadPoolDetailDrawer({
       size="large"
       rootClassName="admin-lead-detail-drawer"
       onClose={onClose}
-      footer={
-        <Space className="admin-detail-footer">
-          {footerActions}
-        </Space>
-      }
     >
       {isLoading ? (
         <AdminCardLoadingSkeleton

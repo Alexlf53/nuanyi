@@ -83,7 +83,7 @@ export function JobAuditTable({
       render: (_, record) => (
         <AdminTableActionRow>
           <AdminTableActionButton onClick={() => onDetail(record)}>
-            查看详情
+            查看
           </AdminTableActionButton>
           <AdminTableActionButton onClick={() => onLog(record)}>
             日志
@@ -92,14 +92,14 @@ export function JobAuditTable({
             disabled={!canApproveJob(record.auditStatus)}
             onClick={() => onApprove(record)}
           >
-            审核通过
+            通过
           </AdminTableActionButton>
           <AdminTableActionButton
             danger
             disabled={!canRejectJob(record.auditStatus)}
             onClick={() => onReject(record.auditTaskId)}
           >
-            审核驳回
+            驳回
           </AdminTableActionButton>
         </AdminTableActionRow>
       ),

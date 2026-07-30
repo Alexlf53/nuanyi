@@ -89,7 +89,7 @@ clickableParentBreadcrumbRoutes.forEach((route) => {
 const expectedBreadcrumbChains = {
   '/audit/company-onboarding': ['审核中心', '公司入驻审核'],
   '/audit/job-postings': ['审核中心', '职位发布审核'],
-  '/audit/disability-certifications': ['审核中心', '残疾证审核'],
+  '/audit/disability-certifications': ['审核中心', '残障认证审核'],
   '/leads': ['线索管理', '简历匹配线索'],
   '/leads/company-onboarding': ['线索管理', '公司入驻线索'],
   '/leads/disability-registration': ['线索管理', '残障注册线索'],
@@ -150,8 +150,8 @@ requiredAdminMenuRoutes.forEach((route) => {
   }
 });
 
-if (adminRouteMeta['/audit/disability-certifications'].title !== '残疾证审核') {
-  throw new Error('Disability certification breadcrumb/menu copy must use 残疾证审核.');
+if (adminRouteMeta['/audit/disability-certifications'].title !== '残障认证审核') {
+  throw new Error('Disability certification breadcrumb/menu copy must use 残障认证审核.');
 }
 
 if (adminRouteMeta['/audit/job-postings'].title !== '职位发布审核') {
