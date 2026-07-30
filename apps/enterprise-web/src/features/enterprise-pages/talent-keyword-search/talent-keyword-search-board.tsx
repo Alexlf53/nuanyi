@@ -1,14 +1,13 @@
 'use client';
 
-import type { EnterpriseSession } from '@nuanyi/shared-kernel';
 import { Button, Card, Empty, Form, InputNumber, Select, Space, Table, Tag, message } from 'antd';
 import type { ColumnsType, TableProps } from 'antd/es/table';
 import { useEffect, useRef, useState } from 'react';
 
 import { formatEnterpriseJobTime } from '../jobs/job-mapper';
 import { useEnterpriseListRequestSequence } from '../list-request-sequence';
-import { CandidateResumeDrawer } from '../candidates/candidate-resume-drawer';
 import { createTalentKeywordSearchActionColumn } from '../talent-search-action-columns';
+import { TalentSearchResumeDrawer } from '../talent-search/talent-search-resume-drawer';
 import { isEnterpriseNetworkBusyMessage } from '../../enterprise-session/enterprise-api-error';
 import { searchEnterpriseTalentByKeyword } from './talent-keyword-search-api';
 import type { TalentKeywordSearchQuery, TalentKeywordSearchRecord } from './talent-keyword-search-contract';
@@ -45,7 +44,7 @@ export function createTalentKeywordSearchColumns(input: {
   ];
 }
 
-export function TalentKeywordSearchBoard({ session }: { session: EnterpriseSession }) {
+export function TalentKeywordSearchBoard() {
   const [form] = Form.useForm<TalentKeywordSearchQuery>();
   const [rows, setRows] = useState<TalentKeywordSearchRecord[]>([]);
   const [query, setQuery] = useState<TalentKeywordSearchQuery>({ sort: 'match', page: 1, pageSize: 10 });
@@ -135,7 +134,7 @@ export function TalentKeywordSearchBoard({ session }: { session: EnterpriseSessi
           onChange={handleTableChange}
         />
       </Card>
-      <CandidateResumeDrawer candidateId={detailCandidateId} onClose={() => setDetailCandidateId(undefined)} session={session} />
+      <TalentSearchResumeDrawer candidateId={detailCandidateId} onClose={() => setDetailCandidateId(undefined)} />
     </Space>
   </>;
 }

@@ -6,7 +6,7 @@ import { ProtectedEnterprisePage } from '../../../features/enterprise-shell/prot
 export default function CandidatesPage() {
   return (
     <ProtectedEnterprisePage requiredPermission={EnterprisePermissionCode.ApplicationView}>
-      {(session) => <TalentKeywordSearchBoard session={session} />}
+      {() => <TalentKeywordSearchBoard />}
     </ProtectedEnterprisePage>
   );
 }
