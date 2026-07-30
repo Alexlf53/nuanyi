@@ -198,7 +198,7 @@ export class EnterpriseJobPostingApplicationService {
       const session = this.enterpriseSessionService.fromRequestContext(requestContext);
       const scope = {
         companyId: session.companyId,
-        accountId: session.accountId ?? '',
+        accountId: session.accountId,
       };
       const items: EnterpriseJobBatchPublishResponseDto['items'] = [];
 

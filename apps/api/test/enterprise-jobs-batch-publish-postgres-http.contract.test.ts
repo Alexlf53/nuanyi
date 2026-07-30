@@ -67,7 +67,10 @@ async function main() {
     assert.ok(published.publishedAt);
     assert.equal(draft.status, JobStatus.Draft);
     assert.equal(crossCompany.status, JobStatus.Approved);
-    assert.equal(await prisma.jobAuditHistory.count({ where: { jobId: publishableJobId, operation: '企业上架职位' } }), 1);
+    const publishAudit = await prisma.jobAuditHistory.findFirstOrThrow({
+      where: { jobId: publishableJobId, operation: '企业上架职位' },
+    });
+    assert.equal(publishAudit.operatorId, publisher.accountId);
 
     const readback = await request<ApiSuccess<{ jobId: string; status: string }>>(baseUrl, `/api/v1/enterprise/jobs/${publishableJobId}`, { headers: bearer(publisher.token) });
     assert.equal(readback.status, 200, JSON.stringify(readback.body));

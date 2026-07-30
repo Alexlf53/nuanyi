@@ -11,7 +11,7 @@ import {
 
 export interface EnterpriseSessionScope {
   companyId: string;
-  accountId: string | null;
+  accountId: string;
   actor: RequestActor;
   requestContext: RequestContext;
   roles: EnterpriseRoleCode[];
@@ -36,13 +36,17 @@ export class EnterpriseSessionService {
   }
 
   fromRequestContext(requestContext: RequestContext): EnterpriseSessionScope {
-    if (requestContext.source !== 'enterprise' || !requestContext.actor.companyId) {
+    if (
+      requestContext.source !== 'enterprise'
+      || !requestContext.actor.companyId
+      || !requestContext.actor.accountId
+    ) {
       throw createAuthHttpException(401, 'AUTH_ENTERPRISE_SESSION_REQUIRED', '企业登录状态必填');
     }
 
     return {
       companyId: requestContext.actor.companyId,
-      accountId: requestContext.actor.accountId ?? null,
+      accountId: requestContext.actor.accountId,
       actor: requestContext.actor,
       requestContext,
       roles: requestContext.roles as EnterpriseRoleCode[],
