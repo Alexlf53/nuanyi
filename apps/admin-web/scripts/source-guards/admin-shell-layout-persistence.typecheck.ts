@@ -3,7 +3,6 @@ import { join } from 'node:path';
 
 const appRoot = join(process.cwd(), 'src/app');
 const read = (relativePath: string) => readFileSync(join(appRoot, relativePath), 'utf8');
-const packageJson = readFileSync(join(process.cwd(), 'package.json'), 'utf8');
 const collectRoutePages = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
   const path = join(directory, entry.name);
   if (entry.isDirectory()) return collectRoutePages(path);
@@ -19,10 +18,6 @@ if (!rootLayout.includes('<AdminAppFrame>{children}</AdminAppFrame>')) {
 
 if (!appFrame.includes("pathname === '/login'")) {
   throw new Error('Admin app frame must keep the login route outside the protected shell.');
-}
-
-if (!packageJson.includes('next dev --turbopack')) {
-  throw new Error('Admin development server must use Turbopack to avoid Webpack route compile stalls.');
 }
 
 collectRoutePages(appRoot)

@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
     "start": "next start",
     "test:shell-navigation": "tsx --tsconfig tsconfig.json --test src/features/navigation/__tests__/enterprise-navigation.test.ts src/features/enterprise-shell/__tests__/enterprise-shell-status.test.ts",
     "test:protection": "tsx --test src/features/enterprise-shell/__tests__/enterprise-protection.test.ts",
