@@ -13,14 +13,14 @@ import {
   renderReviewDetailEmpty,
   type ReviewDetailSection,
 } from '../shared/review-detail-display';
-import { AdminSafeMaterialPreview } from '../shared/admin-safe-material-preview';
 import {
   canApproveCompany,
   canRejectCompany,
-  getCompanyOnboardingDetailSections,
+  companyOnboardingDetailSections,
   getCompanyOnboardingStatusMeta,
 } from './audit.model';
 import type { CompanyOnboardingDetailField, CompanyOnboardingReviewRow } from './audit.model';
+import { CompanyAuditImagePreview } from './company-audit-image-preview';
 import {
   CompanyOnboardingApiError,
   companyOnboardingApi,
@@ -48,27 +48,11 @@ function renderCompanyDetailValue(
   }
 
   if (field.type === 'logo') {
-    return (
-      <AdminSafeMaterialPreview
-        material={{
-          materialId: company.logoMaterialId,
-          fileName: String(value),
-          accessStatus: company.logoMaterialId ? 'available' : 'pending_api',
-        }}
-      />
-    );
+    return <CompanyAuditImagePreview alt="公司 Logo" src={company.logoUrl} width={96} />;
   }
 
   if (field.type === 'file') {
-    return (
-      <AdminSafeMaterialPreview
-        material={{
-          materialId: company.businessLicenseMaterialId,
-          fileName: String(value),
-          accessStatus: company.businessLicenseMaterialId ? 'available' : 'pending_api',
-        }}
-      />
-    );
+    return <CompanyAuditImagePreview alt="营业执照" src={company.businessLicenseUrl} width={240} />;
   }
 
   if (field.type === 'status') {
@@ -91,7 +75,7 @@ function getDetailFieldSpan(field: CompanyOnboardingDetailField) {
 }
 
 function buildCompanyReviewDetailSections(company: CompanyOnboardingReviewRow): ReviewDetailSection[] {
-  return getCompanyOnboardingDetailSections(company).map((section) => ({
+  return companyOnboardingDetailSections.map((section) => ({
     title: section.title,
     fields: section.fields.map((field) => ({
       key: String(field.key),

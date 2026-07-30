@@ -56,14 +56,13 @@ const fixtureRows: CompanyOnboardingReviewRow[] = [
     companyShortName: '测试企业',
     creditCode: '91310000TEST000001',
     logoFileName: '测试企业 Logo.png',
-    logoMaterialId: 'material-company-logo-1',
+    logoUrl: 'https://assets.example.com/company-logo-1.png',
     industry: '互联网/软件/信息技术',
     companyNature: '民营企业',
     registeredAddress: '上海市测试路 1 号',
     accessibilityTags: ['可远程'],
     recruitmentContactName: '测试招聘联系人',
     recruitmentContactMobile: '13100008888',
-    landlinePhone: '02112345678',
     wechatId: 'test-recruiter',
     contactEmail: 'recruiter@test.example',
     submittedAt: '2026-06-29 13:50:00',
@@ -71,7 +70,7 @@ const fixtureRows: CompanyOnboardingReviewRow[] = [
     status: AuditStatus.PlatformPending,
     legalPerson: '测试法人',
     businessLicenseFileName: '测试营业执照.png',
-    businessLicenseMaterialId: 'material-company-license-1',
+    businessLicenseUrl: 'https://assets.example.com/company-license-1.png',
     thirdPartyResult: '测试第三方认证结果',
     riskResult: '测试风控结果',
   },
@@ -86,14 +85,13 @@ const fixtureRows: CompanyOnboardingReviewRow[] = [
     companyShortName: '已通过企业',
     creditCode: '91310000TEST000002',
     logoFileName: '已通过企业 Logo.png',
-    logoMaterialId: 'material-company-logo-2',
+    logoUrl: 'https://assets.example.com/company-logo-2.png',
     industry: '专业服务',
     companyNature: '民营企业',
     registeredAddress: '上海市测试路 2 号',
     accessibilityTags: ['无障碍办公'],
     recruitmentContactName: '通过联系人',
     recruitmentContactMobile: '13200008888',
-    landlinePhone: '02122345678',
     wechatId: 'approved-recruiter',
     contactEmail: 'approved@test.example',
     submittedAt: '2026-06-29 13:51:00',
@@ -101,7 +99,7 @@ const fixtureRows: CompanyOnboardingReviewRow[] = [
     status: AuditStatus.Approved,
     legalPerson: '通过法人',
     businessLicenseFileName: '已通过营业执照.png',
-    businessLicenseMaterialId: 'material-company-license-2',
+    businessLicenseUrl: 'https://assets.example.com/company-license-2.png',
     thirdPartyResult: '测试第三方认证结果',
     riskResult: '测试风控结果',
   },
@@ -116,14 +114,13 @@ const fixtureRows: CompanyOnboardingReviewRow[] = [
     companyShortName: '已驳回企业',
     creditCode: '91310000TEST000003',
     logoFileName: '已驳回企业 Logo.png',
-    logoMaterialId: 'material-company-logo-3',
+    logoUrl: 'https://assets.example.com/company-logo-3.png',
     industry: '生活服务',
     companyNature: '社会组织',
     registeredAddress: '上海市测试路 3 号',
     accessibilityTags: ['辅助就业'],
     recruitmentContactName: '驳回联系人',
     recruitmentContactMobile: '13300008888',
-    landlinePhone: '02132345678',
     wechatId: 'rejected-recruiter',
     contactEmail: 'rejected@test.example',
     submittedAt: '2026-06-29 13:52:00',
@@ -131,7 +128,7 @@ const fixtureRows: CompanyOnboardingReviewRow[] = [
     status: AuditStatus.Rejected,
     legalPerson: '驳回法人',
     businessLicenseFileName: '已驳回营业执照.png',
-    businessLicenseMaterialId: 'material-company-license-3',
+    businessLicenseUrl: 'https://assets.example.com/company-license-3.png',
     thirdPartyResult: '测试第三方认证结果',
     riskResult: '测试风控结果',
     rejectReason: '测试驳回原因',
@@ -147,14 +144,13 @@ const fixtureRows: CompanyOnboardingReviewRow[] = [
     companyShortName: '免平台审核企业',
     creditCode: '91310000TEST000004',
     logoFileName: '免平台审核企业 Logo.png',
-    logoMaterialId: 'material-company-logo-4',
+    logoUrl: 'https://assets.example.com/company-logo-4.png',
     industry: '教育培训',
     companyNature: '民营企业',
     registeredAddress: '上海市测试路 4 号',
     accessibilityTags: ['岗位适配评估'],
     recruitmentContactName: '免审联系人',
     recruitmentContactMobile: '13400008888',
-    landlinePhone: '02142345678',
     wechatId: 'direct-approved-recruiter',
     contactEmail: 'direct-approved@test.example',
     submittedAt: '2026-06-29 13:53:00',
@@ -162,7 +158,7 @@ const fixtureRows: CompanyOnboardingReviewRow[] = [
     status: AuditStatus.Approved,
     legalPerson: '免审法人',
     businessLicenseFileName: '免审营业执照.png',
-    businessLicenseMaterialId: 'material-company-license-4',
+    businessLicenseUrl: 'https://assets.example.com/company-license-4.png',
     thirdPartyResult: 'P0 未启用第三方认证',
     riskResult: 'P0 企业入驻不进入风控复核',
   },
@@ -203,11 +199,6 @@ if (!searchRows.some((row) => row.companyShortName === '测试企业')) {
 const emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 if (!fixtureRows.every((row) => emailPattern.test(row.contactEmail))) {
   throw new Error('Company onboarding mock rows must use valid contactEmail values.');
-}
-
-const landlinePhonePattern = /^\d{3,4}\d{8}$/;
-if (!fixtureRows.every((row) => row.landlinePhone === '未填写' || landlinePhonePattern.test(row.landlinePhone))) {
-  throw new Error('Company onboarding landlinePhone must use area code plus 8 digits when provided.');
 }
 
 const allowedAccessibilityTags = new Set(accessibilityTagValues);
@@ -286,10 +277,24 @@ if (!fixtureRows.every((row) => businessDateTimePattern.test(row.submittedAt))) 
   throw new Error('Company onboarding business time must use YYYY-MM-DD HH:mm:ss.');
 }
 
-const materialSection = companyOnboardingDetailSections.find((section) => section.title === '证照信息/材料信息');
-const materialFieldLabels = materialSection?.fields.map((field) => field.label) ?? [];
-if (materialFieldLabels.includes('第三方认证结果') || materialFieldLabels.includes('风控结果')) {
-  throw new Error('Company onboarding detail fields must be derived from audit policy, not always show third-party/risk as main flow.');
+const detailSectionTitles = companyOnboardingDetailSections.map((section) => section.title);
+if (detailSectionTitles.includes('审核信息')) {
+  throw new Error('Company onboarding detail must not show a standalone audit information card.');
+}
+
+if (detailSectionTitles[0] !== '证照信息') {
+  throw new Error('Company onboarding certificate information must appear before basic information.');
+}
+
+const certificateSection = companyOnboardingDetailSections.find((section) => section.title === '证照信息');
+const certificateFieldLabels = certificateSection?.fields.map((field) => field.label) ?? [];
+if (certificateFieldLabels.includes('驳回原因')) {
+  throw new Error('Company onboarding detail must not display a read-only reject reason.');
+}
+
+const contactSection = companyOnboardingDetailSections.find((section) => section.title === '联系信息');
+if (contactSection?.fields.some((field) => field.key === 'landlinePhone')) {
+  throw new Error('Company onboarding detail must not display the retired landline phone field.');
 }
 
 const directApprovedRows = fixtureRows.filter((row) => row.auditPolicy.enablePlatformAudit === false);

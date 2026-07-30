@@ -2,7 +2,6 @@
 
 import { Descriptions, Drawer, Space, Spin, Tag, Typography } from 'antd';
 import { AuditReviewFooter } from '../shared/audit-review-footer';
-import { AdminSafeMaterialPreview } from '../shared/admin-safe-material-preview';
 import { AdminStatusBadge } from '../shared/admin-status-badge';
 import {
   canApproveCompany,
@@ -11,6 +10,7 @@ import {
   getCompanyOnboardingStatusMeta,
 } from './audit.model';
 import type { CompanyOnboardingDetailField, CompanyOnboardingReviewRow } from './audit.model';
+import { CompanyAuditImagePreview } from './company-audit-image-preview';
 
 const { Text } = Typography;
 
@@ -43,27 +43,11 @@ function renderDetailValue(
   }
 
   if (field.type === 'logo') {
-    return (
-      <AdminSafeMaterialPreview
-        material={{
-          materialId: company.logoMaterialId,
-          fileName: String(value),
-          accessStatus: company.logoMaterialId ? 'available' : 'pending_api',
-        }}
-      />
-    );
+    return <CompanyAuditImagePreview alt="公司 Logo" src={company.logoUrl} width={96} />;
   }
 
   if (field.type === 'file') {
-    return (
-      <AdminSafeMaterialPreview
-        material={{
-          materialId: company.businessLicenseMaterialId,
-          fileName: String(value),
-          accessStatus: company.businessLicenseMaterialId ? 'available' : 'pending_api',
-        }}
-      />
-    );
+    return <CompanyAuditImagePreview alt="营业执照" src={company.businessLicenseUrl} width={240} />;
   }
 
   if (field.type === 'status') {
