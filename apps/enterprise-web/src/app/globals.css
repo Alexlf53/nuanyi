@@ -1402,10 +1402,6 @@ nextjs-portal,
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .enterprise-talent-keyword-search-filter-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
   .enterprise-talent-search-filter-actions {
     grid-column: -2 / -1;
   }
