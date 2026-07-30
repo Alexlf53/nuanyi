@@ -51,6 +51,11 @@ export interface DisabilityCertificationAuditTask {
   riskResult: string | null;
 }
 
+export interface DisabilityCertificationSubmittedAuditTask
+  extends Omit<DisabilityCertificationAuditTask, 'applicant'> {
+  applicant: DisabilityCertificationApplicantSnapshot & { realName: string };
+}
+
 export interface DisabilityCertificationAuditQuery {
   keyword?: string;
   status?: string;

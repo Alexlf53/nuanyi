@@ -3,6 +3,7 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
+import type { Prisma } from '@prisma/client';
 import {
   EnterprisePermissionCode,
   PlatformPermissionCode,
@@ -139,10 +140,7 @@ async function main() {
     await prisma.candidateProfile.create({
       data: {
         userId,
-        resume: {
-          userId,
-          basicInfo: { name: '残疾认证真实姓名', mobile: `136${phoneSuffix}` },
-        } as never,
+        resume: createCandidateResume(userId, `136${phoneSuffix}`, '残疾认证真实姓名'),
       },
     });
 
@@ -222,7 +220,7 @@ async function main() {
     });
     await prisma.candidateProfile.update({
       where: { userId },
-      data: { resume: { userId, basicInfo: { name: '残疾认证重提姓名', mobile: `136${phoneSuffix}` } } as never },
+      data: { resume: createCandidateResume(userId, `136${phoneSuffix}`, '残疾认证重提姓名') },
     });
     const resubmittedDisability = await request<ApiSuccess<{ certification: { auditTaskId: string } }>>(baseUrl, '/api/v1/miniapp/disability-certification/submissions', {
       method: 'POST',
@@ -283,6 +281,13 @@ async function main() {
 
 function fileRef(file: UploadPreparation) {
   return { fileId: file.fileId, fileName: file.fileName, fileUrl: file.fileUrl, mimeType: file.mimeType, fileSize: file.fileSize };
+}
+
+function createCandidateResume(userId: string, mobile: string, realName: string): Prisma.InputJsonObject {
+  return {
+    userId,
+    basicInfo: { name: realName, mobile },
+  };
 }
 
 void main().then(() => console.log('audit material access binding PostgreSQL HTTP contract passed'));

@@ -7,6 +7,7 @@ import {
   DisabilityCertificationAuditLogsResult,
   DisabilityCertificationAuditQuery,
   DisabilityCertificationAuditTask,
+  DisabilityCertificationSubmittedAuditTask,
   DisabilityCertificationLogOperations,
   DisabilityCertificationOperationLogEntry,
   ReviewDisabilityCertificationAuditInput,
@@ -105,7 +106,7 @@ export class DisabilityCertificationDomainService {
     const normalized = this.normalizeSubmission(input);
     const now = new Date().toISOString();
     const applicationId = current?.applicationId ?? this.repository.createApplicationId();
-    const task: DisabilityCertificationAuditTask = {
+    const task: DisabilityCertificationSubmittedAuditTask = {
       auditTaskId: current?.auditTaskId ?? this.repository.createAuditTaskId(),
       auditType: current?.auditType ?? DisabilityCertificationAuditType,
       applicationId,
