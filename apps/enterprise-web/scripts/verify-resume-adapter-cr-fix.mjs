@@ -67,10 +67,6 @@ if (dashboardSummaryCards.includes('继续处理中')) {
   violations.push('dashboard summary cards must not expose legacy current status copy "继续处理中".');
 }
 
-if (!deliveryTypecheck.includes('Legacy continue_processing must not remain a new mark_suitable action target.')) {
-  violations.push('delivery typecheck must keep legacy continue_processing compatibility assertions.');
-}
-
 if (!deliveryTypecheck.includes('Enterprise visible delivery statuses must not expose continue_processing as a current match status option.')) {
   violations.push('delivery typecheck must keep current-status guard against continue_processing.');
 }

@@ -46,7 +46,6 @@ for (const requiredToken of [
   "export const deliveryHighestEducationOptions = ['初中及以下', '中专/中技', '高中', '大专', '本科', '硕士', '博士'] as const;",
   '[ApplicationStatus.Submitted]: { label: applicationStatusMeta[ApplicationStatus.Submitted].label, color: \'#8c8c8c\' }',
   '[ApplicationStatus.Viewed]: { label: applicationStatusMeta[ApplicationStatus.Viewed].label, color: \'#1677ff\' }',
-  '[ApplicationStatus.SuitablePendingInvite]: { label: applicationStatusMeta[ApplicationStatus.SuitablePendingInvite].label, color: \'#389e0d\' }',
   '[ApplicationStatus.NotSuitable]: { label: applicationStatusMeta[ApplicationStatus.NotSuitable].label, color: \'#cf1322\' }',
 ]) {
   if (!source.deliveryPolicy.includes(requiredToken)) {

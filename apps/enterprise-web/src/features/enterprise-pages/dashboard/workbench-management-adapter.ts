@@ -41,8 +41,7 @@ function toEnterpriseWorkbenchSummaryViewModel(
 ): EnterpriseWorkbenchSummaryViewModel {
   const pendingApplications =
     summary.applications.pendingCount
-    + summary.applications.viewedCount
-    + summary.applications.suitablePendingInviteCount;
+    + summary.applications.viewedCount;
   const pendingInterviews =
     summary.interviews.pendingConfirmationCount
     + summary.interviews.pendingInterviewCount;
@@ -90,13 +89,6 @@ function toEnterpriseWorkbenchSummaryViewModel(
         stage: 'applications',
         title: '继续处理中',
         value: summary.applications.continueProcessingCount,
-        suffix: '份',
-      },
-      {
-        key: 'suitableApplications',
-        stage: 'applications',
-        title: '合适待邀约',
-        value: summary.applications.suitablePendingInviteCount,
         suffix: '份',
       },
       {

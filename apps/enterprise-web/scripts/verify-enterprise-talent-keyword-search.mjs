@@ -17,7 +17,6 @@ assert.match(board, /value: 'updated_at'/);
 assert.match(board, /pagination/);
 assert.doesNotMatch(board, /getEnterpriseCandidate|listEnterpriseCandidates/);
 assert.doesNotMatch(board, /查看简历|Drawer/);
-assert.doesNotMatch(board, /加入待定/);
 assert.match(route, /TalentKeywordSearchBoard/);
 
 console.log('enterprise talent keyword search guard passed');

@@ -20,7 +20,6 @@ export const deliveryResumeFieldLabels = {
 export const deliveryStatusMeta: Record<VisibleDeliveryStatus, { label: string; color: string }> = {
   [ApplicationStatus.Submitted]: { label: applicationStatusMeta[ApplicationStatus.Submitted].label, color: '#8c8c8c' },
   [ApplicationStatus.Viewed]: { label: applicationStatusMeta[ApplicationStatus.Viewed].label, color: '#1677ff' },
-  [ApplicationStatus.SuitablePendingInvite]: { label: applicationStatusMeta[ApplicationStatus.SuitablePendingInvite].label, color: '#389e0d' },
   [ApplicationStatus.NotSuitable]: { label: applicationStatusMeta[ApplicationStatus.NotSuitable].label, color: '#cf1322' },
   [ApplicationStatus.Cancelled]: { label: applicationStatusMeta[ApplicationStatus.Cancelled].label, color: '#8c8c8c' },
   [ApplicationStatus.InterviewInvited]: { label: applicationStatusMeta[ApplicationStatus.InterviewInvited].label, color: '#8c8c8c' },
@@ -29,7 +28,6 @@ export const deliveryStatusMeta: Record<VisibleDeliveryStatus, { label: string; 
 const visibleDeliveryStatuses = [
   ApplicationStatus.Submitted,
   ApplicationStatus.Viewed,
-  ApplicationStatus.SuitablePendingInvite,
   ApplicationStatus.NotSuitable,
   ApplicationStatus.Cancelled,
   ApplicationStatus.InterviewInvited,
@@ -58,7 +56,6 @@ export function getDeliveryDisplayStatus(status: DeliveryStatus): VisibleDeliver
       return ApplicationStatus.InterviewInvited;
     case ApplicationStatus.Submitted:
     case ApplicationStatus.Viewed:
-    case ApplicationStatus.SuitablePendingInvite:
     case ApplicationStatus.NotSuitable:
     case ApplicationStatus.Cancelled:
     case ApplicationStatus.InterviewInvited:
@@ -99,7 +96,6 @@ export function getDeliveryActionAvailability(
 ): Record<DeliveryActionType, DeliveryActionState> {
   const disabledByDefault = {
     mark_viewed: { enabled: false },
-    mark_suitable: { enabled: false },
     mark_not_suitable: { enabled: false },
     cancel: { enabled: false },
     invite_interview: { enabled: false },
@@ -109,23 +105,13 @@ export function getDeliveryActionAvailability(
     case ApplicationStatus.Submitted:
       return {
         mark_viewed: { enabled: true },
-        mark_suitable: { enabled: true },
-        mark_not_suitable: { enabled: true },
+        mark_not_suitable: { enabled: false, reason: '请先查看简历' },
         cancel: { enabled: true },
-        invite_interview: { enabled: false, reason: '需先标记为合适待邀约' },
+        invite_interview: { enabled: false, reason: '请先查看简历' },
       };
     case ApplicationStatus.Viewed:
       return {
         mark_viewed: { enabled: false, reason: '当前已是企业已查看状态' },
-        mark_suitable: { enabled: true },
-        mark_not_suitable: { enabled: true },
-        cancel: { enabled: true },
-        invite_interview: { enabled: true },
-      };
-    case ApplicationStatus.SuitablePendingInvite:
-      return {
-        mark_viewed: { enabled: false, reason: '当前已是合适状态' },
-        mark_suitable: { enabled: false, reason: '当前已是合适状态' },
         mark_not_suitable: { enabled: true },
         cancel: { enabled: true },
         invite_interview: { enabled: true },
@@ -133,7 +119,6 @@ export function getDeliveryActionAvailability(
     case ApplicationStatus.NotSuitable:
       return {
         mark_viewed: { enabled: false, reason: '当前已是不合适状态' },
-        mark_suitable: { enabled: true },
         mark_not_suitable: { enabled: false, reason: '当前已是不合适状态' },
         cancel: { enabled: true },
         invite_interview: { enabled: false, reason: '请先恢复为可继续处理的简历匹配状态' },
@@ -145,7 +130,6 @@ export function getDeliveryActionAvailability(
     case ApplicationStatus.InterviewCompleted:
       return {
         mark_viewed: { enabled: false, reason: '已进入面试阶段，请在面试流程中继续处理' },
-        mark_suitable: { enabled: false, reason: '已进入面试阶段，请在面试流程中继续处理' },
         mark_not_suitable: { enabled: false, reason: '已进入面试阶段，请在面试流程中继续处理' },
         cancel: { enabled: false, reason: '已进入面试阶段，请在面试流程中继续处理' },
         invite_interview: { enabled: false, reason: '已存在面试邀约或面试记录' },
@@ -154,7 +138,6 @@ export function getDeliveryActionAvailability(
     case ApplicationStatus.Processing:
       return {
         mark_viewed: { enabled: false, reason: '历史兼容状态，等待系统返回可执行操作' },
-        mark_suitable: { enabled: false, reason: '历史兼容状态，等待系统返回可执行操作' },
         mark_not_suitable: { enabled: false, reason: '历史兼容状态，等待系统返回可执行操作' },
         cancel: { enabled: false, reason: '历史兼容状态，等待系统返回可执行操作' },
         invite_interview: { enabled: false, reason: '历史兼容状态，等待系统返回可执行操作' },
@@ -162,7 +145,6 @@ export function getDeliveryActionAvailability(
     case ApplicationStatus.Cancelled:
       return {
         mark_viewed: { enabled: false, reason: '当前投递已取消' },
-        mark_suitable: { enabled: false, reason: '当前投递已取消' },
         mark_not_suitable: { enabled: false, reason: '当前投递已取消' },
         cancel: { enabled: false, reason: '当前投递已取消' },
         invite_interview: { enabled: false, reason: '当前投递已取消' },
@@ -172,7 +154,6 @@ export function getDeliveryActionAvailability(
     case ApplicationStatus.PlatformFollowing:
       return {
         mark_viewed: { enabled: false, reason: '当前为历史兼容催办状态，等待系统返回可执行操作' },
-        mark_suitable: { enabled: false, reason: '当前为历史兼容催办状态，等待系统返回可执行操作' },
         mark_not_suitable: { enabled: false, reason: '当前为历史兼容催办状态，等待系统返回可执行操作' },
         cancel: { enabled: false, reason: '当前为历史兼容催办状态，等待系统返回可执行操作' },
         invite_interview: { enabled: false, reason: '当前为历史兼容催办状态，等待系统返回可执行操作' },

@@ -47,7 +47,6 @@ const mappedDelivery = mapEnterpriseApplicationDtoForTypecheck({
   submittedAt: '2026-07-01T09:00:00.000Z',
   updatedAt: '2026-07-01T09:30:00.000Z',
   availableActions: [
-    { action: 'mark_suitable', enabled: false, disabledReason: 'API 显式禁用' },
     { action: 'mark_not_suitable', enabled: true },
     { action: 'invite_interview', enabled: false, disabledReason: 'API 显式禁用邀约' },
   ],
@@ -187,10 +186,6 @@ if (mappedDelivery.maskedMobile !== '138****5678') {
   throw new Error('Enterprise delivery view model must keep mobile masked.');
 }
 
-if (mappedDelivery.availableActions.mark_suitable.enabled) {
-  throw new Error('API availableActions must override local fallback when explicitly disabling mark_suitable.');
-}
-
 if (!mappedDelivery.availableActions.mark_not_suitable.enabled) {
   throw new Error('API availableActions must override local fallback when explicitly enabling mark_not_suitable.');
 }
@@ -209,25 +204,19 @@ if (mappedDeliveryJson.includes('disabilityCertificateNumber')) {
   throw new Error('Enterprise delivery view model must not include disability certificate numbers.');
 }
 
-const suitableActions = getDeliveryActionAvailability(ApplicationStatus.Submitted);
+const submittedActions = getDeliveryActionAvailability(ApplicationStatus.Submitted);
 
-if (!suitableActions.mark_suitable.enabled) {
-  throw new Error('Submitted deliveries should allow mark_suitable in enterprise UI preparation layer.');
+if (submittedActions.mark_not_suitable.enabled || submittedActions.invite_interview.enabled) {
+  throw new Error('Submitted deliveries must require mark_viewed before enterprise follow-up actions become available.');
 }
 
-if (!suitableActions.mark_not_suitable.enabled) {
-  throw new Error('Submitted deliveries should allow mark_not_suitable in enterprise UI preparation layer.');
-}
+const viewedActions = getDeliveryActionAvailability(ApplicationStatus.Viewed);
 
-if (!suitableActions.invite_interview.enabled) {
-  throw new Error('Submitted deliveries should allow invite_interview in enterprise UI preparation layer.');
+if (!viewedActions.mark_not_suitable.enabled || !viewedActions.invite_interview.enabled) {
+  throw new Error('Viewed deliveries must allow the remaining enterprise follow-up actions.');
 }
 
 const continueProcessingActions = getDeliveryActionAvailability(ApplicationStatus.ContinueProcessing);
-
-if (continueProcessingActions.mark_suitable.enabled) {
-  throw new Error('Legacy continue_processing must not remain a new mark_suitable action target.');
-}
 
 if (continueProcessingActions.invite_interview.enabled) {
   throw new Error('Legacy continue_processing must not remain a new invite_interview action target.');
@@ -239,7 +228,7 @@ if (interviewInvitedActions.invite_interview.enabled) {
   throw new Error('Interview invited deliveries must not expose invite_interview again before interview API is ready.');
 }
 
-const actionTypes: DeliveryActionType[] = ['mark_viewed', 'mark_suitable', 'mark_not_suitable', 'cancel', 'invite_interview'];
+const actionTypes: DeliveryActionType[] = ['mark_viewed', 'mark_not_suitable', 'cancel', 'invite_interview'];
 
 for (const actionType of actionTypes) {
   const requestPath = getDeliveryActionRequestPath('delivery-typecheck-1', actionType);
@@ -266,14 +255,6 @@ if (deliveryActionReadinessCopy.markViewed !== '当前暂不能标记为已查�
 
 if (deliveryActionReadinessCopy.cancel !== '当前暂不能取消该投递') {
   throw new Error('Enterprise delivery action readiness copy must stay aligned with the current cancel wording.');
-}
-
-if (deliveryActionReadinessCopy.markSuitable !== '当前暂不能处理该状态') {
-  throw new Error('Enterprise delivery action readiness copy must stay aligned with the current safe status wording.');
-}
-
-if (getDeliveryActionSuccessMessage('mark_suitable') !== '已标记为合适，请继续跟进后续安排。') {
-  throw new Error('Enterprise delivery action success copy must keep mark_suitable feedback aligned.');
 }
 
 if (getDeliveryActionSuccessMessage('mark_viewed') !== '已标记为企业已查看。') {

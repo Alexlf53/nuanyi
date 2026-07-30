@@ -10,7 +10,7 @@ export type EnterpriseWorkbenchFunnelStage = 'jobs' | 'applications' | 'intervie
 export interface EnterpriseWorkbenchSummaryViewModel {
   raw: EnterpriseWorkbenchSummaryDto;
   cards: Array<{
-    key: 'draftJobs' | 'pendingAuditJobs' | 'publishedJobs' | 'submittedApplications' | 'viewedApplications' | 'suitableApplications' | 'processingApplications' | 'pendingInterviews' | 'todayInterviews';
+    key: 'draftJobs' | 'pendingAuditJobs' | 'publishedJobs' | 'submittedApplications' | 'viewedApplications' | 'processingApplications' | 'pendingInterviews' | 'todayInterviews';
     stage: EnterpriseWorkbenchFunnelStage;
     title: string;
     value: number;

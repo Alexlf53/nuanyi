@@ -20,7 +20,7 @@ test('全量人才搜索提供查看简历操作按钮', () => {
   assert.deepEqual(openDetailCalls, []);
 });
 
-test('职位人才推荐提供查看简历操作按钮且不再渲染加入待定', () => {
+test('职位人才推荐只提供查看简历操作按钮', () => {
   const openDetailCalls: string[] = [];
   const actionColumn = createTalentJobSearchActionColumn((candidateId) => openDetailCalls.push(candidateId));
 
@@ -29,6 +29,5 @@ test('职位人才推荐提供查看简历操作按钮且不再渲染加入待�
   );
 
   assert.match(markup, /查看简历/);
-  assert.doesNotMatch(markup, /加入待定/);
   assert.deepEqual(openDetailCalls, []);
 });

@@ -123,6 +123,12 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
       const feedback = await prepareEnterpriseDeliveryAction(record, 'mark_viewed', sessionContext);
       if (!feedback.ok) {
         messageApi.info(feedback.message);
+      } else {
+        try {
+          await loadDeliveries(submittedFilters, { showErrorMessage: false, throwOnError: true });
+        } catch {
+          messageApi.warning(getDeliveryActionRefreshWarningMessage('mark_viewed'));
+        }
       }
     }
     await openDetailDrawerById(record.deliveryId);
