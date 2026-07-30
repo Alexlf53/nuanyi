@@ -318,7 +318,10 @@ function AdminShellContent({ children }: PropsWithChildren) {
     setPendingRouteKey(route.key);
     startRouteTransition(() => router.push(route.path));
   }, [activeRoute.key, router]);
-  const menuItems = buildVisibleAdminMenuItems(visibility.canAccessRoute, handleMenuNavigation);
+  const menuItems = buildVisibleAdminMenuItems(
+    visibility.status === 'loading' ? () => true : visibility.canAccessRoute,
+    handleMenuNavigation,
+  );
   const pendingRoute = pendingRouteKey
     ? adminMenuRouteItems.find((route) => route.key === pendingRouteKey) ?? null
     : null;
@@ -350,7 +353,7 @@ function AdminShellContent({ children }: PropsWithChildren) {
         <div className="admin-brand">
           <span className="admin-brand-title">暖益管理平台</span>
         </div>
-        {visibility.status === 'ready' ? (
+        {visibility.status !== 'no-session' ? (
           <Menu
             theme="dark"
             mode="inline"
@@ -359,12 +362,6 @@ function AdminShellContent({ children }: PropsWithChildren) {
             onOpenChange={(keys) => setMenuOpenState({ routeKey: activeRoute.key, keys: [...keys] })}
             items={menuItems}
           />
-        ) : visibility.status === 'loading' ? (
-          <div className="admin-sider-loading" aria-hidden="true">
-            {Array.from({ length: 6 }, (_, index) => (
-              <div key={index} className="admin-sider-loading-item" />
-            ))}
-          </div>
         ) : null}
       </Sider>
       <Layout>
@@ -383,19 +380,16 @@ function AdminShellContent({ children }: PropsWithChildren) {
           </Space>
         </Header>
         <Content className="admin-content">
-          {visibility.status === 'loading' ? (
-            <AdminInlineLoadingState
-              title="正在初始化平台权限"
-              description="侧栏和页面框架已保留，权限读取完成后会自动展示当前页面内容。"
-            />
-          ) : null}
           {visibility.status === 'ready' && canAccessActiveRoute && isContentNavigationPending ? (
             <AdminInlineLoadingState
               title={`正在打开${pendingRoute.label}`}
               description="页面正在切换，请稍候。"
             />
           ) : null}
-          {visibility.status === 'ready' && canAccessActiveRoute && !isContentNavigationPending ? children : null}
+          {visibility.status !== 'no-session' &&
+          (visibility.status === 'loading' || (canAccessActiveRoute && !isContentNavigationPending))
+            ? children
+            : null}
           {visibility.status === 'ready' && !canAccessActiveRoute ? (
             <Result status="403" title="当前角色无权访问此页面" />
           ) : null}

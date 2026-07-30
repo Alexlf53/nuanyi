@@ -47,7 +47,7 @@ function renderDetailValue(
   }
 
   if (field.type === 'file') {
-    return <CompanyAuditImagePreview alt="营业执照" materialId={company.businessLicenseMaterialId} width={240} />;
+    return <CompanyAuditImagePreview alt="营业执照" materialId={company.businessLicenseMaterialId} width={96} />;
   }
 
   if (field.type === 'status') {
