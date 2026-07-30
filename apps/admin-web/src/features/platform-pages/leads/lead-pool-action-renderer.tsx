@@ -12,7 +12,6 @@ import {
 } from '../shared/admin-permission-facade';
 
 type LeadPoolActionRendererProps = {
-  context?: 'table' | 'detail';
   row: LeadPoolRow | LeadPoolDetail;
   isSubmitting: boolean;
   onView: (row: LeadPoolRow | LeadPoolDetail) => void;
@@ -23,7 +22,6 @@ type LeadPoolActionRendererProps = {
 };
 
 export function LeadPoolActionRenderer({
-  context = 'table',
   row,
   isSubmitting,
   onView,
@@ -40,10 +38,6 @@ export function LeadPoolActionRenderer({
     <AdminTableActionRow>
       {visibleActions.map((action) => {
         if (action === 'view') {
-          if (context === 'detail') {
-            return null;
-          }
-
           return (
             <AdminTableActionButton
               key="view"

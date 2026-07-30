@@ -390,10 +390,8 @@ export function LeadsPage() {
 
   const renderLeadActions = (
     row: LeadPoolRow | LeadPoolDetail,
-    context: 'table' | 'detail' = 'table',
   ) => (
     <LeadPoolActionRenderer
-      context={context}
       row={row}
       isSubmitting={isActionSubmitting}
       onView={(nextRow) => void openDetail(nextRow)}
@@ -520,7 +518,6 @@ export function LeadsPage() {
         isOpen={isDetailOpen}
         isLoading={isDetailLoading}
         readError={detailReadError}
-        footerActions={detail ? renderLeadActions(detail, 'detail') : null}
         onClose={() => {
           setIsDetailOpen(false);
           setDetailLeadId(null);

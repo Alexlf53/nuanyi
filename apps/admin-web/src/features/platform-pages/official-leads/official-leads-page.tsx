@@ -407,25 +407,6 @@ export function OfficialLeadsPage({
         isLoading={isDetailLoading}
         isOpen={isDetailOpen}
         onClose={() => setIsDetailOpen(false)}
-        footerActions={detail ? (
-          <OfficialLeadsActionRow
-            row={detail}
-            isSubmitting={isSubmitting}
-            onView={() => undefined}
-            onAssign={(lead) => {
-              setActionLead(lead);
-              setIsAssignOpen(true);
-            }}
-            onFollowup={(lead) => {
-              setActionLead(lead);
-              setIsFollowupOpen(true);
-            }}
-            onComplete={(lead) => {
-              setActionLead(lead);
-              setIsCompleteOpen(true);
-            }}
-          />
-        ) : null}
       >
         {detail ? <OfficialLeadDetailPanel detail={detail} /> : null}
       </OfficialLeadsDetailDrawer>

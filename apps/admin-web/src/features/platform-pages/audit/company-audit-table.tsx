@@ -98,23 +98,23 @@ export function CompanyAuditTable({
       render: (_, record) => (
         <AdminTableActionRow>
           <AdminTableActionButton href={`/audit/company-onboarding/${encodeURIComponent(record.key)}`}>
-            查看详情
+            查看
           </AdminTableActionButton>
           <AdminTableActionButton onClick={() => onLog(record)}>
-            审核日志
+            日志
           </AdminTableActionButton>
           <AdminTableActionButton
             disabled={!canApproveCompany(record.status)}
             onClick={() => onApprove(record)}
           >
-            审核通过
+            通过
           </AdminTableActionButton>
           <AdminTableActionButton
             danger
             disabled={!canRejectCompany(record.status)}
             onClick={() => onReject(record.key)}
           >
-            审核驳回
+            驳回
           </AdminTableActionButton>
         </AdminTableActionRow>
       ),
