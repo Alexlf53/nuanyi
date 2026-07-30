@@ -387,6 +387,7 @@ function mapEnterpriseRole(role: RbacRoleRecord): EnterpriseRoleDto {
     memberCount: role.memberCount,
     menuScopeLabel: role.menuScopeLabel ?? '',
     dataScopeLabel: role.dataScopeLabel ?? role.scopeLabel ?? '',
+    roleStatus: role.roleStatus,
     statusLabel: role.statusLabel ?? (role.roleStatus === 'disabled' ? '停用' : '启用'),
     permissionCodes: role.permissionCodes as EnterprisePermissionCode[],
     updatedAtLabel: role.updatedAtLabel,

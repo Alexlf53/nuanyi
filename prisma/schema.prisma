@@ -82,6 +82,7 @@ model RbacRole {
   menuScopeLabel  String?
   dataScopeLabel  String?
   statusLabel     String?
+  status          String             @default("active")
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
   rolePermissions RbacRolePermission[]

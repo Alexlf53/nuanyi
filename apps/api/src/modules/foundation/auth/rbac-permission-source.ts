@@ -103,7 +103,7 @@ interface RbacRoleRow {
   surface: RbacPermissionSurface;
   code: RbacRoleCode;
   name: string;
-  status?: string;
+  status: string;
   memberCount: number;
   scopeLabel: string | null;
   menuScopeLabel: string | null;
@@ -483,6 +483,7 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
           scopeLabel: input.scopeLabel ?? null,
           companyId: input.companyId ?? null,
           statusLabel: '启用',
+          status: 'active',
         },
       });
 
@@ -523,7 +524,7 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
 
     await this.prisma.rbacRole.update({
       where: { id: role.id },
-      data: { statusLabel: roleStatus === 'disabled' ? '停用' : '启用' },
+      data: { status: roleStatus, statusLabel: roleStatus === 'disabled' ? '停用' : '启用' },
     });
 
     const updated = await this.prisma.rbacRole.findFirst({
@@ -600,6 +601,7 @@ function toRoleRecord(role: {
   menuScopeLabel?: string;
   dataScopeLabel?: string;
   statusLabel?: string;
+  roleStatus: 'active' | 'disabled';
   permissionCodes: readonly RbacPermissionCode[];
 }): RbacRoleRecord {
   return {
@@ -607,7 +609,7 @@ function toRoleRecord(role: {
     roleName: role.roleName,
     memberCount: role.memberCount,
     protected: role.protected ?? false,
-    roleStatus: role.statusLabel === '停用' ? 'disabled' : 'active',
+    roleStatus: role.roleStatus,
     scopeLabel: role.scopeLabel,
     menuScopeLabel: role.menuScopeLabel,
     dataScopeLabel: role.dataScopeLabel,
@@ -624,7 +626,7 @@ function mapRoleRow(row: RbacRoleRow): RbacRoleRecord {
     roleName: row.name,
     memberCount: row.memberCount,
     protected: isProtectedRole(row.surface, row.code),
-    roleStatus: row.statusLabel === '停用' ? 'disabled' : 'active',
+    roleStatus: parseRbacRoleStatus(row.status),
     scopeLabel: row.scopeLabel ?? undefined,
     menuScopeLabel: row.menuScopeLabel ?? undefined,
     dataScopeLabel: row.dataScopeLabel ?? undefined,
@@ -633,6 +635,11 @@ function mapRoleRow(row: RbacRoleRow): RbacRoleRecord {
     updatedAtLabel: '刚刚',
     companyId: row.companyId ?? undefined,
   };
+}
+
+export function parseRbacRoleStatus(status: string): 'active' | 'disabled' {
+  if (status === 'active' || status === 'disabled') return status;
+  throw new Error(`Invalid RBAC role status: ${status}`);
 }
 
 function roleKey(surface: RbacPermissionSurface, roleId: string): string {
@@ -648,12 +655,7 @@ function mapRoleSurfaceToAccountSurface(surface: RbacPermissionSurface): 'admin'
 }
 
 function buildActiveRoleFilter() {
-  return {
-    OR: [
-      { statusLabel: null },
-      { statusLabel: { not: '停用' as const } },
-    ],
-  };
+  return { status: 'active' as const };
 }
 
 function hasUpsertDelegate(value: unknown): value is { upsert(args: Record<string, unknown>): Promise<unknown> } {

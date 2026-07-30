@@ -101,6 +101,7 @@ export interface RoleDefinition<TRole extends string = string, TPermission exten
   menuScopeLabel?: string;
   dataScopeLabel?: string;
   statusLabel?: string;
+  roleStatus: 'active' | 'disabled';
 }
 
 export const PermissionCodes = {
@@ -226,6 +227,7 @@ export const platformRoleDefinitions: Record<
     memberCount: 3,
     protected: true,
     statusLabel: '启用',
+    roleStatus: 'active',
     scopeLabel: '全局管理',
     permissionCodes: PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.PlatformAdmin],
   },
@@ -235,6 +237,7 @@ export const platformRoleDefinitions: Record<
     memberCount: 6,
     protected: true,
     statusLabel: '启用',
+    roleStatus: 'active',
     scopeLabel: '线索管理',
     permissionCodes: PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.ServiceSupervisor],
   },
@@ -244,6 +247,7 @@ export const platformRoleDefinitions: Record<
     memberCount: 18,
     protected: true,
     statusLabel: '启用',
+    roleStatus: 'active',
     scopeLabel: '本人线索',
     permissionCodes: PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.ServiceStaff],
   },
@@ -253,6 +257,7 @@ export const platformRoleDefinitions: Record<
     memberCount: 5,
     protected: true,
     statusLabel: '启用',
+    roleStatus: 'active',
     scopeLabel: '审核中心',
     permissionCodes: PLATFORM_ROLE_PERMISSION_PRESETS[PlatformRoleCode.Auditor],
   },
@@ -276,6 +281,7 @@ export const enterpriseRoleDefinitions: Record<
     menuScopeLabel: '全部菜单',
     dataScopeLabel: '企业全部数据',
     statusLabel: '启用',
+    roleStatus: 'active',
     permissionCodes: ENTERPRISE_ROLE_PERMISSION_PRESETS[EnterpriseRoleCode.Admin],
   },
   [EnterpriseRoleCode.Hr]: {
@@ -286,6 +292,7 @@ export const enterpriseRoleDefinitions: Record<
     menuScopeLabel: '职位/简历/面试',
     dataScopeLabel: '本人负责职位',
     statusLabel: '启用',
+    roleStatus: 'active',
     permissionCodes: ENTERPRISE_ROLE_PERMISSION_PRESETS[EnterpriseRoleCode.Hr],
   },
   [EnterpriseRoleCode.Readonly]: {
@@ -296,6 +303,7 @@ export const enterpriseRoleDefinitions: Record<
     menuScopeLabel: '工作台/简历只读',
     dataScopeLabel: '企业全部数据',
     statusLabel: '停用',
+    roleStatus: 'disabled',
     permissionCodes: ENTERPRISE_ROLE_PERMISSION_PRESETS[EnterpriseRoleCode.Readonly],
   },
 };
