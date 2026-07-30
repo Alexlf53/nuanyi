@@ -18,6 +18,8 @@ import { JobPostingDomainError, JobPostingErrorCode } from '../../../domain/jobs
 import { mapJobPostingDomainError } from '../../job-posting-error.mapper';
 import {
   EnterpriseJobPostingDto,
+  EnterpriseJobBatchPublishRequestDto,
+  EnterpriseJobBatchPublishResponseDto,
   EnterpriseJobPostingListQuery,
   EnterpriseJobPostingListResponseDto,
   SaveEnterpriseJobDraftRequestDto,
@@ -187,6 +189,47 @@ export class EnterpriseJobPostingApplicationService {
     }
   }
 
+  async batchPublish(
+    body: EnterpriseJobBatchPublishRequestDto,
+    requestContext: RequestContext,
+  ): Promise<EnterpriseJobBatchPublishResponseDto> {
+    try {
+      const jobIds = this.normalizeBatchPublishJobIds(body.jobIds);
+      const session = this.enterpriseSessionService.fromRequestContext(requestContext);
+      const scope = {
+        companyId: session.companyId,
+        accountId: session.accountId,
+      };
+      const items: EnterpriseJobBatchPublishResponseDto['items'] = [];
+
+      for (const jobId of jobIds) {
+        try {
+          if (this.domainService.usesPrismaRuntime()) {
+            await this.domainService.publishRuntime(jobId, scope);
+          } else {
+            this.domainService.publish(jobId, scope);
+          }
+          items.push({ jobId, success: true });
+        } catch (error) {
+          if (!(error instanceof JobPostingDomainError)) {
+            throw error;
+          }
+          items.push({
+            jobId,
+            success: false,
+            error: error.code === JobPostingErrorCode.ScopeMismatch
+              ? { code: 'AUTH_DATA_SCOPE_DENIED', message: '无权操作当前数据' }
+              : { code: error.code, message: error.message },
+          });
+        }
+      }
+
+      return { items };
+    } catch (error) {
+      mapJobPostingDomainError(error);
+    }
+  }
+
   offline(jobId: string, requestContext: RequestContext): EnterpriseJobPostingDto | Promise<EnterpriseJobPostingDto> {
     try {
       const normalizedJobId = this.normalizeJobId(jobId, true);
@@ -276,6 +319,18 @@ export class EnterpriseJobPostingApplicationService {
     };
     for (const job of jobs) counts[job.status] += 1;
     return counts;
+  }
+
+  private normalizeBatchPublishJobIds(jobIds: string[]): string[] {
+    if (!Array.isArray(jobIds) || jobIds.length === 0) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '批量上架职位不能为空');
+    }
+
+    const normalized = jobIds.map((jobId) => this.normalizeJobId(jobId, true));
+    if (new Set(normalized).size !== normalized.length) {
+      throw new JobPostingDomainError(JobPostingErrorCode.InvalidSubmission, '批量上架职位不能重复');
+    }
+    return normalized;
   }
 
   private normalizePositiveInteger(value: string | undefined, fallback: number, field: 'page' | 'pageSize'): number {
