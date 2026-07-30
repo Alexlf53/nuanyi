@@ -1,11 +1,13 @@
 'use client';
 
+import type { EnterpriseSession } from '@nuanyi/shared-kernel';
 import { Button, Card, Empty, Form, InputNumber, Select, Space, Table, Tag, message } from 'antd';
 import type { ColumnsType, TableProps } from 'antd/es/table';
 import { useEffect, useRef, useState } from 'react';
 
 import { formatEnterpriseJobTime } from '../jobs/job-mapper';
 import { useEnterpriseListRequestSequence } from '../list-request-sequence';
+import { CandidateResumeDrawer } from '../candidates/candidate-resume-drawer';
 import { isEnterpriseNetworkBusyMessage } from '../../enterprise-session/enterprise-api-error';
 import { searchEnterpriseTalentByKeyword } from './talent-keyword-search-api';
 import type { TalentKeywordSearchQuery, TalentKeywordSearchRecord } from './talent-keyword-search-contract';
@@ -15,7 +17,7 @@ const education = ['初中及以下', '高中/中专', '大专', '本科', '硕�
 const disabilityTypes = ['视力残疾', '听力残疾', '言语残疾', '肢体残疾', '智力残疾', '精神残疾', '多重残疾'];
 const disabilityLevels = ['一级', '二级', '三级', '四级'];
 
-export function TalentKeywordSearchBoard() {
+export function TalentKeywordSearchBoard({ session }: { session: EnterpriseSession }) {
   const [form] = Form.useForm<TalentKeywordSearchQuery>();
   const [rows, setRows] = useState<TalentKeywordSearchRecord[]>([]);
   const [query, setQuery] = useState<TalentKeywordSearchQuery>({ sort: 'match', page: 1, pageSize: 10 });
@@ -23,6 +25,7 @@ export function TalentKeywordSearchBoard() {
   const [pageInfo, setPageInfo] = useState({ page: 1, pageSize: 10, total: 0 });
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string>();
+  const [detailCandidateId, setDetailCandidateId] = useState<string>();
   const [messageApi, messageContextHolder] = message.useMessage();
   const { beginRequest, invalidate, isLatestRequest } = useEnterpriseListRequestSequence();
 
@@ -62,6 +65,13 @@ export function TalentKeywordSearchBoard() {
     { title: '学历', dataIndex: 'highestEducation', key: 'highestEducation' },
     { title: '工作年限', dataIndex: 'workYears', key: 'workYears' },
     { title: '期望薪资', dataIndex: 'expectedSalary', key: 'expectedSalary' },
+    {
+      title: '操作',
+      key: 'actions',
+      fixed: 'right',
+      width: 112,
+      render: (_, row) => <Button type="link" onClick={() => setDetailCandidateId(row.candidateId)}>查看简历</Button>,
+    },
     {
       title: '匹配度',
       key: 'matchScore',
@@ -120,6 +130,7 @@ export function TalentKeywordSearchBoard() {
           onChange={handleTableChange}
         />
       </Card>
+      <CandidateResumeDrawer candidateId={detailCandidateId} onClose={() => setDetailCandidateId(undefined)} session={session} />
     </Space>
   </>;
 }

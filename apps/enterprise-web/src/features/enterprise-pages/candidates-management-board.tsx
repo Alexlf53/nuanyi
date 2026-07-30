@@ -17,6 +17,7 @@ import {
   CandidateFilterForm,
   CandidateTableEmpty,
   renderCandidateDetailContent,
+  candidateDetailFieldConfigs,
   type CandidateQueryFormValues,
 } from './candidates-management-board.config';
 import { useEnterpriseListRequestSequence } from './list-request-sequence';
@@ -162,6 +163,7 @@ export function CandidatesManagementBoard({ session }: { session: EnterpriseSess
           detailErrorMessage,
           detailLoading,
           activeCandidateId,
+          fieldConfig: candidateDetailFieldConfigs.candidateManagement,
           onReloadDetail: async (candidateId) => {
             setDetailLoading(true);
             try {

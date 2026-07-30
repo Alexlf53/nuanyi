@@ -1,14 +1,15 @@
 'use client';
 
-import { Button, Card, Descriptions, Drawer, Empty, Form, Input, Space, Table, Tag, Tabs, message } from 'antd';
+import { Button, Card, Empty, Form, Input, Space, Table, Tag, Tabs, message } from 'antd';
 import type { ColumnsType, TableProps } from 'antd/es/table';
 import { useEffect, useRef, useState } from 'react';
-import { EnterprisePermissionCode, type EnterpriseSession } from '@nuanyi/shared-kernel';
+import type { EnterpriseSession } from '@nuanyi/shared-kernel';
 
 import { formatEnterpriseJobTime } from '../jobs/job-mapper';
 import { useEnterpriseListRequestSequence } from '../list-request-sequence';
-import { addEnterpriseTalentByJobShortlist, getEnterpriseTalentByJobDetail, searchEnterpriseTalentByJob } from './talent-job-search-api';
-import type { TalentJobSearchDetail, TalentJobSearchQuery, TalentJobSearchRecord } from './talent-job-search-contract';
+import { searchEnterpriseTalentByJob } from './talent-job-search-api';
+import type { TalentJobSearchQuery, TalentJobSearchRecord } from './talent-job-search-contract';
+import { CandidateResumeDrawer } from '../candidates/candidate-resume-drawer';
 
 const initialQuery: TalentJobSearchQuery = { sort: 'match', page: 1, pageSize: 10 };
 
@@ -22,17 +23,9 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
   const [pageInfo, setPageInfo] = useState({ page: 1, pageSize: 10, total: 0 });
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string>();
-  const [detailOpen, setDetailOpen] = useState(false);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState<string>();
-  const [detail, setDetail] = useState<TalentJobSearchDetail>();
-  const detailRequestIdRef = useRef(0);
-  const shortlistRequestIdsRef = useRef(new Map<string, number>());
-  const [shortlistLoading, setShortlistLoading] = useState<Record<string, boolean>>({});
-  const [shortlistErrors, setShortlistErrors] = useState<Record<string, string | undefined>>({});
+  const [detailCandidateId, setDetailCandidateId] = useState<string>();
   const [messageApi, messageContextHolder] = message.useMessage();
   const { beginRequest, invalidate, isLatestRequest } = useEnterpriseListRequestSequence();
-  const canShortlist = session.permissions.includes(EnterprisePermissionCode.TalentShortlist);
 
   async function load(nextQuery: TalentJobSearchQuery) {
     const requestId = beginRequest();
@@ -66,12 +59,6 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
     }
   }
 
-  function invalidateShortlistRequests() {
-    shortlistRequestIdsRef.current.forEach((requestId, candidateId) => {
-      shortlistRequestIdsRef.current.set(candidateId, requestId + 1);
-    });
-  }
-
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
@@ -80,61 +67,8 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
     return () => {
       active = false;
       invalidate();
-      invalidateShortlistRequests();
     };
   }, []);
-
-  async function openDetail(candidateId: string) {
-    const requestId = detailRequestIdRef.current + 1;
-    detailRequestIdRef.current = requestId;
-    setDetailOpen(true);
-    setDetailLoading(true);
-    setDetailError(undefined);
-    setDetail(undefined);
-    try {
-      const nextDetail = await getEnterpriseTalentByJobDetail(candidateId);
-      if (detailRequestIdRef.current !== requestId) return;
-      setDetail(nextDetail);
-    } catch (error) {
-      if (detailRequestIdRef.current !== requestId) return;
-      const text = error instanceof Error ? error.message : '简历详情暂不可用，请稍后重试';
-      setDetailError(text);
-      messageApi.error(text);
-    } finally {
-      if (detailRequestIdRef.current === requestId) setDetailLoading(false);
-    }
-  }
-
-  function closeDetail() {
-    detailRequestIdRef.current += 1;
-    setDetailOpen(false);
-    setDetailLoading(false);
-    setDetail(undefined);
-    setDetailError(undefined);
-  }
-
-  async function addToShortlist(candidateId: string) {
-    if (!canShortlist || shortlistLoading[candidateId]) return;
-    const requestId = (shortlistRequestIdsRef.current.get(candidateId) ?? 0) + 1;
-    shortlistRequestIdsRef.current.set(candidateId, requestId);
-    setShortlistLoading((current) => ({ ...current, [candidateId]: true }));
-    setShortlistErrors((current) => ({ ...current, [candidateId]: undefined }));
-    try {
-      const writeResult = await addEnterpriseTalentByJobShortlist(candidateId);
-      if (shortlistRequestIdsRef.current.get(candidateId) !== requestId) return;
-      if (writeResult.shortlist.candidateId !== candidateId) throw new Error('待定状态写入异常，请稍后重试。');
-      setRows((current) => current.map((row) => row.candidateId === candidateId ? { ...row, shortlisted: true } : row));
-    } catch (error) {
-      if (shortlistRequestIdsRef.current.get(candidateId) !== requestId) return;
-      const text = error instanceof Error ? error.message : '加入待定失败，请稍后重试。';
-      setShortlistErrors((current) => ({ ...current, [candidateId]: text }));
-      messageApi.error(text);
-    } finally {
-      if (shortlistRequestIdsRef.current.get(candidateId) === requestId) {
-        setShortlistLoading((current) => ({ ...current, [candidateId]: false }));
-      }
-    }
-  }
 
   const columns: ColumnsType<TalentJobSearchRecord> = [
     { title: '候选人', dataIndex: 'candidateName', key: 'candidateName' },
@@ -169,24 +103,7 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
       key: 'actions',
       fixed: 'right',
       width: 144,
-      render: (_, row) => (
-        <Space size={8}>
-          <Button type="link" onClick={() => void openDetail(row.candidateId)}>查看简历</Button>
-          {canShortlist ? (
-            row.shortlisted ? <Tag color="blue">已加入待定</Tag> : (
-              <Button
-                type="link"
-                loading={shortlistLoading[row.candidateId]}
-                disabled={shortlistLoading[row.candidateId]}
-                onClick={() => void addToShortlist(row.candidateId)}
-              >
-                加入待定
-              </Button>
-            )
-          ) : null}
-          {shortlistErrors[row.candidateId] ? <span role="alert">{shortlistErrors[row.candidateId]}</span> : null}
-        </Space>
-      ),
+      render: (_, row) => <Button type="link" onClick={() => setDetailCandidateId(row.candidateId)}>查看简历</Button>,
     },
   ];
 
@@ -248,19 +165,7 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
           />
         </Card>
       </Space>
-      <Drawer title="简历详情" open={detailOpen} onClose={closeDetail} loading={detailLoading} width={760}>
-        {detailError ? <Empty description={detailError} /> : detail ? (
-          <Descriptions bordered column={1}>
-            <Descriptions.Item label="候选人">{detail.candidateName ?? '未命名候选人'}</Descriptions.Item>
-            <Descriptions.Item label="学历">{detail.highestEducation ?? '未填写'}</Descriptions.Item>
-            <Descriptions.Item label="工作年限">{detail.workYears ?? '未填写'}</Descriptions.Item>
-            <Descriptions.Item label="期望职位">{detail.expectedPosition ?? '未填写'}</Descriptions.Item>
-            <Descriptions.Item label="期望薪资">{detail.expectedSalary ?? '未填写'}</Descriptions.Item>
-            <Descriptions.Item label="技能">{detail.skills.join('、') || '未填写'}</Descriptions.Item>
-            <Descriptions.Item label="匹配职位">{detail.matchingJobs.map((job) => `${job.title}（${job.matchType === 'exact' ? '精确匹配' : '扩展匹配'}）`).join('、') || '未填写'}</Descriptions.Item>
-          </Descriptions>
-        ) : <Empty description="暂无简历详情" />}
-      </Drawer>
+      <CandidateResumeDrawer candidateId={detailCandidateId} onClose={() => setDetailCandidateId(undefined)} session={session} />
     </>
   );
 }
