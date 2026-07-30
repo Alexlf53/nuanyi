@@ -263,7 +263,7 @@ export class AuthRepository implements AuthRepositoryPort {
             role: {
               surface: 'enterprise',
               AND: [
-                { OR: [{ statusLabel: null }, { statusLabel: { not: '停用' } }] },
+                { status: 'active' },
                 { OR: [{ companyId: null }, { companyId }] },
               ],
             },

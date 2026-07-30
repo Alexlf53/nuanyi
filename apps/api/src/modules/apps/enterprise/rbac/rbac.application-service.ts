@@ -102,7 +102,7 @@ export class EnterpriseRbacApplicationService {
     const normalizedRoleIds = this.normalizeRoleIds(roleIds);
     for (const roleId of normalizedRoleIds) {
       const role = await this.requireBindableRole(roleId, companyId);
-      if (role.statusLabel === '停用') {
+      if (role.roleStatus === 'disabled') {
         throw new ConflictException('停用角色不允许绑定');
       }
     }

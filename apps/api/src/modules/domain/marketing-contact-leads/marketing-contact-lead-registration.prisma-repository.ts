@@ -53,7 +53,7 @@ export class MarketingContactLeadRegistrationPrismaRepository {
                 surface: 'enterprise',
                 code: EnterpriseRoleCode.Admin,
                 companyId: null,
-                OR: [{ statusLabel: null }, { statusLabel: { not: '停用' } }],
+                status: 'active',
               },
               select: { id: true },
             })

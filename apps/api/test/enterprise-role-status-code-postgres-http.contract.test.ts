@@ -8,7 +8,7 @@ import { AppModule } from '../src/app.module';
 import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 
-type ApiResponse<T> = { success: boolean; data?: T; error?: { code: string; message: string } };
+type ApiResponse<T> = { success: boolean; data?: T; error?: { code: string; message: string }; message?: string | string[] };
 type EnterpriseRole = {
   roleId: string;
   roleName: string;
@@ -44,7 +44,7 @@ async function approveCompany(prisma: PrismaService, companyId: string) {
   });
 }
 
-async function enterpriseToken(prisma: PrismaService, baseUrl: string, companyId: string) {
+async function enterpriseToken(prisma: PrismaService, baseUrl: string, companyId: string, roleId?: string) {
   const password = createPasswordHash('123456');
   const account = await prisma.authAccount.create({
     data: {
@@ -54,7 +54,7 @@ async function enterpriseToken(prisma: PrismaService, baseUrl: string, companyId
     },
   });
   const role = await prisma.rbacRole.findFirstOrThrow({ where: { surface: 'enterprise', code: EnterpriseRoleCode.Admin, companyId: null } });
-  await prisma.rbacAccountRole.create({ data: { accountId: account.id, roleId: role.id } });
+  await prisma.rbacAccountRole.create({ data: { accountId: account.id, roleId: roleId ?? role.id } });
   const login = await request<{ token: string }>(baseUrl, '/api/v1/enterprise/auth/login/password', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: account.phone, password: '123456' }),
   });
@@ -68,7 +68,7 @@ async function main() {
   process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
   const companyId = `role-status-company-${randomUUID()}`;
   const runtime = await boot();
-  let accountId: string | undefined;
+  const accountIds: string[] = [];
   let customRoleId: string | undefined;
   try {
     await approveCompany(runtime.prisma, companyId);
@@ -108,6 +108,20 @@ async function main() {
     assert.equal(disabled.body.data?.roleStatus, 'disabled');
     assert.equal(disabled.body.data?.statusLabel, '停用');
 
+    const deniedBinding = await request<ApiResponse<unknown>>(runtime.baseUrl, `/api/v1/enterprise/accounts/${admin.accountId}/roles`, {
+      method: 'PUT', headers,
+      body: JSON.stringify({ roleIds: [customRoleId] }),
+    });
+    assert.equal(deniedBinding.status, 409, JSON.stringify(deniedBinding.body));
+    assert.equal(deniedBinding.body.message, '停用角色不允许绑定');
+
+    const disabledRoleAccount = await enterpriseToken(runtime.prisma, runtime.baseUrl, companyId, `enterprise:${customRoleId}`);
+    accountIds.push(disabledRoleAccount.accountId);
+    const disabledRoleAccess = await request<ApiResponse<unknown>>(runtime.baseUrl, '/api/v1/enterprise/applications', {
+      headers: { authorization: `Bearer ${disabledRoleAccount.token}` },
+    });
+    assert.equal(disabledRoleAccess.status, 403, JSON.stringify(disabledRoleAccess.body));
+
     const listedDisabled = await request<ApiResponse<{ items: EnterpriseRole[] }>>(runtime.baseUrl, '/api/v1/enterprise/roles', { headers });
     const disabledRole = listedDisabled.body.data?.items.find((role) => role.roleId === customRoleId);
     assert.ok(disabledRole);
@@ -121,10 +135,13 @@ async function main() {
     assert.equal(enabled.body.data?.roleStatus, 'active');
     assert.equal(enabled.body.data?.statusLabel, '启用');
   } finally {
-    if (accountId) {
-      await runtime.prisma.authSession.deleteMany({ where: { accountId } });
-      await runtime.prisma.rbacAccountRole.deleteMany({ where: { accountId } });
-      await runtime.prisma.authAccount.deleteMany({ where: { id: accountId } });
+    accountIds.push(...(await runtime.prisma.authAccount.findMany({
+      where: { companyId }, select: { id: true },
+    })).map((account) => account.id));
+    if (accountIds.length > 0) {
+      await runtime.prisma.authSession.deleteMany({ where: { accountId: { in: accountIds } } });
+      await runtime.prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accountIds } } });
+      await runtime.prisma.authAccount.deleteMany({ where: { id: { in: accountIds } } });
     }
     if (customRoleId) await runtime.prisma.rbacRole.deleteMany({ where: { id: `enterprise:${customRoleId}` } });
     await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId } });
