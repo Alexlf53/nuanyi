@@ -119,7 +119,7 @@ function toApplicationStatus(value?: string): DeliveryStatus {
     return ApplicationStatus.Submitted;
   }
   if (value === 'matched') {
-    return ApplicationStatus.SuitablePendingInvite;
+    return ApplicationStatus.Viewed;
   }
   if (value === 'not_matched') {
     return ApplicationStatus.NotSuitable;

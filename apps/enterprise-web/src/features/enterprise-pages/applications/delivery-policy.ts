@@ -44,7 +44,6 @@ export function getVisibleDeliveryStatuses(): VisibleDeliveryStatus[] {
 export function getDeliveryDisplayStatus(status: DeliveryStatus): VisibleDeliveryStatus {
   switch (status) {
     case ApplicationStatus.Processing:
-    case ApplicationStatus.ContinueProcessing:
     case ApplicationStatus.CompanyTimeout:
     case ApplicationStatus.InviteTimeout:
     case ApplicationStatus.PlatformFollowing:
@@ -72,8 +71,6 @@ export function resolveDeliveryStatusMeta(status: DeliveryStatus): { label: stri
 export function getDeliveryStatusNote(status: DeliveryStatus): string | undefined {
   switch (status) {
     case ApplicationStatus.Processing:
-      return '历史记录提示：该记录来自旧流程，后续请直接给出合适、不合适或邀约面试结果。';
-    case ApplicationStatus.ContinueProcessing:
       return '历史记录提示：该记录来自旧流程，后续请直接给出合适、不合适或邀约面试结果。';
     case ApplicationStatus.CompanyTimeout:
       return '历史提醒：该记录曾因反馈超时被标记，不属于企业端新的简历匹配状态。';
@@ -113,7 +110,7 @@ export function getDeliveryActionAvailability(
       return {
         mark_viewed: { enabled: false, reason: '当前已是企业已查看状态' },
         mark_not_suitable: { enabled: true },
-        cancel: { enabled: true },
+        cancel: { enabled: false, reason: '仅待查看投递可取消' },
         invite_interview: { enabled: true },
       };
     case ApplicationStatus.NotSuitable:
@@ -134,7 +131,6 @@ export function getDeliveryActionAvailability(
         cancel: { enabled: false, reason: '已进入面试阶段，请在面试流程中继续处理' },
         invite_interview: { enabled: false, reason: '已存在面试邀约或面试记录' },
       };
-    case ApplicationStatus.ContinueProcessing:
     case ApplicationStatus.Processing:
       return {
         mark_viewed: { enabled: false, reason: '历史兼容状态，等待系统返回可执行操作' },

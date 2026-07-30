@@ -3,9 +3,6 @@ export enum ApplicationStatus {
   Viewed = 'viewed',
   /** @deprecated 简历匹配状态不再保留“企业处理中”，仅保留历史兼容。 */
   Processing = 'processing',
-  /** @deprecated 简历匹配状态不再保留“继续处理中”，企业应直接标记合适、不合适、取消或邀约面试。 */
-  ContinueProcessing = 'continue_processing',
-  SuitablePendingInvite = 'suitable_pending_invite',
   NotSuitable = 'not_suitable',
   Cancelled = 'cancelled',
   /** @deprecated 超时状态应迁移到 delivery_leads.status 或 SLA 待办，不再作为简历匹配状态新增使用。 */

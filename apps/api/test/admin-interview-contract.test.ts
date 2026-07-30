@@ -84,7 +84,6 @@ async function runAdminInterviewContract() {
   };
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
-  await enterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备 admin 面试聚合' });
   const invited = await enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
@@ -145,7 +144,6 @@ async function runAdminInterviewContract() {
   const rejectAdminRequest = {
     requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
   };
-  await rejectEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备 not passed' });
   const rejectInvited = await rejectEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
   const rejectInterviewId = rejectInvited.interview?.interviewId as string;
   await rejectMiniappController.accept(rejectInterviewId, 'user-demo-1', {});
@@ -190,9 +188,6 @@ async function runAdminInterviewContract() {
   const pendingConfirmationAdminRequest = {
     requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
   };
-  await pendingConfirmationEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', {
-    remark: '准备 pending confirmation 错误形态',
-  });
   const pendingConfirmationInvite = await pendingConfirmationEnterpriseService.inviteInterview(
     enterpriseScope,
     'application-demo-1',
@@ -225,7 +220,6 @@ async function runAdminInterviewContract() {
       new AuthorizationPolicyService(),
     ),
   );
-  await cancelledEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备取消态' });
   const cancelledInvite = await cancelledEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
   const cancelledInterviewId = cancelledInvite.interview?.interviewId as string;
   const cancelled = await cancelledEnterpriseInterviewController.cancel(
@@ -269,7 +263,6 @@ async function runAdminInterviewContract() {
   const platformRejectAdminRequest = {
     requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
   };
-  await platformRejectEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备平台改拒绝态' });
   const platformRejectInvite = await platformRejectEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
   const platformRejectInterviewId = platformRejectInvite.interview?.interviewId as string;
   const rejectedByPlatform = await platformRejectAdminController.setStatus(
@@ -337,7 +330,6 @@ async function runAdminInterviewContract() {
   const platformPendingAdminRequest = {
     requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
   };
-  await platformPendingEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备平台改待面试' });
   const platformPendingInvite = await platformPendingEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
   const platformPendingInterviewId = platformPendingInvite.interview?.interviewId as string;
   const pendingByPlatform = await platformPendingAdminController.setStatus(
@@ -365,7 +357,6 @@ async function runAdminInterviewContract() {
   const platformExpiredAdminRequest = {
     requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
   };
-  await platformExpiredEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备平台改超时' });
   const platformExpiredInvite = await platformExpiredEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
   const platformExpiredInterviewId = platformExpiredInvite.interview?.interviewId as string;
   const expiredByPlatform = await platformExpiredAdminController.setStatus(
@@ -393,7 +384,6 @@ async function runAdminInterviewContract() {
   const missingReasonAdminRequest = {
     requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
   };
-  await missingReasonEnterpriseService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备平台原因必填' });
   const missingReasonInvite = await missingReasonEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
   const missingReasonInterviewId = missingReasonInvite.interview?.interviewId as string;
   await assert.rejects(

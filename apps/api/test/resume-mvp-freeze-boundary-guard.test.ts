@@ -13,7 +13,6 @@ import { readWorkspaceFile } from './support/source-test-support';
 const resumeMvpApplicationStatuses = [
   ApplicationStatus.Submitted,
   ApplicationStatus.Viewed,
-  ApplicationStatus.SuitablePendingInvite,
   ApplicationStatus.NotSuitable,
   ApplicationStatus.Cancelled,
   ApplicationStatus.InterviewInvited,
@@ -94,11 +93,6 @@ function runResumeMvpFreezeBoundaryGuard() {
   for (const status of resumeMvpApplicationStatuses) {
     assert.equal(applicationStatusMeta[status].value, status);
   }
-  assert.equal(
-    applicationStatusMeta[ApplicationStatus.ContinueProcessing].description.includes('历史兼容'),
-    true,
-    'continue_processing must remain marked as legacy compatibility, not a current write target',
-  );
 
   for (const status of resumeMvpLeadStatuses) {
     assert.equal(
@@ -116,6 +110,8 @@ function runResumeMvpFreezeBoundaryGuard() {
   }
 
   const contractsSource = readWorkspaceFile('packages/shared-kernel/src/contracts/index.ts');
+  const applicationStatusSource = readWorkspaceFile('packages/shared-kernel/src/status/application.ts');
+  const permissionSource = readWorkspaceFile('packages/shared-kernel/src/permissions/index.ts');
   const enterpriseApplicationQuery = extractInterfaceSource(contractsSource, 'EnterpriseApplicationQueryDto');
   const interviewReadQuery = extractInterfaceSource(contractsSource, 'InterviewReadQueryDto');
   const adminLeadQuery = extractInterfaceSource(contractsSource, 'AdminApplicationLeadQueryDto');
@@ -135,6 +131,16 @@ function runResumeMvpFreezeBoundaryGuard() {
     true,
     'admin lead pool query is the only resume MVP read query allowed to combine application and lead statuses',
   );
+  for (const removedToken of [
+    ['mark', 'suitable'].join('_'),
+    ['suitable', 'pending', 'invite'].join('_'),
+    ['continue', 'processing'].join('_'),
+    ['enterprise', 'talent', 'shortlist'].join('.'),
+  ]) {
+    assert.equal(contractsSource.includes(removedToken), false);
+    assert.equal(applicationStatusSource.includes(removedToken), false);
+    assert.equal(permissionSource.includes(removedToken), false);
+  }
 }
 
 runResumeMvpFreezeBoundaryGuard();

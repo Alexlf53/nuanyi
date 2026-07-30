@@ -47,6 +47,24 @@ export class AppMaterialAccessLookup implements MaterialAccessLookupPort {
       };
     }
 
+    const avatar = await this.prisma.file.findFirst({
+      where: { id: materialId, ownerType: 'user', purpose: 'profile_avatar' },
+      select: { id: true, ownerId: true, publicUrl: true },
+    });
+    if (avatar) {
+      const applications = await this.prisma.application.findMany({
+        where: { userId: avatar.ownerId },
+        distinct: ['companyId'],
+        select: { companyId: true },
+      });
+      return {
+        materialId: avatar.id,
+        candidateUserId: avatar.ownerId,
+        enterpriseCompanyIds: applications.map((application) => application.companyId),
+        fileUrl: avatar.publicUrl,
+      };
+    }
+
     const companyFile = await this.prisma.file.findFirst({
       where: {
         id: materialId,

@@ -1368,7 +1368,6 @@ export interface MiniappRecordDateQueryDto extends DateRangeQuery {
 
 export const enterpriseApplicationActionCodes = [
   'mark_viewed',
-  'mark_suitable',
   'mark_not_suitable',
   'cancel',
   'invite_interview',
@@ -1387,43 +1386,21 @@ export function isEnterpriseApplicationActionAvailable(
   status: ApplicationStatus,
   action: EnterpriseApplicationActionCode,
 ): boolean {
-  const activeStatuses = new Set<ApplicationStatus>([
-    ApplicationStatus.Submitted,
-    ApplicationStatus.Viewed,
-    ApplicationStatus.ContinueProcessing,
-    ApplicationStatus.SuitablePendingInvite,
-  ]);
-
-  if (!activeStatuses.has(status)) {
-    return false;
+  if (status === ApplicationStatus.Submitted) {
+    return action === 'mark_viewed' || action === 'cancel';
   }
 
-  if (status === ApplicationStatus.SuitablePendingInvite) {
-    return action !== 'mark_suitable' && action !== 'mark_viewed';
+  if (status === ApplicationStatus.Viewed) {
+    return action === 'mark_not_suitable' || action === 'invite_interview';
   }
 
-  if (action === 'mark_viewed') {
-    return status === ApplicationStatus.Submitted;
-  }
-
-  if (action === 'invite_interview') {
-    return status === ApplicationStatus.Submitted;
-  }
-
-  return true;
+  return false;
 }
 
 export function getEnterpriseApplicationActionDisabledReason(
   status: ApplicationStatus,
   action: EnterpriseApplicationActionCode,
 ): string {
-  if (
-    status === ApplicationStatus.SuitablePendingInvite &&
-    action === 'mark_suitable'
-  ) {
-    return '简历已标记为合适待邀约';
-  }
-
   if (action === 'mark_viewed') {
     return '仅待查看投递可标记为已查看';
   }
@@ -1441,7 +1418,7 @@ export function getEnterpriseApplicationActionDisabledReason(
   }
 
   if (action === 'invite_interview') {
-    return '仅已投递或已通过初筛可邀约面试';
+    return '仅已查看投递可邀约面试';
   }
 
   return '当前状态不可执行该动作';
@@ -1450,7 +1427,11 @@ export function getEnterpriseApplicationActionDisabledReason(
 export function getEnterpriseApplicationAvailableActions(
   status: ApplicationStatus,
 ): EnterpriseApplicationAvailableActionDto[] {
-  return enterpriseApplicationActionCodes.map((action) => {
+  const actionCodes = status === ApplicationStatus.Viewed
+    ? ['mark_not_suitable', 'invite_interview'] as const
+    : enterpriseApplicationActionCodes;
+
+  return actionCodes.map((action) => {
     const enabled = isEnterpriseApplicationActionAvailable(status, action);
 
     return {
@@ -1461,10 +1442,6 @@ export function getEnterpriseApplicationAvailableActions(
         : getEnterpriseApplicationActionDisabledReason(status, action),
     };
   });
-}
-
-export interface MarkEnterpriseApplicationSuitableRequestDto {
-  remark?: string;
 }
 
 export interface MarkEnterpriseApplicationNotSuitableRequestDto {
@@ -1620,7 +1597,11 @@ export interface MaskedResumeSnapshotDto {
   userId: string;
   name?: string;
   mobileMasked?: string;
-  basicInfo: Omit<ResumeBasicInfoDto, 'mobile'> & { mobile?: string };
+  basicInfo: Omit<ResumeBasicInfoDto, 'mobile' | 'wechat'> & {
+    mobile?: string;
+    wechat?: string;
+    avatarUrl?: string;
+  };
   disabilityInfo: ResumeDisabilityInfoDto;
   jobExpectations: ResumeJobExpectationDto[];
   experienceSummary: ResumeExperienceSummaryDto;
@@ -1852,7 +1833,6 @@ export interface EnterpriseCandidateByJobListItemDto extends EnterpriseCandidate
   matchScore?: number;
   matchType?: 'exact' | 'expanded';
   updatedAt: string;
-  shortlisted: boolean;
 }
 
 export interface EnterpriseCandidateByJobMatchedJobDto {
@@ -1891,16 +1871,6 @@ export interface EnterpriseCandidateByJobListResponseDto {
 
 export interface EnterpriseCandidateByJobDetailDto extends EnterpriseCandidateDetailDto {
   matchingJobs: EnterpriseCandidateByJobMatchedJobDto[];
-}
-
-export interface EnterpriseCandidateByJobShortlistDto {
-  candidateId: string;
-  shortlistedAt: string;
-}
-
-export interface EnterpriseCandidateByJobShortlistWriteResponseDto {
-  shortlist: EnterpriseCandidateByJobShortlistDto;
-  created: boolean;
 }
 
 export interface AdminApplicationLeadQueryDto {
@@ -2012,8 +1982,6 @@ export interface EnterpriseWorkbenchSummaryDto {
     pendingCount: number;
     submittedCount: number;
     viewedCount: number;
-    suitablePendingInviteCount: number;
-    continueProcessingCount: number;
   };
   interviews: {
     pendingConfirmationCount: number;

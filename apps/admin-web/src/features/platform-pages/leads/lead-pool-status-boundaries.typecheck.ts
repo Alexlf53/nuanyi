@@ -36,7 +36,7 @@ const pageSource = readFileSync(new URL('./leads-page.tsx', import.meta.url), 'u
   'value === DeliveryLeadStatus.ContactedUser',
   'value === DeliveryLeadStatus.Done',
   'return ApplicationStatus.Submitted;',
-  'return ApplicationStatus.SuitablePendingInvite;',
+  'return ApplicationStatus.Viewed;',
   'return ApplicationStatus.NotSuitable;',
   'return undefined;',
   'applicationStatus === ApplicationStatus.Submitted || applicationStatus === ApplicationStatus.Viewed',
@@ -51,8 +51,6 @@ const pageSource = readFileSync(new URL('./leads-page.tsx', import.meta.url), 'u
   '310101199001010000',
   'DISABILITY-PRIVATE',
   'private.example.com',
-  'ContinueProcessing',
-  'continue_processing',
 ].forEach((forbiddenToken) => {
   if (mapperSource.includes(forbiddenToken) || pageSource.includes(forbiddenToken)) {
     throw new Error(`Lead pool status boundary regressed: ${forbiddenToken}`);

@@ -85,13 +85,6 @@ function toEnterpriseWorkbenchSummaryViewModel(
         suffix: '份',
       },
       {
-        key: 'processingApplications',
-        stage: 'applications',
-        title: '继续处理中',
-        value: summary.applications.continueProcessingCount,
-        suffix: '份',
-      },
-      {
         key: 'pendingInterviews',
         stage: 'interviews',
         title: '待确认面试',

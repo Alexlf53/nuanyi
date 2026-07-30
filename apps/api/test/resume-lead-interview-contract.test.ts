@@ -362,7 +362,6 @@ async function runInterviewE2ESmokeContract() {
   );
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
-  await enterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备主链路 smoke' });
   const invited = await enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
@@ -435,9 +434,6 @@ async function runInterviewE2ESmokeContract() {
     new MiniappInterviewApplicationService(notPassedDomain, notPassedMessageService),
     new MiniappSessionService(),
   );
-  await notPassedEnterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-1', {
-    remark: '准备未通过主链路 smoke',
-  });
   const notPassedInvite = await notPassedEnterpriseApplicationService.inviteInterview(
     enterpriseScope,
     'application-demo-1',
@@ -573,7 +569,6 @@ async function runInterviewPersistenceBoundaryContract() {
   const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain);
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
-  await enterpriseApplicationService.markSuitable(enterpriseScope, 'application-demo-1', { remark: '准备持久化边界测试' });
   const invited = await enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
