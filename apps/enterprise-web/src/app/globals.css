@@ -98,12 +98,37 @@ a {
 }
 
 .enterprise-header-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
+  max-width: min(360px, 48vw);
+  padding: 6px 10px 6px 12px;
+  cursor: pointer;
+  background: #f5f5f5;
+  border: 0;
+  border-radius: 6px;
+  text-align: left;
+}
+
+.enterprise-header-account:hover {
+  background: #f0f0f0;
+}
+
+.enterprise-header-account:focus-visible {
+  outline: 2px solid #1677ff;
+  outline-offset: 2px;
+}
+
+.enterprise-header-account-text {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
 }
 
 .enterprise-header-company-name,
 .enterprise-header-account-name {
-  max-width: 240px;
+  max-width: 280px;
   overflow: hidden;
   color: #1f2937;
   font-size: 14px;
@@ -117,8 +142,18 @@ a {
 }
 
 .enterprise-header-account-name,
-.enterprise-header-account-divider {
+.enterprise-header-account-arrow {
   color: #6b7280;
+}
+
+.enterprise-header-account-name {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.enterprise-header-account-arrow {
+  flex: 0 0 auto;
+  font-size: 11px;
 }
 
 .enterprise-mobile-nav {

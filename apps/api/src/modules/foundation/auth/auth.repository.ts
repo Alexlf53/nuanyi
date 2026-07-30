@@ -5,7 +5,7 @@ import {
   enterpriseAdminPermissions,
 } from '@nuanyi/shared-kernel';
 import { PrismaService } from '../database/prisma.service';
-import { AuthAccountRecord, AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface, AuthVerificationCodeRecord } from './auth.contracts';
+import { AuthAccountRecord, AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface, AuthVerificationCodeRecord, EnterpriseSessionIdentity } from './auth.contracts';
 
 function hashPassword(password: string, salt: string) {
   return scryptSync(password, salt, 64).toString('hex');
@@ -104,6 +104,45 @@ export class AuthRepository implements AuthRepositoryPort {
     return [...this.accounts.values()].find(
       (item) => item.surface === 'admin' && (item.phone === credential || item.accountKey === credential),
     ) ?? null;
+  }
+
+  async getEnterpriseSessionIdentity(account: AuthAccountRecord): Promise<EnterpriseSessionIdentity> {
+    if (account.surface !== 'enterprise' || !account.companyId) {
+      throw new Error('企业账号缺少公司身份');
+    }
+
+    if (!this.hasDatabase()) {
+      return {
+        companyName: '暖益演示企业',
+        accountName: account.displayName ?? account.accountKey,
+      };
+    }
+
+    const onboarding = await this.prisma!.companyOnboardingAuditTask.findUnique({
+      where: { companyId: account.companyId },
+      select: { companyName: true, companyShortName: true },
+    });
+    if (onboarding) {
+      return {
+        companyName: onboarding.companyName,
+        companyShortName: onboarding.companyShortName ?? undefined,
+        accountName: account.displayName ?? account.accountKey,
+      };
+    }
+
+    const marketingLead = await this.prisma!.marketingContactLead.findFirst({
+      where: { identity: 'enterprise', phone: account.phone },
+      orderBy: { createdAt: 'desc' },
+      select: { companyName: true },
+    });
+    if (!marketingLead?.companyName) {
+      throw new Error('企业账号缺少公司名称');
+    }
+
+    return {
+      companyName: marketingLead.companyName,
+      accountName: account.displayName ?? account.accountKey,
+    };
   }
 
   async saveVerificationCode(code: AuthVerificationCodeRecord) {

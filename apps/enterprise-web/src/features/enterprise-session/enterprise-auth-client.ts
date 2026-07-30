@@ -112,6 +112,8 @@ function requireEnterpriseSession(value: unknown): EnterpriseAuthSession {
     || !(value as Partial<EnterpriseAuthSession>).permissions?.every((permission) => Object.values(EnterprisePermissionCode).includes(permission))
     || typeof (value as Partial<EnterpriseAuthSession>).companyId !== 'string'
     || typeof (value as Partial<EnterpriseAuthSession>).accountId !== 'string'
+    || typeof (value as Partial<EnterpriseAuthSession>).companyName !== 'string'
+    || typeof (value as Partial<EnterpriseAuthSession>).accountName !== 'string'
     || !hasEnterpriseRoles(value as Partial<EnterpriseAuthSession>)
   ) {
     throw new EnterpriseAuthApiError('登录接口响应格式错误', 502);
@@ -119,9 +121,9 @@ function requireEnterpriseSession(value: unknown): EnterpriseAuthSession {
 
   const session = value as EnterpriseAuthSession;
   if (
-    (session.companyName !== undefined && typeof session.companyName !== 'string')
+    !session.companyName.trim()
+    || !session.accountName.trim()
     || (session.companyShortName !== undefined && typeof session.companyShortName !== 'string')
-    || (session.accountName !== undefined && typeof session.accountName !== 'string')
   ) {
     throw new EnterpriseAuthApiError('登录接口响应格式错误', 502);
   }

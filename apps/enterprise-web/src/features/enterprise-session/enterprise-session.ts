@@ -15,9 +15,9 @@ export interface EnterpriseAuthSession {
   roles: EnterpriseRoleCode[];
   companyId: string;
   accountId: string;
-  companyName?: string;
+  companyName: string;
   companyShortName?: string;
-  accountName?: string;
+  accountName: string;
 }
 
 export function saveEnterpriseSession(session: EnterpriseAuthSession): void {
@@ -118,9 +118,9 @@ function parseEnterpriseAuthSession(value: string): EnterpriseAuthSession {
       roles: resolveEnterpriseRoles(parsed.roles),
       companyId: parsed.companyId,
       accountId: parsed.accountId,
-      companyName: normalizeOptionalSessionName(parsed.companyName),
+      companyName: requireSessionName(parsed.companyName),
       companyShortName: normalizeOptionalSessionName(parsed.companyShortName),
-      accountName: normalizeOptionalSessionName(parsed.accountName),
+      accountName: requireSessionName(parsed.accountName),
     };
   } catch {
     throw new Error('企业登录状态无效，请重新登录');
@@ -136,16 +136,24 @@ function normalizeOptionalSessionName(value: unknown): string | undefined {
   return normalized ? normalized : undefined;
 }
 
+function requireSessionName(value: unknown): string {
+  const name = normalizeOptionalSessionName(value);
+  if (!name) {
+    throw new Error('invalid session identity');
+  }
+  return name;
+}
+
 function resolveEnterpriseAccountName(session: EnterpriseAuthSession): string {
-  return session.accountName ?? '未同步账号名称';
+  return session.accountName;
 }
 
 function resolveEnterpriseCompanyName(session: EnterpriseAuthSession): string {
-  return session.companyName ?? '待同步企业名称';
+  return session.companyName;
 }
 
 function resolveEnterpriseCompanyShortName(session: EnterpriseAuthSession): string {
-  return session.companyShortName ?? session.companyName ?? '待同步企业名称';
+  return session.companyShortName ?? session.companyName;
 }
 
 function isEnterprisePermissionCodeList(value: unknown): value is EnterprisePermissionCode[] {

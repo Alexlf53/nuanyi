@@ -8,6 +8,7 @@ import {
   AuditOutlined,
   CalendarOutlined,
   DashboardOutlined,
+  DownOutlined,
   FileSearchOutlined,
   LogoutOutlined,
   SettingOutlined,
@@ -16,7 +17,7 @@ import {
 } from '@ant-design/icons';
 import {
   Breadcrumb,
-  Button,
+  Dropdown,
   Flex,
   Layout,
   Menu,
@@ -175,17 +176,34 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
               </Space>
             </Space>
 
-            <Space className="enterprise-header-account" size={12}>
-              <span className="enterprise-header-company-name" title={session.company.name}>{session.company.name}</span>
-              <span className="enterprise-header-account-divider" aria-hidden="true">|</span>
-              <span className="enterprise-header-account-name" title={session.account.name}>{session.account.name}</span>
-              <Button type="link" icon={<SettingOutlined />} onClick={() => setCurrentPasswordOpen(true)}>
-                修改密码
-              </Button>
-              <Button type="link" icon={<LogoutOutlined />} onClick={handleLogout}>
-                退出登录
-              </Button>
-            </Space>
+            <Dropdown
+              trigger={['click']}
+              menu={{
+                items: [
+                  {
+                    key: 'change-password',
+                    icon: <SettingOutlined />,
+                    label: '修改密码',
+                    onClick: () => setCurrentPasswordOpen(true),
+                  },
+                  {
+                    key: 'logout',
+                    icon: <LogoutOutlined />,
+                    label: '退出登录',
+                    danger: true,
+                    onClick: handleLogout,
+                  },
+                ],
+              }}
+            >
+              <button type="button" className="enterprise-header-account" aria-label="账户菜单">
+                <span className="enterprise-header-account-text">
+                  <span className="enterprise-header-company-name" title={session.company.name}>{session.company.name}</span>
+                  <span className="enterprise-header-account-name" title={session.account.name}>{session.account.name}</span>
+                </span>
+                <DownOutlined className="enterprise-header-account-arrow" aria-hidden="true" />
+              </button>
+            </Dropdown>
           </Flex>
         </Header>
 
