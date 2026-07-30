@@ -67,22 +67,6 @@ export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
     ],
   },
   {
-    label: '人才银行',
-    key: '/talent-search',
-    children: [
-      {
-        label: '人才搜索',
-        href: '/candidates',
-        requiredPermission: EnterprisePermissionCode.ApplicationView,
-      },
-      {
-        label: '人才推荐',
-        href: '/candidates/by-job',
-        requiredPermission: EnterprisePermissionCode.ApplicationView,
-      },
-    ],
-  },
-  {
     label: '面试管理',
     key: '/interview-management',
     children: [
@@ -90,6 +74,22 @@ export const enterpriseNavigationItems: EnterpriseNavigationItem[] = [
         label: '面试邀请',
         href: '/interviews',
         requiredPermission: EnterprisePermissionCode.InterviewView,
+      },
+    ],
+  },
+  {
+    label: '人才银行',
+    key: '/talent-search',
+    children: [
+      {
+        label: '全量人才搜索',
+        href: '/candidates',
+        requiredPermission: EnterprisePermissionCode.ApplicationView,
+      },
+      {
+        label: '职位人才推荐',
+        href: '/candidates/by-job',
+        requiredPermission: EnterprisePermissionCode.ApplicationView,
       },
     ],
   },

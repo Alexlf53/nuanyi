@@ -68,7 +68,7 @@ describe('enterprise navigation permissions', () => {
     );
 
     assert.deepEqual(findNavigationLabels(items, '/company-management'), ['公司认证', '公司主页']);
-    assert.deepEqual(findNavigationLabels(items, '/talent-search'), ['人才搜索', '人才推荐']);
+    assert.deepEqual(findNavigationLabels(items, '/talent-search'), ['全量人才搜索', '职位人才推荐']);
   });
 
   it('builds full clickable breadcrumbs for core enterprise pages', () => {
@@ -105,10 +105,10 @@ describe('enterprise navigation permissions', () => {
       ],
     );
     assert.deepEqual(
-      buildEnterpriseBreadcrumbItems(getActiveNavigationLeafItem(session, '/candidates/by-job'), '人才推荐').map(toBreadcrumbSnapshot),
+      buildEnterpriseBreadcrumbItems(getActiveNavigationLeafItem(session, '/candidates/by-job'), '职位人才推荐').map(toBreadcrumbSnapshot),
       [
         '人才银行->/candidates',
-        '人才推荐',
+        '职位人才推荐',
       ],
     );
     assert.deepEqual(

@@ -283,7 +283,7 @@ const enterprisePageTitleMap: Record<string, string> = {
   '/company/benefits': '福利待遇',
   '/company/introduction': '公司介绍',
   '/company/talent-development': '人才发展',
-  '/candidates': '人才搜索',
-  '/candidates/by-job': '人才推荐',
+  '/candidates': '全量人才搜索',
+  '/candidates/by-job': '职位人才推荐',
   '/company/album': '公司相册',
 };
