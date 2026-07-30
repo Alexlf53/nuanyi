@@ -337,7 +337,7 @@ async function main() {
     assert.equal(statusOnly.followRecords.length, 0);
     assert.equal(await getUnifiedFollowupAuditCount(realRuntime.app, statusOnlyFixture.leadId), 1);
 
-    const suitable = assertSuccess<LeadDetail>(
+    const viewed = assertSuccess<LeadDetail>(
       await requestJson<ApiSuccess<LeadDetail> | ApiFailure>(
         realRuntime.baseUrl,
         unifiedPath(contentFixture.applicationId),
@@ -346,12 +346,12 @@ async function main() {
           headers: unifiedHeaders,
           body: JSON.stringify({
             contactTarget: 'enterprise',
-            applicationStatus: ApplicationStatus.SuitablePendingInvite,
+            applicationStatus: ApplicationStatus.Viewed,
           }),
         },
       ),
     );
-    assert.equal(suitable.applicationStatus, ApplicationStatus.SuitablePendingInvite);
+    assert.equal(viewed.applicationStatus, ApplicationStatus.Viewed);
     assert.equal(await getUnifiedFollowupAuditCount(realRuntime.app, contentFixture.leadId), 2);
 
     const invited = assertSuccess<LeadDetail>(

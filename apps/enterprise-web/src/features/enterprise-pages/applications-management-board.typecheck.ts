@@ -178,10 +178,6 @@ if (deliveryStatusMeta[ApplicationStatus.Submitted].label !== '已投递') {
   throw new Error('Delivery status labels must stay aligned with shared-kernel ApplicationStatus meta.');
 }
 
-if (resolveDeliveryStatusMeta(ApplicationStatus.ContinueProcessing).label !== applicationStatusMeta[ApplicationStatus.Viewed].label) {
-  throw new Error('Legacy continue_processing must resolve to a visible delivery status meta before rendering.');
-}
-
 if (mappedDelivery.maskedMobile !== '138****5678') {
   throw new Error('Enterprise delivery view model must keep mobile masked.');
 }
@@ -214,12 +210,6 @@ const viewedActions = getDeliveryActionAvailability(ApplicationStatus.Viewed);
 
 if (!viewedActions.mark_not_suitable.enabled || !viewedActions.invite_interview.enabled) {
   throw new Error('Viewed deliveries must allow the remaining enterprise follow-up actions.');
-}
-
-const continueProcessingActions = getDeliveryActionAvailability(ApplicationStatus.ContinueProcessing);
-
-if (continueProcessingActions.invite_interview.enabled) {
-  throw new Error('Legacy continue_processing must not remain a new invite_interview action target.');
 }
 
 const interviewInvitedActions = getDeliveryActionAvailability(ApplicationStatus.InterviewInvited);
@@ -323,10 +313,6 @@ if (!hasVisibleStatus(ApplicationStatus.Submitted)) {
 
 if (!hasVisibleStatus(ApplicationStatus.InterviewInvited)) {
   throw new Error('Enterprise visible delivery statuses must keep interview_invited as a match status filter option.');
-}
-
-if (hasVisibleStatus(ApplicationStatus.ContinueProcessing)) {
-  throw new Error('Enterprise visible delivery statuses must not expose continue_processing as a current match status option.');
 }
 
 if (hasVisibleStatus(ApplicationStatus.CompanyTimeout)) {

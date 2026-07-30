@@ -16,8 +16,6 @@ const summary = {
     pendingCount: 2,
     submittedCount: 4,
     viewedCount: 3,
-    suitablePendingInviteCount: 1,
-    continueProcessingCount: 2,
   },
   interviews: {
     pendingConfirmationCount: 4,

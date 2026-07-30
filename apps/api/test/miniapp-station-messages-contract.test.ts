@@ -117,14 +117,6 @@ async function runStationMessageContract() {
   assert.equal(afterApply.data.items[0]?.title, '投递成功');
   assert.equal(afterApply.data.items[0]?.relatedId, created.applicationId);
 
-  await enterpriseApplicationService.markSuitable(
-    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
-    created.applicationId,
-    { remark: '进入面试' },
-  );
-  let candidateMessages = await miniappMessageController.list('user-apply-ready');
-  assert.equal(candidateMessages.data.items.some((item) => item.summary === '企业认为您的简历与岗位较匹配，可能会继续邀约面试。'), true);
-
   const invited = await enterpriseApplicationService.inviteInterview(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
     created.applicationId,

@@ -70,6 +70,7 @@ export function toMaskedResumeSnapshot(resume: ResumeRecord) {
     basicInfo: {
       name: resume.basicInfo.name,
       mobileMasked: maskMobile(resume.basicInfo.mobile),
+      wechat: resume.basicInfo.wechat,
       gender: resume.basicInfo.gender,
       birthMonth: resume.basicInfo.birthMonth,
       highestEducation: resume.basicInfo.highestEducation,
@@ -121,7 +122,7 @@ export function toEnterpriseApplicationListItem(
   };
 }
 
-export function toEnterpriseApplicationDetail(application: ApplicationRecord) {
+export function toEnterpriseApplicationDetail(application: ApplicationRecord, avatarUrl?: string) {
   const masked = toMaskedResumeSnapshot(application.resumeSnapshot);
   return {
     ...toEnterpriseApplicationListItem(application),
@@ -134,6 +135,7 @@ export function toEnterpriseApplicationDetail(application: ApplicationRecord) {
       basicInfo: {
         ...masked.basicInfo,
         mobile: application.resumeSnapshot.basicInfo.mobile,
+        ...(avatarUrl ? { avatarUrl } : {}),
       },
       attachments: application.resumeSnapshot.attachments.map((attachment) => ({
         attachmentId: attachment.attachmentId,

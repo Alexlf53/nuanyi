@@ -32,7 +32,7 @@ export interface AuditLogWriteEvent {
   correlationId?: string;
   actorKind?: 'admin' | 'enterprise' | 'miniapp' | 'system';
   resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview' | 'role' | 'riskEvent' | 'riskRule' | 'systemConfig' | 'candidate' | 'session';
-  action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite' | 'shortlist' | 'login' | 'invalidate';
+  action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite' | 'login' | 'invalidate';
   outcome?: 'accepted' | 'rejected' | 'degraded' | 'denied';
   operatorName?: string;
   module?: string;
@@ -50,7 +50,7 @@ export interface AuditLogWriteEventEnvelope {
   correlationIdPresent: boolean;
   actorKind?: 'admin' | 'enterprise' | 'miniapp' | 'system';
   resourceKind?: 'auditTask' | 'material' | 'lead' | 'application' | 'interview' | 'role' | 'riskEvent' | 'riskRule' | 'systemConfig' | 'candidate' | 'session';
-  action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite' | 'shortlist' | 'login' | 'invalidate';
+  action?: 'review' | 'view' | 'assign' | 'follow' | 'complete' | 'update' | 'invite' | 'login' | 'invalidate';
   outcome?: 'accepted' | 'rejected' | 'degraded' | 'denied';
   operatorName?: string;
   module?: string;

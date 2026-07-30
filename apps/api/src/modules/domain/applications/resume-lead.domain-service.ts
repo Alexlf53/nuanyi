@@ -7,7 +7,6 @@ import {
   EnterpriseApplicationQueryDto,
   MarkEnterpriseApplicationViewedRequestDto,
   MarkEnterpriseApplicationNotSuitableRequestDto,
-  MarkEnterpriseApplicationSuitableRequestDto,
   TransitionInterviewRequestDto,
   EnterpriseInterviewQueryDto,
   MiniappInterviewQueryDto,
@@ -248,15 +247,6 @@ export class ResumeLeadDomainService {
   async cancelCandidateApplication(scope: CandidateScope, applicationId: string, input: { reason?: string }) {
     return this.applicationService.cancelCandidateApplication(scope, applicationId, input);
   }
-  async markEnterpriseApplicationSuitable(
-    scope: EnterpriseApplicationScope,
-    applicationId: string,
-    input: MarkEnterpriseApplicationSuitableRequestDto,
-    afterPersist?: Parameters<ResumeLeadApplicationDomainService['markEnterpriseApplicationSuitable']>[3],
-  ): Promise<ApplicationRecord> {
-    return this.applicationService.markEnterpriseApplicationSuitable(scope, applicationId, input, afterPersist);
-  }
-
   async markEnterpriseApplicationNotSuitable(
     scope: EnterpriseApplicationScope,
     applicationId: string,

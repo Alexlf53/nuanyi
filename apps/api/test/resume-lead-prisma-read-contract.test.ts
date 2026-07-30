@@ -329,7 +329,7 @@ function runInterviewPrismaMapperContract() {
       statusHistory: [
         {
           id: 'application-history-prisma-1',
-          fromStatus: ApplicationStatus.SuitablePendingInvite,
+          fromStatus: ApplicationStatus.Viewed,
           toStatus: ApplicationStatus.InterviewInvited,
           sourceType: 'enterprise',
           operatorId: 'enterprise-account-1',
@@ -571,7 +571,7 @@ async function runInterviewPrismaReadAdapterContract() {
     statusHistory: [
       {
         id: 'application-history-prisma-1',
-        fromStatus: ApplicationStatus.SuitablePendingInvite,
+        fromStatus: ApplicationStatus.Viewed,
         toStatus: ApplicationStatus.InterviewInvited,
         sourceType: 'enterprise' as const,
         operatorId: 'enterprise-account-1',

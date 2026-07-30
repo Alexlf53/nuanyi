@@ -30,6 +30,7 @@ type SeedPersistenceStage =
   | 'ensuring_readonly_role_permissions'
   | 'ensuring_readonly_account'
   | 'ensuring_readonly_role_binding'
+  | 'ensuring_company_onboarding'
   | 'ensuring_job'
   | 'ensuring_candidate';
 
@@ -133,6 +134,12 @@ async function main() {
       create: { accountId: account.id, roleId: role.id },
       update: {},
     });
+    stage = 'ensuring_company_onboarding';
+    await prisma.companyOnboardingAuditTask.upsert({
+      where: { companyId: COMPANY_ID },
+      create: companyOnboardingData(now),
+      update: companyOnboardingData(now),
+    });
     stage = 'checking_readonly_role_bindings';
     const existingReadonlyAccount = await prisma.authAccount.findUnique({
       where: { accountKey: READONLY_ACCOUNT_KEY },
@@ -228,6 +235,35 @@ async function main() {
   console.log('enterprise talent runtime seed completed');
 }
 
+function companyOnboardingData(now: Date) {
+  return {
+    id: 'local-enterprise-talent-runtime-onboarding',
+    auditType: 'company_onboarding',
+    companyId: COMPANY_ID,
+    adminMobile: PHONE,
+    companyName: '本地人才演示企业',
+    companyShortName: null,
+    unifiedSocialCreditCode: '91330100LOCAL300100',
+    legalPersonName: '本地演示负责人',
+    companyNature: '民营企业',
+    companySize: '20-99人',
+    industry: '互联网/软件/信息技术',
+    registeredAddress: '杭州市西湖区暖益路 3001 号',
+    accessibilityTags: [],
+    recruitmentContactName: '本地演示招聘负责人',
+    recruitmentContactMobile: PHONE,
+    companyBenefits: [],
+    authStatus: 'approved',
+    status: 'approved',
+    rejectReason: null,
+    submittedAt: now,
+    reviewedAt: now,
+    latestUpdatedAt: now,
+    uniqueKey: 'local-enterprise-talent-runtime-onboarding',
+    reviewerId: 'local-enterprise-talent-runtime-reviewer',
+  };
+}
+
 function errorCategory(error: unknown): string {
   if (!error || typeof error !== 'object') {
     return 'unexpected';
@@ -257,7 +293,7 @@ function jobData(now: Date, accountId: string) {
     tags: ['本地演示'],
     accessibilityTags: ['无障碍办公'],
     benefits: [],
-    description: '仅用于本地企业按职位人才搜索和待定验收。',
+    description: '仅用于本地企业按职位人才搜索验收。',
     province: '浙江省',
     city: '杭州市',
     district: '西湖区',

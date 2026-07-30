@@ -9,6 +9,7 @@ export interface MaterialAccessRecord {
   materialId: string;
   candidateUserId?: string | null;
   enterpriseCompanyId?: string | null;
+  enterpriseCompanyIds?: string[];
   auditTaskId?: string | null;
   reviewerAccountIds?: string[];
   fileUrl?: string | null;
@@ -116,7 +117,10 @@ export class MaterialAccessPolicyService {
     }
 
     if (request.actorType === 'enterprise_account') {
-      return !!request.companyId && material.enterpriseCompanyId === request.companyId;
+      return !!request.companyId && (
+        material.enterpriseCompanyId === request.companyId
+        || material.enterpriseCompanyIds?.includes(request.companyId) === true
+      );
     }
 
     if (request.actorType !== 'platform_admin' || !material.auditTaskId) {

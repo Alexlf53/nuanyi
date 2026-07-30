@@ -7,6 +7,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../src/app.module';
 import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
+import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
 
 interface ApiErrorBody {
   success: false;
@@ -22,7 +23,12 @@ async function boot() {
   const app = await NestFactory.create(AppModule, { logger: false });
   app.setGlobalPrefix('api/v1');
   await app.listen(0, '127.0.0.1');
-  return { app, baseUrl: await app.getUrl(), prisma: app.get(PrismaService) };
+  return {
+    app,
+    baseUrl: await app.getUrl(),
+    prisma: app.get(PrismaService),
+    materialAccessService: app.get(MaterialAccessService),
+  };
 }
 
 async function enterpriseToken(prisma: PrismaService, baseUrl: string, companyId: string) {
@@ -109,6 +115,8 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
     const owner = await enterpriseToken(runtime.prisma, runtime.baseUrl, companyId);
     const other = await enterpriseToken(runtime.prisma, runtime.baseUrl, otherCompanyId);
     accounts.push(owner.accountId, other.accountId);
+    await approveCompany(runtime.prisma, companyId);
+    await approveCompany(runtime.prisma, otherCompanyId);
     await runtime.prisma.job.create({ data: jobData(jobId, companyId) });
     await runtime.prisma.application.create({
       data: {
@@ -119,6 +127,7 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
         jobId,
         jobGroupId: `group-${jobId}`,
         jobTitle: '客服专员',
+        jobSnapshot: {},
         resumeSnapshotId: `resume-${suffix}`,
         resumeSnapshot: {
           resumeId: `resume-${suffix}`,
@@ -140,6 +149,54 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
         viewedAt: null,
       },
     });
+    const avatar = runtime.materialAccessService.createDevUploadPreparation({
+      userId: candidateId,
+      fileName: 'avatar.png',
+      mimeType: 'image/png',
+      fileSize: 4,
+    });
+    runtime.materialAccessService.storeDevUpload(
+      avatar.uploadToken,
+      candidateId,
+      avatar.fileName,
+      Buffer.from([137, 80, 78, 71]),
+    );
+    await runtime.prisma.file.create({
+      data: {
+        id: `miniapp-profile-avatar-${candidateId}`,
+        fileName: avatar.fileName,
+        mimeType: avatar.mimeType,
+        fileSize: avatar.fileSize,
+        publicUrl: avatar.fileUrl,
+        ownerType: 'user',
+        ownerId: candidateId,
+        purpose: 'profile_avatar',
+      },
+    });
+
+    const ownerApplicationDetail = await request<{ success: true; data: { resumeSnapshot: { basicInfo: { avatarUrl?: string } } } }>(
+      runtime.baseUrl,
+      `/api/v1/enterprise/applications/${applicationId}`,
+      { headers: { authorization: `Bearer ${owner.token}` } },
+    );
+    assert.equal(ownerApplicationDetail.status, 200, JSON.stringify(ownerApplicationDetail.body));
+    const avatarUrl = ownerApplicationDetail.body.data.resumeSnapshot.basicInfo.avatarUrl;
+    assert.equal(avatarUrl, `/api/v1/materials/miniapp-profile-avatar-${candidateId}/enterprise`);
+    const avatarRead = await fetch(`${runtime.baseUrl}${avatarUrl}`, {
+      headers: { authorization: `Bearer ${owner.token}` },
+    });
+    assert.equal(avatarRead.status, 200);
+    assert.equal(avatarRead.headers.get('content-type'), 'image/png');
+    assert.deepEqual(Buffer.from(await avatarRead.arrayBuffer()), Buffer.from([137, 80, 78, 71]));
+
+    await runtime.prisma.file.delete({ where: { id: `miniapp-profile-avatar-${candidateId}` } });
+    const noAvatarDetail = await request<{ success: true; data: { resumeSnapshot: { basicInfo: { avatarUrl?: string } } } }>(
+      runtime.baseUrl,
+      `/api/v1/enterprise/applications/${applicationId}`,
+      { headers: { authorization: `Bearer ${owner.token}` } },
+    );
+    assert.equal(noAvatarDetail.status, 200, JSON.stringify(noAvatarDetail.body));
+    assert.equal(noAvatarDetail.body.data.resumeSnapshot.basicInfo.avatarUrl, undefined);
 
     const ownerList = await request<{ data: { items: Array<{ candidateId: string }> } }>(
       runtime.baseUrl,
@@ -167,8 +224,10 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
     );
     assert.equal(missingDetail.status, 404);
   } finally {
+    await runtime.prisma.file.deleteMany({ where: { id: `miniapp-profile-avatar-${candidateId}` } });
     await runtime.prisma.application.deleteMany({ where: { id: applicationId } });
     await runtime.prisma.job.deleteMany({ where: { id: jobId } });
+    await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId: { in: [companyId, otherCompanyId] } } });
     await runtime.prisma.authSession.deleteMany({ where: { accountId: { in: accounts } } });
     await runtime.prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accounts } } });
     await runtime.prisma.authAccount.deleteMany({ where: { id: { in: accounts } } });
@@ -176,6 +235,38 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
     delete process.env.NUNYI_API_SESSION_SOURCE_MODE;
     delete process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED;
   }
+}
+
+async function approveCompany(prisma: PrismaService, companyId: string): Promise<void> {
+  const now = new Date();
+  await prisma.companyOnboardingAuditTask.create({
+    data: {
+      id: `candidate-scope-onboarding-${companyId}`,
+      auditType: 'company_onboarding',
+      companyId,
+      adminMobile: '13800138000',
+      companyName: '候选人范围合同企业',
+      companyShortName: null,
+      unifiedSocialCreditCode: `91330100${randomUUID().replace(/-/g, '').slice(0, 10)}`,
+      legalPersonName: '认证负责人',
+      companyNature: '民营企业',
+      companySize: '20-99人',
+      industry: '互联网/软件/信息技术',
+      registeredAddress: '杭州市西湖区',
+      accessibilityTags: [],
+      recruitmentContactName: '认证联系人',
+      recruitmentContactMobile: '13800138000',
+      companyBenefits: [],
+      authStatus: 'approved',
+      status: 'approved',
+      rejectReason: null,
+      submittedAt: now,
+      reviewedAt: now,
+      latestUpdatedAt: now,
+      uniqueKey: `candidate-scope-onboarding-${companyId}`,
+      reviewerId: 'candidate-scope-reviewer',
+    },
+  });
 }
 
 if (process.argv[1]?.endsWith('enterprise-candidate-data-scope-http-contract.test.ts')) {

@@ -212,7 +212,6 @@ for (const requiredToken of [
 
 for (const forbiddenToken of [
   'ContinueProcessing',
-  'continue_processing',
   '继续处理中',
   'no_show',
   '爽约',

@@ -25,6 +25,7 @@ function createDemoResume(input: {
   userId: string;
   name: string;
   mobile: string;
+  wechat?: string;
   highestEducation: ResumeEducation;
   workYears: ResumeWorkYears;
   expectationTitle: string;
@@ -36,6 +37,7 @@ function createDemoResume(input: {
     basicInfo: {
       name: input.name,
       mobile: input.mobile,
+      wechat: input.wechat,
       gender: '女',
       birthMonth: '1990-01',
       highestEducation: input.highestEducation,
@@ -234,6 +236,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
           userId: 'user-demo-1',
           name: '林小暖',
           mobile: '13812345678',
+          wechat: 'linxiaonuan',
           highestEducation: '大专',
           workYears: '3-5年',
           expectationTitle: '客服专员',
@@ -313,7 +316,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
           companyName: '暖益科技有限公司',
           jobId: 'job-demo-2',
           jobTitle: '行政专员',
-          status: ApplicationStatus.ContinueProcessing,
+          status: ApplicationStatus.Viewed,
           submittedAt: '2026-06-30T08:30:00.000Z',
           updatedAt: '2026-07-01T10:00:00.000Z',
         },

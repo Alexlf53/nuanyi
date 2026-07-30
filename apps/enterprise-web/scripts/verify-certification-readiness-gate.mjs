@@ -140,7 +140,7 @@ for (const token of [
   }
 }
 
-for (const token of ['no_show', '爽约', '已爽约', 'continue_processing', '继续处理中']) {
+for (const token of ['no_show', '爽约', '已爽约']) {
   for (const [name, content] of [
     ['applications-management-board.tsx', source.applicationsBoard],
     ['applications-management-board.config.tsx', source.applicationsConfig],

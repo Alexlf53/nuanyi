@@ -34,8 +34,6 @@ export class EnterpriseWorkbenchApplicationService {
     const pendingApplicationStatuses = [
       ApplicationStatus.Submitted,
       ApplicationStatus.Viewed,
-      ApplicationStatus.SuitablePendingInvite,
-      ApplicationStatus.ContinueProcessing,
     ];
 
     return {
@@ -43,8 +41,6 @@ export class EnterpriseWorkbenchApplicationService {
         pendingCount: pendingApplicationStatuses.reduce((sum, status) => sum + (applicationCounts[status] ?? 0), 0),
         submittedCount: applicationCounts[ApplicationStatus.Submitted] ?? 0,
         viewedCount: applicationCounts[ApplicationStatus.Viewed] ?? 0,
-        suitablePendingInviteCount: applicationCounts[ApplicationStatus.SuitablePendingInvite] ?? 0,
-        continueProcessingCount: applicationCounts[ApplicationStatus.ContinueProcessing] ?? 0,
       },
       interviews: {
         pendingConfirmationCount: interviewCounts[InterviewStatus.PendingConfirmation] ?? 0,

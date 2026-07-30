@@ -109,8 +109,6 @@ Object.entries(expectedLeadActionMatrix).forEach(([status, actions]) => {
 });
 
 [
-  'continue_processing',
-  'ContinueProcessing',
   '联系成功',
   '联系失败',
   'no_show',

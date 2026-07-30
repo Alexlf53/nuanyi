@@ -7,5 +7,4 @@ export type {
   InviteEnterpriseApplicationInterviewRequestDto,
   MarkEnterpriseApplicationViewedRequestDto,
   MarkEnterpriseApplicationNotSuitableRequestDto,
-  MarkEnterpriseApplicationSuitableRequestDto,
 } from '@nuanyi/shared-kernel';

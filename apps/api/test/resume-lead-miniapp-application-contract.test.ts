@@ -580,11 +580,6 @@ async function runMiniappApplicationCreateContract() {
   const miniappInterviewController = new MiniappInterviewController(
     new MiniappInterviewApplicationService(domain, messageService),
   );
-  await enterpriseService.markSuitable(
-    { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
-    created.applicationId,
-    { remark: '投递主链进入面试' },
-  );
   const invited = await enterpriseService.inviteInterview(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
     created.applicationId,

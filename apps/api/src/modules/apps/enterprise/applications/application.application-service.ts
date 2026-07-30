@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PageResponseDto } from '../../../../common/dto/pagination.dto';
 import {
   EnterpriseApplicationQuery,
@@ -11,6 +11,7 @@ import { MaterialAccessService } from '../../../foundation/files/material-access
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { StationMessageService } from '../../../foundation/messages/station-message.service';
+import { PrismaService } from '../../../foundation/database/prisma.service';
 import {
   toEnterpriseApplicationActionResult,
   toEnterpriseApplicationDetail,
@@ -24,7 +25,6 @@ import {
   InviteEnterpriseApplicationInterviewRequestDto,
   MarkEnterpriseApplicationViewedRequestDto,
   MarkEnterpriseApplicationNotSuitableRequestDto,
-  MarkEnterpriseApplicationSuitableRequestDto,
 } from './application.dto';
 
 @Injectable()
@@ -40,6 +40,9 @@ export class EnterpriseApplicationApplicationService {
     private readonly enterpriseSessionService: EnterpriseSessionService = new EnterpriseSessionService(),
     @Inject(StationMessageService)
     private readonly stationMessageService?: StationMessageService,
+    @Optional()
+    @Inject(PrismaService)
+    private readonly prisma: PrismaService | null = null,
   ) {}
 
   list(
@@ -83,36 +86,25 @@ export class EnterpriseApplicationApplicationService {
     applicationId: string,
   ): Promise<EnterpriseApplicationDetailDto> {
     try {
-      return toEnterpriseApplicationDetail(
-        await this.domainService.getEnterpriseApplicationRead(scope, applicationId),
-      );
+      const application = await this.domainService.getEnterpriseApplicationRead(scope, applicationId);
+      return toEnterpriseApplicationDetail(application, await this.findAvatarUrl(application.userId));
     } catch (error) {
       return await mapEnterpriseApplicationActionError(this.domainService, applicationId, error);
     }
   }
 
-  markSuitable(
-    scope: { companyId: string | undefined; accountId: string | undefined },
-    applicationId: string,
-    body: MarkEnterpriseApplicationSuitableRequestDto | undefined,
-  ): Promise<EnterpriseApplicationActionResultDto> {
-    return this.markSuitableWrite(scope, applicationId, body);
-  }
-
-  async markSuitableWrite(
-    scope: { companyId: string | undefined; accountId: string | undefined },
-    applicationId: string,
-    body: MarkEnterpriseApplicationSuitableRequestDto | undefined,
-  ): Promise<EnterpriseApplicationActionResultDto> {
-    try {
-      return toEnterpriseApplicationActionResult(
-        await this.domainService.markEnterpriseApplicationSuitable(scope, applicationId, body ?? {}, ({ application }) => {
-          this.pushApplicationStatusMessage(application, '投递状态更新', '企业认为您的简历与岗位较匹配，可能会继续邀约面试。');
-        }),
-      );
-    } catch (error) {
-      return await mapEnterpriseApplicationActionError(this.domainService, applicationId, error);
-    }
+  private async findAvatarUrl(userId: string): Promise<string | undefined> {
+    if (!this.prisma) return undefined;
+    const avatar = await this.prisma.file.findFirst({
+      where: {
+        id: `miniapp-profile-avatar-${userId}`,
+        ownerType: 'user',
+        ownerId: userId,
+        purpose: 'profile_avatar',
+      },
+      select: { id: true },
+    });
+    return avatar ? `/api/v1/materials/${encodeURIComponent(avatar.id)}/enterprise` : undefined;
   }
 
   markNotSuitable(

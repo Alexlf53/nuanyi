@@ -10,7 +10,6 @@ import {
   MarkEnterpriseApplicationViewedRequestDto,
   JobStatus,
   MarkEnterpriseApplicationNotSuitableRequestDto,
-  MarkEnterpriseApplicationSuitableRequestDto,
   MiniappApplicationPrecheckBlockReason,
 } from '@nuanyi/shared-kernel';
 import { toPageMeta } from '../../../common/dto/pagination.dto';
@@ -344,28 +343,6 @@ export class ResumeLeadApplicationDomainService {
 
     return this.repository.getApplicationById(applicationId) !== null;
   }
-  async markEnterpriseApplicationSuitable(
-    scope: EnterpriseApplicationScope,
-    applicationId: string,
-    input: MarkEnterpriseApplicationSuitableRequestDto,
-    afterPersist?: (result: { application: ApplicationRecord }) => void,
-  ): Promise<ApplicationRecord> {
-    const operatorId = this.requireEnterpriseOperator(scope);
-    const application = await this.getEnterpriseApplicationForWrite(scope, applicationId);
-
-    this.assertEnterpriseApplicationActionAvailable(application, 'mark_suitable');
-
-    return this.transitionEnterpriseApplication(
-      application,
-      ApplicationStatus.SuitablePendingInvite,
-      operatorId,
-      {
-        remark: input.remark ?? '企业标记候选人合适，待邀约面试',
-      },
-      afterPersist,
-    );
-  }
-
   async markEnterpriseApplicationNotSuitable(
     scope: EnterpriseApplicationScope,
     applicationId: string,
@@ -485,7 +462,6 @@ export class ResumeLeadApplicationDomainService {
     operatorId: string,
     status:
       | ApplicationStatus.Viewed
-      | ApplicationStatus.SuitablePendingInvite
       | ApplicationStatus.NotSuitable
       | ApplicationStatus.Cancelled
       | ApplicationStatus.InterviewInvited,
@@ -665,7 +641,6 @@ export class ResumeLeadApplicationDomainService {
     application: ApplicationRecord,
     status:
       | ApplicationStatus.Viewed
-      | ApplicationStatus.SuitablePendingInvite
       | ApplicationStatus.NotSuitable
       | ApplicationStatus.Cancelled
       | ApplicationStatus.InterviewInvited,
@@ -691,7 +666,6 @@ export class ResumeLeadApplicationDomainService {
     application: ApplicationRecord,
     status:
       | ApplicationStatus.Viewed
-      | ApplicationStatus.SuitablePendingInvite
       | ApplicationStatus.NotSuitable
       | ApplicationStatus.Cancelled
       | ApplicationStatus.InterviewInvited,
