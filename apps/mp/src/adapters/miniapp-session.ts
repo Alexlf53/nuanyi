@@ -3,7 +3,8 @@ import {
   loginMiniappByPasswordApi,
   loginMiniappBySmsApi,
   resetMiniappPasswordByApi,
-  sendMiniappSmsCodeByApi
+  sendMiniappSmsCodeByApi,
+  type MiniappSessionResponseDto,
 } from './miniapp-auth-client';
 import { createMiniappUnauthenticatedError } from './mp-request-error';
 import type { MiniappSmsLoginRegistration } from '@nuanyi/shared-kernel';
@@ -94,15 +95,12 @@ export async function loginMiniappByPassword(
   const response = await loginMiniappByPasswordApi(input.mobile.trim(), input.password);
   return {
     ...saveMiniappSession(response, input.mobile.trim()),
-    mustChangePassword: getMustChangePassword(response),
+    mustChangePassword: response.mustChangePassword,
   };
 }
 
 export async function loginMiniappBySms(input: MiniappSmsLoginInput): Promise<MiniappLoginResult> {
   const response = await loginMiniappBySmsApi(input.mobile.trim(), input.smsCode.trim());
-  if (response.registration !== 'registered' && response.registration !== 'existing') {
-    throw new Error('登录响应缺少注册状态');
-  }
   const session = saveMiniappSession(response, input.mobile.trim());
   return {
     ...session,
@@ -123,34 +121,20 @@ export async function changeMiniappPasswordCurrent(newPassword: string): Promise
   await changeMiniappPasswordCurrentByApi(newPassword, createMiniappSessionHeader());
 }
 
-function saveMiniappSession(response: unknown, mobile?: string): MiniappSessionContext {
-  if (!response || typeof response !== 'object') {
-    throw new Error('登录响应缺少会话信息');
-  }
-
-  const session = response as { token?: unknown; userId?: unknown };
-  if (typeof session.userId !== 'string' || typeof session.token !== 'string') {
-    throw new Error('登录响应缺少会话信息');
-  }
-
+function saveMiniappSession(
+  response: MiniappSessionResponseDto,
+  mobile?: string,
+): MiniappSessionContext {
   const context: MiniappSessionContext = {
-    userId: session.userId,
-    token: session.token,
+    userId: response.userId,
+    token: response.token,
     ...(mobile ? { mobile } : {}),
     header: {
-      Authorization: `Bearer ${session.token}`,
+      Authorization: `Bearer ${response.token}`,
     },
   };
   uni.setStorageSync(MINIAPP_SESSION_STORAGE_KEY, context);
   return context;
-}
-
-function getMustChangePassword(response: unknown): boolean {
-  if (!response || typeof response !== 'object' || typeof (response as { mustChangePassword?: unknown }).mustChangePassword !== 'boolean') {
-    throw new Error('登录响应缺少首次改密状态');
-  }
-
-  return (response as { mustChangePassword: boolean }).mustChangePassword;
 }
 
 function isMobile(value: string) {
