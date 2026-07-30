@@ -88,7 +88,10 @@ export class MiniappDisabilityCertificationApplicationService {
         : undefined;
       const task = await this.domainService.submit({
         ...body,
-        materials: body.materials ?? drafts?.map((material) => ({
+        materials: body.materials?.map(({ fileId, ...material }) => ({
+          ...material,
+          materialId: fileId,
+        })) ?? drafts?.map((material) => ({
           materialType: toMaterialType(material.materialType), materialId: material.id, fileName: material.fileName,
           fileUrl: material.fileUrl, mimeType: material.mimeType ?? undefined, fileSize: material.fileSize ?? undefined,
         })),
@@ -152,17 +155,17 @@ export class MiniappDisabilityCertificationApplicationService {
       }
       const mimeType = normalizeMaterialMimeType(body.mimeType, body.materialType);
       const fileSize = normalizeFileSize(body.fileSize);
-      if (body.replaceMaterialId && !await this.draftRepository.findById(session.userId, body.replaceMaterialId)) {
+      if (body.replaceFileId && !await this.draftRepository.findById(session.userId, body.replaceFileId)) {
         throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '无权替换当前材料');
       }
       const uploadSession = await this.materialAccessService.consumeUploadedDevMaterial({ uploadToken: body.uploadToken, userId: session.userId, fileId: body.fileId, fileName, mimeType, fileSize });
       const upload = this.materialAccessService.createDevUploadResult(uploadSession);
       try {
         const existing = await this.draftRepository.list(session.userId);
-        if (body.materialType === 'supplementary' && !body.replaceMaterialId && existing.filter((item) => item.materialType === 'supplementary').length >= 5) {
+        if (body.materialType === 'supplementary' && !body.replaceFileId && existing.filter((item) => item.materialType === 'supplementary').length >= 5) {
           throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '补充材料最多五份');
         }
-        await this.draftRepository.replace({ id: body.fileId, userId: session.userId, materialType: body.materialType, fileName, fileUrl: upload.fileUrl, mimeType, fileSize, uploadToken: body.uploadToken, replaceMaterialId: body.replaceMaterialId });
+        await this.draftRepository.replace({ id: body.fileId, userId: session.userId, materialType: body.materialType, fileName, fileUrl: upload.fileUrl, mimeType, fileSize, uploadToken: body.uploadToken, replaceMaterialId: body.replaceFileId });
       } catch (error) {
         await this.materialAccessService.releaseConsumedDevMaterial(body.uploadToken);
         throw error;
@@ -174,11 +177,11 @@ export class MiniappDisabilityCertificationApplicationService {
     } catch (error) { mapDisabilityCertificationDomainError(error); }
   }
 
-  async deleteMaterial(requestContext: RequestContext, materialId: string): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
+  async deleteMaterial(requestContext: RequestContext, fileId: string): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
     try {
       const session = this.miniappSessionService.fromRequestContext(requestContext);
       const current = await this.ensureEditableMaterials(session.userId);
-      const deleted = await this.draftRepository.delete(session.userId, materialId);
+      const deleted = await this.draftRepository.delete(session.userId, fileId);
       if (!deleted) throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '无权删除当前材料');
       if (!deleted.uploadToken.startsWith('rejected-material-')) {
         await this.materialAccessService.deleteDevUpload(deleted.uploadToken);
@@ -263,7 +266,7 @@ function createNotSubmittedCurrent(materials: Array<{ id: string; materialType: 
     certificateNumberMasked: null,
     certificateValidFrom: null,
     certificateValidTo: null,
-    materials: materials.map((material) => ({ materialId: material.id, materialType: toMaterialType(material.materialType), fileName: material.fileName, mimeType: material.mimeType ?? undefined, fileSize: material.fileSize ?? undefined, uploadedAt: material.createdAt.toISOString() })),
+    materials: materials.map((material) => ({ fileId: material.id, materialType: toMaterialType(material.materialType), fileName: material.fileName, mimeType: material.mimeType ?? undefined, fileSize: material.fileSize ?? undefined, uploadedAt: material.createdAt.toISOString() })),
     submittedAt: null,
     reviewedAt: null,
     rejectReason: null,
@@ -292,7 +295,7 @@ function toPublicMaterial(
   material: DisabilityCertificationAuditTask['materials'][number],
 ): DisabilityCertificationMaterialDto {
   return {
-    materialId: material.materialId,
+    fileId: material.materialId,
     materialType: material.materialType,
     fileName: material.fileName,
     mimeType: material.mimeType,
@@ -305,7 +308,7 @@ function toPublicDraftMaterial(
   material: Awaited<ReturnType<DisabilityCertificationMaterialDraftRepository['list']>>[number],
 ): DisabilityCertificationMaterialDto {
   return {
-    materialId: material.id,
+    fileId: material.id,
     materialType: toMaterialType(material.materialType),
     fileName: material.fileName,
     mimeType: material.mimeType ?? undefined,

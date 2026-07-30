@@ -62,9 +62,9 @@ function assertNoPublicMaterialUrlLeak(value: unknown) {
 
 function assertPublicMaterialMetadata(material: unknown) {
   assert.deepEqual(Object.keys(material as Record<string, unknown>).sort(), [
+    'fileId',
     'fileName',
     'fileSize',
-    'materialId',
     'materialType',
     'mimeType',
     'uploadedAt',

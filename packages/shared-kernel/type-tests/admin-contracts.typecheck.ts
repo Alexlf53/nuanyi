@@ -233,7 +233,7 @@ const miniappDisabilityCurrent: MiniappDisabilityCertificationCurrentDto = {
   certificateValidFrom: disabilityCertificationDetail.certificateValidFrom,
   certificateValidTo: disabilityCertificationDetail.certificateValidTo,
   materials: [{
-    materialId: 'material-1',
+    fileId: 'material-1',
     fileName: 'disability-certificate.png',
     mimeType: 'image/png',
     fileSize: 1024,

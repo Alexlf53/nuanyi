@@ -54,12 +54,12 @@ export class MiniappDisabilityCertificationController {
     return ok(await this.applicationService.commitMaterialUpload(request.requestContext, body));
   }
 
-  @Delete('materials/:materialId')
+  @Delete('materials/:fileId')
   @RequireRoutePermission('miniapp.disabilityCertification.submit')
   async deleteMaterial(
     @Req() request: { requestContext: RequestContext },
-    @Param('materialId') materialId: string,
+    @Param('fileId') fileId: string,
   ): Promise<ApiResponseDto<MiniappDisabilityCertificationCurrentResponseDto>> {
-    return ok(await this.applicationService.deleteMaterial(request.requestContext, materialId));
+    return ok(await this.applicationService.deleteMaterial(request.requestContext, fileId));
   }
 }

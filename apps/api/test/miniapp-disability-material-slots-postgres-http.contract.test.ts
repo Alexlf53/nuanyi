@@ -3,6 +3,7 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
+import type { Prisma } from '@prisma/client';
 import { AppModule } from '../src/app.module';
 import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
@@ -10,8 +11,12 @@ import { PrismaService } from '../src/modules/foundation/database/prisma.service
 type ApiSuccess<T> = { success: true; data: T };
 type ApiError = { success: false; error: { code: string; message: string } };
 type Preparation = { fileId: string; fileName: string; mimeType: string; fileSize: number; uploadToken: string; uploadUrl: string; headers: Record<string, string> };
-type Material = { materialId: string; materialType?: string; fileName: string; mimeType?: string; fileSize?: number };
+type Material = { fileId: string; materialType?: string; fileName: string; mimeType?: string; fileSize?: number };
 type Current = { status: string; auditTaskId?: string | null; materials: Material[] };
+
+function assertPublicMaterial(material: Material) {
+  assert.deepEqual(Object.keys(material).sort(), ['fileId', 'fileName', 'fileSize', 'materialType', 'mimeType', 'uploadedAt']);
+}
 
 async function boot() {
   assert.ok(process.env.DATABASE_URL, 'DATABASE_URL is required');
@@ -38,14 +43,18 @@ async function createSession(prisma: PrismaService, baseUrl: string, userId: str
   return { accountId: account.id, token: login.body.token };
 }
 
-async function uploadAndCommit(baseUrl: string, token: string, materialType: string, fileName: string, mimeType: string, replaceMaterialId?: string) {
+function createCandidateResume(userId: string, mobile: string): Prisma.InputJsonObject {
+  return { userId, basicInfo: { name: '残疾认证申请人', mobile } };
+}
+
+async function uploadAndCommit(baseUrl: string, token: string, materialType: string, fileName: string, mimeType: string, replaceFileId?: string) {
   const bytes = Buffer.from(`${materialType}-${fileName}`);
   const prepared = await request<ApiSuccess<Preparation>>(baseUrl, '/api/v1/miniapp/disability-certification/upload-preparations', { method: 'POST', headers: headers(token), body: JSON.stringify({ materialType, fileName, mimeType, fileSize: bytes.length }) });
   assert.equal(prepared.status, 201, JSON.stringify(prepared.body));
   const uploaded = await fetch(`${baseUrl}${prepared.body.data.uploadUrl}`, { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-upload-token': prepared.body.data.headers['x-upload-token'] }, body: bytes });
   assert.equal(uploaded.status, 201);
   return request<ApiSuccess<Current>>(baseUrl, '/api/v1/miniapp/disability-certification/materials', {
-    method: 'POST', headers: headers(token), body: JSON.stringify({ materialType, fileId: prepared.body.data.fileId, fileName, mimeType, fileSize: bytes.length, uploadToken: prepared.body.data.uploadToken, replaceMaterialId }),
+    method: 'POST', headers: headers(token), body: JSON.stringify({ materialType, fileId: prepared.body.data.fileId, fileName, mimeType, fileSize: bytes.length, uploadToken: prepared.body.data.uploadToken, replaceFileId }),
   });
 }
 
@@ -59,6 +68,9 @@ async function main() {
   try {
     const sessionA = await createSession(first.prisma, first.baseUrl, userA, `16${phoneBase}`);
     const sessionB = await createSession(first.prisma, first.baseUrl, userB, `18${phoneBase}`);
+    await first.prisma.candidateProfile.create({
+      data: { userId: userA, resume: createCandidateResume(userA, `16${phoneBase}`) },
+    });
     const anonymous = await request<ApiError>(first.baseUrl, '/api/v1/miniapp/disability-certification/materials', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     assert.equal(anonymous.status, 401);
 
@@ -74,16 +86,17 @@ async function main() {
     const front = await uploadAndCommit(first.baseUrl, sessionA.token, 'certificate_front', 'front-one.png', 'image/png');
     assert.equal(front.status, 201, JSON.stringify(front.body));
     assert.equal(front.body.data.materials.filter((item) => item.materialType === 'certificate_front').length, 1);
-    const firstFrontId = front.body.data.materials.find((item) => item.materialType === 'certificate_front')!.materialId;
+    assertPublicMaterial(front.body.data.materials[0]!);
+    const firstFrontId = front.body.data.materials.find((item) => item.materialType === 'certificate_front')!.fileId;
     const replaced = await uploadAndCommit(first.baseUrl, sessionA.token, 'certificate_front', 'front-two.png', 'image/png');
     assert.equal(replaced.status, 201, JSON.stringify(replaced.body));
     assert.equal(replaced.body.data.materials.filter((item) => item.materialType === 'certificate_front').length, 1);
-    assert.equal(replaced.body.data.materials.some((item) => item.materialId === firstFrontId), false);
+    assert.equal(replaced.body.data.materials.some((item) => item.fileId === firstFrontId), false);
     const back = await uploadAndCommit(first.baseUrl, sessionA.token, 'certificate_back', 'back.png', 'image/png');
     assert.equal(back.status, 201, JSON.stringify(back.body));
     const firstSupplementary = await uploadAndCommit(first.baseUrl, sessionA.token, 'supplementary', 'extra-1.pdf', 'application/pdf');
     assert.equal(firstSupplementary.status, 201, JSON.stringify(firstSupplementary.body));
-    const supplementaryId = firstSupplementary.body.data.materials.find((item) => item.materialType === 'supplementary')!.materialId;
+    const supplementaryId = firstSupplementary.body.data.materials.find((item) => item.materialType === 'supplementary')!.fileId;
     for (let index = 2; index <= 5; index += 1) {
       const committed = await uploadAndCommit(first.baseUrl, sessionA.token, 'supplementary', `extra-${index}.png`, 'image/png');
       assert.equal(committed.status, 201, JSON.stringify(committed.body));
@@ -93,8 +106,8 @@ async function main() {
 
     const deleted = await request<ApiSuccess<Current>>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${supplementaryId}`, { method: 'DELETE', headers: headers(sessionA.token) });
     assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
-    assert.equal(deleted.body.data.materials.some((item) => item.materialId === supplementaryId), false);
-    const crossDelete = await request<ApiError>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${replaced.body.data.materials[0]!.materialId}`, { method: 'DELETE', headers: headers(sessionB.token) });
+    assert.equal(deleted.body.data.materials.some((item) => item.fileId === supplementaryId), false);
+    const crossDelete = await request<ApiError>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${replaced.body.data.materials[0]!.fileId}`, { method: 'DELETE', headers: headers(sessionB.token) });
     assert.equal(crossDelete.status, 400, JSON.stringify(crossDelete.body));
 
     const submitted = await request<ApiSuccess<{ certification: Current }>>(first.baseUrl, '/api/v1/miniapp/disability-certification/submissions', { method: 'POST', headers: headers(sessionA.token), body: JSON.stringify({ disabilityType: '肢体残疾', disabilityLevel: '三级', certificateNumber: '330106199001011234' }) });
@@ -102,8 +115,13 @@ async function main() {
     assert.equal(submitted.body.data.certification.materials.filter((item) => item.materialType === 'certificate_front').length, 1);
     assert.equal(submitted.body.data.certification.materials.filter((item) => item.materialType === 'certificate_back').length, 1);
     assert.equal(submitted.body.data.certification.materials.filter((item) => item.materialType === 'supplementary').length, 4);
-    const officialMaterialId = submitted.body.data.certification.materials[0]!.materialId;
-    const crossRead = await request<ApiError>(first.baseUrl, `/api/v1/materials/${officialMaterialId}/miniapp`, { headers: headers(sessionB.token) });
+    const officialFileId = submitted.body.data.certification.materials.find((item) => item.materialType === 'certificate_front')!.fileId;
+    const ownRead = await fetch(`${first.baseUrl}/api/v1/materials/${officialFileId}/miniapp`, { headers: headers(sessionA.token) });
+    assert.equal(ownRead.status, 200);
+    assert.deepEqual(Buffer.from(await ownRead.arrayBuffer()), Buffer.from('certificate_front-front-two.png'));
+    const anonymousRead = await request<ApiError>(first.baseUrl, `/api/v1/materials/${officialFileId}/miniapp`);
+    assert.equal(anonymousRead.status, 401, JSON.stringify(anonymousRead.body));
+    const crossRead = await request<ApiError>(first.baseUrl, `/api/v1/materials/${officialFileId}/miniapp`, { headers: headers(sessionB.token) });
     assert.equal(crossRead.status, 403, JSON.stringify(crossRead.body));
 
     await first.prisma.disabilityCertificationApplication.update({
@@ -113,20 +131,25 @@ async function main() {
     const rejected = await request<ApiSuccess<Current>>(first.baseUrl, '/api/v1/miniapp/disability-certification/current', { headers: headers(sessionA.token) });
     assert.equal(rejected.status, 200, JSON.stringify(rejected.body));
     assert.equal(rejected.body.data.status, 'rejected');
-    const rejectedFrontId = rejected.body.data.materials.find((item) => item.materialType === 'certificate_front')!.materialId;
+    const rejectedFrontId = rejected.body.data.materials.find((item) => item.materialType === 'certificate_front')!.fileId;
     const replacedRejectedFront = await uploadAndCommit(first.baseUrl, sessionA.token, 'certificate_front', 'front-rejected.png', 'image/png', rejectedFrontId);
     assert.equal(replacedRejectedFront.status, 201, JSON.stringify(replacedRejectedFront.body));
     assert.equal(replacedRejectedFront.body.data.status, 'rejected');
-    assert.equal(replacedRejectedFront.body.data.materials.some((item) => item.materialId === rejectedFrontId), false);
-    const rejectedSupplementaryId = replacedRejectedFront.body.data.materials.find((item) => item.materialType === 'supplementary')!.materialId;
-    const deletedRejectedSupplementary = await request<ApiSuccess<Current>>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${rejectedSupplementaryId}`, { method: 'DELETE', headers: headers(sessionA.token) });
+    assert.equal(replacedRejectedFront.body.data.materials.some((item) => item.fileId === rejectedFrontId), false);
+    const rejectedSupplementaryId = replacedRejectedFront.body.data.materials.find((item) => item.materialType === 'supplementary')!.fileId;
+    const replacedRejectedSupplementary = await uploadAndCommit(first.baseUrl, sessionA.token, 'supplementary', 'extra-rejected.png', 'image/png', rejectedSupplementaryId);
+    assert.equal(replacedRejectedSupplementary.status, 201, JSON.stringify(replacedRejectedSupplementary.body));
+    assert.equal(replacedRejectedSupplementary.body.data.materials.filter((item) => item.materialType === 'supplementary').length, 4);
+    assert.equal(replacedRejectedSupplementary.body.data.materials.some((item) => item.fileId === rejectedSupplementaryId), false);
+    const deletedRejectedSupplementaryId = replacedRejectedSupplementary.body.data.materials.find((item) => item.materialType === 'supplementary')!.fileId;
+    const deletedRejectedSupplementary = await request<ApiSuccess<Current>>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${deletedRejectedSupplementaryId}`, { method: 'DELETE', headers: headers(sessionA.token) });
     assert.equal(deletedRejectedSupplementary.status, 200, JSON.stringify(deletedRejectedSupplementary.body));
-    assert.equal(deletedRejectedSupplementary.body.data.materials.some((item) => item.materialId === rejectedSupplementaryId), false);
+    assert.equal(deletedRejectedSupplementary.body.data.materials.some((item) => item.fileId === deletedRejectedSupplementaryId), false);
     const resubmitted = await request<ApiSuccess<{ certification: Current }>>(first.baseUrl, '/api/v1/miniapp/disability-certification/submissions', { method: 'POST', headers: headers(sessionA.token), body: JSON.stringify({ disabilityType: '肢体残疾', disabilityLevel: '三级', certificateNumber: '330106199001011234' }) });
     assert.equal(resubmitted.status, 201, JSON.stringify(resubmitted.body));
     assert.equal(resubmitted.body.data.certification.status, 'platform_pending');
-    assert.equal(resubmitted.body.data.certification.materials.some((item) => item.materialId === rejectedFrontId), false);
-    assert.equal(resubmitted.body.data.certification.materials.some((item) => item.materialId === rejectedSupplementaryId), false);
+    assert.equal(resubmitted.body.data.certification.materials.some((item) => item.fileId === rejectedFrontId), false);
+    assert.equal(resubmitted.body.data.certification.materials.some((item) => item.fileId === deletedRejectedSupplementaryId), false);
 
     await first.app.close();
     second = await boot();
