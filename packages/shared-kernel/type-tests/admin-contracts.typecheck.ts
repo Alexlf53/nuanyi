@@ -111,20 +111,20 @@ const disabilityCertificationTask: DisabilityCertificationAuditListItemDto = {
   latestUpdatedAt: '2026-07-03T10:00:00.000Z',
   riskResult: null,
   materialCount: 1,
-};
-const disabilityCertificationDetail: DisabilityCertificationAuditDetailDto = {
-  ...disabilityCertificationTask,
-  certificateValidFrom: '2026-01-01',
-  certificateValidTo: '2031-01-01',
   materials: [
     {
-      materialId: 'material-1',
+      fileId: 'material-1',
       fileName: 'disability-certificate.png',
       mimeType: 'image/png',
       fileSize: 1024,
       uploadedAt: '2026-07-03T09:59:00.000Z',
     },
   ],
+};
+const disabilityCertificationDetail: DisabilityCertificationAuditDetailDto = {
+  ...disabilityCertificationTask,
+  certificateValidFrom: '2026-01-01',
+  certificateValidTo: '2031-01-01',
   statusHistory: [
     {
       historyId: 'history-1',
@@ -232,7 +232,13 @@ const miniappDisabilityCurrent: MiniappDisabilityCertificationCurrentDto = {
   certificateNumberMasked: disabilityCertificationDetail.certificateNumberMasked,
   certificateValidFrom: disabilityCertificationDetail.certificateValidFrom,
   certificateValidTo: disabilityCertificationDetail.certificateValidTo,
-  materials: disabilityCertificationDetail.materials,
+  materials: [{
+    materialId: 'material-1',
+    fileName: 'disability-certificate.png',
+    mimeType: 'image/png',
+    fileSize: 1024,
+    uploadedAt: '2026-07-03T09:59:00.000Z',
+  }],
   submittedAt: disabilityCertificationDetail.submittedAt,
   reviewedAt: null,
   rejectReason: null,

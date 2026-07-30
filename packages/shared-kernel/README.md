@@ -87,7 +87,7 @@ packages/shared-kernel/
 9. 字段字典源头：`resumeEducationOptions` / `ResumeEducation`、`resumeWorkYearsOptions` / `ResumeWorkYears`、`resumeFieldLabels`、`companyNatureOptions` / `CompanyNature`、`companyIndustryOptions` / `CompanyIndustry`。简历筛选的“全部”只能通过空 query 表达；“不限”不属于求职者简历学历或工作年限枚举。企业性质/行业从 shared-kernel 字典源消费，API 只保留兼容 re-export，不再维护第二份数组。
 10. 面试状态机第一刀契约：`getInterviewTransitionTargets`、`canTransitionInterviewStatus`、`canReinviteFromInterviewStatus` 只表达共享 policy；真实写入仍由 API domain 层负责。
 11. 职位薪资共享契约：非面议职位优先使用 `salaryRange: { min, max, months }`，`months` 允许 12-24，旧 `salaryMin` / `salaryMax` 仅作读兼容；面议职位 `salaryMode='negotiable'` 时不得携带薪资范围或月数。
-12. 残疾证审核 MVP 契约：复用 `AuditType.DisabilityCertificate` 与 `AuditStatus.PlatformPending/Approved/Rejected`，新增平台审核列表/详情/材料/状态历史/日志/审核动作 DTO；平台接口只返回材料元数据和 URL 占位，不暴露对象存储密钥。
+12. 残疾证审核 MVP 契约：复用 `AuditType.DisabilityCertificate` 与 `AuditStatus.PlatformPending/Approved/Rejected`，新增平台审核列表/详情/材料/状态历史/日志/审核动作 DTO；平台审核材料只返回可用于受控读取的 `fileId` 与元数据，不返回原始文件 URL 或对象存储密钥。
 13. 小程序残疾证认证契约：`MiniappDisabilityCertificationCurrentDto` 使用 `not_submitted` 作为求职者侧无记录视图态，提交/重提后仍进入平台审核三态中的 `platform_pending`；材料仍只返回元数据和安全 URL，不暴露 object key、签名或密钥。
 14. 标准岗位最小只读契约：`standardJobCatalogItems`、`StandardJobCatalogItemDto`、`StandardJobCatalogListDto` 已进入 shared-kernel，首批覆盖客服、文员、行政、人事、财务、运营、销售、仓储、物流、生产、质检、保洁、餐饮、零售、互联网基础岗位。当前先稳定导出 `code/name/category`，供 API 和企业端共用一个受控岗位源；尚未把 `occupation` 写回职位发布 DTO 或数据库。
 15. 文件材料共享契约：`FileAssetDto` 统一返回文件标识、名称、URL、MIME、大小和创建时间；`FileAssetPatchDto` 用 `clear/replace` 明确区分清除、替换与请求字段缺省时的未修改语义。

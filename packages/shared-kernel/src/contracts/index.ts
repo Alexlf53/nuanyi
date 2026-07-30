@@ -520,6 +520,15 @@ export interface DisabilityCertificationMaterialDto {
   uploadedAt: string;
 }
 
+export interface DisabilityCertificationAuditMaterialDto {
+  fileId: string;
+  materialType?: DisabilityCertificationMaterialType;
+  fileName: string;
+  mimeType?: string;
+  fileSize?: number;
+  uploadedAt: string;
+}
+
 export const disabilityCertificationMaterialTypeOptions = [
   'certificate_front',
   'certificate_back',
@@ -587,12 +596,12 @@ export interface DisabilityCertificationAuditListItemDto {
   rejectReason?: string | null;
   riskResult?: string | null;
   materialCount: number;
+  materials: DisabilityCertificationAuditMaterialDto[];
 }
 
 export interface DisabilityCertificationAuditDetailDto extends DisabilityCertificationAuditListItemDto {
   certificateValidFrom?: string | null;
   certificateValidTo?: string | null;
-  materials: DisabilityCertificationMaterialDto[];
   statusHistory: DisabilityCertificationAuditStatusHistoryDto[];
 }
 
