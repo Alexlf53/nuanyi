@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack --hostname 127.0.0.1 --port 3003",
-    "build": "next build",
+    "dev": "next dev --webpack --hostname 127.0.0.1 --port 3003",
+    "build": "next build --webpack",
     "start": "next start",
     "smoke:runtime-routes": "node scripts/runtime-route-smoke.mjs",
     "acceptance:lead-readback": "node scripts/acceptance/lead-runtime-readback.mjs",
