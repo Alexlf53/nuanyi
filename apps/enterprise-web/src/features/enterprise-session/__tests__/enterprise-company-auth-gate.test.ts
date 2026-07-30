@@ -35,12 +35,12 @@ describe('enterprise company authentication gate', () => {
     assert.equal(shouldRenderEnterpriseShellForCompanyProfile(CompanyAuthStatus.Rejected), false);
   });
 
-  it('uses company profile and current account API values for header identity', () => {
+  it('uses profile status and current identity API values for header identity', () => {
     const identity = toEnterpriseSessionIdentity({
       authStatus: CompanyAuthStatus.Approved,
-      company: { companyName: '真实公司', companyShortName: '真实简称' },
+      company: { companyShortName: '真实简称' },
     }, {
-      accountId: 'account-1', name: '真实账号', phone: '13800000000',
+      accountId: 'account-1', accountName: '真实账号', companyId: 'company-1', companyName: '真实公司',
     });
 
     assert.deepEqual(identity, {
@@ -48,7 +48,7 @@ describe('enterprise company authentication gate', () => {
       companyName: '真实公司',
       companyShortName: '真实简称',
       accountName: '真实账号',
-      accountPhone: '13800000000',
+      accountPhone: '',
     });
   });
 

@@ -1,7 +1,7 @@
 import {
   CompanyAuthStatus,
   type CompanyOnboardingProfileDto,
-  EnterprisePermissionCode,
+  type EnterpriseCurrentAuthIdentityDto,
   type EnterpriseSession,
 } from '@nuanyi/shared-kernel';
 import { cache } from 'react';
@@ -52,17 +52,17 @@ export const getEnterpriseCompanyAuthGate = cache(async function getEnterpriseCo
   serializedSession: string | undefined,
 ): Promise<EnterpriseCompanyAuthGate> {
   const authSession = getEnterpriseAuthSession(serializedSession);
-  const profile = await getEnterpriseCompanyProfile(authSession);
+  const [profile, identity] = await Promise.all([
+    getEnterpriseCompanyProfile(authSession),
+    getEnterpriseCurrentAuthIdentity(authSession),
+  ]);
   const status = resolveEnterpriseCompanyAuthGateStatus(profile);
-  const account = authSession.permissions.includes(EnterprisePermissionCode.RbacManage)
-    ? await getEnterpriseCurrentAccount(authSession)
-    : null;
 
   return {
     status,
     session: toEnterpriseSession(
       authSession,
-      profile ? toEnterpriseSessionIdentity(profile, account) : null,
+      profile ? toEnterpriseSessionIdentity(profile, identity) : null,
     ),
   };
 });
@@ -84,47 +84,32 @@ async function getEnterpriseCompanyProfile(
 
 interface EnterpriseCompanyProfileDto {
   authStatus: CompanyAuthStatus;
-  company: Pick<CompanyOnboardingProfileDto, 'companyName' | 'companyShortName'>;
+  company: Pick<CompanyOnboardingProfileDto, 'companyShortName'>;
 }
 
-interface EnterpriseAccountListDto {
-  items: EnterpriseAccountDto[];
-}
-
-interface EnterpriseAccountDto {
-  accountId: string;
-  name: string;
-  phone: string;
-}
-
-async function getEnterpriseCurrentAccount(session: EnterpriseAuthSession): Promise<EnterpriseAccountDto> {
-  const accounts = await requestEnterpriseApiData<EnterpriseAccountListDto>(
-    '/enterprise/accounts?page=1&pageSize=100',
+async function getEnterpriseCurrentAuthIdentity(session: EnterpriseAuthSession): Promise<EnterpriseCurrentAuthIdentityDto> {
+  return requestEnterpriseApiData<EnterpriseCurrentAuthIdentityDto>(
+    '/enterprise/auth/me',
     {
       method: 'GET',
       cache: 'no-store',
       baseUrl: getEnterpriseServerApiBaseUrl(),
-      fallbackMessage: '当前账号资料暂不可用，请稍后重试。',
+      fallbackMessage: '当前登录身份暂不可用，请稍后重试。',
       sessionContext: { token: session.token },
     },
   );
-  const account = accounts.items.find((item) => item.accountId === session.accountId);
-  if (!account) {
-    throw new EnterpriseApiError('unavailable', '当前账号资料暂不可用，请稍后重试。');
-  }
-  return account;
 }
 
 export function toEnterpriseSessionIdentity(
   profile: EnterpriseCompanyProfileDto,
-  account: EnterpriseAccountDto | null,
+  identity: EnterpriseCurrentAuthIdentityDto,
 ): EnterpriseSessionIdentity {
   return {
-    companyName: profile.company.companyName,
+    companyName: identity.companyName,
     companyShortName: profile.company.companyShortName,
     companyAuthStatus: profile.authStatus,
-    accountName: account?.name ?? '',
-    accountPhone: account?.phone ?? '',
+    accountName: identity.accountName,
+    accountPhone: '',
   };
 }
 
