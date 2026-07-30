@@ -65,7 +65,6 @@ async function createApp(): Promise<{ app: INestApplication; baseUrl: string }> 
   process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
   process.env.NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION = '0';
   process.env.NUNYI_API_PERSISTENCE_MODE = 'prisma';
-  process.env.NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER = 'memory';
 
   const app = await NestFactory.create(AppModule, { logger: false });
   app.setGlobalPrefix('api/v1');

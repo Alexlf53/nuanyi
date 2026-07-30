@@ -1,9 +1,8 @@
 import 'reflect-metadata';
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
@@ -40,10 +39,8 @@ const enterpriseJobsSource = readFileSync(
 async function createApp(): Promise<{ app: INestApplication; baseUrl: string }> {
   process.env.NUNYI_API_SESSION_SOURCE_MODE = 'header';
   process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
-  process.env.NUNYI_API_JOB_POSTING_STORE_FILE = join(
-    mkdtempSync(join(tmpdir(), 'nuanyi-enterprise-company-scope-')),
-    'job-posting-store.json',
-  );
+  process.env.NODE_ENV = 'test';
+  process.env.NUNYI_API_PERSISTENCE_MODE = 'memory';
   const app = await NestFactory.create(AppModule, { logger: false });
   app.setGlobalPrefix('api/v1');
   await app.listen(0, '127.0.0.1');

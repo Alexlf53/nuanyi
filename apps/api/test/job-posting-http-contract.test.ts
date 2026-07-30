@@ -1,9 +1,6 @@
 import 'reflect-metadata';
 
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { JobStatus, standardJobCatalogItems } from '@nuanyi/shared-kernel';
@@ -82,11 +79,10 @@ const enterpriseActionHeaders = {
 };
 
 async function createHttpContractApp(): Promise<{ app: INestApplication; baseUrl: string }> {
-  const storeDir = mkdtempSync(join(tmpdir(), 'nuanyi-api-job-http-contract-'));
   process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
   process.env.NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION = '0';
-  process.env.NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER = 'devFile';
-  process.env.NUNYI_API_JOB_POSTING_STORE_FILE = join(storeDir, 'job-posting-store.json');
+  process.env.NODE_ENV = 'test';
+  process.env.NUNYI_API_PERSISTENCE_MODE = 'memory';
   const app = await NestFactory.create(AppModule, { logger: false });
   app.setGlobalPrefix('api/v1');
   await app.listen(0, '127.0.0.1');

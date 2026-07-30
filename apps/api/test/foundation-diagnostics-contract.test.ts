@@ -195,11 +195,11 @@ async function runResumeLeadPersistenceDiagnosticContract() {
     jobPostingPersistence: {
       mode: 'auto',
       databaseUrlConfigured: false,
-      runtimeProvider: 'memory',
-      devFilePersistenceEnabled: false,
+      runtimeProvider: 'unavailable',
       prismaSeamProvider: 'none',
+      availability: 'unavailable',
       productionReady: false,
-      reason: 'DATABASE_URL is not configured',
+      reason: '职位持久化需要 DATABASE_URL',
     },
     sessionSource: createSessionSourceDiagnostic({ mode: 'auto' }),
   });
@@ -221,15 +221,15 @@ async function runResumeLeadPersistenceDiagnosticContract() {
     },
     {
       key: JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY,
-      status: 'degraded',
+      status: 'failed',
       details: {
         mode: 'auto',
         databaseUrlConfigured: false,
-        runtimeProvider: 'memory',
-        devFilePersistenceEnabled: false,
+        runtimeProvider: 'unavailable',
         prismaSeamProvider: 'none',
+        availability: 'unavailable',
         productionReady: false,
-        reason: 'DATABASE_URL is not configured',
+        reason: '职位持久化需要 DATABASE_URL',
       },
     },
     {
@@ -284,15 +284,15 @@ async function runResumeLeadPersistenceDiagnosticContract() {
   });
   assertDiagnosticItemShape(rootItems[1] as DiagnosticItem, {
     key: JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY,
-    status: 'degraded',
+    status: 'failed',
     details: {
       mode: 'auto',
       databaseUrlConfigured: false,
-      runtimeProvider: 'memory',
-      devFilePersistenceEnabled: false,
+      runtimeProvider: 'unavailable',
       prismaSeamProvider: 'none',
+      availability: 'unavailable',
       productionReady: false,
-      reason: 'DATABASE_URL is not configured',
+      reason: '职位持久化需要 DATABASE_URL',
     },
   });
   assertDiagnosticItemShape(rootItems[2] as DiagnosticItem, {
@@ -340,6 +340,7 @@ async function runJobPostingPersistenceDiagnosticContract() {
     prisma: undefined,
     env: {
       NUNYI_API_PERSISTENCE_MODE: 'memory',
+      NODE_ENV: 'test',
     },
   });
   const memoryItem = await createJobPostingPersistenceDiagnosticProvider(memoryDiagnostic).collect();
@@ -350,31 +351,31 @@ async function runJobPostingPersistenceDiagnosticContract() {
       mode: 'memory',
       databaseUrlConfigured: false,
       runtimeProvider: 'memory',
-      devFilePersistenceEnabled: false,
       prismaSeamProvider: 'none',
+      availability: 'available',
       productionReady: false,
-      reason: 'persistence mode forces memory',
+      reason: '测试环境显式启用内存职位存储',
     },
   });
 
-  const devFileDiagnostic = createJobPostingPersistenceDiagnostic({
+  const unavailableDiagnostic = createJobPostingPersistenceDiagnostic({
     prisma: undefined,
     env: {
       NUNYI_API_PERSISTENCE_MODE: 'auto',
     },
   });
-  const devFileItem = await createJobPostingPersistenceDiagnosticProvider(devFileDiagnostic).collect();
-  assertDiagnosticItemShape(devFileItem, {
+  const unavailableItem = await createJobPostingPersistenceDiagnosticProvider(unavailableDiagnostic).collect();
+  assertDiagnosticItemShape(unavailableItem, {
     key: JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY,
-    status: 'degraded',
+    status: 'failed',
     details: {
       mode: 'auto',
       databaseUrlConfigured: false,
-      runtimeProvider: 'devFile',
-      devFilePersistenceEnabled: true,
+      runtimeProvider: 'unavailable',
       prismaSeamProvider: 'none',
+      availability: 'unavailable',
       productionReady: false,
-      reason: 'DATABASE_URL is not configured; using local dev file persistence',
+      reason: '职位持久化需要 DATABASE_URL',
     },
   });
 
@@ -382,26 +383,26 @@ async function runJobPostingPersistenceDiagnosticContract() {
     mode: 'auto',
     databaseUrlConfigured: true,
     runtimeProvider: 'prisma',
-    devFilePersistenceEnabled: false,
     prismaSeamProvider: 'prisma',
+    availability: 'available',
     productionReady: false,
-    reason: 'Prisma job runtime UOW is enabled; production readiness still requires full auth, audit, and operational hardening',
+    reason: 'Prisma 职位持久化已启用',
   }).collect();
   assertDiagnosticItemShape(prismaSeamItem, {
     key: JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY,
-    status: 'degraded',
+    status: 'ok',
     details: {
       mode: 'auto',
       databaseUrlConfigured: true,
       runtimeProvider: 'prisma',
-      devFilePersistenceEnabled: false,
       prismaSeamProvider: 'prisma',
+      availability: 'available',
       productionReady: false,
-      reason: 'Prisma job runtime UOW is enabled; production readiness still requires full auth, audit, and operational hardening',
+      reason: 'Prisma 职位持久化已启用',
     },
   });
 
-  assertNoForbiddenDiagnosticText([memoryItem, devFileItem, prismaSeamItem], [
+  assertNoForbiddenDiagnosticText([memoryItem, unavailableItem, prismaSeamItem], [
     'postgresql://',
     'DATABASE_URL=',
     'routeKey',
@@ -1902,11 +1903,11 @@ async function runMaterialAccessHealthSmokeContract() {
     jobPostingPersistence: {
       mode: 'auto',
       databaseUrlConfigured: false,
-      runtimeProvider: 'memory',
-      devFilePersistenceEnabled: false,
+      runtimeProvider: 'unavailable',
       prismaSeamProvider: 'none',
+      availability: 'unavailable',
       productionReady: false,
-      reason: 'DATABASE_URL is not configured',
+      reason: '职位持久化需要 DATABASE_URL',
     },
     sessionSource: createSessionSourceDiagnostic({ mode: 'auto' }),
     materialAccess: createMaterialAccessDiagnostic({ provider: 'dev' }),
@@ -1922,15 +1923,15 @@ async function runMaterialAccessHealthSmokeContract() {
   const jobPostingPersistence = findDiagnosticItem(health.diagnostics, JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY);
   assertDiagnosticItemShape(jobPostingPersistence, {
     key: JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY,
-    status: 'degraded',
+    status: 'failed',
     details: {
       mode: 'auto',
       databaseUrlConfigured: false,
-      runtimeProvider: 'memory',
-      devFilePersistenceEnabled: false,
+      runtimeProvider: 'unavailable',
       prismaSeamProvider: 'none',
+      availability: 'unavailable',
       productionReady: false,
-      reason: 'DATABASE_URL is not configured',
+      reason: '职位持久化需要 DATABASE_URL',
     },
   });
   assertDiagnosticItemShape(materialAccess, {

@@ -6,6 +6,7 @@ export enum JobPostingErrorCode {
   JobNotFound = 'JOB_POSTING_NOT_FOUND',
   AuditTaskNotFound = 'JOB_POSTING_AUDIT_TASK_NOT_FOUND',
   RejectReasonRequired = 'JOB_POSTING_REJECT_REASON_REQUIRED',
+  PersistenceUnavailable = 'JOB_POSTING_PERSISTENCE_UNAVAILABLE',
 }
 
 export class JobPostingDomainError extends Error {

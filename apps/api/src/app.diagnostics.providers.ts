@@ -45,13 +45,17 @@ export function createJobPostingPersistenceDiagnosticProvider(
   return {
     collect: (): DiagnosticItem => ({
       key: JOB_POSTING_PERSISTENCE_DIAGNOSTIC_KEY,
-      status: 'degraded',
+      status: diagnostic.runtimeProvider === 'prisma'
+        ? 'ok'
+        : diagnostic.runtimeProvider === 'unavailable'
+          ? 'failed'
+          : 'degraded',
       details: {
         mode: diagnostic.mode,
         databaseUrlConfigured: diagnostic.databaseUrlConfigured,
         runtimeProvider: diagnostic.runtimeProvider,
-        devFilePersistenceEnabled: diagnostic.devFilePersistenceEnabled,
         prismaSeamProvider: diagnostic.prismaSeamProvider,
+        availability: diagnostic.availability,
         productionReady: diagnostic.productionReady,
         ...(diagnostic.reason ? { reason: diagnostic.reason } : {}),
       },
