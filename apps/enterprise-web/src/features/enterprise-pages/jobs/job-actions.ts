@@ -1,4 +1,8 @@
 import type {
+  EnterpriseJobBatchPublishRequestDto,
+  EnterpriseJobBatchPublishResponseDto,
+} from '@nuanyi/shared-kernel';
+import type {
   EnterpriseJobAction,
   EnterpriseJobDraftInput,
   EnterpriseJobRecord,
@@ -54,6 +58,18 @@ export function buildEnterpriseJobActionRequest(
   };
 }
 
+export function buildEnterpriseJobBatchPublishRequest(jobIds: string[]): {
+  path: '/enterprise/jobs/batch-publish';
+  method: 'POST';
+  body: EnterpriseJobBatchPublishRequestDto;
+} {
+  return {
+    path: '/enterprise/jobs/batch-publish',
+    method: 'POST',
+    body: { jobIds },
+  };
+}
+
 export async function saveEnterpriseJobDraftFromApi(
   input: EnterpriseJobDraftInput,
   sessionContext: EnterpriseJobSessionContext,
@@ -80,6 +96,20 @@ export async function publishEnterpriseJobFromApi(
   sessionContext: EnterpriseJobSessionContext,
 ): Promise<EnterpriseJobRecord> {
   return executeEnterpriseJobRecordAction(jobId, 'publish', sessionContext);
+}
+
+export async function batchPublishEnterpriseJobsFromApi(
+  jobIds: string[],
+  sessionContext: EnterpriseJobSessionContext,
+): Promise<EnterpriseJobBatchPublishResponseDto> {
+  ensureEnterpriseJobSessionContext(sessionContext);
+  const request = buildEnterpriseJobBatchPublishRequest(jobIds);
+
+  return requestEnterpriseJobApi<EnterpriseJobBatchPublishResponseDto>(request.path, {
+    method: request.method,
+    body: JSON.stringify(request.body),
+    sessionContext,
+  });
 }
 
 export async function unpublishEnterpriseJobFromApi(
