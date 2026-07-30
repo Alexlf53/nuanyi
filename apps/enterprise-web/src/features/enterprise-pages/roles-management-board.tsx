@@ -1,10 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  PlusOutlined,
-  ReloadOutlined,
-} from '@ant-design/icons';
+import { PlusOutlined } from '@ant-design/icons';
 import {
   Button,
   Card,
@@ -299,7 +296,7 @@ export function RolesManagementBoard() {
               <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
                 <Form.Item label=" ">
                   <Space>
-                    <Button type="primary" icon={<ReloadOutlined />} htmlType="submit">查询</Button>
+                    <Button type="primary" htmlType="submit">查询</Button>
                     <Button
                       onClick={() => {
                         filterForm.resetFields();
