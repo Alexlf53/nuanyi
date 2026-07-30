@@ -225,28 +225,27 @@ nextjs-static-indicator-toast-wrapper {
 
 .admin-filter-form {
   align-items: flex-end;
-  display: grid;
-  gap: 16px 20px;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 320px));
-  justify-content: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
   width: 100%;
 }
 
 .admin-filter-form .ant-form-item {
+  flex: 1 1 clamp(180px, 22vw, 320px);
   margin-bottom: 0;
   margin-inline-end: 0;
-  min-width: 0;
+  max-width: 360px;
+  min-width: 180px;
 }
 
 .admin-filter-actions {
-  align-self: end;
   display: flex;
-  grid-column: 1 / -1;
+  flex: 999 0 132px;
   justify-content: flex-end;
-  justify-self: end;
   margin-bottom: 0;
   min-width: 132px;
-  width: auto;
+  width: 100%;
 }
 
 .admin-filter-form .admin-filter-actions {
@@ -424,25 +423,29 @@ nextjs-static-indicator-toast-wrapper {
 
 .admin-list-filter-row {
   align-items: flex-end;
-  display: grid;
-  gap: 16px 20px;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 320px));
-  justify-content: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
 }
 
 .admin-list-search {
-  min-width: 0;
-  width: 100%;
+  flex: 1 1 clamp(220px, 34vw, 560px);
+  max-width: 640px;
+  min-width: 180px;
 }
 
 .admin-time-range-filter {
-  min-width: 0;
+  flex: 1 1 clamp(220px, 26vw, 380px);
+  max-width: 420px;
+  min-width: 220px;
   width: 100%;
 }
 
 .admin-list-filter-row .ant-form-item {
+  flex: 1 1 clamp(220px, 30vw, 420px);
   margin-bottom: 0;
-  min-width: 0;
+  max-width: 480px;
+  min-width: 180px;
 }
 
 .admin-list-filter-row .ant-form-item .admin-list-search,
@@ -452,15 +455,19 @@ nextjs-static-indicator-toast-wrapper {
 }
 
 .admin-company-onboarding-filter-row {
-  gap: 16px 20px;
+  gap: 16px 24px;
 }
 
 .admin-company-onboarding-filter-row .admin-company-onboarding-filter-item {
-  min-width: 0;
+  flex: 1 1 clamp(220px, 30vw, 420px);
+  max-width: 480px;
+  min-width: 180px;
 }
 
 .admin-company-onboarding-filter-row .admin-company-onboarding-filter-date {
-  min-width: 0;
+  flex: 1 1 clamp(220px, 30vw, 420px);
+  max-width: 480px;
+  min-width: 220px;
 }
 
 .admin-company-onboarding-filter-input {
@@ -645,27 +652,26 @@ nextjs-static-indicator-toast-wrapper {
 
 .admin-lead-filter-grid {
   align-items: flex-end;
-  display: grid;
-  gap: 16px 20px;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 320px));
-  justify-content: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
 }
 
 .admin-lead-filter-item {
+  flex: 1 1 clamp(220px, 30vw, 420px);
   margin-bottom: 0;
-  min-width: 0;
+  max-width: 480px;
+  min-width: 180px;
   width: 100%;
 }
 
 .admin-lead-filter-actions {
-  align-self: end;
   display: flex;
-  grid-column: 1 / -1;
+  flex: 999 0 132px;
   justify-content: flex-end;
-  justify-self: end;
   margin-bottom: 0;
   min-width: 132px;
-  width: auto;
+  width: 100%;
 }
 
 .admin-lead-detail-drawer .ant-drawer-body {
@@ -1058,14 +1064,6 @@ nextjs-static-indicator-toast-wrapper {
   }
 }
 
-@media (width <= 1100px) {
-  .admin-filter-form,
-  .admin-list-filter-row,
-  .admin-lead-filter-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (width <= 760px) {
   .admin-shell {
     display: block;
@@ -1119,23 +1117,17 @@ nextjs-static-indicator-toast-wrapper {
   .admin-filter-form .admin-filter-actions,
   .admin-list-filter-row .ant-form-item,
   .admin-list-filter-row .admin-filter-actions {
+    flex-basis: 100%;
     max-width: none;
   }
 
-  .admin-filter-form,
-  .admin-list-filter-row,
-  .admin-lead-filter-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .admin-filter-actions,
-  .admin-lead-filter-actions {
+  .admin-filter-actions {
     justify-content: flex-start;
-    justify-self: start;
   }
 
   .admin-list-search,
   .admin-time-range-filter {
+    flex-basis: auto;
     max-width: none;
     width: 100%;
   }
@@ -1149,7 +1141,17 @@ nextjs-static-indicator-toast-wrapper {
     grid-template-columns: 1fr;
   }
 
+  .admin-lead-filter-grid {
+    display: flex;
+  }
+
   .admin-lead-filter-item {
+    flex-basis: 100%;
     max-width: none;
+  }
+
+  .admin-lead-filter-actions {
+    flex-basis: 100%;
+    justify-content: flex-start;
   }
 }
