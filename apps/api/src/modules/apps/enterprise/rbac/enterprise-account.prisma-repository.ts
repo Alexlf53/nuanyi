@@ -118,6 +118,29 @@ export class EnterpriseAccountPrismaRepository {
     return account?.companyId ?? null;
   }
 
+  async findName(accountId: string, companyId: string): Promise<string | null | undefined> {
+    const account = await this.prisma.authAccount.findFirst({
+      where: { id: accountId, surface: 'enterprise', companyId },
+      select: { displayName: true },
+    });
+    return account?.displayName;
+  }
+
+  async updateName(accountId: string, companyId: string, name: string): Promise<EnterpriseAccountDto | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.authAccount.updateMany({
+        where: { id: accountId, surface: 'enterprise', companyId },
+        data: { displayName: name },
+      });
+      if (updated.count === 0) return null;
+      const account = await tx.authAccount.findFirst({
+        where: { id: accountId, surface: 'enterprise', companyId },
+        include: { roleBindings: enterpriseRoleBindingsForCompany(companyId) },
+      });
+      return account ? toAccountDto(account) : null;
+    });
+  }
+
   async isRoleBound(companyId: string, roleId: string): Promise<boolean> {
     return (await this.prisma.rbacAccountRole.count({
       where: {

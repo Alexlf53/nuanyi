@@ -4,6 +4,7 @@ import { EnterpriseRbacApplicationService } from './rbac.application-service';
 import type {
   EnterpriseAccountCreateDto,
   EnterpriseAccountListQueryDto,
+  EnterpriseAccountNameUpdateDto,
   EnterpriseAccountRoleReplaceDto,
   EnterpriseRoleCreateDto,
   EnterpriseRoleSaveDto,
@@ -49,6 +50,16 @@ export class EnterpriseRbacController {
     @Body() body: EnterpriseAccountRoleReplaceDto,
   ) {
     return ok(await this.applicationService.replaceAccountRoles(accountId, requireRoleIds(body), request.requestContext));
+  }
+
+  @Put('accounts/:accountId/name')
+  @RequireRoutePermission('enterprise.accountSettings.manage')
+  async updateAccountName(
+    @Req() request: { requestContext: RequestContext },
+    @Param('accountId') accountId: string,
+    @Body() body: EnterpriseAccountNameUpdateDto,
+  ) {
+    return ok(await this.applicationService.updateAccountName(accountId, requireAccountNameUpdateBody(body), request.requestContext));
   }
 
   @Get('roles')
@@ -102,6 +113,10 @@ function requireRoleCreateBody(body: EnterpriseRoleCreateDto | undefined | null)
   return body;
 }
 function requireRoleIds(body: EnterpriseAccountRoleReplaceDto | undefined | null): string[] { if (!body || !Array.isArray(body.roleIds)) throw invalidRbacBody(); return body.roleIds; }
+function requireAccountNameUpdateBody(body: EnterpriseAccountNameUpdateDto | undefined | null): EnterpriseAccountNameUpdateDto {
+  if (!body || typeof body.name !== 'string') throw invalidRbacBody();
+  return body;
+}
 function requireRoleSaveBody(body: EnterpriseRoleSaveDto | undefined | null): EnterpriseRoleSaveDto {
   rejectClientRoleIdentifier(body);
   if (!body || !Array.isArray(body.permissionCodes)) throw invalidRbacBody();
