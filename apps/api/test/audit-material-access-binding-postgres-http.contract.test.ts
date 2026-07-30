@@ -88,10 +88,11 @@ async function main() {
   assert.ok(process.env.DATABASE_URL?.trim(), 'DATABASE_URL is required');
   process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real';
   process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
-  const app = await NestFactory.create(AppModule, { logger: false });
+  process.env.NUNYI_API_DEV_MATERIAL_STORAGE_DIR = `/tmp/nuanyi-empty-material-directory-${randomUUID()}`;
+  let app = await NestFactory.create(AppModule, { logger: false });
   app.setGlobalPrefix('api/v1');
   await app.listen(0, '127.0.0.1');
-  const baseUrl = await app.getUrl();
+  let baseUrl = await app.getUrl();
   const prisma = app.get(PrismaService);
   const suffix = randomUUID();
   const companyId = `audit-material-company-${suffix}`;
@@ -156,22 +157,6 @@ async function main() {
     assert.equal(companyTask.logoFileId, logo.fileId);
     assert.equal(companyTask.businessLicenseFileId, license.fileId);
 
-    for (const fileId of [logo.fileId, license.fileId]) {
-      const image = await fetch(`${baseUrl}/api/v1/materials/${fileId}/admin`, { headers: bearer(admin.token) });
-      assert.equal(image.status, 200);
-      assert.equal(image.headers.get('content-type'), 'image/png');
-      assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
-    }
-    const deniedCompanyRead = await request<ApiError>(baseUrl, `/api/v1/materials/${logo.fileId}/admin`, { headers: bearer(deniedAdmin.token) });
-    assert.equal(deniedCompanyRead.status, 403);
-
-    const orphan = await prisma.file.create({
-      data: { id: `audit-material-orphan-${suffix}`, fileName: 'orphan.png', mimeType: 'image/png', fileSize: png.length, publicUrl: '/materials/dev/orphan/orphan.png', ownerType: 'company', ownerId: companyId, purpose: 'company_logo' },
-    });
-    const orphanRead = await request<ApiError>(baseUrl, `/api/v1/materials/${orphan.id}/admin`, { headers: bearer(admin.token) });
-    assert.equal(orphanRead.status, 403);
-    assert.equal(orphanRead.body.error.code, 'MATERIAL_ACCESS_FORBIDDEN');
-
     const front = await prepareAndUpload(baseUrl, '/api/v1/miniapp/disability-certification/upload-preparations', miniapp.token, {
       materialType: 'certificate_front', fileName: 'front.png', mimeType: 'image/png', fileSize: png.length,
     });
@@ -190,10 +175,50 @@ async function main() {
       body: JSON.stringify({ disabilityType: '肢体残疾', disabilityLevel: '三级', certificateNumber: '330106199001011234' }),
     });
     assert.equal(disability.status, 201, JSON.stringify(disability.body));
+
+    await app.close();
+    process.env.NUNYI_API_DEV_MATERIAL_STORAGE_DIR = `/tmp/nuanyi-empty-material-directory-${randomUUID()}`;
+    app = await NestFactory.create(AppModule, { logger: false });
+    app.setGlobalPrefix('api/v1');
+    await app.listen(0, '127.0.0.1');
+    baseUrl = await app.getUrl();
+
+    const anonymousCompanyRead = await fetch(`${baseUrl}/api/v1/materials/${logo.fileId}/admin`);
+    assert.equal(anonymousCompanyRead.status, 401);
+    for (const fileId of [logo.fileId, license.fileId]) {
+      const image = await fetch(`${baseUrl}/api/v1/materials/${fileId}/admin`, { headers: bearer(admin.token) });
+      assert.equal(image.status, 200);
+      assert.equal(image.headers.get('content-type'), 'image/png');
+      assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
+    }
+    const deniedCompanyRead = await request<ApiError>(baseUrl, `/api/v1/materials/${logo.fileId}/admin`, { headers: bearer(deniedAdmin.token) });
+    assert.equal(deniedCompanyRead.status, 403);
+
+    const orphan = await prisma.file.create({
+      data: { id: `audit-material-orphan-${suffix}`, fileName: 'orphan.png', mimeType: 'image/png', fileSize: png.length, publicUrl: '/materials/dev/orphan/orphan.png', ownerType: 'company', ownerId: companyId, purpose: 'company_logo' },
+    });
+    const orphanRead = await request<ApiError>(baseUrl, `/api/v1/materials/${orphan.id}/admin`, { headers: bearer(admin.token) });
+    assert.equal(orphanRead.status, 403);
+    assert.equal(orphanRead.body.error.code, 'MATERIAL_ACCESS_FORBIDDEN');
+
     const disabilityImage = await fetch(`${baseUrl}/api/v1/materials/${disability.body.data.certification.materials[0]!.materialId}/admin`, { headers: bearer(admin.token) });
     assert.equal(disabilityImage.status, 200);
     assert.deepEqual(Buffer.from(await disabilityImage.arrayBuffer()), png);
+
+    const deleted = await request<ApiSuccess<{ deleted: true }>>(baseUrl, '/api/v1/materials/uploads/dev', {
+      method: 'DELETE', headers: { 'x-upload-token': license.uploadToken },
+    });
+    assert.equal(deleted.status, 200);
+    const deletedLicense = await request<ApiError>(baseUrl, `/api/v1/materials/${license.fileId}/admin`, { headers: bearer(admin.token) });
+    assert.equal(deletedLicense.status, 404);
+    const retainedLogo = await fetch(`${baseUrl}/api/v1/materials/${logo.fileId}/admin`, { headers: bearer(admin.token) });
+    assert.equal(retainedLogo.status, 200);
+    assert.deepEqual(Buffer.from(await retainedLogo.arrayBuffer()), png);
   } finally {
+    const uploadFileIds = (await prisma.devMaterialUploadSession.findMany({
+      where: { userId: { in: [companyId, userId] } },
+      select: { fileId: true },
+    })).map((session) => session.fileId);
     await prisma.disabilityCertificationMaterialDraftSession.deleteMany({ where: { userId } });
     await prisma.disabilityCertificationMaterialDraft.deleteMany({ where: { userId } });
     await prisma.disabilityCertificationMaterial.deleteMany({ where: { application: { userId } } });
@@ -205,6 +230,8 @@ async function main() {
     await prisma.companyOnboardingAuditHistory.deleteMany({ where: { auditTaskId: { in: companyTaskIds } } });
     await prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId } });
     await prisma.file.deleteMany({ where: { OR: [{ ownerId: companyId }, { ownerId: userId }] } });
+    await prisma.materialContent.deleteMany({ where: { fileId: { in: uploadFileIds } } });
+    await prisma.devMaterialUploadSession.deleteMany({ where: { userId: { in: [companyId, userId] } } });
     await prisma.authSession.deleteMany({ where: { accountId: { in: accountIds } } });
     await prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accountIds } } });
     await prisma.authAccount.deleteMany({ where: { id: { in: accountIds } } });
@@ -213,6 +240,7 @@ async function main() {
     await app.close();
     delete process.env.NUNYI_API_SESSION_SOURCE_MODE;
     delete process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED;
+    delete process.env.NUNYI_API_DEV_MATERIAL_STORAGE_DIR;
   }
 }
 

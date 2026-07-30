@@ -37,14 +37,14 @@ export class EnterpriseCompanyAlbumApplicationService {
     return toCompanyAlbumItemDto(item);
   }
 
-  prepareUpload(
+  async prepareUpload(
     session: EnterpriseSessionScope,
     input: PrepareCompanyAlbumUploadRequestDto,
-  ): PrepareCompanyAlbumUploadResultDto {
+  ): Promise<PrepareCompanyAlbumUploadResultDto> {
     const fileName = normalizeFileName(input.fileName);
     const mimeType = normalizeMimeType(input.mimeType);
     const fileSize = normalizeFileSize(input.fileSize);
-    const preparation = this.materialAccessService.createDevUploadPreparation({
+    const preparation = await this.materialAccessService.createDevUploadPreparation({
         userId: session.companyId,
         fileName,
         mimeType,
@@ -68,7 +68,7 @@ export class EnterpriseCompanyAlbumApplicationService {
       throw createCompanyAlbumInvalidRequestError('企业相册图片数量已达上限');
     }
 
-    this.materialAccessService.requireUploadedDevMaterial({
+    await this.materialAccessService.requireUploadedDevMaterial({
       uploadToken: input.uploadToken,
       userId: session.companyId,
       fileId: input.fileId,
@@ -94,14 +94,14 @@ export class EnterpriseCompanyAlbumApplicationService {
 
   async delete(session: EnterpriseSessionScope, albumItemId: string): Promise<CompanyAlbumDeleteResultDto> {
     const item = await this.findScopedItem(session.companyId, albumItemId);
-    this.materialAccessService.deleteDevUpload(item.uploadToken);
     await this.repository.delete(item.id);
+    await this.materialAccessService.deleteDevUpload(item.uploadToken);
     return { albumItemId: item.id };
   }
 
   async readFile(session: EnterpriseSessionScope, albumItemId: string) {
     const item = await this.findScopedItem(session.companyId, albumItemId);
-    return this.materialAccessService.readDevMaterial(item.file.publicUrl);
+    return this.materialAccessService.readDevMaterial(item.fileId);
   }
 
   async reorder(

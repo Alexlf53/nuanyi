@@ -73,19 +73,19 @@ export class EnterpriseCompanyOnboardingController {
 
   @Post('company/files/logo/prepare')
   @RequireRoutePermission('enterprise.companyProfile.update')
-  prepareLogoUpload(
+  async prepareLogoUpload(
     @Req() request: { requestContext: RequestContext },
     @Body() body: PrepareEnterpriseCompanyFileUploadRequestDto,
-  ): ApiResponseDto<PrepareEnterpriseCompanyFileUploadResultDto> {
-    return ok(this.applicationService.prepareLogoUpload(request.requestContext, body));
+  ): Promise<ApiResponseDto<PrepareEnterpriseCompanyFileUploadResultDto>> {
+    return ok(await this.applicationService.prepareLogoUpload(request.requestContext, body));
   }
 
   @Post('company/files/license/prepare')
   @RequireRoutePermission('enterprise.companyProfile.update')
-  prepareLicenseUpload(
+  async prepareLicenseUpload(
     @Req() request: { requestContext: RequestContext },
     @Body() body: PrepareEnterpriseCompanyFileUploadRequestDto,
-  ): ApiResponseDto<PrepareEnterpriseCompanyFileUploadResultDto> {
-    return ok(this.applicationService.prepareLicenseUpload(request.requestContext, body));
+  ): Promise<ApiResponseDto<PrepareEnterpriseCompanyFileUploadResultDto>> {
+    return ok(await this.applicationService.prepareLicenseUpload(request.requestContext, body));
   }
 }

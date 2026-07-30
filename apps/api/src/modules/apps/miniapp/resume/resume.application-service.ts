@@ -167,16 +167,16 @@ export class MiniappResumeApplicationService {
     }
   }
 
-  prepareUploadAttachment(
+  async prepareUploadAttachment(
     requestContext: RequestContext,
     body: PrepareMiniappResumeAttachmentRequestDto,
-  ): PrepareMiniappResumeAttachmentUploadResultDto {
+  ): Promise<PrepareMiniappResumeAttachmentUploadResultDto> {
     const userId = this.miniappSessionService.fromRequestContext(requestContext).userId;
     const fileName = normalizeAttachmentFileName(body.fileName);
     const fileType = normalizeAttachmentMimeType(body.fileType);
     const fileSize = normalizeAttachmentFileSize(body.fileSize);
     return {
-      ...this.materialAccessService.createDevUploadPreparation({ userId, fileName, mimeType: fileType, fileSize }),
+      ...await this.materialAccessService.createDevUploadPreparation({ userId, fileName, mimeType: fileType, fileSize }),
       allowedMimeTypes: [
         'application/pdf',
         'application/msword',
@@ -197,7 +197,7 @@ export class MiniappResumeApplicationService {
     const fileId = requireAttachmentFileId(body.fileId);
     const uploadToken = requireAttachmentUploadToken(body.uploadToken);
     this.domainService.getCurrentResume({ userId });
-    const uploadSession = this.materialAccessService.consumeUploadedDevMaterial({
+    const uploadSession = await this.materialAccessService.consumeUploadedDevMaterial({
       uploadToken,
       userId,
       fileId,
@@ -214,6 +214,7 @@ export class MiniappResumeApplicationService {
     let resume: ResumeRecord;
     try {
       resume = await this.domainService.saveCurrentResumeAttachment({ userId }, {
+        attachmentId: fileId,
         fileName,
         fileType,
         fileSize,
@@ -221,7 +222,7 @@ export class MiniappResumeApplicationService {
         uploadToken,
       });
     } catch (error) {
-      this.materialAccessService.releaseConsumedDevMaterial(uploadToken);
+      await this.materialAccessService.releaseConsumedDevMaterial(uploadToken);
       throw error;
     }
     const attachment = resume.attachments[0];
@@ -258,17 +259,15 @@ export class MiniappResumeApplicationService {
       ]);
       return;
     }
-    this.materialAccessService.stageDevUploadDeletion(attachment.uploadToken);
     try {
       await this.prisma.$transaction([
         this.prisma.resumeAttachment.delete({ where: { id: attachment.id } }),
         this.prisma.file.deleteMany({ where: { id: attachment.id } }),
       ]);
     } catch (error) {
-      this.materialAccessService.rollbackDevUploadDeletion(attachment.uploadToken);
       throw error;
     }
-    this.materialAccessService.finalizeDevUploadDeletion(attachment.uploadToken);
+    await this.materialAccessService.deleteDevUpload(attachment.uploadToken);
   }
 }
 
