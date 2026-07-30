@@ -76,9 +76,21 @@ export class AppMaterialAccessLookup implements MaterialAccessLookupPort {
 
     if (!companyFile) return null;
 
+    const auditTask = await this.prisma.companyOnboardingAuditTask.findFirst({
+      where: {
+        companyId: companyFile.ownerId,
+        OR: [
+          { logoFileId: companyFile.id },
+          { businessLicenseFileId: companyFile.id },
+        ],
+      },
+      select: { id: true },
+    });
+
     return {
       materialId: companyFile.id,
       enterpriseCompanyId: companyFile.ownerId,
+      auditTaskId: auditTask?.id,
       fileUrl: companyFile.publicUrl,
     };
   }
