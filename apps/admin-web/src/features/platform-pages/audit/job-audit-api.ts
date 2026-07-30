@@ -1,6 +1,11 @@
 'use client';
 
-import { AuditStatus, auditStatusMeta, type JobPostingAuditStatusCountsDto } from '@nuanyi/shared-kernel';
+import {
+  AuditStatus,
+  auditStatusMeta,
+  type AdminJobPostingAuditBatchApproveResponseDto,
+  type JobPostingAuditStatusCountsDto,
+} from '@nuanyi/shared-kernel';
 import { canUseAuditReviewPermission, type AdminPermissionSession } from '../shared/admin-permission-facade';
 import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 import {
@@ -344,6 +349,13 @@ export function canApproveJob(status: JobAuditStatus, session?: AdminPermissionS
   return canUseAuditReviewPermission(session) && status === AuditStatus.PlatformPending;
 }
 
+export function canSelectJobForBatchApprove(
+  job: Pick<JobAuditRow, 'auditStatus'>,
+  session?: AdminPermissionSession | null,
+) {
+  return canApproveJob(job.auditStatus, session);
+}
+
 export function canRejectJob(status: JobAuditStatus, session?: AdminPermissionSession | null) {
   return canUseAuditReviewPermission(session) && status === AuditStatus.PlatformPending;
 }
@@ -386,6 +398,10 @@ export const jobAuditApi = {
     const task = await jobAuditClient.detail(auditTaskId);
 
     return mapJobPostingAuditDetailForDisplay(task);
+  },
+
+  async batchApprove(taskIds: string[]): Promise<AdminJobPostingAuditBatchApproveResponseDto> {
+    return jobAuditClient.batchApprove(taskIds);
   },
 
   async approve(auditTaskId: string) {

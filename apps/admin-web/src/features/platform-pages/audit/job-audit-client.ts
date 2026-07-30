@@ -3,7 +3,11 @@
 import {
   requestAdminJson,
 } from '../shared/admin-api-client';
-import type { JobPostingAuditTaskListDto, JobPostingDto } from '@nuanyi/shared-kernel';
+import type {
+  AdminJobPostingAuditBatchApproveResponseDto,
+  JobPostingAuditTaskListDto,
+  JobPostingDto,
+} from '@nuanyi/shared-kernel';
 
 export type JobPostingAuditTaskDto = JobPostingAuditTaskListDto['items'][number] & {
   jobTitle?: string;
@@ -103,6 +107,7 @@ export type JobPostingAuditLogDetailDto = {
 export const jobAuditApiEndpoints = {
   list: 'GET /api/v1/admin/job-posting-audit-tasks',
   detail: 'GET /api/v1/admin/job-posting-audit-tasks/:auditTaskId',
+  batchApprove: 'POST /api/v1/admin/job-posting-audit-tasks/batch-approve',
   review: 'POST /api/v1/admin/job-posting-audit-tasks/:auditTaskId/reviews',
   logs: 'GET /api/v1/admin/job-posting-audit-tasks/:auditTaskId/logs',
 } as const;
@@ -148,6 +153,16 @@ export function buildReviewRequestInit(result: 'approved' | 'rejected', rejectRe
   };
 }
 
+export function buildJobAuditBatchApproveRequest(taskIds: string[]) {
+  return {
+    path: '/api/v1/admin/job-posting-audit-tasks/batch-approve',
+    init: {
+      method: 'POST',
+      body: JSON.stringify({ taskIds }),
+    } satisfies RequestInit,
+  };
+}
+
 export const jobAuditClient = {
   list(path: string) {
     return requestJson<JobPostingAuditTaskListDto>(path);
@@ -156,6 +171,10 @@ export const jobAuditClient = {
     return requestJson<JobPostingAuditTaskDetailDto>(
       `/api/v1/admin/job-posting-audit-tasks/${encodeURIComponent(auditTaskId)}`,
     );
+  },
+  batchApprove(taskIds: string[]) {
+    const request = buildJobAuditBatchApproveRequest(taskIds);
+    return requestJson<AdminJobPostingAuditBatchApproveResponseDto>(request.path, request.init);
   },
   review(auditTaskId: string, result: 'approved' | 'rejected', rejectReason?: string) {
     return requestJson<JobPostingAuditTaskDto>(

@@ -1,5 +1,6 @@
 import type {
   DisabilityCertificationAuditActionResultDto,
+  AdminDisabilityCertificationAuditBatchApproveResponseDto,
   DisabilityCertificationAuditDetailDto,
   DisabilityCertificationAuditListItemDto,
   DisabilityCertificationAuditListResponseDto,
@@ -14,6 +15,7 @@ import type { ReviewLogDrawerDetail } from '../shared/review-log-drawer';
 
 export type {
   DisabilityCertificationAuditActionResultDto,
+  AdminDisabilityCertificationAuditBatchApproveResponseDto,
   DisabilityCertificationAuditDetailDto,
   DisabilityCertificationAuditListItemDto,
   DisabilityCertificationAuditListResponseDto,
@@ -73,6 +75,7 @@ export type DisabilityCertificationAuditAdapter = {
   list(query: DisabilityCertificationAuditListQuery): Promise<DisabilityCertificationAuditListResult>;
   detail(certificationId: string): Promise<DisabilityCertificationAuditDetail>;
   approve(certificationId: string): Promise<DisabilityCertificationAuditDetail>;
+  batchApprove(taskIds: string[]): Promise<AdminDisabilityCertificationAuditBatchApproveResponseDto>;
   reject(certificationId: string, rejectReason: string): Promise<DisabilityCertificationAuditDetail>;
   logDetail(certificationId: string, query?: { page?: number; pageSize?: number }): Promise<ReviewLogDrawerDetail>;
 };
