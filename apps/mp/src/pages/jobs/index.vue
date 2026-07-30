@@ -17,6 +17,7 @@ const {
   expectationState,
   expectationError,
   expectationActionPending,
+  nearbyDependencyState,
   nearbyAvailable,
   refreshState,
   isLoadingMore,
@@ -134,6 +135,7 @@ onBeforeUnmount(() => {
       :expectation-state="expectationState"
       :expectation-error="expectationError"
       :expectation-action-pending="expectationActionPending"
+      :nearby-dependency-state="nearbyDependencyState"
       :nearby-available="nearbyAvailable"
       :selected-city="selectedCity"
       @apply="handleQueryApply"

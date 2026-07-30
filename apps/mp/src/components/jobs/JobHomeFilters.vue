@@ -30,6 +30,7 @@ const props = defineProps<{
   expectationError?: string;
   expectationActionPending: boolean;
   nearbyAvailable: boolean;
+  nearbyDependencyState: 'missing-address' | 'missing-coordinates' | 'ready';
   selectedCity?: JobHomeSelectedCity;
 }>();
 
@@ -53,6 +54,10 @@ const activeExpectationTabId = computed(() => {
 
 const selectedExpectation = computed(() => props.expectations.find((item) => item.isCurrent));
 const selectedExpectationCity = computed(() => props.selectedCity?.label || selectedExpectation.value?.workCity || props.query.city || '城市');
+const nearbyPromptContent = {
+  'missing-address': '暂未维护住址信息，是否前往设置住址？',
+  'missing-coordinates': '当前住址缺少有效经纬度，是否前往设置住址？',
+} as const;
 
 function openCityPage() {
   const city = encodeURIComponent(selectedExpectationCity.value === '城市' ? '' : selectedExpectationCity.value);
@@ -90,16 +95,16 @@ function selectLatest() {
 }
 
 function selectNearby() {
-  if (!props.nearbyAvailable) {
+  if (props.nearbyDependencyState !== 'ready') {
     if (!requireMiniappLogin('/pages/jobs/index')) {
       return;
     }
 
     uni.showModal({
       title: '住址提醒',
-      content: '暂未维护家庭住址信息，是否前往添加住址？',
+      content: nearbyPromptContent[props.nearbyDependencyState],
       cancelText: '取消',
-      confirmText: '前往添加住址',
+      confirmText: '前往设置住址',
       success: ({ confirm }) => {
         if (confirm) {
           navigateToMiniappPage('/pages/profile/address');

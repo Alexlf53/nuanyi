@@ -94,8 +94,8 @@ onReachBottom(() => {
   void loadMoreApplicationRecords();
 });
 
-function openDetail(applicationId: string, focus?: 'interview') {
-  navigateToMiniappPage(getApplicationDetailUrl(applicationId, focus));
+function openDetail(applicationId: string) {
+  navigateToMiniappPage(getApplicationDetailUrl(applicationId));
 }
 
 function changeTab(tab: RecordTab) {
@@ -148,10 +148,9 @@ function clearRefreshPromise(promise: Promise<void>) {
         <text class="records-page__date-title">{{ group.title }}</text>
         <RecordCard
           v-for="item in group.items"
-          :key="`${item.mode}-${item.record.id}`"
+          :key="item.record.id"
           :item="item.record"
-          :mode="item.mode"
-          @tap="openDetail(item.record.id, item.mode === 'interview' ? 'interview' : undefined)"
+          @tap="openDetail(item.record.id)"
         />
       </view>
     </view>
