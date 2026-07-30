@@ -1,6 +1,6 @@
 'use client';
 
-import { Avatar, Empty, Space, Table, Typography } from 'antd';
+import { Empty, Space, Table, Typography } from 'antd';
 import type { Key } from 'react';
 import type { ReactNode } from 'react';
 import type { ColumnsType } from 'antd/es/table';
@@ -17,10 +17,6 @@ import type { CompanyOnboardingReviewRow, CompanyOnboardingReviewStatus } from '
 const { Text } = Typography;
 export const COMPANY_AUDIT_STATUS_RENDER_MODE = 'dot_text' as const;
 export const COMPANY_AUDIT_TABLE_SCROLL_X = 1420;
-
-function getLogoFallback(companyName: string) {
-  return companyName.trim().slice(0, 1) || '企';
-}
 
 type CompanyAuditTableProps = {
   rows: CompanyOnboardingReviewRow[];
@@ -57,24 +53,13 @@ export function CompanyAuditTable({
       dataIndex: 'companyName',
       width: 300,
       render: (companyName, record) => (
-        <Space align="center" size={10} className="admin-company-cell">
-          <Avatar
-            alt={`${companyName} logo`}
-            className="admin-company-logo"
-            shape="square"
-            size={32}
-            src={record.logoUrl}
-          >
-            {getLogoFallback(companyName)}
-          </Avatar>
-          <Space orientation="vertical" size={0}>
-            <Text strong ellipsis={{ tooltip: companyName }} className="admin-company-name">
-              {companyName}
-            </Text>
-            <Text type="secondary" ellipsis={{ tooltip: record.creditCode }} className="admin-company-code">
-              {record.creditCode}
-            </Text>
-          </Space>
+        <Space orientation="vertical" size={0}>
+          <Text strong ellipsis={{ tooltip: companyName }} className="admin-company-name">
+            {companyName}
+          </Text>
+          <Text type="secondary" ellipsis={{ tooltip: record.creditCode }} className="admin-company-code">
+            {record.creditCode}
+          </Text>
         </Space>
       ),
     },
