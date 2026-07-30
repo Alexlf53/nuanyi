@@ -4,6 +4,8 @@ import { EnterpriseAuthController } from '../src/modules/apps/enterprise/auth/au
 import { MiniappAuthController } from '../src/modules/apps/miniapp/auth/auth.controller';
 import { AuthDomainService } from '../src/modules/domain/auth/auth.domain-service';
 import { AuthRepository } from '../src/modules/foundation/auth/auth.repository';
+import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
+import { createRequestContext } from '../src/modules/foundation/auth/request-context';
 import {
   EnterprisePermissionCode,
   EnterpriseRoleCode,
@@ -43,13 +45,16 @@ async function runAuthMainlineContract() {
   const domain = new AuthDomainService(repository, loginPermissionSource);
   const admin = new AdminAuthController(domain);
   const enterprise = new EnterpriseAuthController(domain);
-  const miniapp = new MiniappAuthController(domain);
+  const miniapp = new MiniappAuthController(domain, new MiniappSessionService());
 
   const enterpriseLoginCode = await enterprise.sendCode({ phone: '13812345678', scene: 'login' });
   assert.equal(enterpriseLoginCode.code.length, 6);
   const enterpriseSession = await enterprise.loginWithSms({ phone: '13812345678', code: enterpriseLoginCode.code });
   assert.equal(enterpriseSession.surface, 'enterprise');
   assert.equal(enterpriseSession.companyId, 'company-demo-1');
+  assert.equal(enterpriseSession.registeredCompanyName, '暖益演示企业');
+  assert.equal(enterpriseSession.certifiedCompanyName, '暖益演示企业');
+  assert.equal(enterpriseSession.accountName, '企业演示账号');
   assert.deepEqual(enterpriseSession.roles, [EnterpriseRoleCode.Hr]);
   assert.deepEqual(enterpriseSession.permissions, [EnterprisePermissionCode.JobView]);
   assert.equal('roleCode' in enterpriseSession, false);
@@ -72,7 +77,17 @@ async function runAuthMainlineContract() {
   assert.equal(miniappPasswordSession.userId, 'user-demo-1');
 
   const miniappResetCode = await miniapp.sendCode({ phone: '13712345678', scene: 'reset' });
-  await miniapp.resetCurrentPassword('user-demo-1', { code: miniappResetCode.code, nextPassword: '654321' });
+  await miniapp.resetCurrentPassword({
+    requestContext: createRequestContext({
+      source: 'miniapp',
+      actor: {
+        actorId: miniappPasswordSession.accountId,
+        actorType: 'miniapp_user',
+        accountId: miniappPasswordSession.accountId,
+        userId: 'user-demo-1',
+      },
+    }),
+  }, { code: miniappResetCode.code, nextPassword: '654321' });
   const miniappResetSession = await miniapp.loginWithPassword({ phone: '13712345678', password: '654321' });
   assert.equal(miniappResetSession.userId, 'user-demo-1');
 }

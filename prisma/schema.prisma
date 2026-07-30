@@ -885,6 +885,8 @@ model AuthAccount {
   roleCode           String?
   mustChangePassword Boolean @default(false)
   displayName        String?
+  registeredCompanyName String?
+  certifiedCompanyName  String?
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
   roleBindings       RbacAccountRole[]

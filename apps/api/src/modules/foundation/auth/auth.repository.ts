@@ -256,6 +256,8 @@ export class AuthRepository implements AuthRepositoryPort {
         userId: input.userId,
         roleCode: input.roleCode,
         displayName: input.displayName,
+        registeredCompanyName: input.registeredCompanyName,
+        certifiedCompanyName: input.certifiedCompanyName,
       });
     };
 
@@ -266,6 +268,8 @@ export class AuthRepository implements AuthRepositoryPort {
       password: '123456',
       status: 'active',
       companyId: 'company-demo-1',
+      registeredCompanyName: '暖益演示企业',
+      certifiedCompanyName: '暖益演示企业',
       roleCode: EnterpriseRoleCode.Admin,
       displayName: '企业演示账号',
     });
@@ -313,6 +317,8 @@ type AuthAccountDatabaseRow = {
   roleCode: string | null;
   mustChangePassword: boolean;
   displayName: string | null;
+  registeredCompanyName: string | null;
+  certifiedCompanyName: string | null;
 };
 
 type AuthSessionDatabaseRow = {
@@ -325,7 +331,7 @@ type AuthSessionDatabaseRow = {
 };
 
 function toAccount(row: AuthAccountDatabaseRow): AuthAccountRecord {
-  return { id: row.id, surface: row.surface as AuthSurface, accountKey: row.accountKey, phone: row.phone, passwordHash: row.passwordHash, passwordSalt: row.passwordSalt, status: row.status as AuthAccountRecord['status'], companyId: row.companyId ?? undefined, userId: row.userId ?? undefined, roleCode: row.roleCode ?? undefined, mustChangePassword: row.mustChangePassword, displayName: row.displayName ?? undefined };
+  return { id: row.id, surface: row.surface as AuthSurface, accountKey: row.accountKey, phone: row.phone, passwordHash: row.passwordHash, passwordSalt: row.passwordSalt, status: row.status as AuthAccountRecord['status'], companyId: row.companyId ?? undefined, userId: row.userId ?? undefined, roleCode: row.roleCode ?? undefined, mustChangePassword: row.mustChangePassword, displayName: row.displayName ?? undefined, registeredCompanyName: row.registeredCompanyName ?? undefined, certifiedCompanyName: row.certifiedCompanyName ?? undefined };
 }
 
 function toSession(row: AuthSessionDatabaseRow): AuthSessionRecord {

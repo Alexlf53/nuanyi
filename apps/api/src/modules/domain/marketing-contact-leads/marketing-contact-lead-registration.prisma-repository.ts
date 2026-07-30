@@ -76,6 +76,7 @@ export class MarketingContactLeadRegistrationPrismaRepository {
                 passwordSalt: password.passwordSalt,
                 status: 'active',
                 companyId: `marketing-company-${crypto.randomUUID()}`,
+                registeredCompanyName: lead.companyName,
                 mustChangePassword: true,
                 displayName: input.displayName,
                 roleBindings: { create: [{ roleId: role!.id }] },

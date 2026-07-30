@@ -18,7 +18,7 @@ import { AuditLogWriterPort, InProcessAuditLogWriter } from '../../foundation/au
 type AuthLoginSession = AuthSessionRecord & {
   roles: string[];
   permissions: string[];
-};
+} & { accountName?: string; registeredCompanyName?: string; certifiedCompanyName?: string };
 
 export class AuthDomainService {
   constructor(
@@ -121,7 +121,15 @@ export class AuthDomainService {
     };
     await this.repository.saveSession(session);
     await this.recordSessionEvent('login', account.surface, account.id, '成功');
-    return { ...session, ...await this.resolveSessionAccess(account) };
+    return {
+      ...session,
+      ...await this.resolveSessionAccess(account),
+      ...(account.surface === 'enterprise' ? {
+        accountName: account.displayName ?? account.accountKey,
+        registeredCompanyName: account.registeredCompanyName,
+        certifiedCompanyName: account.certifiedCompanyName,
+      } : {}),
+    };
   }
 
   private async recordSessionEvent(action: 'login' | 'invalidate', surface: AuthSurface, accountId: string, result: string) {

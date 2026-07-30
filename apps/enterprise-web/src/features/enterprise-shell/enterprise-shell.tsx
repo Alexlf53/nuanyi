@@ -8,6 +8,7 @@ import {
   AuditOutlined,
   CalendarOutlined,
   DashboardOutlined,
+  DownOutlined,
   FileSearchOutlined,
   LogoutOutlined,
   SettingOutlined,
@@ -15,9 +16,7 @@ import {
   UserOutlined,
 } from '@ant-design/icons';
 import {
-  Avatar,
   Breadcrumb,
-  Button,
   Dropdown,
   Flex,
   Layout,
@@ -43,6 +42,7 @@ import { getCompanyMemberGrade, type CompanyMemberGrade } from './company-member
 import { EnterpriseContentLoading } from './enterprise-loading-state';
 import { EnterpriseNetworkErrorToast } from './enterprise-network-error-toast';
 import { EnterpriseCurrentPasswordModal } from '../enterprise-session/enterprise-current-password-modal';
+import { clearEnterpriseSession } from '../enterprise-session/enterprise-session';
 
 const { Header, Sider, Content } = Layout;
 
@@ -57,7 +57,7 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
   const [isNavigationPending, startNavigation] = useTransition();
   const [pendingHref, setPendingHref] = useOptimistic(pathname);
   const [currentPasswordOpen, setCurrentPasswordOpen] = useState(false);
-  const { memberGrade, loading: memberGradeLoading, errorMessage: memberGradeError } = useCompanyMemberGrade();
+  const memberGrade = useCompanyMemberGrade();
   const visibleItems = useMemo(() => getVisibleNavigationItems(session), [session]);
   const visibleLeafItems = useMemo(() => getVisibleNavigationLeafItems(session), [session]);
   const canManageRbac = hasEnterprisePermission(session, EnterprisePermissionCode.RbacManage);
@@ -91,6 +91,11 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
       setPendingHref(href);
       router.push(href);
     });
+  }
+
+  function handleLogout() {
+    clearEnterpriseSession();
+    router.replace('/login');
   }
 
   const menuItems = visibleItems.map((item) => {
@@ -137,6 +142,7 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
       >
         <div className="enterprise-logo">
           <p className="enterprise-logo-title">暖益公司端</p>
+          {memberGrade ? <Tag className="enterprise-member-grade-tag" color="blue">{memberGrade.name}</Tag> : null}
         </div>
 
         <Menu
@@ -170,40 +176,34 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
               </Space>
             </Space>
 
-            <Space size={12}>
-              {memberGradeLoading ? <Tag>会员等级加载中</Tag> : null}
-              {memberGrade ? <Tag color="blue">{memberGrade.name}</Tag> : null}
-              {memberGradeError ? <Tag color="default" title={memberGradeError}>会员等级未加载</Tag> : null}
-              <Dropdown
-                menu={{
-                  items: [
-                    {
-                      key: 'account',
-                      label: session.account.name,
-                      disabled: true,
-                    },
-                    {
-                      key: 'change-password',
-                      icon: <SettingOutlined />,
-                      label: '修改密码',
-                      onClick: () => setCurrentPasswordOpen(true),
-                    },
-                    {
-                      key: 'switch',
-                      icon: <LogoutOutlined />,
-                      label: <Link href="/login">切换账号</Link>,
-                    },
-                  ],
-                }}
-              >
-                <Button>
-                  <Space>
-                    <Avatar size="small" icon={<UserOutlined />} />
-                    {session.account.name}
-                  </Space>
-                </Button>
-              </Dropdown>
-            </Space>
+            <Dropdown
+              trigger={['click']}
+              menu={{
+                items: [
+                  {
+                    key: 'change-password',
+                    icon: <SettingOutlined />,
+                    label: '修改密码',
+                    onClick: () => setCurrentPasswordOpen(true),
+                  },
+                  {
+                    key: 'logout',
+                    icon: <LogoutOutlined />,
+                    label: '退出登录',
+                    danger: true,
+                    onClick: handleLogout,
+                  },
+                ],
+              }}
+            >
+              <button type="button" className="enterprise-header-account" aria-label="账户菜单">
+                <span className="enterprise-header-account-text">
+                  <span className="enterprise-header-company-name" title={session.company.name}>{session.company.name}</span>
+                  <span className="enterprise-header-account-name" title={session.account.name}>{session.account.name}</span>
+                </span>
+                <DownOutlined className="enterprise-header-account-arrow" aria-hidden="true" />
+              </button>
+            </Dropdown>
           </Flex>
         </Header>
 
@@ -225,14 +225,8 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
   );
 }
 
-function useCompanyMemberGrade(): {
-  memberGrade?: CompanyMemberGrade;
-  loading: boolean;
-  errorMessage?: string;
-} {
+function useCompanyMemberGrade(): CompanyMemberGrade | undefined {
   const [memberGrade, setMemberGrade] = useState<CompanyMemberGrade>();
-  const [loading, setLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string>();
 
   useEffect(() => {
     let active = true;
@@ -243,23 +237,14 @@ function useCompanyMemberGrade(): {
           setMemberGrade(grade);
         }
       })
-      .catch((error: unknown) => {
-        if (active) {
-          setErrorMessage(error instanceof Error ? error.message : '会员等级未加载，请稍后重试。');
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
+      .catch(() => undefined);
 
     return () => {
       active = false;
     };
   }, []);
 
-  return { memberGrade, loading, errorMessage };
+  return memberGrade;
 }
 
 function getEnterprisePageTitle(pathname: string): string | undefined {

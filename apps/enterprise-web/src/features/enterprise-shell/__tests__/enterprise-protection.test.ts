@@ -18,6 +18,8 @@ describe('enterprise protected route decisions', () => {
       mustChangePassword: false,
       companyId: 'company-1',
       accountId: 'account-hr',
+      registeredCompanyName: '注册企业',
+      accountName: '招聘专员',
       roles: [EnterpriseRoleCode.Hr],
       permissions: [EnterprisePermissionCode.JobView],
     }), CompanyAuthStatus.Approved);
@@ -31,11 +33,15 @@ describe('enterprise protected route decisions', () => {
       mustChangePassword: false,
       companyId: 'company-1',
       accountId: 'account-admin',
+      registeredCompanyName: '注册企业',
+      certifiedCompanyName: '认证企业',
+      accountName: '管理员',
       roles: [EnterpriseRoleCode.Admin],
       permissions: [EnterprisePermissionCode.JobView, EnterprisePermissionCode.RbacManage],
     }), CompanyAuthStatus.Approved);
 
     assert.equal(canAccessEnterpriseRoute(adminSession, EnterprisePermissionCode.RbacManage), true);
+    assert.equal(adminSession.company.name, '认证企业');
   });
 
   it('preserves the API-returned company authentication status in the session', () => {
@@ -44,11 +50,14 @@ describe('enterprise protected route decisions', () => {
       mustChangePassword: false,
       companyId: 'company-1',
       accountId: 'account-admin',
+      registeredCompanyName: '注册企业',
+      accountName: '管理员',
       roles: [EnterpriseRoleCode.Admin],
       permissions: [EnterprisePermissionCode.CompanyView],
     }), CompanyAuthStatus.Rejected);
 
     assert.equal(rejectedSession.company.authStatus, CompanyAuthStatus.Rejected);
+    assert.equal(rejectedSession.company.name, '注册企业');
   });
 
   it('rejects sessions missing roles or permissions instead of defaulting admin access', () => {

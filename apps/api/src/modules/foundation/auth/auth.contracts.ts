@@ -14,6 +14,8 @@ export interface AuthAccountRecord {
   roleCode?: string;
   mustChangePassword?: boolean;
   displayName?: string;
+  registeredCompanyName?: string;
+  certifiedCompanyName?: string;
 }
 
 export interface AuthVerificationCodeRecord {
