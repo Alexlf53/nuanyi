@@ -231,6 +231,18 @@ export async function disableEnterpriseRole(roleId: string, session: EnterpriseR
   return toEnterpriseRoleRecord(payload);
 }
 
+export async function enableEnterpriseRole(roleId: string, session: EnterpriseRbacSession) {
+  const payload = await requestEnterpriseRbac<EnterpriseRoleApiDto>(
+    enterpriseRbacEndpoints.roleStatus.replace(':roleId', encodeURIComponent(roleId)),
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ roleStatus: 'active' }),
+      session,
+    },
+  );
+  return toEnterpriseRoleRecord(payload);
+}
+
 export async function deleteEnterpriseRole(roleId: string, session: EnterpriseRbacSession) {
   const payload = await requestEnterpriseRbac<{ deleted?: boolean } | undefined>(
     enterpriseRbacEndpoints.roleDetail.replace(':roleId', encodeURIComponent(roleId)),

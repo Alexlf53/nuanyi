@@ -23,6 +23,7 @@ import {
   createEnterpriseRole,
   deleteEnterpriseRole,
   disableEnterpriseRole,
+  enableEnterpriseRole,
   getEnterprisePermissionOptions,
   getEnterpriseRbacSession,
   getEnterpriseRoleActionErrorMessage,
@@ -162,21 +163,25 @@ export function RolesManagementBoard() {
     }
   }
 
-  async function handleDisableRole(role: RoleRow) {
-    setActingRoleKey(`disable:${role.key}`);
+  async function handleRoleStatus(role: RoleRow) {
+    const roleStatusAction = role.status === '停用' ? 'enable' : 'disable';
+    setActingRoleKey(`${roleStatusAction}:${role.key}`);
     try {
-      await disableEnterpriseRole(role.key, getEnterpriseRbacSession());
-      await loadRoles(submittedQueryRef.current);
-      if (editingRoleId === role.key) {
-        closeRoleModal();
+      if (roleStatusAction === 'enable') {
+        await enableEnterpriseRole(role.key, getEnterpriseRbacSession());
+      } else {
+        await disableEnterpriseRole(role.key, getEnterpriseRbacSession());
       }
-      messageApi.success('角色已停用并刷新列表。');
+      await loadRoles(submittedQueryRef.current);
+      messageApi.success(roleStatusAction === 'enable' ? '角色已启用并刷新列表。' : '角色已停用并刷新列表。');
     } catch (caught) {
       messageApi.error(getEnterpriseRoleActionErrorMessage(caught));
     } finally {
       setActingRoleKey(undefined);
     }
   }
+
+  const editingRole = editingRoleId ? roles.find((role) => role.key === editingRoleId) : undefined;
 
   async function handleDeleteRole(role: RoleRow) {
     setActingRoleKey(`delete:${role.key}`);
@@ -236,23 +241,6 @@ export function RolesManagementBoard() {
           >
             编辑
           </Button>
-          <Popconfirm
-            title="确认停用该角色？"
-            description="停用失败会直接展示真实 API 返回结果。"
-            okText="停用"
-            cancelText="取消"
-            onConfirm={() => void handleDisableRole(row)}
-            disabled={!settingsActionPermission.enabled || row.status === '停用'}
-          >
-            <Button
-              type="link"
-              danger
-              disabled={!settingsActionPermission.enabled || row.status === '停用'}
-              loading={actingRoleKey === `disable:${row.key}`}
-            >
-              停用
-            </Button>
-          </Popconfirm>
           <Popconfirm
             title="确认删除该角色？"
             description="若命中保留角色或已绑定账号保护，会直接展示真实失败提示。"
@@ -352,7 +340,7 @@ export function RolesManagementBoard() {
             closeRoleModal();
           }
         }}
-        okButtonProps={{ disabled: !settingsActionPermission.enabled }}
+        okButtonProps={{ disabled: !settingsActionPermission.enabled || Boolean(actingRoleKey) }}
       >
         <Form<RoleFormValues>
           form={roleForm}
@@ -387,6 +375,26 @@ export function RolesManagementBoard() {
               disabled={!settingsActionPermission.enabled}
             />
           </Form.Item>
+          {editingRole ? (
+            <Form.Item label="角色状态">
+              <Popconfirm
+                title={editingRole.status === '停用' ? '确认启用该角色？' : '确认停用该角色？'}
+                description={`${editingRole.status === '停用' ? '启用' : '停用'}失败会直接展示真实 API 返回结果。`}
+                okText={editingRole.status === '停用' ? '启用' : '停用'}
+                cancelText="取消"
+                onConfirm={() => void handleRoleStatus(editingRole)}
+                disabled={!settingsActionPermission.enabled || roleSubmitting}
+              >
+                <Button
+                  danger={editingRole.status !== '停用'}
+                  disabled={!settingsActionPermission.enabled || roleSubmitting}
+                  loading={actingRoleKey === `${editingRole.status === '停用' ? 'enable' : 'disable'}:${editingRole.key}`}
+                >
+                  {editingRole.status === '停用' ? '启用' : '停用'}
+                </Button>
+              </Popconfirm>
+            </Form.Item>
+          ) : null}
         </Form>
       </Modal>
     </Space>
