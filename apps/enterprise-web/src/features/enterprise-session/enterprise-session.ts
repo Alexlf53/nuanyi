@@ -107,7 +107,7 @@ export function toEnterpriseSession(
 
 function parseEnterpriseAuthSession(value: string): EnterpriseAuthSession {
   try {
-    const session = JSON.parse(value) as unknown;
+    const session = JSON.parse(decodeURIComponent(value)) as unknown;
     if (!isEnterpriseAuthSession(session)) {
       throw new Error('invalid session');
     }
