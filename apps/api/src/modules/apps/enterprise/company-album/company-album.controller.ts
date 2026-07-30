@@ -56,11 +56,11 @@ export class EnterpriseCompanyAlbumController {
 
   @Post('prepare')
   @RequireRoutePermission('enterprise.companyAlbum.prepare')
-  prepare(
+  async prepare(
     @Req() request: { requestContext: RequestContext },
     @Body() body: PrepareCompanyAlbumUploadRequestDto,
-  ): ApiResponseDto<PrepareCompanyAlbumUploadResultDto> {
-    return ok(this.applicationService.prepareUpload(scope(request, this.enterpriseSessionService), body));
+  ): Promise<ApiResponseDto<PrepareCompanyAlbumUploadResultDto>> {
+    return ok(await this.applicationService.prepareUpload(scope(request, this.enterpriseSessionService), body));
   }
 
   @Post()

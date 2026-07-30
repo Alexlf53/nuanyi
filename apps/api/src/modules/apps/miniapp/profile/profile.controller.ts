@@ -27,11 +27,11 @@ export class MiniappProfileController {
 
   @Post('avatar/prepare')
   @RequireRoutePermission('miniapp.profile.avatar.write')
-  prepareAvatar(
+  async prepareAvatar(
     @Req() request: { requestContext: RequestContext },
     @Body() body: PrepareMiniappProfileAvatarUploadRequestDto,
   ) {
-    return ok(this.avatarApplicationService.prepareUpload(request.requestContext, body));
+    return ok(await this.avatarApplicationService.prepareUpload(request.requestContext, body));
   }
 
   @Post('avatar')

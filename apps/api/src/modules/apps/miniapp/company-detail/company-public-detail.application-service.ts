@@ -61,7 +61,7 @@ export class MiniappCompanyPublicDetailApplicationService {
       throw publicCompanyNotFound();
     }
     return this.materialAccessService.resolvePublishedCompanyAlbumFile({
-      albumItemId: item.id,
+      fileId: item.fileId,
       fileUrl: item.file.publicUrl,
     });
   }

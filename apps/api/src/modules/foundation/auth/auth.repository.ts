@@ -5,7 +5,15 @@ import {
   enterpriseAdminPermissions,
 } from '@nuanyi/shared-kernel';
 import { PrismaService } from '../database/prisma.service';
-import { AuthAccountRecord, AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface, AuthVerificationCodeRecord } from './auth.contracts';
+import {
+  AuthAccountRecord,
+  AuthRepositoryPort,
+  AuthScene,
+  AuthSessionRecord,
+  AuthSurface,
+  AuthVerificationCodeRecord,
+  EnterpriseCurrentAuthIdentityRecord,
+} from './auth.contracts';
 
 function hashPassword(password: string, salt: string) {
   return scryptSync(password, salt, 64).toString('hex');
@@ -104,6 +112,58 @@ export class AuthRepository implements AuthRepositoryPort {
     return [...this.accounts.values()].find(
       (item) => item.surface === 'admin' && (item.phone === credential || item.accountKey === credential),
     ) ?? null;
+  }
+
+  async findEnterpriseCurrentIdentity(
+    accountId: string,
+    companyId: string,
+  ): Promise<EnterpriseCurrentAuthIdentityRecord | null> {
+    if (this.hasDatabase()) {
+      const account = await this.prisma!.authAccount.findFirst({
+        where: { id: accountId, surface: 'enterprise', companyId, status: 'active' },
+        select: {
+          id: true,
+          companyId: true,
+          displayName: true,
+          registeredCompanyName: true,
+          certifiedCompanyName: true,
+        },
+      });
+      if (!account?.companyId || !account.displayName) return null;
+      const onboarding = await this.prisma!.companyOnboardingAuditTask.findUnique({
+        where: { companyId: account.companyId },
+        select: { companyName: true },
+      });
+      const companyName = onboarding?.companyName
+        ?? account.certifiedCompanyName
+        ?? account.registeredCompanyName;
+      if (!companyName) return null;
+      return {
+        accountId: account.id,
+        accountName: account.displayName,
+        companyId: account.companyId,
+        companyName,
+      };
+    }
+
+    const account = this.accounts.get(accountId);
+    if (
+      !account ||
+      account.surface !== 'enterprise' ||
+      account.companyId !== companyId ||
+      account.status !== 'active' ||
+      !account.displayName
+    ) {
+      return null;
+    }
+    const companyName = account.certifiedCompanyName ?? account.registeredCompanyName;
+    if (!companyName) return null;
+    return {
+      accountId: account.id,
+      accountName: account.displayName,
+      companyId,
+      companyName,
+    };
   }
 
   async saveVerificationCode(code: AuthVerificationCodeRecord) {

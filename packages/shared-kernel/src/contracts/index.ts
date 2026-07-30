@@ -2160,6 +2160,13 @@ export interface EnterpriseSessionAccount {
   phone: string;
 }
 
+export interface EnterpriseCurrentAuthIdentityDto {
+  accountId: string;
+  accountName: string;
+  companyId: string;
+  companyName: string;
+}
+
 export interface EnterpriseSessionCompany {
   id: string;
   name: string;

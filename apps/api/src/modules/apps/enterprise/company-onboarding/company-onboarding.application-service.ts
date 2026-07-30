@@ -59,7 +59,7 @@ export class EnterpriseCompanyOnboardingApplicationService {
       const session = this.enterpriseSessionService.fromRequestContext(requestContext);
       this.enterpriseSessionService.assertCompanyScope(session, input.companyId);
 
-      const normalized = this.resolveUploadedFiles(session.companyId, input, true);
+      const normalized = await this.resolveUploadedFiles(session.companyId, input, true);
       const saved = await this.domainService.submit(this.toDomainInput(
         session.companyId,
         await this.resolveAdminMobile(session.accountId),
@@ -126,7 +126,7 @@ export class EnterpriseCompanyOnboardingApplicationService {
         : this.domainService.getLatestByCompanyId(session.companyId);
       this.assertProfileFilePatches(input);
       const merged = this.mergeCompanyProfileInput(session.companyId, latest, input);
-      const normalized = this.resolveUploadedFiles(session.companyId, merged, false);
+      const normalized = await this.resolveUploadedFiles(session.companyId, merged, false);
       const saved = await this.domainService.saveProfile(
         this.toDomainInput(session.companyId, await this.resolveAdminMobile(session.accountId), normalized),
         {
@@ -143,17 +143,17 @@ export class EnterpriseCompanyOnboardingApplicationService {
     }
   }
 
-  prepareLogoUpload(
+  async prepareLogoUpload(
     requestContext: RequestContext,
     input: PrepareEnterpriseCompanyFileUploadRequestDto,
-  ): PrepareEnterpriseCompanyFileUploadResultDto {
+  ): Promise<PrepareEnterpriseCompanyFileUploadResultDto> {
     return this.prepareCompanyFileUpload(requestContext, input, 'company_logo');
   }
 
-  prepareLicenseUpload(
+  async prepareLicenseUpload(
     requestContext: RequestContext,
     input: PrepareEnterpriseCompanyFileUploadRequestDto,
-  ): PrepareEnterpriseCompanyFileUploadResultDto {
+  ): Promise<PrepareEnterpriseCompanyFileUploadResultDto> {
     return this.prepareCompanyFileUpload(requestContext, input, 'business_license');
   }
 
@@ -228,15 +228,15 @@ export class EnterpriseCompanyOnboardingApplicationService {
     };
   }
 
-  private resolveUploadedFiles(
+  private async resolveUploadedFiles(
     companyId: string,
     input: SubmitCompanyOnboardingRequestDto,
     requireUploadedFiles: boolean,
-  ): SubmitCompanyOnboardingRequestDto {
+  ): Promise<SubmitCompanyOnboardingRequestDto> {
     return {
       ...input,
-      logoFile: this.resolveUploadedFile(companyId, input.logoFilePatch, input.logoFile, requireUploadedFiles),
-      businessLicenseFile: this.resolveUploadedFile(companyId, input.businessLicenseFilePatch, input.businessLicenseFile, requireUploadedFiles),
+      logoFile: await this.resolveUploadedFile(companyId, input.logoFilePatch, input.logoFile, requireUploadedFiles),
+      businessLicenseFile: await this.resolveUploadedFile(companyId, input.businessLicenseFilePatch, input.businessLicenseFile, requireUploadedFiles),
     };
   }
 
@@ -249,12 +249,12 @@ export class EnterpriseCompanyOnboardingApplicationService {
     }
   }
 
-  private resolveUploadedFile(
+  private async resolveUploadedFile(
     companyId: string,
     patch: SaveEnterpriseCompanyProfileRequestDto['logoFilePatch'],
     directFile: FileAssetDto | null | undefined,
     requireUploadedFile: boolean,
-  ): FileAssetDto | null {
+  ): Promise<FileAssetDto | null> {
     if (!patch) {
       if (requireUploadedFile && directFile) throw new BadRequestException('企业认证文件必须使用已上传的文件引用');
       return directFile ?? null;
@@ -262,7 +262,7 @@ export class EnterpriseCompanyOnboardingApplicationService {
     if (patch.action === 'clear') return null;
     const file = patch.file;
     if (!file.mimeType || !file.fileSize) throw new BadRequestException('企业认证文件引用无效');
-    const uploaded = this.materialAccessService.requireUploadedDevMaterial({
+    const uploaded = await this.materialAccessService.requireUploadedDevMaterial({
       uploadToken: patch.uploadToken,
       userId: companyId,
       fileId: file.fileId,
@@ -388,17 +388,17 @@ export class EnterpriseCompanyOnboardingApplicationService {
     };
   }
 
-  private prepareCompanyFileUpload(
+  private async prepareCompanyFileUpload(
     requestContext: RequestContext,
     input: PrepareEnterpriseCompanyFileUploadRequestDto,
     purpose: 'company_logo' | 'business_license',
-  ): PrepareEnterpriseCompanyFileUploadResultDto {
+  ): Promise<PrepareEnterpriseCompanyFileUploadResultDto> {
     const session = this.enterpriseSessionService.fromRequestContext(requestContext);
     const fileName = normalizeEnterpriseCompanyFileName(input.fileName);
     const mimeType = normalizeEnterpriseCompanyFileMimeType(input.mimeType, purpose);
     const fileSize = normalizeEnterpriseCompanyFileSize(input.fileSize);
     return {
-      ...this.materialAccessService.createDevUploadPreparation({
+      ...await this.materialAccessService.createDevUploadPreparation({
         userId: session.companyId,
         fileName,
         mimeType,

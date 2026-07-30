@@ -430,6 +430,33 @@ model File {
   @@map("files")
 }
 
+model MaterialContent {
+  fileId    String   @id
+  bytes     Bytes
+  mimeType  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("material_contents")
+}
+
+model DevMaterialUploadSession {
+  uploadToken String   @id
+  fileId      String   @unique
+  userId      String
+  fileName    String
+  mimeType    String?
+  fileSize    Int?
+  expiresAt   DateTime
+  uploaded    Boolean  @default(false)
+  consumed    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("dev_material_upload_sessions")
+}
+
 model CompanyAlbumItem {
   id           String   @id @default(cuid())
   companyId    String

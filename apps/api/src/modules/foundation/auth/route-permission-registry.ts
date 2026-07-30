@@ -55,6 +55,7 @@ export type AdminRbacP0RouteKey =
 
 export type EnterpriseRbacP0RouteKey =
   | 'enterprise.auth.current.changePassword'
+  | 'enterprise.auth.current.read'
   | 'enterprise.dashboard.read'
   | 'enterprise.companyOnboarding.current'
   | 'enterprise.companyOnboarding.submit'
@@ -201,6 +202,7 @@ export const ADMIN_RBAC_P0_ROUTE_PERMISSIONS = {
 
 export const ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS = {
   'enterprise.auth.current.changePassword': [],
+  'enterprise.auth.current.read': [],
   'enterprise.dashboard.read': [EnterprisePermissionCode.DashboardView],
   'enterprise.companyOnboarding.current': [EnterprisePermissionCode.CompanyView],
   'enterprise.companyOnboarding.submit': [EnterprisePermissionCode.CompanyEdit],
