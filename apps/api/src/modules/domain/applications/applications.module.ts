@@ -79,6 +79,7 @@ import { MiniappJobRecommendationProfileDomainService } from './miniapp-job-reco
   ],
   exports: [
     ResumeLeadDomainService,
+    CandidateProfilePrismaRepository,
     MiniappJobExpectationDomainService,
     MiniappJobRecommendationProfileDomainService,
     RESUME_LEAD_PRISMA_READ_REPOSITORY,

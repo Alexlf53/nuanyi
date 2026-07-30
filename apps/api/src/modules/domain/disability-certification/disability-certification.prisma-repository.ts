@@ -9,6 +9,7 @@ import type {
 import type { DisabilityCertificationPrismaClient } from './disability-certification.prisma-provider';
 import {
   DisabilityCertificationPrismaTask,
+  DisabilityCertificationSubmittedPrismaTask,
   mapPrismaDisabilityCertificationRowToTask,
 } from './disability-certification.prisma-mapper';
 import {
@@ -173,11 +174,11 @@ export class DisabilityCertificationPrismaRepository implements DisabilityCertif
   }
 
   async submit(
-    task: DisabilityCertificationAuditTask,
+    task: DisabilityCertificationSubmittedPrismaTask,
     history: DisabilityCertificationPrismaTask['statusHistory'][number],
     log: DisabilityCertificationPrismaTask['operationLogs'][number],
   ): Promise<DisabilityCertificationAuditTask> {
-    const taskWithLatestRecords: DisabilityCertificationPrismaTask = {
+    const taskWithLatestRecords: DisabilityCertificationSubmittedPrismaTask = {
       ...task,
       statusHistory: [history],
       operationLogs: [log],

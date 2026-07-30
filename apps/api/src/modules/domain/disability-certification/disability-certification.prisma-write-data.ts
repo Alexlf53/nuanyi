@@ -1,6 +1,6 @@
-import type { DisabilityCertificationPrismaTask } from './disability-certification.prisma-mapper';
+import type { DisabilityCertificationSubmittedPrismaTask, DisabilityCertificationPrismaTask } from './disability-certification.prisma-mapper';
 
-export function toApplicationCreateData(task: DisabilityCertificationPrismaTask): Record<string, unknown> {
+export function toApplicationCreateData(task: DisabilityCertificationSubmittedPrismaTask): Record<string, unknown> {
   return {
     id: task.applicationId,
     auditTaskId: task.auditTaskId,
@@ -9,7 +9,7 @@ export function toApplicationCreateData(task: DisabilityCertificationPrismaTask)
     applicantName: task.applicant.name || null,
     applicantMobile: task.applicant.mobile || null,
     applicantMobileMasked: task.applicant.mobileMasked || null,
-    applicantRealName: task.applicant.realName ?? null,
+    applicantRealName: task.applicant.realName,
     disabilityType: task.disabilityType,
     disabilityLevel: task.disabilityLevel ?? null,
     certificateNumber: task.certificateNumber,
@@ -27,8 +27,12 @@ export function toApplicationCreateData(task: DisabilityCertificationPrismaTask)
   };
 }
 
-export function toApplicationSubmissionUpdateData(task: DisabilityCertificationPrismaTask): Record<string, unknown> {
+export function toApplicationSubmissionUpdateData(task: DisabilityCertificationSubmittedPrismaTask): Record<string, unknown> {
   return {
+    applicantName: task.applicant.name,
+    applicantMobile: task.applicant.mobile,
+    applicantMobileMasked: task.applicant.mobileMasked,
+    applicantRealName: task.applicant.realName,
     disabilityType: task.disabilityType,
     disabilityLevel: task.disabilityLevel ?? null,
     certificateNumber: task.certificateNumber,

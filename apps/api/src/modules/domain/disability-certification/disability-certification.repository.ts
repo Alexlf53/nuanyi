@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { AuditStatus } from '@nuanyi/shared-kernel';
 import {
   DisabilityCertificationAuditTask,
+  DisabilityCertificationSubmittedAuditTask,
   DisabilityCertificationAuditType,
   DisabilityCertificationLogOperations,
   DisabilityCertificationOperationLogEntry,
@@ -47,7 +48,7 @@ export interface DisabilityCertificationRepositoryPort {
   findLatestByUserId(userId: string): Promise<DisabilityCertificationAuditTask | null>;
   findMaterialAccessById(materialId: string): Promise<MaterialAccessRecord | null>;
   submit(
-    task: DisabilityCertificationAuditTask,
+    task: DisabilityCertificationSubmittedAuditTask,
     history: DisabilityCertificationStatusHistoryEntry,
     log: DisabilityCertificationOperationLogEntry,
   ): Promise<DisabilityCertificationAuditTask>;
@@ -130,7 +131,7 @@ export class DisabilityCertificationRepository implements DisabilityCertificatio
   }
 
   async submit(
-    task: DisabilityCertificationAuditTask,
+    task: DisabilityCertificationSubmittedAuditTask,
     history: DisabilityCertificationStatusHistoryEntry,
     log: DisabilityCertificationOperationLogEntry,
   ): Promise<DisabilityCertificationAuditTask> {

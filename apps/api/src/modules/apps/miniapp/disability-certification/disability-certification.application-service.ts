@@ -24,6 +24,7 @@ import {
   SubmitMiniappDisabilityCertificationDto,
 } from './disability-certification.dto';
 import { DisabilityCertificationMaterialDraftRepository } from './disability-certification-material-draft.repository';
+import { CandidateProfilePrismaRepository } from '../../../domain/applications/candidate-profile.prisma-repository';
 
 const imageMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const supplementaryMimeTypes = [...imageMimeTypes, 'application/pdf'];
@@ -39,6 +40,8 @@ export class MiniappDisabilityCertificationApplicationService {
     private readonly materialAccessService: MaterialAccessService,
     @Inject(DisabilityCertificationMaterialDraftRepository)
     private readonly draftRepository: DisabilityCertificationMaterialDraftRepository,
+    @Inject(CandidateProfilePrismaRepository)
+    private readonly candidateProfiles: CandidateProfilePrismaRepository,
   ) {}
 
   async getCurrent(requestContext: RequestContext): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
@@ -62,6 +65,14 @@ export class MiniappDisabilityCertificationApplicationService {
   ): Promise<MiniappDisabilityCertificationSubmissionResponseDto> {
     try {
       const session = this.miniappSessionService.fromRequestContext(requestContext);
+      const resume = await this.candidateProfiles.get(session.userId);
+      const realName = resume?.basicInfo.name?.trim();
+      if (!realName) {
+        throw new DisabilityCertificationDomainError(
+          DisabilityCertificationErrorCode.InvalidSubmission,
+          '请先完善简历中的真实姓名',
+        );
+      }
 
       const current = await this.domainService.getCurrentByUserId(session.userId);
       const drafts = body.materials === undefined
@@ -76,6 +87,7 @@ export class MiniappDisabilityCertificationApplicationService {
           fileUrl: material.fileUrl, mimeType: material.mimeType ?? undefined, fileSize: material.fileSize ?? undefined,
         })),
         userId: session.userId,
+        applicantRealName: realName,
       });
       if (drafts) await this.draftRepository.clear(session.userId);
       return {

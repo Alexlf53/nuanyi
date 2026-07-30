@@ -1,6 +1,7 @@
 import { AuditStatus } from '@nuanyi/shared-kernel';
 import {
   DisabilityCertificationAuditTask,
+  DisabilityCertificationSubmittedAuditTask,
   DisabilityCertificationAuditType,
   DisabilityCertificationLogOperations,
 } from './disability-certification.contracts';
@@ -165,7 +166,7 @@ function createDevSeedTask(input: {
   reviewedAt: string | null;
   reviewerId: string | null;
   rejectReason: string | null;
-}): DisabilityCertificationAuditTask {
+}): DisabilityCertificationSubmittedAuditTask {
   return {
     auditTaskId: input.auditTaskId,
     auditType: DisabilityCertificationAuditType,

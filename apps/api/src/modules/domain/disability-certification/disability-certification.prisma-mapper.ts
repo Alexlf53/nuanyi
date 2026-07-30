@@ -2,6 +2,7 @@ import { AuditStatus } from '@nuanyi/shared-kernel';
 import { DisabilityCertificationMaterialType } from '@nuanyi/shared-kernel';
 import {
   DisabilityCertificationAuditTask,
+  DisabilityCertificationSubmittedAuditTask,
   DisabilityCertificationAuditType,
   DisabilityCertificationLogOperations,
   DisabilityCertificationOperationLogEntry,
@@ -71,6 +72,10 @@ export interface DisabilityCertificationPrismaTask extends DisabilityCertificati
   statusHistory: DisabilityCertificationStatusHistoryEntry[];
   operationLogs: DisabilityCertificationOperationLogEntry[];
 }
+
+export interface DisabilityCertificationSubmittedPrismaTask
+  extends Omit<DisabilityCertificationPrismaTask, 'applicant'>,
+    DisabilityCertificationSubmittedAuditTask {}
 
 export function mapPrismaDisabilityCertificationRowToTask(
   row: PrismaDisabilityCertificationApplicationRowLike,

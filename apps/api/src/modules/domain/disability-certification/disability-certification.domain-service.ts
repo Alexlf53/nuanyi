@@ -7,6 +7,7 @@ import {
   DisabilityCertificationAuditLogsResult,
   DisabilityCertificationAuditQuery,
   DisabilityCertificationAuditTask,
+  DisabilityCertificationSubmittedAuditTask,
   DisabilityCertificationLogOperations,
   DisabilityCertificationOperationLogEntry,
   ReviewDisabilityCertificationAuditInput,
@@ -105,16 +106,16 @@ export class DisabilityCertificationDomainService {
     const normalized = this.normalizeSubmission(input);
     const now = new Date().toISOString();
     const applicationId = current?.applicationId ?? this.repository.createApplicationId();
-    const task: DisabilityCertificationAuditTask = {
+    const task: DisabilityCertificationSubmittedAuditTask = {
       auditTaskId: current?.auditTaskId ?? this.repository.createAuditTaskId(),
       auditType: current?.auditType ?? DisabilityCertificationAuditType,
       applicationId,
       applicant: {
         userId,
-        name: current?.applicant.name ?? `求职者${userId.slice(-4)}`,
+        name: input.applicantRealName,
         mobile: current?.applicant.mobile ?? '',
         mobileMasked: current?.applicant.mobileMasked ?? '',
-        realName: current?.applicant.realName,
+        realName: input.applicantRealName,
       },
       disabilityType: normalized.disabilityType,
       disabilityLevel: normalized.disabilityLevel,
