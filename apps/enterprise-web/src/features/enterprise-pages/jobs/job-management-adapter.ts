@@ -1,4 +1,4 @@
-import type { EnterpriseSession } from '@nuanyi/shared-kernel';
+import type { EnterpriseJobBatchPublishResponseDto, EnterpriseSession } from '@nuanyi/shared-kernel';
 
 import type {
   EnterpriseJobDraftInput,
@@ -8,6 +8,7 @@ import type {
   EnterpriseJobSessionContext,
 } from './job-contract';
 import {
+  batchPublishEnterpriseJobsFromApi,
   deleteEnterpriseJobFromApi,
   publishEnterpriseJobFromApi,
   saveEnterpriseJobDraftFromApi,
@@ -84,6 +85,13 @@ export async function submitEnterpriseJobForReview(jobId: string, sessionContext
 export async function publishEnterpriseJob(jobId: string, sessionContext: EnterpriseJobSessionContext): Promise<EnterpriseJobRecord> {
   ensureEnterpriseJobSessionContext(sessionContext);
   return publishEnterpriseJobFromApi(jobId, sessionContext);
+}
+
+export async function batchPublishEnterpriseJobs(
+  jobIds: string[],
+  sessionContext: EnterpriseJobSessionContext,
+): Promise<EnterpriseJobBatchPublishResponseDto> {
+  return batchPublishEnterpriseJobsFromApi(jobIds, sessionContext);
 }
 
 export async function unpublishEnterpriseJob(jobId: string, sessionContext: EnterpriseJobSessionContext): Promise<EnterpriseJobRecord> {

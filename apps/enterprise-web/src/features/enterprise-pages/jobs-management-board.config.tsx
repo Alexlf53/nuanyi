@@ -13,6 +13,7 @@ import type { ColumnsType } from 'antd/es/table';
 import {
   JOB_DESCRIPTION_MAX_LENGTH,
   EnterprisePermissionCode,
+  type EnterpriseJobBatchPublishResponseDto,
   enterpriseJobPostingStatusGroupStatuses,
   type EnterpriseJobPostingStatusGroup,
   type EnterpriseJobPostingStatusCountsDto,
@@ -80,6 +81,22 @@ export function canSelectEnterpriseJobForBatchPublish(
   permissions: readonly EnterprisePermissionCode[],
 ): boolean {
   return resolveEnterpriseJobActionPermission({ job, action: 'publish', permissions }).enabled;
+}
+
+export function getEnterpriseJobBatchPublishResultMessage(
+  items: EnterpriseJobBatchPublishResponseDto['items'],
+): { content: string; type: 'success' | 'warning' } {
+  const succeeded = items.filter((item) => item.success);
+  const failed = items.filter((item) => !item.success);
+
+  if (failed.length === 0) {
+    return { type: 'success', content: `已批量上架 ${succeeded.length} 个职位。` };
+  }
+
+  return {
+    type: 'warning',
+    content: `批量上架完成：成功 ${succeeded.length} 个，失败 ${failed.length} 个（${failed.map((item) => item.jobId).join('、')}）。`,
+  };
 }
 
 export function isJobActionBusy(

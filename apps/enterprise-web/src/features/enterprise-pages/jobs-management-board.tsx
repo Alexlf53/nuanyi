@@ -10,6 +10,7 @@ import {
   Col,
   Drawer,
   Form,
+  Modal,
   Row,
   Space,
   Table,
@@ -25,6 +26,7 @@ import {
 } from '@nuanyi/shared-kernel';
 
 import {
+  batchPublishEnterpriseJobs,
   createEnterpriseJobSessionContext,
   deleteEnterpriseJob,
   getEnterpriseJob,
@@ -55,6 +57,7 @@ import {
   initialQuery,
   JobAuditStatusText,
   JobPublishStatusText,
+  getEnterpriseJobBatchPublishResultMessage,
   type JobQueryFormValues,
   type EnterpriseJobStatusTabKey,
   renderJobFilterForm,
@@ -82,6 +85,7 @@ function buildJobsQuery(values: JobQueryFormValues, statusGroup: EnterpriseJobSt
 export function JobsManagementBoard({ session }: { session: EnterpriseSession }) {
   const router = useRouter();
   const [messageApi, messageContextHolder] = message.useMessage();
+  const [modalApi, modalContextHolder] = Modal.useModal();
   const [queryForm] = Form.useForm<JobQueryFormValues>();
   const sessionContext = useMemo(() => createEnterpriseJobSessionContext(session), [session]);
   const [jobs, setJobs] = useState<EnterpriseJobRecord[]>([]);
@@ -270,6 +274,59 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     }
   }
 
+  const selectedPublishableJobs = jobs.filter(
+    (job) => selectedJobKeys.includes(job.jobId) && canSelectEnterpriseJobForBatchPublish(job, session.permissions),
+  );
+  const batchPublishRunning = runningActionKey === 'batch-publish';
+
+  async function handleBatchPublish() {
+    if (selectedPublishableJobs.length === 0) {
+      return;
+    }
+
+    if (certificationGateLoading || certificationGateError || !canManageJobs) {
+      messageApi.warning(certificationGateError ?? enterpriseJobCertificationRequiredMessage);
+      return;
+    }
+
+    setRunningActionKey('batch-publish');
+    try {
+      const result = await batchPublishEnterpriseJobs(
+        selectedPublishableJobs.map((job) => job.jobId),
+        sessionContext,
+      );
+      setSelectedJobKeys([]);
+
+      const refreshed = await loadJobs(submittedQuery, { showErrorMessage: false });
+      if (!refreshed) {
+        messageApi.warning('批量上架已执行，但列表刷新失败，请稍后重试。');
+        return;
+      }
+
+      const resultMessage = getEnterpriseJobBatchPublishResultMessage(result.items);
+      messageApi[resultMessage.type](resultMessage.content);
+    } catch (error) {
+      messageApi.warning(error instanceof Error ? error.message : '批量上架暂不可用');
+    } finally {
+      setRunningActionKey(undefined);
+    }
+  }
+
+  function openBatchPublishConfirm() {
+    if (selectedPublishableJobs.length === 0) {
+      return;
+    }
+
+    modalApi.confirm({
+      title: '确认批量上架职位？',
+      content: `上架后，所选 ${selectedPublishableJobs.length} 个职位将向求职者展示。`,
+      okText: '批量上架',
+      cancelText: '取消',
+      centered: true,
+      onOk: handleBatchPublish,
+    });
+  }
+
   const jobColumns = createJobColumns({ onAction: handleAction, permissions: session.permissions, runningActionKey });
   const currentPage = pageInfo.page;
   const total = pageInfo.total;
@@ -277,6 +334,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   return (
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
       {messageContextHolder}
+      {modalContextHolder}
       <Row gutter={[16, 16]} align="stretch">
         <Col span={24}>
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
@@ -305,22 +363,33 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                     void loadJobs(buildJobsQuery(queryForm.getFieldsValue(), statusGroup));
                   }}
                 />
-                <Button
-                  className={ENTERPRISE_TAB_ACTION_PRIMARY_CLASS_NAME}
-                  type="primary"
-                  icon={<PlusOutlined />}
-                  disabled={!canOpenEnterpriseJobPublish({
-                    apiReady,
-                    certificationGateLoading,
-                    certificationGateError,
-                    canManageJobs,
-                    permissions: session.permissions,
-                    actionRunning: Boolean(runningActionKey),
-                  })}
-                  onClick={openPublishPage}
-                >
-                  发布职位
-                </Button>
+                <Space>
+                  {selectedPublishableJobs.length > 0 ? (
+                    <Button
+                      loading={batchPublishRunning}
+                      disabled={batchPublishRunning}
+                      onClick={openBatchPublishConfirm}
+                    >
+                      批量上架（{selectedPublishableJobs.length}）
+                    </Button>
+                  ) : null}
+                  <Button
+                    className={ENTERPRISE_TAB_ACTION_PRIMARY_CLASS_NAME}
+                    type="primary"
+                    icon={<PlusOutlined />}
+                    disabled={!canOpenEnterpriseJobPublish({
+                      apiReady,
+                      certificationGateLoading,
+                      certificationGateError,
+                      canManageJobs,
+                      permissions: session.permissions,
+                      actionRunning: Boolean(runningActionKey),
+                    })}
+                    onClick={openPublishPage}
+                  >
+                    发布职位
+                  </Button>
+                </Space>
               </div>
               <Table
                 rowKey="jobId"
@@ -328,7 +397,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                   selectedRowKeys: selectedJobKeys,
                   onChange: setSelectedJobKeys,
                   getCheckboxProps: (job) => ({
-                    disabled: !canSelectEnterpriseJobForBatchPublish(job, session.permissions),
+                    disabled: batchPublishRunning || !canSelectEnterpriseJobForBatchPublish(job, session.permissions),
                   }),
                 }}
                 columns={jobColumns}
