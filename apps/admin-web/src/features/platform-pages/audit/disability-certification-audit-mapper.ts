@@ -39,22 +39,6 @@ export function formatBusinessDateTime(value?: string | null) {
   return value.replace('T', ' ').replace(/\.\d{3}Z$/, '').replace(/Z$/, '');
 }
 
-function formatFileSize(value?: number) {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
-    return undefined;
-  }
-
-  if (value < 1024) {
-    return `${value} B`;
-  }
-
-  if (value < 1024 * 1024) {
-    return `${(value / 1024).toFixed(1)} KB`;
-  }
-
-  return `${(value / 1024 / 1024).toFixed(1)} MB`;
-}
-
 export function toAuditStatus(
   status: SharedDisabilityCertificationAuditStatus | string,
 ): DisabilityCertificationAuditStatus {
@@ -140,7 +124,6 @@ export function mapDetailForDisplay(task: DisabilityCertificationAuditDetailDto)
   const row = mapListItemForDisplay(task);
   const firstMaterial = task.materials[0];
   const identityMaterial = task.materials[1];
-  const latestHistoryRemark = task.statusHistory.at(-1)?.remark ?? task.rejectReason ?? '-';
 
   return {
     ...row,
@@ -148,20 +131,7 @@ export function mapDetailForDisplay(task: DisabilityCertificationAuditDetailDto)
     certificateIssuedAt: task.certificateValidFrom ?? '-',
     certificateValidUntil: task.certificateValidTo ?? row.certificateValidUntil,
     materialId: firstMaterial?.materialId,
-    materialFileName: firstMaterial?.fileName ?? '材料信息待同步',
-    materialMimeType: firstMaterial?.mimeType,
-    materialFileSizeText: formatFileSize(firstMaterial?.fileSize),
-    materialUploadedAt: firstMaterial?.uploadedAt ? formatBusinessDateTime(firstMaterial.uploadedAt) : undefined,
-    materialAccessStatus: firstMaterial?.materialId ? 'available' : 'pending_api',
     identityProofMaterialId: identityMaterial?.materialId,
-    identityProofFileName: identityMaterial?.fileName ?? '身份材料待同步',
-    identityProofMimeType: identityMaterial?.mimeType,
-    identityProofFileSizeText: formatFileSize(identityMaterial?.fileSize),
-    identityProofUploadedAt: identityMaterial?.uploadedAt ? formatBusinessDateTime(identityMaterial.uploadedAt) : undefined,
-    identityProofAccessStatus: identityMaterial?.materialId ? 'available' : 'pending_api',
-    submittedChannel: '小程序自助提交',
-    reviewRemark: latestHistoryRemark,
-    certificationNote: task.materials.length ? '材料摘要已同步，可通过安全入口查看。' : '材料摘要待同步，安全预览待接入。',
   };
 }
 

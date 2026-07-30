@@ -43,19 +43,7 @@ export type DisabilityCertificationAuditDetail = DisabilityCertificationAuditRow
   applicantId: string;
   certificateIssuedAt: string;
   materialId?: string;
-  materialFileName: string;
-  materialMimeType?: string;
-  materialFileSizeText?: string;
-  materialUploadedAt?: string;
-  materialAccessStatus: 'available' | 'pending_api';
   identityProofMaterialId?: string;
-  identityProofFileName: string;
-  identityProofMimeType?: string;
-  identityProofFileSizeText?: string;
-  identityProofUploadedAt?: string;
-  identityProofAccessStatus: 'available' | 'pending_api';
-  submittedChannel: string;
-  certificationNote: string;
 };
 
 export type DisabilityCertificationAuditListQuery = {

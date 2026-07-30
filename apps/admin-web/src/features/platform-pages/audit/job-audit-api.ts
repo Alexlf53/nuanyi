@@ -51,12 +51,8 @@ export type JobAuditRow = {
 export type JobAuditDetail = JobAuditRow & {
   experienceRequirement: string;
   educationRequirement: string;
-  salaryMin: string;
-  salaryMax: string;
-  salaryNegotiable: '是' | '否';
-  workProvince: string;
-  workCity: string;
-  workDistrict: string;
+  salaryDisplay: string;
+  workAddressDisplay: string;
   accessibilityTags: string[];
   jobContent: string;
   workAddress: string;
@@ -165,12 +161,33 @@ function getListingStatus(value?: string): JobListingStatus {
   return 'pending';
 }
 
-function formatOptionalValue(value?: number | string) {
-  if (value === undefined || value === null || value === '') {
+function formatSalaryDisplay(
+  task: JobPostingAuditTaskDetailDto,
+  salaryNegotiable: boolean,
+) {
+  if (salaryNegotiable) {
+    return '面议';
+  }
+
+  const job = task.job;
+  const salaryMin = task.salaryMin ?? task.salary_min ?? task.salaryRange?.min ?? job?.salaryMin ?? job?.salary_min;
+  const salaryMax = task.salaryMax ?? task.salary_max ?? task.salaryRange?.max ?? job?.salaryMax ?? job?.salary_max;
+
+  if (salaryMin === undefined || salaryMin === null || salaryMax === undefined || salaryMax === null) {
     return '-';
   }
 
-  return String(value);
+  return `${salaryMin} - ${salaryMax} 元/月`;
+}
+
+function formatWorkAddressDisplay(task: JobPostingAuditTaskDetailDto) {
+  const job = task.job;
+  const province = task.province ?? task.workProvince ?? task.work_province ?? job?.workProvince ?? job?.work_province;
+  const city = task.city ?? task.workCity ?? task.work_city ?? job?.workCity ?? job?.work_city;
+  const district = task.district ?? task.workDistrict ?? task.work_district ?? job?.workDistrict ?? job?.work_district;
+  const address = task.address ?? task.workAddress ?? task.work_address ?? job?.workAddress ?? job?.address ?? job?.work_address;
+
+  return [province, city, district, address].filter(Boolean).join(' / ') || '-';
 }
 
 function safelyDecodeDisplayText(value?: string) {
@@ -230,17 +247,14 @@ export function mapJobPostingAuditTaskForDisplay(task: JobPostingAuditTaskDto): 
 export function mapJobPostingAuditDetailForDisplay(task: JobPostingAuditTaskDetailDto): JobAuditDetail {
   const row = mapJobPostingAuditTaskForDisplay(task);
   const job = task.job;
+  const salaryNegotiable = isSalaryNegotiable(task);
 
   return {
     ...row,
     experienceRequirement: task.experienceRequirement ?? task.experience_requirement ?? job?.experienceRequirement ?? job?.experience_requirement ?? '-',
     educationRequirement: task.educationRequirement ?? task.education_requirement ?? job?.educationRequirement ?? job?.education_requirement ?? '-',
-    salaryMin: formatOptionalValue(task.salaryMin ?? task.salary_min ?? job?.salaryMin ?? job?.salary_min),
-    salaryMax: formatOptionalValue(task.salaryMax ?? task.salary_max ?? job?.salaryMax ?? job?.salary_max),
-    salaryNegotiable: isSalaryNegotiable(task) ? '是' : '否',
-    workProvince: task.workProvince ?? task.work_province ?? job?.workProvince ?? job?.work_province ?? '-',
-    workCity: task.workCity ?? task.work_city ?? job?.workCity ?? job?.work_city ?? '-',
-    workDistrict: task.workDistrict ?? task.work_district ?? job?.workDistrict ?? job?.work_district ?? '-',
+    salaryDisplay: formatSalaryDisplay(task, salaryNegotiable),
+    workAddressDisplay: formatWorkAddressDisplay(task),
     accessibilityTags: getStringList(task.accessibilityTags ?? task.accessibility_tags, job?.accessibilityTags ?? job?.accessibility_tags),
     jobContent: task.description ?? task.jobDescription ?? task.job_description ?? job?.content ?? job?.description ?? job?.jobDescription ?? job?.job_description ?? '详情接口暂未返回职位内容',
     workAddress: task.address ?? task.workAddress ?? task.work_address ?? job?.workAddress ?? job?.address ?? job?.work_address ?? '详情接口暂未返回职位工作地址',

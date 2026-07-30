@@ -23,7 +23,6 @@ import {
   canRejectJob,
   jobAuditApi,
   jobAuditStatusMetaMap,
-  jobListingStatusLabelMap,
 } from './job-audit-api';
 import type { JobAuditDetail, JobAuditLogDetail, JobAuditRow, JobAuditTabKey } from './job-audit-api';
 
@@ -32,10 +31,10 @@ type RejectFormValues = {
 };
 
 type JobDetailField = {
-  key: keyof JobAuditDetail | 'workCityDisplay';
+  key: keyof JobAuditDetail;
   label: string;
   span?: 2;
-  type?: 'tags' | 'optional';
+  type?: 'tags';
 };
 
 type JobDetailSection = {
@@ -55,34 +54,19 @@ export const JOB_AUDIT_SEARCH_TRIGGER = 'submit' as const;
 
 const jobDetailSections: JobDetailSection[] = [
   {
-    title: '审核信息',
-    fields: [
-      { key: 'auditStatus', label: '审核状态' },
-      { key: 'riskResult', label: '风控结果', span: 2 },
-      { key: 'listingStatus', label: '上架状态' },
-      { key: 'submittedAt', label: '提交时间' },
-      { key: 'latestUpdatedAt', label: '最近更新' },
-      { key: 'rejectReason', label: '驳回原因', span: 2, type: 'optional' },
-    ],
-  },
-  {
     title: '职位基础信息',
     fields: [
       { key: 'companyName', label: '公司名称' },
       { key: 'jobTitle', label: '职位名称' },
-      { key: 'jobId', label: '职位编号' },
       { key: 'experienceRequirement', label: '经验要求' },
       { key: 'educationRequirement', label: '学历要求' },
-      { key: 'salaryNegotiable', label: '是否薪资面议' },
-      { key: 'salaryMin', label: '最低薪资' },
-      { key: 'salaryMax', label: '最高薪资' },
+      { key: 'salaryDisplay', label: '薪资' },
     ],
   },
   {
-    title: '地址信息',
+    title: '办公地址',
     fields: [
-      { key: 'workCityDisplay', label: '工作城市' },
-      { key: 'workAddress', label: '详细地址' },
+      { key: 'workAddressDisplay', label: '详细地址', span: 2 },
     ],
   },
   {
@@ -134,30 +118,8 @@ function getLogErrorMessage(error: unknown) {
   return '日志加载失败';
 }
 
-function getWorkCityDisplay(detail: JobAuditDetail) {
-  return [detail.workProvince, detail.workCity, detail.workDistrict]
-    .filter((value) => value && value !== '-')
-    .join(' / ') || '-';
-}
-
 function renderJobDetailValue(detail: JobAuditDetail, field: JobDetailField) {
-  if (field.key === 'workCityDisplay') {
-    return getWorkCityDisplay(detail);
-  }
-
   const value = detail[field.key];
-
-  if (field.key === 'auditStatus') {
-    return <AdminStatusBadge {...jobAuditStatusMetaMap[detail.auditStatus]} />;
-  }
-
-  if (field.key === 'listingStatus') {
-    return jobListingStatusLabelMap[detail.listingStatus];
-  }
-
-  if (field.type === 'optional' && !value) {
-    return '无';
-  }
 
   if (field.type === 'tags') {
     const tags = Array.isArray(value) ? value : [];
@@ -499,6 +461,7 @@ export function JobAuditPage() {
         open={isDetailOpen}
         width={760}
         rootClassName="admin-job-detail-drawer"
+        extra={detail ? <AdminStatusBadge {...jobAuditStatusMetaMap[detail.auditStatus]} /> : null}
         footer={
           detail ? (
             <AuditReviewFooter

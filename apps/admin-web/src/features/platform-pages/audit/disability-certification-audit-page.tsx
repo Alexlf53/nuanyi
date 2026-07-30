@@ -414,7 +414,7 @@ export function DisabilityCertificationAuditPage() {
       </Card>
 
       <Drawer
-        title="残疾证审核详情"
+        title="残障认证审核详情"
         open={isDetailOpen}
         size="large"
         rootClassName="admin-review-detail-drawer"
