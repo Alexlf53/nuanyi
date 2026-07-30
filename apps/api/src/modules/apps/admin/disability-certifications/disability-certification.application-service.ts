@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, HttpException, Inject, Injectable } from '@nestjs/common';
 import { DisabilityCertificationAuditMaterialDto } from '@nuanyi/shared-kernel';
 import { toPageMeta } from '../../../../common/dto/pagination.dto';
 import { mapDisabilityCertificationDomainError } from '../../disability-certification-error.mapper';
@@ -16,6 +16,8 @@ import { createDataScopeDeniedException } from '../../../foundation/auth/data-sc
 import { RequestContext } from '../../../foundation/auth/request-context';
 import {
   AdminDisabilityCertificationAuditActionResultDto,
+  BatchApproveAdminDisabilityCertificationAuditRequestDto,
+  BatchApproveAdminDisabilityCertificationAuditResponseDto,
   AdminDisabilityCertificationAuditDetailDto,
   AdminDisabilityCertificationAuditListItemDto,
   AdminDisabilityCertificationAuditListResponseDto,
@@ -90,25 +92,39 @@ export class AdminDisabilityCertificationApplicationService {
       this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.review');
       this.adminSessionService.assertReviewerScope(session, body.reviewerId);
 
-      const auditTask = await this.domainService.review({
-        auditTaskId,
-        result: body.result,
-        rejectReason: body.rejectReason,
-        reviewerId: session.accountId,
-      });
-      await this.stationMessageService.push({
-        userId: auditTask.applicant.userId,
-        type: 'system',
-        title: body.result === 'approved' ? '残疾证审核已通过' : '残疾证审核未通过',
-        summary: body.result === 'approved' ? '您的残疾证认证审核已通过。' : `您的残疾证认证未通过：${body.rejectReason ?? '请补充材料后重试。'}`,
-        relatedType: 'disability_certification',
-        relatedId: auditTask.auditTaskId,
-      });
-
-      return { auditTask: await this.toDetail(auditTask) };
+      return this.reviewOne(auditTaskId, session.accountId, body);
     } catch (error) {
       mapDisabilityCertificationDomainError(error);
     }
+  }
+
+  async batchApprove(
+    body: BatchApproveAdminDisabilityCertificationAuditRequestDto,
+    headers: AdminSessionInput,
+  ): Promise<BatchApproveAdminDisabilityCertificationAuditResponseDto> {
+    const taskIds = this.normalizeBatchTaskIds(body.taskIds);
+    const session = this.resolveSession(headers);
+    this.authorizationPolicy.assertRoutePermission(session.requestContext, 'admin.disabilityCertification.review');
+    const items: BatchApproveAdminDisabilityCertificationAuditResponseDto['items'] = [];
+
+    for (const taskId of taskIds) {
+      try {
+        await this.reviewOne(taskId, session.accountId, { result: 'approved' });
+        items.push({ taskId, success: true });
+      } catch (error) {
+        if (error instanceof DisabilityCertificationDomainError) {
+          items.push({ taskId, success: false, error: { code: error.code, message: error.message } });
+          continue;
+        }
+        if (error instanceof HttpException && error.getStatus() === 403) {
+          items.push({ taskId, success: false, error: { code: 'AUTH_DATA_SCOPE_DENIED', message: '无权操作当前数据' } });
+          continue;
+        }
+        throw error;
+      }
+    }
+
+    return { items };
   }
 
   async getLogs(
@@ -161,6 +177,40 @@ export class AdminDisabilityCertificationApplicationService {
     }
 
     return task;
+  }
+
+  private async reviewOne(
+    auditTaskId: string,
+    reviewerId: string,
+    body: Pick<ReviewAdminDisabilityCertificationAuditRequestDto, 'result' | 'rejectReason'>,
+  ): Promise<AdminDisabilityCertificationAuditActionResultDto> {
+    await this.getScopedTask(auditTaskId, reviewerId);
+    const auditTask = await this.domainService.review({
+      auditTaskId, result: body.result, rejectReason: body.rejectReason, reviewerId,
+    });
+    await this.stationMessageService.push({
+      userId: auditTask.applicant.userId, type: 'system',
+      title: body.result === 'approved' ? '残疾证审核已通过' : '残疾证审核未通过',
+      summary: body.result === 'approved' ? '您的残疾证认证审核已通过。' : `您的残疾证认证未通过：${body.rejectReason ?? '请补充材料后重试。'}`,
+      relatedType: 'disability_certification', relatedId: auditTask.auditTaskId,
+    });
+    return { auditTask: await this.toDetail(auditTask) };
+  }
+
+  private normalizeBatchTaskIds(taskIds: unknown): string[] {
+    if (!Array.isArray(taskIds) || taskIds.length === 0) {
+      throw new BadRequestException('taskIds 必须是非空数组');
+    }
+    const normalized = taskIds.map((taskId) => {
+      if (typeof taskId !== 'string' || !taskId.trim()) {
+        throw new BadRequestException('taskIds 包含非法任务标识');
+      }
+      return taskId.trim();
+    });
+    if (new Set(normalized).size !== normalized.length) {
+      throw new BadRequestException('taskIds 不能重复');
+    }
+    return normalized;
   }
 
   private resolveSession(input: AdminSessionInput) {

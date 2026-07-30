@@ -2,6 +2,8 @@ import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { AdminJobPostingApplicationService } from './job-posting.application-service';
 import {
+  BatchApproveAdminJobPostingAuditRequestDto,
+  BatchApproveAdminJobPostingAuditResponseDto,
   AdminJobPostingAuditTaskListDto,
   AdminJobPostingDetailDto,
   AdminJobPostingLogsDto,
@@ -23,6 +25,15 @@ export class AdminJobPostingController {
     @Query() query: { auditType?: string; type?: string; status?: string; keyword?: string; page?: string; pageSize?: string },
   ): Promise<ApiResponseDto<AdminJobPostingAuditTaskListDto>> {
     return ok(await this.applicationService.list(query));
+  }
+
+  @Post('batch-approve')
+  @RequireRoutePermission('admin.jobPostingAudit.review')
+  async batchApprove(
+    @Body() body: BatchApproveAdminJobPostingAuditRequestDto,
+    @Req() request: { requestContext: RequestContext },
+  ): Promise<ApiResponseDto<BatchApproveAdminJobPostingAuditResponseDto>> {
+    return ok(await this.applicationService.batchApprove(body, request.requestContext));
   }
 
   @Get(':auditTaskId')

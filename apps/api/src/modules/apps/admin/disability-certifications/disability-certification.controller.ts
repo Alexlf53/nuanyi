@@ -3,6 +3,8 @@ import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { AdminDisabilityCertificationApplicationService } from './disability-certification.application-service';
 import {
   AdminDisabilityCertificationAuditActionResultDto,
+  BatchApproveAdminDisabilityCertificationAuditRequestDto,
+  BatchApproveAdminDisabilityCertificationAuditResponseDto,
   AdminDisabilityCertificationAuditDetailDto,
   AdminDisabilityCertificationAuditListResponseDto,
   AdminDisabilityCertificationAuditLogsDto,
@@ -27,6 +29,15 @@ export class AdminDisabilityCertificationController {
     @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<AdminDisabilityCertificationAuditListResponseDto>> {
     return ok(await this.applicationService.list(query, request.requestContext));
+  }
+
+  @Post('batch-approve')
+  @RequireRoutePermission('admin.disabilityCertification.review')
+  async batchApprove(
+    @Body() body: BatchApproveAdminDisabilityCertificationAuditRequestDto,
+    @Req() request: { requestContext: RequestContext },
+  ): Promise<ApiResponseDto<BatchApproveAdminDisabilityCertificationAuditResponseDto>> {
+    return ok(await this.applicationService.batchApprove(body, request.requestContext));
   }
 
   @Get(':auditTaskId')

@@ -1,4 +1,6 @@
 import {
+  type AdminJobPostingAuditBatchApproveRequestDto,
+  type AdminJobPostingAuditBatchApproveResponseDto,
   type JobPostingAuditLogsDto,
   type JobPostingAuditTaskListDto,
   type JobPostingAuditTaskDto,
@@ -13,3 +15,5 @@ export type AdminJobPostingLogsDto = JobPostingAuditLogsDto;
 export type ReviewAdminJobPostingRequestDto = ReviewJobPostingRequestDto & {
   reviewerId?: string;
 };
+export type BatchApproveAdminJobPostingAuditRequestDto = AdminJobPostingAuditBatchApproveRequestDto;
+export type BatchApproveAdminJobPostingAuditResponseDto = AdminJobPostingAuditBatchApproveResponseDto;
