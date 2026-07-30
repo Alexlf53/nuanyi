@@ -7,16 +7,13 @@ const MINIAPP_AUTH_PASSWORD_LOGIN_PATH = '/api/v1/miniapp/auth/login/password';
 const MINIAPP_AUTH_PASSWORD_RESET_PATH = '/api/v1/miniapp/auth/reset-password';
 const MINIAPP_AUTH_CURRENT_PASSWORD_CHANGE_PATH = '/api/v1/miniapp/auth/change-password/current';
 
-interface MiniappApiResponse<T> {
-  success?: boolean;
-  data?: T;
-  error?: {
-    message?: string;
-  };
-}
+export type MiniappSessionResponseDto = Omit<
+  MiniappSmsLoginResponseDto,
+  'registration'
+>;
 
 async function postAuth<T>(path: string, data: object, fallbackTitle: string, header?: Record<string, string>, auth: 'protected' | 'anonymous' = 'anonymous'): Promise<T> {
-  const response = await mpRequest<MiniappApiResponse<T> | T>({
+  return mpRequest<T>({
     path,
     auth,
     method: 'POST',
@@ -24,24 +21,17 @@ async function postAuth<T>(path: string, data: object, fallbackTitle: string, he
     header,
     errorTitle: fallbackTitle,
   });
-
-  if (typeof response === 'object' && response !== null && 'success' in response) {
-    if (response.success === false) {
-      throw new Error(response.error?.message || fallbackTitle);
-    }
-
-    return (response.data ?? {}) as T;
-  }
-
-  return response as T;
 }
 
 export async function sendMiniappSmsCodeByApi(mobile: string, scene: 'login' | 'reset') {
   await postAuth<void>(MINIAPP_AUTH_SMS_SEND_PATH, { phone: mobile, scene }, '验证码发送失败');
 }
 
-export async function loginMiniappByPasswordApi(mobile: string, password: string) {
-  return postAuth<unknown>(
+export async function loginMiniappByPasswordApi(
+  mobile: string,
+  password: string,
+): Promise<MiniappSessionResponseDto> {
+  return postAuth<MiniappSessionResponseDto>(
     MINIAPP_AUTH_PASSWORD_LOGIN_PATH,
     { phone: mobile, password },
     '登录失败',
