@@ -113,12 +113,12 @@ export class MaterialAccessController {
     if (!uploadToken) {
       throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_TOKEN_INVALID', '开发态上传凭证无效');
     }
-    return ok(this.materialAccessService.storeDevUpload(uploadToken, userId, fileName, await readRequestBytes(request)));
+    return ok(await this.materialAccessService.storeDevUpload(uploadToken, userId, fileName, await readRequestBytes(request)));
   }
 
   @Delete('uploads/dev')
-  deleteDevMaterial(@Headers('x-upload-token') uploadToken: string | undefined): ApiResponseDto<{ deleted: true }> {
-    this.materialAccessService.deleteDevUpload(uploadToken ?? '');
+  async deleteDevMaterial(@Headers('x-upload-token') uploadToken: string | undefined): Promise<ApiResponseDto<{ deleted: true }>> {
+    await this.materialAccessService.deleteDevUpload(uploadToken ?? '');
     return ok({ deleted: true });
   }
 

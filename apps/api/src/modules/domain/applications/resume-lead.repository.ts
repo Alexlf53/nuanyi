@@ -434,7 +434,7 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
     if (!current) {
       throw new Error('Resume not found');
     }
-    const attachmentId = `attachment-${Date.now()}`;
+    const attachmentId = input.attachmentId;
 
     const updated: ResumeRecord = {
       ...current,

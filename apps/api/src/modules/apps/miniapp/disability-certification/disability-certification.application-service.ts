@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import {
   AuditStatus,
   DisabilityCertificationMaterialDto,
@@ -107,7 +106,7 @@ export class MiniappDisabilityCertificationApplicationService {
       const mimeType = normalizeMaterialMimeType(body.mimeType, body.materialType);
       const fileSize = normalizeFileSize(body.fileSize);
       return {
-        ...this.materialAccessService.createDevUploadPreparation({
+        ...await this.materialAccessService.createDevUploadPreparation({
           userId: session.userId,
           fileName,
           mimeType,
@@ -137,16 +136,16 @@ export class MiniappDisabilityCertificationApplicationService {
       if (body.replaceMaterialId && !await this.draftRepository.findById(session.userId, body.replaceMaterialId)) {
         throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '无权替换当前材料');
       }
-      const uploadSession = this.materialAccessService.consumeUploadedDevMaterial({ uploadToken: body.uploadToken, userId: session.userId, fileId: body.fileId, fileName, mimeType, fileSize });
+      const uploadSession = await this.materialAccessService.consumeUploadedDevMaterial({ uploadToken: body.uploadToken, userId: session.userId, fileId: body.fileId, fileName, mimeType, fileSize });
       const upload = this.materialAccessService.createDevUploadResult(uploadSession);
       try {
         const existing = await this.draftRepository.list(session.userId);
         if (body.materialType === 'supplementary' && !body.replaceMaterialId && existing.filter((item) => item.materialType === 'supplementary').length >= 5) {
           throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '补充材料最多五份');
         }
-        await this.draftRepository.replace({ id: randomUUID(), userId: session.userId, materialType: body.materialType, fileName, fileUrl: upload.fileUrl, mimeType, fileSize, uploadToken: body.uploadToken, replaceMaterialId: body.replaceMaterialId });
+        await this.draftRepository.replace({ id: body.fileId, userId: session.userId, materialType: body.materialType, fileName, fileUrl: upload.fileUrl, mimeType, fileSize, uploadToken: body.uploadToken, replaceMaterialId: body.replaceMaterialId });
       } catch (error) {
-        this.materialAccessService.releaseConsumedDevMaterial(body.uploadToken);
+        await this.materialAccessService.releaseConsumedDevMaterial(body.uploadToken);
         throw error;
       }
       const materials = await this.draftRepository.list(session.userId);
@@ -163,7 +162,7 @@ export class MiniappDisabilityCertificationApplicationService {
       const deleted = await this.draftRepository.delete(session.userId, materialId);
       if (!deleted) throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '无权删除当前材料');
       if (!deleted.uploadToken.startsWith('rejected-material-')) {
-        this.materialAccessService.deleteDevUpload(deleted.uploadToken);
+        await this.materialAccessService.deleteDevUpload(deleted.uploadToken);
       }
       const materials = await this.draftRepository.list(session.userId);
       return current

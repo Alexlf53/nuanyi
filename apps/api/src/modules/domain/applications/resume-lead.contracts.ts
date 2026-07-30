@@ -83,6 +83,7 @@ export interface SaveResumeInput {
 }
 
 export interface SaveResumeAttachmentInput {
+  attachmentId: string;
   fileName: string;
   fileType: string;
   fileSize: number;

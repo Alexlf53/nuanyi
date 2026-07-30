@@ -11,26 +11,20 @@ import {
 } from './material-access';
 import { MaterialAccessPolicyService } from './material-access.policy';
 import { DevMaterialStorageService } from './dev-material-storage.service';
-import {
-  SAFE_MATERIAL_URL_PROVIDER,
-  SafeMaterialUrlProviderPort,
-} from './material-safe-url.provider';
 
 @Injectable()
 export class MaterialAccessService {
   constructor(
     @Inject(MaterialAccessPolicyService)
     private readonly policyService: MaterialAccessPolicyService = new MaterialAccessPolicyService(),
-    @Inject(SAFE_MATERIAL_URL_PROVIDER)
-    private readonly safeUrlProvider: SafeMaterialUrlProviderPort,
     @Inject(DevMaterialStorageService)
-    private readonly devStorage: DevMaterialStorageService = new DevMaterialStorageService(),
+    private readonly devStorage: DevMaterialStorageService,
   ) {}
 
   async resolveControlledRoute(request: MaterialAccessRouteRequest): Promise<MaterialAccessResolvedRoute> {
     const decision = await this.policyService.assertCanAccess(request);
 
-    if (!decision.material?.fileUrl) {
+    if (!decision.material) {
       throw createAuthHttpException(
         403,
         'MATERIAL_ACCESS_PROVIDER_UNCONFIGURED',
@@ -38,45 +32,29 @@ export class MaterialAccessService {
       );
     }
 
-    const stored = this.devStorage.readByPublicUrl(decision.material.fileUrl);
+    const stored = await this.devStorage.readByFileId(decision.material.materialId);
     if (stored) {
       return { mode: 'content', bytes: stored.bytes, mimeType: stored.mimeType };
     }
-    if (this.devStorage.wasDeleted(decision.material.fileUrl)) {
-      throw new NotFoundException({
-        success: false,
-        error: { code: 'MATERIAL_DEV_FILE_NOT_FOUND', message: '开发态材料不存在' },
-      });
-    }
-
-    return {
-      mode: 'redirect',
-      url: this.safeUrlProvider.createSafeUrl({
-        materialId: decision.material.materialId,
-        publicUrl: decision.material.fileUrl,
-      }),
-    };
+    throw new NotFoundException({
+      success: false,
+      error: { code: 'MATERIAL_DEV_FILE_NOT_FOUND', message: '开发态材料不存在' },
+    });
   }
 
-  resolvePublishedCompanyAlbumFile(input: { albumItemId: string; fileUrl: string }): MaterialAccessResolvedRoute {
+  async resolvePublishedCompanyAlbumFile(input: { fileId: string; fileUrl: string }): Promise<MaterialAccessResolvedRoute> {
     if (!isSafePublicMaterialUrl(input.fileUrl)) {
       throw createAuthHttpException(403, 'MATERIAL_PUBLIC_ALBUM_INVALID', '公开企业相册材料无效');
     }
 
-    const stored = this.devStorage.readByPublicUrl(input.fileUrl);
+    const stored = await this.devStorage.readByFileId(input.fileId);
     if (stored) {
       return { mode: 'content', bytes: stored.bytes, mimeType: stored.mimeType };
     }
-    if (this.devStorage.wasDeleted(input.fileUrl)) {
-      throw new NotFoundException({
-        success: false,
-        error: { code: 'MATERIAL_DEV_FILE_NOT_FOUND', message: '开发态材料不存在' },
-      });
-    }
-    return {
-      mode: 'redirect',
-      url: this.safeUrlProvider.createSafeUrl({ materialId: input.albumItemId, publicUrl: input.fileUrl }),
-    };
+    throw new NotFoundException({
+      success: false,
+      error: { code: 'MATERIAL_DEV_FILE_NOT_FOUND', message: '开发态材料不存在' },
+    });
   }
 
   createDevUploadResult(request: DevMaterialUploadRequest): DevMaterialUploadResult {
@@ -101,7 +79,7 @@ export class MaterialAccessService {
     };
   }
 
-  createDevUploadPreparation(request: DevMaterialUploadRequest): DevMaterialUploadPreparation {
+  async createDevUploadPreparation(request: DevMaterialUploadRequest): Promise<DevMaterialUploadPreparation> {
     const upload = this.createDevUploadResult(request);
     const now = Date.now();
     const uploadToken = randomUUID();
@@ -119,7 +97,7 @@ export class MaterialAccessService {
       maxFileSizeBytes: 10 * 1024 * 1024,
       allowedMimeTypes: request.mimeType ? [request.mimeType] : [],
     };
-    this.devStorage.createUploadSession(preparation.uploadToken, {
+    await this.devStorage.createUploadSession(preparation.uploadToken, {
       fileId: preparation.fileId,
       userId: request.userId.trim(),
       fileName: upload.fileName,
@@ -130,41 +108,29 @@ export class MaterialAccessService {
     return preparation;
   }
 
-  storeDevUpload(uploadToken: string, userId: string, fileName: string, bytes: Buffer): DevMaterialUploadResult {
-    const session = this.devStorage.store(uploadToken, userId, fileName, bytes);
+  async storeDevUpload(uploadToken: string, userId: string, fileName: string, bytes: Buffer): Promise<DevMaterialUploadResult> {
+    const session = await this.devStorage.store(uploadToken, userId, fileName, bytes);
     return this.createDevUploadResult(session);
   }
 
-  deleteDevUpload(uploadToken: string): void {
-    this.devStorage.delete(uploadToken);
+  async deleteDevUpload(uploadToken: string): Promise<void> {
+    await this.devStorage.delete(uploadToken);
   }
 
-  stageDevUploadDeletion(uploadToken: string): void {
-    this.devStorage.stageDelete(uploadToken);
-  }
-
-  finalizeDevUploadDeletion(uploadToken: string): void {
-    this.devStorage.finalizeDelete(uploadToken);
-  }
-
-  rollbackDevUploadDeletion(uploadToken: string): void {
-    this.devStorage.rollbackDelete(uploadToken);
-  }
-
-  consumeUploadedDevMaterial(input: { uploadToken: string; userId: string; fileId: string; fileName: string; mimeType: string; fileSize: number }) {
+  async consumeUploadedDevMaterial(input: { uploadToken: string; userId: string; fileId: string; fileName: string; mimeType: string; fileSize: number }) {
     return this.devStorage.consumeUploaded(input.uploadToken, input.userId, input.fileId, input.fileName, input.mimeType, input.fileSize);
   }
 
-  releaseConsumedDevMaterial(uploadToken: string): void {
-    this.devStorage.releaseConsumed(uploadToken);
+  async releaseConsumedDevMaterial(uploadToken: string): Promise<void> {
+    await this.devStorage.releaseConsumed(uploadToken);
   }
 
-  requireUploadedDevMaterial(input: { uploadToken: string; userId: string; fileId: string; fileName: string; mimeType: string; fileSize: number }) {
+  async requireUploadedDevMaterial(input: { uploadToken: string; userId: string; fileId: string; fileName: string; mimeType: string; fileSize: number }) {
     return this.devStorage.requireUploaded(input.uploadToken, input.userId, input.fileId, input.fileName, input.mimeType, input.fileSize);
   }
 
-  readDevMaterial(fileUrl: string) {
-    const material = this.devStorage.readByPublicUrl(fileUrl);
+  async readDevMaterial(fileId: string) {
+    const material = await this.devStorage.readByFileId(fileId);
     if (!material) throw new NotFoundException({ success: false, error: { code: 'MATERIAL_DEV_FILE_NOT_FOUND', message: '开发态材料不存在' } });
     return material;
   }

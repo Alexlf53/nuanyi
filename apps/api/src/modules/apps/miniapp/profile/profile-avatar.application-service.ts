@@ -31,7 +31,7 @@ export class MiniappProfileAvatarApplicationService {
     return file ? toAvatarDto(file) : null;
   }
 
-  prepareUpload(
+  async prepareUpload(
     requestContext: RequestContext,
     input: PrepareMiniappProfileAvatarUploadRequestDto,
   ) {
@@ -40,7 +40,7 @@ export class MiniappProfileAvatarApplicationService {
     const mimeType = normalizeMimeType(input?.mimeType);
     const fileSize = normalizeFileSize(input?.fileSize);
     return {
-      ...this.materialAccessService.createDevUploadPreparation({ userId, fileName, mimeType, fileSize }),
+      ...await this.materialAccessService.createDevUploadPreparation({ userId, fileName, mimeType, fileSize }),
       allowedMimeTypes: [...AVATAR_ALLOWED_MIME_TYPES],
       maxFileSizeBytes: AVATAR_MAX_FILE_SIZE_BYTES,
     };
@@ -56,7 +56,7 @@ export class MiniappProfileAvatarApplicationService {
     const fileSize = normalizeFileSize(input?.fileSize);
     const fileId = normalizeText(input?.fileId, '头像文件标识无效');
     const uploadToken = normalizeText(input?.uploadToken, '头像上传凭证无效');
-    const uploaded = this.materialAccessService.consumeUploadedDevMaterial({
+    const uploaded = await this.materialAccessService.consumeUploadedDevMaterial({
       uploadToken,
       userId,
       fileId,
@@ -92,7 +92,7 @@ export class MiniappProfileAvatarApplicationService {
       });
       return toAvatarDto(file);
     } catch (error) {
-      this.materialAccessService.releaseConsumedDevMaterial(uploadToken);
+      await this.materialAccessService.releaseConsumedDevMaterial(uploadToken);
       throw error;
     }
   }
@@ -105,7 +105,7 @@ export class MiniappProfileAvatarApplicationService {
     if (!file) {
       throw new NotFoundException({ success: false, error: { code: 'MINIAPP_PROFILE_AVATAR_NOT_FOUND', message: '头像不存在' } });
     }
-    return this.materialAccessService.readDevMaterial(file.publicUrl);
+    return this.materialAccessService.readDevMaterial(file.id);
   }
 }
 

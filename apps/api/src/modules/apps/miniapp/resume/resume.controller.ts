@@ -58,11 +58,11 @@ export class MiniappResumeController {
 
   @Post('attachments/prepare')
   @RequireRoutePermission('miniapp.resume.attachments.write')
-  prepareUploadAttachment(
+  async prepareUploadAttachment(
     @Req() request: { requestContext: RequestContext },
     @Body() body: PrepareMiniappResumeAttachmentRequestDto,
-  ): ApiResponseDto<PrepareMiniappResumeAttachmentUploadResultDto> {
-    return ok(this.applicationService.prepareUploadAttachment(request.requestContext, body));
+  ): Promise<ApiResponseDto<PrepareMiniappResumeAttachmentUploadResultDto>> {
+    return ok(await this.applicationService.prepareUploadAttachment(request.requestContext, body));
   }
 
   @Post('attachments')
