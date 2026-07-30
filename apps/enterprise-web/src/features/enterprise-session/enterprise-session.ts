@@ -107,8 +107,38 @@ export function toEnterpriseSession(
 
 function parseEnterpriseAuthSession(value: string): EnterpriseAuthSession {
   try {
-    return JSON.parse(value) as EnterpriseAuthSession;
+    const session = JSON.parse(value) as unknown;
+    if (!isEnterpriseAuthSession(session)) {
+      throw new Error('invalid session');
+    }
+    return session;
   } catch {
     throw new Error('企业登录状态无效，请重新登录');
   }
+}
+
+function isEnterpriseAuthSession(value: unknown): value is EnterpriseAuthSession {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+
+  const session = value as Record<string, unknown>;
+  return typeof session.token === 'string'
+    && session.surface === 'enterprise'
+    && typeof session.mustChangePassword === 'boolean'
+    && typeof session.companyId === 'string'
+    && typeof session.accountId === 'string'
+    && isEnterprisePermissionCodeList(session.permissions)
+    && isEnterpriseRoleCodeList(session.roles);
+}
+
+function isEnterprisePermissionCodeList(value: unknown): value is EnterprisePermissionCode[] {
+  return Array.isArray(value)
+    && value.every((permission) => Object.values(EnterprisePermissionCode).includes(permission as EnterprisePermissionCode));
+}
+
+function isEnterpriseRoleCodeList(value: unknown): value is EnterpriseRoleCode[] {
+  return Array.isArray(value)
+    && value.length > 0
+    && value.every((role) => Object.values(EnterpriseRoleCode).includes(role as EnterpriseRoleCode));
 }
