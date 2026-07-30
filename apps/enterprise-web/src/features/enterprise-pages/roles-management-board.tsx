@@ -9,6 +9,7 @@ import {
   Input,
   Modal,
   Popconfirm,
+  Radio,
   Select,
   Space,
   Table,
@@ -50,7 +51,9 @@ interface RoleRow {
   key: string;
   name: string;
   permissions: EnterprisePermissionCode[];
-  status: string;
+  isSystemPreset: boolean;
+  statusCode: 'enabled' | 'disabled';
+  statusLabel: string;
   updatedAt: string;
   menuScope: string;
   dataScope: string;
@@ -163,8 +166,8 @@ export function RolesManagementBoard() {
     }
   }
 
-  async function handleRoleStatus(role: RoleRow) {
-    const roleStatusAction = role.status === '停用' ? 'enable' : 'disable';
+  async function handleRoleStatus(role: RoleRow, statusCode: RoleRow['statusCode']) {
+    const roleStatusAction = statusCode === 'disabled' ? 'disable' : 'enable';
     setActingRoleKey(`${roleStatusAction}:${role.key}`);
     try {
       if (roleStatusAction === 'enable') {
@@ -182,6 +185,18 @@ export function RolesManagementBoard() {
   }
 
   const editingRole = editingRoleId ? roles.find((role) => role.key === editingRoleId) : undefined;
+
+  function confirmRoleStatus(role: RoleRow, statusCode: RoleRow['statusCode']) {
+    const roleStatusAction = statusCode === 'disabled' ? '停用' : '启用';
+    Modal.confirm({
+      title: `确认${roleStatusAction}该角色？`,
+      content: `${roleStatusAction}失败会直接展示真实 API 返回结果。`,
+      okText: roleStatusAction,
+      cancelText: '取消',
+      okButtonProps: { danger: statusCode === 'disabled' },
+      onOk: () => handleRoleStatus(role, statusCode),
+    });
+  }
 
   async function handleDeleteRole(role: RoleRow) {
     setActingRoleKey(`delete:${role.key}`);
@@ -226,6 +241,12 @@ export function RolesManagementBoard() {
       key: 'dataScope',
       width: 160,
     },
+    {
+      title: '状态',
+      dataIndex: 'statusLabel',
+      key: 'statusLabel',
+      width: 96,
+    },
     { title: '更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 168 },
     {
       title: '操作',
@@ -252,7 +273,7 @@ export function RolesManagementBoard() {
             <Button
               type="link"
               danger
-              disabled={!settingsActionPermission.enabled}
+              disabled={!settingsActionPermission.enabled || row.isSystemPreset}
               loading={actingRoleKey === `delete:${row.key}`}
             >
               删除
@@ -377,22 +398,14 @@ export function RolesManagementBoard() {
           </Form.Item>
           {editingRole ? (
             <Form.Item label="角色状态">
-              <Popconfirm
-                title={editingRole.status === '停用' ? '确认启用该角色？' : '确认停用该角色？'}
-                description={`${editingRole.status === '停用' ? '启用' : '停用'}失败会直接展示真实 API 返回结果。`}
-                okText={editingRole.status === '停用' ? '启用' : '停用'}
-                cancelText="取消"
-                onConfirm={() => void handleRoleStatus(editingRole)}
-                disabled={!settingsActionPermission.enabled || roleSubmitting}
+              <Radio.Group
+                value={editingRole.statusCode}
+                disabled={!settingsActionPermission.enabled || roleSubmitting || editingRole.isSystemPreset}
+                onChange={(event) => confirmRoleStatus(editingRole, event.target.value)}
               >
-                <Button
-                  danger={editingRole.status !== '停用'}
-                  disabled={!settingsActionPermission.enabled || roleSubmitting}
-                  loading={actingRoleKey === `${editingRole.status === '停用' ? 'enable' : 'disable'}:${editingRole.key}`}
-                >
-                  {editingRole.status === '停用' ? '启用' : '停用'}
-                </Button>
-              </Popconfirm>
+                <Radio value="enabled">启用</Radio>
+                <Radio value="disabled">停用</Radio>
+              </Radio.Group>
             </Form.Item>
           ) : null}
         </Form>
@@ -406,7 +419,9 @@ function toRoleRow(role: EnterpriseRoleRecord): RoleRow {
     key: role.roleId,
     name: role.roleName,
     permissions: role.permissions,
-    status: role.status === 'disabled' ? '停用' : '启用',
+    isSystemPreset: role.isSystemPreset,
+    statusCode: role.status,
+    statusLabel: role.status === 'disabled' ? '停用' : '启用',
     updatedAt: role.updatedAt ?? '刚刚更新',
     menuScope: role.menuScopeLabel ?? '按权限码配置',
     dataScope: role.dataScopeLabel ?? '按企业账号范围',

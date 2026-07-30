@@ -17,6 +17,7 @@ describe('enterprise role status adapter', () => {
         data: {
           roleId: 'role-1',
           roleName: '招聘专员',
+          isSystemPreset: false,
           memberCount: 1,
           menuScopeLabel: '职位管理',
           dataScopeLabel: '本企业',
@@ -39,6 +40,7 @@ describe('enterprise role status adapter', () => {
       assert.equal(requestUrl, '/api/v1/enterprise/roles/role-1/status');
       assert.equal(requestInit?.method, 'PATCH');
       assert.equal(requestInit?.body, JSON.stringify({ roleStatus: 'active' }));
+      assert.equal(role.isSystemPreset, false);
       assert.equal(role.status, 'enabled');
     } finally {
       globalThis.fetch = originalFetch;
