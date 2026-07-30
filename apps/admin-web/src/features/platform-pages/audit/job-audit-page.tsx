@@ -425,7 +425,7 @@ export function JobAuditPage() {
     <AdminPageShell>
       {contextHolder}
       {modalContextHolder}
-      <SearchCard>
+      <SearchCard gridLayout={{ columns: 3 }}>
         <Form.Item label="职位名称/公司">
           <Input
             allowClear

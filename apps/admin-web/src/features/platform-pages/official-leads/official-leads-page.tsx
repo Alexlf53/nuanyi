@@ -325,7 +325,7 @@ export function OfficialLeadsPage({
   return (
     <AdminPageShell>
       {contextHolder}
-      <SearchCard formProps={{ form }}>
+      <SearchCard formProps={{ form }} gridLayout={{ columns: 3 }}>
         <Form.Item label="关键词" name="keyword">
           <Input allowClear className="admin-list-search" placeholder={keywordPlaceholder} onPressEnter={() => {
             const nextQuery = toListQuery(form.getFieldsValue(), activeStatusTab, 1, submittedQuery.pageSize);

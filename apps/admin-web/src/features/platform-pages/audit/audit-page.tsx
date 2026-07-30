@@ -275,7 +275,7 @@ export function AuditPage() {
     <AdminPageShell>
       {contextHolder}
       {modalContextHolder}
-      <SearchCard formProps={{ form: filterForm }}>
+      <SearchCard formProps={{ form: filterForm }} gridLayout={{ columns: 3 }}>
         <Form.Item label="关键词" name="keyword">
           <Input
             allowClear

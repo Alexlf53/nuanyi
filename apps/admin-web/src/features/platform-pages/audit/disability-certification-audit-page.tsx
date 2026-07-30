@@ -353,7 +353,7 @@ export function DisabilityCertificationAuditPage() {
     <AdminPageShell>
       {contextHolder}
       {modalContextHolder}
-      <SearchCard formProps={{ form }}>
+      <SearchCard formProps={{ form }} gridLayout={{ columns: 5 }}>
         <Form.Item label="姓名/手机号/证件号" name="keyword">
           <Input
             allowClear
