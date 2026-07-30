@@ -30,9 +30,9 @@ function runSmokeSourceContract() {
     smokeSource,
     [
     "NUNYI_API_DISABLE_DEFAULT_DEV_SEED: '1'",
-    "NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER: 'devFile'",
+    "NUNYI_API_PERSISTENCE_MODE: 'memory'",
+    "NODE_ENV: 'test'",
     "NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION: '0'",
-    'NUNYI_API_JOB_POSTING_STORE_FILE',
     'admin company onboarding list empty',
     'admin/disability-certification-audit-tasks?page=1&pageSize=20',
     'enterprise/jobs?page=1&pageSize=20',

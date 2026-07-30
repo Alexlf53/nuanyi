@@ -36,8 +36,8 @@ function runSmokeRunnerContract() {
     smokeSource,
     [
       "NUNYI_API_DISABLE_DEFAULT_DEV_SEED: '1'",
-      "NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER: 'devFile'",
-      'NUNYI_API_JOB_POSTING_STORE_FILE',
+      "NUNYI_API_PERSISTENCE_MODE: 'memory'",
+      "NODE_ENV: 'test'",
       "NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION: '0'",
       'admin disability audit list empty',
       'miniapp public jobs list empty',

@@ -61,12 +61,11 @@ export function createDemoEmptyResetSmokeSteps(): SmokeStep<EmptyResetSmokeState
         ) as DiagnosticItem | undefined;
 
         assert.ok(jobPostingPersistence, 'health diagnostics should include jobPosting.persistence');
-        assert.equal(jobPostingPersistence?.details?.runtimeProvider, 'devFile');
+        assert.equal(jobPostingPersistence?.details?.runtimeProvider, 'memory');
         assert.equal(jobPostingPersistence?.details?.productionReady, false);
         assert.equal(jobPostingPersistence?.details?.prismaSeamProvider, 'none');
-        assert.equal(jobPostingPersistence?.details?.devFilePersistenceEnabled, true);
         assert.equal(jobPostingPersistence?.details?.databaseUrlConfigured, false);
-        assert.equal(jobPostingPersistence?.details?.reason, 'DATABASE_URL is not configured; using local dev file persistence');
+        assert.equal(jobPostingPersistence?.details?.reason, '测试环境显式启用内存职位存储');
       },
     },
     {
@@ -157,8 +156,8 @@ export async function runDemoEmptyResetSmoke(
 function startEmptyResetApiServer(state: EmptyResetSmokeState) {
   return startIsolatedApiServer(state, 'empty-reset-api', {
     NUNYI_API_DISABLE_DEFAULT_DEV_SEED: '1',
-    NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER: 'devFile',
-    NUNYI_API_JOB_POSTING_STORE_FILE: state.storeFilePath,
+    NODE_ENV: 'test',
+    NUNYI_API_PERSISTENCE_MODE: 'memory',
     NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION: '0',
   });
 }

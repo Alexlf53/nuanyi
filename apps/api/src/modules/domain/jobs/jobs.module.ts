@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaService } from '../../foundation/database/prisma.service';
-import { JOB_POSTING_REPOSITORY } from './job-posting.contracts';
+import { JOB_POSTING_REPOSITORY, JobPostingRepositoryPort } from './job-posting.contracts';
 import { JobPostingDomainService } from './job-posting.domain-service';
 import {
   createJobPostingPersistenceDiagnostic,
@@ -10,7 +10,6 @@ import {
 } from './job-posting.persistence';
 import { JOB_POSTING_PRISMA_REPOSITORY } from './job-posting.prisma-repository';
 import { JobPostingPrismaRepositoryPort } from './job-posting.prisma-repository';
-import { JobPostingRepository } from './job-posting.repository';
 
 @Module({
   providers: [
@@ -33,7 +32,7 @@ import { JobPostingRepository } from './job-posting.repository';
       provide: JobPostingDomainService,
       inject: [JOB_POSTING_REPOSITORY, JOB_POSTING_PRISMA_REPOSITORY],
       useFactory: (
-        repository: JobPostingRepository,
+        repository: JobPostingRepositoryPort,
         prismaRepository: JobPostingPrismaRepositoryPort | null,
       ) => new JobPostingDomainService(repository, prismaRepository),
     },

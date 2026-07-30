@@ -1,7 +1,4 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
 import { JobStatus } from '@nuanyi/shared-kernel';
 import { JobPostingDomainService } from '../src/modules/domain/jobs/job-posting.domain-service';
 import { JobPostingErrorCode } from '../src/modules/domain/jobs/job-posting.errors';
@@ -1295,50 +1292,6 @@ function runEnterprisePublishedJobVisibleToMiniappApplicationService() {
   assert.equal(detail.companyDescription ?? null, null);
 }
 
-function runRepositoryFilePersistenceReloadContract() {
-  const storageFilePath = join(mkdtempSync(join(tmpdir(), 'nuanyi-job-posting-reload-')), 'jobs.json');
-  const repository = new JobPostingRepository({ storageFilePath });
-  const service = new JobPostingDomainService(repository);
-  const draft = service.saveDraft({
-    ...baseInput,
-    companyId: 'company-reload-a',
-    title: '重启后仍可见职位',
-  });
-  const pending = service.submitForAudit(draft.jobId, {
-    companyId: 'company-reload-a',
-    accountId: baseInput.accountId,
-  });
-  const approved = service.review({
-    auditTaskId: pending.auditTaskId ?? '',
-    result: 'approved',
-    reviewerId: 'admin-job-reviewer',
-  });
-  const published = service.publish(approved.jobId, {
-    companyId: 'company-reload-a',
-    accountId: baseInput.accountId,
-  });
-
-  const reloadedRepository = new JobPostingRepository({ storageFilePath });
-  assert.equal(reloadedRepository.findById(published.jobId)?.title, '重启后仍可见职位');
-  assert.equal(reloadedRepository.listByCompany('company-reload-a').some((job) => job.jobId === published.jobId), true);
-  assert.equal(reloadedRepository.listPublished().some((job) => job.jobId === published.jobId), true);
-  assert.equal(reloadedRepository.findCurrentByAuditTaskId(pending.auditTaskId ?? '')?.jobId, published.jobId);
-  assert.equal(reloadedRepository.listAuditHistoryByJobId(published.jobId).at(-1)?.operation, '企业上架职位');
-
-  const next = reloadedRepository.save({
-    ...baseInput,
-    companyId: 'company-reload-a',
-    status: JobStatus.Draft,
-    rejectReason: null,
-    publisherAccountId: baseInput.accountId,
-    createdAt: '2026-07-07T10:00:00.000Z',
-    updatedAt: '2026-07-07T10:00:00.000Z',
-    latestUpdatedAt: '2026-07-07T10:00:00.000Z',
-  });
-  assert.notEqual(next.jobId, published.jobId);
-  assert.match(next.jobId, /^job-\d+$/);
-}
-
 function runMiniappPublicJobsCanonicalRanking() {
   const repository = new JobPostingRepository();
   const domainService = new JobPostingDomainService(repository);
@@ -1638,6 +1591,7 @@ async function runPrismaRepositorySeamContract() {
 function runJobPostingPersistenceDecisionContract() {
   const memoryDecision = createJobPostingPersistenceDecision(undefined, {
     NUNYI_API_PERSISTENCE_MODE: 'memory',
+    NODE_ENV: 'test',
   });
   assert.equal(memoryDecision.runtimeRepository instanceof JobPostingRepository, true);
   assert.equal(memoryDecision.prismaRepository, null);
@@ -1645,22 +1599,22 @@ function runJobPostingPersistenceDecisionContract() {
     mode: 'memory',
     databaseUrlConfigured: false,
     runtimeProvider: 'memory',
-    devFilePersistenceEnabled: false,
     prismaSeamProvider: 'none',
+    availability: 'available',
     productionReady: false,
-    reason: 'persistence mode forces memory',
+    reason: '测试环境显式启用内存职位存储',
   });
 
-  const devFileDecision = createJobPostingPersistenceDecision(undefined, {
+  const unavailableDecision = createJobPostingPersistenceDecision(undefined, {
     NUNYI_API_PERSISTENCE_MODE: 'auto',
   });
-  assert.equal(devFileDecision.prismaRepository, null);
-  assert.equal(devFileDecision.diagnostic.runtimeProvider, 'devFile');
-  assert.equal(devFileDecision.diagnostic.devFilePersistenceEnabled, true);
-  assert.equal(devFileDecision.diagnostic.productionReady, false);
+  assert.equal(unavailableDecision.prismaRepository, null);
+  assert.equal(unavailableDecision.diagnostic.runtimeProvider, 'unavailable');
+  assert.equal(unavailableDecision.diagnostic.availability, 'unavailable');
+  assert.equal(unavailableDecision.diagnostic.productionReady, false);
   assert.equal(
-    devFileDecision.diagnostic.reason,
-    'DATABASE_URL is not configured; using local dev file persistence',
+    unavailableDecision.diagnostic.reason,
+    '职位持久化需要 DATABASE_URL',
   );
 
   const prismaDecision = createJobPostingPersistenceDecision(createPrismaDouble(), {
@@ -1671,12 +1625,12 @@ function runJobPostingPersistenceDecisionContract() {
   assert.equal(prismaDecision.prismaRepository instanceof JobPostingPrismaRepository, true);
   assert.equal(prismaDecision.diagnostic.databaseUrlConfigured, true);
   assert.equal(prismaDecision.diagnostic.runtimeProvider, 'prisma');
-  assert.equal(prismaDecision.diagnostic.devFilePersistenceEnabled, false);
   assert.equal(prismaDecision.diagnostic.prismaSeamProvider, 'prisma');
+  assert.equal(prismaDecision.diagnostic.availability, 'available');
   assert.equal(prismaDecision.diagnostic.productionReady, false);
   assert.equal(
     prismaDecision.diagnostic.reason,
-    'Prisma job runtime UOW is enabled; production readiness still requires full auth, audit, and operational hardening',
+    'Prisma 职位持久化已启用',
   );
   assert.equal(JSON.stringify(prismaDecision.diagnostic).includes('routeKey'), false);
   assert.equal(String(JOB_POSTING_PRISMA_REPOSITORY).includes('permission'), false);
@@ -1699,7 +1653,6 @@ void (async () => {
   runDeleteRules();
   runMiniappPublicJobs();
   runEnterprisePublishedJobVisibleToMiniappApplicationService();
-  runRepositoryFilePersistenceReloadContract();
   runMiniappPublicJobsCanonicalRanking();
   runRepositoryPortRegression();
   runPrismaMapperRegression();

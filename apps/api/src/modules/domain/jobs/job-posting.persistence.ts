@@ -3,26 +3,34 @@ import {
   createJobPostingPrismaRepositoryProviderFromUnknown,
   JobPostingPrismaRepositoryPort,
 } from './job-posting.prisma-repository';
-import { join } from 'node:path';
+import {
+  JobPostingAuditHistoryEntry,
+  JobPostingAuditTask,
+  JobPostingRecord,
+  JobPostingRepositoryPort,
+  PublishedJobPageInput,
+} from './job-posting.contracts';
+import { JobPostingDomainError, JobPostingErrorCode } from './job-posting.errors';
 import { isPersistenceDatabaseConfigured, resolvePersistenceMode } from '../../foundation/persistence/persistence-mode';
+import { JobStatus } from '@nuanyi/shared-kernel';
 
 export const JOB_POSTING_PERSISTENCE_DIAGNOSTIC = Symbol('JOB_POSTING_PERSISTENCE_DIAGNOSTIC');
 
 export type JobPostingPersistenceMode = 'auto' | 'memory' | 'prisma';
-export type JobPostingRuntimeProvider = 'memory' | 'devFile' | 'prisma';
+export type JobPostingRuntimeProvider = 'memory' | 'prisma' | 'unavailable';
 
 export interface JobPostingPersistenceDiagnostic {
   mode: JobPostingPersistenceMode;
   databaseUrlConfigured: boolean;
   runtimeProvider: JobPostingRuntimeProvider;
-  devFilePersistenceEnabled: boolean;
   prismaSeamProvider: 'none' | 'prisma';
+  availability: 'available' | 'unavailable';
   productionReady: false;
   reason?: string;
 }
 
 export interface JobPostingPersistenceDecision {
-  runtimeRepository: JobPostingRepository;
+  runtimeRepository: JobPostingRepositoryPort;
   prismaRepository: JobPostingPrismaRepositoryPort | null;
   diagnostic: JobPostingPersistenceDiagnostic;
 }
@@ -32,67 +40,49 @@ export function createJobPostingPersistenceDecision(
   env: Record<string, string | undefined> = process.env,
 ): JobPostingPersistenceDecision {
   const mode = resolveJobPostingPersistenceMode(env);
-  const runtimeProvider = mode === 'memory' ? 'memory' : resolveRuntimeProvider(env);
-  const runtimeRepository = new JobPostingRepository({
-    storageFilePath: runtimeProvider === 'devFile' ? resolveJobPostingDevFilePath(env) : null,
-  });
+  const databaseUrlConfigured = isPersistenceDatabaseConfigured(env);
 
   if (mode === 'memory') {
-    return createMemoryDecision(
-      runtimeRepository,
-      mode,
-      isDatabaseUrlConfigured(env),
-      runtimeProvider,
-      'persistence mode forces memory',
-    );
-  }
-
-  if (!isDatabaseUrlConfigured(env)) {
-    if (mode === 'prisma') {
-      throw new Error('DATABASE_URL is required when NUNYI_API_PERSISTENCE_MODE=prisma');
+    if (env.NODE_ENV !== 'test') {
+      return createUnavailableDecision(mode, databaseUrlConfigured, '内存职位存储仅允许测试环境显式启用');
     }
-
-    return createMemoryDecision(
-      runtimeRepository,
-      mode,
-      false,
-      runtimeProvider,
-      runtimeProvider === 'devFile'
-        ? 'DATABASE_URL is not configured; using local dev file persistence'
-        : 'DATABASE_URL is not configured',
-    );
-  }
-
-  const prismaRepository = createJobPostingPrismaRepositoryProviderFromUnknown(prisma);
-  if (prismaRepository) {
     return {
-      runtimeRepository,
-      prismaRepository,
+      runtimeRepository: new JobPostingRepository(),
+      prismaRepository: null,
       diagnostic: {
         mode,
-        databaseUrlConfigured: true,
-        runtimeProvider: 'prisma',
-        devFilePersistenceEnabled: false,
-        prismaSeamProvider: 'prisma',
+        databaseUrlConfigured,
+        runtimeProvider: 'memory',
+        prismaSeamProvider: 'none',
+        availability: 'available',
         productionReady: false,
-        reason: 'Prisma job runtime UOW is enabled; production readiness still requires full auth, audit, and operational hardening',
+        reason: '测试环境显式启用内存职位存储',
       },
     };
   }
 
-  if (mode === 'prisma') {
-    throw new Error('Job posting Prisma delegates are incomplete');
+  if (!databaseUrlConfigured) {
+    return createUnavailableDecision(mode, false, '职位持久化需要 DATABASE_URL');
   }
 
-  return createMemoryDecision(
-    runtimeRepository,
-    mode,
-    true,
-    runtimeProvider,
-    runtimeProvider === 'devFile'
-      ? 'Job posting Prisma delegates are incomplete; using local dev file persistence'
-      : 'Job posting Prisma delegates are incomplete',
-  );
+  const prismaRepository = createJobPostingPrismaRepositoryProviderFromUnknown(prisma);
+  if (!prismaRepository) {
+    return createUnavailableDecision(mode, true, '职位持久化 Prisma 委托不可用');
+  }
+
+  return {
+    runtimeRepository: new JobPostingRepository(),
+    prismaRepository,
+    diagnostic: {
+      mode,
+      databaseUrlConfigured: true,
+      runtimeProvider: 'prisma',
+      prismaSeamProvider: 'prisma',
+      availability: 'available',
+      productionReady: false,
+      reason: 'Prisma 职位持久化已启用',
+    },
+  };
 }
 
 export function createJobPostingPrismaRepositoryProviderForMode(
@@ -115,40 +105,99 @@ export function resolveJobPostingPersistenceMode(
   return resolvePersistenceMode(env);
 }
 
-function createMemoryDecision(
-  runtimeRepository: JobPostingRepository,
+function createUnavailableDecision(
   mode: JobPostingPersistenceMode,
   databaseUrlConfigured: boolean,
-  runtimeProvider: JobPostingRuntimeProvider,
   reason: string,
 ): JobPostingPersistenceDecision {
   return {
-    runtimeRepository,
+    runtimeRepository: new UnavailableJobPostingRepository(reason),
     prismaRepository: null,
     diagnostic: {
       mode,
       databaseUrlConfigured,
-      runtimeProvider,
-      devFilePersistenceEnabled: runtimeProvider === 'devFile',
+      runtimeProvider: 'unavailable',
       prismaSeamProvider: 'none',
+      availability: 'unavailable',
       productionReady: false,
       reason,
     },
   };
 }
 
-function isDatabaseUrlConfigured(env: Record<string, string | undefined>): boolean {
-  return isPersistenceDatabaseConfigured(env);
-}
+class UnavailableJobPostingRepository implements JobPostingRepositoryPort {
+  constructor(private readonly reason: string) {}
 
-function resolveRuntimeProvider(env: Record<string, string | undefined>): JobPostingRuntimeProvider {
-  if (env.NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER?.trim().toLowerCase() === 'memory') {
-    return 'memory';
+  save(job: Omit<JobPostingRecord, 'jobId' | 'jobGroupId'>): JobPostingRecord {
+    void job;
+    return this.unavailable();
   }
 
-  return 'devFile';
-}
+  update(job: JobPostingRecord): JobPostingRecord {
+    void job;
+    return this.unavailable();
+  }
 
-export function resolveJobPostingDevFilePath(env: Record<string, string | undefined> = process.env): string {
-  return env.NUNYI_API_JOB_POSTING_STORE_FILE?.trim() || join(process.cwd(), 'tmp', 'api-job-posting-store.json');
+  createAuditTask(job: JobPostingRecord): JobPostingRecord {
+    void job;
+    return this.unavailable();
+  }
+
+  findById(jobId: string): JobPostingRecord | null {
+    void jobId;
+    return this.unavailable();
+  }
+
+  findByAuditTaskId(auditTaskId: string): JobPostingRecord | null {
+    void auditTaskId;
+    return this.unavailable();
+  }
+
+  findCurrentByAuditTaskId(auditTaskId: string): JobPostingRecord | null {
+    void auditTaskId;
+    return this.unavailable();
+  }
+
+  listByCompany(companyId: string): JobPostingRecord[] {
+    void companyId;
+    return this.unavailable();
+  }
+
+  listPublished(): JobPostingRecord[] {
+    return this.unavailable();
+  }
+
+  listPublishedPage(input: PublishedJobPageInput): { items: JobPostingRecord[]; total: number } {
+    void input;
+    return this.unavailable();
+  }
+
+  listAuditTasks(status?: JobStatus): JobPostingAuditTask[] {
+    void status;
+    return this.unavailable();
+  }
+
+  appendAuditHistory(entry: JobPostingAuditHistoryEntry): void {
+    void entry;
+    this.unavailable();
+  }
+
+  listAuditHistory(auditTaskId: string): JobPostingAuditHistoryEntry[] {
+    void auditTaskId;
+    return this.unavailable();
+  }
+
+  listAuditHistoryByJobId(jobId: string): JobPostingAuditHistoryEntry[] {
+    void jobId;
+    return this.unavailable();
+  }
+
+  delete(jobId: string): void {
+    void jobId;
+    this.unavailable();
+  }
+
+  private unavailable(): never {
+    throw new JobPostingDomainError(JobPostingErrorCode.PersistenceUnavailable, this.reason);
+  }
 }
