@@ -5,7 +5,6 @@ import ProfileActionGrid from '@/components/profile/ProfileActionGrid.vue';
 import ProfileAccountCard from '@/components/profile/ProfileAccountCard.vue';
 import ProfileCertificationEntry from '@/components/profile/ProfileCertificationEntry.vue';
 import ProfileLargeModeView from '@/components/profile/ProfileLargeModeView.vue';
-import ProfileResumeCard from '@/components/profile/ProfileResumeCard.vue';
 import ProfileSettingsList from '@/components/profile/ProfileSettingsList.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { clearMiniappSession } from '@/adapters/miniapp-session';
@@ -136,7 +135,6 @@ function previewAvatar() {
         :common-actions="commonActions"
         :large-text-enabled="largeTextEnabled"
         :name="profile.name"
-        :resume-completeness="profile.resumeCompleteness"
         @action-tap="runMockNavigation"
         @account-tap="runMockNavigation({ type: 'resume', section: 'basic' })"
         @avatar-tap="previewAvatar"
@@ -155,8 +153,6 @@ function previewAvatar() {
         @tap="runMockNavigation({ type: 'resume', section: 'basic' })"
         @avatar-tap="previewAvatar"
       />
-      <ProfileResumeCard :completeness="profile.resumeCompleteness" />
-
       <ProfileCertificationEntry
         :entry="profile.disabilityCertificationEntry"
         @tap="runMockNavigation(profile.disabilityCertificationEntry.target)"

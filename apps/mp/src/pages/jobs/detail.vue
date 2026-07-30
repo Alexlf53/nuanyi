@@ -114,10 +114,8 @@ async function goCheck() {
       return;
     }
 
+    existingApplicationId.value = created.applicationId;
     uni.showToast({ title: '投递成功', icon: 'success', duration: 1500 });
-    setTimeout(() => {
-      uni.switchTab({ url: '/pages/records/index' });
-    }, 1500);
   } finally {
     openingCheck.value = false;
   }

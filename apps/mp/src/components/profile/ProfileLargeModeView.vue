@@ -5,12 +5,11 @@ import ProfileCertificationEntry from '@/components/profile/ProfileCertification
 import ProfileLargeTextSwitch from '@/components/profile/ProfileLargeTextSwitch.vue';
 import type { DisabilityCertificationEntry, MockNavigationTarget, ProfileAction } from '@/types/models';
 
-const { largeTextEnabled, name, avatarText, avatarUrl, resumeCompleteness, certificationEntry, commonActions } = defineProps<{
+const { largeTextEnabled, name, avatarText, avatarUrl, certificationEntry, commonActions } = defineProps<{
   largeTextEnabled: boolean;
   name: string;
   avatarText: string;
   avatarUrl?: string;
-  resumeCompleteness: number;
   certificationEntry: DisabilityCertificationEntry;
   commonActions: ProfileAction[];
 }>();
@@ -43,12 +42,6 @@ defineEmits<{
           <text class="profile-large-mode__name">{{ name }}</text>
         </view>
         <text class="profile-large-mode__chevron" aria-hidden="true">›</text>
-      </view>
-    <view class="profile-large-mode__progress-row">
-        <text class="profile-large-mode__progress-label">在线简历完善度 {{ resumeCompleteness }}%</text>
-        <view class="profile-large-mode__progress">
-          <view class="profile-large-mode__progress-fill" :style="{ width: `${resumeCompleteness}%` }" />
-        </view>
       </view>
     </view>
 
@@ -100,12 +93,7 @@ defineEmits<{
   padding-bottom: 20rpx;
 }
 
-.profile-large-mode__account {
-  gap: 36rpx;
-}
-
 .profile-large-mode__head,
-.profile-large-mode__progress-row,
 .profile-large-mode__row {
   display: flex;
   width: 100%;
@@ -140,34 +128,12 @@ defineEmits<{
   line-height: var(--ny-font-title-line);
 }
 
-.profile-large-mode__progress-row {
-  flex-wrap: nowrap;
-  gap: 24rpx;
-}
-
-.profile-large-mode__progress-label,
 .profile-large-mode__row-value {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-secondary-size);
   line-height: var(--ny-font-secondary-line);
 }
 
-.profile-large-mode__progress {
-  overflow: hidden;
-  width: 300rpx;
-  min-width: 180rpx;
-  max-width: 300rpx;
-  flex: 1;
-  height: 16rpx;
-  border-radius: var(--ny-radius-pill);
-  background: var(--ny-color-filter-bg);
-}
-
-.profile-large-mode__progress-fill {
-  height: 100%;
-  border-radius: var(--ny-radius-pill);
-  background: var(--ny-color-primary);
-}
 
 .profile-large-mode__row-title {
   color: var(--ny-color-title);

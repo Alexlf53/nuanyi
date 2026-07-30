@@ -20,6 +20,12 @@ export interface ExperienceDraft {
   major: string;
 }
 
+const educationDegreesWithMajor = new Set(['大专', '本科', '硕士', '博士']);
+
+export function requiresEducationMajor(degree: string) {
+  return educationDegreesWithMajor.has(degree);
+}
+
 export function createResumeExperienceEditor() {
   const experienceMode = ref<ExperienceMode>('list');
   const editingIndex = ref(-1);

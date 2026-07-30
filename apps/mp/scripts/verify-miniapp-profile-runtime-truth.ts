@@ -11,7 +11,6 @@ const overviewAdapter = readSource('src/adapters/me-overview-adapter.ts');
 const profilePage = readSource('src/pages/profile/index.vue');
 const accountCard = readSource('src/components/profile/ProfileAccountCard.vue');
 const largeMode = readSource('src/components/profile/ProfileLargeModeView.vue');
-const resumeCard = readSource('src/components/profile/ProfileResumeCard.vue');
 const certificationEntry = readSource('src/components/profile/ProfileCertificationEntry.vue');
 const certificationApi = readSource('src/adapters/miniapp-disability-certification-api.ts');
 
@@ -36,8 +35,6 @@ assert.match(accountCard, /<EntityAvatar[\s\S]*@tap\.stop/, 'avatar tap must not
 assert.doesNotMatch(accountCard, /disabilityType|disabilityLevel/, 'account card must not expose disability category or level');
 assert.match(largeMode, /accountTap: \[\][\s\S]*aria-label="编辑个人信息"[\s\S]*@tap="\$emit\('accountTap'\)"/, 'large mode must keep the same personal-info edit target');
 assert.doesNotMatch(largeMode, /disabilityType|disabilityLevel/, 'large mode account card must not expose disability category or level');
-assert.match(largeMode, /在线简历完善度/, 'large mode must use the online resume completeness label');
-assert.match(resumeCard, /在线简历完善度/, 'normal mode must use the online resume completeness label');
 assert.match(profileAdapter, /title: '残障认证'/, 'profile certification title must use the candidate-facing label');
 assert.doesNotMatch(certificationEntry, /profile-cert-entry__pending|entry\.pendingCopy/, 'certification entry must not render the redundant pending explanation');
 
