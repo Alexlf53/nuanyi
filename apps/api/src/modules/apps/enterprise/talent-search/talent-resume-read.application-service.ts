@@ -1,23 +1,21 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { EnterprisePublicTalentResumeDto } from '@nuanyi/shared-kernel';
 
+import { CandidateProfilePrismaRepository } from '../../../domain/applications/candidate-profile.prisma-repository';
 import type { ResumeRecord } from '../../../domain/applications/resume-lead.contracts';
 import { PrismaService } from '../../../foundation/database/prisma.service';
 
 @Injectable()
 export class TalentResumeReadApplicationService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(CandidateProfilePrismaRepository) private readonly candidateProfiles: CandidateProfilePrismaRepository) {}
 
   async get(candidateId: string): Promise<EnterprisePublicTalentResumeDto> {
-    const candidate = await this.prisma.candidateProfile.findUnique({
-      where: { userId: candidateId },
-      select: { resume: true },
-    });
+    const candidate = await this.candidateProfiles.get(candidateId);
     if (!candidate) {
       throw new NotFoundException('候选人不存在');
     }
 
-    return toEnterprisePublicTalentResume(candidateId, candidate.resume as unknown as ResumeRecord);
+    return toEnterprisePublicTalentResume(candidateId, candidate);
   }
 }
 
