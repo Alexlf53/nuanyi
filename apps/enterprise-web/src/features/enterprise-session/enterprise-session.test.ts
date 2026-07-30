@@ -18,6 +18,10 @@ test('恢复持久化的顶层企业 Session', () => {
   assert.deepEqual(getEnterpriseAuthSession(JSON.stringify(validSession)), validSession);
 });
 
+test('恢复服务端读取的 URL 编码企业 Cookie', () => {
+  assert.deepEqual(getEnterpriseAuthSession(encodeURIComponent(JSON.stringify(validSession))), validSession);
+});
+
 test('拒绝损坏或过期的持久化企业 Session', () => {
   for (const value of [
     '{',
