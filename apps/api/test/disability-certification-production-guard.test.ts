@@ -80,7 +80,6 @@ function runSourceBoundaryGuard() {
   const routeRegistrySource = readWorkspaceFile(
     'apps/api/src/modules/foundation/auth/route-permission-registry.ts',
   );
-  const sessionAdapterSource = readWorkspaceFile('apps/api/src/modules/foundation/auth/session-adapter.ts');
   const productionPolicySource = readWorkspaceFile(
     'apps/api/src/modules/foundation/auth/production-policy-source.ts',
   );
@@ -247,15 +246,6 @@ function runSourceBoundaryGuard() {
     'Authorization policy must use the route registry and shared auth error shape',
   );
   assert.equal(
-    sessionAdapterSource.includes('EnvRealSessionSource') &&
-      sessionAdapterSource.includes('authorization') &&
-      sessionAdapterSource.includes('cookie') &&
-      sessionAdapterSource.includes('Bearer') &&
-      sessionAdapterSource.includes('fallbackEnabled: false'),
-    true,
-    'Real session source should use bearer/cookie credentials and must not fall back to dev session headers',
-  );
-  assert.equal(
     adminControllerSource.includes('@Req() request: { requestContext: RequestContext }') &&
       adminControllerSource.includes('request.requestContext') &&
       materialAccessControllerSource.includes("@Headers('authorization')") &&
@@ -292,12 +282,6 @@ function runSourceBoundaryGuard() {
     adminApplicationServiceSource.includes('assertPermission(session, PlatformPermissionCode.AuditReview)'),
     false,
     'Admin disability certification review must not bypass the route permission registry with direct permission checks',
-  );
-  assert.equal(
-    sessionAdapterSource.includes('PLATFORM_HEADER_ROLE_PERMISSION_PRESETS') &&
-      sessionAdapterSource.includes('resolvePlatformHeaderRole'),
-    true,
-    'Header session adapter should expose explicit platform role permission mapping for dev/test RBAC-P0',
   );
   assert.equal(
     adminLeadApplicationServiceSource.includes('AuthorizationPolicyService'),

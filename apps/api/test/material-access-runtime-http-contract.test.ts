@@ -189,18 +189,10 @@ async function main() {
   const enterpriseOtherToken = `enterprise-other-${randomUUID()}`;
   const adminToken = `admin-material-${randomUUID()}`;
   const originalMode = process.env.NUNYI_API_SESSION_SOURCE_MODE;
-  const originalRealSessions = process.env.NUNYI_API_REAL_SESSION_RECORDS;
   const originalSeedFlag = process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED;
 
   process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
   process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real';
-  process.env.NUNYI_API_REAL_SESSION_RECORDS = JSON.stringify({
-    [miniappOwnerToken]: { surface: 'miniapp', userId: miniappOwnerUserId },
-    [miniappOtherToken]: { surface: 'miniapp', userId: miniappOtherUserId },
-    [enterpriseOwnerToken]: { surface: 'enterprise', accountId: 'enterprise-material-owner', companyId },
-    [enterpriseOtherToken]: { surface: 'enterprise', accountId: 'enterprise-material-other', companyId: otherCompanyId },
-    [adminToken]: { surface: 'admin', accountId: 'admin-material-reader' },
-  });
 
   const runtime = await createApp();
   try {
@@ -364,7 +356,6 @@ async function main() {
   } finally {
     await runtime.app.close();
     process.env.NUNYI_API_SESSION_SOURCE_MODE = originalMode;
-    process.env.NUNYI_API_REAL_SESSION_RECORDS = originalRealSessions;
     process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = originalSeedFlag;
   }
 }

@@ -16,11 +16,10 @@ import {
 } from '../src/modules/domain/disability-certification/disability-certification.repository';
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
 import {
-  EnvRealSessionSource,
   HeaderSessionAdapter,
-  RealSessionAdapter,
+  SessionAdapterPort,
 } from '../src/modules/foundation/auth/session-adapter';
-import { RequestContext, createRequestContext } from '../src/modules/foundation/auth/request-context';
+import { RequestActor, RequestContext, createRequestContext } from '../src/modules/foundation/auth/request-context';
 import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
 import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
 
@@ -32,23 +31,38 @@ function createService() {
   );
 }
 
-function createRealSessionService() {
-  const source = EnvRealSessionSource.fromEnv({
-    NUNYI_API_REAL_SESSION_RECORDS: JSON.stringify({
-      'admin-read-real-token': {
-        surface: 'admin',
-        accountId: 'admin-demo-1',
-      },
-    }),
-  });
-
-  assert.notEqual(source, null);
-
+function createBearerSessionService() {
   return new AdminDisabilityCertificationApplicationService(
     new DisabilityCertificationDomainService(new DisabilityCertificationRepository()),
-    new AdminSessionService(new RealSessionAdapter(source ?? failMissingRealSessionSource())),
+    new AdminSessionService(new StaticBearerAdminSessionAdapter()),
     new StationMessageService(new StationMessageRepository()),
   );
+}
+
+class StaticBearerAdminSessionAdapter implements SessionAdapterPort {
+  resolveAdmin(headers: { authorization?: string }) {
+    if (headers.authorization !== 'Bearer admin-read-real-token') {
+      return null;
+    }
+    const actor: RequestActor = {
+      actorId: 'admin-demo-1',
+      actorType: 'platform_admin',
+      accountId: 'admin-demo-1',
+    };
+    const roles = [PlatformRoleCode.PlatformAdmin];
+    const permissions = [PlatformPermissionCode.AuditRead, PlatformPermissionCode.AuditReview];
+    return {
+      accountId: 'admin-demo-1',
+      actor,
+      roles,
+      permissions,
+      requestContext: createRequestContext({ actor, source: 'admin', roles, permissions }),
+    };
+  }
+
+  resolveEnterprise() { return null; }
+
+  resolveMiniapp() { return null; }
 }
 
 const DEFAULT_ADMIN_SCOPE = createAdminRequestContext();
@@ -333,7 +347,7 @@ async function runErrorMappingContract() {
 }
 
 async function runRealSessionReadContract() {
-  const service = createRealSessionService();
+  const service = createBearerSessionService();
   const realSessionList = await service.list(
     { status: AuditStatus.PlatformPending, page: 1, pageSize: 20 },
     { authorization: 'Bearer admin-read-real-token' },
@@ -414,7 +428,3 @@ async function main() {
 }
 
 void main();
-
-function failMissingRealSessionSource(): never {
-  throw new Error('Expected configured real session source');
-}

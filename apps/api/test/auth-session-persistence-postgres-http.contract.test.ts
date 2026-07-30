@@ -81,14 +81,27 @@ async function main() {
     const platformRole = await first.prisma.rbacRole.findFirstOrThrow({ where: { surface: 'platform', code: PlatformRoleCode.PlatformAdmin } });
     const enterpriseRole = await first.prisma.rbacRole.findFirstOrThrow({ where: { surface: 'enterprise', code: EnterpriseRoleCode.Admin } });
     const admin = await first.prisma.authAccount.create({ data: { surface: 'admin', accountKey: `session-persistence-admin-${suffix}`, phone: phones.admin, passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active' } });
+    const adminDenied = await first.prisma.authAccount.create({ data: { surface: 'admin', accountKey: `session-persistence-admin-denied-${suffix}`, phone: `135${phoneBase}`, passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active' } });
     const enterprise = await first.prisma.authAccount.create({ data: { surface: 'enterprise', accountKey: `session-persistence-enterprise-${suffix}`, phone: phones.enterprise, passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active', companyId } });
     const enterpriseDenied = await first.prisma.authAccount.create({ data: { surface: 'enterprise', accountKey: `session-persistence-enterprise-denied-${suffix}`, phone: `136${phoneBase}`, passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active', companyId } });
     const miniapp = await first.prisma.authAccount.create({ data: { surface: 'miniapp', accountKey: `session-persistence-miniapp-${suffix}`, phone: phones.miniapp, passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active', userId: `session-persistence-user-${suffix}` } });
-    accountIds.push(admin.id, enterprise.id, enterpriseDenied.id, miniapp.id);
+    accountIds.push(admin.id, adminDenied.id, enterprise.id, enterpriseDenied.id, miniapp.id);
     await first.prisma.rbacAccountRole.createMany({ data: [
       { accountId: admin.id, roleId: platformRole.id },
       { accountId: enterprise.id, roleId: enterpriseRole.id },
     ] });
+    const now = new Date();
+    await first.prisma.companyOnboardingAuditTask.create({
+      data: {
+        id: `session-persistence-onboarding-${suffix}`,
+        auditType: 'company_onboarding', companyId, adminMobile: phones.enterprise, companyName: '会话持久化合同企业',
+        unifiedSocialCreditCode: `91330100${suffix.replace(/-/g, '').slice(0, 10)}`,
+        legalPersonName: '企业负责人', companyNature: '民营企业', industry: '互联网/软件/信息技术', registeredAddress: '杭州市西湖区',
+        accessibilityTags: [], recruitmentContactName: '招聘联系人', recruitmentContactMobile: phones.enterprise,
+        authStatus: 'approved', status: 'approved', submittedAt: now, reviewedAt: now, latestUpdatedAt: now,
+        uniqueKey: `session-persistence-onboarding-${suffix}`,
+      },
+    });
 
     const tokens: Record<Surface, string> = {
       admin: await login(first.baseUrl, 'admin', phones.admin),
@@ -97,6 +110,8 @@ async function main() {
     };
     const deniedToken = randomUUID();
     await first.prisma.authSession.create({ data: { token: deniedToken, surface: 'enterprise', accountId: enterpriseDenied.id, companyId, mustChangePassword: false } });
+    const adminDeniedToken = randomUUID();
+    await first.prisma.authSession.create({ data: { token: adminDeniedToken, surface: 'admin', accountId: adminDenied.id, mustChangePassword: false } });
 
     second = await createApp();
     const invalidAuditCountBefore = await second.prisma.auditLog.count({ where: { module: '认证会话', result: '会话无效' } });
@@ -118,7 +133,20 @@ async function main() {
       await resetPassword(first.baseUrl, surface, phones[surface]);
       assert.equal((await protectedRead(second.baseUrl, surface, tokens[surface])).status, 401, `${surface} revoked bearer rejected across instances`);
     }
-    assert.equal((await protectedRead(second.baseUrl, 'enterprise', deniedToken)).status, 403, 'valid enterprise bearer without permissions remains forbidden');
+    const enterpriseHeaderPromotion = await request(second.baseUrl, '/api/v1/enterprise/workbench/summary', {
+      headers: {
+        authorization: `Bearer ${deniedToken}`,
+        'x-enterprise-session-role-code': EnterpriseRoleCode.Admin,
+      },
+    });
+    assert.equal(enterpriseHeaderPromotion.status, 403, 'enterprise roleCode header cannot elevate a valid bearer');
+    const adminHeaderPromotion = await request(second.baseUrl, '/api/v1/admin/workbench/summary', {
+      headers: {
+        authorization: `Bearer ${adminDeniedToken}`,
+        'x-admin-session-role-code': PlatformRoleCode.PlatformAdmin,
+      },
+    });
+    assert.equal(adminHeaderPromotion.status, 403, 'admin roleCode header cannot elevate a valid bearer');
     const lifecycleEvents = await second.prisma.auditLog.findMany({
       where: { module: '认证会话', operatorName: { in: accountIds } },
       select: { action: true, result: true, operatorName: true, targetObject: true },
@@ -134,6 +162,7 @@ async function main() {
       await prisma.auditLog.deleteMany({ where: { module: '认证会话', operatorName: { in: accountIds } } });
       await prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accountIds } } });
       await prisma.authAccount.deleteMany({ where: { id: { in: accountIds } } });
+      await prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId } });
     }
     await second?.app.close();
     await first?.app.close();
