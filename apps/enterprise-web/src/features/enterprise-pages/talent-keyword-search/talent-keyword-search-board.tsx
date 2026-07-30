@@ -90,16 +90,16 @@ export function TalentKeywordSearchBoard() {
     <Space className="enterprise-page-stack" orientation="vertical" size={16} style={{ width: '100%' }}>
       <Card title="按关键词搜索">
         <Form form={form} layout="vertical" onFinish={(values) => void load({ ...values, sort: queryRef.current.sort ?? 'match', page: 1, pageSize: 10 })}>
-          <div className="enterprise-talent-search-filter-grid">
-            <Form.Item label="工作年限" name="workYears"><Select mode="multiple" options={workYears.map((value) => ({ label: value, value }))} style={{ width: 180 }} /></Form.Item>
-            <Form.Item label="学历" name="education"><Select mode="multiple" options={education.map((value) => ({ label: value, value }))} style={{ width: 180 }} /></Form.Item>
-            <Form.Item label="学校名称" name="schools"><Select mode="tags" style={{ width: 220 }} /></Form.Item>
-            <Form.Item label="专业" name="majors"><Select mode="tags" style={{ width: 180 }} /></Form.Item>
-            <Form.Item label="残疾类别" name="disabilityTypes"><Select mode="multiple" options={disabilityTypes.map((value) => ({ label: value, value }))} style={{ width: 180 }} /></Form.Item>
-            <Form.Item label="残疾等级" name="disabilityLevels"><Select mode="multiple" options={disabilityLevels.map((value) => ({ label: value, value }))} style={{ width: 150 }} /></Form.Item>
-            <Form.Item label="技能" name="skills"><Select mode="tags" style={{ width: 180 }} /></Form.Item>
-            <Form.Item label="就职公司" name="companies"><Select mode="tags" style={{ width: 180 }} /></Form.Item>
-            <Form.Item label="期望薪资区间" style={{ width: 220 }}><Space><Form.Item name="salaryMin" noStyle><InputNumber min={0} placeholder="最低" /></Form.Item><Form.Item name="salaryMax" noStyle><InputNumber min={0} placeholder="最高" /></Form.Item></Space></Form.Item>
+          <div className="enterprise-talent-search-filter-grid enterprise-talent-keyword-search-filter-grid">
+            <Form.Item label="工作年限" name="workYears"><Select mode="multiple" options={workYears.map((value) => ({ label: value, value }))} /></Form.Item>
+            <Form.Item label="学历" name="education"><Select mode="multiple" options={education.map((value) => ({ label: value, value }))} /></Form.Item>
+            <Form.Item label="学校名称" name="schools"><Select mode="tags" /></Form.Item>
+            <Form.Item label="专业" name="majors"><Select mode="tags" /></Form.Item>
+            <Form.Item label="残疾类别" name="disabilityTypes"><Select mode="multiple" options={disabilityTypes.map((value) => ({ label: value, value }))} /></Form.Item>
+            <Form.Item label="残疾等级" name="disabilityLevels"><Select mode="multiple" options={disabilityLevels.map((value) => ({ label: value, value }))} /></Form.Item>
+            <Form.Item label="技能" name="skills"><Select mode="tags" /></Form.Item>
+            <Form.Item label="就职公司" name="companies"><Select mode="tags" /></Form.Item>
+            <Form.Item label="期望薪资区间"><Space><Form.Item name="salaryMin" noStyle><InputNumber min={0} placeholder="最低" /></Form.Item><Form.Item name="salaryMax" noStyle><InputNumber min={0} placeholder="最高" /></Form.Item></Space></Form.Item>
             <Form.Item className="enterprise-talent-search-filter-actions" label=" ">
               <Space>
                 <Button type="primary" htmlType="submit">查询</Button>
