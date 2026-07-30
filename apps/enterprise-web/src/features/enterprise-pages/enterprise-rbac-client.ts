@@ -130,7 +130,7 @@ interface EnterpriseAccountRoleApiDto {
   scopeLabel: string;
 }
 
-const enterprisePermissionMeta: Record<EnterprisePermissionCode, { label: string; type: PermissionType }> = {
+const enterprisePermissionMeta = {
   [EnterprisePermissionCode.DashboardView]: { label: '工作台查看', type: PermissionType.Menu },
   [EnterprisePermissionCode.CompanyView]: { label: '公司资料查看', type: PermissionType.Menu },
   [EnterprisePermissionCode.CompanyEdit]: { label: '公司资料编辑', type: PermissionType.Button },
@@ -141,12 +141,11 @@ const enterprisePermissionMeta: Record<EnterprisePermissionCode, { label: string
   [EnterprisePermissionCode.JobOffline]: { label: '职位下架', type: PermissionType.Button },
   [EnterprisePermissionCode.ApplicationView]: { label: '简历查看', type: PermissionType.Menu },
   [EnterprisePermissionCode.ApplicationUpdateStatus]: { label: '简历状态处理', type: PermissionType.Button },
-  [EnterprisePermissionCode.TalentShortlist]: { label: '人才收藏', type: PermissionType.Button },
   [EnterprisePermissionCode.InterviewView]: { label: '面试查看', type: PermissionType.Menu },
   [EnterprisePermissionCode.InterviewCreate]: { label: '面试邀约', type: PermissionType.Button },
   [EnterprisePermissionCode.InterviewUpdate]: { label: '面试结果处理', type: PermissionType.Button },
   [EnterprisePermissionCode.RbacManage]: { label: '账号与角色管理', type: PermissionType.Button },
-};
+} satisfies Partial<Record<EnterprisePermissionCode, { label: string; type: PermissionType }>>;
 
 export function getEnterprisePermissionOptions() {
   return Object.entries(enterprisePermissionMeta).map(([value, meta]) => ({
