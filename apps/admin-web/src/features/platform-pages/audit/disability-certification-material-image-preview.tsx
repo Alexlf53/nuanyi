@@ -9,18 +9,18 @@ const { Text } = Typography;
 
 type DisabilityCertificationMaterialImagePreviewProps = {
   alt: string;
-  materialId?: string;
+  fileId?: string;
 };
 
 export function DisabilityCertificationMaterialImagePreview({
   alt,
-  materialId,
+  fileId,
 }: DisabilityCertificationMaterialImagePreviewProps) {
   const [previewUrl, setPreviewUrl] = useState<string>();
   const [previewFailed, setPreviewFailed] = useState(false);
 
   useEffect(() => {
-    if (!materialId) {
+    if (!fileId) {
       setPreviewUrl(undefined);
       setPreviewFailed(false);
       return;
@@ -31,7 +31,7 @@ export function DisabilityCertificationMaterialImagePreview({
     setPreviewUrl(undefined);
     setPreviewFailed(false);
 
-    void requestAdminResponse(buildAdminMaterialAccessHref(materialId), { requireAdminBearer: true })
+    void requestAdminResponse(buildAdminMaterialAccessHref(fileId), { requireAdminBearer: true })
       .then(async (response) => {
         if (!response.ok) {
           throw new Error('material preview request failed');
@@ -57,9 +57,9 @@ export function DisabilityCertificationMaterialImagePreview({
         URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [materialId]);
+  }, [fileId]);
 
-  if (!materialId) {
+  if (!fileId) {
     return <Text type="secondary">未上传</Text>;
   }
 

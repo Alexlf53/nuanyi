@@ -56,24 +56,24 @@ export function buildDisabilityCertificationDetailSections(
       title: '证明材料',
       fields: [
         {
-          key: 'materialFileName',
+          key: 'certificateFile',
           label: '残障认证材料',
           span: 2,
           value: (
             <DisabilityCertificationMaterialImagePreview
               alt="残障认证材料"
-              materialId={detail.materialId}
+              fileId={detail.certificateFileId}
             />
           ),
         },
         {
-          key: 'identityProofFileName',
+          key: 'identityProofFile',
           label: '身份材料',
           span: 2,
           value: (
             <DisabilityCertificationMaterialImagePreview
               alt="身份材料"
-              materialId={detail.identityProofMaterialId}
+              fileId={detail.identityProofFileId}
             />
           ),
         },

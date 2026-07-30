@@ -130,8 +130,8 @@ export function mapDetailForDisplay(task: DisabilityCertificationAuditDetailDto)
     applicantId: task.userId,
     certificateIssuedAt: task.certificateValidFrom ?? '-',
     certificateValidUntil: task.certificateValidTo ?? row.certificateValidUntil,
-    materialId: firstMaterial?.materialId,
-    identityProofMaterialId: identityMaterial?.materialId,
+    certificateFileId: firstMaterial?.fileId,
+    identityProofFileId: identityMaterial?.fileId,
   };
 }
 
