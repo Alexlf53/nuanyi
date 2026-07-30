@@ -9,6 +9,7 @@ import {
   Input,
   Modal,
   Popconfirm,
+  Radio,
   Select,
   Space,
   Table,
@@ -23,6 +24,7 @@ import {
   createEnterpriseRole,
   deleteEnterpriseRole,
   disableEnterpriseRole,
+  enableEnterpriseRole,
   getEnterprisePermissionOptions,
   getEnterpriseRbacSession,
   getEnterpriseRoleActionErrorMessage,
@@ -49,7 +51,9 @@ interface RoleRow {
   key: string;
   name: string;
   permissions: EnterprisePermissionCode[];
-  status: string;
+  isSystemPreset: boolean;
+  statusCode: 'enabled' | 'disabled';
+  statusLabel: string;
   updatedAt: string;
   menuScope: string;
   dataScope: string;
@@ -162,20 +166,36 @@ export function RolesManagementBoard() {
     }
   }
 
-  async function handleDisableRole(role: RoleRow) {
-    setActingRoleKey(`disable:${role.key}`);
+  async function handleRoleStatus(role: RoleRow, statusCode: RoleRow['statusCode']) {
+    const roleStatusAction = statusCode === 'disabled' ? 'disable' : 'enable';
+    setActingRoleKey(`${roleStatusAction}:${role.key}`);
     try {
-      await disableEnterpriseRole(role.key, getEnterpriseRbacSession());
-      await loadRoles(submittedQueryRef.current);
-      if (editingRoleId === role.key) {
-        closeRoleModal();
+      if (roleStatusAction === 'enable') {
+        await enableEnterpriseRole(role.key, getEnterpriseRbacSession());
+      } else {
+        await disableEnterpriseRole(role.key, getEnterpriseRbacSession());
       }
-      messageApi.success('角色已停用并刷新列表。');
+      await loadRoles(submittedQueryRef.current);
+      messageApi.success(roleStatusAction === 'enable' ? '角色已启用并刷新列表。' : '角色已停用并刷新列表。');
     } catch (caught) {
       messageApi.error(getEnterpriseRoleActionErrorMessage(caught));
     } finally {
       setActingRoleKey(undefined);
     }
+  }
+
+  const editingRole = editingRoleId ? roles.find((role) => role.key === editingRoleId) : undefined;
+
+  function confirmRoleStatus(role: RoleRow, statusCode: RoleRow['statusCode']) {
+    const roleStatusAction = statusCode === 'disabled' ? '停用' : '启用';
+    Modal.confirm({
+      title: `确认${roleStatusAction}该角色？`,
+      content: `${roleStatusAction}失败会直接展示真实 API 返回结果。`,
+      okText: roleStatusAction,
+      cancelText: '取消',
+      okButtonProps: { danger: statusCode === 'disabled' },
+      onOk: () => handleRoleStatus(role, statusCode),
+    });
   }
 
   async function handleDeleteRole(role: RoleRow) {
@@ -221,6 +241,12 @@ export function RolesManagementBoard() {
       key: 'dataScope',
       width: 160,
     },
+    {
+      title: '状态',
+      dataIndex: 'statusLabel',
+      key: 'statusLabel',
+      width: 96,
+    },
     { title: '更新时间', dataIndex: 'updatedAt', key: 'updatedAt', width: 168 },
     {
       title: '操作',
@@ -237,23 +263,6 @@ export function RolesManagementBoard() {
             编辑
           </Button>
           <Popconfirm
-            title="确认停用该角色？"
-            description="停用失败会直接展示真实 API 返回结果。"
-            okText="停用"
-            cancelText="取消"
-            onConfirm={() => void handleDisableRole(row)}
-            disabled={!settingsActionPermission.enabled || row.status === '停用'}
-          >
-            <Button
-              type="link"
-              danger
-              disabled={!settingsActionPermission.enabled || row.status === '停用'}
-              loading={actingRoleKey === `disable:${row.key}`}
-            >
-              停用
-            </Button>
-          </Popconfirm>
-          <Popconfirm
             title="确认删除该角色？"
             description="若命中保留角色或已绑定账号保护，会直接展示真实失败提示。"
             okText="删除"
@@ -264,7 +273,7 @@ export function RolesManagementBoard() {
             <Button
               type="link"
               danger
-              disabled={!settingsActionPermission.enabled}
+              disabled={!settingsActionPermission.enabled || row.isSystemPreset}
               loading={actingRoleKey === `delete:${row.key}`}
             >
               删除
@@ -352,7 +361,7 @@ export function RolesManagementBoard() {
             closeRoleModal();
           }
         }}
-        okButtonProps={{ disabled: !settingsActionPermission.enabled }}
+        okButtonProps={{ disabled: !settingsActionPermission.enabled || Boolean(actingRoleKey) }}
       >
         <Form<RoleFormValues>
           form={roleForm}
@@ -387,6 +396,18 @@ export function RolesManagementBoard() {
               disabled={!settingsActionPermission.enabled}
             />
           </Form.Item>
+          {editingRole ? (
+            <Form.Item label="角色状态">
+              <Radio.Group
+                value={editingRole.statusCode}
+                disabled={!settingsActionPermission.enabled || roleSubmitting || editingRole.isSystemPreset}
+                onChange={(event) => confirmRoleStatus(editingRole, event.target.value)}
+              >
+                <Radio value="enabled">启用</Radio>
+                <Radio value="disabled">停用</Radio>
+              </Radio.Group>
+            </Form.Item>
+          ) : null}
         </Form>
       </Modal>
     </Space>
@@ -398,7 +419,9 @@ function toRoleRow(role: EnterpriseRoleRecord): RoleRow {
     key: role.roleId,
     name: role.roleName,
     permissions: role.permissions,
-    status: role.status === 'disabled' ? '停用' : '启用',
+    isSystemPreset: role.isSystemPreset,
+    statusCode: role.status,
+    statusLabel: role.status === 'disabled' ? '停用' : '启用',
     updatedAt: role.updatedAt ?? '刚刚更新',
     menuScope: role.menuScopeLabel ?? '按权限码配置',
     dataScope: role.dataScopeLabel ?? '按企业账号范围',

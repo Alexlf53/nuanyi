@@ -1,6 +1,7 @@
 import {
   EnterprisePermissionCode,
   type EnterpriseRbacAccountStatus,
+  type EnterpriseRbacRoleDto,
   EnterpriseRoleCode,
   PermissionType,
 } from '@nuanyi/shared-kernel';
@@ -55,6 +56,7 @@ export const enterpriseAccountRoleWriteConstraint = {
 export interface EnterpriseRoleRecord {
   roleId: string;
   roleName: string;
+  isSystemPreset: boolean;
   status: 'enabled' | 'disabled';
   permissions: EnterprisePermissionCode[];
   updatedAt?: string;
@@ -100,17 +102,6 @@ export interface EnterpriseRbacPagination {
 export interface EnterpriseRbacListResult<T> {
   items: T[];
   pagination: EnterpriseRbacPagination;
-}
-
-interface EnterpriseRoleApiDto {
-  roleId: string;
-  roleName: string;
-  memberCount: number;
-  menuScopeLabel: string;
-  dataScopeLabel: string;
-  statusLabel: string;
-  permissionCodes: EnterprisePermissionCode[];
-  updatedAtLabel: string;
 }
 
 interface EnterpriseAccountApiDto {
@@ -186,7 +177,7 @@ export function getEnterpriseAccountRoleWriteLimitHint() {
 }
 
 export async function getEnterpriseRoles(query: EnterpriseRbacListQuery, session: EnterpriseRbacSession): Promise<EnterpriseRbacListResult<EnterpriseRoleRecord>> {
-  const payload = await requestEnterpriseRbac<EnterpriseRbacListResult<EnterpriseRoleApiDto>>(buildEnterpriseRoleListPath(query), {
+  const payload = await requestEnterpriseRbac<EnterpriseRbacListResult<EnterpriseRbacRoleDto>>(buildEnterpriseRoleListPath(query), {
     session,
   });
   return toEnterpriseRbacListResult(payload, toEnterpriseRoleRecord);
@@ -196,7 +187,7 @@ export async function saveEnterpriseRole(
   role: Pick<EnterpriseRoleRecord, 'roleId' | 'roleName' | 'permissions'>,
   session: EnterpriseRbacSession,
 ) {
-  const payload = await requestEnterpriseRbac<EnterpriseRoleApiDto>(`${enterpriseRbacEndpoints.roles}/${encodeURIComponent(role.roleId)}`, {
+  const payload = await requestEnterpriseRbac<EnterpriseRbacRoleDto>(`${enterpriseRbacEndpoints.roles}/${encodeURIComponent(role.roleId)}`, {
     method: 'PUT',
     body: JSON.stringify({ roleName: role.roleName, permissionCodes: role.permissions }),
     session,
@@ -208,7 +199,7 @@ export async function createEnterpriseRole(
   input: { roleName: string; permissionCodes: EnterprisePermissionCode[] },
   session: EnterpriseRbacSession,
 ) {
-  const payload = await requestEnterpriseRbac<EnterpriseRoleApiDto>(enterpriseRbacEndpoints.roles, {
+  const payload = await requestEnterpriseRbac<EnterpriseRbacRoleDto>(enterpriseRbacEndpoints.roles, {
     method: 'POST',
     body: JSON.stringify({
       roleName: input.roleName,
@@ -220,11 +211,23 @@ export async function createEnterpriseRole(
 }
 
 export async function disableEnterpriseRole(roleId: string, session: EnterpriseRbacSession) {
-  const payload = await requestEnterpriseRbac<EnterpriseRoleApiDto>(
+  const payload = await requestEnterpriseRbac<EnterpriseRbacRoleDto>(
     enterpriseRbacEndpoints.roleStatus.replace(':roleId', encodeURIComponent(roleId)),
     {
       method: 'PATCH',
       body: JSON.stringify({ roleStatus: 'disabled' }),
+      session,
+    },
+  );
+  return toEnterpriseRoleRecord(payload);
+}
+
+export async function enableEnterpriseRole(roleId: string, session: EnterpriseRbacSession) {
+  const payload = await requestEnterpriseRbac<EnterpriseRbacRoleDto>(
+    enterpriseRbacEndpoints.roleStatus.replace(':roleId', encodeURIComponent(roleId)),
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ roleStatus: 'active' }),
       session,
     },
   );
@@ -286,11 +289,12 @@ export async function createEnterpriseAccount(
   return payload;
 }
 
-function toEnterpriseRoleRecord(role: EnterpriseRoleApiDto): EnterpriseRoleRecord {
+function toEnterpriseRoleRecord(role: EnterpriseRbacRoleDto): EnterpriseRoleRecord {
   return {
     roleId: role.roleId,
     roleName: role.roleName,
-    status: role.statusLabel === '停用' ? 'disabled' : 'enabled',
+    isSystemPreset: role.isSystemPreset,
+    status: role.roleStatus === 'disabled' ? 'disabled' : 'enabled',
     permissions: role.permissionCodes,
     updatedAt: role.updatedAtLabel,
     memberCount: role.memberCount,
