@@ -1,59 +1,27 @@
 import type {
-  DisabilityCertificationAuditActionResultDto as SharedDisabilityCertificationAuditActionResultDto,
-  DisabilityCertificationAuditDetailDto as SharedDisabilityCertificationAuditDetailDto,
-  DisabilityCertificationAuditListItemDto as SharedDisabilityCertificationAuditListItemDto,
-  DisabilityCertificationAuditListResponseDto as SharedDisabilityCertificationAuditListResponseDto,
+  DisabilityCertificationAuditActionResultDto,
+  DisabilityCertificationAuditDetailDto,
+  DisabilityCertificationAuditListItemDto,
+  DisabilityCertificationAuditListResponseDto,
   DisabilityCertificationAuditLogsDto,
   DisabilityCertificationAuditStatus as SharedDisabilityCertificationAuditStatus,
   DisabilityCertificationAuditStatusCountsDto,
   DisabilityCertificationAuditStatusHistoryDto,
-  DisabilityCertificationMaterialType,
+  DisabilityCertificationAuditMaterialDto,
 } from '@nuanyi/shared-kernel';
 import type { AdminTabCountMap } from '../shared/admin-tabs';
 import type { ReviewLogDrawerDetail } from '../shared/review-log-drawer';
 
 export type {
+  DisabilityCertificationAuditActionResultDto,
+  DisabilityCertificationAuditDetailDto,
+  DisabilityCertificationAuditListItemDto,
+  DisabilityCertificationAuditListResponseDto,
   DisabilityCertificationAuditLogsDto,
+  DisabilityCertificationAuditMaterialDto,
   DisabilityCertificationAuditStatusCountsDto,
   DisabilityCertificationAuditStatusHistoryDto,
   SharedDisabilityCertificationAuditStatus,
-};
-
-export type DisabilityCertificationAuditMaterialDto = {
-  fileId: string;
-  materialType?: DisabilityCertificationMaterialType;
-  fileName: string;
-  mimeType?: string;
-  fileSize?: number;
-  uploadedAt: string;
-};
-
-export type DisabilityCertificationAuditListItemDto = Omit<
-  SharedDisabilityCertificationAuditListItemDto,
-  'materials'
-> & {
-  materials: DisabilityCertificationAuditMaterialDto[];
-};
-
-export type DisabilityCertificationAuditDetailDto = Omit<
-  SharedDisabilityCertificationAuditDetailDto,
-  'materials'
-> & {
-  materials: DisabilityCertificationAuditMaterialDto[];
-};
-
-export type DisabilityCertificationAuditActionResultDto = Omit<
-  SharedDisabilityCertificationAuditActionResultDto,
-  'auditTask'
-> & {
-  auditTask: DisabilityCertificationAuditDetailDto;
-};
-
-export type DisabilityCertificationAuditListResponseDto = Omit<
-  SharedDisabilityCertificationAuditListResponseDto,
-  'items'
-> & {
-  items: DisabilityCertificationAuditListItemDto[];
 };
 
 export type DisabilityCertificationAuditStatus = 'pending_review' | 'approved' | 'rejected';
