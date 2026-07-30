@@ -1,6 +1,6 @@
 import { EditOutlined } from '@ant-design/icons';
 import { getCompanyAuthStatusMeta } from '@nuanyi/shared-kernel';
-import { Alert, Button, Card, Flex, Result, Space, Steps, Tag } from 'antd';
+import { Alert, Button, Card, Flex, Result, Space, Steps } from 'antd';
 import { useState } from 'react';
 
 import {
@@ -11,7 +11,6 @@ import {
 } from './company-onboarding-audit-flags';
 import {
   toAntdAlertType,
-  toAntdTagColor,
 } from './company-onboarding-helpers';
 import type {
   CompanyOnboardingReview,
@@ -22,7 +21,6 @@ export function CompanyOnboardingSteps({
   mode,
   review,
   licenseUploaded,
-  showStatusTag = true,
   auditFlags,
   canEdit,
   onApprovedEdit,
@@ -30,7 +28,6 @@ export function CompanyOnboardingSteps({
   mode: CompanyOnboardingUiMode;
   review: CompanyOnboardingReview;
   licenseUploaded: boolean;
-  showStatusTag?: boolean;
   auditFlags: CompanyOnboardingAuditFlags;
   canEdit: boolean;
   onApprovedEdit: () => void;
@@ -46,14 +43,11 @@ export function CompanyOnboardingSteps({
             current={mode === 'success' || mode === 'reviewing' || mode === 'approved' ? stepItems.length - 1 : licenseUploaded ? 1 : 0}
             items={stepItems}
           />
-          {showStatusTag || mode === 'reviewing' || mode === 'approved' ? (
+          {mode === 'approved' && canEdit ? (
             <Space align="center" wrap className="enterprise-steps-actions">
-              {showStatusTag ? <CompanyAuthStatusTag mode={mode} review={review} /> : null}
-              {mode === 'approved' && canEdit ? (
-                <Button type="primary" icon={<EditOutlined />} onClick={onApprovedEdit}>
-                  编辑资料
-                </Button>
-              ) : null}
+              <Button type="primary" icon={<EditOutlined />} onClick={onApprovedEdit}>
+                编辑资料
+              </Button>
             </Space>
           ) : null}
         </Flex>
@@ -68,33 +62,6 @@ export function CompanyOnboardingSteps({
         />
       ) : null}
     </Space>
-  );
-}
-
-function CompanyAuthStatusTag({
-  mode,
-  review,
-}: {
-  mode: CompanyOnboardingUiMode;
-  review: CompanyOnboardingReview;
-}) {
-  const tagClassName = 'enterprise-auth-status-ribbon';
-
-  if (mode === 'not_submitted' || mode === 'editing') {
-    return (
-      <Tag className={tagClassName} color="default">
-        未认证 / 待提交资料
-      </Tag>
-    );
-  }
-
-  const meta = getCompanyAuthStatusMeta(review.status);
-  const label = getCompanyAuthReadableTitle(mode, meta.label);
-
-  return (
-    <Tag className={tagClassName} color={toAntdTagColor(meta.tone)}>
-      {label}
-    </Tag>
   );
 }
 
