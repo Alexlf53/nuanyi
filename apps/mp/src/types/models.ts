@@ -156,6 +156,15 @@ export interface MessageItem {
   mockTarget?: MockNavigationTarget;
 }
 
+export interface DisabilityCertificationEntry {
+  title: string;
+  description: string;
+  pendingCopy: string;
+  actionText: string;
+  statusTone?: ApplicationStatusTone;
+  target: MockNavigationTarget;
+}
+
 export interface ProfileOverview {
   id: string;
   name: string;
@@ -165,14 +174,7 @@ export interface ProfileOverview {
   realNameAuthStatusTone: ApplicationStatusTone;
   disabilityAuthStatus: string;
   disabilityAuthStatusTone: ApplicationStatusTone;
-  disabilityCertificationEntry: {
-    title: string;
-    description: string;
-    pendingCopy: string;
-    actionText: string;
-    statusTone?: ApplicationStatusTone;
-    target: MockNavigationTarget;
-  };
+  disabilityCertificationEntry: DisabilityCertificationEntry;
   resumeCompleteness: number;
   largeTextEnabled: boolean;
 }

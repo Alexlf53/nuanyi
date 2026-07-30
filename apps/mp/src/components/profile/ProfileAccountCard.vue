@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import EntityAvatar from '@/components/EntityAvatar.vue';
-import type { ProfileOverview } from '@/types/models';
 
 defineProps<{
-  profile: ProfileOverview;
+  name: string;
+  avatarText: string;
+  avatarUrl?: string;
 }>();
 
 defineEmits<{
@@ -16,15 +17,15 @@ defineEmits<{
   <view class="profile-account-card ny-card" role="button" tabindex="0" aria-label="编辑个人信息" @tap="$emit('tap')">
     <EntityAvatar
       @tap.stop="$emit('avatarTap')"
-      :fallback-text="profile.avatarText"
-      :image-url="profile.avatarUrl"
+      :fallback-text="avatarText"
+      :image-url="avatarUrl"
       kind="user"
-      :name="profile.name"
+      :name="name"
       shape="circle"
       size="large"
     />
     <view class="profile-account-card__copy">
-      <text class="profile-account-card__name">{{ profile.name }}</text>
+      <text class="profile-account-card__name">{{ name }}</text>
     </view>
     <text class="profile-account-card__chevron" aria-hidden="true">›</text>
   </view>
