@@ -9,6 +9,11 @@ export interface RuntimeCandidateApplicationEligibility {
   hasApprovedDisabilityCertification: boolean;
 }
 
+export interface EnterprisePublicTalentResumeRead {
+  resume: ResumeRecord;
+  avatarFileId?: string;
+}
+
 @Injectable()
 export class CandidateProfilePrismaRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
@@ -18,6 +23,27 @@ export class CandidateProfilePrismaRepository {
     return row
       ? parseCandidateProfileResume(row.resume, row.personalAdvantage)
       : null;
+  }
+
+  async getEnterprisePublicTalentResume(userId: string): Promise<EnterprisePublicTalentResumeRead | null> {
+    const row = await this.prisma.candidateProfile.findUnique({ where: { userId } });
+    if (!row) {
+      return null;
+    }
+
+    const avatar = await this.prisma.file.findFirst({
+      where: { ownerType: 'user', ownerId: userId, purpose: 'profile_avatar' },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true },
+    });
+    const content = avatar
+      ? await this.prisma.materialContent.findUnique({ where: { fileId: avatar.id }, select: { fileId: true } })
+      : null;
+
+    return {
+      resume: parseCandidateProfileResume(row.resume, row.personalAdvantage),
+      ...(content ? { avatarFileId: content.fileId } : {}),
+    };
   }
 
   async save(resume: ResumeRecord): Promise<ResumeRecord> {

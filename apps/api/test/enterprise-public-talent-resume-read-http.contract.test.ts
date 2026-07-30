@@ -60,8 +60,11 @@ function createCandidateResume(userId: string): Prisma.InputJsonObject {
     resumeId: `resume-` + userId, userId, updatedAt: '2026-07-30T00:00:00.000Z',
     basicInfo: { name: '公开人才简历', mobile: '13812345678', highestEducation: '本科', workYears: '3-5年' },
     disabilityInfo: { disabilityType: '肢体残疾', disabilityLevel: '三级', disabilityAuthStatus: 'approved' },
-    jobExpectations: [{ expectationId: 'expectation-1', title: '客服专员', cities: ['杭州市'], salaryExpectation: '8000-10000' }],
-    experienceSummary: { skills: ['TypeScript'], educationExperiences: [{ school: '浙江大学', degree: '本科', major: '计算机科学' }], workExperiences: [{ company: '暖益科技', title: '客服专员' }] },
+    jobExpectations: [
+      { expectationId: 'expectation-1', title: '客服专员', standardJobCode: 'OCC-CS-001', standardJobName: '售后客服专员', cities: ['杭州市'], salaryExpectation: '8000-10000', salaryMin: 8000, salaryMax: 10000, industries: ['互联网/软件/信息技术'] },
+      { expectationId: 'expectation-2', title: '数据标注员', standardJobCode: 'OCC-DATA-001', standardJobName: '数据标注员', cities: ['宁波市'], salaryExpectation: '6000-7000', salaryMin: 6000, salaryMax: 7000, industries: ['信息服务'] },
+    ],
+    experienceSummary: { skills: ['TypeScript'], educationExperiences: [{ school: '浙江大学', degree: '本科', major: '计算机科学', startMonth: '2018-09', endMonth: '2022-06' }], workExperiences: [{ company: '暖益科技', title: '客服专员', startMonth: '2022-07', endMonth: '2025-06', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: false }] },
     accessibilityTags: ['无障碍通道'], attachments: [{ attachmentId: 'sensitive-attachment', fileName: 'resume.pdf', fileType: 'application/pdf', fileSize: 1, uploadedAt: '2026-07-30T00:00:00.000Z', downloadUrl: 'https://private.example/resume.pdf' }], completenessScore: 100, missingRequiredFields: [],
   };
 }
@@ -88,6 +91,16 @@ async function main() {
         resume: createCandidateResume(candidateId),
       },
     });
+    await runtime.prisma.file.create({
+      data: {
+        id: `miniapp-profile-avatar-${candidateId}`,
+        fileName: 'avatar.png', mimeType: 'image/png', fileSize: 4,
+        publicUrl: `/materials/dev/${candidateId}/avatar.png`, ownerType: 'user', ownerId: candidateId, purpose: 'profile_avatar',
+      },
+    });
+    await runtime.prisma.materialContent.create({
+      data: { fileId: `miniapp-profile-avatar-${candidateId}`, bytes: Buffer.from([137, 80, 78, 71]), mimeType: 'image/png' },
+    });
 
     const search = await request<{ data: { items: Array<{ candidateId: string }> } }>(
       runtime.baseUrl,
@@ -108,23 +121,26 @@ async function main() {
     assert.deepEqual(resume.body.data, {
       candidateId,
       candidateName: '公开人才简历',
-      city: '杭州市',
+      avatarUrl: `/api/v1/materials/miniapp-profile-avatar-${candidateId}/enterprise`,
+      jobExpectations: [
+        { expectationId: 'expectation-1', title: '客服专员', standardJobCode: 'OCC-CS-001', standardJobName: '售后客服专员', cities: ['杭州市'], salaryExpectation: '8000-10000', salaryMin: 8000, salaryMax: 10000, industries: ['互联网/软件/信息技术'] },
+        { expectationId: 'expectation-2', title: '数据标注员', standardJobCode: 'OCC-DATA-001', standardJobName: '数据标注员', cities: ['宁波市'], salaryExpectation: '6000-7000', salaryMin: 6000, salaryMax: 7000, industries: ['信息服务'] },
+      ],
       highestEducation: '本科',
       workYears: '3-5年',
-      expectedPosition: '客服专员',
-      expectedCity: '杭州市',
-      expectedSalary: '8000-10000',
-      certificationStatus: 'approved',
-      disabilityInfo: { disabilityType: '肢体残疾', disabilityLevel: '三级', disabilityAuthStatus: 'approved' },
+      certificationStatus: { value: 'approved', label: '审核通过', tone: 'success', isTerminal: true, description: '残疾证认证已通过。' },
+      disabilityInfo: { disabilityType: '肢体残疾', disabilityLevel: '三级' },
       accessibilityTags: ['无障碍通道'],
       skills: ['TypeScript'],
-      educationSummary: ['浙江大学 / 本科 / 计算机科学'],
-      workSummary: ['暖益科技 / 客服专员'],
+      educationExperiences: [{ school: '浙江大学', degree: '本科', major: '计算机科学', startMonth: '2018-09', endMonth: '2022-06' }],
+      workExperiences: [{ company: '暖益科技', title: '客服专员', startMonth: '2022-07', endMonth: '2025-06', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: false }],
     });
 
     assert.equal((await request<unknown>(runtime.baseUrl, '/api/v1/enterprise/talent-search/candidates/missing/resume', { headers: { authorization: `Bearer ${allowed.token}` } })).status, 404);
     assert.equal((await request<unknown>(runtime.baseUrl, `/api/v1/enterprise/candidates/${candidateId}`, { headers: { authorization: `Bearer ${allowed.token}` } })).status, 404);
   } finally {
+    await runtime.prisma.materialContent.deleteMany({ where: { fileId: `miniapp-profile-avatar-${candidateId}` } });
+    await runtime.prisma.file.deleteMany({ where: { id: `miniapp-profile-avatar-${candidateId}` } });
     await runtime.prisma.candidateProfile.deleteMany({ where: { userId: candidateId } });
     await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId } });
     await runtime.prisma.authSession.deleteMany({ where: { accountId: { in: accounts } } });

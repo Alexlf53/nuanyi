@@ -1,7 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { standardJobCatalogItems, type StandardJobCatalogItemDto } from '@nuanyi/shared-kernel';
-
 import { PrismaService } from '../../../foundation/database/prisma.service';
 import type { ResumeRecord } from '../../../domain/applications/resume-lead.contracts';
 
@@ -18,7 +16,7 @@ export interface EnterpriseCandidateJobMatchRow {
   resume: ResumeRecord;
   updatedAt: string;
   matchScore: number;
-  matchType: 'exact' | 'expanded';
+  matchType: 'exact';
 }
 
 export type EnterpriseCandidateByJobDetailLookup =
@@ -30,7 +28,7 @@ export type EnterpriseCandidateByJobDetailLookup =
       matchingJobs: Array<{
         jobId: string;
         title: string;
-        matchType: 'exact' | 'expanded';
+        matchType: 'exact';
       }>;
     };
 
@@ -70,19 +68,16 @@ export class EnterpriseCandidateJobSearchRepository {
   }
 
   async search(input: CandidateJobSearchInput): Promise<{ items: EnterpriseCandidateJobMatchRow[]; total: number }> {
-    const standardItem = findStandardJobItem(input.activeJob.standardJobCode, input.activeJob.standardJobName);
     const exactMatch = buildExactMatchCondition(input.activeJob.standardJobCode);
-    const expandedMatch = buildExpandedMatchCondition(input.activeJob, standardItem);
     const keywordFilter = buildKeywordFilter(input.keyword);
     const matchScore = Prisma.sql`
       CASE
-        WHEN ${exactMatch} THEN 2
-        WHEN ${expandedMatch} THEN 1
+        WHEN ${exactMatch} THEN 1
         ELSE 0
       END
     `;
     const where = Prisma.sql`
-      WHERE (${exactMatch} OR ${expandedMatch})
+      WHERE ${exactMatch}
       ${keywordFilter === Prisma.empty ? Prisma.empty : Prisma.sql`AND ${keywordFilter}`}
     `;
     const order =
@@ -125,7 +120,7 @@ export class EnterpriseCandidateJobSearchRepository {
         resume: row.resume,
         updatedAt: row.updatedAt.toISOString(),
         matchScore: Number(row.matchScore),
-        matchType: Number(row.matchScore) >= 2 ? 'exact' : 'expanded',
+        matchType: 'exact',
       })),
       total: Number(count[0]?.total ?? 0),
     };
@@ -171,17 +166,14 @@ export class EnterpriseCandidateJobSearchRepository {
       matchScore: number;
     }>>(
       Prisma.sql`${Prisma.join(jobs.map((job) => {
-        const standardItem = findStandardJobItem(job.standardJobCode, job.standardJobName);
         const exactMatch = buildExactMatchCondition(job.standardJobCode);
-        const expandedMatch = buildExpandedMatchCondition(job, standardItem);
 
         return Prisma.sql`
           SELECT
             ${job.jobId} AS "jobId",
             ${job.title} AS title,
             CASE
-              WHEN ${exactMatch} THEN 2
-              WHEN ${expandedMatch} THEN 1
+              WHEN ${exactMatch} THEN 1
               ELSE 0
             END AS "matchScore"
           FROM candidate_profiles cp
@@ -195,24 +187,9 @@ export class EnterpriseCandidateJobSearchRepository {
       .map((row) => ({
         jobId: row.jobId,
         title: row.title,
-        matchType: Number(row.matchScore) >= 2 ? 'exact' as const : 'expanded' as const,
+        matchType: 'exact' as const,
       }));
   }
-}
-
-function findStandardJobItem(code: string | undefined, name: string | undefined): StandardJobCatalogItemDto | undefined {
-  if (code) {
-    const matched = standardJobCatalogItems.find((item) => item.code === code);
-    if (matched) {
-      return matched;
-    }
-  }
-
-  if (!name) {
-    return undefined;
-  }
-
-  return standardJobCatalogItems.find((item) => item.name === name);
 }
 
 function buildExactMatchCondition(standardJobCode: string | undefined) {
@@ -229,38 +206,6 @@ function buildExactMatchCondition(standardJobCode: string | undefined) {
   `;
 }
 
-function buildExpandedMatchCondition(
-  activeJob: EnterpriseCandidateJobOptionRecord,
-  standardItem: StandardJobCatalogItemDto | undefined,
-) {
-  const sameCategoryCodes = standardItem
-    ? standardJobCatalogItems
-      .filter((item) => item.category === standardItem.category)
-      .map((item) => item.code)
-    : [];
-  const terms = [...new Set([
-    activeJob.standardJobName?.trim(),
-    activeJob.title.trim(),
-    ...(standardItem?.aliases ?? []).map((item) => item.trim()),
-  ].filter(Boolean) as string[])];
-  const categoryCodeFilter = sameCategoryCodes.length
-    ? Prisma.sql`item->>'standardJobCode' IN (${Prisma.join(sameCategoryCodes)})`
-    : Prisma.sql`FALSE`;
-  const titleAtoms = terms.map((term) => Prisma.sql`
-    LOWER(TRIM(COALESCE(item->>'title', ''))) = LOWER(${term})
-    OR LOWER(TRIM(COALESCE(item->>'title', ''))) LIKE ${`%${term.toLowerCase()}%`}
-    OR LOWER(${term}) LIKE '%' || LOWER(TRIM(COALESCE(item->>'title', ''))) || '%'
-  `);
-  const titleFilter = titleAtoms.length ? Prisma.sql`(${Prisma.join(titleAtoms, ' OR ')})` : Prisma.sql`FALSE`;
-
-  return Prisma.sql`
-    EXISTS (
-      SELECT 1
-      FROM jsonb_array_elements(COALESCE(cp.resume->'jobExpectations', '[]'::jsonb)) item
-      WHERE ${categoryCodeFilter} OR ${titleFilter}
-    )
-  `;
-}
 
 function buildKeywordFilter(keyword: string | undefined) {
   const normalized = keyword?.trim().toLowerCase();
