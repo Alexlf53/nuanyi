@@ -3,11 +3,15 @@ import EntityAvatar from '@/components/EntityAvatar.vue';
 import ProfileActionGrid from '@/components/profile/ProfileActionGrid.vue';
 import ProfileCertificationEntry from '@/components/profile/ProfileCertificationEntry.vue';
 import ProfileLargeTextSwitch from '@/components/profile/ProfileLargeTextSwitch.vue';
-import type { MockNavigationTarget, ProfileAction, ProfileOverview } from '@/types/models';
+import type { DisabilityCertificationEntry, MockNavigationTarget, ProfileAction } from '@/types/models';
 
-const { largeTextEnabled, profile, commonActions } = defineProps<{
+const { largeTextEnabled, name, avatarText, avatarUrl, resumeCompleteness, certificationEntry, commonActions } = defineProps<{
   largeTextEnabled: boolean;
-  profile: ProfileOverview;
+  name: string;
+  avatarText: string;
+  avatarUrl?: string;
+  resumeCompleteness: number;
+  certificationEntry: DisabilityCertificationEntry;
   commonActions: ProfileAction[];
 }>();
 
@@ -28,28 +32,28 @@ defineEmits<{
       <view class="profile-large-mode__head">
         <EntityAvatar
           @tap.stop="$emit('avatarTap')"
-          :fallback-text="profile.avatarText"
-          :image-url="profile.avatarUrl"
+          :fallback-text="avatarText"
+          :image-url="avatarUrl"
           kind="user"
-          :name="profile.name"
+          :name="name"
           shape="circle"
           size="large"
         />
         <view class="profile-large-mode__account-copy">
-          <text class="profile-large-mode__name">{{ profile.name }}</text>
+          <text class="profile-large-mode__name">{{ name }}</text>
         </view>
         <text class="profile-large-mode__chevron" aria-hidden="true">›</text>
       </view>
     <view class="profile-large-mode__progress-row">
-        <text class="profile-large-mode__progress-label">在线简历完善度 {{ profile.resumeCompleteness }}%</text>
+        <text class="profile-large-mode__progress-label">在线简历完善度 {{ resumeCompleteness }}%</text>
         <view class="profile-large-mode__progress">
-          <view class="profile-large-mode__progress-fill" :style="{ width: `${profile.resumeCompleteness}%` }" />
+          <view class="profile-large-mode__progress-fill" :style="{ width: `${resumeCompleteness}%` }" />
         </view>
       </view>
     </view>
 
     <ProfileCertificationEntry
-      :entry="profile.disabilityCertificationEntry"
+      :entry="certificationEntry"
       @tap="$emit('certificationTap')"
     />
 

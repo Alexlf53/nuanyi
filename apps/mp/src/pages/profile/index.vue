@@ -130,9 +130,13 @@ function previewAvatar() {
 
     <template v-else-if="profile && largeTextEnabled">
       <ProfileLargeModeView
+        :avatar-text="profile.avatarText"
+        :avatar-url="profile.avatarUrl"
+        :certification-entry="profile.disabilityCertificationEntry"
         :common-actions="commonActions"
         :large-text-enabled="largeTextEnabled"
-        :profile="profile"
+        :name="profile.name"
+        :resume-completeness="profile.resumeCompleteness"
         @action-tap="runMockNavigation"
         @account-tap="runMockNavigation({ type: 'resume', section: 'basic' })"
         @avatar-tap="previewAvatar"
@@ -144,7 +148,13 @@ function previewAvatar() {
     </template>
 
     <template v-else-if="profile">
-      <ProfileAccountCard :profile="profile" @tap="runMockNavigation({ type: 'resume', section: 'basic' })" @avatar-tap="previewAvatar" />
+      <ProfileAccountCard
+        :avatar-text="profile.avatarText"
+        :avatar-url="profile.avatarUrl"
+        :name="profile.name"
+        @tap="runMockNavigation({ type: 'resume', section: 'basic' })"
+        @avatar-tap="previewAvatar"
+      />
       <ProfileResumeCard :completeness="profile.resumeCompleteness" />
 
       <ProfileCertificationEntry
