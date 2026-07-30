@@ -5,11 +5,15 @@ import {
   type JobSalaryMode,
   type EnterpriseJobPostingListDto,
   type EnterpriseJobPostingListQueryDto,
+  type EnterpriseJobBatchPublishRequestDto as SharedEnterpriseJobBatchPublishRequestDto,
+  type EnterpriseJobBatchPublishResponseDto as SharedEnterpriseJobBatchPublishResponseDto,
 } from '@nuanyi/shared-kernel';
 
 export type EnterpriseJobPostingDto = JobPostingDto;
 export type EnterpriseJobPostingListResponseDto = EnterpriseJobPostingListDto;
 export type EnterpriseJobPostingListQuery = EnterpriseJobPostingListQueryDto;
+export type EnterpriseJobBatchPublishRequestDto = SharedEnterpriseJobBatchPublishRequestDto;
+export type EnterpriseJobBatchPublishResponseDto = SharedEnterpriseJobBatchPublishResponseDto;
 
 export interface SaveEnterpriseJobDraftRequestDto {
   jobId?: string;

@@ -6,6 +6,8 @@ import {
   EnterpriseJobPostingDto,
   EnterpriseJobPostingListQuery,
   EnterpriseJobPostingListResponseDto,
+  EnterpriseJobBatchPublishRequestDto,
+  EnterpriseJobBatchPublishResponseDto,
   SaveEnterpriseJobDraftRequestDto,
 } from './job-posting.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
@@ -51,6 +53,15 @@ export class EnterpriseJobPostingController {
     @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<EnterpriseJobPostingDto>> {
     return ok(await this.applicationService.get(jobId, request.requestContext));
+  }
+
+  @Post('batch-publish')
+  @RequireRoutePermission('enterprise.jobs.publish')
+  async batchPublish(
+    @Req() request: { requestContext: RequestContext },
+    @Body() body: EnterpriseJobBatchPublishRequestDto,
+  ): Promise<ApiResponseDto<EnterpriseJobBatchPublishResponseDto>> {
+    return ok(await this.applicationService.batchPublish(body, request.requestContext));
   }
 
   @Post(':jobId/publish')

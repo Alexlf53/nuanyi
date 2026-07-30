@@ -948,6 +948,23 @@ export interface EnterpriseJobPostingListDto {
   statusCounts: EnterpriseJobPostingStatusCountsDto;
 }
 
+export interface EnterpriseJobBatchPublishRequestDto {
+  jobIds: string[];
+}
+
+export interface EnterpriseJobBatchPublishItemDto {
+  jobId: string;
+  success: boolean;
+  error?: {
+    code: string;
+    message: string;
+  };
+}
+
+export interface EnterpriseJobBatchPublishResponseDto {
+  items: EnterpriseJobBatchPublishItemDto[];
+}
+
 export interface JobPostingAuditTaskDto {
   auditTaskId: string;
   auditType: AuditType.JobPosting;
