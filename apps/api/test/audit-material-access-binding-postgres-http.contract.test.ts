@@ -216,14 +216,30 @@ async function main() {
     assert.equal(disabilityImage.status, 200);
     assert.deepEqual(Buffer.from(await disabilityImage.arrayBuffer()), png);
 
+    await prisma.disabilityCertificationApplication.update({
+      where: { auditTaskId: disability.body.data.certification.auditTaskId },
+      data: { status: 'rejected', rejectReason: '请重新确认认证人资料' },
+    });
+    await prisma.candidateProfile.update({
+      where: { userId },
+      data: { resume: { userId, basicInfo: { name: '残疾认证重提姓名', mobile: `136${phoneSuffix}` } } as never },
+    });
+    const resubmittedDisability = await request<ApiSuccess<{ certification: { auditTaskId: string } }>>(baseUrl, '/api/v1/miniapp/disability-certification/submissions', {
+      method: 'POST',
+      headers: jsonBearer(miniapp.token),
+      body: JSON.stringify({ disabilityType: '肢体残疾', disabilityLevel: '三级', certificateNumber: '330106199001011234' }),
+    });
+    assert.equal(resubmittedDisability.status, 201, JSON.stringify(resubmittedDisability.body));
+    assert.equal(resubmittedDisability.body.data.certification.auditTaskId, disability.body.data.certification.auditTaskId);
+
     const disabilityAuditList = await request<ApiSuccess<DisabilityAuditList>>(baseUrl, '/api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=20', { headers: bearer(admin.token) });
     assert.equal(disabilityAuditList.status, 200, JSON.stringify(disabilityAuditList.body));
     const disabilityAudit = disabilityAuditList.body.data.items.find((item) => item.auditTaskId === disability.body.data.certification.auditTaskId);
     assert.ok(disabilityAudit);
-    assert.equal(disabilityAudit.applicant.realName, '残疾认证真实姓名');
+    assert.equal(disabilityAudit.applicant.realName, '残疾认证重提姓名');
     const disabilityAuditDetail = await request<ApiSuccess<DisabilityAuditDetail>>(baseUrl, `/api/v1/admin/disability-certification-audit-tasks/${disability.body.data.certification.auditTaskId}`, { headers: bearer(admin.token) });
     assert.equal(disabilityAuditDetail.status, 200, JSON.stringify(disabilityAuditDetail.body));
-    assert.equal(disabilityAuditDetail.body.data.applicant.realName, '残疾认证真实姓名');
+    assert.equal(disabilityAuditDetail.body.data.applicant.realName, '残疾认证重提姓名');
 
     const deleted = await request<ApiSuccess<{ deleted: true }>>(baseUrl, '/api/v1/materials/uploads/dev', {
       method: 'DELETE', headers: { 'x-upload-token': license.uploadToken },

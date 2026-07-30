@@ -112,6 +112,7 @@ async function runWorkbenchTodoSummaryContract() {
   assert.equal(companyTask.status, 'platform_pending');
   await disabilityDomain.submit({
     userId: 'user-workbench-cert',
+    applicantRealName: '工作台求职者',
     disabilityType: '肢体残疾',
     disabilityLevel: '三级',
     certificateNumber: '330106199001011234',

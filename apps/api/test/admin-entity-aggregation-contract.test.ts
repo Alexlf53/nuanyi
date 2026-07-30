@@ -73,6 +73,7 @@ async function runAdminEntityAggregationContract() {
   });
   const linkedCertification = await disabilityDomain.submit({
     userId: 'user-demo-1',
+    applicantRealName: '实体聚合求职者',
     disabilityType: '肢体残疾',
     disabilityLevel: '三级',
     certificateNumber: '330106199001011234',

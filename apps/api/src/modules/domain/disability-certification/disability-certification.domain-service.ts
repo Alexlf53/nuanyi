@@ -111,10 +111,10 @@ export class DisabilityCertificationDomainService {
       applicationId,
       applicant: {
         userId,
-        name: input.applicantRealName ?? current?.applicant.name ?? `求职者${userId.slice(-4)}`,
+        name: input.applicantRealName,
         mobile: current?.applicant.mobile ?? '',
         mobileMasked: current?.applicant.mobileMasked ?? '',
-        realName: input.applicantRealName ?? current?.applicant.realName,
+        realName: input.applicantRealName,
       },
       disabilityType: normalized.disabilityType,
       disabilityLevel: normalized.disabilityLevel,
