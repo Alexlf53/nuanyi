@@ -48,24 +48,29 @@ async function main() {
   const roleId = `enterprise-current-identity-role-${suffix}`;
   const roleCode = `enterprise_current_identity_${suffix.replace(/-/g, '')}`;
   const accountIds: string[] = [];
-  let createdJobCreatePermission = false;
+  const createdPermissionCodes: string[] = [];
 
   try {
-    const jobCreatePermission = await prisma.rbacPermission.findUnique({
-      where: { code: EnterprisePermissionCode.JobCreate },
-      select: { code: true },
-    });
-    if (!jobCreatePermission) {
-      await prisma.rbacPermission.create({
-        data: {
-          code: EnterprisePermissionCode.JobCreate,
-          surface: 'enterprise',
-          name: '发布职位',
-          type: 'button',
-          description: '企业职位创建权限',
-        },
+    for (const [code, name] of [
+      [EnterprisePermissionCode.JobCreate, '发布职位'],
+      [EnterprisePermissionCode.CompanyView, '查看企业资料'],
+    ] as const) {
+      const permission = await prisma.rbacPermission.findUnique({
+        where: { code },
+        select: { code: true },
       });
-      createdJobCreatePermission = true;
+      if (!permission) {
+        await prisma.rbacPermission.create({
+          data: {
+            code,
+            surface: 'enterprise',
+            name,
+            type: 'button',
+            description: '当前身份读取合同夹具',
+          },
+        });
+        createdPermissionCodes.push(code);
+      }
     }
 
     await prisma.companyOnboardingAuditTask.create({
@@ -101,7 +106,12 @@ async function main() {
         code: roleCode,
         name: '仅职位创建权限',
         statusLabel: '启用',
-        rolePermissions: { create: [{ permissionCode: EnterprisePermissionCode.JobCreate }] },
+        rolePermissions: {
+          create: [
+            { permissionCode: EnterprisePermissionCode.JobCreate },
+            { permissionCode: EnterprisePermissionCode.CompanyView },
+          ],
+        },
       },
     });
 
@@ -116,8 +126,8 @@ async function main() {
         status: 'active',
         companyId,
         displayName: '职位创建专员',
-        registeredCompanyName: '注册企业全称',
-        certifiedCompanyName: '当前身份读取企业',
+        registeredCompanyName: null,
+        certifiedCompanyName: null,
         roleBindings: { create: [{ roleId }] },
       },
     });
@@ -144,6 +154,14 @@ async function main() {
       body: JSON.stringify({ phone: account.phone, password: 'CurrentIdentity2026' }),
     });
     assert.equal(login.status, 201, JSON.stringify(login.body));
+
+    const profile = await request<ApiSuccess<{ company: { companyName: string } }>>(
+      baseUrl,
+      '/api/v1/enterprise/company/profile',
+      { headers: { authorization: `Bearer ${login.body.token}` } },
+    );
+    assert.equal(profile.status, 200, JSON.stringify(profile.body));
+    assert.equal(profile.body.data.company.companyName, '当前身份读取企业');
 
     const readback = await request<ApiSuccess<EnterpriseCurrentAuthIdentity>>(
       baseUrl,
@@ -179,8 +197,10 @@ async function main() {
     await prisma.authAccount.deleteMany({ where: { id: { in: accountIds } } });
     await prisma.rbacRole.deleteMany({ where: { id: roleId } });
     await prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId } });
-    if (createdJobCreatePermission) {
-      await prisma.rbacPermission.delete({ where: { code: EnterprisePermissionCode.JobCreate } });
+    if (createdPermissionCodes.length > 0) {
+      await prisma.rbacPermission.deleteMany({
+        where: { code: { in: createdPermissionCodes } },
+      });
     }
     await app.close();
     if (previousMode === undefined) delete process.env.NUNYI_API_SESSION_SOURCE_MODE;
