@@ -68,6 +68,8 @@ export class EnterpriseCompanyOnboardingApplicationService {
           enableThirdPartyVerification: this.configService.enableCompanyOnboardingThirdPartyVerification,
           enablePlatformAudit: this.configService.enableCompanyOnboardingPlatformAudit
         });
+      const profile = this.toDto(await this.readSavedTask(session.companyId, saved));
+      await this.syncCompanyCertifiedName(session.companyId, profile.company.companyName);
       await this.auditLogWriter.write({
         category: 'leadWriteActions',
         actorKind: 'enterprise',
@@ -76,7 +78,7 @@ export class EnterpriseCompanyOnboardingApplicationService {
         outcome: 'accepted',
         correlationId: `${session.companyId}:company-profile`,
       });
-      return this.toDto(await this.readSavedTask(session.companyId, saved));
+      return profile;
     } catch (error) {
       mapCompanyOnboardingDomainError(error);
     }
@@ -132,8 +134,10 @@ export class EnterpriseCompanyOnboardingApplicationService {
           enablePlatformAudit: this.configService.enableCompanyOnboardingPlatformAudit,
         },
       );
+      const profile = this.toDto(await this.readSavedTask(session.companyId, saved));
+      await this.syncCompanyCertifiedName(session.companyId, profile.company.companyName);
       await this.writeProfileAudit(session.companyId);
-      return this.toDto(await this.readSavedTask(session.companyId, saved));
+      return profile;
     } catch (error) {
       mapCompanyOnboardingDomainError(error);
     }
@@ -284,6 +288,15 @@ export class EnterpriseCompanyOnboardingApplicationService {
       outcome: 'accepted',
       correlationId: `${companyId}:company-profile`,
     });
+  }
+
+  private async syncCompanyCertifiedName(companyId: string, companyName: string): Promise<void> {
+    if (this.prismaRepository) {
+      await this.prisma.authAccount.updateMany({
+        where: { surface: 'enterprise', companyId },
+        data: { certifiedCompanyName: companyName },
+      });
+    }
   }
 
   private toDto(task: CompanyOnboardingAuditTask): EnterpriseCompanyOnboardingDto {

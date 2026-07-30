@@ -14,6 +14,8 @@ export interface AuthAccountRecord {
   roleCode?: string;
   mustChangePassword?: boolean;
   displayName?: string;
+  registeredCompanyName?: string;
+  certifiedCompanyName?: string;
 }
 
 export interface AuthVerificationCodeRecord {
@@ -38,18 +40,11 @@ export interface AuthSessionRecord {
   mustChangePassword: boolean;
 }
 
-export interface EnterpriseSessionIdentity {
-  companyName: string;
-  companyShortName?: string;
-  accountName: string;
-}
-
 export interface AuthRepositoryPort {
   findAccountByPhone(surface: AuthSurface, phone: string): Promise<AuthAccountRecord | null>;
   findActiveMiniappAccount(accountId: string, userId: string): Promise<AuthAccountRecord | null>;
   findOrCreateMiniappAccount(phone: string): Promise<{ account: AuthAccountRecord; created: boolean }>;
   findAdminAccountByCredential(credential: string): Promise<AuthAccountRecord | null>;
-  getEnterpriseSessionIdentity(account: AuthAccountRecord): Promise<EnterpriseSessionIdentity>;
   saveVerificationCode(code: AuthVerificationCodeRecord): Promise<AuthVerificationCodeRecord>;
   getLatestVerificationCode(surface: AuthSurface, scene: AuthScene, phone: string): Promise<AuthVerificationCodeRecord | null>;
   consumeVerificationCode(id: string, consumedAt: string): Promise<void>;

@@ -15,8 +15,8 @@ export interface EnterpriseAuthSession {
   roles: EnterpriseRoleCode[];
   companyId: string;
   accountId: string;
-  companyName: string;
-  companyShortName?: string;
+  registeredCompanyName: string;
+  certifiedCompanyName?: string;
   accountName: string;
 }
 
@@ -89,8 +89,8 @@ export function toEnterpriseSession(
     },
     company: {
       id: session.companyId,
-      name: resolveEnterpriseCompanyName(session),
-      shortName: resolveEnterpriseCompanyShortName(session),
+      name: resolveEnterpriseCompanyName(session, companyAuthStatus),
+      shortName: resolveEnterpriseCompanyName(session, companyAuthStatus),
       authStatus: companyAuthStatus,
     },
     roles: session.roles,
@@ -118,8 +118,8 @@ function parseEnterpriseAuthSession(value: string): EnterpriseAuthSession {
       roles: resolveEnterpriseRoles(parsed.roles),
       companyId: parsed.companyId,
       accountId: parsed.accountId,
-      companyName: requireSessionName(parsed.companyName),
-      companyShortName: normalizeOptionalSessionName(parsed.companyShortName),
+      registeredCompanyName: requireSessionName(parsed.registeredCompanyName),
+      certifiedCompanyName: normalizeOptionalSessionName(parsed.certifiedCompanyName),
       accountName: requireSessionName(parsed.accountName),
     };
   } catch {
@@ -148,12 +148,13 @@ function resolveEnterpriseAccountName(session: EnterpriseAuthSession): string {
   return session.accountName;
 }
 
-function resolveEnterpriseCompanyName(session: EnterpriseAuthSession): string {
-  return session.companyName;
-}
-
-function resolveEnterpriseCompanyShortName(session: EnterpriseAuthSession): string {
-  return session.companyShortName ?? session.companyName;
+function resolveEnterpriseCompanyName(
+  session: EnterpriseAuthSession,
+  companyAuthStatus: CompanyAuthStatus,
+): string {
+  return companyAuthStatus === CompanyAuthStatus.Approved
+    ? session.certifiedCompanyName ?? session.registeredCompanyName
+    : session.registeredCompanyName;
 }
 
 function isEnterprisePermissionCodeList(value: unknown): value is EnterprisePermissionCode[] {

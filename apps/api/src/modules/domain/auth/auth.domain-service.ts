@@ -7,7 +7,7 @@ import {
   enterpriseAdminPermissions,
   PLATFORM_ROLE_PERMISSION_PRESETS,
 } from '@nuanyi/shared-kernel';
-import { AuthAccountRecord, AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface, EnterpriseSessionIdentity } from '../../foundation/auth/auth.contracts';
+import { AuthAccountRecord, AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface } from '../../foundation/auth/auth.contracts';
 import { createPasswordHash, createVerificationCodeRecord, verifyPassword } from '../../foundation/auth/auth.repository';
 import {
   InMemoryRbacPermissionSource,
@@ -18,7 +18,7 @@ import { AuditLogWriterPort, InProcessAuditLogWriter } from '../../foundation/au
 type AuthLoginSession = AuthSessionRecord & {
   roles: string[];
   permissions: string[];
-} & Partial<EnterpriseSessionIdentity>;
+} & { accountName?: string; registeredCompanyName?: string; certifiedCompanyName?: string };
 
 export class AuthDomainService {
   constructor(
@@ -124,7 +124,11 @@ export class AuthDomainService {
     return {
       ...session,
       ...await this.resolveSessionAccess(account),
-      ...(account.surface === 'enterprise' ? await this.repository.getEnterpriseSessionIdentity(account) : {}),
+      ...(account.surface === 'enterprise' ? {
+        accountName: account.displayName ?? account.accountKey,
+        registeredCompanyName: account.registeredCompanyName,
+        certifiedCompanyName: account.certifiedCompanyName,
+      } : {}),
     };
   }
 

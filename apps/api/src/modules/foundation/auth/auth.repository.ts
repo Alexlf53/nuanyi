@@ -5,7 +5,7 @@ import {
   enterpriseAdminPermissions,
 } from '@nuanyi/shared-kernel';
 import { PrismaService } from '../database/prisma.service';
-import { AuthAccountRecord, AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface, AuthVerificationCodeRecord, EnterpriseSessionIdentity } from './auth.contracts';
+import { AuthAccountRecord, AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface, AuthVerificationCodeRecord } from './auth.contracts';
 
 function hashPassword(password: string, salt: string) {
   return scryptSync(password, salt, 64).toString('hex');
@@ -104,45 +104,6 @@ export class AuthRepository implements AuthRepositoryPort {
     return [...this.accounts.values()].find(
       (item) => item.surface === 'admin' && (item.phone === credential || item.accountKey === credential),
     ) ?? null;
-  }
-
-  async getEnterpriseSessionIdentity(account: AuthAccountRecord): Promise<EnterpriseSessionIdentity> {
-    if (account.surface !== 'enterprise' || !account.companyId) {
-      throw new Error('企业账号缺少公司身份');
-    }
-
-    if (!this.hasDatabase()) {
-      return {
-        companyName: '暖益演示企业',
-        accountName: account.displayName ?? account.accountKey,
-      };
-    }
-
-    const onboarding = await this.prisma!.companyOnboardingAuditTask.findUnique({
-      where: { companyId: account.companyId },
-      select: { companyName: true, companyShortName: true },
-    });
-    if (onboarding) {
-      return {
-        companyName: onboarding.companyName,
-        companyShortName: onboarding.companyShortName ?? undefined,
-        accountName: account.displayName ?? account.accountKey,
-      };
-    }
-
-    const marketingLead = await this.prisma!.marketingContactLead.findFirst({
-      where: { identity: 'enterprise', phone: account.phone },
-      orderBy: { createdAt: 'desc' },
-      select: { companyName: true },
-    });
-    if (!marketingLead?.companyName) {
-      throw new Error('企业账号缺少公司名称');
-    }
-
-    return {
-      companyName: marketingLead.companyName,
-      accountName: account.displayName ?? account.accountKey,
-    };
   }
 
   async saveVerificationCode(code: AuthVerificationCodeRecord) {
@@ -295,6 +256,8 @@ export class AuthRepository implements AuthRepositoryPort {
         userId: input.userId,
         roleCode: input.roleCode,
         displayName: input.displayName,
+        registeredCompanyName: input.registeredCompanyName,
+        certifiedCompanyName: input.certifiedCompanyName,
       });
     };
 
@@ -305,6 +268,8 @@ export class AuthRepository implements AuthRepositoryPort {
       password: '123456',
       status: 'active',
       companyId: 'company-demo-1',
+      registeredCompanyName: '暖益演示企业',
+      certifiedCompanyName: '暖益演示企业',
       roleCode: EnterpriseRoleCode.Admin,
       displayName: '企业演示账号',
     });
@@ -352,6 +317,8 @@ type AuthAccountDatabaseRow = {
   roleCode: string | null;
   mustChangePassword: boolean;
   displayName: string | null;
+  registeredCompanyName: string | null;
+  certifiedCompanyName: string | null;
 };
 
 type AuthSessionDatabaseRow = {
@@ -364,7 +331,7 @@ type AuthSessionDatabaseRow = {
 };
 
 function toAccount(row: AuthAccountDatabaseRow): AuthAccountRecord {
-  return { id: row.id, surface: row.surface as AuthSurface, accountKey: row.accountKey, phone: row.phone, passwordHash: row.passwordHash, passwordSalt: row.passwordSalt, status: row.status as AuthAccountRecord['status'], companyId: row.companyId ?? undefined, userId: row.userId ?? undefined, roleCode: row.roleCode ?? undefined, mustChangePassword: row.mustChangePassword, displayName: row.displayName ?? undefined };
+  return { id: row.id, surface: row.surface as AuthSurface, accountKey: row.accountKey, phone: row.phone, passwordHash: row.passwordHash, passwordSalt: row.passwordSalt, status: row.status as AuthAccountRecord['status'], companyId: row.companyId ?? undefined, userId: row.userId ?? undefined, roleCode: row.roleCode ?? undefined, mustChangePassword: row.mustChangePassword, displayName: row.displayName ?? undefined, registeredCompanyName: row.registeredCompanyName ?? undefined, certifiedCompanyName: row.certifiedCompanyName ?? undefined };
 }
 
 function toSession(row: AuthSessionDatabaseRow): AuthSessionRecord {

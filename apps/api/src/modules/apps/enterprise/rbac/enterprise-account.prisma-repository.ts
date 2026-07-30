@@ -30,10 +30,16 @@ export class EnterpriseAccountPrismaRepository {
 
   async create(input: { companyId: string; name: string; phone: string; roleId: string }) {
     const password = createPasswordHash('123456');
-    const role = await this.prisma.rbacRole.findFirst({
-      where: { surface: 'enterprise', code: input.roleId, OR: [{ companyId: null }, { companyId: input.companyId }] },
-      select: { id: true },
-    });
+    const [role, company] = await Promise.all([
+      this.prisma.rbacRole.findFirst({
+        where: { surface: 'enterprise', code: input.roleId, OR: [{ companyId: null }, { companyId: input.companyId }] },
+        select: { id: true },
+      }),
+      this.prisma.companyOnboardingAuditTask.findUniqueOrThrow({
+        where: { companyId: input.companyId },
+        select: { companyName: true },
+      }),
+    ]);
 
     if (!role) {
       throw new Error(`Enterprise role mapping missing: ${input.roleId}`);
@@ -48,6 +54,8 @@ export class EnterpriseAccountPrismaRepository {
         passwordSalt: password.passwordSalt,
         status: 'active',
         companyId: input.companyId,
+        registeredCompanyName: company.companyName,
+        certifiedCompanyName: company.companyName,
         mustChangePassword: true,
         displayName: input.name,
         roleBindings: {

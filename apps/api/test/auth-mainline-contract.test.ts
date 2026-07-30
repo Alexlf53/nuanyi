@@ -52,7 +52,8 @@ async function runAuthMainlineContract() {
   const enterpriseSession = await enterprise.loginWithSms({ phone: '13812345678', code: enterpriseLoginCode.code });
   assert.equal(enterpriseSession.surface, 'enterprise');
   assert.equal(enterpriseSession.companyId, 'company-demo-1');
-  assert.equal(enterpriseSession.companyName, '暖益演示企业');
+  assert.equal(enterpriseSession.registeredCompanyName, '暖益演示企业');
+  assert.equal(enterpriseSession.certifiedCompanyName, '暖益演示企业');
   assert.equal(enterpriseSession.accountName, '企业演示账号');
   assert.deepEqual(enterpriseSession.roles, [EnterpriseRoleCode.Hr]);
   assert.deepEqual(enterpriseSession.permissions, [EnterprisePermissionCode.JobView]);

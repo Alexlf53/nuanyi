@@ -36,7 +36,7 @@ function installBrowserSession() {
     mustChangePassword: false,
     companyId: 'company-1',
     accountId: 'account-1',
-    companyName: '测试企业',
+    registeredCompanyName: '测试企业',
     accountName: '测试账号',
     roles: [EnterpriseRoleCode.Admin],
     permissions: [EnterprisePermissionCode.JobView],
