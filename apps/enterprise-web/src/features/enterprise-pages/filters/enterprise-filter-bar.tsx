@@ -1,4 +1,3 @@
-import { FileSearchOutlined } from '@ant-design/icons';
 import { Button, Form, Space, type FormProps, type SpaceProps } from 'antd';
 import type { ReactNode } from 'react';
 
@@ -13,7 +12,6 @@ interface EnterpriseFilterBarProps<Values extends object> {
   initialValues?: FormProps<Values>['initialValues'];
   onFinish: NonNullable<FormProps<Values>['onFinish']>;
   onReset: () => void;
-  resetIcon?: ReactNode;
 }
 
 export function EnterpriseFilterBar<Values extends object>({
@@ -24,7 +22,6 @@ export function EnterpriseFilterBar<Values extends object>({
   initialValues,
   onFinish,
   onReset,
-  resetIcon,
 }: EnterpriseFilterBarProps<Values>) {
   return (
     <EnterpriseSearchCard<Values> form={form} initialValues={initialValues} onFinish={onFinish}>
@@ -32,8 +29,8 @@ export function EnterpriseFilterBar<Values extends object>({
       <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
         <Form.Item label=" ">
           <Space size={actionsSize} wrap={actionsWrap}>
-            <Button type="primary" htmlType="submit" icon={<FileSearchOutlined />}>查询</Button>
-            <Button icon={resetIcon} onClick={onReset}>重置</Button>
+            <Button type="primary" htmlType="submit">查询</Button>
+            <Button onClick={onReset}>重置</Button>
           </Space>
         </Form.Item>
       </div>

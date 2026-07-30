@@ -1,4 +1,4 @@
-import { EyeOutlined, FileDoneOutlined, FileSearchOutlined, ReloadOutlined } from '@ant-design/icons';
+import { EyeOutlined, FileDoneOutlined, ReloadOutlined } from '@ant-design/icons';
 import { Button, Descriptions, Empty, Form, Input, Space, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 
@@ -43,8 +43,8 @@ export function CandidateFilterForm(input: {
       <div className="enterprise-filter-actions">
         <Form.Item label=" ">
           <Space size={8} wrap>
-            <Button type="primary" htmlType="submit" icon={<FileSearchOutlined />}>查询</Button>
-            <Button icon={<ReloadOutlined />} onClick={input.onReset}>重置</Button>
+            <Button type="primary" htmlType="submit">查询</Button>
+            <Button onClick={input.onReset}>重置</Button>
           </Space>
         </Form.Item>
       </div>

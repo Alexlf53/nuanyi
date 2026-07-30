@@ -309,6 +309,36 @@ a {
   justify-content: flex-end;
 }
 
+.enterprise-talent-search-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 16px;
+  align-items: end;
+}
+
+.enterprise-talent-search-filter-grid .ant-form-item {
+  margin-bottom: 16px;
+}
+
+.enterprise-talent-search-filter-grid .ant-form-item-control,
+.enterprise-talent-search-filter-grid .ant-form-item-control-input,
+.enterprise-talent-search-filter-grid .ant-form-item-control-input-content,
+.enterprise-talent-search-filter-grid .ant-select,
+.enterprise-talent-search-filter-grid .ant-input,
+.enterprise-talent-search-filter-grid .ant-input-number {
+  width: 100%;
+}
+
+.enterprise-talent-search-filter-actions {
+  grid-column: -2 / -1;
+}
+
+.enterprise-talent-search-filter-actions .ant-form-item-control-input-content,
+.enterprise-talent-search-filter-actions .ant-space {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .enterprise-tab-action-bar {
   display: flex;
   align-items: flex-start;
@@ -1364,6 +1394,14 @@ nextjs-portal,
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .enterprise-talent-search-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .enterprise-talent-search-filter-actions {
+    grid-column: -2 / -1;
+  }
+
   .enterprise-filter-item,
   .enterprise-filter-item-wide,
   .enterprise-filter-actions {
@@ -1440,10 +1478,23 @@ nextjs-portal,
     grid-template-columns: 1fr;
   }
 
+  .enterprise-talent-search-filter-grid {
+    grid-template-columns: 1fr;
+  }
+
   .enterprise-filter-item,
   .enterprise-filter-item-wide,
   .enterprise-filter-actions {
     grid-column: span 1;
+  }
+
+  .enterprise-talent-search-filter-actions {
+    grid-column: span 1;
+  }
+
+  .enterprise-talent-search-filter-actions .ant-form-item-control-input-content,
+  .enterprise-talent-search-filter-actions .ant-space {
+    justify-content: flex-start;
   }
 }
 .enterprise-company-album-list {

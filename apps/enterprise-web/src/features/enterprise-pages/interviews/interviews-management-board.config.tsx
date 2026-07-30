@@ -1,4 +1,4 @@
-import { FileSearchOutlined, VideoCameraOutlined } from '@ant-design/icons';
+import { VideoCameraOutlined } from '@ant-design/icons';
 import { Button, Empty, Form, Input, Select, Space, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { EnterpriseInterviewStatusCountsDto } from '@nuanyi/shared-kernel';
@@ -72,7 +72,7 @@ export function renderInterviewFilterForm(input: {
           <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
             <Form.Item label=" ">
               <Space wrap>
-                <Button type="primary" htmlType="submit" icon={<FileSearchOutlined />}>查询</Button>
+                <Button type="primary" htmlType="submit">查询</Button>
                 <Button onClick={input.onReset}>重置</Button>
               </Space>
             </Form.Item>

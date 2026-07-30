@@ -1,6 +1,5 @@
 'use client';
 
-import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Card, Descriptions, Drawer, Empty, Form, Input, Space, Table, Tag, Tabs, message } from 'antd';
 import type { ColumnsType, TableProps } from 'antd/es/table';
 import { useEffect, useRef, useState } from 'react';
@@ -213,18 +212,20 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
         <Card title="人才推荐">
           <Form
             form={form}
-            layout="inline"
+            layout="vertical"
             onFinish={(values) => void load({ ...queryRef.current, ...values, page: 1 })}
           >
-            <Form.Item name="keyword" label="关键词">
-              <Input placeholder="搜索候选人或职位" allowClear />
-            </Form.Item>
-            <Form.Item>
-              <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>查询</Button>
-            </Form.Item>
-            <Form.Item>
-              <Button icon={<ReloadOutlined />} onClick={() => { form.resetFields(); void load(initialQuery); }}>重置</Button>
-            </Form.Item>
+            <div className="enterprise-talent-search-filter-grid">
+              <Form.Item name="keyword" label="关键词">
+                <Input placeholder="搜索候选人或职位" allowClear />
+              </Form.Item>
+              <Form.Item className="enterprise-talent-search-filter-actions" label=" ">
+                <Space>
+                  <Button type="primary" htmlType="submit">查询</Button>
+                  <Button onClick={() => { form.resetFields(); void load(initialQuery); }}>重置</Button>
+                </Space>
+              </Form.Item>
+            </div>
           </Form>
         </Card>
         <Card className="enterprise-list-card" title="已上架职位">

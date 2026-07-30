@@ -262,8 +262,8 @@ export function renderApplicationsFilterForm(input: {
           <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
             <Form.Item label=" ">
               <Space size={8} wrap>
-                <Button type="primary" htmlType="submit" icon={<FileSearchOutlined />}>查询</Button>
-                <Button icon={<ReloadOutlined />} onClick={input.onReset}>重置</Button>
+                <Button type="primary" htmlType="submit">查询</Button>
+                <Button onClick={input.onReset}>重置</Button>
               </Space>
             </Form.Item>
           </div>

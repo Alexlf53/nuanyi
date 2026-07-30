@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  FileSearchOutlined,
   ReloadOutlined,
   UserAddOutlined,
 } from '@ant-design/icons';
@@ -329,11 +328,10 @@ export function AccountsManagementBoard() {
                   <div className={ENTERPRISE_FILTER_ACTIONS_CLASS_NAME}>
                     <Form.Item label=" ">
                       <Space>
-                        <Button type="primary" icon={<FileSearchOutlined />} htmlType="submit">
+                        <Button type="primary" htmlType="submit">
                           查询
                         </Button>
                         <Button
-                          icon={<ReloadOutlined />}
                           onClick={() => {
                             filterForm.resetFields();
                             void loadAccounts(INITIAL_ACCOUNT_QUERY);
