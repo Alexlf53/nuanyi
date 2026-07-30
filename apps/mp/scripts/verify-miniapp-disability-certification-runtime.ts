@@ -27,7 +27,7 @@ interface CertificationCurrent {
   applicationId: string | null;
   certificateNumberMasked: string | null;
   materials: Array<{
-    materialId: string;
+    fileId: string;
     fileName: string;
     fileSize?: number;
     mimeType?: string;
@@ -39,6 +39,20 @@ interface CertificationCurrent {
     action?: string;
     reason?: string;
   }>;
+}
+
+interface MaterialInput {
+  materialType: 'certificate_front' | 'certificate_back' | 'supplementary';
+  fileName: string;
+  mimeType: 'image/png';
+  fileSize: number;
+}
+
+interface UploadPreparation {
+  fileId: string;
+  uploadUrl: string;
+  uploadToken: string;
+  headers: Record<string, string>;
 }
 
 interface SubmissionResponse {
@@ -90,7 +104,30 @@ async function getCurrent(userId: string) {
   );
 }
 
-async function submit(userId: string, materials = [material(`${userId}-front.png`, 2048)]) {
+async function registerMaterial(userId: string, input: MaterialInput) {
+  const prepared = unwrap<UploadPreparation>(
+    await request<UploadPreparation>('POST', '/miniapp/disability-certification/upload-preparations', {
+      miniappUserId: userId,
+      body: input,
+    }),
+    `prepare ${input.fileName}`,
+  );
+  const upload = await fetch(`${API_BASE_URL}${prepared.uploadUrl}`, {
+    method: 'POST',
+    headers: { ...prepared.headers, 'x-upload-token': prepared.uploadToken, 'content-type': 'application/octet-stream' },
+    body: Buffer.alloc(input.fileSize, input.fileName),
+  });
+  assert.equal(upload.status, 201, `upload ${input.fileName} should succeed`);
+  await request<CertificationCurrent>('POST', '/miniapp/disability-certification/materials', {
+    miniappUserId: userId,
+    body: { ...input, fileId: prepared.fileId, uploadToken: prepared.uploadToken },
+  });
+}
+
+async function submit(userId: string, materials = [material(`${userId}-front.png`, 2048), material(`${userId}-back.png`, 2048)]) {
+  for (const input of materials) {
+    await registerMaterial(userId, input);
+  }
   return unwrap<SubmissionResponse>(
     await request<SubmissionResponse>('POST', '/miniapp/disability-certification/submissions', {
       miniappUserId: userId,
@@ -100,7 +137,6 @@ async function submit(userId: string, materials = [material(`${userId}-front.png
         certificateNumber: '330106199001011234',
         certificateValidFrom: '2026-01-01',
         certificateValidTo: '2031-01-01',
-        materials,
       },
     }),
     `submit ${userId}`,
@@ -117,7 +153,7 @@ async function review(auditTaskId: string, body: { result: 'approved' } | { resu
   );
 }
 
-function material(fileName: string, fileSize: number) {
+function material(fileName: string, fileSize: number): MaterialInput {
   return {
     materialType: fileName.includes('back') ? 'certificate_back' : fileName.includes('supplement') ? 'supplementary' : 'certificate_front',
     fileName,

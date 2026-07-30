@@ -77,9 +77,9 @@ export async function commitMiniappDisabilityCertificationMaterialUpload(data: C
   return mapMiniappDisabilityCertificationResponse(unwrap(response, '认证材料登记失败'));
 }
 
-export async function deleteMiniappDisabilityCertificationMaterial(materialId: string) {
+export async function deleteMiniappDisabilityCertificationMaterial(fileId: string) {
   const response = await mpRequest<MiniappApiResponse<MiniappDisabilityCertificationCurrentDto>>({
-    path: `${MINIAPP_DISABILITY_CERTIFICATION_PATH}/materials/${encodeURIComponent(materialId)}`,
+    path: `${MINIAPP_DISABILITY_CERTIFICATION_PATH}/materials/${encodeURIComponent(fileId)}`,
     auth: 'protected',
     method: 'DELETE',
     header: createMiniappSessionHeader(),

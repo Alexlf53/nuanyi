@@ -22,7 +22,10 @@ import {
 } from '@/adapters/disability-certification-adapter';
 import { buildMpRequestURL } from '@/adapters/mp-request';
 import { downloadMiniappFile, uploadMiniappPreparedFile } from '@/adapters/miniapp-file-upload';
-import { previewDisabilityCertificationMaterial } from '@/adapters/disability-certification-material-preview';
+import {
+  getDisabilityCertificationMaterialPreviewMode,
+  previewDisabilityCertificationMaterial,
+} from '@/adapters/disability-certification-material-preview';
 import { fetchMiniappCurrentResume } from '@/adapters/miniapp-resume-api';
 import type { DisabilityCertificationPendingViewModel } from '@/types/models';
 import { useLargeText } from '@/composables/useLargeText';
@@ -33,6 +36,7 @@ const view = ref<DisabilityCertificationPendingViewModel>(getDisabilityCertifica
 const loading = ref(true);
 const saving = ref(false);
 const busyKey = ref('');
+const materialPreviewPaths = ref<Record<string, string>>({});
 const disabilityType = ref('');
 const disabilityLevel = ref('');
 const { largeTextEnabled } = useLargeText();
@@ -41,6 +45,7 @@ async function refreshCertificationView() {
   loading.value = true;
   try {
     view.value = await loadDisabilityCertificationView();
+    await hydrateMaterialPreviewPaths();
     if (!disabilityType.value || !disabilityLevel.value) {
       const resume = await fetchMiniappCurrentResume();
       if (!resume) throw new Error('简历资料暂不可用');
@@ -56,6 +61,23 @@ async function refreshCertificationView() {
   } finally {
     loading.value = false;
   }
+}
+
+async function hydrateMaterialPreviewPaths() {
+  const previewPaths: Record<string, string> = {};
+
+  await Promise.all(view.value.requiredMaterials.map(async (material) => {
+    if (!material.fileId || getDisabilityCertificationMaterialPreviewMode(material.fileName ?? '', material.mimeType) === 'document') return;
+    const feedback = await handleDisabilityCertificationMaterialAction(material);
+    if (feedback.type !== 'view-material') return;
+    previewPaths[material.fileId] = await downloadMiniappFile(
+      feedback.request.url,
+      'protected',
+      feedback.request.header,
+    );
+  }));
+
+  materialPreviewPaths.value = previewPaths;
 }
 
 function chooseCertificationFile(materialType: DisabilityCertificationMaterialType): Promise<SelectedFile | undefined> {
@@ -101,15 +123,16 @@ function selectDisabilityLevel(event: { detail: { value: string } }) {
   disabilityLevel.value = disabilityCertificationLevelOptions[Number(event.detail.value)] ?? '';
 }
 
-async function handleUpload(materialType: DisabilityCertificationMaterialType, replaceMaterialId?: string) {
-  const key = `${materialType}:${replaceMaterialId ?? 'new'}`;
+async function handleUpload(materialType: DisabilityCertificationMaterialType, replaceFileId?: string) {
+  const key = `${materialType}:${replaceFileId ?? 'new'}`;
   busyKey.value = key;
   try {
     const selected = await chooseCertificationFile(materialType);
     if (!selected) return;
     const preparation = await prepareMiniappDisabilityCertificationMaterialUpload({ materialType, fileName: selected.name, mimeType: selected.mimeType, fileSize: selected.size });
     await uploadMiniappPreparedFile({ uploadUrl: buildMpRequestURL(preparation.uploadUrl), uploadToken: preparation.uploadToken, headers: preparation.headers, filePath: selected.path });
-    view.value = await commitMiniappDisabilityCertificationMaterialUpload({ materialType, fileId: preparation.fileId, fileName: selected.name, mimeType: selected.mimeType, fileSize: selected.size, uploadToken: preparation.uploadToken, replaceMaterialId });
+    view.value = await commitMiniappDisabilityCertificationMaterialUpload({ materialType, fileId: preparation.fileId, fileName: selected.name, mimeType: selected.mimeType, fileSize: selected.size, uploadToken: preparation.uploadToken, replaceFileId });
+    materialPreviewPaths.value = { ...materialPreviewPaths.value, [preparation.fileId]: selected.path };
   } catch (uploadError) {
     uni.showToast({ title: uploadError instanceof Error ? uploadError.message : '材料上传失败，请重试', icon: 'none' });
   } finally {
@@ -117,10 +140,13 @@ async function handleUpload(materialType: DisabilityCertificationMaterialType, r
   }
 }
 
-async function handleRemove(materialId: string) {
-  busyKey.value = `remove:${materialId}`;
+async function handleRemove(fileId: string) {
+  busyKey.value = `remove:${fileId}`;
   try {
-    view.value = await deleteMiniappDisabilityCertificationMaterial(materialId);
+    view.value = await deleteMiniappDisabilityCertificationMaterial(fileId);
+    const remainingPreviewPaths = { ...materialPreviewPaths.value };
+    delete remainingPreviewPaths[fileId];
+    materialPreviewPaths.value = remainingPreviewPaths;
   } catch (removeError) {
     uni.showToast({ title: removeError instanceof Error ? removeError.message : '材料删除失败，请重试', icon: 'none' });
   } finally {
@@ -129,6 +155,18 @@ async function handleRemove(materialId: string) {
 }
 
 async function handlePreview(material: DisabilityCertificationPendingViewModel['requiredMaterials'][number]) {
+  const previewPath = material.fileId ? materialPreviewPaths.value[material.fileId] : undefined;
+  if (previewPath) {
+    await previewDisabilityCertificationMaterial({
+      fileName: material.fileName ?? material.description,
+      mimeType: material.mimeType,
+      filePath: previewPath,
+      previewImage: uni.previewImage,
+      openDocument: uni.openDocument,
+    });
+    return;
+  }
+
   const feedback = await handleDisabilityCertificationMaterialAction(material);
   if (feedback.type === 'toast') {
     uni.showToast({ title: feedback.title, icon: 'none' });
@@ -152,7 +190,7 @@ async function handlePreview(material: DisabilityCertificationPendingViewModel['
 async function handleSubmit() {
   if (saving.value) return;
   const materials = view.value.requiredMaterials;
-  if (!materials.some((item) => item.materialType === 'certificate_front' && item.materialId) || !materials.some((item) => item.materialType === 'certificate_back' && item.materialId)) {
+  if (!materials.some((item) => item.materialType === 'certificate_front' && item.fileId) || !materials.some((item) => item.materialType === 'certificate_back' && item.fileId)) {
     uni.showToast({ title: '请先上传残疾证正反面', icon: 'none' });
     return;
   }
@@ -197,7 +235,7 @@ onLoad(async () => {
           </picker>
         </view>
       </view>
-      <SafeMaterialPreview :materials="view.requiredMaterials" :busy-key="busyKey" :disabled="view.actionDisabled" :read-only="view.status.key === 'approved'" @upload="handleUpload" @remove="handleRemove" @preview="handlePreview" />
+      <SafeMaterialPreview :materials="view.requiredMaterials" :preview-paths="materialPreviewPaths" :busy-key="busyKey" :disabled="view.actionDisabled" :read-only="view.status.key === 'approved'" @upload="handleUpload" @remove="handleRemove" @preview="handlePreview" />
     </template>
     <BottomActionBar v-if="!loading && view.pendingNotice.state !== 'error' && !view.actionDisabled" aria-label="残障认证操作" :primary-text="view.actionText" :primary-disabled="saving || Boolean(busyKey)" @primary="handleSubmit" />
   </view>
