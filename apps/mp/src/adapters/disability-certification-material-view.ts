@@ -2,7 +2,7 @@ import type { MiniappMaterialProviderContract } from './miniapp-material-provide
 import { createMiniappSessionHeader } from './miniapp-session';
 
 export interface MiniappSafeDisabilityMaterialSummary {
-  materialId: string;
+  fileId: string;
   materialType?: 'certificate_front' | 'certificate_back' | 'supplementary';
   fileName: string;
   mimeType?: string;
@@ -28,7 +28,7 @@ export interface MiniappSafeMaterialView extends MiniappSafeMaterialViewBase {
   actionDisabled: boolean;
   actionUnavailableText: string;
   actionKind: 'prepare_upload' | 'view_material' | 'unavailable';
-  materialId?: string;
+  fileId?: string;
   fileName?: string;
   mimeType?: string;
   fileSize?: number;
@@ -82,7 +82,7 @@ function createSyncedMaterialView(
     actionDisabled: false,
     actionUnavailableText: '请稍后再试',
     actionKind: 'view_material',
-    materialId: material.materialId,
+    fileId: material.fileId,
     fileName: material.fileName,
     mimeType: material.mimeType,
     fileSize: material.fileSize,
@@ -91,20 +91,20 @@ function createSyncedMaterialView(
 }
 
 export function createMiniappMaterialAccessRequest(
-  material: Pick<MiniappSafeMaterialView, 'actionKind' | 'materialId'>,
+  material: Pick<MiniappSafeMaterialView, 'actionKind' | 'fileId'>,
   input: {
     baseUrl: string;
     miniappSessionUserId: string;
   },
 ): MiniappMaterialAccessRequest | undefined {
-  if (material.actionKind !== 'view_material' || !material.materialId) {
+  if (material.actionKind !== 'view_material' || !material.fileId) {
     return undefined;
   }
 
   const baseUrl = input.baseUrl.replace(/\/$/, '');
 
   return {
-    url: `${baseUrl}/api/v1/materials/${encodeURIComponent(material.materialId)}/miniapp`,
+    url: `${baseUrl}/api/v1/materials/${encodeURIComponent(material.fileId)}/miniapp`,
     header: createMiniappSessionHeader(),
   };
 }

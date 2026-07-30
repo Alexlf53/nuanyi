@@ -237,7 +237,7 @@ export interface DisabilityCertificationPendingViewModel {
     actionDisabled: boolean;
     actionUnavailableText: string;
     actionKind: 'prepare_upload' | 'view_material' | 'unavailable';
-    materialId?: string;
+    fileId?: string;
     fileName?: string;
     mimeType?: string;
     fileSize?: number;

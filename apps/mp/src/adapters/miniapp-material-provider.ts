@@ -23,7 +23,7 @@ export interface MiniappMaterialProviderAuditBoundary {
 
 export interface MiniappMaterialProviderContract {
   prepareUpload(): Promise<MiniappMaterialUploadPreparationProviderContract>;
-  createAccessRequest(materialId: string): { url: string; header: Record<string, string> };
+  createAccessRequest(fileId: string): { url: string; header: Record<string, string> };
 }
 
 export const MINIAPP_MATERIAL_PROVIDER_UNAVAILABLE_TITLE = '材料查看暂不可用';

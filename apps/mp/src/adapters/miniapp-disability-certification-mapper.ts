@@ -21,7 +21,6 @@ export type {
   MiniappDisabilityCertificationSubmissionResultDto,
   MiniappDisabilityCertificationUploadPreparationDto,
   PrepareMiniappDisabilityCertificationUploadRequestDto,
-  SubmitMiniappDisabilityCertificationMaterialDto,
   SubmitMiniappDisabilityCertificationRequestDto
 } from '@nuanyi/shared-kernel';
 
