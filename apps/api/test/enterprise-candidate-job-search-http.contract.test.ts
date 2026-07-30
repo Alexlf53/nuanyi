@@ -3,6 +3,7 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
+import type { Prisma } from '@prisma/client';
 
 import { AppModule } from '../src/app.module';
 import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
@@ -114,6 +115,7 @@ async function main() {
   const jobId = `candidate-by-job-${suffix}`;
   const candidateId = `candidate-by-job-candidate-${suffix}`;
   const missId = `candidate-by-job-miss-${suffix}`;
+  const titleMatchDifferentCodeId = `candidate-by-job-title-match-different-code-${suffix}`;
   const runtime = await boot();
   const accounts: string[] = [];
 
@@ -134,7 +136,7 @@ async function main() {
             jobExpectations: [{ expectationId: 'expectation-match', title: '售后客服专员', standardJobCode: 'OCC-CS-001', cities: ['杭州市'] }],
             experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] },
             disabilityInfo: {}, accessibilityTags: [], attachments: [], completenessScore: 100, missingRequiredFields: [],
-          } as never,
+          } satisfies Prisma.InputJsonObject,
         },
         {
           userId: missId,
@@ -143,7 +145,16 @@ async function main() {
             jobExpectations: [{ expectationId: 'expectation-miss', title: '仓库管理员', standardJobCode: 'OCC-CC-001', cities: ['杭州市'] }],
             experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] },
             disabilityInfo: {}, accessibilityTags: [], attachments: [], completenessScore: 100, missingRequiredFields: [],
-          } as never,
+          } satisfies Prisma.InputJsonObject,
+        },
+        {
+          userId: titleMatchDifferentCodeId,
+          resume: {
+            basicInfo: { name: '同名不同编码候选人', highestEducation: '大专', workYears: '1-3年' },
+            jobExpectations: [{ expectationId: 'expectation-title-match', title: '客服专员', standardJobCode: 'OCC-OTHER-001', cities: ['杭州市'] }],
+            experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] },
+            disabilityInfo: {}, accessibilityTags: [], attachments: [], completenessScore: 100, missingRequiredFields: [],
+          } satisfies Prisma.InputJsonObject,
         },
       ],
     });
@@ -157,6 +168,7 @@ async function main() {
     assert.equal(list.status, 200, JSON.stringify(list.body));
     assert.deepEqual(list.body.data.jobOptions.map((job) => job.jobId), [jobId]);
     assert.deepEqual(list.body.data.items.map((item) => item.candidateId), [candidateId]);
+    assert.equal((list.body.data as { pagination: { totalItems: number } }).pagination.totalItems, 1);
     assert.equal(list.body.data.items[0]?.matchType, 'exact');
     assert.match(list.body.data.items[0]?.updatedAt ?? '', /^\d{4}-\d{2}-\d{2}T/);
 
@@ -173,7 +185,7 @@ async function main() {
     assert.equal((await request<unknown>(runtime.baseUrl, `/api/v1/enterprise/candidates/by-job/${missId}`, { headers: { authorization: `Bearer ${admin.token}` } })).status, 403);
     assert.equal((await request<unknown>(runtime.baseUrl, detailPath, { headers: { authorization: `Bearer ${other.token}` } })).status, 403);
   } finally {
-    await runtime.prisma.candidateProfile.deleteMany({ where: { userId: { in: [candidateId, missId] } } });
+    await runtime.prisma.candidateProfile.deleteMany({ where: { userId: { in: [candidateId, missId, titleMatchDifferentCodeId] } } });
     await runtime.prisma.job.deleteMany({ where: { id: jobId } });
     await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId: { in: [companyId, otherCompanyId] } } });
     await runtime.prisma.authSession.deleteMany({ where: { accountId: { in: accounts } } });

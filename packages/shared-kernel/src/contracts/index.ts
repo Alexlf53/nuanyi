@@ -744,6 +744,16 @@ export interface MiniappDisabilityCertificationCurrentDto {
   statusHistory: DisabilityCertificationAuditStatusHistoryDto[];
 }
 
+export function getMiniappDisabilityCertificationStatusMeta(status: string): MiniappDisabilityCertificationStatusMetaDto | undefined {
+  switch (status) {
+    case 'not_submitted': return miniappDisabilityCertificationStatusMetaMap.not_submitted;
+    case AuditStatus.PlatformPending: return miniappDisabilityCertificationStatusMetaMap[AuditStatus.PlatformPending];
+    case AuditStatus.Approved: return miniappDisabilityCertificationStatusMetaMap[AuditStatus.Approved];
+    case AuditStatus.Rejected: return miniappDisabilityCertificationStatusMetaMap[AuditStatus.Rejected];
+    default: return undefined;
+  }
+}
+
 export interface SubmitMiniappDisabilityCertificationRequestDto {
   disabilityType: string;
   disabilityLevel?: string;
@@ -1897,14 +1907,14 @@ export interface EnterpriseCandidateListItemDto {
 
 export interface EnterpriseCandidateByJobListItemDto extends EnterpriseCandidateListItemDto {
   matchScore?: number;
-  matchType?: 'exact' | 'expanded';
+  matchType?: 'exact';
   updatedAt: string;
 }
 
 export interface EnterpriseCandidateByJobMatchedJobDto {
   jobId: string;
   title: string;
-  matchType: 'exact' | 'expanded';
+  matchType: 'exact';
 }
 
 export interface EnterpriseCandidateDetailDto extends EnterpriseCandidateListItemDto {
@@ -1942,18 +1952,28 @@ export interface EnterpriseCandidateByJobDetailDto extends EnterpriseCandidateDe
 export interface EnterprisePublicTalentResumeDto {
   candidateId: string;
   candidateName?: string;
-  city?: string;
-  highestEducation?: string;
-  workYears?: string;
-  expectedPosition?: string;
-  expectedCity?: string;
-  expectedSalary?: string;
-  certificationStatus?: string;
-  disabilityInfo: { disabilityType?: string; disabilityLevel?: string; disabilityAuthStatus?: string; };
+  avatarUrl?: string;
+  jobExpectations: EnterprisePublicTalentResumeExpectationDto[];
+  highestEducation?: ResumeEducation;
+  workYears?: ResumeWorkYears;
+  certificationStatus?: MiniappDisabilityCertificationStatusMetaDto;
+  disabilityInfo: { disabilityType?: string; disabilityLevel?: string; };
   accessibilityTags: string[];
   skills: string[];
-  educationSummary: string[];
-  workSummary: string[];
+  educationExperiences: ResumeEducationExperienceDto[];
+  workExperiences: ResumeWorkExperienceDto[];
+}
+
+export interface EnterprisePublicTalentResumeExpectationDto {
+  expectationId: string;
+  title: string;
+  standardJobCode?: string;
+  standardJobName?: string;
+  cities: string[];
+  salaryExpectation?: string;
+  salaryMin?: number;
+  salaryMax?: number;
+  industries?: string[];
 }
 
 export interface AdminApplicationLeadQueryDto {

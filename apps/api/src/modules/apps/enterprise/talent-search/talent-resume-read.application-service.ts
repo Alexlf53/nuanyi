@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { EnterprisePublicTalentResumeDto } from '@nuanyi/shared-kernel';
+import { EnterprisePublicTalentResumeDto, getMiniappDisabilityCertificationStatusMeta } from '@nuanyi/shared-kernel';
 
 import { CandidateProfilePrismaRepository } from '../../../domain/applications/candidate-profile.prisma-repository';
 import type { ResumeRecord } from '../../../domain/applications/resume-lead.contracts';
@@ -9,39 +9,33 @@ export class TalentResumeReadApplicationService {
   constructor(@Inject(CandidateProfilePrismaRepository) private readonly candidateProfiles: CandidateProfilePrismaRepository) {}
 
   async get(candidateId: string): Promise<EnterprisePublicTalentResumeDto> {
-    const candidate = await this.candidateProfiles.get(candidateId);
+    const candidate = await this.candidateProfiles.getEnterprisePublicTalentResume(candidateId);
     if (!candidate) {
       throw new NotFoundException('候选人不存在');
     }
 
-    return toEnterprisePublicTalentResume(candidateId, candidate);
+    return toEnterprisePublicTalentResume(candidateId, candidate.resume, candidate.avatarFileId);
   }
 }
 
-function toEnterprisePublicTalentResume(candidateId: string, resume: ResumeRecord): EnterprisePublicTalentResumeDto {
-  const expectation = resume.jobExpectations[0];
+function toEnterprisePublicTalentResume(candidateId: string, resume: ResumeRecord, avatarFileId?: string): EnterprisePublicTalentResumeDto {
   return {
     candidateId,
     candidateName: resume.basicInfo.name,
-    city: expectation?.cities[0],
+    ...(avatarFileId ? { avatarUrl: `/api/v1/materials/${encodeURIComponent(avatarFileId)}/enterprise` } : {}),
+    jobExpectations: resume.jobExpectations.map((expectation) => ({ ...expectation })),
     highestEducation: resume.basicInfo.highestEducation,
     workYears: resume.basicInfo.workYears,
-    expectedPosition: expectation?.title,
-    expectedCity: expectation?.cities[0],
-    expectedSalary: expectation?.salaryExpectation,
-    certificationStatus: resume.disabilityInfo.disabilityAuthStatus,
+    ...(resume.disabilityInfo.disabilityAuthStatus
+      ? { certificationStatus: getMiniappDisabilityCertificationStatusMeta(resume.disabilityInfo.disabilityAuthStatus) }
+      : {}),
     disabilityInfo: {
       disabilityType: resume.disabilityInfo.disabilityType,
       disabilityLevel: resume.disabilityInfo.disabilityLevel,
-      disabilityAuthStatus: resume.disabilityInfo.disabilityAuthStatus,
     },
     accessibilityTags: resume.accessibilityTags,
     skills: resume.experienceSummary.skills,
-    educationSummary: resume.experienceSummary.educationExperiences.map((item) =>
-      [item.school, item.degree, item.major].filter(Boolean).join(' / '),
-    ),
-    workSummary: resume.experienceSummary.workExperiences.map((item) =>
-      [item.company, item.title].filter(Boolean).join(' / '),
-    ),
+    educationExperiences: resume.experienceSummary.educationExperiences.map((item) => ({ ...item })),
+    workExperiences: resume.experienceSummary.workExperiences.map((item) => ({ ...item })),
   };
 }
