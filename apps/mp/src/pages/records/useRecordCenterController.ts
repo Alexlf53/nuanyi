@@ -49,11 +49,9 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
     return recordData.value.applicationScene;
   });
   const recordDateGroups = computed(() => {
-    const mode = activeTab.value === '面试' ? 'interview' : 'application';
     const items: RecordDateGroupItem[] = activeScene.value.items.map((record) => ({
       record,
-      mode,
-      occurredAt: mode === 'interview' ? record.interview?.time ?? record.updatedAt : record.submittedAt
+      occurredAt: record.submittedAt,
     }));
 
     return createRecordDateGroups(items);

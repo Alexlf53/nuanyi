@@ -1,10 +1,7 @@
 import type { ApplicationRecord } from '@/types/models';
 
-export type RecordDisplayMode = 'application' | 'interview';
-
 export interface RecordDateGroupItem {
   record: ApplicationRecord;
-  mode: RecordDisplayMode;
   occurredAt: string;
 }
 

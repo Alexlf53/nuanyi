@@ -74,7 +74,9 @@ const emptyPage = mapMiniappInterviewListResponse(createPage([], 1, 0));
 assert.equal(emptyPage.pagination.hasMore, false);
 
 const applicationReadFacadeSource = readFileSync(fileURLToPath(new URL('../src/adapters/application-read-facade.ts', import.meta.url)), 'utf8');
+const recordCardSource = readFileSync(fileURLToPath(new URL('../src/components/records/RecordCard.vue', import.meta.url)), 'utf8');
 assert.doesNotMatch(applicationReadFacadeSource, /fetchMiniappInterviews\(\)/, 'record first load and detail must not request an unbounded interview list');
 assert.match(applicationReadFacadeSource, /matchedInterview[\s\S]*fetchMiniappInterviewDetail\(matchedInterview\.interviewId\)/, 'application detail must fetch one API-linked interview by id');
+assert.doesNotMatch(recordCardSource, /RecordStatusSection|item\.interview|mode: 'application' \| 'interview'/, 'record list card must not render a separate interview record');
 
 console.info('miniapp interview pagination readback verification passed');
