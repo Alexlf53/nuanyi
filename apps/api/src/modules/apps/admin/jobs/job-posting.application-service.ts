@@ -4,9 +4,12 @@ import { toPageMeta } from '../../../../common/dto/pagination.dto';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
+import { JobPostingDomainError, JobPostingErrorCode } from '../../../domain/jobs/job-posting.errors';
 import { mapJobPostingDomainError } from '../../job-posting-error.mapper';
 import {
   AdminJobPostingAuditTaskDto,
+  BatchApproveAdminJobPostingAuditRequestDto,
+  BatchApproveAdminJobPostingAuditResponseDto,
   AdminJobPostingAuditTaskListDto,
   AdminJobPostingDetailDto,
   AdminJobPostingLogsDto,
@@ -86,27 +89,42 @@ export class AdminJobPostingApplicationService {
     }
   }
 
-  review(
+  async review(
     auditTaskId: string,
     requestContext: RequestContext,
     body: ReviewAdminJobPostingRequestDto,
-  ): AdminJobPostingDetailDto | Promise<AdminJobPostingDetailDto> {
+  ): Promise<AdminJobPostingDetailDto> {
     try {
       const session = this.adminSessionService.fromRequestContext(requestContext);
       this.adminSessionService.assertReviewerScope(session, body.reviewerId);
 
-      const input = {
-        auditTaskId,
-        result: body.result,
-        rejectReason: body.rejectReason,
-        reviewerId: session.accountId,
-      };
-      return this.domainService.usesPrismaRuntime()
-        ? this.domainService.reviewRuntime(input).catch((error) => mapJobPostingDomainError(error))
-        : this.domainService.review(input);
+      return await this.reviewOne(auditTaskId, session.accountId, body);
     } catch (error) {
       mapJobPostingDomainError(error);
     }
+  }
+
+  async batchApprove(
+    body: BatchApproveAdminJobPostingAuditRequestDto,
+    requestContext: RequestContext,
+  ): Promise<BatchApproveAdminJobPostingAuditResponseDto> {
+    const taskIds = this.normalizeBatchTaskIds(body.taskIds);
+    const session = this.adminSessionService.fromRequestContext(requestContext);
+    const items: BatchApproveAdminJobPostingAuditResponseDto['items'] = [];
+
+    for (const taskId of taskIds) {
+      try {
+        await this.reviewOne(taskId, session.accountId, { result: 'approved' });
+        items.push({ taskId, success: true });
+      } catch (error) {
+        if (!(error instanceof JobPostingDomainError)) {
+          throw error;
+        }
+        items.push({ taskId, success: false, error: this.toBatchError(error) });
+      }
+    }
+
+    return { items };
   }
 
   getLogs(auditTaskId: string, query: { page?: string; pageSize?: string }): AdminJobPostingLogsDto | Promise<AdminJobPostingLogsDto> {
@@ -124,5 +142,38 @@ export class AdminJobPostingApplicationService {
     } catch (error) {
       mapJobPostingDomainError(error);
     }
+  }
+
+  private reviewOne(
+    auditTaskId: string,
+    reviewerId: string,
+    body: Pick<ReviewAdminJobPostingRequestDto, 'result' | 'rejectReason'>,
+  ): AdminJobPostingDetailDto | Promise<AdminJobPostingDetailDto> {
+    const input = { auditTaskId, result: body.result, rejectReason: body.rejectReason, reviewerId };
+    return this.domainService.usesPrismaRuntime()
+      ? this.domainService.reviewRuntime(input)
+      : this.domainService.review(input);
+  }
+
+  private normalizeBatchTaskIds(taskIds: unknown): string[] {
+    if (!Array.isArray(taskIds) || taskIds.length === 0) {
+      throw new BadRequestException('taskIds 必须是非空数组');
+    }
+    const normalized = taskIds.map((taskId) => {
+      if (typeof taskId !== 'string' || !taskId.trim()) {
+        throw new BadRequestException('taskIds 包含非法任务标识');
+      }
+      return taskId.trim();
+    });
+    if (new Set(normalized).size !== normalized.length) {
+      throw new BadRequestException('taskIds 不能重复');
+    }
+    return normalized;
+  }
+
+  private toBatchError(error: JobPostingDomainError): { code: string; message: string } {
+    return error.code === JobPostingErrorCode.ScopeMismatch
+      ? { code: 'AUTH_DATA_SCOPE_DENIED', message: '无权操作当前数据' }
+      : { code: error.code, message: error.message };
   }
 }

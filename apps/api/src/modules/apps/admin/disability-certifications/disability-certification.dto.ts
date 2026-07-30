@@ -1,4 +1,6 @@
 import type {
+  AdminDisabilityCertificationAuditBatchApproveRequestDto,
+  AdminDisabilityCertificationAuditBatchApproveResponseDto,
   DisabilityCertificationAuditActionResultDto,
   DisabilityCertificationAuditDetailDto,
   DisabilityCertificationAuditListResponseDto,
@@ -21,3 +23,5 @@ export type ReviewAdminDisabilityCertificationAuditRequestDto =
   };
 export type AdminDisabilityCertificationAuditActionResultDto =
   DisabilityCertificationAuditActionResultDto;
+export type BatchApproveAdminDisabilityCertificationAuditRequestDto = AdminDisabilityCertificationAuditBatchApproveRequestDto;
+export type BatchApproveAdminDisabilityCertificationAuditResponseDto = AdminDisabilityCertificationAuditBatchApproveResponseDto;

@@ -632,6 +632,23 @@ export interface DisabilityCertificationAuditStatusCountsDto {
   [AuditStatus.Rejected]: number;
 }
 
+export interface AdminDisabilityCertificationAuditBatchApproveRequestDto {
+  taskIds: string[];
+}
+
+export interface AdminDisabilityCertificationAuditBatchApproveItemDto {
+  taskId: string;
+  success: boolean;
+  error?: {
+    code: string;
+    message: string;
+  };
+}
+
+export interface AdminDisabilityCertificationAuditBatchApproveResponseDto {
+  items: AdminDisabilityCertificationAuditBatchApproveItemDto[];
+}
+
 export interface DisabilityCertificationAuditListResponseDto {
   items: DisabilityCertificationAuditListItemDto[];
   pagination: {
@@ -972,6 +989,23 @@ export interface EnterpriseJobBatchPublishItemDto {
 
 export interface EnterpriseJobBatchPublishResponseDto {
   items: EnterpriseJobBatchPublishItemDto[];
+}
+
+export interface AdminJobPostingAuditBatchApproveRequestDto {
+  taskIds: string[];
+}
+
+export interface AdminJobPostingAuditBatchApproveItemDto {
+  taskId: string;
+  success: boolean;
+  error?: {
+    code: string;
+    message: string;
+  };
+}
+
+export interface AdminJobPostingAuditBatchApproveResponseDto {
+  items: AdminJobPostingAuditBatchApproveItemDto[];
 }
 
 export interface JobPostingAuditTaskDto {
