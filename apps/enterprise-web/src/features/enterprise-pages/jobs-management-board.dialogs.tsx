@@ -205,8 +205,6 @@ export function JobDetailDrawerContent({
             <JobDetailField label="职位名称" value={detailJob.title} wide />
             <JobDetailField label="经验要求" value={detailJob.experienceRequirement ?? '不限'} />
             <JobDetailField label="学历要求" value={detailJob.educationRequirement ?? '不限'} />
-            <JobDetailField label="最后更新" value={detailJob.updatedAt} wide />
-            <JobDetailField label="收到简历" value={`${detailJob.applications} 份`} />
           </div>
         </JobEditorSection>
       <JobEditorSection title="薪资信息">
