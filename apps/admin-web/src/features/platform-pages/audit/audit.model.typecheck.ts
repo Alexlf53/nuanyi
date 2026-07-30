@@ -63,7 +63,6 @@ const fixtureRows: CompanyOnboardingReviewRow[] = [
     accessibilityTags: ['可远程'],
     recruitmentContactName: '测试招聘联系人',
     recruitmentContactMobile: '13100008888',
-    landlinePhone: '02112345678',
     wechatId: 'test-recruiter',
     contactEmail: 'recruiter@test.example',
     submittedAt: '2026-06-29 13:50:00',
@@ -93,7 +92,6 @@ const fixtureRows: CompanyOnboardingReviewRow[] = [
     accessibilityTags: ['无障碍办公'],
     recruitmentContactName: '通过联系人',
     recruitmentContactMobile: '13200008888',
-    landlinePhone: '02122345678',
     wechatId: 'approved-recruiter',
     contactEmail: 'approved@test.example',
     submittedAt: '2026-06-29 13:51:00',
@@ -123,7 +121,6 @@ const fixtureRows: CompanyOnboardingReviewRow[] = [
     accessibilityTags: ['辅助就业'],
     recruitmentContactName: '驳回联系人',
     recruitmentContactMobile: '13300008888',
-    landlinePhone: '02132345678',
     wechatId: 'rejected-recruiter',
     contactEmail: 'rejected@test.example',
     submittedAt: '2026-06-29 13:52:00',
@@ -154,7 +151,6 @@ const fixtureRows: CompanyOnboardingReviewRow[] = [
     accessibilityTags: ['岗位适配评估'],
     recruitmentContactName: '免审联系人',
     recruitmentContactMobile: '13400008888',
-    landlinePhone: '02142345678',
     wechatId: 'direct-approved-recruiter',
     contactEmail: 'direct-approved@test.example',
     submittedAt: '2026-06-29 13:53:00',
@@ -203,11 +199,6 @@ if (!searchRows.some((row) => row.companyShortName === '测试企业')) {
 const emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 if (!fixtureRows.every((row) => emailPattern.test(row.contactEmail))) {
   throw new Error('Company onboarding mock rows must use valid contactEmail values.');
-}
-
-const landlinePhonePattern = /^\d{3,4}\d{8}$/;
-if (!fixtureRows.every((row) => row.landlinePhone === '未填写' || landlinePhonePattern.test(row.landlinePhone))) {
-  throw new Error('Company onboarding landlinePhone must use area code plus 8 digits when provided.');
 }
 
 const allowedAccessibilityTags = new Set(accessibilityTagValues);
@@ -286,10 +277,24 @@ if (!fixtureRows.every((row) => businessDateTimePattern.test(row.submittedAt))) 
   throw new Error('Company onboarding business time must use YYYY-MM-DD HH:mm:ss.');
 }
 
-const materialSection = companyOnboardingDetailSections.find((section) => section.title === '证照信息/材料信息');
-const materialFieldLabels = materialSection?.fields.map((field) => field.label) ?? [];
-if (materialFieldLabels.includes('第三方认证结果') || materialFieldLabels.includes('风控结果')) {
-  throw new Error('Company onboarding detail fields must be derived from audit policy, not always show third-party/risk as main flow.');
+const detailSectionTitles = companyOnboardingDetailSections.map((section) => section.title);
+if (detailSectionTitles.includes('审核信息')) {
+  throw new Error('Company onboarding detail must not show a standalone audit information card.');
+}
+
+if (detailSectionTitles[0] !== '证照信息') {
+  throw new Error('Company onboarding certificate information must appear before basic information.');
+}
+
+const certificateSection = companyOnboardingDetailSections.find((section) => section.title === '证照信息');
+const certificateFieldLabels = certificateSection?.fields.map((field) => field.label) ?? [];
+if (certificateFieldLabels.includes('驳回原因')) {
+  throw new Error('Company onboarding detail must not display a read-only reject reason.');
+}
+
+const contactSection = companyOnboardingDetailSections.find((section) => section.title === '联系信息');
+if (contactSection?.fields.some((field) => field.key === 'landlinePhone')) {
+  throw new Error('Company onboarding detail must not display the retired landline phone field.');
 }
 
 const directApprovedRows = fixtureRows.filter((row) => row.auditPolicy.enablePlatformAudit === false);

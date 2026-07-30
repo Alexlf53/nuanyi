@@ -113,7 +113,6 @@ export type CompanyOnboardingReviewRow = {
   accessibilityTags: AccessibilityTag[];
   recruitmentContactName: string;
   recruitmentContactMobile: string;
-  landlinePhone: string;
   wechatId: string;
   contactEmail: string;
   submittedAt: string;
@@ -140,10 +139,9 @@ export const companyOnboardingDetailSections: Array<{
   fields: CompanyOnboardingDetailField[];
 }> = [
   {
-    title: '审核信息',
+    title: '证照信息',
     fields: [
-      { label: '风控结果', key: 'riskResult', span: 2 },
-      { label: '审核策略', key: 'auditPolicySummary', span: 2 },
+      { label: '营业执照', key: 'businessLicenseFileName', span: 2, type: 'file' },
     ],
   },
   {
@@ -165,16 +163,8 @@ export const companyOnboardingDetailSections: Array<{
     fields: [
       { label: '招聘联系人', key: 'recruitmentContactName' },
       { label: '招聘联系人手机号', key: 'recruitmentContactMobile' },
-      { label: '联系座机号', key: 'landlinePhone' },
       { label: '微信号', key: 'wechatId' },
       { label: '联系邮箱', key: 'contactEmail' },
-    ],
-  },
-  {
-    title: '证照信息/材料信息',
-    fields: [
-      { label: '营业执照照片/文件', key: 'businessLicenseFileName', span: 2, type: 'file' },
-      { label: '驳回原因', key: 'rejectReason', span: 2, type: 'optional' },
     ],
   },
 ];
@@ -227,30 +217,6 @@ export function filterCompanyOnboardingRows(
   return rows;
 }
 
-export function getCompanyOnboardingDetailSections(company: CompanyOnboardingReviewRow) {
-  return companyOnboardingDetailSections.map((section) => {
-    if (section.title !== '证照信息/材料信息') {
-      return section;
-    }
-
-    const fields = [...section.fields];
-    const insertAt = fields.findIndex((field) => field.key === 'rejectReason');
-    const extraFields: CompanyOnboardingDetailField[] = [];
-
-    if (company.auditPolicy.enableThirdPartyVerification) {
-      extraFields.push({ label: '第三方认证结果', key: 'thirdPartyResult', span: 2 });
-    }
-
-    if (insertAt >= 0) {
-      fields.splice(insertAt, 0, ...extraFields);
-    } else {
-      fields.push(...extraFields);
-    }
-
-    return { ...section, fields };
-  });
-}
-
 export function searchCompanyOnboardingRows(
   rows: CompanyOnboardingReviewRow[],
   keyword: string,
@@ -272,7 +238,6 @@ export function searchCompanyOnboardingRows(
       row.creditCode,
       row.recruitmentContactName,
       row.recruitmentContactMobile,
-      row.landlinePhone,
       row.wechatId,
       row.contactEmail,
     ].some((value) => value.toLowerCase().includes(normalizedKeyword)),
