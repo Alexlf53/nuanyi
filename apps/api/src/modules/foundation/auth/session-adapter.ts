@@ -16,11 +16,10 @@ import { RequestActor, RequestContext, createRequestContext } from './request-co
 export const SESSION_ADAPTER = Symbol('SESSION_ADAPTER');
 export const SESSION_SOURCE_DIAGNOSTIC = Symbol('SESSION_SOURCE_DIAGNOSTIC');
 export const SESSION_SOURCE_MODE_ENV = 'NUNYI_API_SESSION_SOURCE_MODE';
-export const REAL_SESSION_RECORDS_ENV = 'NUNYI_API_REAL_SESSION_RECORDS';
 
 export type SessionSourceMode = 'auto' | 'header' | 'real';
 export type SessionAdapterName = 'header' | 'real';
-export type SessionSourceName = 'header' | 'postgres_auth_session' | 'env_demo_records' | 'unconfigured';
+export type SessionSourceName = 'header' | 'postgres_auth_session' | 'unconfigured';
 
 export interface SessionSourceDiagnostic {
   mode: SessionSourceMode;
@@ -90,23 +89,6 @@ export interface SessionHeaderInput {
   authorization?: string;
   cookie?: string;
 }
-
-type RealSessionRecord =
-  | {
-      surface: 'admin';
-      accountId: string;
-      roleCode?: PlatformRoleCode;
-    }
-  | {
-      surface: 'enterprise';
-      companyId: string;
-      accountId: string;
-    }
-  | {
-      surface: 'miniapp';
-      accountId: string;
-      userId: string;
-    };
 
 export const PLATFORM_HEADER_ROLE_PERMISSION_PRESETS = PLATFORM_ROLE_PERMISSION_PRESETS;
 
@@ -474,140 +456,6 @@ export class RealSessionAdapter implements SessionAdapterPort {
   }
 }
 
-export class EnvRealSessionSource implements RealSessionSourcePort {
-  private constructor(private readonly recordsByCredential: Map<string, RealSessionRecord>) {}
-
-  static fromEnv(env: NodeJS.ProcessEnv = process.env): EnvRealSessionSource | null {
-    const raw = env[REAL_SESSION_RECORDS_ENV]?.trim();
-
-    if (!raw) {
-      return null;
-    }
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(raw) as unknown;
-    } catch {
-      return null;
-    }
-    const recordsByCredential = new Map<string, RealSessionRecord>();
-
-    for (const [credential, record] of Object.entries(parsed as Record<string, unknown>)) {
-      if (!credential.trim()) {
-        continue;
-      }
-      const normalized = normalizeRealSessionRecord(record);
-
-      if (normalized) {
-        recordsByCredential.set(credential, normalized);
-      }
-    }
-
-    return recordsByCredential.size > 0 ? new EnvRealSessionSource(recordsByCredential) : null;
-  }
-
-  resolveAdmin(headers: SessionHeaderInput): AdminSessionRecord | null {
-    const record = this.resolveRecord(headers);
-
-    if (!record || record.surface !== 'admin') {
-      return null;
-    }
-
-    const role = record.roleCode ?? PlatformRoleCode.PlatformAdmin;
-    const actor: RequestActor = {
-      actorId: record.accountId,
-      actorType: 'platform_admin',
-      accountId: record.accountId,
-    };
-    const roles = [role];
-    const permissions = [...PLATFORM_ROLE_PERMISSION_PRESETS[role]];
-
-    return {
-      accountId: record.accountId,
-      actor,
-      roles,
-      permissions,
-      requestContext: createRequestContext({
-        actor,
-        source: 'admin',
-        roles,
-        permissions,
-      }),
-    };
-  }
-
-  resolveEnterprise(headers: SessionHeaderInput): EnterpriseSessionRecord | null {
-    const record = this.resolveRecord(headers);
-
-    if (!record || record.surface !== 'enterprise') {
-      return null;
-    }
-
-    const actor: RequestActor = {
-      actorId: record.accountId,
-      actorType: 'enterprise_account',
-      accountId: record.accountId,
-      companyId: record.companyId,
-    };
-    const roles = [EnterpriseRoleCode.Admin];
-    const permissions = [...enterpriseAdminPermissions];
-
-    return {
-      companyId: record.companyId,
-      accountId: record.accountId,
-      actor,
-      roles,
-      permissions,
-      requestContext: createRequestContext({
-        actor,
-        source: 'enterprise',
-        roles,
-        permissions,
-      }),
-    };
-  }
-
-  resolveMiniapp(headers: SessionHeaderInput): MiniappSessionRecord | null {
-    const record = this.resolveRecord(headers);
-
-    if (!record || record.surface !== 'miniapp') {
-      return null;
-    }
-
-    const actor: RequestActor = {
-      actorId: record.userId,
-      actorType: 'miniapp_user',
-      accountId: record.accountId,
-      userId: record.userId,
-    };
-
-    return {
-      accountId: record.accountId,
-      userId: record.userId,
-      actor,
-      requestContext: createRequestContext({
-        actor,
-        source: 'miniapp',
-      }),
-    };
-  }
-
-  getDiagnostic(): RealSessionSourceDiagnostic {
-    return {
-      configured: true,
-      source: 'env_demo_records',
-    };
-  }
-
-  requireConfigured(): void {}
-
-  private resolveRecord(headers: SessionHeaderInput): RealSessionRecord | null {
-    const credential = extractSessionCredential(headers);
-
-    return credential ? this.recordsByCredential.get(credential) ?? null : null;
-  }
-}
-
 function createEnterpriseSessionRecord(
   companyId: string,
   accountId: string,
@@ -720,47 +568,6 @@ export class UnconfiguredSessionAdapter implements SessionAdapterPort {
   resolveMiniapp(): MiniappSessionRecord | null {
     return null;
   }
-}
-
-function normalizeRealSessionRecord(record: unknown): RealSessionRecord | null {
-  if (!record || typeof record !== 'object') {
-    return null;
-  }
-
-  const candidate = record as Record<string, unknown>;
-
-  if (candidate.surface === 'admin' && typeof candidate.accountId === 'string') {
-    const roleCode = typeof candidate.roleCode === 'string' &&
-      Object.values(PlatformRoleCode).includes(candidate.roleCode as PlatformRoleCode)
-      ? candidate.roleCode as PlatformRoleCode
-      : undefined;
-
-    return {
-      surface: 'admin',
-      accountId: candidate.accountId,
-      ...(roleCode ? { roleCode } : {}),
-    };
-  }
-  if (
-    candidate.surface === 'enterprise' &&
-    typeof candidate.companyId === 'string' &&
-    typeof candidate.accountId === 'string'
-  ) {
-    return {
-      surface: 'enterprise',
-      companyId: candidate.companyId,
-      accountId: candidate.accountId,
-    };
-  }
-  if (candidate.surface === 'miniapp' && typeof candidate.accountId === 'string' && typeof candidate.userId === 'string') {
-    return {
-      surface: 'miniapp',
-      accountId: candidate.accountId,
-      userId: candidate.userId,
-    };
-  }
-
-  return null;
 }
 
 function extractSessionCredential(headers: SessionHeaderInput): string | null {

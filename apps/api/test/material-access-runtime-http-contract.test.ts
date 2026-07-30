@@ -4,10 +4,14 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { EnterpriseRoleCode, PlatformRoleCode } from '@nuanyi/shared-kernel';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 
 const DATABASE_URL = process.env.DATABASE_URL?.trim();
+const certificateBytes = Buffer.from('certificate-image-bytes');
+const resumeBytes = Buffer.from('resume-file-bytes');
+const unassociatedResumeBytes = Buffer.from('unassociated-resume-file-bytes');
 
 interface ApiSuccess<T> {
   success: true;
@@ -137,6 +141,12 @@ async function seedMaterialFixtures(prisma: PrismaService, input: {
         missingRequiredFields: [],
         updatedAt: now.toISOString(),
       },
+      jobSnapshot: {
+        jobId: input.jobId,
+        companyId: input.companyId,
+        companyName: input.companyName,
+        title: '受控下载岗位',
+      },
       status: 'submitted',
       statusSource: 'system',
       submittedAt: now,
@@ -168,6 +178,13 @@ async function seedMaterialFixtures(prisma: PrismaService, input: {
       uploadedAt: now,
     },
   });
+  await prisma.materialContent.createMany({
+    data: [
+      { fileId: input.disabilityMaterialId, bytes: certificateBytes, mimeType: 'image/png' },
+      { fileId: input.attachmentId, bytes: resumeBytes, mimeType: 'application/pdf' },
+      { fileId: input.unassociatedAttachmentId, bytes: unassociatedResumeBytes, mimeType: 'application/pdf' },
+    ],
+  });
 }
 
 async function main() {
@@ -188,22 +205,77 @@ async function main() {
   const enterpriseOwnerToken = `enterprise-owner-${randomUUID()}`;
   const enterpriseOtherToken = `enterprise-other-${randomUUID()}`;
   const adminToken = `admin-material-${randomUUID()}`;
+  const accountIds = {
+    miniappOwner: `material-miniapp-owner-${randomUUID()}`,
+    miniappOther: `material-miniapp-other-${randomUUID()}`,
+    enterpriseOwner: `material-enterprise-owner-${randomUUID()}`,
+    enterpriseOther: `material-enterprise-other-${randomUUID()}`,
+    admin: `material-admin-${randomUUID()}`,
+  };
   const originalMode = process.env.NUNYI_API_SESSION_SOURCE_MODE;
-  const originalRealSessions = process.env.NUNYI_API_REAL_SESSION_RECORDS;
   const originalSeedFlag = process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED;
 
   process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
   process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real';
-  process.env.NUNYI_API_REAL_SESSION_RECORDS = JSON.stringify({
-    [miniappOwnerToken]: { surface: 'miniapp', userId: miniappOwnerUserId },
-    [miniappOtherToken]: { surface: 'miniapp', userId: miniappOtherUserId },
-    [enterpriseOwnerToken]: { surface: 'enterprise', accountId: 'enterprise-material-owner', companyId },
-    [enterpriseOtherToken]: { surface: 'enterprise', accountId: 'enterprise-material-other', companyId: otherCompanyId },
-    [adminToken]: { surface: 'admin', accountId: 'admin-material-reader' },
-  });
 
   const runtime = await createApp();
   try {
+    const [enterpriseAdminRole, platformAdminRole] = await Promise.all([
+      runtime.prisma.rbacRole.findFirstOrThrow({
+        where: { surface: 'enterprise', code: EnterpriseRoleCode.Admin, companyId: null },
+      }),
+      runtime.prisma.rbacRole.findFirstOrThrow({
+        where: { surface: 'platform', code: PlatformRoleCode.PlatformAdmin, companyId: null },
+      }),
+    ]);
+    await runtime.prisma.authAccount.createMany({
+      data: [
+        { id: accountIds.miniappOwner, surface: 'miniapp', accountKey: `material-miniapp-owner-${randomUUID()}`, phone: `137${String(Date.now()).slice(-8)}`, passwordHash: '', passwordSalt: '', status: 'active', userId: miniappOwnerUserId },
+        { id: accountIds.miniappOther, surface: 'miniapp', accountKey: `material-miniapp-other-${randomUUID()}`, phone: `136${String(Date.now()).slice(-8)}`, passwordHash: '', passwordSalt: '', status: 'active', userId: miniappOtherUserId },
+        { id: accountIds.enterpriseOwner, surface: 'enterprise', accountKey: `material-enterprise-owner-${randomUUID()}`, phone: `135${String(Date.now()).slice(-8)}`, passwordHash: '', passwordSalt: '', status: 'active', companyId },
+        { id: accountIds.enterpriseOther, surface: 'enterprise', accountKey: `material-enterprise-other-${randomUUID()}`, phone: `134${String(Date.now()).slice(-8)}`, passwordHash: '', passwordSalt: '', status: 'active', companyId: otherCompanyId },
+        { id: accountIds.admin, surface: 'admin', accountKey: `material-admin-${randomUUID()}`, phone: `133${String(Date.now()).slice(-8)}`, passwordHash: '', passwordSalt: '', status: 'active' },
+      ],
+    });
+    await runtime.prisma.rbacAccountRole.createMany({
+      data: [
+        { accountId: accountIds.enterpriseOwner, roleId: enterpriseAdminRole.id },
+        { accountId: accountIds.enterpriseOther, roleId: enterpriseAdminRole.id },
+        { accountId: accountIds.admin, roleId: platformAdminRole.id },
+      ],
+    });
+    await runtime.prisma.authSession.createMany({
+      data: [
+        { token: miniappOwnerToken, surface: 'miniapp', accountId: accountIds.miniappOwner, userId: miniappOwnerUserId, mustChangePassword: false },
+        { token: miniappOtherToken, surface: 'miniapp', accountId: accountIds.miniappOther, userId: miniappOtherUserId, mustChangePassword: false },
+        { token: enterpriseOwnerToken, surface: 'enterprise', accountId: accountIds.enterpriseOwner, companyId, mustChangePassword: false },
+        { token: enterpriseOtherToken, surface: 'enterprise', accountId: accountIds.enterpriseOther, companyId: otherCompanyId, mustChangePassword: false },
+        { token: adminToken, surface: 'admin', accountId: accountIds.admin, mustChangePassword: false },
+      ],
+    });
+    const now = new Date();
+    await runtime.prisma.companyOnboardingAuditTask.create({
+      data: {
+        id: `material-onboarding-${randomUUID()}`,
+        auditType: 'company_onboarding', companyId, adminMobile: '13800000000', companyName: '受控下载企业',
+        unifiedSocialCreditCode: `91330100${randomUUID().replace(/-/g, '').slice(0, 10)}`,
+        legalPersonName: '企业负责人', companyNature: '民营企业', industry: '互联网/软件/信息技术', registeredAddress: '杭州市西湖区',
+        accessibilityTags: [], recruitmentContactName: '招聘联系人', recruitmentContactMobile: '13800000000',
+        authStatus: 'approved', status: 'approved', submittedAt: now, reviewedAt: now, latestUpdatedAt: now,
+        uniqueKey: `material-onboarding-${companyId}`,
+      },
+    });
+    await runtime.prisma.companyOnboardingAuditTask.create({
+      data: {
+        id: `material-onboarding-${randomUUID()}`,
+        auditType: 'company_onboarding', companyId: otherCompanyId, adminMobile: '13800000001', companyName: '其他受控下载企业',
+        unifiedSocialCreditCode: `91330100${randomUUID().replace(/-/g, '').slice(0, 10)}`,
+        legalPersonName: '企业负责人', companyNature: '民营企业', industry: '互联网/软件/信息技术', registeredAddress: '杭州市西湖区',
+        accessibilityTags: [], recruitmentContactName: '招聘联系人', recruitmentContactMobile: '13800000001',
+        authStatus: 'approved', status: 'approved', submittedAt: now, reviewedAt: now, latestUpdatedAt: now,
+        uniqueKey: `material-onboarding-${otherCompanyId}`,
+      },
+    });
     await seedMaterialFixtures(runtime.prisma, {
       disabilityApplicationId,
       disabilityAuditTaskId,
@@ -222,27 +294,27 @@ async function main() {
       headers: { authorization: `Bearer ${miniappOwnerToken}` },
       redirect: 'manual',
     });
-    assert.equal(ownerMiniapp.status, 302);
-    assert.equal(
-      ownerMiniapp.headers.get('location'),
-      `/materials/dev/${encodeURIComponent(miniappOwnerUserId)}/certificate.png`,
-    );
+    assert.equal(ownerMiniapp.status, 200);
+    assert.deepEqual(Buffer.from(await ownerMiniapp.arrayBuffer()), certificateBytes);
 
     const spoofedMiniappHeader = await fetch(`${runtime.baseUrl}/api/v1/materials/${encodeURIComponent(disabilityMaterialId)}/miniapp`, {
       headers: {
         authorization: `Bearer ${miniappOwnerToken}`,
         'x-miniapp-session-user-id': miniappOtherUserId,
+        'x-admin-session-role-code': PlatformRoleCode.PlatformAdmin,
+        'x-enterprise-session-role-code': EnterpriseRoleCode.Admin,
       },
       redirect: 'manual',
     });
-    assert.equal(spoofedMiniappHeader.status, 302);
-    assert.equal(
-      spoofedMiniappHeader.headers.get('location'),
-      `/materials/dev/${encodeURIComponent(miniappOwnerUserId)}/certificate.png`,
-    );
+    assert.equal(spoofedMiniappHeader.status, 200);
+    assert.deepEqual(Buffer.from(await spoofedMiniappHeader.arrayBuffer()), certificateBytes);
 
     const crossMiniapp = await fetch(`${runtime.baseUrl}/api/v1/materials/${encodeURIComponent(disabilityMaterialId)}/miniapp`, {
-      headers: { authorization: `Bearer ${miniappOtherToken}` },
+      headers: {
+        authorization: `Bearer ${miniappOtherToken}`,
+        'x-admin-session-role-code': PlatformRoleCode.PlatformAdmin,
+        'x-enterprise-session-role-code': EnterpriseRoleCode.Admin,
+      },
       redirect: 'manual',
     });
     assert.equal(crossMiniapp.status, 403);
@@ -255,14 +327,18 @@ async function main() {
     });
 
     const headerMiniapp = await fetch(`${runtime.baseUrl}/api/v1/materials/${encodeURIComponent(disabilityMaterialId)}/miniapp`, {
-      headers: { 'x-miniapp-session-user-id': miniappOwnerUserId },
+      headers: {
+        'x-miniapp-session-user-id': miniappOwnerUserId,
+        'x-admin-session-role-code': PlatformRoleCode.PlatformAdmin,
+        'x-enterprise-session-role-code': EnterpriseRoleCode.Admin,
+      },
       redirect: 'manual',
     });
     assert.equal(headerMiniapp.status, 401);
     assert.deepEqual(await headerMiniapp.json() as ApiErrorBody, {
       success: false,
       error: {
-        code: 'AUTH_REQUEST_CONTEXT_REQUIRED',
+        code: 'AUTH_SESSION_INVALID',
         message: '登录状态已失效',
       },
     });
@@ -280,11 +356,8 @@ async function main() {
         redirect: 'manual',
       },
     );
-    assert.equal(ownerUnassociatedMiniapp.status, 302);
-    assert.equal(
-      ownerUnassociatedMiniapp.headers.get('location'),
-      `/materials/dev/${encodeURIComponent(miniappOwnerUserId)}/resume-unassociated.pdf`,
-    );
+    assert.equal(ownerUnassociatedMiniapp.status, 200);
+    assert.deepEqual(Buffer.from(await ownerUnassociatedMiniapp.arrayBuffer()), unassociatedResumeBytes);
 
     const crossUnassociatedMiniapp = await fetch(
       `${runtime.baseUrl}/api/v1/materials/${encodeURIComponent(unassociatedAttachmentId)}/miniapp`,
@@ -337,17 +410,15 @@ async function main() {
       headers: { authorization: `Bearer ${enterpriseOwnerToken}` },
       redirect: 'manual',
     });
-    assert.equal(ownerEnterprise.status, 302);
-    assert.equal(
-      ownerEnterprise.headers.get('location'),
-      `/materials/dev/${encodeURIComponent(miniappOwnerUserId)}/resume.pdf`,
-    );
+    assert.equal(ownerEnterprise.status, 200);
+    assert.deepEqual(Buffer.from(await ownerEnterprise.arrayBuffer()), resumeBytes);
 
     const adminRead = await fetch(`${runtime.baseUrl}/api/v1/materials/${encodeURIComponent(disabilityMaterialId)}/admin`, {
       headers: { authorization: `Bearer ${adminToken}` },
       redirect: 'manual',
     });
-    assert.equal(adminRead.status, 302);
+    assert.equal(adminRead.status, 200);
+    assert.deepEqual(Buffer.from(await adminRead.arrayBuffer()), certificateBytes);
 
     const crossEnterprise = await fetch(`${runtime.baseUrl}/api/v1/materials/${encodeURIComponent(attachmentId)}/enterprise`, {
       headers: { authorization: `Bearer ${enterpriseOtherToken}` },
@@ -362,9 +433,18 @@ async function main() {
       },
     });
   } finally {
+    await runtime.prisma.resumeAttachment.deleteMany({ where: { id: { in: [attachmentId, unassociatedAttachmentId] } } });
+    await runtime.prisma.application.deleteMany({ where: { id: enterpriseApplicationId } });
+    await runtime.prisma.job.deleteMany({ where: { id: jobId } });
+    await runtime.prisma.disabilityCertificationMaterial.deleteMany({ where: { id: disabilityMaterialId } });
+    await runtime.prisma.disabilityCertificationApplication.deleteMany({ where: { id: disabilityApplicationId } });
+    await runtime.prisma.materialContent.deleteMany({ where: { fileId: { in: [disabilityMaterialId, attachmentId, unassociatedAttachmentId] } } });
+    await runtime.prisma.authSession.deleteMany({ where: { accountId: { in: Object.values(accountIds) } } });
+    await runtime.prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: Object.values(accountIds) } } });
+    await runtime.prisma.authAccount.deleteMany({ where: { id: { in: Object.values(accountIds) } } });
+    await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId: { in: [companyId, otherCompanyId] } } });
     await runtime.app.close();
     process.env.NUNYI_API_SESSION_SOURCE_MODE = originalMode;
-    process.env.NUNYI_API_REAL_SESSION_RECORDS = originalRealSessions;
     process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = originalSeedFlag;
   }
 }
