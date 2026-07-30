@@ -33,12 +33,14 @@ assert.doesNotMatch(profilePage, /loadProfileTodoSummary|todoSummary/, 'profile 
 assert.match(profilePage, /function retryProfileRuntime\(\)[\s\S]*refreshProfileRuntime\(\)/, 'profile error retry must reuse the profile runtime read flow');
 assert.match(accountCard, /aria-label="编辑个人信息"[\s\S]*@tap="\$emit\('tap'\)"/, 'profile account card must expose the personal-info edit target');
 assert.match(accountCard, /<EntityAvatar[\s\S]*@tap\.stop/, 'avatar tap must not bubble into personal-info navigation');
-assert.doesNotMatch(accountCard, /disabilityType|disabilityLevel/, 'account card must not expose disability category or level');
+assert.doesNotMatch(accountCard, /disabilityType|disabilityLevel|disabilityAuthStatus|disabilityAuthStatusTone|disabilityCertificationEntry/, 'account card must not expose disability information or certification state');
 assert.match(largeMode, /accountTap: \[\][\s\S]*aria-label="编辑个人信息"[\s\S]*@tap="\$emit\('accountTap'\)"/, 'large mode must keep the same personal-info edit target');
-assert.doesNotMatch(largeMode, /disabilityType|disabilityLevel/, 'large mode account card must not expose disability category or level');
+assert.doesNotMatch(largeMode, /disabilityType|disabilityLevel|disabilityAuthStatus|disabilityAuthStatusTone/, 'large mode account card must not expose disability information or certification state');
 assert.match(largeMode, /在线简历完善度/, 'large mode must use the online resume completeness label');
 assert.match(resumeCard, /在线简历完善度/, 'normal mode must use the online resume completeness label');
 assert.match(profileAdapter, /title: '残障认证'/, 'profile certification title must use the candidate-facing label');
+assert.match(profilePage, /<ProfileCertificationEntry[\s\S]*:entry="profile\.disabilityCertificationEntry"/, 'disability certification must remain a separate entry below the account summary');
+assert.match(largeMode, /<ProfileCertificationEntry[\s\S]*:entry="profile\.disabilityCertificationEntry"/, 'large mode must retain the separate disability certification entry');
 assert.doesNotMatch(certificationEntry, /profile-cert-entry__pending|entry\.pendingCopy/, 'certification entry must not render the redundant pending explanation');
 
 console.info('miniapp profile runtime truth verification passed');
