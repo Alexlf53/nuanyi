@@ -89,19 +89,16 @@ export class AdminJobPostingApplicationService {
     }
   }
 
-  review(
+  async review(
     auditTaskId: string,
     requestContext: RequestContext,
     body: ReviewAdminJobPostingRequestDto,
-  ): AdminJobPostingDetailDto | Promise<AdminJobPostingDetailDto> {
+  ): Promise<AdminJobPostingDetailDto> {
     try {
       const session = this.adminSessionService.fromRequestContext(requestContext);
       this.adminSessionService.assertReviewerScope(session, body.reviewerId);
 
-      const reviewed = this.reviewOne(auditTaskId, session.accountId, body);
-      return reviewed instanceof Promise
-        ? reviewed.catch((error) => mapJobPostingDomainError(error))
-        : reviewed;
+      return await this.reviewOne(auditTaskId, session.accountId, body);
     } catch (error) {
       mapJobPostingDomainError(error);
     }
