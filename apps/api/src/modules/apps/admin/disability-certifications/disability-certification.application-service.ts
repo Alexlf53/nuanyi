@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { DisabilityCertificationMaterialDto } from '@nuanyi/shared-kernel';
+import { DisabilityCertificationAuditMaterialDto } from '@nuanyi/shared-kernel';
 import { toPageMeta } from '../../../../common/dto/pagination.dto';
 import { mapDisabilityCertificationDomainError } from '../../disability-certification-error.mapper';
 import { DisabilityCertificationAuditTask } from '../../../domain/disability-certification/disability-certification.contracts';
@@ -187,6 +187,7 @@ export class AdminDisabilityCertificationApplicationService {
       rejectReason: task.rejectReason,
       riskResult: task.riskResult,
       materialCount: task.materials.length,
+      materials: task.materials.map(toAuditMaterial),
     };
   }
 
@@ -195,7 +196,6 @@ export class AdminDisabilityCertificationApplicationService {
       ...this.toListItem(task),
       certificateValidFrom: task.certificateValidFrom,
       certificateValidTo: task.certificateValidTo,
-      materials: task.materials.map(toPublicMaterial),
       statusHistory: await this.domainService.getStatusHistory(task.auditTaskId),
     };
   }
@@ -244,11 +244,12 @@ function isRequestContext(input: AdminSessionInput): input is RequestContext {
   return 'actor' in input && 'source' in input && 'roles' in input && 'permissions' in input;
 }
 
-function toPublicMaterial(
+function toAuditMaterial(
   material: DisabilityCertificationAuditTask['materials'][number],
-): DisabilityCertificationMaterialDto {
+): DisabilityCertificationAuditMaterialDto {
   return {
-    materialId: material.materialId,
+    fileId: material.materialId,
+    materialType: material.materialType,
     fileName: material.fileName,
     mimeType: material.mimeType,
     fileSize: material.fileSize,

@@ -203,6 +203,28 @@ async function main() {
     const deniedCompanyRead = await request<ApiError>(baseUrl, `/api/v1/materials/${logo.fileId}/admin`, { headers: bearer(deniedAdmin.token) });
     assert.equal(deniedCompanyRead.status, 403);
 
+    const anonymousDisabilityAudit = await request<ApiError>(baseUrl, `/api/v1/admin/disability-certification-audit-tasks/${disability.body.data.certification.auditTaskId}`);
+    assert.equal(anonymousDisabilityAudit.status, 401);
+    const deniedDisabilityAudit = await request<ApiError>(baseUrl, `/api/v1/admin/disability-certification-audit-tasks/${disability.body.data.certification.auditTaskId}`, { headers: bearer(deniedAdmin.token) });
+    assert.equal(deniedDisabilityAudit.status, 403);
+    const disabilityAuditList = await request<ApiSuccess<{ items: Array<{ auditTaskId: string; materials: Array<{ fileId: string; materialType?: string }> }> }>>(baseUrl, '/api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=20', { headers: bearer(admin.token) });
+    assert.equal(disabilityAuditList.status, 200, JSON.stringify(disabilityAuditList.body));
+    const listedDisability = disabilityAuditList.body.data.items.find((item) => item.auditTaskId === disability.body.data.certification.auditTaskId);
+    assert.deepEqual(
+      listedDisability?.materials.map((material) => material.fileId).sort(),
+      [front.fileId, back.fileId].sort(),
+    );
+    const disabilityAudit = await request<ApiSuccess<{ materials: Array<{ fileId: string; materialType?: string; fileName: string }> }>>(baseUrl, `/api/v1/admin/disability-certification-audit-tasks/${disability.body.data.certification.auditTaskId}`, { headers: bearer(admin.token) });
+    assert.equal(disabilityAudit.status, 200, JSON.stringify(disabilityAudit.body));
+    assert.deepEqual(
+      disabilityAudit.body.data.materials.map((material) => material.fileId).sort(),
+      [front.fileId, back.fileId].sort(),
+    );
+    assert.equal(
+      disabilityAudit.body.data.materials.every((material) => !('materialId' in material)),
+      true,
+    );
+
     const orphan = await prisma.file.create({
       data: { id: `audit-material-orphan-${suffix}`, fileName: 'orphan.png', mimeType: 'image/png', fileSize: png.length, publicUrl: '/materials/dev/orphan/orphan.png', ownerType: 'company', ownerId: companyId, purpose: 'company_logo' },
     });
@@ -210,9 +232,12 @@ async function main() {
     assert.equal(orphanRead.status, 403);
     assert.equal(orphanRead.body.error.code, 'MATERIAL_ACCESS_FORBIDDEN');
 
-    const disabilityImage = await fetch(`${baseUrl}/api/v1/materials/${disability.body.data.certification.materials[0]!.materialId}/admin`, { headers: bearer(admin.token) });
-    assert.equal(disabilityImage.status, 200);
-    assert.deepEqual(Buffer.from(await disabilityImage.arrayBuffer()), png);
+    for (const material of disabilityAudit.body.data.materials) {
+      const disabilityImage = await fetch(`${baseUrl}/api/v1/materials/${material.fileId}/admin`, { headers: bearer(admin.token) });
+      assert.equal(disabilityImage.status, 200);
+      assert.equal(disabilityImage.headers.get('content-type'), 'image/png');
+      assert.deepEqual(Buffer.from(await disabilityImage.arrayBuffer()), png);
+    }
 
     await prisma.disabilityCertificationApplication.update({
       where: { auditTaskId: disability.body.data.certification.auditTaskId },

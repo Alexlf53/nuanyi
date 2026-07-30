@@ -6,7 +6,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { AuditStatus, AuditType, PlatformRoleCode } from '@nuanyi/shared-kernel';
+import { AuditStatus, AuditType, PlatformPermissionCode, PlatformRoleCode } from '@nuanyi/shared-kernel';
 import { AdminDisabilityCertificationApplicationService } from '../src/modules/apps/admin/disability-certifications/disability-certification.application-service';
 import { AdminDisabilityCertificationController } from '../src/modules/apps/admin/disability-certifications/disability-certification.controller';
 import { DisabilityCertificationDomainService } from '../src/modules/domain/disability-certification/disability-certification.domain-service';
@@ -17,16 +17,17 @@ import {
 import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
 import {
   EnvRealSessionSource,
+  HeaderSessionAdapter,
   RealSessionAdapter,
 } from '../src/modules/foundation/auth/session-adapter';
-import { RequestContext } from '../src/modules/foundation/auth/request-context';
+import { RequestContext, createRequestContext } from '../src/modules/foundation/auth/request-context';
 import { StationMessageRepository } from '../src/modules/foundation/messages/station-message.repository';
 import { StationMessageService } from '../src/modules/foundation/messages/station-message.service';
 
 function createService() {
   return new AdminDisabilityCertificationApplicationService(
     new DisabilityCertificationDomainService(new DisabilityCertificationRepository()),
-    new AdminSessionService(),
+    new AdminSessionService(new HeaderSessionAdapter()),
     new StationMessageService(new StationMessageRepository()),
   );
 }
@@ -50,10 +51,15 @@ function createRealSessionService() {
   );
 }
 
-const DEFAULT_ADMIN_SCOPE = { accountId: 'admin-demo-1' };
+const DEFAULT_ADMIN_SCOPE = createAdminRequestContext();
 
 function createAdminRequestContext(accountId = 'admin-demo-1', roleCode: PlatformRoleCode = PlatformRoleCode.PlatformAdmin): RequestContext {
-  return new AdminSessionService().resolve({ accountId, roleCode }).requestContext;
+  return createRequestContext({
+    source: 'admin',
+    actor: { actorId: accountId, actorType: 'platform_admin', accountId },
+    roles: [roleCode],
+    permissions: [PlatformPermissionCode.AuditRead, PlatformPermissionCode.AuditReview],
+  });
 }
 
 function assertNoMaterialUrlLeak(value: unknown) {
@@ -66,9 +72,10 @@ function assertNoMaterialUrlLeak(value: unknown) {
 
 function assertPublicMaterialMetadata(material: unknown) {
   assert.deepEqual(Object.keys(material as Record<string, unknown>).sort(), [
+    'fileId',
     'fileName',
     'fileSize',
-    'materialId',
+    'materialType',
     'mimeType',
     'uploadedAt',
   ]);
@@ -89,6 +96,7 @@ async function runSharedDtoShapeContract() {
   assert.equal(JSON.stringify(list.items[0]).includes('13812345678'), false);
   assert.equal(list.items[0]?.certificateNumberMasked, '3301********1234');
   assert.equal(list.items[0]?.materialCount, 1);
+  assertPublicMaterialMetadata(list.items[0]?.materials[0]);
 
   const detail = await service.get('disability-certification-audit-1', DEFAULT_ADMIN_SCOPE);
   assert.equal(detail.materials.length, 1);
