@@ -57,6 +57,7 @@ import {
   initialQuery,
   JobAuditStatusText,
   JobPublishStatusText,
+  getEnterpriseJobBatchPublishJobIds,
   getEnterpriseJobBatchPublishResultMessage,
   type JobQueryFormValues,
   type EnterpriseJobStatusTabKey,
@@ -279,11 +280,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   );
   const batchPublishRunning = runningActionKey === 'batch-publish';
 
-  async function handleBatchPublish() {
-    if (selectedPublishableJobs.length === 0) {
-      return;
-    }
-
+  async function handleBatchPublish(jobIds: string[]) {
     if (certificationGateLoading || certificationGateError || !canManageJobs) {
       messageApi.warning(certificationGateError ?? enterpriseJobCertificationRequiredMessage);
       return;
@@ -292,7 +289,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
     setRunningActionKey('batch-publish');
     try {
       const result = await batchPublishEnterpriseJobs(
-        selectedPublishableJobs.map((job) => job.jobId),
+        jobIds,
         sessionContext,
       );
       setSelectedJobKeys([]);
@@ -313,9 +310,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   }
 
   function openBatchPublishConfirm() {
-    if (selectedPublishableJobs.length === 0) {
-      return;
-    }
+    const jobIds = getEnterpriseJobBatchPublishJobIds(selectedPublishableJobs);
 
     modalApi.confirm({
       title: '确认批量上架职位？',
@@ -323,7 +318,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       okText: '批量上架',
       cancelText: '取消',
       centered: true,
-      onOk: handleBatchPublish,
+      onOk: () => handleBatchPublish(jobIds),
     });
   }
 

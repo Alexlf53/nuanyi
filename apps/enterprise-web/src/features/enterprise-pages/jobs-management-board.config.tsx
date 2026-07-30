@@ -83,6 +83,12 @@ export function canSelectEnterpriseJobForBatchPublish(
   return resolveEnterpriseJobActionPermission({ job, action: 'publish', permissions }).enabled;
 }
 
+export function getEnterpriseJobBatchPublishJobIds(
+  jobs: readonly Pick<EnterpriseJobRecord, 'jobId'>[],
+): string[] {
+  return jobs.map((job) => job.jobId);
+}
+
 export function getEnterpriseJobBatchPublishResultMessage(
   items: EnterpriseJobBatchPublishResponseDto['items'],
 ): { content: string; type: 'success' | 'warning' } {
