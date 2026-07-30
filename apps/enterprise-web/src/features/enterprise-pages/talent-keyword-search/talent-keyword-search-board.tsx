@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { formatEnterpriseJobTime } from '../jobs/job-mapper';
 import { useEnterpriseListRequestSequence } from '../list-request-sequence';
 import { CandidateResumeDrawer } from '../candidates/candidate-resume-drawer';
+import { createTalentKeywordSearchActionColumn } from '../talent-search-action-columns';
 import { isEnterpriseNetworkBusyMessage } from '../../enterprise-session/enterprise-api-error';
 import { searchEnterpriseTalentByKeyword } from './talent-keyword-search-api';
 import type { TalentKeywordSearchQuery, TalentKeywordSearchRecord } from './talent-keyword-search-contract';
@@ -16,6 +17,33 @@ const workYears = ['应届生', '1年以内', '1-3年', '3-5年', '5-10年', '10
 const education = ['初中及以下', '高中/中专', '大专', '本科', '硕士', '博士'];
 const disabilityTypes = ['视力残疾', '听力残疾', '言语残疾', '肢体残疾', '智力残疾', '精神残疾', '多重残疾'];
 const disabilityLevels = ['一级', '二级', '三级', '四级'];
+
+export function createTalentKeywordSearchColumns(input: {
+  sort: TalentKeywordSearchQuery['sort'];
+  onOpenDetail: (candidateId: string) => void;
+}): ColumnsType<TalentKeywordSearchRecord> {
+  return [
+    { title: '候选人', dataIndex: 'candidateName', key: 'candidateName' },
+    { title: '学历', dataIndex: 'highestEducation', key: 'highestEducation' },
+    { title: '工作年限', dataIndex: 'workYears', key: 'workYears' },
+    { title: '期望薪资', dataIndex: 'expectedSalary', key: 'expectedSalary' },
+    {
+      title: '匹配度',
+      key: 'matchScore',
+      sorter: true,
+      sortOrder: input.sort === 'match' ? 'descend' : null,
+      render: (_, row) => <Tag color="blue">{row.matchScore}</Tag>,
+    },
+    {
+      title: '简历更新时间',
+      key: 'updatedAt',
+      sorter: true,
+      sortOrder: input.sort === 'updated_at' ? 'descend' : null,
+      render: (_, row) => formatEnterpriseJobTime(row.updatedAt),
+    },
+    createTalentKeywordSearchActionColumn<TalentKeywordSearchRecord>(input.onOpenDetail),
+  ];
+}
 
 export function TalentKeywordSearchBoard({ session }: { session: EnterpriseSession }) {
   const [form] = Form.useForm<TalentKeywordSearchQuery>();
@@ -60,33 +88,10 @@ export function TalentKeywordSearchBoard({ session }: { session: EnterpriseSessi
     return () => { active = false; invalidate(); };
   }, []);
 
-  const columns: ColumnsType<TalentKeywordSearchRecord> = [
-    { title: '候选人', dataIndex: 'candidateName', key: 'candidateName' },
-    { title: '学历', dataIndex: 'highestEducation', key: 'highestEducation' },
-    { title: '工作年限', dataIndex: 'workYears', key: 'workYears' },
-    { title: '期望薪资', dataIndex: 'expectedSalary', key: 'expectedSalary' },
-    {
-      title: '操作',
-      key: 'actions',
-      fixed: 'right',
-      width: 112,
-      render: (_, row) => <Button type="link" onClick={() => setDetailCandidateId(row.candidateId)}>查看简历</Button>,
-    },
-    {
-      title: '匹配度',
-      key: 'matchScore',
-      sorter: true,
-      sortOrder: query.sort === 'match' ? 'descend' : null,
-      render: (_, row) => <Tag color="blue">{row.matchScore}</Tag>,
-    },
-    {
-      title: '简历更新时间',
-      key: 'updatedAt',
-      sorter: true,
-      sortOrder: query.sort === 'updated_at' ? 'descend' : null,
-      render: (_, row) => formatEnterpriseJobTime(row.updatedAt),
-    },
-  ];
+  const columns = createTalentKeywordSearchColumns({
+    sort: query.sort,
+    onOpenDetail: (candidateId) => setDetailCandidateId(candidateId),
+  });
 
   const handleTableChange: TableProps<TalentKeywordSearchRecord>['onChange'] = (_, __, sorter, extra) => {
     if (extra.action !== 'sort') return;

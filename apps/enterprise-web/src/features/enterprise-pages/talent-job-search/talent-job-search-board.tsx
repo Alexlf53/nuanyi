@@ -10,8 +10,45 @@ import { useEnterpriseListRequestSequence } from '../list-request-sequence';
 import { searchEnterpriseTalentByJob } from './talent-job-search-api';
 import type { TalentJobSearchQuery, TalentJobSearchRecord } from './talent-job-search-contract';
 import { CandidateResumeDrawer } from '../candidates/candidate-resume-drawer';
+import { createTalentJobSearchActionColumn } from '../talent-search-action-columns';
 
 const initialQuery: TalentJobSearchQuery = { sort: 'match', page: 1, pageSize: 10 };
+
+export function createTalentJobSearchColumns(input: {
+  sort: TalentJobSearchQuery['sort'];
+  onOpenDetail: (candidateId: string) => void;
+}): ColumnsType<TalentJobSearchRecord> {
+  return [
+    { title: '候选人', dataIndex: 'candidateName', key: 'candidateName' },
+    { title: '学历', dataIndex: 'highestEducation', key: 'highestEducation' },
+    { title: '工作年限', dataIndex: 'workYears', key: 'workYears' },
+    { title: '期望薪资', dataIndex: 'expectedSalary', key: 'expectedSalary' },
+    { title: '所在城市', dataIndex: 'city', key: 'city' },
+    {
+      title: '匹配方式',
+      key: 'matchType',
+      render: (_, row) => row.matchType === 'exact'
+        ? <Tag color="green">精确匹配</Tag>
+        : row.matchType === 'expanded' ? <Tag>扩展匹配</Tag> : '未提供',
+    },
+    {
+      title: '匹配度',
+      dataIndex: 'matchScore',
+      key: 'matchScore',
+      sorter: true,
+      sortOrder: input.sort === 'match' ? 'descend' : null,
+      render: (value?: number) => value === undefined ? '未提供' : value,
+    },
+    {
+      title: '简历更新时间',
+      key: 'updatedAt',
+      sorter: true,
+      sortOrder: input.sort === 'updated_at' ? 'descend' : null,
+      render: (_, row) => formatEnterpriseJobTime(row.updatedAt),
+    },
+    createTalentJobSearchActionColumn<TalentJobSearchRecord>(input.onOpenDetail),
+  ];
+}
 
 export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }) {
   const [form] = Form.useForm<Pick<TalentJobSearchQuery, 'keyword'>>();
@@ -70,42 +107,10 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
     };
   }, []);
 
-  const columns: ColumnsType<TalentJobSearchRecord> = [
-    { title: '候选人', dataIndex: 'candidateName', key: 'candidateName' },
-    { title: '学历', dataIndex: 'highestEducation', key: 'highestEducation' },
-    { title: '工作年限', dataIndex: 'workYears', key: 'workYears' },
-    { title: '期望薪资', dataIndex: 'expectedSalary', key: 'expectedSalary' },
-    { title: '所在城市', dataIndex: 'city', key: 'city' },
-    {
-      title: '匹配方式',
-      key: 'matchType',
-      render: (_, row) => row.matchType === 'exact'
-        ? <Tag color="green">精确匹配</Tag>
-        : row.matchType === 'expanded' ? <Tag>扩展匹配</Tag> : '未提供',
-    },
-    {
-      title: '匹配度',
-      dataIndex: 'matchScore',
-      key: 'matchScore',
-      sorter: true,
-      sortOrder: sort === 'match' ? 'descend' : null,
-      render: (value?: number) => value === undefined ? '未提供' : value,
-    },
-    {
-      title: '简历更新时间',
-      key: 'updatedAt',
-      sorter: true,
-      sortOrder: sort === 'updated_at' ? 'descend' : null,
-      render: (_, row) => formatEnterpriseJobTime(row.updatedAt),
-    },
-    {
-      title: '操作',
-      key: 'actions',
-      fixed: 'right',
-      width: 144,
-      render: (_, row) => <Button type="link" onClick={() => setDetailCandidateId(row.candidateId)}>查看简历</Button>,
-    },
-  ];
+  const columns = createTalentJobSearchColumns({
+    sort,
+    onOpenDetail: (candidateId) => setDetailCandidateId(candidateId),
+  });
 
   const emptyContent = loading
     ? <Empty description="正在加载人才匹配" />
