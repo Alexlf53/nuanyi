@@ -358,15 +358,20 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
                   }}
                 />
                 <Space>
-                  {selectedPublishableJobs.length > 0 ? (
-                    <Button
-                      loading={batchPublishRunning}
-                      disabled={batchPublishRunning}
-                      onClick={openBatchPublishConfirm}
-                    >
-                      批量上架（{selectedPublishableJobs.length}）
-                    </Button>
-                  ) : null}
+                  <Button
+                    loading={batchPublishRunning}
+                    disabled={
+                      selectedPublishableJobs.length === 0
+                      || batchPublishRunning
+                      || !apiReady
+                      || certificationGateLoading
+                      || Boolean(certificationGateError)
+                      || !canManageJobs
+                    }
+                    onClick={openBatchPublishConfirm}
+                  >
+                    {selectedPublishableJobs.length > 0 ? `批量上架（${selectedPublishableJobs.length}）` : '批量上架'}
+                  </Button>
                   <Button
                     className={ENTERPRISE_TAB_ACTION_PRIMARY_CLASS_NAME}
                     type="primary"
