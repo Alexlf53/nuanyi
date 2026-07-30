@@ -491,7 +491,7 @@ export function EnterpriseJobPublishPage(input: {
           {certificationGateLoading || loading ? null : loadErrorMessage ? (
             <Empty
               description={loadErrorMessage}
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              image={Empty.PRESENTED_IMAGE_DEFAULT}
             >
               <Button onClick={() => router.push('/jobs')}>返回职位列表</Button>
             </Empty>

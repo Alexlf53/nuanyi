@@ -229,7 +229,7 @@ export function RolesManagementBoard() {
       title: '操作',
       key: 'actions',
       fixed: 'right',
-      width: 232,
+      width: 144,
       render: (_, row) => (
         <Space size={0} wrap>
           <Button

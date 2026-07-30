@@ -15,7 +15,7 @@ export function InterviewDetailStateShell(input: {
 
   if (input.errorMessage) {
     return (
-      <Empty description={input.errorMessage} image={Empty.PRESENTED_IMAGE_SIMPLE}>
+      <Empty description={input.errorMessage} image={Empty.PRESENTED_IMAGE_DEFAULT}>
         <Button icon={<ReloadOutlined />} onClick={input.onRetry}>
           重试加载
         </Button>

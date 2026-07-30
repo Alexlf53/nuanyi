@@ -343,7 +343,7 @@ export function renderJobsTableEmpty(input: {
 
   return (
     <Empty
-      image={Empty.PRESENTED_IMAGE_SIMPLE}
+      image={Empty.PRESENTED_IMAGE_DEFAULT}
       description={hasSubmittedFilters ? '暂无符合条件的职位' : '暂无职位数据'}
     />
   );
@@ -431,7 +431,7 @@ export function createJobColumns(input: {
       title: '操作',
       key: 'actions',
       fixed: 'right',
-      width: 148,
+      width: 144,
       render: (_: unknown, row: EnterpriseJobRecord) => {
         const editAction = resolveEnterpriseJobActionPermission({ job: row, action: 'edit', permissions: input.permissions });
         const submitAction = resolveEnterpriseJobActionPermission({ job: row, action: 'submit_for_review', permissions: input.permissions });

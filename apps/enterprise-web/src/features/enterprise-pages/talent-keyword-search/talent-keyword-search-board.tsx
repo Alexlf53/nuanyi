@@ -1,7 +1,7 @@
 'use client';
 
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
-import { Button, Card, Empty, Form, InputNumber, Select, Space, Table, Tag, message } from 'antd';
+import { Button, Card, Empty, Form, InputNumber, Select, Space, Table, Tabs, Tag, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useRef, useState } from 'react';
 
@@ -83,10 +83,31 @@ export function TalentKeywordSearchBoard() {
             <Form.Item label="就职公司" name="companies"><Select mode="tags" style={{ width: 180 }} /></Form.Item>
             <Form.Item label="期望薪资区间" style={{ width: 220 }}><Space><Form.Item name="salaryMin" noStyle><InputNumber min={0} placeholder="最低" /></Form.Item><Form.Item name="salaryMax" noStyle><InputNumber min={0} placeholder="最高" /></Form.Item></Space></Form.Item>
           </Space>
-          <Space><Button type="primary" htmlType="submit" icon={<SearchOutlined />}>查询</Button><Button icon={<ReloadOutlined />} onClick={() => { form.resetFields(); void load({ sort: 'match', page: 1, pageSize: 10 }); }}>重置</Button><Select value={query.sort} options={[{ label: '匹配度排序', value: 'match' }, { label: '简历更新时间', value: 'updated_at' }]} onChange={(sort) => void load({ ...queryRef.current, sort, page: 1 })} /></Space>
+          <Space><Button type="primary" htmlType="submit" icon={<SearchOutlined />}>查询</Button><Button icon={<ReloadOutlined />} onClick={() => { form.resetFields(); void load({ sort: 'match', page: 1, pageSize: 10 }); }}>重置</Button></Space>
         </Form>
       </Card>
-      <Card className="enterprise-list-card" title="人才搜索结果"><Table rowKey="candidateId" loading={loading} dataSource={rows} columns={columns} locale={{ emptyText: <Empty description={isEnterpriseNetworkBusyMessage(errorMessage) ? '暂无符合条件的人才' : errorMessage ?? '暂无符合条件的人才'} /> }} pagination={{ current: pageInfo.page, pageSize: pageInfo.pageSize, total: pageInfo.total, showSizeChanger: false, onChange: (page) => void load({ ...queryRef.current, page }) }} /></Card>
+      <Card className="enterprise-list-card" title="人才搜索结果">
+        <Tabs
+          activeKey={query.sort}
+          items={[
+            { key: 'match', label: '匹配度排序' },
+            { key: 'updated_at', label: '简历更新时间' },
+          ]}
+          onChange={(sort) => void load({
+            ...queryRef.current,
+            sort: sort === 'updated_at' ? 'updated_at' : 'match',
+            page: 1,
+          })}
+        />
+        <Table
+          rowKey="candidateId"
+          loading={loading}
+          dataSource={rows}
+          columns={columns}
+          locale={{ emptyText: <Empty description={isEnterpriseNetworkBusyMessage(errorMessage) ? '暂无符合条件的人才' : errorMessage ?? '暂无符合条件的人才'} /> }}
+          pagination={{ current: pageInfo.page, pageSize: pageInfo.pageSize, total: pageInfo.total, showSizeChanger: false, onChange: (page) => void load({ ...queryRef.current, page }) }}
+        />
+      </Card>
     </Space>
   </>;
 }

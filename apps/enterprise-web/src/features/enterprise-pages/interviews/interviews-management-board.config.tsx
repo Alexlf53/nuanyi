@@ -135,7 +135,7 @@ export function createInterviewColumns(input: {
       title: '操作',
       key: 'actions',
       fixed: 'right',
-      width: 164,
+      width: 144,
       render: (_: unknown, row: InterviewRecord) => (
         <InterviewActionRow
           actions={getInterviewActionDescriptors(row.status)}
@@ -158,7 +158,7 @@ export function renderInterviewTableEmpty(input: {
 }) {
   return (
     <Empty
-      image={Empty.PRESENTED_IMAGE_SIMPLE}
+      image={Empty.PRESENTED_IMAGE_DEFAULT}
       description={input.listErrorMessage ?? '暂无面试记录'}
     />
   );

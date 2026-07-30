@@ -72,7 +72,7 @@ export function CompanyTalentDevelopmentBoard({ session }: { session: Enterprise
         <Form form={form} layout="vertical" onFinish={handleSave}>
           <Card title="人才发展">
             <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-              {isEmpty ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂未填写人才发展" /> : null}
+              {isEmpty ? <Empty image={Empty.PRESENTED_IMAGE_DEFAULT} description="暂未填写人才发展" /> : null}
               <Form.Item name="talentDevelopment" style={{ marginBottom: 0 }}>
                 <Input.TextArea
                   rows={10}

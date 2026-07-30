@@ -319,7 +319,7 @@ export function createApplicationsColumns(input: {
       title: '操作',
       key: 'actions',
       fixed: 'right',
-      width: 164,
+      width: 144,
       render: (_: unknown, row: DeliveryRecord) => {
         return (
           <ApplicationActionRow
@@ -353,7 +353,7 @@ export function renderApplicationsTableEmpty(input: {
 
   return (
     <Empty
-      image={Empty.PRESENTED_IMAGE_SIMPLE}
+      image={Empty.PRESENTED_IMAGE_DEFAULT}
       description={input.listErrorMessage ?? (hasSubmittedFilters ? '暂无符合条件的简历' : '暂无收到的简历')}
     />
   );
@@ -380,7 +380,7 @@ export function renderDeliveryDetailContent(input: {
     return (
       <Empty
         description={input.detailErrorMessage}
-        image={Empty.PRESENTED_IMAGE_SIMPLE}
+        image={Empty.PRESENTED_IMAGE_DEFAULT}
       >
         {input.activeDeliveryId ? (
           <Button icon={<ReloadOutlined />} onClick={() => void input.onReloadDetail(input.activeDeliveryId!)}>
@@ -392,7 +392,7 @@ export function renderDeliveryDetailContent(input: {
   }
 
   if (!detailDelivery) {
-    return <Empty description="暂无简历详情" image={Empty.PRESENTED_IMAGE_SIMPLE} />;
+    return <Empty description="暂无简历详情" image={Empty.PRESENTED_IMAGE_DEFAULT} />;
   }
 
   const attachmentResumeId = detailDelivery.attachmentResumeId;
