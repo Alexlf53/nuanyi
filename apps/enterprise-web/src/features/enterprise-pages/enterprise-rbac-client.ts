@@ -294,7 +294,7 @@ function toEnterpriseRoleRecord(role: EnterpriseRbacRoleDto): EnterpriseRoleReco
     roleId: role.roleId,
     roleName: role.roleName,
     isSystemPreset: role.isSystemPreset,
-    status: role.statusLabel === '停用' ? 'disabled' : 'enabled',
+    status: role.roleStatus === 'disabled' ? 'disabled' : 'enabled',
     permissions: role.permissionCodes,
     updatedAt: role.updatedAtLabel,
     memberCount: role.memberCount,
