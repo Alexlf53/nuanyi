@@ -39,7 +39,6 @@ export interface InterviewRecord {
 }
 
 export type InterviewActionKey =
-  | 'wait_confirmation'
   | 'cancel_invitation'
   | 'mark_pending_interview'
   | 'mark_completed'
@@ -47,7 +46,7 @@ export type InterviewActionKey =
   | 'mark_not_passed'
   | 'reinvite';
 
-export type ExecutableInterviewActionKey = Exclude<InterviewActionKey, 'wait_confirmation'>;
+export type ExecutableInterviewActionKey = InterviewActionKey;
 
 export interface InterviewActionDescriptor {
   key: InterviewActionKey;

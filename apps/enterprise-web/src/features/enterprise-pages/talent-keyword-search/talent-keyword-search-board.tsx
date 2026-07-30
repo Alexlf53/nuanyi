@@ -1,8 +1,8 @@
 'use client';
 
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
-import { Button, Card, Empty, Form, InputNumber, Select, Space, Table, Tabs, Tag, message } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import { Button, Card, Empty, Form, InputNumber, Select, Space, Table, Tag, message } from 'antd';
+import type { ColumnsType, TableProps } from 'antd/es/table';
 import { useEffect, useRef, useState } from 'react';
 
 import { formatEnterpriseJobTime } from '../jobs/job-mapper';
@@ -63,9 +63,27 @@ export function TalentKeywordSearchBoard() {
     { title: '学历', dataIndex: 'highestEducation', key: 'highestEducation' },
     { title: '工作年限', dataIndex: 'workYears', key: 'workYears' },
     { title: '期望薪资', dataIndex: 'expectedSalary', key: 'expectedSalary' },
-    { title: '匹配度', key: 'matchScore', render: (_, row) => <Tag color="blue">{row.matchScore}</Tag> },
-    { title: '简历更新时间', key: 'updatedAt', render: (_, row) => formatEnterpriseJobTime(row.updatedAt) },
+    {
+      title: '匹配度',
+      key: 'matchScore',
+      sorter: true,
+      sortOrder: query.sort === 'match' ? 'descend' : null,
+      render: (_, row) => <Tag color="blue">{row.matchScore}</Tag>,
+    },
+    {
+      title: '简历更新时间',
+      key: 'updatedAt',
+      sorter: true,
+      sortOrder: query.sort === 'updated_at' ? 'descend' : null,
+      render: (_, row) => formatEnterpriseJobTime(row.updatedAt),
+    },
   ];
+
+  const handleTableChange: TableProps<TalentKeywordSearchRecord>['onChange'] = (_, __, sorter) => {
+    const activeSorter = Array.isArray(sorter) ? sorter[0] : sorter;
+    const sort = activeSorter.columnKey === 'updatedAt' ? 'updated_at' : 'match';
+    void load({ ...queryRef.current, sort, page: 1 });
+  };
 
   return <>
     {messageContextHolder}
@@ -87,18 +105,6 @@ export function TalentKeywordSearchBoard() {
         </Form>
       </Card>
       <Card className="enterprise-list-card" title="人才搜索结果">
-        <Tabs
-          activeKey={query.sort}
-          items={[
-            { key: 'match', label: '匹配度排序' },
-            { key: 'updated_at', label: '简历更新时间' },
-          ]}
-          onChange={(sort) => void load({
-            ...queryRef.current,
-            sort: sort === 'updated_at' ? 'updated_at' : 'match',
-            page: 1,
-          })}
-        />
         <Table
           rowKey="candidateId"
           loading={loading}
@@ -106,6 +112,7 @@ export function TalentKeywordSearchBoard() {
           columns={columns}
           locale={{ emptyText: <Empty description={isEnterpriseNetworkBusyMessage(errorMessage) ? '暂无符合条件的人才' : errorMessage ?? '暂无符合条件的人才'} /> }}
           pagination={{ current: pageInfo.page, pageSize: pageInfo.pageSize, total: pageInfo.total, showSizeChanger: false, onChange: (page) => void load({ ...queryRef.current, page }) }}
+          onChange={handleTableChange}
         />
       </Card>
     </Space>

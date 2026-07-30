@@ -44,11 +44,6 @@ const interviewActionRefreshWarningMessageMap: Record<ExecutableInterviewActionK
   reinvite: '已再次发起面试邀约，但列表刷新失败，请稍后重试',
 };
 
-export const interviewActionReadinessCopy = {
-  pending: '当前状态暂不可执行该操作',
-  waiting: '等待求职者确认',
-} as const;
-
 export function getInterviewActionRequestPath(
   interviewId: string,
   actionKey: ExecutableInterviewActionKey,

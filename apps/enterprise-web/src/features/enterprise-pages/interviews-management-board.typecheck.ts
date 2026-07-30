@@ -21,10 +21,8 @@ import {
   getInterviewDetail,
   getInterviewReinviteFormGapPolicy,
   getInterviewStatusPresentation,
-  interviewActionReadinessCopy,
   interviewStatusOptions,
   isExceptionInterviewStatus,
-  isExecutableInterviewActionKey,
   isPendingInterviewDisplayStatus,
   isReinvitableInterviewStatus,
   mapEnterpriseInterviewDtoForTypecheck,
@@ -168,9 +166,6 @@ const pendingConfirmationActions = getInterviewActionDescriptors(InterviewStatus
 if (!pendingConfirmationActions.some((item) => item.key === 'cancel_invitation' && item.disabled === false)) {
   throw new Error('Pending confirmation interviews must expose cancel invitation action for adapter execution.');
 }
-if (!pendingConfirmationActions.some((item) => item.key === 'wait_confirmation' && item.disabledReason === '等待求职者确认')) {
-  throw new Error('Pending confirmation interviews must expose wait confirmation placeholder message.');
-}
 
 const acceptedActions = getInterviewActionDescriptors(InterviewStatus.Accepted);
 if (!acceptedActions.some((item) => item.key === 'mark_passed')) {
@@ -212,9 +207,6 @@ if (!getInterviewActionDescriptors(reinvitableStatus).some((item) => item.key ==
   }
 }
 
-if (isExecutableInterviewActionKey('wait_confirmation')) {
-  throw new Error('wait_confirmation must stay as non-executable placeholder action.');
-}
 
 const markPassedPath = getInterviewActionRequestPath('interview-typecheck-1', 'mark_passed');
 if (markPassedPath !== '/enterprise/interviews/interview-typecheck-1/actions/mark-passed') {
@@ -240,9 +232,6 @@ if (Object.keys(reinviteRequest.body).length !== 0) {
   throw new Error('Interview reinvite request must remain empty-body minimal compatibility until contract lands.');
 }
 
-if (interviewActionReadinessCopy.waiting !== '等待求职者确认') {
-  throw new Error('Enterprise interview action readiness copy must keep waiting placeholder aligned.');
-}
 
 if (getInterviewActionSuccessMessage('mark_completed') !== '已通过兼容结果入口完成记录') {
   throw new Error('Enterprise interview complete action must stay marked as compatibility-only feedback.');
