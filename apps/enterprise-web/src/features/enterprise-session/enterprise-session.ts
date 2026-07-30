@@ -128,17 +128,12 @@ function isEnterpriseAuthSession(value: unknown): value is EnterpriseAuthSession
     && typeof session.mustChangePassword === 'boolean'
     && typeof session.companyId === 'string'
     && typeof session.accountId === 'string'
-    && isEnterprisePermissionCodeList(session.permissions)
-    && isEnterpriseRoleCodeList(session.roles);
+    && isNonEmptyStringList(session.permissions)
+    && isNonEmptyStringList(session.roles);
 }
 
-function isEnterprisePermissionCodeList(value: unknown): value is EnterprisePermissionCode[] {
-  return Array.isArray(value)
-    && value.every((permission) => Object.values(EnterprisePermissionCode).includes(permission as EnterprisePermissionCode));
-}
-
-function isEnterpriseRoleCodeList(value: unknown): value is EnterpriseRoleCode[] {
+function isNonEmptyStringList(value: unknown): value is string[] {
   return Array.isArray(value)
     && value.length > 0
-    && value.every((role) => Object.values(EnterpriseRoleCode).includes(role as EnterpriseRoleCode));
+    && value.every((item) => typeof item === 'string');
 }
