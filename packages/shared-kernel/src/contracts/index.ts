@@ -512,7 +512,7 @@ export type MiniappDisabilityCertificationStatus =
 export type DisabilityCertificationAuditActionCode = 'approve' | 'reject';
 
 export interface DisabilityCertificationMaterialDto {
-  materialId: string;
+  fileId: string;
   materialType?: DisabilityCertificationMaterialType;
   fileName: string;
   mimeType?: string;
@@ -717,22 +717,12 @@ export interface MiniappDisabilityCertificationCurrentDto {
   statusHistory: DisabilityCertificationAuditStatusHistoryDto[];
 }
 
-export interface SubmitMiniappDisabilityCertificationMaterialDto {
-  materialType: DisabilityCertificationMaterialType;
-  materialId?: string;
-  fileName: string;
-  fileUrl: string;
-  mimeType?: string;
-  fileSize?: number;
-}
-
 export interface SubmitMiniappDisabilityCertificationRequestDto {
   disabilityType: string;
   disabilityLevel?: string;
   certificateNumber?: string;
   certificateValidFrom?: string | null;
   certificateValidTo?: string | null;
-  materials?: SubmitMiniappDisabilityCertificationMaterialDto[];
 }
 
 export interface PrepareMiniappDisabilityCertificationUploadRequestDto {
@@ -767,7 +757,7 @@ export type MiniappDisabilityCertificationUploadPreparationDto =
 export interface CommitMiniappDisabilityCertificationMaterialUploadRequestDto extends PrepareMiniappDisabilityCertificationUploadRequestDto {
   fileId: string;
   uploadToken: string;
-  replaceMaterialId?: string;
+  replaceFileId?: string;
 }
 
 export interface MiniappDisabilityCertificationSubmissionResultDto {

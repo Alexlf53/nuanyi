@@ -123,8 +123,8 @@ export class DisabilityCertificationDomainService {
       certificateNumberMasked: maskCertificateNumber(normalized.certificateNumber),
       certificateValidFrom: normalized.certificateValidFrom,
       certificateValidTo: normalized.certificateValidTo,
-      materials: normalized.materials.map((material, index) => ({
-        materialId: material.materialId ?? `${applicationId}-material-${index + 1}`,
+      materials: normalized.materials.map((material) => ({
+        materialId: material.materialId,
         materialType: material.materialType,
         fileName: material.fileName,
         fileUrl: material.fileUrl,
@@ -297,7 +297,7 @@ export class DisabilityCertificationDomainService {
 
   private normalizeSubmission(input: SubmitDisabilityCertificationInput): SubmitDisabilityCertificationInput & {
     certificateNumber: string;
-    materials: NonNullable<SubmitDisabilityCertificationInput['materials']>;
+    materials: SubmitDisabilityCertificationInput['materials'];
   } {
     const disabilityType = input.disabilityType?.trim();
     const certificateNumber = input.certificateNumber?.trim() ?? '';

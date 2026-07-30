@@ -233,7 +233,7 @@ const miniappDisabilityCurrent: MiniappDisabilityCertificationCurrentDto = {
   certificateValidFrom: disabilityCertificationDetail.certificateValidFrom,
   certificateValidTo: disabilityCertificationDetail.certificateValidTo,
   materials: [{
-    materialId: 'material-1',
+    fileId: 'material-1',
     fileName: 'disability-certificate.png',
     mimeType: 'image/png',
     fileSize: 1024,
@@ -251,15 +251,6 @@ const submitMiniappDisabilityCertification: SubmitMiniappDisabilityCertification
   certificateNumber: '330106199001011234',
   certificateValidFrom: '2026-01-01',
   certificateValidTo: '2031-01-01',
-  materials: [
-    {
-      materialType: 'certificate_front',
-      fileName: 'disability-certificate.png',
-      fileUrl: 'https://assets.example.com/uploaded/disability-certificate.png',
-      mimeType: 'image/png',
-      fileSize: 1024,
-    },
-  ],
 };
 const miniappDisabilitySubmission: MiniappDisabilityCertificationSubmissionResultDto = {
   certification: miniappDisabilityCurrent,

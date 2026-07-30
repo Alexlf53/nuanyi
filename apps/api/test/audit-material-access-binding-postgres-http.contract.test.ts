@@ -179,7 +179,7 @@ async function main() {
       });
       assert.equal(committed.status, 201, JSON.stringify(committed.body));
     }
-    const disability = await request<ApiSuccess<{ certification: { auditTaskId: string; materials: Array<{ materialId: string }> } }>>(baseUrl, '/api/v1/miniapp/disability-certification/submissions', {
+    const disability = await request<ApiSuccess<{ certification: { auditTaskId: string; materials: Array<{ fileId: string }> } }>>(baseUrl, '/api/v1/miniapp/disability-certification/submissions', {
       method: 'POST', headers: jsonBearer(miniapp.token),
       body: JSON.stringify({ disabilityType: '肢体残疾', disabilityLevel: '三级', certificateNumber: '330106199001011234' }),
     });
@@ -255,11 +255,11 @@ async function main() {
     assert.equal(resubmittedDisability.status, 201, JSON.stringify(resubmittedDisability.body));
     assert.equal(resubmittedDisability.body.data.certification.auditTaskId, disability.body.data.certification.auditTaskId);
 
-    const disabilityAuditList = await request<ApiSuccess<DisabilityAuditList>>(baseUrl, '/api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=20', { headers: bearer(admin.token) });
-    assert.equal(disabilityAuditList.status, 200, JSON.stringify(disabilityAuditList.body));
-    const disabilityAudit = disabilityAuditList.body.data.items.find((item) => item.auditTaskId === disability.body.data.certification.auditTaskId);
-    assert.ok(disabilityAudit);
-    assert.equal(disabilityAudit.applicant.realName, '残疾认证重提姓名');
+    const resubmittedDisabilityAuditList = await request<ApiSuccess<DisabilityAuditList>>(baseUrl, '/api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=20', { headers: bearer(admin.token) });
+    assert.equal(resubmittedDisabilityAuditList.status, 200, JSON.stringify(resubmittedDisabilityAuditList.body));
+    const resubmittedDisabilityAudit = resubmittedDisabilityAuditList.body.data.items.find((item) => item.auditTaskId === disability.body.data.certification.auditTaskId);
+    assert.ok(resubmittedDisabilityAudit);
+    assert.equal(resubmittedDisabilityAudit.applicant.realName, '残疾认证重提姓名');
     const disabilityAuditDetail = await request<ApiSuccess<DisabilityAuditDetail>>(baseUrl, `/api/v1/admin/disability-certification-audit-tasks/${disability.body.data.certification.auditTaskId}`, { headers: bearer(admin.token) });
     assert.equal(disabilityAuditDetail.status, 200, JSON.stringify(disabilityAuditDetail.body));
     assert.equal(disabilityAuditDetail.body.data.applicant.realName, '残疾认证重提姓名');

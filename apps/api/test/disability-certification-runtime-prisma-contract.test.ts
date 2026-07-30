@@ -24,22 +24,6 @@ function validSubmission(overrides = {}) {
     certificateNumber: '330106199001011234',
     certificateValidFrom: '2026-01-01',
     certificateValidTo: '2031-01-01',
-    materials: [
-      {
-        materialType: 'certificate_front',
-        fileName: 'disability-certificate.png',
-        fileUrl: 'https://assets.example.com/uploads/disability-certificate.png',
-        mimeType: 'image/png',
-        fileSize: 1024,
-      },
-      {
-        materialType: 'certificate_back',
-        fileName: 'disability-certificate-back.png',
-        fileUrl: 'https://assets.example.com/uploads/disability-certificate-back.png',
-        mimeType: 'image/png',
-        fileSize: 1024,
-      },
-    ],
     ...overrides,
   };
 }
@@ -50,7 +34,13 @@ function adminContext(accountId: string) { return createRequestContext({ source:
 const candidateProfiles: CandidateProfileReader = {
   get: async () => ({ basicInfo: { name: '林小暖', mobile: '13812345678' } }),
 };
-const draftRepository = { list: async () => [], clear: async () => undefined };
+const draftRepository = {
+  list: async () => [
+    { id: 'runtime-front-file', materialType: 'certificate_front', fileName: 'disability-certificate.png', fileUrl: 'https://assets.example.com/uploads/disability-certificate.png', mimeType: 'image/png', fileSize: 1024, uploadToken: 'runtime-front-token', createdAt: new Date('2026-07-30T00:00:00.000Z') },
+    { id: 'runtime-back-file', materialType: 'certificate_back', fileName: 'disability-certificate-back.png', fileUrl: 'https://assets.example.com/uploads/disability-certificate-back.png', mimeType: 'image/png', fileSize: 1024, uploadToken: 'runtime-back-token', createdAt: new Date('2026-07-30T00:00:00.000Z') },
+  ],
+  clear: async () => undefined,
+};
 
 function assertNoPublicMaterialUrlLeak(value: unknown) {
   const text = JSON.stringify(value);
@@ -62,9 +52,9 @@ function assertNoPublicMaterialUrlLeak(value: unknown) {
 
 function assertPublicMaterialMetadata(material: unknown) {
   assert.deepEqual(Object.keys(material as Record<string, unknown>).sort(), [
+    'fileId',
     'fileName',
     'fileSize',
-    'materialId',
     'materialType',
     'mimeType',
     'uploadedAt',
