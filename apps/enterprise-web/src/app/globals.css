@@ -84,12 +84,41 @@ a {
   line-height: 20px;
 }
 
+.enterprise-member-grade-tag.ant-tag {
+  margin-inline-start: 8px;
+  margin-inline-end: 0;
+}
+
 .enterprise-header {
   height: auto;
   min-height: 64px;
   padding: 0 24px;
   background: #ffffff;
   border-bottom: 1px solid #f0f0f0;
+}
+
+.enterprise-header-account {
+  min-width: 0;
+}
+
+.enterprise-header-company-name,
+.enterprise-header-account-name {
+  max-width: 240px;
+  overflow: hidden;
+  color: #1f2937;
+  font-size: 14px;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.enterprise-header-company-name {
+  font-weight: 600;
+}
+
+.enterprise-header-account-name,
+.enterprise-header-account-divider {
+  color: #6b7280;
 }
 
 .enterprise-mobile-nav {
