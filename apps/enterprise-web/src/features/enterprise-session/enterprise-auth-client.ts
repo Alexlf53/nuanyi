@@ -1,5 +1,3 @@
-import { EnterprisePermissionCode, EnterpriseRoleCode } from '@nuanyi/shared-kernel';
-
 import type { EnterpriseAuthSession } from './enterprise-session';
 
 export interface EnterpriseLoginInput {
@@ -40,24 +38,24 @@ interface EnterpriseSmsCodeResult {
 }
 
 export async function loginEnterpriseByPassword(input: EnterpriseLoginInput): Promise<EnterpriseAuthSession> {
-  return requireEnterpriseSession(await requestAuth(enterpriseAuthActionEndpoints.passwordLogin, {
+  return requestAuth<EnterpriseAuthSession>(enterpriseAuthActionEndpoints.passwordLogin, {
     phone: input.phone.trim(),
     password: input.password,
-  }));
+  });
 }
 
 export async function loginEnterpriseBySms(input: EnterpriseSmsLoginInput): Promise<EnterpriseAuthSession> {
-  return requireEnterpriseSession(await requestAuth(enterpriseAuthActionEndpoints.smsLogin, {
+  return requestAuth<EnterpriseAuthSession>(enterpriseAuthActionEndpoints.smsLogin, {
     phone: input.phone.trim(),
     code: input.code.trim(),
-  }));
+  });
 }
 
 export async function sendEnterpriseSmsCode(phone: string, scene: 'login' | 'reset'): Promise<EnterpriseSmsCodeResult> {
-  return requireSmsCodeResult(await requestAuth(enterpriseAuthActionEndpoints.sendSmsCode, {
+  return requestAuth<EnterpriseSmsCodeResult>(enterpriseAuthActionEndpoints.sendSmsCode, {
     phone: phone.trim(),
     scene,
-  }));
+  });
 }
 
 export async function resetEnterprisePassword(input: EnterpriseResetPasswordInput): Promise<void> {
@@ -76,7 +74,7 @@ export async function changeEnterpriseCurrentPassword(nextPassword: string, toke
   );
 }
 
-async function requestAuth(path: string, body: object): Promise<unknown> {
+async function requestAuth<T>(path: string, body: object): Promise<T> {
   const response = await fetch(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -87,7 +85,7 @@ async function requestAuth(path: string, body: object): Promise<unknown> {
     throw new EnterpriseAuthApiError(await readErrorMessage(response), response.status);
   }
 
-  return response.json() as Promise<unknown>;
+  return response.json() as Promise<T>;
 }
 
 async function requestAuthWithoutResponse(path: string, body: object, headers: HeadersInit): Promise<void> {
@@ -100,55 +98,6 @@ async function requestAuthWithoutResponse(path: string, body: object, headers: H
   if (!response.ok) {
     throw new EnterpriseAuthApiError(await readErrorMessage(response), response.status);
   }
-}
-
-function requireEnterpriseSession(value: unknown): EnterpriseAuthSession {
-  if (
-    !value
-    || typeof value !== 'object'
-    || typeof (value as Partial<EnterpriseAuthSession>).token !== 'string'
-    || typeof (value as Partial<EnterpriseAuthSession>).mustChangePassword !== 'boolean'
-    || !Array.isArray((value as Partial<EnterpriseAuthSession>).permissions)
-    || !(value as Partial<EnterpriseAuthSession>).permissions?.every((permission) => Object.values(EnterprisePermissionCode).includes(permission))
-    || typeof (value as Partial<EnterpriseAuthSession>).companyId !== 'string'
-    || typeof (value as Partial<EnterpriseAuthSession>).accountId !== 'string'
-    || typeof (value as Partial<EnterpriseAuthSession>).registeredCompanyName !== 'string'
-    || typeof (value as Partial<EnterpriseAuthSession>).accountName !== 'string'
-    || !hasEnterpriseRoles(value as Partial<EnterpriseAuthSession>)
-  ) {
-    throw new EnterpriseAuthApiError('登录接口响应格式错误', 502);
-  }
-
-  const session = value as EnterpriseAuthSession;
-  if (
-    !session.registeredCompanyName.trim()
-    || !session.accountName.trim()
-    || (session.certifiedCompanyName !== undefined && typeof session.certifiedCompanyName !== 'string')
-  ) {
-    throw new EnterpriseAuthApiError('登录接口响应格式错误', 502);
-  }
-
-  return value as EnterpriseAuthSession;
-}
-
-function hasEnterpriseRoles(value: Partial<EnterpriseAuthSession>): boolean {
-  return Array.isArray(value.roles)
-    && value.roles.length > 0
-    && value.roles.every((role) => Object.values(EnterpriseRoleCode).includes(role));
-}
-
-function requireSmsCodeResult(value: unknown): EnterpriseSmsCodeResult {
-  if (
-    !value
-    || typeof value !== 'object'
-    || typeof (value as Partial<EnterpriseSmsCodeResult>).phone !== 'string'
-    || typeof (value as Partial<EnterpriseSmsCodeResult>).code !== 'string'
-    || typeof (value as Partial<EnterpriseSmsCodeResult>).expiresAt !== 'string'
-  ) {
-    throw new EnterpriseAuthApiError('验证码接口响应格式错误', 502);
-  }
-
-  return value as EnterpriseSmsCodeResult;
 }
 
 async function readErrorMessage(response: Response): Promise<string> {

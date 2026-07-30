@@ -1,8 +1,8 @@
-import { CompanyAuthStatus, type EnterpriseSession } from '@nuanyi/shared-kernel';
+import { CompanyAuthStatus, EnterprisePermissionCode, type EnterpriseSession } from '@nuanyi/shared-kernel';
 
 import {
   createCompanyOnboardingSessionContext,
-  getCurrentCompanyOnboarding,
+  getCurrentCompanyProfile,
 } from '../company/company-onboarding-api-adapter';
 import { getCompanyOnboardingReviewStatusForDisplay } from '../company/company-onboarding-audit-flags';
 import type { CompanyOnboardingState } from '../company/company-onboarding-model';
@@ -12,6 +12,22 @@ export const enterpriseJobCertificationRequiredMessage = '请先完成公司认�
 export interface EnterpriseJobCertificationGate {
   canManageJobs: boolean;
   status?: CompanyAuthStatus;
+}
+
+export function canOpenEnterpriseJobPublish(input: {
+  apiReady: boolean;
+  certificationGateLoading: boolean;
+  certificationGateError?: string;
+  canManageJobs: boolean;
+  permissions: EnterprisePermissionCode[];
+  actionRunning: boolean;
+}): boolean {
+  return input.apiReady
+    && !input.certificationGateLoading
+    && !input.certificationGateError
+    && input.canManageJobs
+    && input.permissions.includes(EnterprisePermissionCode.JobCreate)
+    && !input.actionRunning;
 }
 
 export function canManageEnterpriseJobsFromOnboardingState(
@@ -37,13 +53,7 @@ export function canManageEnterpriseJobsFromOnboardingState(
 export async function resolveEnterpriseJobCertificationGate(
   session: EnterpriseSession,
 ): Promise<EnterpriseJobCertificationGate> {
-  try {
-    return canManageEnterpriseJobsFromOnboardingState(
-      await getCurrentCompanyOnboarding(createCompanyOnboardingSessionContext(session)),
-    );
-  } catch {
-    return {
-      canManageJobs: false,
-    };
-  }
+  return canManageEnterpriseJobsFromOnboardingState(
+    await getCurrentCompanyProfile(createCompanyOnboardingSessionContext(session)),
+  );
 }
