@@ -67,7 +67,12 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
     activePath,
   );
   const selectedKeys = activeItem?.href ? [activeItem.href] : [];
-  const openKeys = activeItem?.parentKey ? [activeItem.parentKey] : [];
+  const activeOpenKeys = activeItem?.parentKey ? [activeItem.parentKey] : [];
+  const [openKeys, setOpenKeys] = useState<string[]>(activeOpenKeys);
+
+  useEffect(() => {
+    setOpenKeys(activeOpenKeys);
+  }, [activeItem?.parentKey]);
 
   useEffect(() => {
     for (const item of visibleLeafItems) {
@@ -149,7 +154,8 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
           theme="dark"
           mode="inline"
           selectedKeys={selectedKeys}
-          defaultOpenKeys={openKeys}
+          openKeys={openKeys}
+          onOpenChange={(nextOpenKeys) => setOpenKeys(resolveEnterpriseMenuOpenKeys(nextOpenKeys))}
           items={menuItems}
           style={{ paddingBlock: 8 }}
         />
@@ -223,6 +229,12 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
       ) : null}
     </Layout>
   );
+}
+
+export function resolveEnterpriseMenuOpenKeys(nextOpenKeys: string[]): string[] {
+  const latestOpenKey = nextOpenKeys.at(-1);
+
+  return latestOpenKey ? [latestOpenKey] : [];
 }
 
 function useCompanyMemberGrade(companyId: string): CompanyMemberGrade | undefined {
