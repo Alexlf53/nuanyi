@@ -270,7 +270,7 @@ export function InterviewsPage() {
     <AdminPageShell>
       {contextHolder}
       <AdminErrorToast content={readError} />
-      <FilterCard>
+      <FilterCard gridLayout={{ columns: 3 }}>
         <Form.Item label="关键词">
           <Input
             value={keyword}

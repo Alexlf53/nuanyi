@@ -412,6 +412,7 @@ export function LeadsPage() {
       <SearchCard
         formClassName="admin-lead-filter-form"
         formProps={{ form, initialValues: { city: 'all', slaStatus: 'all' } }}
+        gridLayout={{ columns: 4 }}
         rowClassName="admin-lead-filter-grid"
       >
         <Form.Item

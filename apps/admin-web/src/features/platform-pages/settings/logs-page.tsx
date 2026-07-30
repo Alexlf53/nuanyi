@@ -112,6 +112,7 @@ export function LogsPage() {
       <SearchCard<OperationLogQuery>
         cardClassName="admin-filter-card"
         formProps={{ form, layout: 'inline', onFinish: handleSearch }}
+        gridLayout={{ columns: 4 }}
         rowClassName="admin-filter-form"
       >
         <Form.Item label="关键词" name="keyword"><Input prefix={<SearchOutlined />} placeholder="按操作者、操作或对象筛选" /></Form.Item>
