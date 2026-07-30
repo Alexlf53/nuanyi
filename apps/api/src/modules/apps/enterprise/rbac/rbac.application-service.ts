@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import {
   EnterprisePermissionCode,
 } from '@nuanyi/shared-kernel';
+import type { EnterpriseAccountNameUpdateResponseDto } from '@nuanyi/shared-kernel';
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { createAuthHttpException } from '../../../foundation/auth/auth-error-response';
@@ -15,6 +16,7 @@ import {
 import type {
   EnterpriseAccountListDto,
   EnterpriseAccountListQueryDto,
+  EnterpriseAccountNameUpdateDto,
   EnterpriseAccountRoleListDto,
   EnterpriseRoleCreateDto,
   EnterpriseRoleDto,
@@ -126,6 +128,40 @@ export class EnterpriseRbacApplicationService {
     });
 
     return updated;
+  }
+
+  async updateAccountName(
+    accountId: string,
+    input: EnterpriseAccountNameUpdateDto,
+    requestContext: RequestContext,
+  ): Promise<EnterpriseAccountNameUpdateResponseDto> {
+    const companyId = this.requireEnterpriseCompanyId(requestContext);
+    if (!this.accountRepository) throw new Error('Enterprise account Prisma repository is not configured');
+    const currentName = await this.accountRepository.findName(accountId, companyId);
+    if (currentName === undefined) {
+      const accountCompanyId = await this.accountRepository.findEnterpriseAccountCompanyId(accountId);
+      if (!accountCompanyId) throw new NotFoundException('账号不存在');
+      throw createAuthHttpException(403, 'ENTERPRISE_RBAC_ACCOUNT_SCOPE_DENIED', '无权操作其他企业账号');
+    }
+    const name = this.normalizeAccountName(input.name);
+    const updated = await this.accountRepository.updateName(accountId, companyId, name);
+
+    await this.auditLogWriter.write({
+      category: 'leadWriteActions',
+      actorKind: 'enterprise',
+      resourceKind: 'role',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${companyId}:${accountId}:name`,
+      module: '企业设置',
+      actionLabel: '更新账号名称',
+      targetObject: `账号:${accountId}`,
+      beforeStatus: currentName,
+      afterStatus: updated.name,
+      result: '成功',
+    });
+
+    return { accountId: updated.accountId, name: updated.name };
   }
 
   async listRoles(requestContext: RequestContext, query: EnterpriseRoleListQueryDto = {}): Promise<EnterpriseRoleListDto> {
@@ -320,6 +356,12 @@ export class EnterpriseRbacApplicationService {
     if (!normalized) {
       throw new BadRequestException('角色名称不能为空');
     }
+    return normalized;
+  }
+
+  private normalizeAccountName(name: string): string {
+    const normalized = name.trim();
+    if (!normalized) throw new BadRequestException('账号名称不能为空');
     return normalized;
   }
 

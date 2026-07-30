@@ -193,6 +193,15 @@ export interface EnterpriseRbacAccountListQueryDto extends EnterpriseRbacListQue
   status?: EnterpriseRbacAccountStatus;
 }
 
+export interface EnterpriseAccountNameUpdateRequestDto {
+  name: string;
+}
+
+export interface EnterpriseAccountNameUpdateResponseDto {
+  accountId: string;
+  name: string;
+}
+
 export const publicJobSortOptions = [
   'latest',
   'nearby',
