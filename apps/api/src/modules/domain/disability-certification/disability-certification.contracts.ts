@@ -85,6 +85,7 @@ export interface SubmitDisabilityCertificationInput
   extends SubmitMiniappDisabilityCertificationRequestDto {
   userId: string;
   applicantRealName: string;
+  applicantMobile: string;
 }
 
 export type DisabilityCertificationStatusHistoryEntry =

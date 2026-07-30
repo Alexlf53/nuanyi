@@ -25,9 +25,14 @@ import {
 } from './disability-certification.dto';
 import { DisabilityCertificationMaterialDraftRepository } from './disability-certification-material-draft.repository';
 import { CandidateProfilePrismaRepository } from '../../../domain/applications/candidate-profile.prisma-repository';
+import type { ResumeRecord } from '../../../domain/applications/resume-lead.contracts';
 
 const imageMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const supplementaryMimeTypes = [...imageMimeTypes, 'application/pdf'];
+
+export interface CandidateProfileReader {
+  get(userId: string): Promise<Pick<ResumeRecord, 'basicInfo'> | null>;
+}
 
 @Injectable()
 export class MiniappDisabilityCertificationApplicationService {
@@ -41,7 +46,7 @@ export class MiniappDisabilityCertificationApplicationService {
     @Inject(DisabilityCertificationMaterialDraftRepository)
     private readonly draftRepository: DisabilityCertificationMaterialDraftRepository,
     @Inject(CandidateProfilePrismaRepository)
-    private readonly candidateProfiles: CandidateProfilePrismaRepository,
+    private readonly candidateProfiles: CandidateProfileReader,
   ) {}
 
   async getCurrent(requestContext: RequestContext): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
@@ -67,10 +72,11 @@ export class MiniappDisabilityCertificationApplicationService {
       const session = this.miniappSessionService.fromRequestContext(requestContext);
       const resume = await this.candidateProfiles.get(session.userId);
       const realName = resume?.basicInfo.name?.trim();
-      if (!realName) {
+      const mobile = resume?.basicInfo.mobile?.trim();
+      if (!realName || !mobile) {
         throw new DisabilityCertificationDomainError(
           DisabilityCertificationErrorCode.InvalidSubmission,
-          '请先完善简历中的真实姓名',
+          '请先完善简历中的真实姓名和手机号',
         );
       }
 
@@ -88,6 +94,7 @@ export class MiniappDisabilityCertificationApplicationService {
         })),
         userId: session.userId,
         applicantRealName: realName,
+        applicantMobile: mobile,
       });
       if (drafts) await this.draftRepository.clear(session.userId);
       return {
