@@ -62,22 +62,6 @@ async function main() {
     const first = await talentApi.searchEnterpriseTalentByJob({ sort: 'match', page: 1, pageSize: 10 }, adminRequestOptions);
     assert.ok(first.jobOptions.length > 0, '真实 API 必须返回已上架职位选项');
     assert.ok(first.items.length > 0, '真实 API 必须返回至少一名可匹配候选人');
-    assert.ok(first.items.every((item) => typeof item.shortlisted === 'boolean'));
-
-    const candidate = first.items.find((item) => !item.shortlisted) ?? first.items[0];
-    const write = await talentApi.addEnterpriseTalentByJobShortlist(candidate.candidateId, adminRequestOptions);
-    const writeData = requireRecord(write, 'shortlist write response');
-    assert.equal(requireRecord(writeData.shortlist, 'shortlist').candidateId, candidate.candidateId);
-    assert.equal(typeof writeData.created, 'boolean');
-
-    const refreshed = await talentApi.searchEnterpriseTalentByJob({ sort: 'match', page: 1, pageSize: 10 }, adminRequestOptions);
-    assert.equal(
-      refreshed.items.find((item) => item.candidateId === candidate.candidateId)?.shortlisted,
-      true,
-      'POST 后下一次列表读回必须由服务端 shortlisted 真源决定',
-    );
-    const secondWrite = await talentApi.addEnterpriseTalentByJobShortlist(candidate.candidateId, adminRequestOptions);
-    assert.equal(requireRecord(secondWrite, 'repeated shortlist response').created, false);
 
     const readonlyLogin = await requestJson('/api/v1/enterprise/auth/login/password', {
       method: 'POST',
@@ -92,11 +76,6 @@ async function main() {
     const readonlyHeaders = { authorization: `Bearer ${String(readonlySession.token)}` };
     const readonlyList = await requestJson('/api/v1/enterprise/candidates/by-job?sort=match&page=1&pageSize=10', { headers: readonlyHeaders });
     assert.equal(readonlyList.status, 403, `只读账号 GET 必须真实返回 403: ${JSON.stringify(readonlyList.body)}`);
-    const readonlyWrite = await requestJson(`/api/v1/enterprise/candidates/by-job/${candidate.candidateId}/shortlist`, {
-      method: 'POST',
-      headers: readonlyHeaders,
-    });
-    assert.equal(readonlyWrite.status, 403, `只读账号 POST 必须真实返回 403: ${JSON.stringify(readonlyWrite.body)}`);
 
     await assert.rejects(
       transport.requestEnterpriseApiData('/enterprise/candidates/by-job?sort=match&page=1&pageSize=10', {

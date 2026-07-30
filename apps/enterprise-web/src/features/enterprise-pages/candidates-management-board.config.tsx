@@ -9,6 +9,22 @@ import { EnterpriseSearchCard } from './filters/enterprise-search-card';
 
 export type CandidateQueryFormValues = CandidateListQuery;
 
+export interface CandidateDetailFieldConfig {
+  showAttachmentResume: boolean;
+  showContactDetails: boolean;
+}
+
+export const candidateDetailFieldConfigs = {
+  candidateManagement: {
+    showAttachmentResume: true,
+    showContactDetails: true,
+  },
+  talentSearch: {
+    showAttachmentResume: false,
+    showContactDetails: false,
+  },
+} satisfies Record<string, CandidateDetailFieldConfig>;
+
 export const initialCandidateQuery: CandidateQueryFormValues = { page: 1, pageSize: 10 };
 
 export function getReadableCandidateBoardError(error: unknown, fallback: string) {
@@ -105,6 +121,7 @@ export function renderCandidateDetailContent(input: {
   detailErrorMessage?: string;
   detailLoading: boolean;
   activeCandidateId?: string;
+  fieldConfig: CandidateDetailFieldConfig;
   onReloadDetail: (candidateId: string) => Promise<void>;
 }) {
   const { detailCandidate } = input;
@@ -133,11 +150,11 @@ export function renderCandidateDetailContent(input: {
       <DeliveryDetailSection title="基础信息">
         <Descriptions column={2} size="small">
           <Descriptions.Item label="姓名">{detailCandidate.candidateName}</Descriptions.Item>
-          <Descriptions.Item label="手机号">{detailCandidate.mobile}</Descriptions.Item>
+          {input.fieldConfig.showContactDetails ? <Descriptions.Item label="手机号">{detailCandidate.mobile}</Descriptions.Item> : null}
           <Descriptions.Item label="所在城市">{detailCandidate.city}</Descriptions.Item>
           <Descriptions.Item label="认证状态">{detailCandidate.certificationStatus}</Descriptions.Item>
           <Descriptions.Item label="残障信息">{detailCandidate.disabilityInfo}</Descriptions.Item>
-          <Descriptions.Item label="联系方式说明" span={2}>{detailCandidate.detailContactNote}</Descriptions.Item>
+          {input.fieldConfig.showContactDetails ? <Descriptions.Item label="联系方式说明" span={2}>{detailCandidate.detailContactNote}</Descriptions.Item> : null}
         </Descriptions>
       </DeliveryDetailSection>
 
@@ -169,12 +186,14 @@ export function renderCandidateDetailContent(input: {
         </Descriptions>
       </DeliveryDetailSection>
 
-      <DeliveryDetailSection title="附件简历">
-        <Space>
-          <FileDoneOutlined />
-          <Typography.Text>{detailCandidate.attachmentResumeName ?? '暂无附件简历'}</Typography.Text>
-        </Space>
-      </DeliveryDetailSection>
+      {input.fieldConfig.showAttachmentResume ? (
+        <DeliveryDetailSection title="附件简历">
+          <Space>
+            <FileDoneOutlined />
+            <Typography.Text>{detailCandidate.attachmentResumeName ?? '暂无附件简历'}</Typography.Text>
+          </Space>
+        </DeliveryDetailSection>
+      ) : null}
     </Space>
   );
 }

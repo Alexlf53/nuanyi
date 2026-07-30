@@ -1,8 +1,4 @@
-import type {
-  EnterpriseCandidateByJobDetailDto,
-  EnterpriseCandidateByJobListResponseDto,
-  EnterpriseCandidateByJobShortlistWriteResponseDto,
-} from '@nuanyi/shared-kernel';
+import type { EnterpriseCandidateByJobListResponseDto } from '@nuanyi/shared-kernel';
 
 import {
   requestEnterpriseApiData,
@@ -49,7 +45,6 @@ export async function searchEnterpriseTalentByJob(query: TalentJobSearchQuery, o
     matchScore: item.matchScore,
     matchType: item.matchType,
     updatedAt: item.updatedAt,
-    shortlisted: item.shortlisted,
   }));
 
   return {
@@ -62,18 +57,4 @@ export async function searchEnterpriseTalentByJob(query: TalentJobSearchQuery, o
     activeJobId: payload.activeJobId,
     activeSort: payload.activeSort,
   };
-}
-
-export async function getEnterpriseTalentByJobDetail(candidateId: string, options?: TalentJobSearchRequestOptions): Promise<EnterpriseCandidateByJobDetailDto> {
-  return requestEnterpriseApiData<EnterpriseCandidateByJobDetailDto>(
-    `/enterprise/candidates/by-job/${encodeURIComponent(candidateId)}`,
-    { method: 'GET', cache: 'no-store', fallbackMessage: '简历详情暂不可用，请稍后重试。', ...options },
-  );
-}
-
-export function addEnterpriseTalentByJobShortlist(candidateId: string, options?: TalentJobSearchRequestOptions): Promise<EnterpriseCandidateByJobShortlistWriteResponseDto> {
-  return requestEnterpriseApiData<EnterpriseCandidateByJobShortlistWriteResponseDto>(
-    `/enterprise/candidates/by-job/${encodeURIComponent(candidateId)}/shortlist`,
-    { method: 'POST', cache: 'no-store', fallbackMessage: '加入待定失败，请稍后重试。', ...options },
-  );
 }
