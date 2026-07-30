@@ -118,7 +118,11 @@ export class DefaultDevAcceptanceSeedService implements OnApplicationBootstrap {
   ) {}
 
   onApplicationBootstrap(): void {
-    if (this.configService.databaseUrl) {
+    if (
+      this.configService.databaseUrl
+      || process.env.NODE_ENV !== 'test'
+      || process.env.NUNYI_API_PERSISTENCE_MODE !== 'memory'
+    ) {
       return;
     }
 

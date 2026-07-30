@@ -1,39 +1,39 @@
 import assert from 'node:assert/strict';
 import { readWorkspaceFile } from './support/source-test-support';
 
-function assertJobPostingPersistenceSeamSupportsStoreFileOverride() {
+function assertJobPostingPersistenceFailsClosedWithoutStoreFileOverride() {
   const persistenceSource = readWorkspaceFile('apps/api/src/modules/domain/jobs/job-posting.persistence.ts');
 
   assert.equal(
     persistenceSource.includes('NUNYI_API_JOB_POSTING_STORE_FILE'),
-    true,
-    'job posting persistence seam should support store file override for demo reset/snapshot runbook',
+    false,
+    'job posting persistence must not expose a local JSON store override',
   );
   assert.equal(
-    persistenceSource.includes("join(process.cwd(), 'tmp', 'api-job-posting-store.json')"),
-    true,
-    'job posting persistence seam should document the default dev file path',
+    persistenceSource.includes("api-job-posting-store.json"),
+    false,
+    'job posting persistence must not contain a default local JSON path',
   );
 }
 
-function assertDefaultSeedStillMakesFreshStoreUsable() {
+function assertDefaultSeedOnlyRunsInExplicitTestMemoryMode() {
   const seedSource = readWorkspaceFile('apps/api/src/modules/dev/default-dev-acceptance-seed.ts');
 
   assert.equal(
-    seedSource.includes('if (this.configService.databaseUrl)'),
+    seedSource.includes("process.env.NUNYI_API_PERSISTENCE_MODE !== 'memory'"),
     true,
-    'default dev seed should stay gated to non-database mode',
+    'default dev seed should require explicit test memory mode',
   );
   assert.equal(
     seedSource.includes('seedDefaultDevAcceptanceData'),
     true,
-    'default dev seed should still populate a fresh local demo store',
+    'default dev seed should still expose its explicit test helper',
   );
 }
 
 function runJobDemoDataResetRunbookContract() {
-  assertJobPostingPersistenceSeamSupportsStoreFileOverride();
-  assertDefaultSeedStillMakesFreshStoreUsable();
+  assertJobPostingPersistenceFailsClosedWithoutStoreFileOverride();
+  assertDefaultSeedOnlyRunsInExplicitTestMemoryMode();
 }
 
 runJobDemoDataResetRunbookContract();

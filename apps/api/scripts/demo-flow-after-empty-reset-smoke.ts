@@ -116,7 +116,7 @@ export function createDemoFlowAfterEmptyResetSmokeSteps(): SmokeStep<FlowSmokeSt
         ) as DiagnosticItem | undefined;
 
         assert.ok(jobPostingPersistence, 'health diagnostics should include jobPosting.persistence');
-        assert.equal(jobPostingPersistence?.details?.runtimeProvider, 'devFile');
+        assert.equal(jobPostingPersistence?.details?.runtimeProvider, 'memory');
         assert.equal(jobPostingPersistence?.details?.productionReady, false);
       },
     },
@@ -338,8 +338,8 @@ export async function runDemoFlowAfterEmptyResetSmoke(
 function startDemoFlowApiServer(state: FlowSmokeState) {
   return startIsolatedApiServer(state, 'demo-flow-api', {
     NUNYI_API_DISABLE_DEFAULT_DEV_SEED: '1',
-    NUNYI_API_JOB_POSTING_RUNTIME_PROVIDER: 'devFile',
-    NUNYI_API_JOB_POSTING_STORE_FILE: state.storeFilePath,
+    NODE_ENV: 'test',
+    NUNYI_API_PERSISTENCE_MODE: 'memory',
     NUNYI_API_DEV_SEED_DISABILITY_CERTIFICATION: '0',
   });
 }
