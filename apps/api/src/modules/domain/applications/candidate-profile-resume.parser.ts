@@ -1,48 +1,20 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { resumeEducationOptions, resumeGenderOptions, resumeWorkYearsOptions, type ResumeBasicInfoDto, type ResumeDisabilityInfoDto, type ResumeEducationExperienceDto, type ResumeExperienceSummaryDto, type ResumeJobExpectationDto, type ResumeWorkExperienceDto } from '@nuanyi/shared-kernel';
+import type { ResumeAttachment, ResumeRecord } from './resume-lead.contracts';
 
-import type { ResumeRecord } from './resume-lead.contracts';
-
+const invalid = (): never => { throw new BadRequestException('候选人简历数据无效'); };
 export function parseCandidateProfileResume(value: Prisma.JsonValue, personalAdvantage: string | null): ResumeRecord {
-  if (!isResumeRecord(value)) {
-    throw new BadRequestException('候选人简历数据无效');
-  }
-
-  value.personalAdvantage = personalAdvantage ?? undefined;
-  return value;
+  const root = object(value); const basicInfo = parseBasic(object(root.basicInfo)); const disabilityInfo = parseDisability(object(root.disabilityInfo));
+  return { resumeId: string(root.resumeId), userId: string(root.userId), basicInfo, disabilityInfo, jobExpectations: array(root.jobExpectations).map(parseExpectation), experienceSummary: parseExperience(object(root.experienceSummary)), personalAdvantage: personalAdvantage ?? undefined, accessibilityTags: strings(root.accessibilityTags), attachments: array(root.attachments).map(parseAttachment), completenessScore: number(root.completenessScore), missingRequiredFields: strings(root.missingRequiredFields), updatedAt: string(root.updatedAt), ...(root.currentAddress === undefined ? {} : { currentAddress: parseAddress(object(root.currentAddress)) }) };
 }
-
-function isResumeRecord(value: unknown): value is ResumeRecord {
-  if (!isObject(value) || !isString(value.resumeId) || !isString(value.userId) || !isObject(value.basicInfo)
-    || !isObject(value.disabilityInfo) || !isArray(value.jobExpectations) || !isObject(value.experienceSummary)
-    || !isArray(value.accessibilityTags) || !isArray(value.attachments) || !isNumber(value.completenessScore)
-    || !isArray(value.missingRequiredFields) || !isString(value.updatedAt)) {
-    return false;
-  }
-
-  const { experienceSummary } = value;
-  return isStringArray(value.accessibilityTags) && isStringArray(value.missingRequiredFields)
-    && isStringArray(experienceSummary.skills) && isArray(experienceSummary.educationExperiences)
-    && isArray(experienceSummary.workExperiences) && value.jobExpectations.every((item) => isObject(item) && isString(item.expectationId) && isString(item.title) && isStringArray(item.cities))
-    && value.attachments.every((item) => isObject(item) && isString(item.attachmentId) && isString(item.fileName) && isString(item.fileType) && isNumber(item.fileSize) && isString(item.uploadedAt));
-}
-
-function isObject(value: unknown): value is Prisma.JsonObject {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isArray(value: unknown): value is Prisma.JsonArray {
-  return Array.isArray(value);
-}
-
-function isString(value: unknown): value is string {
-  return typeof value === 'string';
-}
-
-function isNumber(value: unknown): value is number {
-  return typeof value === 'number';
-}
-
-function isStringArray(value: unknown): value is string[] {
-  return isArray(value) && value.every((item) => typeof item === 'string');
-}
+export function toCandidateProfileResumeJson(resume: ResumeRecord): Prisma.InputJsonObject { const { personalAdvantage: _personalAdvantage, ...payload } = resume; return JSON.parse(JSON.stringify(payload)); }
+function parseBasic(v: Prisma.JsonObject): ResumeBasicInfoDto { return { ...(optionalString(v.name, 'name')), ...(optionalString(v.mobile, 'mobile')), ...(optionalString(v.mobileMasked, 'mobileMasked')), ...(optionalString(v.wechat, 'wechat')), ...(optionalEnum(v.gender, resumeGenderOptions, 'gender')), ...(optionalString(v.birthMonth, 'birthMonth')), ...(optionalEnum(v.highestEducation, resumeEducationOptions, 'highestEducation')), ...(optionalEnum(v.workYears, resumeWorkYearsOptions, 'workYears')) }; }
+function parseDisability(v: Prisma.JsonObject): ResumeDisabilityInfoDto & { disabilityCertificateNumber?: string } { return { ...(optionalString(v.disabilityType, 'disabilityType')), ...(optionalString(v.disabilityLevel, 'disabilityLevel')), ...(optionalString(v.disabilityAuthStatus, 'disabilityAuthStatus')), ...(optionalString(v.disabilityCertificateNumber, 'disabilityCertificateNumber')) }; }
+function parseExpectation(v: Prisma.JsonValue): ResumeJobExpectationDto { const x=object(v); return { expectationId:string(x.expectationId), title:string(x.title), cities:strings(x.cities), ...(optionalString(x.standardJobCode,'standardJobCode')), ...(optionalString(x.standardJobName,'standardJobName')), ...(optionalString(x.provinceCode,'provinceCode')), ...(optionalString(x.provinceName,'provinceName')), ...(optionalString(x.cityCode,'cityCode')), ...(optionalString(x.cityName,'cityName')), ...(optionalNumber(x.salaryMin,'salaryMin')), ...(optionalNumber(x.salaryMax,'salaryMax')), ...(optionalString(x.salaryExpectation,'salaryExpectation')), ...(x.industries===undefined?{}:{industries:strings(x.industries)}) }; }
+function parseExperience(v: Prisma.JsonObject): ResumeExperienceSummaryDto { return { skills:strings(v.skills), educationExperiences:array(v.educationExperiences).map(parseEducation), workExperiences:array(v.workExperiences).map(parseWork) }; }
+function parseEducation(v: Prisma.JsonValue): ResumeEducationExperienceDto { const x=object(v); return { school:string(x.school), ...(optionalEnum(x.degree,resumeEducationOptions,'degree')), ...(optionalString(x.major,'major')), ...(optionalString(x.startMonth,'startMonth')), ...(optionalString(x.endMonth,'endMonth')) }; }
+function parseWork(v: Prisma.JsonValue): ResumeWorkExperienceDto { const x=object(v); return { company:string(x.company), title:string(x.title), ...(optionalString(x.description,'description')), ...(optionalString(x.performance,'performance')), ...(optionalString(x.startMonth,'startMonth')), ...(x.endMonth===null?{endMonth:null}:optionalString(x.endMonth,'endMonth')), ...(x.isCurrent===undefined?{}:{isCurrent:boolean(x.isCurrent)}) }; }
+function parseAttachment(v: Prisma.JsonValue): ResumeAttachment { const x=object(v); return { attachmentId:string(x.attachmentId), fileName:string(x.fileName), fileType:string(x.fileType), fileSize:number(x.fileSize), uploadedAt:string(x.uploadedAt), ...(optionalString(x.downloadUrl,'downloadUrl')), ...(optionalString(x.storageUrl,'storageUrl')) }; }
+function parseAddress(x: Prisma.JsonObject) { return { address:string(x.address), longitude:number(x.longitude), latitude:number(x.latitude), ...(optionalString(x.province,'province')), ...(optionalString(x.city,'city')), ...(optionalString(x.district,'district')), ...(optionalString(x.detailAddress,'detailAddress')), ...(optionalString(x.coordinateSystem,'coordinateSystem')) }; }
+function object(v: unknown): Prisma.JsonObject { if(typeof v!=='object'||v===null||Array.isArray(v)) return invalid(); return v as Prisma.JsonObject; } function array(v: unknown): Prisma.JsonArray { if(!Array.isArray(v)) return invalid(); return v; } function string(v: unknown): string { if(typeof v!=='string') return invalid(); return v; } function number(v: unknown): number { if(typeof v!=='number'||!Number.isFinite(v)) return invalid(); return v; } function boolean(v: unknown): boolean { if(typeof v!=='boolean') return invalid(); return v; } function strings(v: unknown): string[] { return array(v).map(string); } function optionalString(v: unknown,k:string) { return v===undefined?{}:{[k]:string(v)}; } function optionalNumber(v:unknown,k:string) { return v===undefined?{}:{[k]:number(v)}; } function optionalEnum<T extends readonly string[]>(v:unknown, values:T,k:string) { if(v===undefined)return {}; const parsed=string(v); if(!values.includes(parsed)) return invalid(); return {[k]:parsed}; }

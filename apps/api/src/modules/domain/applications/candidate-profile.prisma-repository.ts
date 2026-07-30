@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../foundation/database/prisma.service';
 import { AuditStatus } from '@nuanyi/shared-kernel';
 import { ResumeRecord } from './resume-lead.contracts';
-import { parseCandidateProfileResume } from './candidate-profile-resume.parser';
+import { parseCandidateProfileResume, toCandidateProfileResumeJson } from './candidate-profile-resume.parser';
 
 export interface RuntimeCandidateApplicationEligibility {
   resume: ResumeRecord | null;
@@ -24,8 +24,8 @@ export class CandidateProfilePrismaRepository {
     const { personalAdvantage, ...resumePayload } = resume;
     const row = await this.prisma.candidateProfile.upsert({
       where: { userId: resume.userId },
-      create: { userId: resume.userId, resume: resumePayload as never, personalAdvantage: personalAdvantage ?? null },
-      update: { resume: resumePayload as never, personalAdvantage: personalAdvantage ?? null },
+      create: { userId: resume.userId, resume: toCandidateProfileResumeJson(resume), personalAdvantage: personalAdvantage ?? null },
+      update: { resume: toCandidateProfileResumeJson(resume), personalAdvantage: personalAdvantage ?? null },
     });
     return parseCandidateProfileResume(row.resume, row.personalAdvantage);
   }
