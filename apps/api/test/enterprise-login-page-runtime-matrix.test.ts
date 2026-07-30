@@ -117,7 +117,7 @@ async function main() {
       (error: unknown) => error instanceof authClient.EnterpriseAuthApiError
         && error.status >= 400
         && error.status < 500
-        && error.message === '账号或密码错误',
+        && error.message === '密码错误',
     );
     const deniedSession = await authClient.loginEnterpriseByPassword({ phone: denied.phone, password: '123456' });
     assert.deepEqual(deniedSession.roles, [EnterpriseRoleCode.Hr]);

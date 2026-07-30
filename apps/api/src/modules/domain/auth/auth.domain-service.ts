@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
 import {
+  AuthPasswordLoginErrorCode,
   EnterpriseRoleCode,
   MiniappSmsLoginResponseDto,
   PlatformRoleCode,
@@ -9,6 +10,7 @@ import {
 } from '@nuanyi/shared-kernel';
 import { AuthAccountRecord, AuthRepositoryPort, AuthScene, AuthSessionRecord, AuthSurface } from '../../foundation/auth/auth.contracts';
 import { createPasswordHash, createVerificationCodeRecord, verifyPassword } from '../../foundation/auth/auth.repository';
+import { createAuthHttpException } from '../../foundation/auth/auth-error-response';
 import {
   InMemoryRbacPermissionSource,
   RbacPermissionSourcePort,
@@ -39,8 +41,14 @@ export class AuthDomainService {
     const account = surface === 'admin'
       ? await this.repository.findAdminAccountByCredential(credential.trim())
       : await this.repository.findAccountByPhone(surface, normalizePhone(credential));
-    if (!account || account.status !== 'active' || !verifyPassword(password, account)) {
-      throw new BadRequestException('账号或密码错误');
+    if (!account) {
+      throw createAuthHttpException(400, AuthPasswordLoginErrorCode.AccountNotFound, '账号不存在');
+    }
+    if (account.status !== 'active') {
+      throw createAuthHttpException(400, AuthPasswordLoginErrorCode.AccountDisabled, '账号已停用');
+    }
+    if (!verifyPassword(password, account)) {
+      throw createAuthHttpException(400, AuthPasswordLoginErrorCode.InvalidPassword, '密码错误');
     }
     return this.createSession(account);
   }

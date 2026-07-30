@@ -148,6 +148,12 @@ export enum SharedErrorCode {
   StaleAuditTask = 'STALE_AUDIT_TASK',
 }
 
+export enum AuthPasswordLoginErrorCode {
+  AccountNotFound = 'ACCOUNT_NOT_FOUND',
+  AccountDisabled = 'ACCOUNT_DISABLED',
+  InvalidPassword = 'INVALID_PASSWORD',
+}
+
 export type SortDirection = 'asc' | 'desc';
 
 export interface DateRangeQuery {
