@@ -4,21 +4,20 @@ import {
   CompanyAuthStatus,
   EnterprisePermissionCode,
   EnterpriseRoleCode,
-  type CompanyOnboardingProfileDto,
 } from '@nuanyi/shared-kernel';
 
 import {
   canAccessEnterpriseRoute,
 } from '../enterprise-protection';
-import { getEnterpriseSession } from '../../enterprise-session/enterprise-session';
+import { getEnterpriseSession, type EnterpriseSessionIdentity } from '../../enterprise-session/enterprise-session';
 
 const approvedProfile = {
-  authStatus: CompanyAuthStatus.Approved,
+  companyAuthStatus: CompanyAuthStatus.Approved,
   companyName: '认证企业',
   companyShortName: '认证简称',
-  recruitmentContactName: '管理员',
-  recruitmentContactMobile: '13800000000',
-} satisfies Pick<CompanyOnboardingProfileDto, 'authStatus' | 'companyName' | 'companyShortName' | 'recruitmentContactName' | 'recruitmentContactMobile'>;
+  accountName: '管理员',
+  accountPhone: '13800000000',
+} satisfies EnterpriseSessionIdentity;
 
 describe('enterprise protected route decisions', () => {
   it('rejects a missing enterprise API session', () => {
@@ -52,7 +51,7 @@ describe('enterprise protected route decisions', () => {
 
     assert.equal(canAccessEnterpriseRoute(adminSession, EnterprisePermissionCode.RbacManage), true);
     assert.equal(adminSession.company.name, approvedProfile.companyName);
-    assert.equal(adminSession.account.name, approvedProfile.recruitmentContactName);
+    assert.equal(adminSession.account.name, approvedProfile.accountName);
   });
 
   it('preserves the API-returned company authentication status in the session', () => {
@@ -66,7 +65,7 @@ describe('enterprise protected route decisions', () => {
       permissions: [EnterprisePermissionCode.CompanyView],
     }), {
       ...approvedProfile,
-      authStatus: CompanyAuthStatus.Rejected,
+      companyAuthStatus: CompanyAuthStatus.Rejected,
     });
 
     assert.equal(rejectedSession.company.authStatus, CompanyAuthStatus.Rejected);

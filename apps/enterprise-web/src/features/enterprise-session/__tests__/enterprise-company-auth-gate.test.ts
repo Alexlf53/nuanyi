@@ -7,6 +7,7 @@ import {
   getEnterpriseCompanyAuthGateFailureRoute,
   resolveEnterpriseCompanyAuthGateStatus,
   shouldRenderEnterpriseShellForCompanyProfile,
+  toEnterpriseSessionIdentity,
 } from '../enterprise-company-auth-gate';
 import { EnterpriseApiError } from '../enterprise-api-error';
 
@@ -32,6 +33,23 @@ describe('enterprise company authentication gate', () => {
     assert.equal(shouldRenderEnterpriseShellForCompanyProfile('unsubmitted'), false);
     assert.equal(shouldRenderEnterpriseShellForCompanyProfile(CompanyAuthStatus.PlatformPending), false);
     assert.equal(shouldRenderEnterpriseShellForCompanyProfile(CompanyAuthStatus.Rejected), false);
+  });
+
+  it('uses company profile and current account API values for header identity', () => {
+    const identity = toEnterpriseSessionIdentity({
+      authStatus: CompanyAuthStatus.Approved,
+      company: { companyName: '真实公司', companyShortName: '真实简称' },
+    }, {
+      accountId: 'account-1', name: '真实账号', phone: '13800000000',
+    });
+
+    assert.deepEqual(identity, {
+      companyAuthStatus: CompanyAuthStatus.Approved,
+      companyName: '真实公司',
+      companyShortName: '真实简称',
+      accountName: '真实账号',
+      accountPhone: '13800000000',
+    });
   });
 
   it('keeps 401, 403, and unavailable failures distinct at the route boundary', () => {

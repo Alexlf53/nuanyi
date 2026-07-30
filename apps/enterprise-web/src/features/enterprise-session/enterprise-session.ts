@@ -1,6 +1,5 @@
 import {
   CompanyAuthStatus,
-  type CompanyOnboardingProfileDto,
   EnterpriseDataScope,
   EnterprisePermissionCode,
   EnterpriseRoleCode,
@@ -17,6 +16,14 @@ export interface EnterpriseAuthSession {
   roles: EnterpriseRoleCode[];
   companyId: string;
   accountId: string;
+}
+
+export interface EnterpriseSessionIdentity {
+  companyName: string;
+  companyShortName: string | null;
+  companyAuthStatus: CompanyAuthStatus;
+  accountName: string;
+  accountPhone: string;
 }
 
 export function saveEnterpriseSession(session: EnterpriseAuthSession): void {
@@ -43,9 +50,9 @@ export function getEnterpriseBearerHeaders(session: Pick<EnterpriseAuthSession, 
 
 export function getEnterpriseSession(
   serializedSession: string | undefined,
-  profile: Pick<CompanyOnboardingProfileDto, 'authStatus' | 'companyName' | 'companyShortName' | 'recruitmentContactName' | 'recruitmentContactMobile'> | null,
+  identity: EnterpriseSessionIdentity | null,
 ): EnterpriseSession {
-  return toEnterpriseSession(getEnterpriseAuthSession(serializedSession), profile);
+  return toEnterpriseSession(getEnterpriseAuthSession(serializedSession), identity);
 }
 
 export function getEnterpriseAuthSessionFromBrowser(): EnterpriseAuthSession {
@@ -78,19 +85,19 @@ export function getEnterpriseAuthSession(serializedSession: string | undefined):
 
 export function toEnterpriseSession(
   session: EnterpriseAuthSession,
-  profile: Pick<CompanyOnboardingProfileDto, 'authStatus' | 'companyName' | 'companyShortName' | 'recruitmentContactName' | 'recruitmentContactMobile'> | null,
+  identity: EnterpriseSessionIdentity | null,
 ): EnterpriseSession {
   return {
     account: {
       id: session.accountId,
-      name: profile?.recruitmentContactName ?? '',
-      phone: profile?.recruitmentContactMobile ?? '',
+      name: identity?.accountName ?? '',
+      phone: identity?.accountPhone ?? '',
     },
     company: {
       id: session.companyId,
-      name: profile?.companyName ?? '',
-      shortName: profile?.companyShortName ?? '',
-      authStatus: profile?.authStatus ?? CompanyAuthStatus.Submitted,
+      name: identity?.companyName ?? '',
+      shortName: identity?.companyShortName ?? '',
+      authStatus: identity?.companyAuthStatus ?? CompanyAuthStatus.Submitted,
     },
     roles: session.roles,
     permissions: session.permissions,
