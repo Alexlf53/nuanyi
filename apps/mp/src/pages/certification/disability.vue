@@ -132,7 +132,6 @@ async function handleUpload(materialType: DisabilityCertificationMaterialType, r
     const preparation = await prepareMiniappDisabilityCertificationMaterialUpload({ materialType, fileName: selected.name, mimeType: selected.mimeType, fileSize: selected.size });
     await uploadMiniappPreparedFile({ uploadUrl: buildMpRequestURL(preparation.uploadUrl), uploadToken: preparation.uploadToken, headers: preparation.headers, filePath: selected.path });
     view.value = await commitMiniappDisabilityCertificationMaterialUpload({ materialType, fileId: preparation.fileId, fileName: selected.name, mimeType: selected.mimeType, fileSize: selected.size, uploadToken: preparation.uploadToken, replaceFileId });
-    await hydrateMaterialPreviewPaths();
     materialPreviewPaths.value = { ...materialPreviewPaths.value, [preparation.fileId]: selected.path };
   } catch (uploadError) {
     uni.showToast({ title: uploadError instanceof Error ? uploadError.message : '材料上传失败，请重试', icon: 'none' });
