@@ -19,6 +19,8 @@ import { EnterpriseCandidateByJobApplicationService } from '../enterprise/candid
 import { EnterpriseCandidateJobSearchRepository } from '../enterprise/candidates/candidate-job-search.repository';
 import { EnterpriseCandidateController } from '../enterprise/candidates/candidate.controller';
 import { TalentKeywordSearchController } from '../enterprise/talent-search/talent-keyword-search.controller';
+import { TalentResumeReadController } from '../enterprise/talent-search/talent-resume-read.controller';
+import { TalentResumeReadApplicationService } from '../enterprise/talent-search/talent-resume-read.application-service';
 import { TalentKeywordSearchApplicationService } from '../enterprise/talent-search/talent-keyword-search.application-service';
 import { TalentKeywordSearchRepository } from '../enterprise/talent-search/talent-keyword-search.repository';
 import { EnterpriseInterviewApplicationService } from '../enterprise/interviews/interview.application-service';
@@ -73,6 +75,7 @@ import { EnterpriseCompanyAuthGuard } from './enterprise-company-auth.guard';
     EnterpriseAuthController,
     EnterpriseCandidateController,
     TalentKeywordSearchController,
+    TalentResumeReadController,
     EnterpriseInterviewController,
     EnterpriseStandardJobCatalogController,
     EnterpriseRbacController,
@@ -95,6 +98,7 @@ import { EnterpriseCompanyAuthGuard } from './enterprise-company-auth.guard';
     EnterpriseCandidateJobSearchRepository,
     TalentKeywordSearchApplicationService,
     TalentKeywordSearchRepository,
+    TalentResumeReadApplicationService,
     EnterpriseInterviewApplicationService,
     EnterpriseStandardJobCatalogApplicationService,
     EnterpriseRbacApplicationService,
