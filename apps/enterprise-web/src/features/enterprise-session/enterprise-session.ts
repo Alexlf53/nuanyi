@@ -1,5 +1,6 @@
 import {
   CompanyAuthStatus,
+  type CompanyOnboardingProfileDto,
   EnterpriseDataScope,
   EnterprisePermissionCode,
   EnterpriseRoleCode,
@@ -10,14 +11,12 @@ const ENTERPRISE_SESSION_COOKIE = 'nuanyi_enterprise_session';
 
 export interface EnterpriseAuthSession {
   token: string;
+  surface: 'enterprise';
   mustChangePassword: boolean;
   permissions: EnterprisePermissionCode[];
   roles: EnterpriseRoleCode[];
   companyId: string;
   accountId: string;
-  registeredCompanyName: string;
-  certifiedCompanyName?: string;
-  accountName: string;
 }
 
 export function saveEnterpriseSession(session: EnterpriseAuthSession): void {
@@ -44,9 +43,9 @@ export function getEnterpriseBearerHeaders(session: Pick<EnterpriseAuthSession, 
 
 export function getEnterpriseSession(
   serializedSession: string | undefined,
-  companyAuthStatus: CompanyAuthStatus,
+  profile: Pick<CompanyOnboardingProfileDto, 'authStatus' | 'companyName' | 'companyShortName' | 'recruitmentContactName' | 'recruitmentContactMobile'> | null,
 ): EnterpriseSession {
-  return toEnterpriseSession(getEnterpriseAuthSession(serializedSession), companyAuthStatus);
+  return toEnterpriseSession(getEnterpriseAuthSession(serializedSession), profile);
 }
 
 export function getEnterpriseAuthSessionFromBrowser(): EnterpriseAuthSession {
@@ -79,19 +78,19 @@ export function getEnterpriseAuthSession(serializedSession: string | undefined):
 
 export function toEnterpriseSession(
   session: EnterpriseAuthSession,
-  companyAuthStatus: CompanyAuthStatus,
+  profile: Pick<CompanyOnboardingProfileDto, 'authStatus' | 'companyName' | 'companyShortName' | 'recruitmentContactName' | 'recruitmentContactMobile'> | null,
 ): EnterpriseSession {
   return {
     account: {
       id: session.accountId,
-      name: resolveEnterpriseAccountName(session),
-      phone: '',
+      name: profile?.recruitmentContactName ?? '',
+      phone: profile?.recruitmentContactMobile ?? '',
     },
     company: {
       id: session.companyId,
-      name: resolveEnterpriseCompanyName(session, companyAuthStatus),
-      shortName: resolveEnterpriseCompanyName(session, companyAuthStatus),
-      authStatus: companyAuthStatus,
+      name: profile?.companyName ?? '',
+      shortName: profile?.companyShortName ?? '',
+      authStatus: profile?.authStatus ?? CompanyAuthStatus.Submitted,
     },
     roles: session.roles,
     permissions: session.permissions,
@@ -101,76 +100,8 @@ export function toEnterpriseSession(
 
 function parseEnterpriseAuthSession(value: string): EnterpriseAuthSession {
   try {
-    const parsed = JSON.parse(value) as Partial<EnterpriseAuthSession>;
-    if (
-      typeof parsed.token !== 'string'
-      || typeof parsed.mustChangePassword !== 'boolean'
-      || !isEnterprisePermissionCodeList(parsed.permissions)
-      || typeof parsed.companyId !== 'string'
-      || typeof parsed.accountId !== 'string'
-    ) {
-      throw new Error('invalid session');
-    }
-    return {
-      token: parsed.token,
-      mustChangePassword: parsed.mustChangePassword,
-      permissions: parsed.permissions,
-      roles: resolveEnterpriseRoles(parsed.roles),
-      companyId: parsed.companyId,
-      accountId: parsed.accountId,
-      registeredCompanyName: requireSessionName(parsed.registeredCompanyName),
-      certifiedCompanyName: normalizeOptionalSessionName(parsed.certifiedCompanyName),
-      accountName: requireSessionName(parsed.accountName),
-    };
+    return JSON.parse(value) as EnterpriseAuthSession;
   } catch {
     throw new Error('企业登录状态无效，请重新登录');
   }
-}
-
-function normalizeOptionalSessionName(value: unknown): string | undefined {
-  if (typeof value !== 'string') {
-    return undefined;
-  }
-
-  const normalized = value.trim();
-  return normalized ? normalized : undefined;
-}
-
-function requireSessionName(value: unknown): string {
-  const name = normalizeOptionalSessionName(value);
-  if (!name) {
-    throw new Error('invalid session identity');
-  }
-  return name;
-}
-
-function resolveEnterpriseAccountName(session: EnterpriseAuthSession): string {
-  return session.accountName;
-}
-
-function resolveEnterpriseCompanyName(
-  session: EnterpriseAuthSession,
-  companyAuthStatus: CompanyAuthStatus,
-): string {
-  return companyAuthStatus === CompanyAuthStatus.Approved
-    ? session.certifiedCompanyName ?? session.registeredCompanyName
-    : session.registeredCompanyName;
-}
-
-function isEnterprisePermissionCodeList(value: unknown): value is EnterprisePermissionCode[] {
-  return Array.isArray(value)
-    && value.every((permission) => Object.values(EnterprisePermissionCode).includes(permission as EnterprisePermissionCode));
-}
-
-function resolveEnterpriseRoles(roles: unknown): EnterpriseRoleCode[] {
-  if (isEnterpriseRoleCodeList(roles) && roles.length > 0) {
-    return roles;
-  }
-
-  throw new Error('企业登录角色无效，请重新登录');
-}
-
-function isEnterpriseRoleCodeList(value: unknown): value is EnterpriseRoleCode[] {
-  return Array.isArray(value)
-    && value.every((role) => Object.values(EnterpriseRoleCode).includes(role as EnterpriseRoleCode));
 }

@@ -57,15 +57,15 @@ export const getEnterpriseCompanyAuthGate = cache(async function getEnterpriseCo
     status,
     session: toEnterpriseSession(
       authSession,
-      profile?.authStatus ?? CompanyAuthStatus.Submitted,
+      profile,
     ),
   };
 });
 
 async function getEnterpriseCompanyProfile(
   session: EnterpriseAuthSession,
-): Promise<Pick<CompanyOnboardingProfileDto, 'authStatus'> | null> {
-  const profile = await requestEnterpriseApiData<{ authStatus: unknown } | null>(
+): Promise<CompanyOnboardingProfileDto | null> {
+  return requestEnterpriseApiData<CompanyOnboardingProfileDto | null>(
     '/enterprise/company/profile',
     {
       method: 'GET',
@@ -75,16 +75,6 @@ async function getEnterpriseCompanyProfile(
       sessionContext: { token: session.token },
     },
   );
-
-  if (profile === null) {
-    return null;
-  }
-
-  if (!isCompanyAuthStatus(profile.authStatus)) {
-    throw new EnterpriseApiError('unavailable', '公司认证状态暂不可用，请稍后重试。');
-  }
-
-  return { authStatus: profile.authStatus };
 }
 
 function getEnterpriseServerApiBaseUrl(): string {
@@ -92,8 +82,4 @@ function getEnterpriseServerApiBaseUrl(): string {
     ?? process.env.NEXT_PUBLIC_API_BASE_URL
     ?? process.env.NEXT_PUBLIC_NUANYI_API_BASE_URL
     ?? 'http://127.0.0.1:3001';
-}
-
-function isCompanyAuthStatus(value: unknown): value is CompanyAuthStatus {
-  return typeof value === 'string' && Object.values(CompanyAuthStatus).includes(value as CompanyAuthStatus);
 }
