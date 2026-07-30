@@ -16,6 +16,7 @@ import {
   Tabs,
   message,
 } from 'antd';
+import type { Key } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   EnterprisePermissionCode,
@@ -49,6 +50,7 @@ import {
   buildJobActionKey,
   buildEnterpriseJobStatusTabItems,
   canCreateEnterpriseJob,
+  canSelectEnterpriseJobForBatchPublish,
   createJobColumns,
   initialQuery,
   JobAuditStatusText,
@@ -92,6 +94,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   const [detailJob, setDetailJob] = useState<EnterpriseJobRecord>();
   const [detailLoading, setDetailLoading] = useState(false);
   const [submittedQuery, setSubmittedQuery] = useState(buildJobsQuery({}, 'all'));
+  const [selectedJobKeys, setSelectedJobKeys] = useState<Key[]>([]);
   const [runningActionKey, setRunningActionKey] = useState<string>();
   const [canManageJobs, setCanManageJobs] = useState(false);
   const [certificationGateLoading, setCertificationGateLoading] = useState(true);
@@ -110,6 +113,10 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
       const result = await listEnterpriseJobs(query, sessionContext);
       if (!isLatestRequest(requestId)) return false;
       setJobs(result.items);
+      setSelectedJobKeys((keys) => keys.filter((key) => {
+        const job = result.items.find((item) => item.jobId === key);
+        return job ? canSelectEnterpriseJobForBatchPublish(job, session.permissions) : false;
+      }));
       setPageInfo({ page: result.page, pageSize: result.pageSize, total: result.total });
       setStatusCounts(result.statusCounts);
       setApiReady(result.apiReady);
@@ -317,6 +324,13 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
               </div>
               <Table
                 rowKey="jobId"
+                rowSelection={{
+                  selectedRowKeys: selectedJobKeys,
+                  onChange: setSelectedJobKeys,
+                  getCheckboxProps: (job) => ({
+                    disabled: !canSelectEnterpriseJobForBatchPublish(job, session.permissions),
+                  }),
+                }}
                 columns={jobColumns}
                 dataSource={jobs}
                 loading={loading}

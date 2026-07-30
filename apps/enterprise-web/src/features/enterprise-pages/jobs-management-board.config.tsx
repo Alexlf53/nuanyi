@@ -75,6 +75,13 @@ export function buildJobActionKey(jobId: string, action: EnterpriseJobAction) {
   return buildEnterpriseActionStateKey(jobId, action);
 }
 
+export function canSelectEnterpriseJobForBatchPublish(
+  job: Pick<EnterpriseJobRecord, 'auditStatus' | 'availableActions' | 'publishStatus'>,
+  permissions: readonly EnterprisePermissionCode[],
+): boolean {
+  return resolveEnterpriseJobActionPermission({ job, action: 'publish', permissions }).enabled;
+}
+
 export function isJobActionBusy(
   runningActionKey: string | undefined,
   jobId: string,
