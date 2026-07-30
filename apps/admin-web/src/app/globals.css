@@ -252,13 +252,6 @@ nextjs-static-indicator-toast-wrapper {
   max-width: none;
 }
 
-.admin-search-filter-grid {
-  align-items: flex-end;
-  display: grid;
-  gap: 16px 24px;
-  grid-template-columns: repeat(var(--admin-search-filter-columns), minmax(0, 1fr));
-}
-
 .admin-search-filter-grid .admin-filter-actions,
 .admin-search-filter-grid .admin-lead-filter-actions {
   align-self: end;
@@ -717,6 +710,24 @@ nextjs-static-indicator-toast-wrapper {
 .admin-search-filter-grid .admin-lead-filter-actions {
   flex: initial;
   width: auto;
+}
+
+.admin-search-filter-grid {
+  align-items: flex-end;
+  display: grid;
+  gap: 16px 24px;
+  grid-template-columns: repeat(var(--admin-search-filter-columns), minmax(0, 1fr));
+}
+
+.admin-search-filter-grid .admin-filter-actions,
+.admin-search-filter-grid .admin-lead-filter-actions {
+  align-self: end;
+  grid-column: -2 / -1;
+  justify-self: end;
+}
+
+.admin-lead-filter-grid.admin-search-filter-grid {
+  display: grid;
 }
 
 .admin-lead-detail-drawer .ant-drawer-body {
