@@ -82,7 +82,6 @@ export function CompanyProfileBoard({ session }: { session: EnterpriseSession })
           mode={uiMode}
           review={visibleReview}
           licenseUploaded={licenseUploaded}
-          showStatusTag={!isSubmitSuccess}
           auditFlags={auditFlags}
           canEdit={canEdit}
           onApprovedEdit={handleApprovedEdit}
