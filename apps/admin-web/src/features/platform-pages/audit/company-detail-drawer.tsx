@@ -43,11 +43,11 @@ function renderDetailValue(
   }
 
   if (field.type === 'logo') {
-    return <CompanyAuditImagePreview alt="公司 Logo" src={company.logoUrl} width={96} />;
+    return <CompanyAuditImagePreview alt="公司 Logo" materialId={company.logoMaterialId} width={96} />;
   }
 
   if (field.type === 'file') {
-    return <CompanyAuditImagePreview alt="营业执照" src={company.businessLicenseUrl} width={240} />;
+    return <CompanyAuditImagePreview alt="营业执照" materialId={company.businessLicenseMaterialId} width={240} />;
   }
 
   if (field.type === 'status') {
