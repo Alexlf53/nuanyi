@@ -16,17 +16,17 @@ import { JobPostingPrismaRepositoryPort } from './job-posting.prisma-repository'
     {
       provide: JOB_POSTING_REPOSITORY,
       inject: [PrismaService],
-      useFactory: (prisma: PrismaService) => createJobPostingPersistenceDecision(prisma).runtimeRepository,
+      useFactory: (prisma: PrismaService) => createJobPostingPersistenceDecision(resolveJobPostingPersistencePrisma(prisma)).runtimeRepository,
     },
     {
       provide: JOB_POSTING_PRISMA_REPOSITORY,
       inject: [PrismaService],
-      useFactory: (prisma: PrismaService) => createJobPostingPrismaRepositoryProviderForMode(prisma),
+      useFactory: (prisma: PrismaService) => createJobPostingPrismaRepositoryProviderForMode(resolveJobPostingPersistencePrisma(prisma)),
     },
     {
       provide: JOB_POSTING_PERSISTENCE_DIAGNOSTIC,
       inject: [PrismaService],
-      useFactory: (prisma: PrismaService) => createJobPostingPersistenceDiagnostic({ prisma }),
+      useFactory: (prisma: PrismaService) => createJobPostingPersistenceDiagnostic({ prisma: resolveJobPostingPersistencePrisma(prisma) }),
     },
     {
       provide: JobPostingDomainService,
@@ -40,3 +40,15 @@ import { JobPostingPrismaRepositoryPort } from './job-posting.prisma-repository'
   exports: [JobPostingDomainService, JOB_POSTING_PRISMA_REPOSITORY, JOB_POSTING_PERSISTENCE_DIAGNOSTIC],
 })
 export class JobsDomainModule {}
+
+function resolveJobPostingPersistencePrisma(prisma: PrismaService): unknown {
+  if (process.env.NODE_ENV !== 'test' || process.env.NUNYI_API_TEST_JOB_POSTING_PRISMA_DELEGATE !== 'incomplete') {
+    return prisma;
+  }
+
+  return new Proxy(prisma, {
+    get(target, property, receiver) {
+      return property === 'job' ? undefined : Reflect.get(target, property, receiver);
+    },
+  });
+}

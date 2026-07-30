@@ -93,8 +93,8 @@ pnpm --filter @nuanyi/api smoke:job-demo-closeout
      - `/api/v1/admin/job-posting-audit-tasks?status=approved&page=1&pageSize=20`
    - 确认当前 API 是否已经包含 `API-JOB-AUDIT-TASK-LIST-APPROVED-COUNT-FIX-01`。
 3. 重启后小程序看不到职位：
-   - 看 `/api/v1/health` 里的 `jobPosting.persistence` 是否为 `runtimeProvider=prisma` 且 `availability=available`。
-   - `unavailable` 表示 DATABASE_URL 或 Prisma 职位委托缺失，不能继续职位验收。
+   - 看 `/api/v1/health` 里的 `jobPosting.persistence` 是否仍是 `runtimeProvider=devFile`。
+   - 如果被改成 `memory`，重启后职位丢失是 dev fallback 预期，不是本 runbook 目标链路。
 4. 小程序详情 404：
    - 先确认 list 里是否拿到了同一 `jobId`。
    - 若 list 有、detail 404，优先排查当前 API 是否已合入 public detail contract 修复。
