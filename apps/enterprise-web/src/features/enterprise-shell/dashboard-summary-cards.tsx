@@ -31,7 +31,6 @@ const dashboardIconMap = {
   publishedJobs: <FileDoneOutlined />,
   submittedApplications: <TeamOutlined />,
   viewedApplications: <TeamOutlined />,
-  suitableApplications: <TeamOutlined />,
   processingApplications: <TeamOutlined />,
   pendingInterviews: <CalendarOutlined />,
   todayInterviews: <CalendarOutlined />,
@@ -44,7 +43,6 @@ const dashboardLoadingCards = [
   { key: 'submittedApplications', stage: 'applications', title: '待查看简历' },
   { key: 'viewedApplications', stage: 'applications', title: '已查看待处理' },
   { key: 'processingApplications', stage: 'applications', title: '待处理投递' },
-  { key: 'suitableApplications', stage: 'applications', title: '合适待邀约' },
   { key: 'pendingInterviews', stage: 'interviews', title: '待确认面试' },
   { key: 'todayInterviews', stage: 'interviews', title: '今日面试' },
 ] as const;

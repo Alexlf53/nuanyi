@@ -141,7 +141,7 @@ const enterprisePermissionMeta: Record<EnterprisePermissionCode, { label: string
   [EnterprisePermissionCode.JobOffline]: { label: '职位下架', type: PermissionType.Button },
   [EnterprisePermissionCode.ApplicationView]: { label: '简历查看', type: PermissionType.Menu },
   [EnterprisePermissionCode.ApplicationUpdateStatus]: { label: '简历状态处理', type: PermissionType.Button },
-  [EnterprisePermissionCode.TalentShortlist]: { label: '人才加入待定', type: PermissionType.Button },
+  [EnterprisePermissionCode.TalentShortlist]: { label: '人才收藏', type: PermissionType.Button },
   [EnterprisePermissionCode.InterviewView]: { label: '面试查看', type: PermissionType.Menu },
   [EnterprisePermissionCode.InterviewCreate]: { label: '面试邀约', type: PermissionType.Button },
   [EnterprisePermissionCode.InterviewUpdate]: { label: '面试结果处理', type: PermissionType.Button },

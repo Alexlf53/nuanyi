@@ -2,7 +2,7 @@ import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 
 export type DeliveryStatus = ApplicationStatus;
 
-export type DeliveryActionType = 'mark_viewed' | 'mark_suitable' | 'mark_not_suitable' | 'cancel' | 'invite_interview';
+export type DeliveryActionType = 'mark_viewed' | 'mark_not_suitable' | 'cancel' | 'invite_interview';
 
 export type DeliveryInterviewMethod = 'online' | 'onsite' | 'phone';
 
@@ -130,7 +130,6 @@ export interface DeliveryActionFeedback {
 export type VisibleDeliveryStatus =
   | ApplicationStatus.Submitted
   | ApplicationStatus.Viewed
-  | ApplicationStatus.SuitablePendingInvite
   | ApplicationStatus.NotSuitable
   | ApplicationStatus.Cancelled
   | ApplicationStatus.InterviewInvited;

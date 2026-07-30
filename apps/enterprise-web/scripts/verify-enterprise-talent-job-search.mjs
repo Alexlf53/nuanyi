@@ -30,7 +30,7 @@ assert.match(board, /detailRequestIdRef\.current === requestId/);
 assert.match(board, /function closeDetail\(\)/);
 assert.match(board, /detailRequestIdRef\.current \+= 1/);
 assert.match(board, /查看简历/);
-assert.match(board, /加入待定/);
+assert.doesNotMatch(board, /加入待定/);
 assert.match(board, /EnterprisePermissionCode\.TalentShortlist/);
 assert.match(board, /shortlistRequestIdsRef/);
 assert.match(board, /addEnterpriseTalentByJobShortlist/);

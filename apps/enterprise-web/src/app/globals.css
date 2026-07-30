@@ -1120,9 +1120,14 @@ a {
 
 .enterprise-settings-action-row .ant-btn-dangerous:not(:disabled),
 .enterprise-delivery-action-row .ant-btn-dangerous:not(:disabled),
-.enterprise-interview-action-row .ant-btn-dangerous:not(:disabled),
-.enterprise-delivery-drawer-actions .ant-btn-dangerous:not(:disabled) {
+.enterprise-interview-action-row .ant-btn-dangerous:not(:disabled) {
   color: #cf1322;
+}
+
+.enterprise-delivery-drawer-footer-actions .ant-btn-dangerous:not(:disabled) {
+  border-color: #cf1322;
+  background: #cf1322;
+  color: #ffffff;
 }
 
 .enterprise-delivery-detail-section {
@@ -1144,18 +1149,17 @@ a {
   min-width: 0;
 }
 
-.enterprise-delivery-drawer-actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
+.enterprise-delivery-drawer-footer-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 8px;
-  margin: 4px -24px -24px;
-  padding: 12px 24px;
-  border-top: 1px solid #eef2f7;
-  background: #ffffff;
+}
+
+.enterprise-delivery-drawer-footer-actions .ant-btn-default:not(:disabled) {
+  border-color: #d9d9d9;
+  background: #f0f0f0;
+  color: #595959;
 }
 
 nextjs-portal,

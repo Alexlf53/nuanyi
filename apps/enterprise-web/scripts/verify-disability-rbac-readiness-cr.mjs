@@ -264,11 +264,8 @@ const actionConsumptionContracts = [
     owner: 'application-action-row.tsx',
     tokens: [
       'const actionAvailability = delivery.availableActions',
-      'resolveEnterpriseApplicationActionPermission(actionAvailability.mark_suitable)',
       'resolveEnterpriseApplicationActionPermission(actionAvailability.mark_not_suitable)',
       'resolveEnterpriseApplicationActionPermission(actionAvailability.invite_interview)',
-      'disabled: !markSuitablePermission.enabled',
-      'title: markSuitablePermission.disabledReason',
       'danger: true',
     ],
   },
@@ -387,7 +384,6 @@ const actionViewModelContract = [
     owner: 'application-action-row.tsx',
     tokens: [
       'const actionAvailability = delivery.availableActions',
-      'resolveEnterpriseApplicationActionPermission(actionAvailability.mark_suitable)',
       'resolveEnterpriseApplicationActionPermission(actionAvailability.mark_not_suitable)',
       'resolveEnterpriseApplicationActionPermission(actionAvailability.invite_interview)',
     ],

@@ -263,7 +263,6 @@ function resolveDeliveryAvailableActions(
 
 function normalizeDeliveryActionType(value: string | undefined): DeliveryActionType | undefined {
   switch (value) {
-    case 'mark_suitable':
     case 'mark_not_suitable':
     case 'mark_viewed':
     case 'cancel':
@@ -279,7 +278,6 @@ function createDisabledDeliveryActions(
 ): Record<DeliveryActionType, DeliveryActionState> {
   return {
     mark_viewed: { enabled: false, reason: fallback.mark_viewed.reason ?? '当前状态暂不可执行该操作' },
-    mark_suitable: { enabled: false, reason: fallback.mark_suitable.reason ?? '当前状态暂不可执行该操作' },
     mark_not_suitable: { enabled: false, reason: fallback.mark_not_suitable.reason ?? '当前状态暂不可执行该操作' },
     cancel: { enabled: false, reason: fallback.cancel.reason ?? '当前状态暂不可执行该操作' },
     invite_interview: { enabled: false, reason: fallback.invite_interview.reason ?? '当前状态暂不可执行该操作' },
@@ -293,9 +291,7 @@ function formatStatusSource(source: DeliveryApiStatusSource | undefined): string
 function getReadableDeliveryStatus(status: ApplicationStatus): string {
   return getDeliveryDisplayStatus(status) === ApplicationStatus.InterviewInvited
     ? '已邀约面试'
-    : getDeliveryDisplayStatus(status) === ApplicationStatus.SuitablePendingInvite
-      ? '合适待邀约'
-      : getDeliveryDisplayStatus(status) === ApplicationStatus.NotSuitable
+    : getDeliveryDisplayStatus(status) === ApplicationStatus.NotSuitable
         ? '暂不合适'
         : getDeliveryDisplayStatus(status) === ApplicationStatus.Cancelled
           ? '已取消'

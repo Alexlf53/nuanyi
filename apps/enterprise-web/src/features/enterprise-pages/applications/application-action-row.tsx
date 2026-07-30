@@ -10,8 +10,6 @@ export const applicationActionRowLabels = {
   inviteList: '邀约',
   markNotSuitableDetail: '不合适',
   markNotSuitableList: '不合适',
-  markSuitableDetail: '待定',
-  markSuitableList: '待定',
   openDetail: '查看简历',
 } as const;
 
@@ -36,7 +34,6 @@ export function buildApplicationActionRowItems({
     invite: string;
     cancel: string;
     markNotSuitable: string;
-    markSuitable: string;
   };
   delivery: DeliveryRecord;
   isBusy: (deliveryId: string, actionType?: DeliveryActionType) => boolean;
@@ -45,7 +42,6 @@ export function buildApplicationActionRowItems({
 }): ApplicationActionRowItem[] {
   const actionAvailability = delivery.availableActions;
   const deliveryBusy = isBusy(delivery.deliveryId);
-  const markSuitablePermission = resolveEnterpriseApplicationActionPermission(actionAvailability.mark_suitable);
   const markNotSuitablePermission = resolveEnterpriseApplicationActionPermission(actionAvailability.mark_not_suitable);
   const inviteInterviewPermission = resolveEnterpriseApplicationActionPermission(actionAvailability.invite_interview);
   const actions: ApplicationActionRowItem[] = [];
@@ -65,15 +61,7 @@ export function buildApplicationActionRowItems({
       loading: isBusy(delivery.deliveryId, 'mark_not_suitable'),
       onClick: () => void onAction(delivery, 'mark_not_suitable'),
       title: markNotSuitablePermission.disabledReason ?? copy.markNotSuitable,
-      type: onOpenDetail ? 'link' : undefined,
-    },
-    {
-      disabled: !markSuitablePermission.enabled || deliveryBusy,
-      label: onOpenDetail ? applicationActionRowLabels.markSuitableList : applicationActionRowLabels.markSuitableDetail,
-      loading: isBusy(delivery.deliveryId, 'mark_suitable'),
-      onClick: () => void onAction(delivery, 'mark_suitable'),
-      title: markSuitablePermission.disabledReason ?? copy.markSuitable,
-      type: onOpenDetail ? 'link' : 'default',
+      type: onOpenDetail ? 'link' : 'primary',
     },
     {
       disabled: !inviteInterviewPermission.enabled || deliveryBusy,
@@ -93,11 +81,11 @@ export function ApplicationActionRow({
   variant = 'list',
 }: {
   actions: ApplicationActionRowItem[];
-  variant?: 'drawer' | 'list';
+  variant?: 'footer' | 'list';
 }) {
-  if (variant === 'drawer') {
+  if (variant === 'footer') {
     return (
-      <div className="enterprise-delivery-drawer-actions">
+      <div className="enterprise-delivery-drawer-footer-actions">
         {actions.map((action) => renderActionButton(action))}
       </div>
     );

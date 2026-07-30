@@ -36,15 +36,13 @@ for (const requiredToken of [
   'export function buildApplicationActionRowItems',
   'export function ApplicationActionRow',
   'enterprise-delivery-action-row',
-  'enterprise-delivery-drawer-actions',
+  'enterprise-delivery-drawer-footer-actions',
   '<Tooltip',
   'danger={action.danger}',
   'loading={action.loading}',
   'disabled={action.disabled}',
   "markNotSuitableList: '不合适'",
   "markNotSuitableDetail: '不合适'",
-  "markSuitableList: '待定'",
-  "markSuitableDetail: '待定'",
   "inviteList: '邀约'",
   "inviteDetail: '邀约面试'",
   "openDetail: '查看简历'",
@@ -55,10 +53,10 @@ for (const requiredToken of [
 }
 
 const drawerActionSource = source.actionRow.slice(source.actionRow.lastIndexOf('actions.push('));
-const drawerActionOrder = ['markNotSuitablePermission', 'markSuitablePermission', 'inviteInterviewPermission'];
+const drawerActionOrder = ['markNotSuitablePermission', 'inviteInterviewPermission'];
 
 if (drawerActionOrder.some((token, index) => drawerActionSource.indexOf(token) > drawerActionSource.indexOf(drawerActionOrder[index + 1] ?? token))) {
-  violations.push('详情操作必须按不合适、待定、邀约面试排序。');
+  violations.push('详情操作必须按不合适、邀约面试排序。');
 }
 
 for (const requiredToken of [
@@ -113,7 +111,6 @@ for (const forbiddenToken of ['deliveryActionPrepareOnlyMessageMap', 'deliveryAc
 for (const requiredToken of [
   "[ApplicationStatus.Submitted]: { label: applicationStatusMeta[ApplicationStatus.Submitted].label, color: '#8c8c8c' }",
   "[ApplicationStatus.Viewed]: { label: applicationStatusMeta[ApplicationStatus.Viewed].label, color: '#1677ff' }",
-  "[ApplicationStatus.SuitablePendingInvite]: { label: applicationStatusMeta[ApplicationStatus.SuitablePendingInvite].label, color: '#389e0d' }",
   "[ApplicationStatus.NotSuitable]: { label: applicationStatusMeta[ApplicationStatus.NotSuitable].label, color: '#cf1322' }",
 ]) {
   if (!source.deliveryPolicy.includes(requiredToken)) {
@@ -121,11 +118,19 @@ for (const requiredToken of [
   }
 }
 
+for (const forbiddenToken of ['mark_suitable', 'SuitablePendingInvite', '待定', '合适待邀约']) {
+  for (const [name, content] of Object.entries(source)) {
+    if (content.includes(forbiddenToken)) {
+      violations.push(`${name} must not retain deprecated application action token "${forbiddenToken}".`);
+    }
+  }
+}
+
 for (const requiredToken of [
   'enterprise-delivery-action-row',
   '.enterprise-delivery-action-row .ant-btn-link',
   '.enterprise-delivery-action-row .ant-btn-dangerous:not(:disabled)',
-  '.enterprise-delivery-drawer-actions .ant-btn-dangerous:not(:disabled)',
+  '.enterprise-delivery-drawer-footer-actions .ant-btn-dangerous:not(:disabled)',
 ]) {
   if (!source.globals.includes(requiredToken)) {
     violations.push(`globals.css must keep application action style token "${requiredToken}".`);

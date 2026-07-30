@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -33,7 +35,6 @@ const delivery = {
   status: 'submitted',
   availableActions: {
     mark_viewed: { enabled: true },
-    mark_suitable: { enabled: true },
     mark_not_suitable: { enabled: true },
     cancel: { enabled: false },
     invite_interview: { enabled: true },
@@ -141,21 +142,52 @@ test('收到的简历详情只展示指定简历字段与残障认证', () => {
   assert.doesNotMatch(markup, />关闭</);
 });
 
-test('详情底部操作按不合适、待定、邀约面试排序并使用指定视觉类型', () => {
+test('详情底部操作只保留不合适和邀约面试并使用指定视觉类型', () => {
   const actions = buildApplicationActionRowItems({
     copy: {
       invite: '可邀约',
       cancel: '不可取消',
       markNotSuitable: '可标记不合适',
-      markSuitable: '可标记待定',
     },
     delivery,
     isBusy: () => false,
     onAction: async () => {},
   });
 
-  assert.deepEqual(actions.map((action) => action.label), ['不合适', '待定', '邀约面试']);
+  assert.deepEqual(actions.map((action) => action.label), ['不合适', '邀约面试']);
   assert.equal(actions[0].danger, true);
-  assert.equal(actions[1].type, 'default');
-  assert.equal(actions[2].type, 'primary');
+  assert.equal(actions[0].type, 'primary');
+  assert.equal(actions[1].type, 'primary');
+});
+
+test('详情操作使用 Drawer footer，内容区不再承载操作按钮', () => {
+  const contentMarkup = renderToStaticMarkup(renderDeliveryDetailContent({
+    detailDelivery: delivery,
+    detailLoading: false,
+    onReloadDetail: async () => {},
+    onDownloadAttachment: async () => {},
+    onClose: () => {},
+    onAction: async () => {},
+  }));
+  const configSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/enterprise-pages/applications-management-board.config.tsx'),
+    'utf8',
+  );
+
+  assert.doesNotMatch(contentMarkup, /邀约面试/);
+  assert.match(configSource, /footer=\{input\.detailDelivery \? \(/);
+  assert.match(configSource, /variant="footer"/);
+});
+
+test('列表查看成功后必须刷新列表读模型', () => {
+  const boardSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/enterprise-pages/applications-management-board.tsx'),
+    'utf8',
+  );
+  const openDetailDrawerSource = boardSource.slice(
+    boardSource.indexOf('async function openDetailDrawer(record: DeliveryRecord)'),
+    boardSource.indexOf('async function handleDownloadAttachment'),
+  );
+
+  assert.match(openDetailDrawerSource, /await loadDeliveries\(submittedFilters, \{ showErrorMessage: false, throwOnError: true \}\)/);
 });

@@ -1,6 +1,5 @@
 import {
   CalendarOutlined,
-  CheckCircleOutlined,
   EyeOutlined,
   FileDoneOutlined,
   FileSearchOutlined,
@@ -162,12 +161,10 @@ export function DeliveryDetailSection({
 
 export function buildApplicationsSummary(deliveries: DeliveryRecord[]) {
   const pending = deliveries.filter((item) => item.status === ApplicationStatus.Submitted).length;
-  const matched = deliveries.filter((item) => item.status === ApplicationStatus.SuitablePendingInvite).length;
   const invited = deliveries.filter((item) => item.status === ApplicationStatus.InterviewInvited).length;
   return {
     total: deliveries.length,
     pending,
-    matched,
     invited,
   };
 }
@@ -194,17 +191,6 @@ export function renderApplicationsSummaryCards(summary: ReturnType<typeof buildA
               <Typography.Title level={3} style={{ margin: 0 }}>{summary.pending}</Typography.Title>
             </Space>
             <FileSearchOutlined style={{ color: '#d48806', fontSize: 24 }} />
-          </Flex>
-        </Card>
-      </Col>
-      <Col xs={24} md={12} xl={6}>
-        <Card>
-          <Flex align="center" justify="space-between">
-            <Space direction="vertical" size={2}>
-              <Typography.Text type="secondary">合适待邀约</Typography.Text>
-              <Typography.Title level={3} style={{ margin: 0 }}>{summary.matched}</Typography.Title>
-            </Space>
-            <CheckCircleOutlined style={{ color: '#389e0d', fontSize: 24 }} />
           </Flex>
         </Card>
       </Col>
@@ -518,17 +504,6 @@ export function renderDeliveryDetailContent(input: {
         )}
       </DeliveryDetailSection>
 
-      <ApplicationActionRow
-        actions={buildApplicationActionRowItems({
-            copy: {
-              ...deliveryActionReadinessCopy,
-            },
-            delivery: detailDelivery,
-            isBusy: (deliveryId, actionType) => isDeliveryActionBusy(input.runningActionKey, deliveryId, actionType),
-            onAction: input.onAction,
-          })}
-        variant="drawer"
-      />
     </Space>
   );
 }
@@ -557,6 +532,19 @@ export function renderApplicationsDetailDrawer(input: {
       open={input.open}
       width={760}
       destroyOnHidden
+      footer={input.detailDelivery ? (
+        <ApplicationActionRow
+          actions={buildApplicationActionRowItems({
+            copy: {
+              ...deliveryActionReadinessCopy,
+            },
+            delivery: input.detailDelivery,
+            isBusy: (deliveryId, actionType) => isDeliveryActionBusy(input.runningActionKey, deliveryId, actionType),
+            onAction: input.onAction,
+          })}
+          variant="footer"
+        />
+      ) : null}
       loading={input.detailLoading}
       onClose={input.onClose}
     >
