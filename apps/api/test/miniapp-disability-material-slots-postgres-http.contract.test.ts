@@ -110,7 +110,7 @@ async function main() {
     const crossDelete = await request<ApiError>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${replaced.body.data.materials[0]!.fileId}`, { method: 'DELETE', headers: headers(sessionB.token) });
     assert.equal(crossDelete.status, 400, JSON.stringify(crossDelete.body));
 
-    const submitted = await request<ApiSuccess<{ certification: Current }>>(first.baseUrl, '/api/v1/miniapp/disability-certification/submissions', { method: 'POST', headers: headers(sessionA.token), body: JSON.stringify({ disabilityType: '肢体残疾', disabilityLevel: '三级', certificateNumber: '330106199001011234' }) });
+    const submitted = await request<ApiSuccess<{ certification: Current }>>(first.baseUrl, '/api/v1/miniapp/disability-certification/submissions', { method: 'POST', headers: headers(sessionA.token), body: JSON.stringify({ disabilityType: '肢体残疾', disabilityLevel: '三级', certificateNumber: '330106199001011234', materials: [] }) });
     assert.equal(submitted.status, 201, JSON.stringify(submitted.body));
     assert.equal(submitted.body.data.certification.materials.filter((item) => item.materialType === 'certificate_front').length, 1);
     assert.equal(submitted.body.data.certification.materials.filter((item) => item.materialType === 'certificate_back').length, 1);

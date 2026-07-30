@@ -717,22 +717,12 @@ export interface MiniappDisabilityCertificationCurrentDto {
   statusHistory: DisabilityCertificationAuditStatusHistoryDto[];
 }
 
-export interface SubmitMiniappDisabilityCertificationMaterialDto {
-  materialType: DisabilityCertificationMaterialType;
-  fileId?: string;
-  fileName: string;
-  fileUrl: string;
-  mimeType?: string;
-  fileSize?: number;
-}
-
 export interface SubmitMiniappDisabilityCertificationRequestDto {
   disabilityType: string;
   disabilityLevel?: string;
   certificateNumber?: string;
   certificateValidFrom?: string | null;
   certificateValidTo?: string | null;
-  materials?: SubmitMiniappDisabilityCertificationMaterialDto[];
 }
 
 export interface PrepareMiniappDisabilityCertificationUploadRequestDto {

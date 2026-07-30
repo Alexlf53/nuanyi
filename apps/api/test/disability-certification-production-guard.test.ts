@@ -698,11 +698,6 @@ function runSourceBoundaryGuard() {
     'Public disability certification material response DTO must not expose fileUrl',
   );
   assert.equal(
-    /interface SubmitMiniappDisabilityCertificationMaterialDto\s*{[^}]*fileUrl/.test(sharedKernelContractsSource),
-    true,
-    'Submit material input may still carry a temporary uploaded file URL before real upload token wiring',
-  );
-  assert.equal(
     /interface MiniappDisabilityCertificationCurrentDto\s*{[^}]*canResubmit/.test(sharedKernelContractsSource),
     true,
     'Miniapp current contract should expose canResubmit for rejected resubmission flow',

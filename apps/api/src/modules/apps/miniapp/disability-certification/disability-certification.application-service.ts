@@ -81,17 +81,12 @@ export class MiniappDisabilityCertificationApplicationService {
       }
 
       const current = await this.domainService.getCurrentByUserId(session.userId);
-      const drafts = body.materials === undefined
-        ? current?.status === AuditStatus.Rejected
-          ? await this.ensureRejectedMaterials(session.userId, current)
-          : await this.draftRepository.list(session.userId)
-        : undefined;
+      const drafts = current?.status === AuditStatus.Rejected
+        ? await this.ensureRejectedMaterials(session.userId, current)
+        : await this.draftRepository.list(session.userId);
       const task = await this.domainService.submit({
         ...body,
-        materials: body.materials?.map(({ fileId, ...material }) => ({
-          ...material,
-          materialId: fileId,
-        })) ?? drafts?.map((material) => ({
+        materials: drafts.map((material) => ({
           materialType: toMaterialType(material.materialType), materialId: material.id, fileName: material.fileName,
           fileUrl: material.fileUrl, mimeType: material.mimeType ?? undefined, fileSize: material.fileSize ?? undefined,
         })),
@@ -99,7 +94,7 @@ export class MiniappDisabilityCertificationApplicationService {
         applicantRealName: realName,
         applicantMobile: mobile,
       });
-      if (drafts) await this.draftRepository.clear(session.userId);
+      await this.draftRepository.clear(session.userId);
       return {
         certification: await this.toCurrent(
           task,
