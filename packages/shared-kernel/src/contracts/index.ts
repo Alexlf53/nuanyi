@@ -1620,7 +1620,7 @@ export interface MaskedResumeSnapshotDto {
   userId: string;
   name?: string;
   mobileMasked?: string;
-  basicInfo: Omit<ResumeBasicInfoDto, 'mobile'> & { mobile?: string };
+  basicInfo: Omit<ResumeBasicInfoDto, 'mobile'> & { mobile?: string; avatarUrl?: string };
   disabilityInfo: ResumeDisabilityInfoDto;
   jobExpectations: ResumeJobExpectationDto[];
   experienceSummary: ResumeExperienceSummaryDto;

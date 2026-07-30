@@ -121,7 +121,7 @@ export function toEnterpriseApplicationListItem(
   };
 }
 
-export function toEnterpriseApplicationDetail(application: ApplicationRecord) {
+export function toEnterpriseApplicationDetail(application: ApplicationRecord, avatarUrl?: string) {
   const masked = toMaskedResumeSnapshot(application.resumeSnapshot);
   return {
     ...toEnterpriseApplicationListItem(application),
@@ -134,6 +134,7 @@ export function toEnterpriseApplicationDetail(application: ApplicationRecord) {
       basicInfo: {
         ...masked.basicInfo,
         mobile: application.resumeSnapshot.basicInfo.mobile,
+        ...(avatarUrl ? { avatarUrl } : {}),
       },
       attachments: application.resumeSnapshot.attachments.map((attachment) => ({
         attachmentId: attachment.attachmentId,

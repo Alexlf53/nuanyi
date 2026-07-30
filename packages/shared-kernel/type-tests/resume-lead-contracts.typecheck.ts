@@ -219,6 +219,7 @@ const enterpriseDetail: EnterpriseApplicationDetailDto = {
       name: '林小暖',
       mobileMasked: '138****5678',
       mobile: '13812345678',
+      avatarUrl: '/api/v1/materials/miniapp-profile-avatar-user-1/enterprise',
     },
     disabilityInfo: {
       disabilityType: '肢体残疾',
