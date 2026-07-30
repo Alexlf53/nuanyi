@@ -155,7 +155,7 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
           mode="inline"
           selectedKeys={selectedKeys}
           openKeys={openKeys}
-          onOpenChange={(nextOpenKeys) => setOpenKeys(resolveEnterpriseMenuOpenKeys(nextOpenKeys))}
+          onOpenChange={(nextOpenKeys) => setOpenKeys(resolveEnterpriseMenuOpenKeys(openKeys, nextOpenKeys))}
           items={menuItems}
           style={{ paddingBlock: 8 }}
         />
@@ -231,10 +231,10 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
   );
 }
 
-export function resolveEnterpriseMenuOpenKeys(nextOpenKeys: string[]): string[] {
-  const latestOpenKey = nextOpenKeys.at(-1);
+export function resolveEnterpriseMenuOpenKeys(currentOpenKeys: string[], nextOpenKeys: string[]): string[] {
+  const newlyOpenedKey = nextOpenKeys.find((key) => !currentOpenKeys.includes(key));
 
-  return latestOpenKey ? [latestOpenKey] : [];
+  return newlyOpenedKey ? [newlyOpenedKey] : [];
 }
 
 function useCompanyMemberGrade(companyId: string): CompanyMemberGrade | undefined {

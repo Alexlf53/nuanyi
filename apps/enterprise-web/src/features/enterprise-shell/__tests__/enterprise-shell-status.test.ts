@@ -13,14 +13,21 @@ describe('enterprise shell company auth status', () => {
 });
 
 describe('enterprise shell sidebar expansion', () => {
-  it('keeps only the latest expanded first-level menu', () => {
+  it('keeps the job menu when expanding it from the company menu', () => {
     assert.deepEqual(
-      resolveEnterpriseMenuOpenKeys(['/company-management', '/job-management']),
+      resolveEnterpriseMenuOpenKeys(['/company-management'], ['/company-management', '/job-management']),
       ['/job-management'],
     );
   });
 
+  it('keeps the company menu when expanding it from the job menu', () => {
+    assert.deepEqual(
+      resolveEnterpriseMenuOpenKeys(['/job-management'], ['/company-management', '/job-management']),
+      ['/company-management'],
+    );
+  });
+
   it('allows the expanded menu to collapse', () => {
-    assert.deepEqual(resolveEnterpriseMenuOpenKeys([]), []);
+    assert.deepEqual(resolveEnterpriseMenuOpenKeys(['/company-management'], []), []);
   });
 });
