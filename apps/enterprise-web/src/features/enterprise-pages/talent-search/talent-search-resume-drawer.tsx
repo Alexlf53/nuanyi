@@ -78,61 +78,49 @@ function TalentSearchResumeContent({ resume }: { resume: TalentSearchResumeRecor
           <Descriptions.Item label="工作年限">{resume.workYears ?? '未填写'}</Descriptions.Item>
         </Descriptions>
       </DeliveryDetailSection>
-      <DeliveryDetailSection title="求职期望">
-        <Space direction="vertical" size={12} style={{ width: '100%' }}>
-          {resume.jobExpectations.map((expectation, index) => (
-            <DeliveryDetailSection key={expectation.expectationId} title={`求职期望${index + 1}`}>
-              <Descriptions column={2} size="small">
-                <Descriptions.Item label="期望职位">{expectation.title}</Descriptions.Item>
-                <Descriptions.Item label="期望城市">{expectation.cities.join('、')}</Descriptions.Item>
-                <Descriptions.Item label="期望薪资">{expectation.salaryExpectation ?? '未填写'}</Descriptions.Item>
-                <Descriptions.Item label="期望行业">{expectation.industries?.join('、') ?? '未填写'}</Descriptions.Item>
-              </Descriptions>
-            </DeliveryDetailSection>
-          ))}
-          {!resume.jobExpectations.length ? <Empty description="暂无求职期望" /> : null}
-        </Space>
-      </DeliveryDetailSection>
-      <DeliveryDetailSection title="教育经历">
-        <Space direction="vertical" size={12} style={{ width: '100%' }}>
-          {resume.educationExperiences.map((experience, index) => (
-            <DeliveryDetailSection key={`${experience.school}-${experience.startMonth}`} title={`教育经历${index + 1}`}>
-              <Descriptions column={2} size="small">
-                <Descriptions.Item label="学校名称">{experience.school}</Descriptions.Item>
-                {experience.degree ? <Descriptions.Item label="学历">{experience.degree}</Descriptions.Item> : null}
-                {experience.major ? <Descriptions.Item label="专业">{experience.major}</Descriptions.Item> : null}
-                {experience.startMonth ? <Descriptions.Item label="入学时间">{experience.startMonth}</Descriptions.Item> : null}
-                {experience.endMonth ? <Descriptions.Item label="毕业时间">{experience.endMonth}</Descriptions.Item> : null}
-              </Descriptions>
-            </DeliveryDetailSection>
-          ))}
-          {!resume.educationExperiences.length ? <Empty description="暂无教育经历" /> : null}
-        </Space>
-      </DeliveryDetailSection>
-      <DeliveryDetailSection title="工作经历">
-        <Space direction="vertical" size={12} style={{ width: '100%' }}>
-          {resume.workExperiences.map((experience, index) => (
-            <DeliveryDetailSection key={`${experience.company}-${experience.startMonth}`} title={`工作经历${index + 1}`}>
-              <Descriptions column={2} size="small">
-                <Descriptions.Item label="公司名称">{experience.company}</Descriptions.Item>
-                <Descriptions.Item label="职位">{experience.title}</Descriptions.Item>
-                {experience.startMonth ? (
-                  <Descriptions.Item label="任职时间">
-                    {experience.isCurrent
-                      ? `${experience.startMonth} 至今`
-                      : experience.endMonth
-                        ? `${experience.startMonth} 至 ${experience.endMonth}`
-                        : experience.startMonth}
-                  </Descriptions.Item>
-                ) : null}
-                {experience.description ? <Descriptions.Item label="工作内容" span={2}>{experience.description}</Descriptions.Item> : null}
-                {experience.performance ? <Descriptions.Item label="工作成果 / 业绩" span={2}>{experience.performance}</Descriptions.Item> : null}
-              </Descriptions>
-            </DeliveryDetailSection>
-          ))}
-          {!resume.workExperiences.length ? <Empty description="暂无工作经历" /> : null}
-        </Space>
-      </DeliveryDetailSection>
+      {resume.jobExpectations.map((expectation, index) => (
+        <DeliveryDetailSection key={expectation.expectationId} title={`求职期望${index + 1}`}>
+          <Descriptions column={2} size="small">
+            <Descriptions.Item label="期望职位">{expectation.title}</Descriptions.Item>
+            <Descriptions.Item label="期望城市">{expectation.cities.join('、')}</Descriptions.Item>
+            <Descriptions.Item label="期望薪资">{expectation.salaryExpectation ?? '未填写'}</Descriptions.Item>
+            <Descriptions.Item label="期望行业">{expectation.industries?.join('、') ?? '未填写'}</Descriptions.Item>
+          </Descriptions>
+        </DeliveryDetailSection>
+      ))}
+      {!resume.jobExpectations.length ? <Empty description="暂无求职期望" /> : null}
+      {resume.educationExperiences.map((experience, index) => (
+        <DeliveryDetailSection key={`${experience.school}-${experience.startMonth}`} title={`教育经历${index + 1}`}>
+          <Descriptions column={2} size="small">
+            <Descriptions.Item label="学校名称">{experience.school}</Descriptions.Item>
+            {experience.degree ? <Descriptions.Item label="学历">{experience.degree}</Descriptions.Item> : null}
+            {experience.major ? <Descriptions.Item label="专业">{experience.major}</Descriptions.Item> : null}
+            {experience.startMonth ? <Descriptions.Item label="入学时间">{experience.startMonth}</Descriptions.Item> : null}
+            {experience.endMonth ? <Descriptions.Item label="毕业时间">{experience.endMonth}</Descriptions.Item> : null}
+          </Descriptions>
+        </DeliveryDetailSection>
+      ))}
+      {!resume.educationExperiences.length ? <Empty description="暂无教育经历" /> : null}
+      {resume.workExperiences.map((experience, index) => (
+        <DeliveryDetailSection key={`${experience.company}-${experience.startMonth}`} title={`工作经历${index + 1}`}>
+          <Descriptions column={2} size="small">
+            <Descriptions.Item label="公司名称">{experience.company}</Descriptions.Item>
+            <Descriptions.Item label="职位">{experience.title}</Descriptions.Item>
+            {experience.startMonth ? (
+              <Descriptions.Item label="任职时间">
+                {experience.isCurrent
+                  ? `${experience.startMonth} 至今`
+                  : experience.endMonth
+                    ? `${experience.startMonth} 至 ${experience.endMonth}`
+                    : experience.startMonth}
+              </Descriptions.Item>
+            ) : null}
+            {experience.description ? <Descriptions.Item label="工作内容" span={2}>{experience.description}</Descriptions.Item> : null}
+            {experience.performance ? <Descriptions.Item label="工作业绩" span={2}>{experience.performance}</Descriptions.Item> : null}
+          </Descriptions>
+        </DeliveryDetailSection>
+      ))}
+      {!resume.workExperiences.length ? <Empty description="暂无工作经历" /> : null}
       <DeliveryDetailSection title="残障认证">
         <Descriptions column={2} size="small">
           <Descriptions.Item label="认证状态">{resume.certificationStatus?.label ?? '未填写'}</Descriptions.Item>
