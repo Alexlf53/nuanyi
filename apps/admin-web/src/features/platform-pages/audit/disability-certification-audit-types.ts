@@ -7,6 +7,7 @@ import type {
   DisabilityCertificationAuditStatus as SharedDisabilityCertificationAuditStatus,
   DisabilityCertificationAuditStatusCountsDto,
   DisabilityCertificationAuditStatusHistoryDto,
+  DisabilityCertificationAuditMaterialDto,
 } from '@nuanyi/shared-kernel';
 import type { AdminTabCountMap } from '../shared/admin-tabs';
 import type { ReviewLogDrawerDetail } from '../shared/review-log-drawer';
@@ -17,6 +18,7 @@ export type {
   DisabilityCertificationAuditListItemDto,
   DisabilityCertificationAuditListResponseDto,
   DisabilityCertificationAuditLogsDto,
+  DisabilityCertificationAuditMaterialDto,
   DisabilityCertificationAuditStatusCountsDto,
   DisabilityCertificationAuditStatusHistoryDto,
   SharedDisabilityCertificationAuditStatus,
@@ -42,20 +44,8 @@ export type DisabilityCertificationAuditRow = {
 export type DisabilityCertificationAuditDetail = DisabilityCertificationAuditRow & {
   applicantId: string;
   certificateIssuedAt: string;
-  materialId?: string;
-  materialFileName: string;
-  materialMimeType?: string;
-  materialFileSizeText?: string;
-  materialUploadedAt?: string;
-  materialAccessStatus: 'available' | 'pending_api';
-  identityProofMaterialId?: string;
-  identityProofFileName: string;
-  identityProofMimeType?: string;
-  identityProofFileSizeText?: string;
-  identityProofUploadedAt?: string;
-  identityProofAccessStatus: 'available' | 'pending_api';
-  submittedChannel: string;
-  certificationNote: string;
+  certificateFileId?: string;
+  identityProofFileId?: string;
 };
 
 export type DisabilityCertificationAuditListQuery = {

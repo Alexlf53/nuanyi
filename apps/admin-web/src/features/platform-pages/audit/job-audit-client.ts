@@ -3,7 +3,7 @@
 import {
   requestAdminJson,
 } from '../shared/admin-api-client';
-import type { JobPostingAuditTaskListDto } from '@nuanyi/shared-kernel';
+import type { JobPostingAuditTaskListDto, JobPostingDto } from '@nuanyi/shared-kernel';
 
 export type JobPostingAuditTaskDto = JobPostingAuditTaskListDto['items'][number] & {
   jobTitle?: string;
@@ -13,6 +13,9 @@ export type JobPostingAuditTaskDto = JobPostingAuditTaskListDto['items'][number]
 };
 
 export type JobPostingAuditTaskDetailDto = JobPostingAuditTaskDto & {
+  province?: JobPostingDto['province'];
+  city?: JobPostingDto['city'];
+  district?: JobPostingDto['district'];
   description?: string;
   jobDescription?: string;
   job_description?: string;
@@ -21,6 +24,7 @@ export type JobPostingAuditTaskDetailDto = JobPostingAuditTaskDto & {
   work_address?: string;
   salaryMin?: number | string;
   salaryMax?: number | string;
+  salaryRange?: JobPostingDto['salaryRange'];
   salary_min?: number | string;
   salary_max?: number | string;
   salaryMode?: string;
