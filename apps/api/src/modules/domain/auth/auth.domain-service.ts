@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
 import {
   AuthPasswordLoginErrorCode,
+  EnterpriseCurrentAuthIdentityDto,
   EnterpriseRoleCode,
   MiniappSmsLoginResponseDto,
   PlatformRoleCode,
@@ -107,6 +108,17 @@ export class AuthDomainService {
     await this.repository.updatePassword(surface, accountId, hashed.passwordHash, hashed.passwordSalt);
     await this.repository.deleteSessionsForAccount(accountId);
     await this.recordSessionEvent('invalidate', surface, accountId, '成功');
+  }
+
+  async getEnterpriseCurrentIdentity(
+    accountId: string,
+    companyId: string,
+  ): Promise<EnterpriseCurrentAuthIdentityDto> {
+    const identity = await this.repository.findEnterpriseCurrentIdentity(accountId, companyId);
+    if (!identity) {
+      throw createAuthHttpException(401, 'AUTH_ENTERPRISE_SESSION_REQUIRED', '企业登录状态必填');
+    }
+    return identity;
   }
 
   private async verifyCode(surface: AuthSurface, scene: AuthScene, phone: string, code: string) {

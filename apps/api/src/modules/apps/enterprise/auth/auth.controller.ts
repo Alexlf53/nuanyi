@@ -1,13 +1,30 @@
-import { Body, Controller, Inject, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Post, Req } from '@nestjs/common';
+import { EnterpriseCurrentAuthIdentityDto } from '@nuanyi/shared-kernel';
+import { ok, ApiResponseDto } from '../../../../common/dto/api-response.dto';
 import { AuthDomainService } from '../../../domain/auth/auth.domain-service';
 import { createAuthHttpException } from '../../../foundation/auth/auth-error-response';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { AllowUnverifiedEnterprise, RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
+import { EnterpriseCurrentAuthIdentityApplicationService } from './current-auth-identity.application-service';
 
 @Controller('enterprise/auth')
 export class EnterpriseAuthController {
-  constructor(@Inject(AuthDomainService) private readonly auth: AuthDomainService, @Inject(EnterpriseSessionService) private readonly sessions: EnterpriseSessionService) {}
+  constructor(
+    @Inject(AuthDomainService) private readonly auth: AuthDomainService,
+    @Inject(EnterpriseSessionService) private readonly sessions: EnterpriseSessionService,
+    @Inject(EnterpriseCurrentAuthIdentityApplicationService)
+    private readonly currentIdentity: EnterpriseCurrentAuthIdentityApplicationService,
+  ) {}
+
+  @Get('me')
+  @RequireRoutePermission('enterprise.auth.current.read')
+  @AllowUnverifiedEnterprise()
+  async getCurrentIdentity(
+    @Req() request: { requestContext: RequestContext },
+  ): Promise<ApiResponseDto<EnterpriseCurrentAuthIdentityDto>> {
+    return ok(await this.currentIdentity.getCurrent(request.requestContext));
+  }
 
   @Post('send-sms-code')
   sendCode(@Body() body: { phone: string; scene: 'login' | 'reset' }) {
