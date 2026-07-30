@@ -26,9 +26,12 @@ export class MiniappProfileAvatarApplicationService {
 
   async getByUserId(userId: string): Promise<MiniappProfileAvatarDto | null> {
     const file = await this.prisma.file.findFirst({
-      where: { id: avatarFileIdFor(userId), ownerType: 'user', ownerId: userId, purpose: 'profile_avatar' },
+      where: { ownerType: 'user', ownerId: userId, purpose: 'profile_avatar' },
+      orderBy: { createdAt: 'desc' },
     });
-    return file ? toAvatarDto(file) : null;
+    if (!file) return null;
+    const content = await this.prisma.materialContent.findUnique({ where: { fileId: file.id }, select: { fileId: true } });
+    return content ? toAvatarDto(file) : null;
   }
 
   async prepareUpload(
@@ -65,30 +68,44 @@ export class MiniappProfileAvatarApplicationService {
       fileSize,
     });
     const material = this.materialAccessService.createDevUploadResult(uploaded);
-    const avatarFileId = avatarFileIdFor(userId);
+    const previousAvatarFiles = await this.prisma.file.findMany({
+      where: { ownerType: 'user', ownerId: userId, purpose: 'profile_avatar' },
+      select: { id: true },
+    });
+    const previousAvatarFileIds = previousAvatarFiles
+      .map((file) => file.id)
+      .filter((previousFileId) => previousFileId !== fileId);
 
     try {
-      const file = await this.prisma.file.upsert({
-        where: { id: avatarFileId },
-        create: {
-          id: avatarFileId,
-          fileName,
-          mimeType,
-          fileSize,
-          publicUrl: material.fileUrl,
-          ownerType: 'user',
-          ownerId: userId,
-          purpose: 'profile_avatar',
-        },
-        update: {
-          fileName,
-          mimeType,
-          fileSize,
-          publicUrl: material.fileUrl,
-          ownerType: 'user',
-          ownerId: userId,
-          purpose: 'profile_avatar',
-        },
+      const file = await this.prisma.$transaction(async (tx) => {
+        const currentFile = await tx.file.upsert({
+          where: { id: fileId },
+          create: {
+            id: fileId,
+            fileName,
+            mimeType,
+            fileSize,
+            publicUrl: material.fileUrl,
+            ownerType: 'user',
+            ownerId: userId,
+            purpose: 'profile_avatar',
+          },
+          update: {
+            fileName,
+            mimeType,
+            fileSize,
+            publicUrl: material.fileUrl,
+            ownerType: 'user',
+            ownerId: userId,
+            purpose: 'profile_avatar',
+          },
+        });
+        if (previousAvatarFileIds.length > 0) {
+          await tx.file.deleteMany({ where: { id: { in: previousAvatarFileIds } } });
+          await tx.materialContent.deleteMany({ where: { fileId: { in: previousAvatarFileIds } } });
+          await tx.devMaterialUploadSession.deleteMany({ where: { fileId: { in: previousAvatarFileIds } } });
+        }
+        return currentFile;
       });
       return toAvatarDto(file);
     } catch (error) {
@@ -100,17 +117,14 @@ export class MiniappProfileAvatarApplicationService {
   async readCurrentFile(requestContext: RequestContext) {
     const userId = this.miniappSessionService.fromRequestContext(requestContext).userId;
     const file = await this.prisma.file.findFirst({
-      where: { id: avatarFileIdFor(userId), ownerType: 'user', ownerId: userId, purpose: 'profile_avatar' },
+      where: { ownerType: 'user', ownerId: userId, purpose: 'profile_avatar' },
+      orderBy: { createdAt: 'desc' },
     });
     if (!file) {
       throw new NotFoundException({ success: false, error: { code: 'MINIAPP_PROFILE_AVATAR_NOT_FOUND', message: '头像不存在' } });
     }
     return this.materialAccessService.readDevMaterial(file.id);
   }
-}
-
-function avatarFileIdFor(userId: string): string {
-  return `miniapp-profile-avatar-${userId}`;
 }
 
 function normalizeFileName(value: unknown): string {
