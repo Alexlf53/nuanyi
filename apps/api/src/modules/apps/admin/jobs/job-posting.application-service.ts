@@ -98,7 +98,10 @@ export class AdminJobPostingApplicationService {
       const session = this.adminSessionService.fromRequestContext(requestContext);
       this.adminSessionService.assertReviewerScope(session, body.reviewerId);
 
-      return this.reviewOne(auditTaskId, session.accountId, body);
+      const reviewed = this.reviewOne(auditTaskId, session.accountId, body);
+      return reviewed instanceof Promise
+        ? reviewed.catch((error) => mapJobPostingDomainError(error))
+        : reviewed;
     } catch (error) {
       mapJobPostingDomainError(error);
     }
