@@ -113,8 +113,8 @@ export class DisabilityCertificationDomainService {
       applicant: {
         userId,
         name: input.applicantRealName,
-        mobile: current?.applicant.mobile ?? '',
-        mobileMasked: current?.applicant.mobileMasked ?? '',
+        mobile: input.applicantMobile,
+        mobileMasked: maskMobile(input.applicantMobile),
         realName: input.applicantRealName,
       },
       disabilityType: normalized.disabilityType,
@@ -423,4 +423,8 @@ function maskCertificateNumber(certificateNumber: string): string {
   }
 
   return `${certificateNumber.slice(0, 4)}********${certificateNumber.slice(-4)}`;
+}
+
+function maskMobile(mobile: string): string {
+  return `${mobile.slice(0, 3)}****${mobile.slice(-4)}`;
 }

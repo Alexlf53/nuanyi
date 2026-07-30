@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { ConflictException } from '@nestjs/common';
 import { AuditStatus, PlatformPermissionCode } from '@nuanyi/shared-kernel';
 import { AdminDisabilityCertificationApplicationService } from '../src/modules/apps/admin/disability-certifications/disability-certification.application-service';
-import { MiniappDisabilityCertificationApplicationService } from '../src/modules/apps/miniapp/disability-certification/disability-certification.application-service';
+import { CandidateProfileReader, MiniappDisabilityCertificationApplicationService } from '../src/modules/apps/miniapp/disability-certification/disability-certification.application-service';
 import { DisabilityCertificationDomainService } from '../src/modules/domain/disability-certification/disability-certification.domain-service';
 import {
   DisabilityCertificationRepository,
@@ -26,8 +26,16 @@ function validSubmission(overrides = {}) {
     certificateValidTo: '2031-01-01',
     materials: [
       {
+        materialType: 'certificate_front',
         fileName: 'disability-certificate.png',
         fileUrl: 'https://assets.example.com/uploads/disability-certificate.png',
+        mimeType: 'image/png',
+        fileSize: 1024,
+      },
+      {
+        materialType: 'certificate_back',
+        fileName: 'disability-certificate-back.png',
+        fileUrl: 'https://assets.example.com/uploads/disability-certificate-back.png',
         mimeType: 'image/png',
         fileSize: 1024,
       },
@@ -36,8 +44,13 @@ function validSubmission(overrides = {}) {
   };
 }
 
-function miniappContext(userId: string) { return createRequestContext({ source: 'miniapp', actor: { actorId: userId, actorType: 'miniapp_user', userId } }); }
+function miniappContext(userId: string) { return createRequestContext({ source: 'miniapp', actor: { actorId: userId, actorType: 'miniapp_user', accountId: userId, userId } }); }
 function adminContext(accountId: string) { return createRequestContext({ source: 'admin', actor: { actorId: accountId, actorType: 'platform_admin', accountId }, permissions: [PlatformPermissionCode.AuditRead, PlatformPermissionCode.AuditReview] }); }
+
+const candidateProfiles: CandidateProfileReader = {
+  get: async () => ({ basicInfo: { name: '林小暖', mobile: '13812345678' } }),
+};
+const draftRepository = { list: async () => [], clear: async () => undefined };
 
 function assertNoPublicMaterialUrlLeak(value: unknown) {
   const text = JSON.stringify(value);
@@ -52,6 +65,7 @@ function assertPublicMaterialMetadata(material: unknown) {
     'fileName',
     'fileSize',
     'materialId',
+    'materialType',
     'mimeType',
     'uploadedAt',
   ]);
@@ -95,7 +109,7 @@ async function runRuntimePrismaSmokeContract() {
     DATABASE_URL: 'postgresql://nuanyi:nuanyi@localhost:5432/nuanyi',
   });
   const domain = new DisabilityCertificationDomainService(provider.repository);
-  const miniapp = new MiniappDisabilityCertificationApplicationService(domain, new MiniappSessionService());
+  const miniapp = new MiniappDisabilityCertificationApplicationService(domain, new MiniappSessionService(), undefined, draftRepository, candidateProfiles);
   const admin = new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService(), { push: async () => undefined } as never);
 
   const emptyCurrent = await miniapp.getCurrent(miniappContext('user-runtime-1'));
@@ -111,7 +125,14 @@ async function runRuntimePrismaSmokeContract() {
   assertNoPublicMaterialUrlLeak(current);
 
   const taskList = await admin.list({ page: 1, pageSize: 20 }, adminContext('admin-prisma-runtime-1'));
-  assert.equal(taskList.items.some((item) => item.userId === 'user-runtime-1'), true);
+  const auditTask = taskList.items.find((item) => item.userId === 'user-runtime-1');
+  assert.ok(auditTask);
+  assert.equal(auditTask.applicant.realName, '林小暖');
+  assert.equal(auditTask.applicant.mobileMasked, '138****5678');
+
+  const detail = await admin.get(submitted.certification.auditTaskId ?? '', adminContext('admin-prisma-runtime-1'));
+  assert.equal(detail.applicant.realName, '林小暖');
+  assert.equal(detail.applicant.mobileMasked, '138****5678');
 
   const reviewed = await admin.review(
     submitted.certification.auditTaskId ?? '',
@@ -162,7 +183,7 @@ async function runDevSeedSmokeContract() {
   await seedDisabilityCertificationPrismaDevRecords(provider.repository);
 
   const domain = new DisabilityCertificationDomainService(provider.repository);
-  const miniapp = new MiniappDisabilityCertificationApplicationService(domain, new MiniappSessionService());
+  const miniapp = new MiniappDisabilityCertificationApplicationService(domain, new MiniappSessionService(), undefined, draftRepository, candidateProfiles);
   const admin = new AdminDisabilityCertificationApplicationService(domain, new AdminSessionService(), { push: async () => undefined } as never);
 
   const pendingCurrent = await miniapp.getCurrent(miniappContext('user-disability-dev-pending'));
