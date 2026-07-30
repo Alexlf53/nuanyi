@@ -24,6 +24,8 @@ type UploadPreparation = {
   uploadUrl: string;
   headers: Record<string, string>;
 };
+type DisabilityAuditList = { items: Array<{ auditTaskId: string; applicant: { realName?: string } }> };
+type DisabilityAuditDetail = { applicant: { realName?: string } };
 
 const png = Buffer.from([137, 80, 78, 71]);
 
@@ -134,6 +136,15 @@ async function main() {
     const deniedAdmin = await login(prisma, baseUrl, { surface: 'admin', phone: `137${phoneSuffix}` });
     const miniapp = await login(prisma, baseUrl, { surface: 'miniapp', phone: `136${phoneSuffix}`, userId });
     accountIds.push(enterprise.accountId, admin.accountId, deniedAdmin.accountId, miniapp.accountId);
+    await prisma.candidateProfile.create({
+      data: {
+        userId,
+        resume: {
+          userId,
+          basicInfo: { name: '残疾认证真实姓名', mobile: `136${phoneSuffix}` },
+        } as never,
+      },
+    });
 
     const logo = await prepareAndUpload(baseUrl, '/api/v1/enterprise/company/files/logo/prepare', enterprise.token, {
       fileName: 'logo.png', mimeType: 'image/png', fileSize: png.length,
@@ -205,6 +216,15 @@ async function main() {
     assert.equal(disabilityImage.status, 200);
     assert.deepEqual(Buffer.from(await disabilityImage.arrayBuffer()), png);
 
+    const disabilityAuditList = await request<ApiSuccess<DisabilityAuditList>>(baseUrl, '/api/v1/admin/disability-certification-audit-tasks?page=1&pageSize=20', { headers: bearer(admin.token) });
+    assert.equal(disabilityAuditList.status, 200, JSON.stringify(disabilityAuditList.body));
+    const disabilityAudit = disabilityAuditList.body.data.items.find((item) => item.auditTaskId === disability.body.data.certification.auditTaskId);
+    assert.ok(disabilityAudit);
+    assert.equal(disabilityAudit.applicant.realName, '残疾认证真实姓名');
+    const disabilityAuditDetail = await request<ApiSuccess<DisabilityAuditDetail>>(baseUrl, `/api/v1/admin/disability-certification-audit-tasks/${disability.body.data.certification.auditTaskId}`, { headers: bearer(admin.token) });
+    assert.equal(disabilityAuditDetail.status, 200, JSON.stringify(disabilityAuditDetail.body));
+    assert.equal(disabilityAuditDetail.body.data.applicant.realName, '残疾认证真实姓名');
+
     const deleted = await request<ApiSuccess<{ deleted: true }>>(baseUrl, '/api/v1/materials/uploads/dev', {
       method: 'DELETE', headers: { 'x-upload-token': license.uploadToken },
     });
@@ -225,6 +245,7 @@ async function main() {
     await prisma.disabilityCertificationStatusHistory.deleteMany({ where: { application: { userId } } });
     await prisma.disabilityCertificationOperationLog.deleteMany({ where: { application: { userId } } });
     await prisma.disabilityCertificationApplication.deleteMany({ where: { userId } });
+    await prisma.candidateProfile.deleteMany({ where: { userId } });
     const companyTaskIds = (await prisma.companyOnboardingAuditTask.findMany({ where: { companyId }, select: { id: true } })).map((task) => task.id);
     await prisma.companyOnboardingOperationLog.deleteMany({ where: { auditTaskId: { in: companyTaskIds } } });
     await prisma.companyOnboardingAuditHistory.deleteMany({ where: { auditTaskId: { in: companyTaskIds } } });

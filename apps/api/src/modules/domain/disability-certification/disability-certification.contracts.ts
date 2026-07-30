@@ -79,6 +79,7 @@ export interface ReviewDisabilityCertificationAuditInput {
 export interface SubmitDisabilityCertificationInput
   extends SubmitMiniappDisabilityCertificationRequestDto {
   userId: string;
+  applicantRealName?: string;
 }
 
 export type DisabilityCertificationStatusHistoryEntry =

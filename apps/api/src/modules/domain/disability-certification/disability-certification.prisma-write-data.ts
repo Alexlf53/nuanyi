@@ -29,6 +29,10 @@ export function toApplicationCreateData(task: DisabilityCertificationPrismaTask)
 
 export function toApplicationSubmissionUpdateData(task: DisabilityCertificationPrismaTask): Record<string, unknown> {
   return {
+    applicantName: task.applicant.name,
+    applicantMobile: task.applicant.mobile,
+    applicantMobileMasked: task.applicant.mobileMasked,
+    applicantRealName: task.applicant.realName ?? null,
     disabilityType: task.disabilityType,
     disabilityLevel: task.disabilityLevel ?? null,
     certificateNumber: task.certificateNumber,
