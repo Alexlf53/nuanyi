@@ -24,6 +24,9 @@ const violations = [];
 if (source.actionRow.includes('label: applicationActionRowLabels.cancelDetail')) {
   violations.push('详情操作不得保留取消投递入口');
 }
+if (source.actionRow.includes('markViewedDetail')) {
+  violations.push('详情操作不得保留标记已查看入口');
+}
 if (!source.applicationsBoard.includes("prepareEnterpriseDeliveryAction(record, 'mark_viewed'")) {
   violations.push('打开简历详情必须通过真实接口触发已查看动作');
 }
@@ -39,9 +42,9 @@ for (const requiredToken of [
   'loading={action.loading}',
   'disabled={action.disabled}',
   "markNotSuitableList: '不合适'",
-  "markNotSuitableDetail: '标记不合适'",
+  "markNotSuitableDetail: '不合适'",
   "markSuitableList: '待定'",
-  "markSuitableDetail: '标记待定'",
+  "markSuitableDetail: '待定'",
   "inviteList: '邀约'",
   "inviteDetail: '邀约面试'",
   "openDetail: '查看简历'",
@@ -49,6 +52,13 @@ for (const requiredToken of [
   if (!source.actionRow.includes(requiredToken)) {
     violations.push(`application-action-row.tsx must keep action row token "${requiredToken}".`);
   }
+}
+
+const drawerActionSource = source.actionRow.slice(source.actionRow.lastIndexOf('actions.push('));
+const drawerActionOrder = ['markNotSuitablePermission', 'markSuitablePermission', 'inviteInterviewPermission'];
+
+if (drawerActionOrder.some((token, index) => drawerActionSource.indexOf(token) > drawerActionSource.indexOf(drawerActionOrder[index + 1] ?? token))) {
+  violations.push('详情操作必须按不合适、待定、邀约面试排序。');
 }
 
 for (const requiredToken of [

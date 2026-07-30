@@ -27,7 +27,12 @@ export type DeliveryApiStatusSource = EnterpriseApplicationListItemDto['statusSo
 export type DeliveryApiListItemDto = EnterpriseApplicationListItemDto & {
   interviewStatus?: InterviewStatus;
 };
-export type DeliveryApiDetailDto = EnterpriseApplicationDetailDto & {
+export type DeliveryApiDetailDto = Omit<EnterpriseApplicationDetailDto, 'resumeSnapshot'> & {
+  resumeSnapshot: EnterpriseApplicationDetailDto['resumeSnapshot'] & {
+    basicInfo: EnterpriseApplicationDetailDto['resumeSnapshot']['basicInfo'] & {
+      avatarUrl?: string;
+    };
+  };
   interviewStatus?: InterviewStatus;
 };
 type DeliveryApiAvailableAction = EnterpriseApplicationAvailableActionDto;
@@ -117,14 +122,20 @@ export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto
     candidateName: resumeSummary.name ?? '未命名求职者',
     mobile: resumeSummary.mobileMasked ?? '暂无联系方式',
     maskedMobile: resumeSummary.mobileMasked ?? '联系方式未授权',
+    gender: '详情中查看',
+    wechat: '详情中查看',
+    birthMonth: '详情中查看',
     city: expectedCities.join(' ') || '待填写',
     resumeEducation: normalizeDeliveryHighestEducation(resumeSummary.highestEducation),
     resumeExperience: normalizeDeliveryWorkYears(resumeSummary.workYears),
     disabilityInfo: '详情中查看',
+    disabilityType: '详情中查看',
+    disabilityLevel: '详情中查看',
     certificationStatus: '详情中查看',
     expectedPosition: resumeSummary.jobExpectationTitle ?? '未填写',
     expectedCity: expectedCities.join('、') || '未填写',
     expectedSalary: '未填写',
+    expectedIndustries: [],
     jobTitle: dto.job?.title ?? '未命名职位',
     jobCity: '详情中查看',
     jobSalary: '详情中查看',
@@ -169,16 +180,23 @@ export function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): D
   return {
     ...record,
     candidateName: snapshot?.name ?? basicInfo?.name ?? record.candidateName,
+    avatarUrl: basicInfo?.avatarUrl,
     mobile: basicInfo?.mobile ?? snapshot?.mobileMasked ?? basicInfo?.mobileMasked ?? record.mobile,
     maskedMobile: snapshot?.mobileMasked ?? basicInfo?.mobileMasked ?? record.maskedMobile,
+    gender: basicInfo?.gender ?? '未填写',
+    wechat: basicInfo?.wechat ?? '未填写',
+    birthMonth: basicInfo?.birthMonth ?? '未填写',
     city: expectation?.cities?.join(' ') || record.city,
     resumeEducation: normalizeDeliveryHighestEducation(basicInfo?.highestEducation) ?? record.resumeEducation,
     resumeExperience: normalizeDeliveryWorkYears(basicInfo?.workYears) ?? record.resumeExperience,
     disabilityInfo: [disabilityInfo?.disabilityType, disabilityInfo?.disabilityLevel].filter(Boolean).join(' / ') || '未填写',
+    disabilityType: disabilityInfo?.disabilityType ?? '未填写',
+    disabilityLevel: disabilityInfo?.disabilityLevel ?? '未填写',
     certificationStatus: disabilityInfo?.disabilityAuthStatus ?? '未填写',
     expectedPosition: expectation?.title ?? record.expectedPosition,
     expectedCity: expectation?.cities?.join('、') || record.expectedCity,
     expectedSalary: expectation?.salaryExpectation ?? record.expectedSalary,
+    expectedIndustries: expectation?.industries ?? [],
     accessibilityTags: snapshot?.accessibilityTags ?? [],
     skills: experienceSummary?.skills ?? [],
     educationSummary,

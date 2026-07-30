@@ -55,16 +55,23 @@ export interface DeliveryListQuery {
 export interface DeliveryRecord {
   deliveryId: string;
   candidateName: string;
+  avatarUrl?: string;
   mobile: string;
   maskedMobile: string;
+  gender: string;
+  wechat: string;
+  birthMonth: string;
   city: string;
   resumeEducation: string;
   resumeExperience: string;
   disabilityInfo: string;
+  disabilityType: string;
+  disabilityLevel: string;
   certificationStatus: string;
   expectedPosition: string;
   expectedCity: string;
   expectedSalary: string;
+  expectedIndustries: string[];
   jobTitle: string;
   jobCity: string;
   jobSalary: string;

@@ -8,11 +8,10 @@ export const applicationActionRowLabels = {
   cancelDetail: '取消投递',
   inviteDetail: '邀约面试',
   inviteList: '邀约',
-  markNotSuitableDetail: '标记不合适',
+  markNotSuitableDetail: '不合适',
   markNotSuitableList: '不合适',
-  markSuitableDetail: '标记待定',
+  markSuitableDetail: '待定',
   markSuitableList: '待定',
-  markViewedDetail: '标记已查看',
   openDetail: '查看简历',
 } as const;
 
@@ -38,7 +37,6 @@ export function buildApplicationActionRowItems({
     cancel: string;
     markNotSuitable: string;
     markSuitable: string;
-    markViewed: string;
   };
   delivery: DeliveryRecord;
   isBusy: (deliveryId: string, actionType?: DeliveryActionType) => boolean;
@@ -47,7 +45,6 @@ export function buildApplicationActionRowItems({
 }): ApplicationActionRowItem[] {
   const actionAvailability = delivery.availableActions;
   const deliveryBusy = isBusy(delivery.deliveryId);
-  const markViewedPermission = resolveEnterpriseApplicationActionPermission(actionAvailability.mark_viewed);
   const markSuitablePermission = resolveEnterpriseApplicationActionPermission(actionAvailability.mark_suitable);
   const markNotSuitablePermission = resolveEnterpriseApplicationActionPermission(actionAvailability.mark_not_suitable);
   const inviteInterviewPermission = resolveEnterpriseApplicationActionPermission(actionAvailability.invite_interview);
@@ -60,25 +57,7 @@ export function buildApplicationActionRowItems({
     });
   }
 
-  if (!onOpenDetail) {
-    actions.push({
-      disabled: !markViewedPermission.enabled || deliveryBusy,
-      label: applicationActionRowLabels.markViewedDetail,
-      loading: isBusy(delivery.deliveryId, 'mark_viewed'),
-      onClick: () => void onAction(delivery, 'mark_viewed'),
-      title: markViewedPermission.disabledReason ?? copy.markViewed,
-    });
-  }
-
   actions.push(
-    {
-      disabled: !markSuitablePermission.enabled || deliveryBusy,
-      label: onOpenDetail ? applicationActionRowLabels.markSuitableList : applicationActionRowLabels.markSuitableDetail,
-      loading: isBusy(delivery.deliveryId, 'mark_suitable'),
-      onClick: () => void onAction(delivery, 'mark_suitable'),
-      title: markSuitablePermission.disabledReason ?? copy.markSuitable,
-      type: onOpenDetail ? 'link' : undefined,
-    },
     {
       danger: true,
       disabled: !markNotSuitablePermission.enabled || deliveryBusy,
@@ -87,6 +66,14 @@ export function buildApplicationActionRowItems({
       onClick: () => void onAction(delivery, 'mark_not_suitable'),
       title: markNotSuitablePermission.disabledReason ?? copy.markNotSuitable,
       type: onOpenDetail ? 'link' : undefined,
+    },
+    {
+      disabled: !markSuitablePermission.enabled || deliveryBusy,
+      label: onOpenDetail ? applicationActionRowLabels.markSuitableList : applicationActionRowLabels.markSuitableDetail,
+      loading: isBusy(delivery.deliveryId, 'mark_suitable'),
+      onClick: () => void onAction(delivery, 'mark_suitable'),
+      title: markSuitablePermission.disabledReason ?? copy.markSuitable,
+      type: onOpenDetail ? 'link' : 'default',
     },
     {
       disabled: !inviteInterviewPermission.enabled || deliveryBusy,

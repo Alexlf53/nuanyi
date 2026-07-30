@@ -8,6 +8,7 @@ import {
   TeamOutlined,
 } from '@ant-design/icons';
 import {
+  Avatar,
   Button,
   Card,
   Drawer,
@@ -406,21 +407,16 @@ export function renderDeliveryDetailContent(input: {
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       <DeliveryDetailSection title="基础信息">
         <Descriptions column={2} size="small">
+          <Descriptions.Item label="头像">
+            {detailDelivery.avatarUrl ? <Avatar src={detailDelivery.avatarUrl} alt={`${detailDelivery.candidateName}头像`} /> : '暂无头像'}
+          </Descriptions.Item>
           <Descriptions.Item label="姓名">{detailDelivery.candidateName}</Descriptions.Item>
           <Descriptions.Item label="手机号">{detailDelivery.mobile}</Descriptions.Item>
-          <Descriptions.Item label="所在城市">{detailDelivery.city}</Descriptions.Item>
-          <Descriptions.Item label="认证状态">{detailDelivery.certificationStatus}</Descriptions.Item>
-          <Descriptions.Item label="残疾信息">{detailDelivery.disabilityInfo}</Descriptions.Item>
-          <Descriptions.Item label="状态来源">{detailDelivery.statusSource}</Descriptions.Item>
-          <Descriptions.Item label="简历匹配状态">
-            <DeliveryStatusText status={detailDelivery.status} />
-          </Descriptions.Item>
-          <Descriptions.Item label="面试状态">
-            {detailDelivery.interviewState?.label ?? '未进入面试流程'}
-          </Descriptions.Item>
-          <Descriptions.Item label="状态说明" span={2}>
-            {detailDelivery.statusNote ?? deliveryDetailFallbackMessage}
-          </Descriptions.Item>
+          <Descriptions.Item label="性别">{detailDelivery.gender}</Descriptions.Item>
+          <Descriptions.Item label="微信号">{detailDelivery.wechat}</Descriptions.Item>
+          <Descriptions.Item label="出生年月">{detailDelivery.birthMonth}</Descriptions.Item>
+          <Descriptions.Item label="工作经验">{detailDelivery.resumeExperience}</Descriptions.Item>
+          <Descriptions.Item label="最高学历">{detailDelivery.resumeEducation}</Descriptions.Item>
         </Descriptions>
       </DeliveryDetailSection>
 
@@ -429,7 +425,7 @@ export function renderDeliveryDetailContent(input: {
           <Descriptions.Item label="期望职位">{detailDelivery.expectedPosition}</Descriptions.Item>
           <Descriptions.Item label="期望城市">{detailDelivery.expectedCity}</Descriptions.Item>
           <Descriptions.Item label="期望薪资">{detailDelivery.expectedSalary}</Descriptions.Item>
-          <Descriptions.Item label="技能标签">{detailDelivery.skills.join('、')}</Descriptions.Item>
+          <Descriptions.Item label="期望行业">{detailDelivery.expectedIndustries.join('、') || '未填写'}</Descriptions.Item>
         </Descriptions>
       </DeliveryDetailSection>
 
@@ -451,11 +447,11 @@ export function renderDeliveryDetailContent(input: {
         </Descriptions>
       </DeliveryDetailSection>
 
-      <DeliveryDetailSection title="无障碍 / 残障信息">
+      <DeliveryDetailSection title="残障认证">
         <Descriptions column={1} size="small">
-          <Descriptions.Item label="无障碍适配">{detailDelivery.accessibilityTags.join('、') || '暂无'}</Descriptions.Item>
-          <Descriptions.Item label="残障信息">{detailDelivery.disabilityInfo}</Descriptions.Item>
           <Descriptions.Item label="认证状态">{detailDelivery.certificationStatus}</Descriptions.Item>
+          <Descriptions.Item label="残障类别">{detailDelivery.disabilityType}</Descriptions.Item>
+          <Descriptions.Item label="残障等级">{detailDelivery.disabilityLevel}</Descriptions.Item>
         </Descriptions>
       </DeliveryDetailSection>
 
@@ -502,13 +498,6 @@ export function renderDeliveryDetailContent(input: {
         </Descriptions>
       </DeliveryDetailSection>
 
-      <DeliveryDetailSection title="联系方式与备注">
-        <Descriptions column={1} size="small">
-          <Descriptions.Item label="联系方式">{detailDelivery.contactVisibilityNote}</Descriptions.Item>
-          <Descriptions.Item label="最近备注">{detailDelivery.latestNote}</Descriptions.Item>
-        </Descriptions>
-      </DeliveryDetailSection>
-
       <DeliveryDetailSection title="状态来源与处理历史">
         {detailDelivery.statusHistorySummary.length > 0 ? (
           <Timeline
@@ -530,17 +519,14 @@ export function renderDeliveryDetailContent(input: {
       </DeliveryDetailSection>
 
       <ApplicationActionRow
-        actions={[
-          { label: '关闭', onClick: input.onClose, type: 'default' },
-          ...buildApplicationActionRowItems({
+        actions={buildApplicationActionRowItems({
             copy: {
               ...deliveryActionReadinessCopy,
             },
             delivery: detailDelivery,
             isBusy: (deliveryId, actionType) => isDeliveryActionBusy(input.runningActionKey, deliveryId, actionType),
             onAction: input.onAction,
-          }),
-        ]}
+          })}
         variant="drawer"
       />
     </Space>
