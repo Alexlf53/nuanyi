@@ -130,7 +130,13 @@ export class AuthRepository implements AuthRepositoryPort {
         },
       });
       if (!account?.companyId || !account.displayName) return null;
-      const companyName = account.certifiedCompanyName ?? account.registeredCompanyName;
+      const onboarding = await this.prisma!.companyOnboardingAuditTask.findUnique({
+        where: { companyId: account.companyId },
+        select: { companyName: true },
+      });
+      const companyName = onboarding?.companyName
+        ?? account.certifiedCompanyName
+        ?? account.registeredCompanyName;
       if (!companyName) return null;
       return {
         accountId: account.id,
