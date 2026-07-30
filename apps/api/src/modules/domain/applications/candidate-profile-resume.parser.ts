@@ -23,8 +23,8 @@ function isResumeRecord(value: unknown): value is ResumeRecord {
   const { experienceSummary } = value;
   return isStringArray(value.accessibilityTags) && isStringArray(value.missingRequiredFields)
     && isStringArray(experienceSummary.skills) && isArray(experienceSummary.educationExperiences)
-    && isArray(experienceSummary.workExperiences) && value.jobExpectations.every(isObject)
-    && value.attachments.every(isObject);
+    && isArray(experienceSummary.workExperiences) && value.jobExpectations.every((item) => isObject(item) && isString(item.expectationId) && isString(item.title) && isStringArray(item.cities))
+    && value.attachments.every((item) => isObject(item) && isString(item.attachmentId) && isString(item.fileName) && isString(item.fileType) && isNumber(item.fileSize) && isString(item.uploadedAt));
 }
 
 function isObject(value: unknown): value is Prisma.JsonObject {

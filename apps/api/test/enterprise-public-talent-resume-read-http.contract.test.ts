@@ -60,9 +60,9 @@ function createCandidateResume(userId: string): Prisma.InputJsonObject {
     resumeId: `resume-` + userId, userId, updatedAt: '2026-07-30T00:00:00.000Z',
     basicInfo: { name: '公开人才简历', mobile: '13812345678', highestEducation: '本科', workYears: '3-5年' },
     disabilityInfo: { disabilityType: '肢体残疾', disabilityLevel: '三级', disabilityAuthStatus: 'approved' },
-    jobExpectations: [{ title: '客服专员', cities: ['杭州市'], salaryExpectation: '8000-10000' }],
+    jobExpectations: [{ expectationId: 'expectation-1', title: '客服专员', cities: ['杭州市'], salaryExpectation: '8000-10000' }],
     experienceSummary: { skills: ['TypeScript'], educationExperiences: [{ school: '浙江大学', degree: '本科', major: '计算机科学' }], workExperiences: [{ company: '暖益科技', title: '客服专员' }] },
-    accessibilityTags: ['无障碍通道'], attachments: [{ attachmentId: 'sensitive-attachment', fileName: 'resume.pdf', downloadUrl: 'https://private.example/resume.pdf' }], completenessScore: 100, missingRequiredFields: [],
+    accessibilityTags: ['无障碍通道'], attachments: [{ attachmentId: 'sensitive-attachment', fileName: 'resume.pdf', fileType: 'application/pdf', fileSize: 1, uploadedAt: '2026-07-30T00:00:00.000Z', downloadUrl: 'https://private.example/resume.pdf' }], completenessScore: 100, missingRequiredFields: [],
   };
 }
 
