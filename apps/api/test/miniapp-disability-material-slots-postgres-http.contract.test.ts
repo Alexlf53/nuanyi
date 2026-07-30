@@ -88,6 +88,13 @@ async function main() {
     assert.equal(front.body.data.materials.filter((item) => item.materialType === 'certificate_front').length, 1);
     assertPublicMaterial(front.body.data.materials[0]!);
     const firstFrontId = front.body.data.materials.find((item) => item.materialType === 'certificate_front')!.fileId;
+    const draftOwnerRead = await fetch(`${first.baseUrl}/api/v1/materials/${firstFrontId}/miniapp`, { headers: headers(sessionA.token) });
+    assert.equal(draftOwnerRead.status, 200);
+    assert.deepEqual(Buffer.from(await draftOwnerRead.arrayBuffer()), Buffer.from('certificate_front-front-one.png'));
+    const draftAnonymousRead = await request<ApiError>(first.baseUrl, `/api/v1/materials/${firstFrontId}/miniapp`);
+    assert.equal(draftAnonymousRead.status, 401, JSON.stringify(draftAnonymousRead.body));
+    const draftCrossRead = await request<ApiError>(first.baseUrl, `/api/v1/materials/${firstFrontId}/miniapp`, { headers: headers(sessionB.token) });
+    assert.equal(draftCrossRead.status, 403, JSON.stringify(draftCrossRead.body));
     const replaced = await uploadAndCommit(first.baseUrl, sessionA.token, 'certificate_front', 'front-two.png', 'image/png');
     assert.equal(replaced.status, 201, JSON.stringify(replaced.body));
     assert.equal(replaced.body.data.materials.filter((item) => item.materialType === 'certificate_front').length, 1);
@@ -107,6 +114,8 @@ async function main() {
     const deleted = await request<ApiSuccess<Current>>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${supplementaryId}`, { method: 'DELETE', headers: headers(sessionA.token) });
     assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
     assert.equal(deleted.body.data.materials.some((item) => item.fileId === supplementaryId), false);
+    const deletedDraftRead = await request<ApiError>(first.baseUrl, `/api/v1/materials/${supplementaryId}/miniapp`, { headers: headers(sessionA.token) });
+    assert.equal(deletedDraftRead.status, 404, JSON.stringify(deletedDraftRead.body));
     const crossDelete = await request<ApiError>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${replaced.body.data.materials[0]!.fileId}`, { method: 'DELETE', headers: headers(sessionB.token) });
     assert.equal(crossDelete.status, 400, JSON.stringify(crossDelete.body));
 

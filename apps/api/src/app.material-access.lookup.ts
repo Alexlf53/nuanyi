@@ -24,6 +24,18 @@ export class AppMaterialAccessLookup implements MaterialAccessLookupPort {
       return disabilityMaterial;
     }
 
+    const disabilityDraft = await this.prisma.disabilityCertificationMaterialDraft.findUnique({
+      where: { id: materialId },
+      select: { id: true, userId: true, fileUrl: true },
+    });
+    if (disabilityDraft) {
+      return {
+        materialId: disabilityDraft.id,
+        candidateUserId: disabilityDraft.userId,
+        fileUrl: disabilityDraft.fileUrl,
+      };
+    }
+
     const attachment = await this.prisma.resumeAttachment.findFirst({
       where: { id: materialId },
       select: {
