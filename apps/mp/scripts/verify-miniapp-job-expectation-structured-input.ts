@@ -36,6 +36,7 @@ assert.deepEqual(payload, {
 assert.equal('salaryExpectation' in payload, false, 'structured writes must not restore the legacy salary string');
 assert.equal('standardJobCode' in payload, false, 'writes must use the formal catalog leaf ID');
 assert.equal(formatExpectationCity(location), '浙江省·杭州市');
+assert.equal(formatExpectationCity({ ...location, provinceName: '天津市', cityCode: '120100', cityName: '市辖区' }), '天津市');
 assert.equal(formatExpectationSalary(1000, 12000), '1000-12000元');
 
 const stored = toStoredExpectation({
