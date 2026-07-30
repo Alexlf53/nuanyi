@@ -28,7 +28,6 @@ function createProfileOverview(resume: ResumeCenterViewModel): ProfileOverview {
       statusTone: 'warning',
       target: { type: 'disabilityCertification' }
     },
-    resumeCompleteness: resume.completion.score,
     largeTextEnabled: false
   };
 }

@@ -15,7 +15,6 @@ export const profileOverview: ProfileOverview = {
     actionText: '查看说明',
     target: { type: 'disabilityCertification' }
   },
-  resumeCompleteness: 72,
   largeTextEnabled: false
 };
 

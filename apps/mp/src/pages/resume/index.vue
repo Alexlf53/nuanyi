@@ -4,6 +4,7 @@ import { onLoad, onShow } from '@dcloudio/uni-app';
 import EntityAvatar from '@/components/EntityAvatar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { loadCurrentResume } from '@/adapters/resume-adapter';
+import { loadMiniappProfileAvatarImage } from '@/adapters/miniapp-profile-avatar-api';
 import { loadJobExpectations } from '@/adapters/job-expectation-store';
 import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
@@ -13,6 +14,7 @@ import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
 const resume = ref<ResumeCenterViewModel | undefined>();
 const currentExpectation = ref<StoredJobExpectation | undefined>();
 const loading = ref(true);
+const avatarUrl = ref<string>();
 const { largeTextEnabled } = useLargeText();
 const loadingStateCopy: RuntimeStateCopy = {
   state: 'loading',
@@ -44,6 +46,9 @@ async function loadResume() {
   loading.value = true;
   const [currentResume, expectations] = await Promise.all([loadCurrentResume(), loadJobExpectations()]);
   resume.value = currentResume;
+  avatarUrl.value = currentResume?.avatar
+    ? await loadMiniappProfileAvatarImage(currentResume.avatar)
+    : undefined;
   currentExpectation.value = expectations.find((item) => item.isCurrent);
   loading.value = false;
 }
@@ -71,7 +76,7 @@ function openJobExpectations() {
 
     <template v-else>
       <view class="resume-page__profile ny-card" role="button" tabindex="0" aria-label="编辑个人信息" @tap="openResumeEditor('basic')">
-        <EntityAvatar @tap.stop kind="user" :name="profileName" shape="circle" size="large" />
+        <EntityAvatar @tap.stop kind="user" :image-url="avatarUrl" :name="profileName" shape="circle" size="large" />
         <view class="resume-page__profile-main">
           <view class="resume-page__profile-head">
             <view class="resume-page__profile-copy">

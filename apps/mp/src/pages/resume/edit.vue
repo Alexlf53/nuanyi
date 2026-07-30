@@ -16,7 +16,7 @@ import type {
   ResumeExperienceSummaryDto,
   SaveMiniappResumeRequestDto
 } from '@/adapters/miniapp-resume-mapper';
-import { createResumeExperienceEditor } from './edit-experience';
+import { createResumeExperienceEditor, requiresEducationMajor } from './edit-experience';
 import { buildWorkEndYearOptions, workEndMonthOptions } from './work-experience-period';
 import {
   loadResumeAttachments,
@@ -215,6 +215,10 @@ function setEducationDegree(event: { detail: { value: number } }) {
   educationDraft.degree = educationOptions[event.detail.value] ?? educationOptions[0];
 }
 
+function shouldShowEducationMajor() {
+  return requiresEducationMajor(educationDraft.degree);
+}
+
 function openWorkEndTimePicker() {
   workEndPickerIsCurrent.value = workDraft.isCurrent;
   workEndPickerYearIndex.value = workDraft.isCurrent ? 0 : Math.max(workEndYearOptions.indexOf(workDraft.endMonth.slice(0, 4)), 1);
@@ -340,7 +344,7 @@ function verifyEducationDraft() {
     showError(message);
     return false;
   }
-  if (!educationDraft.major.trim()) {
+  if (shouldShowEducationMajor() && !educationDraft.major.trim()) {
     showError('请先填写专业');
     return false;
   }
@@ -688,7 +692,7 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
               <view class="resume-edit-page__input resume-edit-page__picker-value" role="button" aria-label="学历">{{ educationDraft.degree || '请选择学历' }}</view>
             </picker>
           </label>
-          <label class="resume-edit-page__field">
+          <label v-if="shouldShowEducationMajor()" class="resume-edit-page__field">
             <text class="resume-edit-page__label">专业</text>
             <input v-model="educationDraft.major" class="resume-edit-page__input" aria-label="专业" placeholder="请输入专业" />
           </label>

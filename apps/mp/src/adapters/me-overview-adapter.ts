@@ -1,23 +1,6 @@
 import { loadRecordDataWithState } from './application-adapter';
 import { loadMessagesWithState } from './message-adapter';
-import { loadCurrentResume } from './resume-adapter';
-import type { ApplicationRecord, ProfileOverview, ProfileTodoSummary, ProfileTodoSummaryItem, ResumeCenterViewModel } from '@/types/models';
-
-function buildResumeItem(profile: ProfileOverview, resume?: ResumeCenterViewModel): ProfileTodoSummaryItem {
-  const score = resume?.completion.score ?? profile.resumeCompleteness;
-  const missingItems = resume?.completion.missingItems ?? [];
-  const complete = missingItems.length === 0 && score >= 90;
-
-  return {
-    id: 'resume',
-    title: '简历完整度',
-    value: `${score}%`,
-    description: complete ? '在线简历和附件状态已较完整' : `还需补齐：${missingItems.slice(0, 2).join('、') || '关键资料'}`,
-    tone: complete ? 'success' : 'warning',
-    actionText: complete ? '查看简历' : '去完善',
-    target: { type: 'resume' }
-  };
-}
+import type { ApplicationRecord, ProfileOverview, ProfileTodoSummary, ProfileTodoSummaryItem } from '@/types/models';
 
 function buildApplicationItem(records: ApplicationRecord[]): ProfileTodoSummaryItem {
   const latest = records[0];
@@ -83,7 +66,6 @@ export function createProfileTodoSummary(
   profile: ProfileOverview,
   records: ApplicationRecord[],
   messages: { unreadCount: number },
-  resume?: ResumeCenterViewModel,
   notice?: string
 ): ProfileTodoSummary {
   const interviewRecords = records.filter((item) => item.interview);
@@ -96,17 +78,15 @@ export function createProfileTodoSummary(
       buildApplicationItem(records),
       buildInterviewItem(interviewRecords),
       buildMessageItem(messages.unreadCount),
-      buildCertificationItem(profile),
-      buildResumeItem(profile, resume)
+      buildCertificationItem(profile)
     ]
   };
 }
 
 export async function loadProfileTodoSummary(profile: ProfileOverview): Promise<ProfileTodoSummary> {
-  const [recordResult, messageResult, resumeResult] = await Promise.allSettled([
+  const [recordResult, messageResult] = await Promise.allSettled([
     loadRecordDataWithState(),
     loadMessagesWithState(),
-    loadCurrentResume()
   ]);
   const records = recordResult.status === 'fulfilled' && recordResult.value.source === 'api'
     ? recordResult.value.data.applicationScene.items
@@ -114,7 +94,7 @@ export async function loadProfileTodoSummary(profile: ProfileOverview): Promise<
   const unreadCount = messageResult.status === 'fulfilled' && messageResult.value.source === 'api'
     ? messageResult.value.data.items.filter((item) => item.unread).length
     : 0;
-  const notice = [recordResult, messageResult, resumeResult]
+  const notice = [recordResult, messageResult]
     .some((item) => item.status === 'rejected') || (messageResult.status === 'fulfilled' && messageResult.value.source === 'error')
     ? '部分信息暂时没有同步成功，可稍后刷新。'
     : undefined;
@@ -123,7 +103,6 @@ export async function loadProfileTodoSummary(profile: ProfileOverview): Promise<
     profile,
     records,
     { unreadCount },
-    resumeResult.status === 'fulfilled' ? resumeResult.value : undefined,
     notice
   );
 }

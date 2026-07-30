@@ -175,7 +175,6 @@ export interface ProfileOverview {
   disabilityAuthStatus: string;
   disabilityAuthStatusTone: ApplicationStatusTone;
   disabilityCertificationEntry: DisabilityCertificationEntry;
-  resumeCompleteness: number;
   largeTextEnabled: boolean;
 }
 
