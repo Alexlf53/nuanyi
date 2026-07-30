@@ -87,8 +87,6 @@ async function main() {
   const phoneBase = String(Date.now()).slice(-9);
   let first = await boot();
   let second: Awaited<ReturnType<typeof boot>> | undefined;
-  const avatarFileId = `miniapp-profile-avatar-${userA}`;
-
   try {
     const sessionA = await createSession(first.prisma, first.baseUrl, userA, `13${phoneBase}`);
     const sessionB = await createSession(first.prisma, first.baseUrl, userB, `15${phoneBase}`);
@@ -136,7 +134,7 @@ async function main() {
     });
     assert.equal(committed.status, 201, JSON.stringify(committed.body));
     assert.deepEqual(committed.body.data, {
-      fileId: avatarFileId,
+      fileId: prepared.body.data.fileId,
       fileName: 'avatar.png',
       mimeType: 'image/png',
       fileSize: 4,
@@ -159,6 +157,34 @@ async function main() {
     assert.equal(file.headers.get('content-type'), 'image/png');
     assert.deepEqual(Buffer.from(await file.arrayBuffer()), Buffer.from([1, 2, 3, 4]));
 
+    const replacement = await prepareUpload(first.baseUrl, sessionA.token, 'avatar-replacement.png', Buffer.from([5, 6, 7, 8]));
+    const replaced = await requestJson<ApiSuccess<Avatar>>(first.baseUrl, '/api/v1/miniapp/profile/avatar', {
+      method: 'POST', headers: headers(sessionA.token), body: JSON.stringify(replacement.commitBody),
+    });
+    assert.equal(replaced.status, 201, JSON.stringify(replaced.body));
+    assert.equal(replaced.body.data.fileId, replacement.commitBody.fileId);
+    assert.notEqual(replaced.body.data.fileId, committed.body.data.fileId);
+    const resumeAfterReplacement = await requestJson<ApiSuccess<{ avatar: Avatar | null }>>(first.baseUrl, '/api/v1/miniapp/resume/current', {
+      headers: headers(sessionA.token),
+    });
+    assert.equal(resumeAfterReplacement.status, 200, JSON.stringify(resumeAfterReplacement.body));
+    assert.deepEqual(resumeAfterReplacement.body.data.avatar, replaced.body.data);
+    const replacementFile = await fetch(`${first.baseUrl}${replaced.body.data.readUrl}`, { headers: headers(sessionA.token) });
+    assert.equal(replacementFile.status, 200);
+    assert.deepEqual(Buffer.from(await replacementFile.arrayBuffer()), Buffer.from([5, 6, 7, 8]));
+
+    await first.prisma.file.create({
+      data: {
+        id: `miniapp-profile-avatar-legacy-${userB}`,
+        fileName: 'legacy-avatar.png',
+        mimeType: 'image/png',
+        fileSize: 4,
+        publicUrl: '/materials/dev/legacy/legacy-avatar.png',
+        ownerType: 'user',
+        ownerId: userB,
+        purpose: 'profile_avatar',
+      },
+    });
     const otherResume = await requestJson<ApiSuccess<{ avatar: Avatar | null }>>(first.baseUrl, '/api/v1/miniapp/resume/current', {
       headers: headers(sessionB.token),
     });
@@ -169,7 +195,10 @@ async function main() {
     });
     assert.equal(otherRead.status, 404);
 
-    assert.equal(await first.prisma.file.count({ where: { id: avatarFileId, ownerId: userA, purpose: 'profile_avatar' } }), 1);
+    const anonymousRead = await requestJson<ApiError>(first.baseUrl, '/api/v1/miniapp/profile/avatar/file');
+    assert.equal(anonymousRead.status, 401);
+    assert.equal(await first.prisma.file.count({ where: { id: replacement.commitBody.fileId, ownerId: userA, purpose: 'profile_avatar' } }), 1);
+    assert.equal(await first.prisma.materialContent.count({ where: { fileId: replacement.commitBody.fileId } }), 1);
 
     await first.app.close();
     second = await boot();
@@ -177,16 +206,46 @@ async function main() {
       headers: headers(sessionA.token),
     });
     assert.equal(resumeAfterRestart.status, 200, JSON.stringify(resumeAfterRestart.body));
-    assert.deepEqual(resumeAfterRestart.body.data.avatar, committed.body.data);
+    assert.deepEqual(resumeAfterRestart.body.data.avatar, replaced.body.data);
   } finally {
     const prisma = second?.prisma ?? first.prisma;
+    const uploadFileIds = (await prisma.devMaterialUploadSession.findMany({
+      where: { userId: { in: [userA, userB] } },
+      select: { fileId: true },
+    })).map((session) => session.fileId);
     await prisma.file.deleteMany({ where: { ownerId: { in: [userA, userB] }, purpose: 'profile_avatar' } });
+    await prisma.materialContent.deleteMany({ where: { fileId: { in: uploadFileIds } } });
+    await prisma.devMaterialUploadSession.deleteMany({ where: { userId: { in: [userA, userB] } } });
     await prisma.candidateProfile.deleteMany({ where: { userId: { in: [userA, userB] } } });
     await prisma.authSession.deleteMany({ where: { userId: { in: [userA, userB] } } });
     await prisma.authAccount.deleteMany({ where: { userId: { in: [userA, userB] } } });
     await second?.app.close();
     await first.app.close().catch(() => undefined);
   }
+}
+
+async function prepareUpload(baseUrl: string, token: string, fileName: string, bytes: Buffer) {
+  const prepared = await requestJson<ApiSuccess<UploadPreparation>>(baseUrl, '/api/v1/miniapp/profile/avatar/prepare', {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify({ fileName, mimeType: 'image/png', fileSize: bytes.length }),
+  });
+  assert.equal(prepared.status, 201, JSON.stringify(prepared.body));
+  const uploaded = await fetch(`${baseUrl}${prepared.body.data.uploadUrl}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/octet-stream', 'x-upload-token': prepared.body.data.headers['x-upload-token'] },
+    body: bytes,
+  });
+  assert.equal(uploaded.status, 201);
+  return {
+    commitBody: {
+      fileId: prepared.body.data.fileId,
+      fileName: prepared.body.data.fileName,
+      mimeType: prepared.body.data.mimeType,
+      fileSize: prepared.body.data.fileSize,
+      uploadToken: prepared.body.data.uploadToken,
+    },
+  };
 }
 
 void main().then(() => {
