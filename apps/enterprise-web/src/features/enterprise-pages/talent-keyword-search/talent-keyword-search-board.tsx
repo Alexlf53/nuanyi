@@ -79,7 +79,8 @@ export function TalentKeywordSearchBoard() {
     },
   ];
 
-  const handleTableChange: TableProps<TalentKeywordSearchRecord>['onChange'] = (_, __, sorter) => {
+  const handleTableChange: TableProps<TalentKeywordSearchRecord>['onChange'] = (_, __, sorter, extra) => {
+    if (extra.action !== 'sort') return;
     const activeSorter = Array.isArray(sorter) ? sorter[0] : sorter;
     const sort = activeSorter.columnKey === 'updatedAt' ? 'updated_at' : 'match';
     void load({ ...queryRef.current, sort, page: 1 });

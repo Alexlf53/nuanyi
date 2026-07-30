@@ -199,7 +199,8 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
         ? <Empty description="暂无已上架职位" />
         : <Empty description="暂无匹配人才" />;
 
-  const handleTableChange: TableProps<TalentJobSearchRecord>['onChange'] = (_, __, sorter) => {
+  const handleTableChange: TableProps<TalentJobSearchRecord>['onChange'] = (_, __, sorter, extra) => {
+    if (extra.action !== 'sort') return;
     const activeSorter = Array.isArray(sorter) ? sorter[0] : sorter;
     const nextSort = activeSorter.columnKey === 'updatedAt' ? 'updated_at' : 'match';
     void load({ ...queryRef.current, sort: nextSort, page: 1 });
