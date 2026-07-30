@@ -73,6 +73,48 @@ assert.deepEqual(getApplicationRecordData().applicationScene.items.map((item) =>
 const emptyPage = mapMiniappInterviewListResponse(createPage([], 1, 0));
 assert.equal(emptyPage.pagination.hasMore, false);
 
+resetCreatedApplicationRecordsForTest();
+mergeApplicationRecordsFromApi(
+  mapMiniappApplicationRecordPage({
+    items: ['application-earlier', 'application-latest'].map((applicationId, index) => ({
+      applicationId,
+      status: 'submitted',
+      submittedAt: `2026-07-${10 + index}T04:00:00.000Z`,
+      updatedAt: `2026-07-${10 + index}T04:00:00.000Z`,
+      job: { jobId: 'job-shared', jobGroupId: 'group-shared', title: '同一职位' },
+      company: { companyId: 'company-shared', companyName: '同一企业' },
+      resumeSnapshot: { resumeSnapshotId: `snapshot-${applicationId}`, resumeId: `resume-${applicationId}`, completion: { score: 100, missingItems: [] } },
+    })),
+    pagination: { page: 1, pageSize: 20, totalItems: 2, totalPages: 1 },
+  }).items,
+  { append: false },
+);
+mergeInterviewRecordsFromApi(
+  mapMiniappInterviewListResponse({
+    success: true,
+    data: {
+      items: [
+        {
+          interviewId: 'interview-earlier', applicationId: 'application-earlier', status: 'pending_confirmation', statusHistory: [],
+          createdAt: '2026-07-12T04:00:00.000Z', updatedAt: '2026-07-12T04:00:00.000Z',
+          job: { jobId: 'job-shared', title: '同一职位' }, company: { companyId: 'company-shared', companyName: '同一企业' },
+        },
+        {
+          interviewId: 'interview-latest', applicationId: 'application-latest', status: 'pending_confirmation', statusHistory: [],
+          createdAt: '2026-07-13T04:00:00.000Z', updatedAt: '2026-07-13T04:00:00.000Z',
+          job: { jobId: 'job-shared', title: '同一职位' }, company: { companyId: 'company-shared', companyName: '同一企业' },
+        },
+      ],
+      pagination: { page: 1, pageSize: 20, totalItems: 2, totalPages: 1 },
+    },
+  }).items,
+  { append: false },
+);
+const sharedJobRecordData = getApplicationRecordData();
+assert.deepEqual(sharedJobRecordData.applicationScene.items.map((item) => item.id), ['application-latest']);
+assert.deepEqual(sharedJobRecordData.interviewScene.items.map((item) => item.id), ['application-latest']);
+assert.equal(sharedJobRecordData.applicationScene.items[0]?.interview?.interviewId, 'interview-latest');
+
 const applicationReadFacadeSource = readFileSync(fileURLToPath(new URL('../src/adapters/application-read-facade.ts', import.meta.url)), 'utf8');
 const recordCardSource = readFileSync(fileURLToPath(new URL('../src/components/records/RecordCard.vue', import.meta.url)), 'utf8');
 assert.doesNotMatch(applicationReadFacadeSource, /fetchMiniappInterviews\(\)/, 'record first load and detail must not request an unbounded interview list');

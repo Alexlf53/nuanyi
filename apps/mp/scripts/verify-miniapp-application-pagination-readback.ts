@@ -60,4 +60,35 @@ assert.deepEqual(getApplicationRecordData().applicationScene.items.map((item) =>
 const emptyPage = mapMiniappApplicationRecordPage(createPage([], 1, 0));
 assert.equal(emptyPage.pagination.hasMore, false);
 
+resetCreatedApplicationRecordsForTest();
+const duplicateJobPage = mapMiniappApplicationRecordPage({
+  items: [
+    {
+      applicationId: 'application-earlier',
+      status: 'submitted',
+      submittedAt: '2026-07-10T04:00:00.000Z',
+      updatedAt: '2026-07-10T04:00:00.000Z',
+      job: { jobId: 'job-shared', jobGroupId: 'group-shared', title: '同一职位' },
+      company: { companyId: 'company-shared', companyName: '同一企业' },
+      resumeSnapshot: { resumeSnapshotId: 'snapshot-earlier', resumeId: 'resume-earlier', completion: { score: 100, missingItems: [] } },
+    },
+    {
+      applicationId: 'application-latest',
+      status: 'submitted',
+      submittedAt: '2026-07-11T04:00:00.000Z',
+      updatedAt: '2026-07-11T04:00:00.000Z',
+      job: { jobId: 'job-shared', jobGroupId: 'group-shared', title: '同一职位' },
+      company: { companyId: 'company-shared', companyName: '同一企业' },
+      resumeSnapshot: { resumeSnapshotId: 'snapshot-latest', resumeId: 'resume-latest', completion: { score: 100, missingItems: [] } },
+    },
+  ],
+  pagination: { page: 1, pageSize: 20, totalItems: 2, totalPages: 1 },
+});
+mergeApplicationRecordsFromApi(duplicateJobPage.items, { append: false });
+assert.deepEqual(
+  getApplicationRecordData().applicationScene.items.map((item) => item.id),
+  ['application-latest'],
+  'records for the same job must retain only the latest application for detail navigation',
+);
+
 console.info('miniapp application pagination readback verification passed');

@@ -9,10 +9,41 @@ import type { ApplicationRecord } from '@/types/models';
 const apiApplicationRecords: ApplicationRecord[] = [];
 const apiInterviewRecords: ApplicationRecord[] = [];
 
+function selectLatestRecordsByJob(records: ApplicationRecord[]) {
+  const recordsByJobId = new Map<string, ApplicationRecord>();
+
+  for (const record of records) {
+    const existingRecord = recordsByJobId.get(record.job.id);
+
+    if (!existingRecord || record.updatedAt > existingRecord.updatedAt) {
+      recordsByJobId.set(record.job.id, record);
+    }
+  }
+
+  return recordsByJobId;
+}
+
 export function getApplicationRecordData() {
-  const applicationItems = apiApplicationRecords.map((record) => {
-    const interviewRecord = apiInterviewRecords.find((item) => item.id === record.id);
-    return interviewRecord?.interview ? { ...record, interview: interviewRecord.interview } : record;
+  const applicationRecordsByJobId = selectLatestRecordsByJob(apiApplicationRecords);
+  const interviewRecordsByJobId = selectLatestRecordsByJob(apiInterviewRecords);
+  const applicationItems = [...applicationRecordsByJobId.values()].map((record) => {
+    const interviewRecord = interviewRecordsByJobId.get(record.job.id);
+
+    if (!interviewRecord?.interview) {
+      return record;
+    }
+
+    return {
+      ...record,
+      statusText: interviewRecord.statusText,
+      statusTone: interviewRecord.statusTone,
+      updatedAt: interviewRecord.updatedAt,
+      statusSource: interviewRecord.statusSource,
+      statusSourceText: interviewRecord.statusSourceText,
+      latestRemark: interviewRecord.latestRemark,
+      timeline: interviewRecord.timeline,
+      interview: interviewRecord.interview,
+    };
   });
 
   return {
