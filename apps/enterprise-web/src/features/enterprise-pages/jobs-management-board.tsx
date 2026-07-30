@@ -57,7 +57,6 @@ import {
   initialQuery,
   JobAuditStatusText,
   JobPublishStatusText,
-  getEnterpriseJobBatchPublishJobIds,
   getEnterpriseJobBatchPublishResultMessage,
   type JobQueryFormValues,
   type EnterpriseJobStatusTabKey,
@@ -310,7 +309,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
   }
 
   function openBatchPublishConfirm() {
-    const jobIds = getEnterpriseJobBatchPublishJobIds(selectedPublishableJobs);
+    const jobIds = selectedPublishableJobs.map((job) => job.jobId);
 
     modalApi.confirm({
       title: '确认批量上架职位？',

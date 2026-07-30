@@ -4,7 +4,6 @@ import { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 
 import {
   canSelectEnterpriseJobForBatchPublish,
-  getEnterpriseJobBatchPublishJobIds,
   getEnterpriseJobBatchPublishResultMessage,
 } from '../jobs-management-board.config';
 import { buildEnterpriseJobBatchPublishRequest } from './job-actions';
@@ -49,10 +48,7 @@ describe('enterprise jobs batch publish selection', () => {
 
 describe('enterprise jobs batch publish request', () => {
   it('uses the job ids captured when opening the confirmation dialog', () => {
-    const jobIds = getEnterpriseJobBatchPublishJobIds([
-      { jobId: 'job-1' },
-      { jobId: 'job-2' },
-    ]);
+    const jobIds = ['job-1', 'job-2'];
 
     assert.deepEqual(
       buildEnterpriseJobBatchPublishRequest(jobIds),
