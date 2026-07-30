@@ -102,7 +102,7 @@ export class EnterpriseRbacApplicationService {
     const normalizedRoleIds = this.normalizeRoleIds(roleIds);
     for (const roleId of normalizedRoleIds) {
       const role = await this.requireBindableRole(roleId, companyId);
-      if (role.statusLabel === '停用') {
+      if (role.roleStatus === 'disabled') {
         throw new ConflictException('停用角色不允许绑定');
       }
     }
@@ -387,6 +387,7 @@ function mapEnterpriseRole(role: RbacRoleRecord): EnterpriseRoleDto {
     memberCount: role.memberCount,
     menuScopeLabel: role.menuScopeLabel ?? '',
     dataScopeLabel: role.dataScopeLabel ?? role.scopeLabel ?? '',
+    roleStatus: role.roleStatus,
     statusLabel: role.statusLabel ?? (role.roleStatus === 'disabled' ? '停用' : '启用'),
     permissionCodes: role.permissionCodes as EnterprisePermissionCode[],
     updatedAtLabel: role.updatedAtLabel,

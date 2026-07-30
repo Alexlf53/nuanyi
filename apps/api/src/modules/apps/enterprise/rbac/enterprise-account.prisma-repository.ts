@@ -3,6 +3,7 @@ import { EnterpriseRoleCode } from '@nuanyi/shared-kernel';
 import type { Prisma } from '@prisma/client';
 import { createPasswordHash } from '../../../foundation/auth/auth.repository';
 import { PrismaService } from '../../../foundation/database/prisma.service';
+import { parseRbacRoleStatus } from '../../../foundation/auth/rbac-permission-source';
 import type { EnterpriseAccountDto, EnterpriseAccountRoleDto } from './rbac.dto';
 
 type EnterpriseAccountWithRoles = Prisma.AuthAccountGetPayload<{
@@ -20,6 +21,7 @@ type EnterpriseRoleRow = Prisma.RbacRoleGetPayload<{
     code: true;
     name: true;
     statusLabel: true;
+    status: true;
     dataScopeLabel: true;
   };
 }>;
@@ -236,7 +238,7 @@ function toAccountRoles(rows: EnterpriseRoleRow[]): EnterpriseAccountRoleDto[] {
     .map((role) => ({
       roleId: role.code,
       roleName: role.name,
-      roleStatus: role.statusLabel === '停用' ? 'disabled' as const : 'active' as const,
+      roleStatus: parseRbacRoleStatus(role.status),
       protected: Object.values(EnterpriseRoleCode).includes(role.code as EnterpriseRoleCode),
       scopeLabel: role.dataScopeLabel ?? '',
     }))

@@ -176,6 +176,7 @@ export interface EnterpriseRbacRoleDto {
   menuScopeLabel: string;
   dataScopeLabel: string;
   statusLabel: string;
+  roleStatus: 'active' | 'disabled';
   permissionCodes: EnterprisePermissionCode[];
   updatedAtLabel: string;
   isSystemPreset: boolean;
