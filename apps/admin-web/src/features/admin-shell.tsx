@@ -264,6 +264,11 @@ function getOpenKeys(route: AdminRouteMeta) {
     : [];
 }
 
+export function resolveMenuOpenKeys(route: AdminRouteMeta, requestedKeys: string[]) {
+  const routeKeys = getOpenKeys(route);
+  return routeKeys.length ? routeKeys : requestedKeys;
+}
+
 function buildBreadcrumbItems(route: AdminRouteMeta) {
   return route.breadcrumb.map((item, index) => {
     const isCurrent = index === route.breadcrumb.length - 1;
@@ -291,10 +296,7 @@ function AdminShellContent({ children }: PropsWithChildren) {
   const canAccessActiveRoute = visibility.canAccessRoute(activeRoute.key);
   const [pendingRouteKey, setPendingRouteKey] = useState<string | null>(null);
   const [isRouteTransitionPending, startRouteTransition] = useTransition();
-  const [menuOpenState, setMenuOpenState] = useState(() => ({
-    routeKey: activeRoute.key,
-    keys: getOpenKeys(activeRoute),
-  }));
+  const [menuOpenKeys, setMenuOpenKeys] = useState(() => getOpenKeys(activeRoute));
   const visibleMenuRoutes = useMemo(
     () => visibility.status === 'ready'
       ? adminMenuRouteItems.filter((route) => visibility.canAccessRoute(route.key))
@@ -326,14 +328,20 @@ function AdminShellContent({ children }: PropsWithChildren) {
     ? adminMenuRouteItems.find((route) => route.key === pendingRouteKey) ?? null
     : null;
   const isContentNavigationPending = pendingRoute !== null && pendingRoute.key !== activeRoute.key;
-  const openKeys = menuOpenState.routeKey === activeRoute.key
-    ? menuOpenState.keys
-    : getOpenKeys(activeRoute);
+  const openKeys = resolveMenuOpenKeys(activeRoute, menuOpenKeys);
+
+  const handleMenuOpenChange = useCallback((keys: string[]) => {
+    setMenuOpenKeys(resolveMenuOpenKeys(activeRoute, keys));
+  }, [activeRoute]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setPendingRouteKey(null), 0);
     return () => window.clearTimeout(timer);
   }, [pathname]);
+
+  useEffect(() => {
+    setMenuOpenKeys(getOpenKeys(activeRoute));
+  }, [activeRoute.key]);
 
   useEffect(() => {
     if (pendingRouteKey && !isRouteTransitionPending && pendingRouteKey !== activeRoute.key) {
@@ -359,7 +367,7 @@ function AdminShellContent({ children }: PropsWithChildren) {
             mode="inline"
             selectedKeys={[pendingRouteKey ?? activeRoute.key]}
             openKeys={openKeys}
-            onOpenChange={(keys) => setMenuOpenState({ routeKey: activeRoute.key, keys: [...keys] })}
+            onOpenChange={handleMenuOpenChange}
             items={menuItems}
           />
         ) : null}
