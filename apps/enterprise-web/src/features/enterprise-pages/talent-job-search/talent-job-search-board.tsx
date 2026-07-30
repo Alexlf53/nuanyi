@@ -3,14 +3,13 @@
 import { Button, Card, Empty, Form, Input, Space, Table, Tag, Tabs, message } from 'antd';
 import type { ColumnsType, TableProps } from 'antd/es/table';
 import { useEffect, useRef, useState } from 'react';
-import type { EnterpriseSession } from '@nuanyi/shared-kernel';
 
 import { formatEnterpriseJobTime } from '../jobs/job-mapper';
 import { useEnterpriseListRequestSequence } from '../list-request-sequence';
 import { searchEnterpriseTalentByJob } from './talent-job-search-api';
 import type { TalentJobSearchQuery, TalentJobSearchRecord } from './talent-job-search-contract';
-import { CandidateResumeDrawer } from '../candidates/candidate-resume-drawer';
 import { createTalentJobSearchActionColumn } from '../talent-search-action-columns';
+import { TalentSearchResumeDrawer } from '../talent-search/talent-search-resume-drawer';
 
 const initialQuery: TalentJobSearchQuery = { sort: 'match', page: 1, pageSize: 10 };
 
@@ -50,7 +49,7 @@ export function createTalentJobSearchColumns(input: {
   ];
 }
 
-export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }) {
+export function TalentJobSearchBoard() {
   const [form] = Form.useForm<Pick<TalentJobSearchQuery, 'keyword'>>();
   const [rows, setRows] = useState<TalentJobSearchRecord[]>([]);
   const [jobOptions, setJobOptions] = useState<Array<{ jobId: string; title: string; updatedAt: string }>>([]);
@@ -170,7 +169,7 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
           />
         </Card>
       </Space>
-      <CandidateResumeDrawer candidateId={detailCandidateId} onClose={() => setDetailCandidateId(undefined)} session={session} />
+      <TalentSearchResumeDrawer candidateId={detailCandidateId} onClose={() => setDetailCandidateId(undefined)} />
     </>
   );
 }
