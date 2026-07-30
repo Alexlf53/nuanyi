@@ -1,4 +1,9 @@
-import { adminMenuRouteItems, adminRouteMeta } from './admin-shell';
+import {
+  adminMenuRouteItems,
+  adminRouteMeta,
+  getActiveRoute,
+  resolveMenuOpenKeys,
+} from './admin-shell';
 import type { AdminBreadcrumbItem } from './admin-shell';
 
 const requiredAdminRoutes = [
@@ -168,4 +173,27 @@ const leadMenuLabels = adminMenuRouteItems
 
 if (leadMenuLabels.join('/') !== '公司入驻线索/残障注册线索/简历匹配线索') {
   throw new Error(`Lead management menu labels drifted: ${leadMenuLabels.join(' / ')}`);
+}
+
+const routeOpenKeyExpectations = [
+  ['/audit/company-onboarding', 'audit'],
+  ['/audit/job-postings', 'audit'],
+  ['/audit/disability-certifications', 'audit'],
+  ['/leads/company-onboarding', 'lead-management'],
+  ['/leads/disability-registration', 'lead-management'],
+  ['/leads', 'lead-management'],
+  ['/members/company', 'members'],
+  ['/settings/roles', 'settings'],
+] as const;
+
+routeOpenKeyExpectations.forEach(([path, expectedKey]) => {
+  const resolvedKeys = resolveMenuOpenKeys(getActiveRoute(path), ['lead-management', 'audit']);
+
+  if (resolvedKeys.join('/') !== expectedKey) {
+    throw new Error(`Route open keys must match its active menu section: ${path}`);
+  }
+});
+
+if (resolveMenuOpenKeys(getActiveRoute('/dashboard'), ['audit']).join('/') !== 'audit') {
+  throw new Error('Single-level routes must retain an explicit user-opened menu group.');
 }
