@@ -237,8 +237,7 @@ export function getActiveRoute(pathname: string) {
   return adminRouteMeta[pathname as keyof typeof adminRouteMeta] ?? adminRouteMeta['/'];
 }
 
-function getOpenKeys(route: AdminRouteMeta) {
-  // settings 子路由必须始终展开系统设置菜单，避免路由切换后侧栏状态和页面不一致。
+export function getRouteMenuOpenKeys(route: AdminRouteMeta) {
   if (
     route.key === 'company-onboarding-audit' ||
     route.key === 'job-posting-audit' ||
@@ -264,9 +263,14 @@ function getOpenKeys(route: AdminRouteMeta) {
     : [];
 }
 
-export function resolveMenuOpenKeys(route: AdminRouteMeta, requestedKeys: string[]) {
-  const routeKeys = getOpenKeys(route);
-  return routeKeys.length ? routeKeys : requestedKeys;
+export function reconcileMenuOpenKeys(currentOpenKeys: string[], requestedOpenKeys: string[]) {
+  const newlyOpenedKey = requestedOpenKeys.find((key) => !currentOpenKeys.includes(key));
+
+  if (newlyOpenedKey) {
+    return [newlyOpenedKey];
+  }
+
+  return requestedOpenKeys.length ? [requestedOpenKeys[0]] : [];
 }
 
 function buildBreadcrumbItems(route: AdminRouteMeta) {
@@ -296,7 +300,7 @@ function AdminShellContent({ children }: PropsWithChildren) {
   const canAccessActiveRoute = visibility.canAccessRoute(activeRoute.key);
   const [pendingRouteKey, setPendingRouteKey] = useState<string | null>(null);
   const [isRouteTransitionPending, startRouteTransition] = useTransition();
-  const [menuOpenKeys, setMenuOpenKeys] = useState(() => getOpenKeys(activeRoute));
+  const [menuOpenKeys, setMenuOpenKeys] = useState(() => getRouteMenuOpenKeys(activeRoute));
   const visibleMenuRoutes = useMemo(
     () => visibility.status === 'ready'
       ? adminMenuRouteItems.filter((route) => visibility.canAccessRoute(route.key))
@@ -328,11 +332,9 @@ function AdminShellContent({ children }: PropsWithChildren) {
     ? adminMenuRouteItems.find((route) => route.key === pendingRouteKey) ?? null
     : null;
   const isContentNavigationPending = pendingRoute !== null && pendingRoute.key !== activeRoute.key;
-  const openKeys = resolveMenuOpenKeys(activeRoute, menuOpenKeys);
-
   const handleMenuOpenChange = useCallback((keys: string[]) => {
-    setMenuOpenKeys(resolveMenuOpenKeys(activeRoute, keys));
-  }, [activeRoute]);
+    setMenuOpenKeys((currentKeys) => reconcileMenuOpenKeys(currentKeys, keys));
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setPendingRouteKey(null), 0);
@@ -340,7 +342,7 @@ function AdminShellContent({ children }: PropsWithChildren) {
   }, [pathname]);
 
   useEffect(() => {
-    setMenuOpenKeys(getOpenKeys(activeRoute));
+    setMenuOpenKeys(getRouteMenuOpenKeys(activeRoute));
   }, [activeRoute.key]);
 
   useEffect(() => {
@@ -366,7 +368,7 @@ function AdminShellContent({ children }: PropsWithChildren) {
             theme="dark"
             mode="inline"
             selectedKeys={[pendingRouteKey ?? activeRoute.key]}
-            openKeys={openKeys}
+            openKeys={menuOpenKeys}
             onOpenChange={handleMenuOpenChange}
             items={menuItems}
           />

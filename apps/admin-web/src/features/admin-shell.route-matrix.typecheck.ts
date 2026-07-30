@@ -2,7 +2,8 @@ import {
   adminMenuRouteItems,
   adminRouteMeta,
   getActiveRoute,
-  resolveMenuOpenKeys,
+  getRouteMenuOpenKeys,
+  reconcileMenuOpenKeys,
 } from './admin-shell';
 import type { AdminBreadcrumbItem } from './admin-shell';
 
@@ -187,13 +188,33 @@ const routeOpenKeyExpectations = [
 ] as const;
 
 routeOpenKeyExpectations.forEach(([path, expectedKey]) => {
-  const resolvedKeys = resolveMenuOpenKeys(getActiveRoute(path), ['lead-management', 'audit']);
+  const resolvedKeys = getRouteMenuOpenKeys(getActiveRoute(path));
 
   if (resolvedKeys.join('/') !== expectedKey) {
     throw new Error(`Route open keys must match its active menu section: ${path}`);
   }
 });
 
-if (resolveMenuOpenKeys(getActiveRoute('/dashboard'), ['audit']).join('/') !== 'audit') {
-  throw new Error('Single-level routes must retain an explicit user-opened menu group.');
+if (reconcileMenuOpenKeys(['audit'], ['audit', 'lead-management']).join('/') !== 'lead-management') {
+  throw new Error('Opening lead management from an audit route must leave only lead management open.');
+}
+
+if (getRouteMenuOpenKeys(getActiveRoute('/leads/company-onboarding')).join('/') !== 'lead-management') {
+  throw new Error('A lead child route must retain the manually opened lead management section after navigation.');
+}
+
+if (reconcileMenuOpenKeys(['lead-management'], ['lead-management', 'audit']).join('/') !== 'audit') {
+  throw new Error('Opening audit from a lead route must leave only audit open.');
+}
+
+if (getRouteMenuOpenKeys(getActiveRoute('/audit/disability-certifications')).join('/') !== 'audit') {
+  throw new Error('A disability audit route must retain the manually opened audit section after navigation.');
+}
+
+if (reconcileMenuOpenKeys(['audit'], []).length !== 0) {
+  throw new Error('Clicking the expanded section must allow it to close.');
+}
+
+if (reconcileMenuOpenKeys([], ['settings']).join('/') !== 'settings') {
+  throw new Error('A single-level route must allow a user to open a menu section.');
 }
