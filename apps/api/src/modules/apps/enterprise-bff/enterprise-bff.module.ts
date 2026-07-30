@@ -13,6 +13,7 @@ import { EnterpriseMemberGradeController } from '../enterprise/member-grade/memb
 import { EnterpriseApplicationApplicationService } from '../enterprise/applications/application.application-service';
 import { EnterpriseApplicationController } from '../enterprise/applications/application.controller';
 import { EnterpriseAuthController } from '../enterprise/auth/auth.controller';
+import { EnterpriseCurrentAuthIdentityApplicationService } from '../enterprise/auth/current-auth-identity.application-service';
 import { EnterpriseCandidateApplicationService } from '../enterprise/candidates/candidate.application-service';
 import { EnterpriseCandidateByJobApplicationService } from '../enterprise/candidates/candidate-by-job.application-service';
 import { EnterpriseCandidateJobSearchRepository } from '../enterprise/candidates/candidate-job-search.repository';
@@ -88,6 +89,7 @@ import { EnterpriseCompanyAuthGuard } from './enterprise-company-auth.guard';
     EnterpriseJobAddressBookApplicationService,
     EnterpriseJobCatalogApplicationService,
     EnterpriseApplicationApplicationService,
+    EnterpriseCurrentAuthIdentityApplicationService,
     EnterpriseCandidateApplicationService,
     EnterpriseCandidateByJobApplicationService,
     EnterpriseCandidateJobSearchRepository,
