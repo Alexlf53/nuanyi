@@ -3,7 +3,6 @@ import { EnterprisePublicTalentResumeDto } from '@nuanyi/shared-kernel';
 
 import { CandidateProfilePrismaRepository } from '../../../domain/applications/candidate-profile.prisma-repository';
 import type { ResumeRecord } from '../../../domain/applications/resume-lead.contracts';
-import { PrismaService } from '../../../foundation/database/prisma.service';
 
 @Injectable()
 export class TalentResumeReadApplicationService {
