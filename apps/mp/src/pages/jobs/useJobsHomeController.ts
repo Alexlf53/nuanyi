@@ -542,6 +542,7 @@ export function useJobsHomeController() {
   return {
     homeData,
     activeQuery,
+    nearbyDependencyState: computed(() => nearbyDependencyState.value.state),
     nearbyAvailable: computed(() => nearbyDependencyState.value.state === 'ready'),
     expectations,
     expectationState,

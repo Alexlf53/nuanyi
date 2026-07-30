@@ -42,13 +42,6 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
   });
 
   const activeScene = computed(() => {
-    if (activeTab.value === '全部') {
-      return {
-        items: [...recordData.value.applicationScene.items, ...recordData.value.interviewScene.items],
-        runtimeCopy: recordData.value.applicationScene.runtimeCopy,
-      };
-    }
-
     if (activeTab.value === '面试') {
       return recordData.value.interviewScene;
     }
@@ -56,24 +49,14 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
     return recordData.value.applicationScene;
   });
   const recordDateGroups = computed(() => {
-    const applicationItems: RecordDateGroupItem[] = recordData.value.applicationScene.items.map((record) => ({
+    const mode = activeTab.value === '面试' ? 'interview' : 'application';
+    const items: RecordDateGroupItem[] = activeScene.value.items.map((record) => ({
       record,
-      mode: 'application',
-      occurredAt: record.submittedAt
-    }));
-    const interviewItems: RecordDateGroupItem[] = recordData.value.interviewScene.items.map((record) => ({
-      record,
-      mode: 'interview',
-      occurredAt: record.interview?.time ?? record.updatedAt
+      mode,
+      occurredAt: mode === 'interview' ? record.interview?.time ?? record.updatedAt : record.submittedAt
     }));
 
-    return createRecordDateGroups(
-      activeTab.value === '全部'
-        ? [...applicationItems, ...interviewItems]
-        : activeTab.value === '面试'
-          ? interviewItems
-          : applicationItems
-    );
+    return createRecordDateGroups(items);
   });
 
   function invalidateRecordRequests() {

@@ -10,10 +10,10 @@ const apiApplicationRecords: ApplicationRecord[] = [];
 const apiInterviewRecords: ApplicationRecord[] = [];
 
 export function getApplicationRecordData() {
-  const applicationItems = [
-    ...apiApplicationRecords,
-    ...apiInterviewRecords.filter((item) => !apiApplicationRecords.some((record) => record.id === item.id)),
-  ];
+  const applicationItems = apiApplicationRecords.map((record) => {
+    const interviewRecord = apiInterviewRecords.find((item) => item.id === record.id);
+    return interviewRecord?.interview ? { ...record, interview: interviewRecord.interview } : record;
+  });
 
   return {
     applicationScene: {
@@ -21,7 +21,7 @@ export function getApplicationRecordData() {
       runtimeCopy: recordRuntimeCopy
     },
     interviewScene: {
-      items: apiInterviewRecords,
+      items: applicationItems.filter((item) => item.interview),
       runtimeCopy: recordRuntimeCopy
     }
   };
@@ -39,30 +39,24 @@ export function getApplicationRecordDetail(applicationId?: string) {
 }
 
 export function mergeInterviewRecordsFromApi(interviews: MiniappInterviewViewModel[], options: { append?: boolean } = {}) {
-  const currentData = getApplicationRecordData();
-  const nextRecords = interviews.map((interview) => {
-    const existingRecord = currentData.applicationScene.items.find((item) => item.id === interview.applicationId)
-      ?? currentData.interviewScene.items.find((item) => item.id === interview.applicationId);
+  const recordsByApplicationId = new Map(
+    options.append ? apiInterviewRecords.map((record) => [record.id, record]) : [],
+  );
 
-    return existingRecord
+  for (const interview of interviews) {
+    const existingRecord = recordsByApplicationId.get(interview.applicationId)
+      ?? apiApplicationRecords.find((item) => item.id === interview.applicationId);
+    const nextRecord = existingRecord
       ? mergeApplicationRecordWithInterview(existingRecord, interview)
       : createApplicationRecordFromInterview(interview);
-  });
+    const existingInterviewRecord = recordsByApplicationId.get(interview.applicationId);
 
-  if (!options.append) {
-    apiInterviewRecords.splice(0, apiInterviewRecords.length, ...nextRecords);
-    return getApplicationRecordData();
-  }
-
-  for (const record of nextRecords) {
-    const existingIndex = apiInterviewRecords.findIndex((item) => item.id === record.id);
-
-    if (existingIndex >= 0) {
-      apiInterviewRecords.splice(existingIndex, 1, record);
-    } else {
-      apiInterviewRecords.push(record);
+    if (!existingInterviewRecord || interview.updatedAt >= existingInterviewRecord.updatedAt) {
+      recordsByApplicationId.set(interview.applicationId, nextRecord);
     }
   }
+
+  apiInterviewRecords.splice(0, apiInterviewRecords.length, ...recordsByApplicationId.values());
 
   return getApplicationRecordData();
 }

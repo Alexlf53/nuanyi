@@ -25,7 +25,9 @@ assert.match(jobHomeControllerSource, /void hydrateNearbyDependency\(\)/, 'job h
 assert.match(jobViewSource, /请先去住址管理维护常用住址，再查看附近职位/, 'nearby entry must guide users without an address');
 assert.match(jobViewSource, /当前住址缺少有效经纬度，附近职位暂不可用/, 'nearby entry must fail closed without coordinates');
 assert.match(jobHomeFiltersSource, /requireMiniappLogin\('\/pages\/jobs\/index'\)[\s\S]*\/pages\/profile\/address/, 'unauthenticated nearby entry must return to the jobs page after login instead of preserving the address route');
-assert.match(jobHomeFiltersSource, /uni\.showModal\([\s\S]*暂未维护家庭住址信息，是否前往添加住址？[\s\S]*confirmText: '前往添加住址'[\s\S]*navigateToMiniappPage\('\/pages\/profile\/address'\)/, 'nearby without valid address must ask before opening address management');
+assert.match(jobHomeFiltersSource, /nearbyDependencyState: 'missing-address' \| 'missing-coordinates' \| 'ready'/, 'nearby entry must receive the formal address dependency state');
+assert.match(jobHomeFiltersSource, /'missing-address':[\s\S]*暂未维护住址信息，是否前往设置住址？[\s\S]*'missing-coordinates':[\s\S]*当前住址缺少有效经纬度，是否前往设置住址？/, 'nearby prompt must distinguish a missing address from invalid coordinates');
+assert.match(jobHomeFiltersSource, /uni\.showModal\([\s\S]*confirmText: '前往设置住址'[\s\S]*navigateToMiniappPage\('\/pages\/profile\/address'\)/, 'nearby without a valid address must confirm before opening address management');
 assert.deepEqual(getNearbyJobDependencyState(), { state: 'missing-address' });
 __addressStorageTestSeams.writeStructuredAddressCache('candidate-nearby', { province: '浙江省', city: '杭州市', district: '西湖区', detailAddress: '文三路 1 号', summaryAddress: '浙江省杭州市西湖区文三路 1 号', longitude: '', latitude: '' });
 assert.deepEqual(getNearbyJobDependencyState(), { state: 'missing-coordinates' });

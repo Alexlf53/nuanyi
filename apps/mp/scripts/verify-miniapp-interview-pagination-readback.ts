@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+import { mapMiniappApplicationRecordPage, type MiniappApplicationRecordPageDto } from '../src/adapters/miniapp-application-record-mapper.ts';
 import { mapMiniappInterviewListResponse, type MiniappInterviewListResponse } from '../src/adapters/miniapp-interview-mapper.ts';
 import {
   getApplicationRecordData,
@@ -34,8 +35,26 @@ function createPage(interviewIds: string[], page: number, totalItems: number): M
   };
 }
 
+function createApplicationPage(applicationIds: string[]): MiniappApplicationRecordPageDto {
+  return {
+    items: applicationIds.map((applicationId) => ({
+      applicationId,
+      status: 'submitted',
+      submittedAt: '2026-07-13T04:00:00.000Z',
+      updatedAt: '2026-07-13T04:00:00.000Z',
+      job: { jobId: `job-${applicationId}`, jobGroupId: `group-${applicationId}`, title: `职位 ${applicationId}` },
+      company: { companyId: `company-${applicationId}`, companyName: `企业 ${applicationId}` },
+      resumeSnapshot: { resumeSnapshotId: `snapshot-${applicationId}`, resumeId: `resume-${applicationId}`, completion: { score: 100, missingItems: [] } },
+    })),
+    pagination: { page: 1, pageSize: 20, totalItems: applicationIds.length, totalPages: 1 },
+  };
+}
+
 resetCreatedApplicationRecordsForTest();
-mergeApplicationRecordsFromApi([], { append: false });
+mergeApplicationRecordsFromApi(
+  mapMiniappApplicationRecordPage(createApplicationPage(['application-interview-1', 'application-record-2'])).items,
+  { append: false },
+);
 
 const firstPage = mapMiniappInterviewListResponse(createPage(['interview-1', 'interview-2'], 1, 3));
 assert.equal(firstPage.pagination.page, 1);
@@ -43,12 +62,13 @@ assert.equal(firstPage.pagination.pageSize, 2);
 assert.equal(firstPage.pagination.totalItems, 3);
 assert.equal(firstPage.pagination.hasMore, true);
 mergeInterviewRecordsFromApi(firstPage.items, { append: false });
-assert.deepEqual(getApplicationRecordData().interviewScene.items.map((item) => item.interview?.interviewId), ['interview-1', 'interview-2']);
+assert.deepEqual(getApplicationRecordData().applicationScene.items.map((item) => item.id), ['application-interview-1', 'application-record-2'], 'interview records must not create an additional application row');
+assert.deepEqual(getApplicationRecordData().interviewScene.items.map((item) => item.id), ['application-interview-1'], 'interview tab must only filter application records that have interview progress');
 
 const secondPage = mapMiniappInterviewListResponse(createPage(['interview-2', 'interview-3'], 2, 3));
 assert.equal(secondPage.pagination.hasMore, false);
 mergeInterviewRecordsFromApi(secondPage.items, { append: true });
-assert.deepEqual(getApplicationRecordData().interviewScene.items.map((item) => item.interview?.interviewId), ['interview-1', 'interview-2', 'interview-3']);
+assert.deepEqual(getApplicationRecordData().applicationScene.items.map((item) => item.id), ['application-interview-1', 'application-record-2'], 'interview pagination must not add a second source of visible records');
 
 const emptyPage = mapMiniappInterviewListResponse(createPage([], 1, 0));
 assert.equal(emptyPage.pagination.hasMore, false);
