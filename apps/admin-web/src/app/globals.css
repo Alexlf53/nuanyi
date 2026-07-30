@@ -265,6 +265,16 @@ nextjs-static-indicator-toast-wrapper {
   min-width: 0;
 }
 
+.admin-search-filter-grid .admin-list-search,
+.admin-search-filter-grid .admin-time-range-filter,
+.admin-search-filter-grid .ant-input-affix-wrapper,
+.admin-search-filter-grid .ant-input,
+.admin-search-filter-grid .ant-picker,
+.admin-search-filter-grid .ant-select {
+  max-width: none;
+  width: 100%;
+}
+
 .admin-search-filter-grid .admin-filter-actions,
 .admin-search-filter-grid .admin-lead-filter-actions {
   align-self: end;
