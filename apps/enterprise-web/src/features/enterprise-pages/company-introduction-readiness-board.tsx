@@ -72,7 +72,7 @@ export function CompanyIntroductionBoard({ session }: { session: EnterpriseSessi
         <Form form={form} layout="vertical" onFinish={handleSave}>
           <Card title="公司介绍">
             <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-              {isEmpty ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂未填写公司介绍" /> : null}
+              {isEmpty ? <Empty image={Empty.PRESENTED_IMAGE_DEFAULT} description="暂未填写公司介绍" /> : null}
               <Form.Item name="companyIntroduction" style={{ marginBottom: 0 }}>
                 <Input.TextArea
                   rows={10}

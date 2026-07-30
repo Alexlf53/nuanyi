@@ -2,7 +2,7 @@
 
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Card, Empty, Form, InputNumber, Select, Space, Table, Tag, message } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType, TableProps } from 'antd/es/table';
 import { useEffect, useRef, useState } from 'react';
 
 import { formatEnterpriseJobTime } from '../jobs/job-mapper';
@@ -63,9 +63,28 @@ export function TalentKeywordSearchBoard() {
     { title: '学历', dataIndex: 'highestEducation', key: 'highestEducation' },
     { title: '工作年限', dataIndex: 'workYears', key: 'workYears' },
     { title: '期望薪资', dataIndex: 'expectedSalary', key: 'expectedSalary' },
-    { title: '匹配度', key: 'matchScore', render: (_, row) => <Tag color="blue">{row.matchScore}</Tag> },
-    { title: '简历更新时间', key: 'updatedAt', render: (_, row) => formatEnterpriseJobTime(row.updatedAt) },
+    {
+      title: '匹配度',
+      key: 'matchScore',
+      sorter: true,
+      sortOrder: query.sort === 'match' ? 'descend' : null,
+      render: (_, row) => <Tag color="blue">{row.matchScore}</Tag>,
+    },
+    {
+      title: '简历更新时间',
+      key: 'updatedAt',
+      sorter: true,
+      sortOrder: query.sort === 'updated_at' ? 'descend' : null,
+      render: (_, row) => formatEnterpriseJobTime(row.updatedAt),
+    },
   ];
+
+  const handleTableChange: TableProps<TalentKeywordSearchRecord>['onChange'] = (_, __, sorter, extra) => {
+    if (extra.action !== 'sort') return;
+    const activeSorter = Array.isArray(sorter) ? sorter[0] : sorter;
+    const sort = activeSorter.columnKey === 'updatedAt' ? 'updated_at' : 'match';
+    void load({ ...queryRef.current, sort, page: 1 });
+  };
 
   return <>
     {messageContextHolder}
@@ -83,10 +102,20 @@ export function TalentKeywordSearchBoard() {
             <Form.Item label="就职公司" name="companies"><Select mode="tags" style={{ width: 180 }} /></Form.Item>
             <Form.Item label="期望薪资区间" style={{ width: 220 }}><Space><Form.Item name="salaryMin" noStyle><InputNumber min={0} placeholder="最低" /></Form.Item><Form.Item name="salaryMax" noStyle><InputNumber min={0} placeholder="最高" /></Form.Item></Space></Form.Item>
           </Space>
-          <Space><Button type="primary" htmlType="submit" icon={<SearchOutlined />}>查询</Button><Button icon={<ReloadOutlined />} onClick={() => { form.resetFields(); void load({ sort: 'match', page: 1, pageSize: 10 }); }}>重置</Button><Select value={query.sort} options={[{ label: '匹配度排序', value: 'match' }, { label: '简历更新时间', value: 'updated_at' }]} onChange={(sort) => void load({ ...queryRef.current, sort, page: 1 })} /></Space>
+          <Space><Button type="primary" htmlType="submit" icon={<SearchOutlined />}>查询</Button><Button icon={<ReloadOutlined />} onClick={() => { form.resetFields(); void load({ sort: 'match', page: 1, pageSize: 10 }); }}>重置</Button></Space>
         </Form>
       </Card>
-      <Card className="enterprise-list-card" title="人才搜索结果"><Table rowKey="candidateId" loading={loading} dataSource={rows} columns={columns} locale={{ emptyText: <Empty description={isEnterpriseNetworkBusyMessage(errorMessage) ? '暂无符合条件的人才' : errorMessage ?? '暂无符合条件的人才'} /> }} pagination={{ current: pageInfo.page, pageSize: pageInfo.pageSize, total: pageInfo.total, showSizeChanger: false, onChange: (page) => void load({ ...queryRef.current, page }) }} /></Card>
+      <Card className="enterprise-list-card" title="人才搜索结果">
+        <Table
+          rowKey="candidateId"
+          loading={loading}
+          dataSource={rows}
+          columns={columns}
+          locale={{ emptyText: <Empty description={isEnterpriseNetworkBusyMessage(errorMessage) ? '暂无符合条件的人才' : errorMessage ?? '暂无符合条件的人才'} /> }}
+          pagination={{ current: pageInfo.page, pageSize: pageInfo.pageSize, total: pageInfo.total, showSizeChanger: false, onChange: (page) => void load({ ...queryRef.current, page }) }}
+          onChange={handleTableChange}
+        />
+      </Card>
     </Space>
   </>;
 }

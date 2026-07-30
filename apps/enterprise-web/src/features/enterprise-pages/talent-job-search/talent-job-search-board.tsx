@@ -1,8 +1,8 @@
 'use client';
 
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
-import { Button, Card, Descriptions, Drawer, Empty, Form, Input, Select, Space, Table, Tag, Tabs, message } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import { Button, Card, Descriptions, Drawer, Empty, Form, Input, Space, Table, Tag, Tabs, message } from 'antd';
+import type { ColumnsType, TableProps } from 'antd/es/table';
 import { useEffect, useRef, useState } from 'react';
 import { EnterprisePermissionCode, type EnterpriseSession } from '@nuanyi/shared-kernel';
 
@@ -150,11 +150,26 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
         ? <Tag color="green">精确匹配</Tag>
         : row.matchType === 'expanded' ? <Tag>扩展匹配</Tag> : '未提供',
     },
-    { title: '匹配度', dataIndex: 'matchScore', key: 'matchScore', render: (value?: number) => value === undefined ? '未提供' : value },
-    { title: '简历更新时间', key: 'updatedAt', render: (_, row) => formatEnterpriseJobTime(row.updatedAt) },
+    {
+      title: '匹配度',
+      dataIndex: 'matchScore',
+      key: 'matchScore',
+      sorter: true,
+      sortOrder: sort === 'match' ? 'descend' : null,
+      render: (value?: number) => value === undefined ? '未提供' : value,
+    },
+    {
+      title: '简历更新时间',
+      key: 'updatedAt',
+      sorter: true,
+      sortOrder: sort === 'updated_at' ? 'descend' : null,
+      render: (_, row) => formatEnterpriseJobTime(row.updatedAt),
+    },
     {
       title: '操作',
       key: 'actions',
+      fixed: 'right',
+      width: 144,
       render: (_, row) => (
         <Space size={8}>
           <Button type="link" onClick={() => void openDetail(row.candidateId)}>查看简历</Button>
@@ -184,6 +199,13 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
         ? <Empty description="暂无已上架职位" />
         : <Empty description="暂无匹配人才" />;
 
+  const handleTableChange: TableProps<TalentJobSearchRecord>['onChange'] = (_, __, sorter, extra) => {
+    if (extra.action !== 'sort') return;
+    const activeSorter = Array.isArray(sorter) ? sorter[0] : sorter;
+    const nextSort = activeSorter.columnKey === 'updatedAt' ? 'updated_at' : 'match';
+    void load({ ...queryRef.current, sort: nextSort, page: 1 });
+  };
+
   return (
     <>
       {messageContextHolder}
@@ -203,13 +225,6 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
             <Form.Item>
               <Button icon={<ReloadOutlined />} onClick={() => { form.resetFields(); void load(initialQuery); }}>重置</Button>
             </Form.Item>
-            <Form.Item label="排序">
-              <Select
-                value={sort}
-                options={[{ label: '匹配度排序', value: 'match' }, { label: '简历更新时间', value: 'updated_at' }]}
-                onChange={(nextSort) => void load({ ...queryRef.current, sort: nextSort, page: 1 })}
-              />
-            </Form.Item>
           </Form>
         </Card>
         <Card className="enterprise-list-card" title="已上架职位">
@@ -227,6 +242,8 @@ export function TalentJobSearchBoard({ session }: { session: EnterpriseSession }
             columns={columns}
             locale={{ emptyText: emptyContent }}
             pagination={{ current: pageInfo.page, pageSize: pageInfo.pageSize, total: pageInfo.total, showSizeChanger: false, onChange: (page) => void load({ ...queryRef.current, page }) }}
+            scroll={{ x: 'max-content' }}
+            onChange={handleTableChange}
           />
         </Card>
       </Space>

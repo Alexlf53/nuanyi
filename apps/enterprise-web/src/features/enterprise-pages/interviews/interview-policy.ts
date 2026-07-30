@@ -6,9 +6,7 @@ import {
 } from '@nuanyi/shared-kernel';
 
 import type {
-  ExecutableInterviewActionKey,
   InterviewActionDescriptor,
-  InterviewActionKey,
   InterviewApiFieldGapPolicy,
   InterviewMethod,
   InterviewRecord,
@@ -90,11 +88,6 @@ export function getInterviewActionDescriptors(status: InterviewStatus): Intervie
           key: 'cancel_invitation',
           label: '取消面试',
           danger: true,
-        }),
-        buildDisabledInterviewAction({
-          key: 'wait_confirmation',
-          label: '等待确认',
-          disabledReason: '等待求职者确认',
         }),
       ];
     case InterviewStatus.Accepted:
@@ -193,10 +186,6 @@ export function isExceptionInterviewStatus(status: InterviewStatus): boolean {
     || status === InterviewStatus.Expired;
 }
 
-export function isExecutableInterviewActionKey(actionKey: InterviewActionKey): actionKey is ExecutableInterviewActionKey {
-  return actionKey !== 'wait_confirmation';
-}
-
 function buildEnabledInterviewAction(
   action: Omit<InterviewActionDescriptor, 'disabled' | 'disabledReason'>,
 ): InterviewActionDescriptor {
@@ -207,14 +196,6 @@ function buildEnabledInterviewAction(
   };
 }
 
-function buildDisabledInterviewAction(
-  action: Omit<InterviewActionDescriptor, 'disabled'>,
-): InterviewActionDescriptor {
-  return {
-    ...action,
-    disabled: true,
-  };
-}
 
 function toAntdTagColor(tone: StatusTone): string {
   switch (tone) {

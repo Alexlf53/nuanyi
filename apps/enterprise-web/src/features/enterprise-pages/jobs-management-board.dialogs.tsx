@@ -190,7 +190,7 @@ export function JobDetailDrawerContent({
   detailJob: EnterpriseJobRecord | undefined;
 }) {
   if (!detailJob) {
-    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无职位详情" />;
+    return <Empty image={Empty.PRESENTED_IMAGE_DEFAULT} description="暂无职位详情" />;
   }
 
   return (

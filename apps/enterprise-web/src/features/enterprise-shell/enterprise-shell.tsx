@@ -38,7 +38,7 @@ import {
   getVisibleNavigationLeafItems,
   getVisibleNavigationItems,
 } from '../navigation/enterprise-navigation';
-import { getCompanyMemberGrade, type CompanyMemberGrade } from './company-member-grade-client';
+import { getCachedCompanyMemberGrade, getCompanyMemberGrade, type CompanyMemberGrade } from './company-member-grade-client';
 import { EnterpriseContentLoading } from './enterprise-loading-state';
 import { EnterpriseNetworkErrorToast } from './enterprise-network-error-toast';
 import { EnterpriseCurrentPasswordModal } from '../enterprise-session/enterprise-current-password-modal';
@@ -57,7 +57,7 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
   const [isNavigationPending, startNavigation] = useTransition();
   const [pendingHref, setPendingHref] = useOptimistic(pathname);
   const [currentPasswordOpen, setCurrentPasswordOpen] = useState(false);
-  const memberGrade = useCompanyMemberGrade();
+  const memberGrade = useCompanyMemberGrade(session.company.id);
   const visibleItems = useMemo(() => getVisibleNavigationItems(session), [session]);
   const visibleLeafItems = useMemo(() => getVisibleNavigationLeafItems(session), [session]);
   const canManageRbac = hasEnterprisePermission(session, EnterprisePermissionCode.RbacManage);
@@ -225,13 +225,14 @@ export function EnterpriseShell({ session, children }: EnterpriseShellProps) {
   );
 }
 
-function useCompanyMemberGrade(): CompanyMemberGrade | undefined {
-  const [memberGrade, setMemberGrade] = useState<CompanyMemberGrade>();
+function useCompanyMemberGrade(companyId: string): CompanyMemberGrade | undefined {
+  const [memberGrade, setMemberGrade] = useState<CompanyMemberGrade | undefined>(() => getCachedCompanyMemberGrade(companyId));
 
   useEffect(() => {
     let active = true;
+    setMemberGrade(getCachedCompanyMemberGrade(companyId));
 
-    void getCompanyMemberGrade()
+    void getCompanyMemberGrade(companyId)
       .then((grade) => {
         if (active) {
           setMemberGrade(grade);
@@ -242,7 +243,7 @@ function useCompanyMemberGrade(): CompanyMemberGrade | undefined {
     return () => {
       active = false;
     };
-  }, []);
+  }, [companyId]);
 
   return memberGrade;
 }
@@ -282,7 +283,7 @@ const enterprisePageTitleMap: Record<string, string> = {
   '/company/benefits': '福利待遇',
   '/company/introduction': '公司介绍',
   '/company/talent-development': '人才发展',
-  '/candidates': '人才搜索',
-  '/candidates/by-job': '人才推荐',
+  '/candidates': '全量人才搜索',
+  '/candidates/by-job': '职位人才推荐',
   '/company/album': '公司相册',
 };

@@ -161,7 +161,7 @@ export function AccountsManagementBoard() {
       title: '操作',
       key: 'actions',
       fixed: 'right',
-      width: 96,
+      width: 144,
       render: (_: unknown, row: AccountRow) => (
         <Button
           type="link"

@@ -24,7 +24,7 @@ export function InterviewActionRow(input: {
         return (
           <Tooltip key={action.key} title={permission.disabledReason}>
             <Button
-              type={action.type ?? 'default'}
+              type="link"
               danger={action.danger}
               disabled={!permission.enabled || Boolean(input.runningActionKey)}
               loading={input.runningActionKey === buildInterviewActionStateKey(input.interviewId, action)}

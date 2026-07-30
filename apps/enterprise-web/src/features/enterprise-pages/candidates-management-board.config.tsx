@@ -78,7 +78,7 @@ export function createCandidateColumns(input: {
       title: '操作',
       key: 'actions',
       fixed: 'right',
-      width: 132,
+      width: 144,
       render: (_: unknown, row: CandidateRecord) => (
         <Button type="link" icon={<EyeOutlined />} onClick={() => void input.onOpenDetail(row)}>
           查看简历
@@ -94,7 +94,7 @@ export function CandidateTableEmpty(input: {
 }) {
   return (
     <Empty
-      image={Empty.PRESENTED_IMAGE_SIMPLE}
+      image={Empty.PRESENTED_IMAGE_DEFAULT}
       description={input.listErrorMessage ?? (input.submittedFilters.keyword ? '暂无符合条件的人才' : '暂无人才数据')}
     />
   );
@@ -114,7 +114,7 @@ export function renderCandidateDetailContent(input: {
 
   if (input.detailErrorMessage) {
     return (
-      <Empty description={input.detailErrorMessage} image={Empty.PRESENTED_IMAGE_SIMPLE}>
+      <Empty description={input.detailErrorMessage} image={Empty.PRESENTED_IMAGE_DEFAULT}>
         {input.activeCandidateId ? (
           <Button icon={<ReloadOutlined />} onClick={() => void input.onReloadDetail(input.activeCandidateId!)}>
             重试加载
@@ -125,7 +125,7 @@ export function renderCandidateDetailContent(input: {
   }
 
   if (!detailCandidate) {
-    return <Empty description="暂无简历详情" image={Empty.PRESENTED_IMAGE_SIMPLE} />;
+    return <Empty description="暂无简历详情" image={Empty.PRESENTED_IMAGE_DEFAULT} />;
   }
 
   return (

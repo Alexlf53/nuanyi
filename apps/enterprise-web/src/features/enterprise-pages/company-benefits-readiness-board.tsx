@@ -75,7 +75,7 @@ export function CompanyBenefitsBoard({ session }: { session: EnterpriseSession }
               {(fields, { add, remove }) => (
                 <Space orientation="vertical" size={12} style={{ width: '100%' }}>
                   {fields.length === 0 ? (
-                    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂未设置公司福利">
+                    <Empty image={Empty.PRESENTED_IMAGE_DEFAULT} description="暂未设置公司福利">
                       <Button icon={<PlusOutlined />} onClick={() => add()}>
                         添加福利
                       </Button>

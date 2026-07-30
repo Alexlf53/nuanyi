@@ -25,7 +25,6 @@ import {
   getInterviewActionSuccessMessage,
   getInterviewDetail,
   getInterviewReinviteFormGapPolicy,
-  isExecutableInterviewActionKey,
   listInterviewRecords,
   type InterviewActionDescriptor,
   type InterviewDetail,
@@ -226,11 +225,6 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
       return;
     }
 
-    if (!isExecutableInterviewActionKey(action.key)) {
-      messageApi.info(action.disabledReason);
-      return;
-    }
-
     const interview =
       interviewRows.find((item) => item.interviewId === interviewId)
       ?? (detailInterview && detailInterview.interviewId === interviewId
@@ -287,7 +281,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
         ? { interviewId: detailInterview.interviewId, status: detailInterview.status }
         : undefined);
 
-    if (!interview || !isExecutableInterviewActionKey(action.key)) {
+    if (!interview) {
       messageApi.error('面试记录暂不可用');
       return;
     }
