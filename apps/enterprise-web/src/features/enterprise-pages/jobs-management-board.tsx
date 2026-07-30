@@ -14,7 +14,6 @@ import {
   Space,
   Table,
   Tabs,
-  Typography,
   message,
 } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
@@ -352,9 +351,7 @@ export function JobsManagementBoard({ session }: { session: EnterpriseSession })
         extra={detailJob ? (
           <Space size={16} wrap>
             <JobAuditStatusText status={detailJob.auditStatus} />
-            <Typography.Text type="secondary">
-              上下架：<JobPublishStatusText status={detailJob.publishStatus} />
-            </Typography.Text>
+            <JobPublishStatusText status={detailJob.publishStatus} />
           </Space>
         ) : null}
       >
