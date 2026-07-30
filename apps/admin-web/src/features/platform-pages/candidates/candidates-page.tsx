@@ -245,7 +245,7 @@ export function CandidatesPage() {
   return (
     <AdminPageShell>
       {contextHolder}
-      <SearchCard formProps={{ form, onFinish: handleSearch }}>
+      <SearchCard formProps={{ form, onFinish: handleSearch }} gridLayout={{ columns: 3 }}>
         <Form.Item label="关键词" name="keyword">
           <Input allowClear placeholder="姓名 / 手机号 / 公司 / 职位" />
         </Form.Item>
