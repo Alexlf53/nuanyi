@@ -1938,6 +1938,23 @@ export interface EnterpriseCandidateByJobDetailDto extends EnterpriseCandidateDe
   matchingJobs: EnterpriseCandidateByJobMatchedJobDto[];
 }
 
+export interface EnterprisePublicTalentResumeDto {
+  candidateId: string;
+  candidateName?: string;
+  city?: string;
+  highestEducation?: string;
+  workYears?: string;
+  expectedPosition?: string;
+  expectedCity?: string;
+  expectedSalary?: string;
+  certificationStatus?: string;
+  disabilityInfo: { disabilityType?: string; disabilityLevel?: string; disabilityAuthStatus?: string; };
+  accessibilityTags: string[];
+  skills: string[];
+  educationSummary: string[];
+  workSummary: string[];
+}
+
 export interface AdminApplicationLeadQueryDto {
   keyword?: string;
   candidateNameOrMobile?: string;

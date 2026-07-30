@@ -76,6 +76,7 @@ export type EnterpriseRbacP0RouteKey =
   | 'enterprise.jobs.delete'
   | 'enterprise.resumes.list'
   | 'enterprise.resumes.detail'
+  | 'enterprise.talentSearch.resume'
   | 'enterprise.applications.list'
   | 'enterprise.applications.detail'
   | 'enterprise.applications.downloadAttachment'
@@ -223,6 +224,7 @@ export const ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS = {
   'enterprise.jobs.delete': [EnterprisePermissionCode.JobEdit],
   'enterprise.resumes.list': [EnterprisePermissionCode.ApplicationView],
   'enterprise.resumes.detail': [EnterprisePermissionCode.ApplicationView],
+  'enterprise.talentSearch.resume': [EnterprisePermissionCode.ApplicationView],
   'enterprise.applications.list': [EnterprisePermissionCode.ApplicationView],
   'enterprise.applications.detail': [EnterprisePermissionCode.ApplicationView],
   'enterprise.applications.downloadAttachment': [EnterprisePermissionCode.ApplicationView],
