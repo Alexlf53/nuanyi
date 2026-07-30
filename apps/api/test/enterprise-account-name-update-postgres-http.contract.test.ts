@@ -96,6 +96,8 @@ async function main() {
       method: 'PUT', headers: headersA, body: JSON.stringify({ name: '跨企业更新' }),
     });
     assert.equal(crossCompany.status, 403, JSON.stringify(crossCompany.body));
+    const crossCompanyReadback = await runtime.prisma.authAccount.findUniqueOrThrow({ where: { id: adminB.accountId }, select: { displayName: true } });
+    assert.equal(crossCompanyReadback.displayName, null);
     const emptyName = await request<ApiResponse<unknown>>(runtime.baseUrl, `/api/v1/enterprise/accounts/${memberId}/name`, {
       method: 'PUT', headers: headersA, body: JSON.stringify({ name: '   ' }),
     });

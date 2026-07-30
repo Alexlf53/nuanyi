@@ -145,6 +145,7 @@ export class EnterpriseRbacApplicationService {
     }
     const name = this.normalizeAccountName(input.name);
     const updated = await this.accountRepository.updateName(accountId, companyId, name);
+    if (!updated) throw new NotFoundException('账号不存在');
 
     await this.auditLogWriter.write({
       category: 'leadWriteActions',
