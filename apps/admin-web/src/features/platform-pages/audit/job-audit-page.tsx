@@ -18,6 +18,7 @@ import { JobAuditLogDrawer } from './job-audit-log-drawer';
 import { JobAuditTable } from './job-audit-table';
 import {
   JobAuditApiError,
+  canSelectJobForBatchApprove,
   getSafeJobAuditErrorMessage,
   canApproveJob,
   canRejectJob,
@@ -172,6 +173,8 @@ export function JobAuditPage() {
   const [logErrorMessage, setLogErrorMessage] = useState<string | null>(null);
   const [selectedLogAuditTaskId, setSelectedLogAuditTaskId] = useState<string | null>(null);
   const [reviewingJobAuditTaskId, setReviewingJobAuditTaskId] = useState<string | null>(null);
+  const [selectedJobAuditTaskIds, setSelectedJobAuditTaskIds] = useState<string[]>([]);
+  const [isBatchApproving, setIsBatchApproving] = useState(false);
   const [rejectForm] = Form.useForm<RejectFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
   const refreshRows = useCallback(async (
@@ -193,6 +196,7 @@ export function JobAuditPage() {
         return;
       }
       setRows(result.rows);
+      setSelectedJobAuditTaskIds([]);
       setPage(result.pagination.page);
       setPageSize(result.pagination.pageSize);
       setTotal(result.pagination.total);
@@ -233,6 +237,7 @@ export function JobAuditPage() {
     setActiveTabKey(key as JobAuditTabKey);
     setPage(1);
     setRows([]);
+    setSelectedJobAuditTaskIds([]);
     setTotal(0);
   };
 
@@ -240,6 +245,7 @@ export function JobAuditPage() {
     setSubmittedKeyword(draftKeyword);
     setPage(1);
     setRows([]);
+    setSelectedJobAuditTaskIds([]);
     setTotal(0);
     setListReloadVersion((version) => version + 1);
   };
@@ -249,6 +255,7 @@ export function JobAuditPage() {
     setSubmittedKeyword('');
     setPage(1);
     setRows([]);
+    setSelectedJobAuditTaskIds([]);
     setTotal(0);
     setListReloadVersion((version) => version + 1);
   };
@@ -257,11 +264,13 @@ export function JobAuditPage() {
     setPage(nextPage);
     setPageSize(nextPageSize);
     setRows([]);
+    setSelectedJobAuditTaskIds([]);
   };
 
   const returnToFirstPage = () => {
     setPage(1);
     setRows([]);
+    setSelectedJobAuditTaskIds([]);
     setListReloadVersion((version) => version + 1);
   };
 
@@ -355,6 +364,53 @@ export function JobAuditPage() {
     });
   };
 
+  const selectedJobsForBatchApprove = rows.filter(
+    (job) => selectedJobAuditTaskIds.includes(job.auditTaskId) && canSelectJobForBatchApprove(job),
+  );
+
+  const handleBatchApprove = async () => {
+    const taskIds = selectedJobsForBatchApprove.map((job) => job.auditTaskId);
+
+    if (!taskIds.length || isBatchApproving) {
+      return;
+    }
+
+    setIsBatchApproving(true);
+    try {
+      const result = await jobAuditApi.batchApprove(taskIds);
+      const succeeded = result.items.filter((item) => item.success);
+      const failed = result.items.filter((item) => !item.success);
+
+      if (failed.length) {
+        messageApi.warning(`批量通过完成：成功 ${succeeded.length} 个，失败 ${failed.length} 个。`);
+      } else {
+        messageApi.success(`已批量通过 ${succeeded.length} 个职位。`);
+      }
+
+      setSelectedJobAuditTaskIds([]);
+      await refreshAuditState();
+    } catch (error) {
+      messageApi.error(getReviewErrorMessage(error));
+    } finally {
+      setIsBatchApproving(false);
+    }
+  };
+
+  const openBatchApproveConfirm = () => {
+    if (!selectedJobsForBatchApprove.length) {
+      return;
+    }
+
+    modalApi.confirm({
+      title: '确认批量通过职位发布审核？',
+      content: `通过后，所选 ${selectedJobsForBatchApprove.length} 个职位将进入后续发布流程。`,
+      okText: '批量通过',
+      cancelText: '取消',
+      centered: true,
+      onOk: handleBatchApprove,
+    });
+  };
+
   const handleReject = () => {
     rejectForm
       .validateFields()
@@ -409,12 +465,21 @@ export function JobAuditPage() {
       </SearchCard>
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
-          <AdminCountedTabs
-            activeKey={activeTabKey}
-            counts={tabCounts}
-            items={jobAuditTabs}
-            onChange={handleTabChange}
-          />
+          <div className="admin-list-toolbar-top">
+            <AdminCountedTabs
+              activeKey={activeTabKey}
+              counts={tabCounts}
+              items={jobAuditTabs}
+              onChange={handleTabChange}
+            />
+            <Button
+              disabled={isBatchApproving || selectedJobsForBatchApprove.length === 0}
+              loading={isBatchApproving}
+              onClick={openBatchApproveConfirm}
+            >
+              批量通过{selectedJobsForBatchApprove.length ? `（${selectedJobsForBatchApprove.length}）` : ''}
+            </Button>
+          </div>
         </div>
         <JobAuditTable
           rows={rows}
@@ -428,6 +493,10 @@ export function JobAuditPage() {
             rejectForm.resetFields();
             setRejectingJob(rows.find((row) => row.auditTaskId === auditTaskId) ?? null);
           }}
+          selectedRowKeys={selectedJobAuditTaskIds}
+          onSelectRows={setSelectedJobAuditTaskIds}
+          canSelectForBatchApprove={canSelectJobForBatchApprove}
+          batchApproveRunning={isBatchApproving}
           emptyText={
             listErrorMessage ? (
               <Empty

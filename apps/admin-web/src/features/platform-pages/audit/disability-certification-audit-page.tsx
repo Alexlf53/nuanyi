@@ -23,6 +23,7 @@ import {
   disabilityCertificationLevelFilterOptions,
   getSafeDisabilityCertificationAuditErrorMessage,
   getDisabilityCertificationReviewActionState,
+  canSelectDisabilityCertificationForBatchApprove,
   type DisabilityCertificationAuditDetail,
   type DisabilityCertificationAuditListResult,
   type DisabilityCertificationAuditListQuery,
@@ -79,6 +80,8 @@ export function DisabilityCertificationAuditPage() {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [reviewingCertificationId, setReviewingCertificationId] = useState<string | null>(null);
+  const [selectedCertificationIds, setSelectedCertificationIds] = useState<string[]>([]);
+  const [isBatchApproving, setIsBatchApproving] = useState(false);
   const [rejectingRow, setRejectingRow] = useState<DisabilityCertificationAuditRow | DisabilityCertificationAuditDetail | null>(null);
   const [logDetail, setLogDetail] = useState<ReviewLogDrawerDetail | null>(null);
   const [isLogOpen, setIsLogOpen] = useState(false);
@@ -102,6 +105,7 @@ export function DisabilityCertificationAuditPage() {
       }
 
       setListResult(result);
+      setSelectedCertificationIds([]);
       return true;
     } catch (error) {
       if (requestId !== latestListRequestIdRef.current) {
@@ -137,6 +141,7 @@ export function DisabilityCertificationAuditPage() {
     const nextQuery = { ...submittedQuery, status: nextTab, page: 1 };
 
     setActiveTabKey(nextTab);
+    setSelectedCertificationIds([]);
     setSubmittedQuery(nextQuery);
     void loadRows(nextQuery);
   };
@@ -155,6 +160,7 @@ export function DisabilityCertificationAuditPage() {
     form.resetFields();
     form.setFieldsValue({ dateRange: null });
     setActiveTabKey('pending');
+    setSelectedCertificationIds([]);
     setSubmittedQuery(nextQuery);
     void loadRows(nextQuery);
   };
@@ -228,6 +234,53 @@ export function DisabilityCertificationAuditPage() {
         loading: reviewingCertificationId === row.key,
       },
       onOk: () => runReviewAction(row, 'approve'),
+    });
+  };
+
+  const selectedCertificationsForBatchApprove = listResult.rows.filter(
+    (row) => selectedCertificationIds.includes(row.key) && canSelectDisabilityCertificationForBatchApprove(row),
+  );
+
+  const handleBatchApprove = async () => {
+    const taskIds = selectedCertificationsForBatchApprove.map((row) => row.key);
+
+    if (!taskIds.length || isBatchApproving) {
+      return;
+    }
+
+    setIsBatchApproving(true);
+    try {
+      const result = await disabilityCertificationAuditApi.batchApprove(taskIds);
+      const succeeded = result.items.filter((item) => item.success);
+      const failed = result.items.filter((item) => !item.success);
+
+      if (failed.length) {
+        messageApi.warning(`批量通过完成：成功 ${succeeded.length} 条，失败 ${failed.length} 条。`);
+      } else {
+        messageApi.success(`已批量通过 ${succeeded.length} 条认证。`);
+      }
+
+      setSelectedCertificationIds([]);
+      await loadRows(submittedQuery);
+    } catch (error) {
+      messageApi.error(getSafeDisabilityCertificationAuditErrorMessage(error, '批量审核操作失败，请稍后重试'));
+    } finally {
+      setIsBatchApproving(false);
+    }
+  };
+
+  const openBatchApproveConfirm = () => {
+    if (!selectedCertificationsForBatchApprove.length) {
+      return;
+    }
+
+    modalApi.confirm({
+      title: '确认批量通过残障认证审核？',
+      content: `通过后，所选 ${selectedCertificationsForBatchApprove.length} 条认证将完成审核。`,
+      okText: '批量通过',
+      cancelText: '取消',
+      centered: true,
+      onOk: handleBatchApprove,
     });
   };
 
@@ -384,14 +437,30 @@ export function DisabilityCertificationAuditPage() {
       </SearchCard>
       <Card className="admin-page-fill">
         <div className="admin-list-toolbar">
-          <AdminCountedTabs
-            activeKey={activeTabKey}
-            counts={listResult.tabCounts}
-            items={disabilityCertificationAuditTabs}
-            onChange={handleTabChange}
-          />
+          <div className="admin-list-toolbar-top">
+            <AdminCountedTabs
+              activeKey={activeTabKey}
+              counts={listResult.tabCounts}
+              items={disabilityCertificationAuditTabs}
+              onChange={handleTabChange}
+            />
+            <Button
+              disabled={isBatchApproving || selectedCertificationsForBatchApprove.length === 0}
+              loading={isBatchApproving}
+              onClick={openBatchApproveConfirm}
+            >
+              批量通过{selectedCertificationsForBatchApprove.length ? `（${selectedCertificationsForBatchApprove.length}）` : ''}
+            </Button>
+          </div>
         </div>
         <Table
+          rowSelection={{
+            selectedRowKeys: selectedCertificationIds,
+            onChange: (keys) => setSelectedCertificationIds(keys.map(String)),
+            getCheckboxProps: (row) => ({
+              disabled: isBatchApproving || !canSelectDisabilityCertificationForBatchApprove(row),
+            }),
+          }}
           columns={columns}
           dataSource={listResult.rows}
           loading={isLoading}

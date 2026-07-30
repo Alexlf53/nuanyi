@@ -28,6 +28,7 @@ export type {
 export {
   buildDisabilityCertificationAuditTabCounts,
   canReviewDisabilityCertificationAudit,
+  canSelectDisabilityCertificationForBatchApprove,
   DISABILITY_CERTIFICATION_AUDIT_SOURCE,
   DISABILITY_CERTIFICATION_AUDIT_TABLE_SCROLL_X,
   disabilityCertificationAuditTabs,
@@ -136,6 +137,10 @@ export const disabilityCertificationAuditApi: DisabilityCertificationAuditAdapte
 
   async detail(certificationId) {
     return realDisabilityCertificationAuditReadApi.detail(certificationId);
+  },
+
+  async batchApprove(taskIds) {
+    return disabilityCertificationAuditClient.batchApprove(taskIds);
   },
 
   async approve(certificationId) {

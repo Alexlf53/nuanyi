@@ -1,6 +1,7 @@
 'use client';
 
 import type {
+  AdminDisabilityCertificationAuditBatchApproveResponseDto,
   DisabilityCertificationAuditActionResultDto,
   DisabilityCertificationAuditDetailDto,
   DisabilityCertificationAuditListResponseDto,
@@ -14,6 +15,7 @@ import { toSharedReviewResult } from './disability-certification-audit-mapper';
 export const disabilityCertificationAuditApiEndpoints = {
   list: 'GET /api/v1/admin/disability-certification-audit-tasks',
   detail: 'GET /api/v1/admin/disability-certification-audit-tasks/:auditTaskId',
+  batchApprove: 'POST /api/v1/admin/disability-certification-audit-tasks/batch-approve',
   review: 'POST /api/v1/admin/disability-certification-audit-tasks/:auditTaskId/reviews',
   logs: 'GET /api/v1/admin/disability-certification-audit-tasks/:auditTaskId/logs',
   statusHistory: 'GET /api/v1/admin/disability-certification-audit-tasks/:auditTaskId/status-history',
@@ -50,6 +52,16 @@ export function buildReviewRequestInit(
   };
 }
 
+export function buildDisabilityCertificationAuditBatchApproveRequest(taskIds: string[]) {
+  return {
+    path: '/api/v1/admin/disability-certification-audit-tasks/batch-approve',
+    init: {
+      method: 'POST',
+      body: JSON.stringify({ taskIds }),
+    } satisfies RequestInit,
+  };
+}
+
 export const disabilityCertificationAuditClient = {
   list(path: string) {
     return requestJson<DisabilityCertificationAuditListResponseDto>(path);
@@ -58,6 +70,10 @@ export const disabilityCertificationAuditClient = {
     return requestJson<DisabilityCertificationAuditDetailDto>(
       `/api/v1/admin/disability-certification-audit-tasks/${encodeURIComponent(certificationId)}`,
     );
+  },
+  batchApprove(taskIds: string[]) {
+    const request = buildDisabilityCertificationAuditBatchApproveRequest(taskIds);
+    return requestJson<AdminDisabilityCertificationAuditBatchApproveResponseDto>(request.path, request.init);
   },
   review(certificationId: string, action: DisabilityCertificationAuditReviewAction, rejectReason?: string) {
     return requestJson<DisabilityCertificationAuditActionResultDto>(

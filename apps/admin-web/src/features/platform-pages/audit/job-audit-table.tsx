@@ -29,6 +29,10 @@ type JobAuditTableProps = {
   onLog: (job: JobAuditRow) => void;
   onApprove: (job: JobAuditRow) => void;
   onReject: (auditTaskId: string) => void;
+  selectedRowKeys: string[];
+  onSelectRows: (keys: string[]) => void;
+  canSelectForBatchApprove: (job: JobAuditRow) => boolean;
+  batchApproveRunning: boolean;
   emptyText?: ReactNode;
 };
 
@@ -45,6 +49,10 @@ export function JobAuditTable({
   onLog,
   onApprove,
   onReject,
+  selectedRowKeys,
+  onSelectRows,
+  canSelectForBatchApprove,
+  batchApproveRunning,
   emptyText,
 }: JobAuditTableProps) {
   const columns: ColumnsType<JobAuditRow> = [
@@ -108,6 +116,13 @@ export function JobAuditTable({
 
   return (
     <Table
+      rowSelection={{
+        selectedRowKeys,
+        onChange: (keys) => onSelectRows(keys.map(String)),
+        getCheckboxProps: (job) => ({
+          disabled: batchApproveRunning || !canSelectForBatchApprove(job),
+        }),
+      }}
       columns={columns}
       dataSource={rows}
       loading={loading}

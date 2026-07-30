@@ -71,6 +71,13 @@ export function canReviewDisabilityCertificationAudit(
   );
 }
 
+export function canSelectDisabilityCertificationForBatchApprove(
+  certification: Pick<DisabilityCertificationAuditRow, 'key' | 'status'>,
+  session?: AdminPermissionSession | null,
+) {
+  return canReviewDisabilityCertificationAudit(certification, session);
+}
+
 export function getDisabilityCertificationReviewActionState(
   certification: Pick<DisabilityCertificationAuditRow, 'key' | 'status'> | null | undefined,
   reviewingCertificationId: string | null,
