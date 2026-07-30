@@ -132,6 +132,7 @@ async function main() {
         {
           userId: candidateId,
           resume: {
+            resumeId: `resume-${candidateId}`, userId: candidateId, updatedAt: '2026-07-30T00:00:00.000Z',
             basicInfo: { name: '精确匹配候选人', mobile: '13812345678', highestEducation: '本科', workYears: '3-5年' },
             jobExpectations: [{ expectationId: 'expectation-match', title: '售后客服专员', standardJobCode: 'OCC-CS-001', cities: ['杭州市'] }],
             experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] },
@@ -141,6 +142,7 @@ async function main() {
         {
           userId: missId,
           resume: {
+            resumeId: `resume-${missId}`, userId: missId, updatedAt: '2026-07-30T00:00:00.000Z',
             basicInfo: { name: '不匹配候选人', highestEducation: '大专', workYears: '1-3年' },
             jobExpectations: [{ expectationId: 'expectation-miss', title: '仓库管理员', standardJobCode: 'OCC-CC-001', cities: ['杭州市'] }],
             experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] },
@@ -150,6 +152,7 @@ async function main() {
         {
           userId: titleMatchDifferentCodeId,
           resume: {
+            resumeId: `resume-${titleMatchDifferentCodeId}`, userId: titleMatchDifferentCodeId, updatedAt: '2026-07-30T00:00:00.000Z',
             basicInfo: { name: '同名不同编码候选人', highestEducation: '大专', workYears: '1-3年' },
             jobExpectations: [{ expectationId: 'expectation-title-match', title: '客服专员', standardJobCode: 'OCC-OTHER-001', cities: ['杭州市'] }],
             experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] },

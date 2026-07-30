@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../foundation/database/prisma.service';
+import { parseCandidateProfileResume } from '../../../domain/applications/candidate-profile-resume.parser';
 import type { ResumeRecord } from '../../../domain/applications/resume-lead.contracts';
 
 export interface EnterpriseCandidateJobOptionRecord {
@@ -132,7 +133,7 @@ export class EnterpriseCandidateJobSearchRepository {
   ): Promise<EnterpriseCandidateByJobDetailLookup> {
     const candidate = await this.prisma.candidateProfile.findUnique({
       where: { userId: candidateId },
-      select: { resume: true },
+      select: { resume: true, personalAdvantage: true },
     });
     if (!candidate) {
       return { kind: 'not_found' };
@@ -147,7 +148,7 @@ export class EnterpriseCandidateJobSearchRepository {
 
     return {
       kind: 'matched',
-      resume: candidate.resume as unknown as ResumeRecord,
+      resume: parseCandidateProfileResume(candidate.resume, candidate.personalAdvantage),
       matchingJobs,
     };
   }
