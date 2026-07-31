@@ -1,7 +1,7 @@
 'use client';
 
-import { DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons';
-import { Button, Card, Checkbox, Empty, Form, Input, Modal, Popconfirm, Space, Table, Tag, Typography, message } from 'antd';
+import { DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { Button, Card, Checkbox, Empty, Form, Input, Modal, Popconfirm, Radio, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
@@ -26,7 +26,9 @@ import {
 
 const { Text } = Typography;
 
-type AdminRoleEditFormValues = Omit<AdminRoleSavePayload, 'roleId'>;
+type AdminRoleEditFormValues = Omit<AdminRoleSavePayload, 'roleId'> & {
+  roleStatus: AdminRoleViewModel['roleStatus'];
+};
 
 const permissionSections = adminRbacPermissionOptions.reduce<Array<{ title: string; permissions: AdminPermissionOption[] }>>(
   (sections, permission) => {
@@ -83,7 +85,7 @@ export function RolesPage() {
   const [editingRoleKey, setEditingRoleKey] = useState('');
   const [isEditLoading, setIsEditLoading] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
-  const [pendingRoleActionKey, setPendingRoleActionKey] = useState<string>('');
+  const [deletingRoleKey, setDeletingRoleKey] = useState<string>('');
   const [messageApi, contextHolder] = message.useMessage();
 
   const loadRoles = useCallback(async () => {
@@ -127,6 +129,7 @@ export function RolesPage() {
         roleName: currentRole.role,
         scopeLabel: currentRole.scopeLabel,
         permissionCodes: currentRole.permissionCodes,
+        roleStatus: currentRole.roleStatus,
       });
     } catch (error) {
       setEditError(getSafeAdminRbacErrorMessage(error, '角色详情加载失败，请稍后重试'));
@@ -152,11 +155,12 @@ export function RolesPage() {
     const values = await editForm.validateFields();
     setIsSaving(true);
     try {
-      const refreshedRole = await adminRbacClient.save({
+      const refreshedRole = await adminRbacClient.saveProfileAndStatus({
         roleId: editingRole.key,
         roleName: values.roleName.trim(),
         scopeLabel: values.scopeLabel?.trim() || undefined,
         permissionCodes: values.permissionCodes,
+        roleStatus: values.roleStatus,
       });
       setRoleRows((current) => current.map((role) => role.key === refreshedRole.key ? refreshedRole : role));
       setEditingRole(refreshedRole);
@@ -194,21 +198,8 @@ export function RolesPage() {
     }
   };
 
-  const handleUpdateRoleStatus = async (role: AdminRoleViewModel, roleStatus: 'active' | 'disabled') => {
-    setPendingRoleActionKey(role.key);
-    try {
-      const updatedRole = await adminRbacClient.updateStatus(role.key, roleStatus);
-      setRoleRows((current) => current.map((item) => item.key === updatedRole.key ? updatedRole : item));
-      messageApi.success(roleStatus === 'disabled' ? '角色已停用' : '角色已启用');
-    } catch (error) {
-      messageApi.error(getSafeAdminRbacErrorMessage(error, roleStatus === 'disabled' ? '角色停用失败，请稍后重试' : '角色启用失败，请稍后重试'));
-    } finally {
-      setPendingRoleActionKey('');
-    }
-  };
-
   const handleDeleteRole = async (role: AdminRoleViewModel) => {
-    setPendingRoleActionKey(role.key);
+    setDeletingRoleKey(role.key);
     try {
       await adminRbacClient.delete(role.key);
       const nextRows = roleRows.filter((item) => item.key !== role.key);
@@ -217,7 +208,7 @@ export function RolesPage() {
     } catch (error) {
       messageApi.error(getSafeAdminRbacErrorMessage(error, '角色删除失败，请稍后重试'));
     } finally {
-      setPendingRoleActionKey('');
+      setDeletingRoleKey('');
     }
   };
 
@@ -256,22 +247,12 @@ export function RolesPage() {
                   title: '操作',
                   key: 'action',
                   fixed: 'right',
-                  width: 180,
+                  width: 132,
                   render: (_, row) => (
                     <Space size={4} wrap>
                       {canEditRoles ? (
                         <Button type="link" icon={<EditOutlined />} onClick={() => handleOpenEdit(row)}>
                           编辑
-                        </Button>
-                      ) : null}
-                      {canEditRoles ? (
-                        <Button
-                          type="link"
-                          icon={<StopOutlined />}
-                          loading={pendingRoleActionKey === row.key}
-                          onClick={() => void handleUpdateRoleStatus(row, row.roleStatus === 'active' ? 'disabled' : 'active')}
-                        >
-                          {row.roleStatus === 'active' ? '停用' : '启用'}
                         </Button>
                       ) : null}
                       {canEditRoles ? (
@@ -282,7 +263,7 @@ export function RolesPage() {
                           okText="删除"
                           cancelText="取消"
                         >
-                          <Button type="link" danger icon={<DeleteOutlined />} loading={pendingRoleActionKey === row.key}>
+                          <Button type="link" danger icon={<DeleteOutlined />} loading={deletingRoleKey === row.key}>
                             删除
                           </Button>
                         </Popconfirm>
@@ -372,6 +353,12 @@ export function RolesPage() {
               </Form.Item>
               <Form.Item label="角色说明" name="scopeLabel">
                 <Input placeholder="例如 平台全局" />
+              </Form.Item>
+              <Form.Item label="状态" name="roleStatus" rules={[{ required: true, message: '请选择角色状态' }]}>
+                <Radio.Group>
+                  <Radio value="active">启用</Radio>
+                  <Radio value="disabled">停用</Radio>
+                </Radio.Group>
               </Form.Item>
             </section>
             <section className="admin-role-modal-section">
