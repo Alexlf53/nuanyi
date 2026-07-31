@@ -4,6 +4,7 @@ import type { MiniappJobListQuery } from '@/adapters/miniapp-job-api';
 import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
 import { hasMiniappSession } from '@/adapters/miniapp-session';
 import { navigateToMiniappPage } from '@/adapters/mp-navigation';
+import { getNearbyAddressPrompt } from '@/pages/jobs/nearby-address-prompt';
 
 export interface JobHomeExpectationTab {
   id: string;
@@ -29,7 +30,6 @@ const props = defineProps<{
   expectationState: 'loading' | 'ready' | 'empty' | 'error';
   expectationError?: string;
   expectationActionPending: boolean;
-  nearbyAvailable: boolean;
   nearbyDependencyState: 'missing-address' | 'missing-coordinates' | 'ready';
   selectedCity?: JobHomeSelectedCity;
 }>();
@@ -53,11 +53,6 @@ const activeExpectationTabId = computed(() => {
 
 const selectedExpectation = computed(() => props.expectations.find((item) => item.isCurrent));
 const selectedExpectationCity = computed(() => props.selectedCity?.label || selectedExpectation.value?.workCity || props.query.city || '城市');
-const nearbyPromptContent = {
-  'missing-address': '暂未维护住址信息，是否前往设置住址？',
-  'missing-coordinates': '当前住址缺少有效经纬度，是否前往设置住址？',
-} as const;
-
 function openCityPage() {
   const city = encodeURIComponent(selectedExpectationCity.value === '城市' ? '' : selectedExpectationCity.value);
   const provinceCode = encodeURIComponent(props.selectedCity?.provinceCode ?? selectedExpectation.value?.location.provinceCode ?? '');
@@ -99,11 +94,12 @@ function selectNearby() {
       return;
     }
 
+    const prompt = getNearbyAddressPrompt(props.nearbyDependencyState);
     uni.showModal({
-      title: '住址提醒',
-      content: nearbyPromptContent[props.nearbyDependencyState],
+      title: prompt.title,
+      content: prompt.content,
       cancelText: '取消',
-      confirmText: '前往设置住址',
+      confirmText: '去完善',
       success: ({ confirm }) => {
         if (confirm) {
           navigateToMiniappPage('/pages/profile/address');
@@ -164,10 +160,9 @@ function selectRecommended() {
         <text class="job-home-filters__sort-tab" :class="{ 'is-active': selectedSort === 'recommended' }" role="tab" :aria-selected="selectedSort === 'recommended'" @tap="selectRecommended">推荐</text>
         <text
           class="job-home-filters__sort-tab"
-          :class="{ 'is-active': selectedSort === 'nearby', 'is-disabled': !nearbyAvailable }"
+          :class="{ 'is-active': selectedSort === 'nearby' }"
           role="tab"
           :aria-selected="selectedSort === 'nearby'"
-          :aria-disabled="!nearbyAvailable"
           @tap="selectNearby"
         >附近</text>
         <text class="job-home-filters__sort-tab is-latest" :class="{ 'is-active': selectedSort === 'latest' }" role="tab" :aria-selected="selectedSort === 'latest'" @tap="selectLatest">最新</text>
@@ -393,10 +388,6 @@ function selectRecommended() {
 .job-home-filters__sort-tab.is-active {
   color: var(--ny-color-title);
   font-weight: 700;
-}
-
-.job-home-filters__sort-tab.is-disabled {
-  color: var(--ny-color-text-tertiary);
 }
 
 .job-home-filters__apply {
