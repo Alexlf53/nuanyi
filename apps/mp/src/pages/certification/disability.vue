@@ -84,7 +84,7 @@ async function hydrateMaterialPreviewPaths() {
 function chooseCertificationFile(materialType: DisabilityCertificationMaterialType): Promise<SelectedFile | undefined> {
   if (materialType === 'supplementary' && typeof uni.chooseMessageFile === 'function') {
     return new Promise((resolve, reject) => {
-      uni.chooseMessageFile({ count: 1, type: 'file', extension: ['jpg', 'jpeg', 'png', 'webp', 'pdf'], success: (result) => {
+      uni.chooseMessageFile({ count: 1, type: 'file', extension: ['jpg', 'jpeg', 'png', 'pdf'], success: (result) => {
         const file = result.tempFiles[0];
         if (!file) return resolve(undefined);
         const name = file.name || file.path.split('/').pop() || '认证材料';

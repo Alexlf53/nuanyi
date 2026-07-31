@@ -42,7 +42,7 @@ function isImageMaterial(item: DisabilityCertificationPendingViewModel['required
       <view class="safe-material-preview__head">
         <view class="safe-material-preview__head-copy">
           <text class="safe-material-preview__title">{{ card.title }}</text>
-          <text v-if="!readOnly" class="safe-material-preview__hint">{{ card.materialType === 'supplementary' ? '支持 JPG、JPEG、PNG、WEBP、PDF，大小不超过10MB' : '支持 JPG、JPEG、PNG、WEBP，大小不超过10MB' }}</text>
+          <text v-if="!readOnly" class="safe-material-preview__hint">{{ card.materialType === 'supplementary' ? '支持 JPG、JPEG、PNG、PDF，大小不超过10MB' : '支持 JPG、JPEG、PNG，大小不超过10MB' }}</text>
         </view>
         <button
           v-if="!readOnly && (card.materialType === 'supplementary' || !uploadedItems(card).length)"

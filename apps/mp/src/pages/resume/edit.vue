@@ -378,7 +378,7 @@ function showError(title: string) {
 }
 
 function chooseAvatar() {
-  return new Promise<{ filePath: string; fileName: string; mimeType: 'image/jpeg' | 'image/png' | 'image/webp'; fileSize: number } | undefined>((resolve, reject) => uni.chooseImage({
+  return new Promise<{ filePath: string; fileName: string; mimeType: 'image/jpeg' | 'image/png'; fileSize: number } | undefined>((resolve, reject) => uni.chooseImage({
     count: 1,
     sizeType: ['compressed'],
     sourceType: ['album', 'camera'],

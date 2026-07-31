@@ -7,14 +7,13 @@ import {
 
 export type MiniappImageMimeType = MiniappImageUploadMimeType;
 
-const [jpegMimeType, pngMimeType, webpMimeType] = miniappImageUploadMimeTypes;
-const [, , , pdfMimeType] = miniappDisabilitySupplementaryUploadMimeTypes;
+const [jpegMimeType, pngMimeType] = miniappImageUploadMimeTypes;
+const [, , pdfMimeType] = miniappDisabilitySupplementaryUploadMimeTypes;
 
 function imageMimeTypeFromFileName(fileName: string): MiniappImageMimeType | undefined {
   const extension = fileName.split('.').pop()?.toLowerCase();
   if (extension === 'jpg' || extension === 'jpeg') return jpegMimeType;
   if (extension === 'png') return pngMimeType;
-  if (extension === 'webp') return webpMimeType;
   return undefined;
 }
 
@@ -27,7 +26,7 @@ function ensureFileSize(fileSize: number) {
 export function validateMiniappAvatarImage(fileName: string, fileSize: number): MiniappImageMimeType {
   const mimeType = imageMimeTypeFromFileName(fileName);
   if (!mimeType) {
-    throw new Error('头像仅支持 JPG、JPEG、PNG 或 WEBP 图片');
+    throw new Error('头像仅支持 JPG、JPEG、PNG 图片');
   }
   ensureFileSize(fileSize);
   return mimeType;
@@ -49,7 +48,7 @@ export function validateMiniappCertificationMaterial(
   }
   throw new Error(
     isSupplementary
-      ? '补充材料仅支持 JPG、JPEG、PNG、WEBP 或 PDF'
-      : '认证图片仅支持 JPG、JPEG、PNG 或 WEBP',
+      ? '补充材料仅支持 JPG、JPEG、PNG 或 PDF'
+      : '认证图片仅支持 JPG、JPEG、PNG',
   );
 }
