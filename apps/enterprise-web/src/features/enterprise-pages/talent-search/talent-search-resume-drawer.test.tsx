@@ -8,6 +8,10 @@ import { TalentSearchResumeContent } from './talent-search-resume-drawer';
 const resume: EnterprisePublicTalentResumeDto = {
   candidateId: 'candidate-1',
   candidateName: '李明',
+  resumeMobile: '13800138000',
+  wechat: 'liming_work',
+  gender: '男',
+  birthMonth: '1995-06',
   avatarUrl: '/api/v1/materials/avatar-1/enterprise',
   highestEducation: '本科',
   workYears: '3-5年',
@@ -48,6 +52,14 @@ test('公开简历将头像和紧凑基础信息渲染在同一卡片，并完�
   assert.match(markup, /materials\/avatar-1\/enterprise/);
   assert.match(markup, /基础信息/);
   assert.match(markup, /李明/);
+  assert.match(markup, /简历手机号/);
+  assert.match(markup, /13800138000/);
+  assert.match(markup, /微信号/);
+  assert.match(markup, /liming_work/);
+  assert.match(markup, /性别/);
+  assert.match(markup, /男/);
+  assert.match(markup, /出生年月/);
+  assert.match(markup, /1995-06/);
   assert.match(markup, /最高学历/);
   assert.match(markup, /工作经验/);
   assert.match(markup, /求职期望/);
