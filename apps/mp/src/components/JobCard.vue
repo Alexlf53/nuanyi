@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import EntityAvatar from '@/components/EntityAvatar.vue';
-import { formatJobCardDistance } from '@/components/job-card-display';
 import { getJobRequirementTags } from '@/components/job-requirement-tags';
 import type { JobSummary } from '@/types/models';
 
@@ -24,7 +23,9 @@ const displayTags = computed(() => [
   ...props.job.tags.slice(0, 3)
 ].slice(0, 5));
 const jobWorkSummary = computed(() => props.job.workDistrict || props.job.workCity);
-const jobDistanceText = computed(() => formatJobCardDistance(props.job.distanceText));
+const jobDistanceText = computed(() => props.job.distanceText && props.job.distanceText !== '距离待同步'
+  ? `距住址${props.job.distanceText}`
+  : '');
 const companyMeta = computed(() => [props.job.companyScale, props.job.companyIndustry]
   .filter((value) => !value.endsWith('待同步'))
   .join(' · '));
@@ -185,6 +186,9 @@ function selectJob() {
 
 .job-card__work-location {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .job-card__distance {
