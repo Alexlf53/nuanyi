@@ -353,15 +353,7 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
 
   private async listPublishedRecommendedPage(input: PublishedJobPageInput) {
     if (!input.recommendationProfile) {
-      if (input.companyNature || input.companySize) {
-        return this.listPublishedLatestPage(input);
-      }
-      const where = createPublishedJobWhere(input);
-      const [rows, total] = await Promise.all([
-        this.prisma.job.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }], skip: (input.page - 1) * input.pageSize, take: input.pageSize }),
-        this.prisma.job.count({ where }),
-      ]);
-      return { items: rows.map(mapPrismaJobRowToJobPostingRecord), total };
+      return { items: [], total: 0 };
     }
 
     const baseWhere = createPublishedRawWhere(input);
