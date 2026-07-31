@@ -60,7 +60,7 @@ const companyMemberColumns = (
     render: (value, record) => (
       <Space direction="vertical" size={0}>
         <Text strong>{value}</Text>
-        <Text type="secondary">{record.companyShortName}</Text>
+        {record.companyShortName ? <Text type="secondary">{record.companyShortName}</Text> : null}
       </Space>
     ),
   },

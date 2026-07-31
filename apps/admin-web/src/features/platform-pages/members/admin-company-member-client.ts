@@ -11,7 +11,7 @@ type AdminCompanyMemberTierDto = {
 type AdminCompanyMemberListItemDto = {
   companyId: string;
   companyName: string;
-  companyShortName: string;
+  companyShortName: string | null;
   unifiedSocialCreditCode: string;
   currentTier: AdminCompanyMemberTierDto;
   latestUpdatedAt: string;
@@ -47,7 +47,7 @@ export type CompanyMemberListQuery = {
 export type CompanyMemberListItem = {
   key: string;
   companyName: string;
-  companyShortName: string;
+  companyShortName: string | null;
   unifiedSocialCreditCode: string;
   currentTier: AdminCompanyMemberTierDto;
   latestUpdatedAt: string;
@@ -139,7 +139,7 @@ function toCompanyMemberListItem(item: AdminCompanyMemberListItemDto): CompanyMe
   if (
     typeof item.companyId !== 'string'
     || typeof item.companyName !== 'string'
-    || typeof item.companyShortName !== 'string'
+    || (item.companyShortName !== null && typeof item.companyShortName !== 'string')
     || typeof item.unifiedSocialCreditCode !== 'string'
     || !isTier(item.currentTier)
     || typeof item.latestUpdatedAt !== 'string'
