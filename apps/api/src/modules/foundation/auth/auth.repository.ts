@@ -6,6 +6,7 @@ import {
 } from '@nuanyi/shared-kernel';
 import { PrismaService } from '../database/prisma.service';
 import {
+  ActiveAdminCurrentAuthAccountRecord,
   AuthAccountRecord,
   AuthRepositoryPort,
   AuthScene,
@@ -123,6 +124,25 @@ export class AuthRepository implements AuthRepositoryPort {
     }
     const account = this.accounts.get(accountId);
     return account?.surface === 'admin' && account.status === 'active' ? account : null;
+  }
+
+  async findActiveAdminCurrentAuthAccount(accountId: string): Promise<ActiveAdminCurrentAuthAccountRecord | null> {
+    if (this.hasDatabase()) {
+      const account = await this.prisma!.authAccount.findFirst({
+        where: { id: accountId, surface: 'admin', status: 'active', NOT: { displayName: null } },
+      });
+      return account ? toActiveAdminCurrentAuthAccount(account) : null;
+    }
+    const account = this.accounts.get(accountId);
+    if (!account || account.surface !== 'admin' || account.status !== 'active' || !account.displayName) {
+      return null;
+    }
+    return {
+      ...account,
+      surface: 'admin',
+      status: 'active',
+      displayName: account.displayName,
+    };
   }
 
   async findEnterpriseCurrentIdentity(
@@ -403,6 +423,18 @@ type AuthSessionDatabaseRow = {
 
 function toAccount(row: AuthAccountDatabaseRow): AuthAccountRecord {
   return { id: row.id, surface: row.surface as AuthSurface, accountKey: row.accountKey, phone: row.phone, passwordHash: row.passwordHash, passwordSalt: row.passwordSalt, status: row.status as AuthAccountRecord['status'], companyId: row.companyId ?? undefined, userId: row.userId ?? undefined, roleCode: row.roleCode ?? undefined, mustChangePassword: row.mustChangePassword, displayName: row.displayName ?? undefined, registeredCompanyName: row.registeredCompanyName ?? undefined, certifiedCompanyName: row.certifiedCompanyName ?? undefined };
+}
+
+function toActiveAdminCurrentAuthAccount(row: AuthAccountDatabaseRow): ActiveAdminCurrentAuthAccountRecord {
+  if (!row.displayName) {
+    throw new Error(`Active admin current auth account ${row.id} is missing displayName`);
+  }
+  return {
+    ...toAccount(row),
+    surface: 'admin',
+    status: 'active',
+    displayName: row.displayName,
+  };
 }
 
 function toSession(row: AuthSessionDatabaseRow): AuthSessionRecord {

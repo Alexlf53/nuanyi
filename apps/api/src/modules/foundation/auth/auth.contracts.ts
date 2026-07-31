@@ -53,12 +53,19 @@ export interface AdminCurrentAuthIdentityRecord {
   mustChangePassword: boolean;
 }
 
+export interface ActiveAdminCurrentAuthAccountRecord extends AuthAccountRecord {
+  surface: 'admin';
+  status: 'active';
+  displayName: string;
+}
+
 export interface AuthRepositoryPort {
   findAccountByPhone(surface: AuthSurface, phone: string): Promise<AuthAccountRecord | null>;
   findActiveMiniappAccount(accountId: string, userId: string): Promise<AuthAccountRecord | null>;
   findOrCreateMiniappAccount(phone: string): Promise<{ account: AuthAccountRecord; created: boolean }>;
   findAdminAccountByCredential(credential: string): Promise<AuthAccountRecord | null>;
   findActiveAdminAccount(accountId: string): Promise<AuthAccountRecord | null>;
+  findActiveAdminCurrentAuthAccount(accountId: string): Promise<ActiveAdminCurrentAuthAccountRecord | null>;
   findEnterpriseCurrentIdentity(
     accountId: string,
     companyId: string,

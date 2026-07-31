@@ -71,6 +71,22 @@ async function main() {
       },
     },
   });
+  const namelessPassword = createPasswordHash('AdminNamelessPass2026');
+  const namelessAccount = await prisma.authAccount.create({
+    data: {
+      surface: 'admin',
+      accountKey: `admin-current-password-nameless-${suffix}`,
+      phone: `1${String(Date.now() + 1).slice(-10)}`,
+      passwordHash: namelessPassword.passwordHash,
+      passwordSalt: namelessPassword.passwordSalt,
+      status: 'active',
+      displayName: null,
+      mustChangePassword: false,
+      roleBindings: {
+        create: [{ roleId: role.id }],
+      },
+    },
+  });
 
   try {
     const login = await request<AdminLoginResponse>(baseUrl, '/api/v1/admin/auth/login/password', {
@@ -96,6 +112,18 @@ async function main() {
       permissions: login.body.permissions,
       mustChangePassword: false,
     });
+
+    const namelessLogin = await request<AdminLoginResponse>(baseUrl, '/api/v1/admin/auth/login/password', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ credential: namelessAccount.phone, password: 'AdminNamelessPass2026' }),
+    });
+    assert.equal(namelessLogin.status, 201, JSON.stringify(namelessLogin.body));
+
+    const namelessCurrentIdentity = await request<ApiError>(baseUrl, '/api/v1/admin/auth/me', {
+      headers: { authorization: `Bearer ${namelessLogin.body.token}` },
+    });
+    assert.equal(namelessCurrentIdentity.status, 401, JSON.stringify(namelessCurrentIdentity.body));
 
     const wrongCurrentPassword = await request<ApiError>(
       baseUrl,
@@ -154,6 +182,9 @@ async function main() {
     assert.equal(readback.body.data.accountId, account.id);
     assert.equal(readback.body.data.accountName, '平台当前账号');
   } finally {
+    await prisma.authSession.deleteMany({ where: { accountId: namelessAccount.id } });
+    await prisma.rbacAccountRole.deleteMany({ where: { accountId: namelessAccount.id } });
+    await prisma.authAccount.deleteMany({ where: { id: namelessAccount.id } });
     await prisma.authSession.deleteMany({ where: { accountId: account.id } });
     await prisma.rbacAccountRole.deleteMany({ where: { accountId: account.id } });
     await prisma.authAccount.deleteMany({ where: { id: account.id } });

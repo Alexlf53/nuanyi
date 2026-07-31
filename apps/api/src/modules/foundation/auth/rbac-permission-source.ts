@@ -28,6 +28,16 @@ export interface RbacRoleRecord {
   companyId?: string;
 }
 
+export interface PlatformRbacRoleRecord extends Omit<RbacRoleRecord, 'roleId' | 'permissionCodes'> {
+  roleId: PlatformRoleCode;
+  permissionCodes: PlatformPermissionCode[];
+}
+
+export interface EnterpriseRbacRoleRecord extends Omit<RbacRoleRecord, 'roleId' | 'permissionCodes'> {
+  roleId: EnterpriseRoleCode;
+  permissionCodes: EnterprisePermissionCode[];
+}
+
 export interface RbacPermissionSourcePort {
   listRoles(surface: RbacPermissionSurface, companyId?: string): Promise<RbacRoleRecord[]>;
   listRolesPage(input: {
@@ -39,10 +49,14 @@ export interface RbacPermissionSourcePort {
   }): Promise<{ items: RbacRoleRecord[]; totalItems: number }>;
   getRole(surface: RbacPermissionSurface, roleId: string): Promise<RbacRoleRecord | null>;
   listActiveRolesForAccount(input: {
-    surface: RbacPermissionSurface;
+    surface: 'platform';
+    accountId: string;
+  }): Promise<PlatformRbacRoleRecord[]>;
+  listActiveRolesForAccount(input: {
+    surface: 'enterprise';
     accountId: string;
     companyId?: string;
-  }): Promise<RbacRoleRecord[]>;
+  }): Promise<EnterpriseRbacRoleRecord[]>;
   saveRolePermissions(
     surface: RbacPermissionSurface,
     roleId: string,
@@ -159,13 +173,22 @@ export class InMemoryRbacPermissionSource implements RbacPermissionSourcePort {
   }
 
   async listActiveRolesForAccount(input: {
+    surface: 'platform';
+    accountId: string;
+  }): Promise<PlatformRbacRoleRecord[]>;
+  async listActiveRolesForAccount(input: {
+    surface: 'enterprise';
+    accountId: string;
+    companyId?: string;
+  }): Promise<EnterpriseRbacRoleRecord[]>;
+  async listActiveRolesForAccount(input: {
     surface: RbacPermissionSurface;
     accountId: string;
     companyId?: string;
-  }): Promise<RbacRoleRecord[]> {
+  }): Promise<Array<PlatformRbacRoleRecord | EnterpriseRbacRoleRecord>> {
     if (input.surface === 'platform' && input.accountId === 'admin-account-admin-demo-1') {
-      return [this.roles.get(roleKey('platform', PlatformRoleCode.PlatformAdmin))]
-        .filter((role): role is RbacRoleRecord => Boolean(role));
+      const role = this.roles.get(roleKey('platform', PlatformRoleCode.PlatformAdmin));
+      return role && isPlatformRbacRoleRecord(role) ? [role] : [];
     }
 
     if (
@@ -173,8 +196,8 @@ export class InMemoryRbacPermissionSource implements RbacPermissionSourcePort {
       input.accountId === 'enterprise-account-enterprise-demo-1' &&
       input.companyId === 'company-demo-1'
     ) {
-      return [this.roles.get(roleKey('enterprise', EnterpriseRoleCode.Admin))]
-        .filter((role): role is RbacRoleRecord => Boolean(role));
+      const role = this.roles.get(roleKey('enterprise', EnterpriseRoleCode.Admin));
+      return role && isEnterpriseRbacRoleRecord(role) ? [role] : [];
     }
 
     return [];
@@ -339,10 +362,19 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
   }
 
   async listActiveRolesForAccount(input: {
+    surface: 'platform';
+    accountId: string;
+  }): Promise<PlatformRbacRoleRecord[]>;
+  async listActiveRolesForAccount(input: {
+    surface: 'enterprise';
+    accountId: string;
+    companyId?: string;
+  }): Promise<EnterpriseRbacRoleRecord[]>;
+  async listActiveRolesForAccount(input: {
     surface: RbacPermissionSurface;
     accountId: string;
     companyId?: string;
-  }): Promise<RbacRoleRecord[]> {
+  }): Promise<Array<PlatformRbacRoleRecord | EnterpriseRbacRoleRecord>> {
     const account = await this.prisma.authAccount.findFirst({
       where: {
         id: input.accountId,
@@ -379,11 +411,13 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
     if (!account) {
       return [];
     }
-    return account.roleBindings
+    const roleRows = account.roleBindings
       .map((binding) => binding.role)
       .filter((role) => role.surface === input.surface && (input.surface !== 'enterprise' || !role.companyId || role.companyId === input.companyId))
-      .sort((left, right) => left.code.localeCompare(right.code))
-      .map(mapRoleRow);
+      .sort((left, right) => left.code.localeCompare(right.code));
+    return input.surface === 'platform'
+      ? roleRows.map(mapPlatformRoleRow)
+      : roleRows.map(mapEnterpriseRoleRow);
   }
 
   async saveRolePermissions(
@@ -637,6 +671,54 @@ function mapRoleRow(row: RbacRoleRow): RbacRoleRecord {
   };
 }
 
+function mapPlatformRoleRow(row: RbacRoleRow): PlatformRbacRoleRecord {
+  if (!isPlatformRoleCode(row.code)) {
+    throw new Error(`Invalid platform role code: ${row.code}`);
+  }
+  const permissionCodes = row.rolePermissions.map((item) => item.permissionCode).sort();
+  if (!permissionCodes.every(isPlatformPermissionCode)) {
+    throw new Error(`Invalid platform permission code in role: ${row.code}`);
+  }
+  return {
+    roleId: row.code,
+    roleName: row.name,
+    memberCount: row.memberCount,
+    protected: isProtectedRole(row.surface, row.code),
+    roleStatus: parseRbacRoleStatus(row.status),
+    scopeLabel: row.scopeLabel ?? undefined,
+    menuScopeLabel: row.menuScopeLabel ?? undefined,
+    dataScopeLabel: row.dataScopeLabel ?? undefined,
+    statusLabel: row.statusLabel ?? undefined,
+    permissionCodes,
+    updatedAtLabel: '刚刚',
+    companyId: row.companyId ?? undefined,
+  };
+}
+
+function mapEnterpriseRoleRow(row: RbacRoleRow): EnterpriseRbacRoleRecord {
+  if (!isEnterpriseRoleCode(row.code)) {
+    throw new Error(`Invalid enterprise role code: ${row.code}`);
+  }
+  const permissionCodes = row.rolePermissions.map((item) => item.permissionCode).sort();
+  if (!permissionCodes.every(isEnterprisePermissionCode)) {
+    throw new Error(`Invalid enterprise permission code in role: ${row.code}`);
+  }
+  return {
+    roleId: row.code,
+    roleName: row.name,
+    memberCount: row.memberCount,
+    protected: isProtectedRole(row.surface, row.code),
+    roleStatus: parseRbacRoleStatus(row.status),
+    scopeLabel: row.scopeLabel ?? undefined,
+    menuScopeLabel: row.menuScopeLabel ?? undefined,
+    dataScopeLabel: row.dataScopeLabel ?? undefined,
+    statusLabel: row.statusLabel ?? undefined,
+    permissionCodes,
+    updatedAtLabel: '刚刚',
+    companyId: row.companyId ?? undefined,
+  };
+}
+
 export function parseRbacRoleStatus(status: string): 'active' | 'disabled' {
   if (status === 'active' || status === 'disabled') return status;
   throw new Error(`Invalid RBAC role status: ${status}`);
@@ -691,4 +773,28 @@ function isProtectedRole(surface: RbacPermissionSurface, roleId: string): boolea
   return surface === 'platform'
     ? Object.values(PlatformRoleCode).includes(roleId as PlatformRoleCode)
     : Object.values(EnterpriseRoleCode).includes(roleId as EnterpriseRoleCode);
+}
+
+function isPlatformRoleCode(value: string): value is PlatformRoleCode {
+  return Object.values(PlatformRoleCode).includes(value as PlatformRoleCode);
+}
+
+function isPlatformPermissionCode(value: string): value is PlatformPermissionCode {
+  return Object.values(PlatformPermissionCode).includes(value as PlatformPermissionCode);
+}
+
+function isEnterpriseRoleCode(value: string): value is EnterpriseRoleCode {
+  return Object.values(EnterpriseRoleCode).includes(value as EnterpriseRoleCode);
+}
+
+function isEnterprisePermissionCode(value: string): value is EnterprisePermissionCode {
+  return Object.values(EnterprisePermissionCode).includes(value as EnterprisePermissionCode);
+}
+
+function isPlatformRbacRoleRecord(role: RbacRoleRecord): role is PlatformRbacRoleRecord {
+  return isPlatformRoleCode(role.roleId) && role.permissionCodes.every(isPlatformPermissionCode);
+}
+
+function isEnterpriseRbacRoleRecord(role: RbacRoleRecord): role is EnterpriseRbacRoleRecord {
+  return isEnterpriseRoleCode(role.roleId) && role.permissionCodes.every(isEnterprisePermissionCode);
 }

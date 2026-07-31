@@ -4,6 +4,7 @@ import {
   AdminCurrentAuthIdentityDto,
   AuthPasswordLoginErrorCode,
   EnterpriseCurrentAuthIdentityDto,
+  EnterprisePermissionCode,
   EnterpriseRoleCode,
   MiniappSmsLoginResponseDto,
   PlatformPermissionCode,
@@ -24,6 +25,21 @@ type AuthLoginSession = AuthSessionRecord & {
   roles: string[];
   permissions: string[];
 } & { accountName?: string; registeredCompanyName?: string; certifiedCompanyName?: string };
+
+type AdminSessionAccess = {
+  roles: PlatformRoleCode[];
+  permissions: PlatformPermissionCode[];
+};
+
+type EnterpriseSessionAccess = {
+  roles: EnterpriseRoleCode[];
+  permissions: EnterprisePermissionCode[];
+};
+
+type MiniappSessionAccess = {
+  roles: [];
+  permissions: [];
+};
 
 export class AuthDomainService {
   constructor(
@@ -115,12 +131,9 @@ export class AuthDomainService {
   async changePasswordWithCurrentPassword(
     surface: Extract<AuthSurface, 'admin'>,
     accountId: string,
-    currentPassword: unknown,
-    newPassword: unknown,
+    currentPassword: string,
+    newPassword: string,
   ) {
-    if (typeof currentPassword !== 'string') {
-      throw new BadRequestException('当前密码必填');
-    }
     assertPassword(newPassword);
     const account = await this.repository.findActiveAdminAccount(accountId);
     if (!account) {
@@ -137,16 +150,16 @@ export class AuthDomainService {
   }
 
   async getAdminCurrentIdentity(accountId: string): Promise<AdminCurrentAuthIdentityDto> {
-    const account = await this.repository.findActiveAdminAccount(accountId);
+    const account = await this.repository.findActiveAdminCurrentAuthAccount(accountId);
     if (!account) {
       throw createAuthHttpException(401, 'AUTH_ADMIN_SESSION_REQUIRED', '平台登录状态必填');
     }
     const access = await this.resolveSessionAccess(account);
     return {
       accountId: account.id,
-      accountName: account.displayName ?? account.accountKey,
+      accountName: account.displayName,
       roles: access.roles,
-      permissions: access.permissions as PlatformPermissionCode[],
+      permissions: access.permissions,
       mustChangePassword: account.mustChangePassword ?? false,
     };
   }
@@ -182,9 +195,10 @@ export class AuthDomainService {
     };
     await this.repository.saveSession(session);
     await this.recordSessionEvent('login', account.surface, account.id, '成功');
+    const access = await this.resolveSessionAccess(account);
     return {
       ...session,
-      ...await this.resolveSessionAccess(account),
+      ...access,
       ...(account.surface === 'enterprise' ? {
         accountName: account.displayName ?? account.accountKey,
         registeredCompanyName: account.registeredCompanyName,
@@ -201,16 +215,35 @@ export class AuthDomainService {
     });
   }
 
-  private async resolveSessionAccess(account: AuthAccountRecord): Promise<Pick<AuthLoginSession, 'roles' | 'permissions'>> {
+  private async resolveSessionAccess(account: AuthAccountRecord & { surface: 'admin' }): Promise<AdminSessionAccess>;
+  private async resolveSessionAccess(account: AuthAccountRecord & { surface: 'enterprise' }): Promise<EnterpriseSessionAccess>;
+  private async resolveSessionAccess(account: AuthAccountRecord & { surface: 'miniapp' }): Promise<MiniappSessionAccess>;
+  private async resolveSessionAccess(account: AuthAccountRecord): Promise<AdminSessionAccess | EnterpriseSessionAccess | MiniappSessionAccess>;
+  private async resolveSessionAccess(account: AuthAccountRecord): Promise<AdminSessionAccess | EnterpriseSessionAccess | MiniappSessionAccess> {
     if (account.surface === 'miniapp') {
       return { roles: [], permissions: [] };
     }
 
-    const surface = account.surface === 'admin' ? 'platform' : 'enterprise';
+    if (account.surface === 'admin') {
+      const roleRecords = await this.rbacPermissionSource.listActiveRolesForAccount({
+        surface: 'platform',
+        accountId: account.id,
+      });
+
+      if (roleRecords.length > 0) {
+        return {
+          roles: roleRecords.map((role) => role.roleId),
+          permissions: [...new Set(roleRecords.flatMap((role) => role.permissionCodes))],
+        };
+      }
+
+      return resolveDevLoginAccess(account);
+    }
+
     const roleRecords = await this.rbacPermissionSource.listActiveRolesForAccount({
-      surface,
+      surface: 'enterprise',
       accountId: account.id,
-      ...(account.surface === 'enterprise' ? { companyId: account.companyId } : {}),
+      companyId: account.companyId,
     });
 
     if (roleRecords.length > 0) {
@@ -224,7 +257,11 @@ export class AuthDomainService {
   }
 }
 
-function resolveDevLoginAccess(account: AuthAccountRecord): Pick<AuthLoginSession, 'roles' | 'permissions'> {
+function resolveDevLoginAccess(account: AuthAccountRecord & { surface: 'admin' }): AdminSessionAccess;
+function resolveDevLoginAccess(account: AuthAccountRecord & { surface: 'enterprise' }): EnterpriseSessionAccess;
+function resolveDevLoginAccess(account: AuthAccountRecord & { surface: 'miniapp' }): MiniappSessionAccess;
+function resolveDevLoginAccess(account: AuthAccountRecord): AdminSessionAccess | EnterpriseSessionAccess | MiniappSessionAccess;
+function resolveDevLoginAccess(account: AuthAccountRecord): AdminSessionAccess | EnterpriseSessionAccess | MiniappSessionAccess {
   if (account.surface === 'admin' && account.accountKey === 'admin-demo-1') {
     return {
       roles: [PlatformRoleCode.PlatformAdmin],
