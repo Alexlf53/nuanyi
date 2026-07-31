@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
-import { fetchAdminAccounts, saveAdminAccount } from './admin-account-client';
+import { createAdminAccount, fetchAdminAccountRoleOptions, fetchAdminAccounts, saveAdminAccount } from './admin-account-client';
 
 const originalFetch = globalThis.fetch;
 const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
@@ -86,6 +86,48 @@ describe('admin account unified edit', () => {
       { path: '/api/v1/admin/settings/accounts/account-1/name', method: 'PUT', body: JSON.stringify({ name: '李雷' }) },
       { path: '/api/v1/admin/settings/accounts/account-1/roles', method: 'PUT', body: JSON.stringify({ roleIds: ['reviewer'] }) },
       { path: '/api/v1/admin/settings/accounts/account-1/status', method: 'PATCH', body: JSON.stringify({ status: 'disabled' }) },
+    ]);
+  });
+
+  it('loads role names and submits the selected role id when creating an account', async () => {
+    installAdminSession();
+    const requests: Array<{ path: string; method: string; body: string | undefined }> = [];
+    globalThis.fetch = async (input, init) => {
+      const path = String(input);
+      requests.push({ path, method: init?.method ?? 'GET', body: init?.body as string | undefined });
+      if (path === '/api/v1/admin/settings/roles') {
+        return new Response(JSON.stringify({
+          success: true,
+          data: {
+            items: [{
+              roleId: 'reviewer',
+              roleName: '审核员',
+              roleStatus: 'active',
+              statusLabel: '已启用',
+            }],
+          },
+        }), { status: 200 });
+      }
+      return new Response(JSON.stringify({
+        success: true,
+        data: {
+          accountId: 'account-2',
+          name: '韩梅梅',
+          phone: '15900000001',
+          status: 'active',
+          statusLabel: '已启用',
+          roles: [],
+        },
+      }), { status: 200 });
+    };
+
+    const options = await fetchAdminAccountRoleOptions();
+    await createAdminAccount({ name: '韩梅梅', phone: '15900000001', roleId: options[0].roleId });
+
+    assert.deepEqual(options, [{ roleId: 'reviewer', roleName: '审核员', roleStatus: 'active', statusLabel: '已启用' }]);
+    assert.deepEqual(requests, [
+      { path: '/api/v1/admin/settings/roles', method: 'GET', body: undefined },
+      { path: '/api/v1/admin/settings/accounts', method: 'POST', body: JSON.stringify({ name: '韩梅梅', phone: '15900000001', roleId: 'reviewer' }) },
     ]);
   });
 });

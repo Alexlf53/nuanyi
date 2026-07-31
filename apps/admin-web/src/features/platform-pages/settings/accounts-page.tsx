@@ -1,7 +1,7 @@
 'use client';
 
 import { EditOutlined, PlusOutlined } from '@ant-design/icons';
-import { Button, Card, Checkbox, Form, Input, Modal, Radio, Space, Table, Tag, Typography, message } from 'antd';
+import { Button, Card, Checkbox, Form, Input, Modal, Radio, Select, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
@@ -33,6 +33,9 @@ export function AccountsPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [createRoleOptions, setCreateRoleOptions] = useState<AccountRoleOption[]>([]);
+  const [createRoleOptionsLoading, setCreateRoleOptionsLoading] = useState(false);
+  const [createRoleOptionsError, setCreateRoleOptionsError] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [roleOptions, setRoleOptions] = useState<AccountRoleOption[]>([]);
   const [editingAccount, setEditingAccount] = useState<AccountListItem | null>(null);
@@ -81,6 +84,19 @@ export function AccountsPage() {
       if (!isAdminNetworkBusyMessage(safeMessage)) messageApi.error(safeMessage);
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handleOpenCreate = async () => {
+    setCreateOpen(true);
+    setCreateRoleOptionsLoading(true);
+    setCreateRoleOptionsError(null);
+    try {
+      setCreateRoleOptions(await fetchAdminAccountRoleOptions());
+    } catch (error) {
+      setCreateRoleOptionsError(getAdminAccountErrorMessage(error, 'roles'));
+    } finally {
+      setCreateRoleOptionsLoading(false);
     }
   };
 
@@ -138,11 +154,38 @@ export function AccountsPage() {
 
   return <AdminPageShell>
     {contextHolder}
-    <Card title="账号列表" extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>新增账号</Button>} className="admin-fill-card">
+    <Card title="账号列表" extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => void handleOpenCreate()}>新增账号</Button>} className="admin-fill-card">
       <AdminErrorToast content={errorMessage} />
       <Table columns={columns} dataSource={rows} loading={loading} rowKey="key" locale={{ emptyText: isAdminNetworkBusyMessage(errorMessage) ? '暂无平台账号。' : errorMessage ? '账号列表加载失败。' : '暂无平台账号。' }} pagination={{ current: pagination.page, pageSize: pagination.pageSize, total: pagination.totalItems, showSizeChanger: true, showTotal: (total) => `共 ${total} 个账号` }} scroll={{ x: 920 }} onChange={handleTableChange} />
     </Card>
-    <Modal title="新增账号" open={createOpen} onOk={() => void handleCreate()} onCancel={() => { setCreateOpen(false); createForm.resetFields(); }} confirmLoading={creating} okText="创建" cancelText="取消"><Form form={createForm} layout="vertical"><Form.Item label="姓名" name="name" rules={[{ required: true, message: '请输入姓名' }]}><Input /></Form.Item><Form.Item label="手机号" name="phone" rules={[{ required: true, message: '请输入手机号' }]}><Input /></Form.Item><Form.Item label="角色编码" name="roleId" rules={[{ required: true, message: '请输入角色编码' }]}><Input /></Form.Item></Form></Modal>
+    <Modal
+      title="新增账号"
+      open={createOpen}
+      onOk={() => void handleCreate()}
+      onCancel={() => {
+        setCreateOpen(false);
+        createForm.resetFields();
+        setCreateRoleOptionsError(null);
+      }}
+      confirmLoading={creating}
+      okButtonProps={{ disabled: createRoleOptionsLoading || Boolean(createRoleOptionsError) }}
+      okText="创建"
+      cancelText="取消"
+    >
+      {createRoleOptionsError && <AdminErrorToast content={createRoleOptionsError} />}
+      <Form form={createForm} layout="vertical">
+        <Form.Item label="姓名" name="name" rules={[{ required: true, message: '请输入姓名' }]}><Input /></Form.Item>
+        <Form.Item label="手机号" name="phone" rules={[{ required: true, message: '请输入手机号' }]}><Input /></Form.Item>
+        <Form.Item label="角色" name="roleId" rules={[{ required: true, message: '请选择角色' }]}>
+          <Select
+            loading={createRoleOptionsLoading}
+            disabled={createRoleOptionsLoading || Boolean(createRoleOptionsError)}
+            options={createRoleOptions.map((role) => ({ label: role.roleName, value: role.roleId, disabled: role.roleStatus === 'disabled' }))}
+            placeholder="请选择角色"
+          />
+        </Form.Item>
+      </Form>
+    </Modal>
     <Modal title={editingAccount ? `编辑账号：${editingAccount.name}` : '编辑账号'} open={editOpen} onOk={() => void handleSaveEdit()} onCancel={() => { setEditOpen(false); setEditingAccount(null); editForm.resetFields(); }} confirmLoading={savingEdit} okText="保存" cancelText="取消"><Form form={editForm} layout="vertical"><Form.Item label="姓名" name="name" rules={[{ required: true, message: '请输入姓名' }]}><Input /></Form.Item><Form.Item label="手机号" name="phone"><Input disabled /></Form.Item><Form.Item label="角色" name="roleIds"><Checkbox.Group><Space orientation="vertical">{roleOptions.map((role) => <Checkbox key={role.roleId} value={role.roleId} disabled={role.roleStatus === 'disabled'}>{role.roleName}</Checkbox>)}</Space></Checkbox.Group></Form.Item><Form.Item label="账号状态" name="status" rules={[{ required: true, message: '请选择账号状态' }]}><Radio.Group><Radio value="active">启用</Radio><Radio value="disabled">停用</Radio></Radio.Group></Form.Item></Form></Modal>
   </AdminPageShell>;
 }
