@@ -2319,7 +2319,7 @@ export interface AdminCurrentAuthIdentityDto {
   accountId: string;
   accountName: string;
   roles: string[];
-  permissions: PlatformPermissionCode[];
+  permissions: string[];
   mustChangePassword: boolean;
 }
 

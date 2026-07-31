@@ -4,10 +4,8 @@ import {
   AdminCurrentAuthIdentityDto,
   AuthPasswordLoginErrorCode,
   EnterpriseCurrentAuthIdentityDto,
-  EnterprisePermissionCode,
   EnterpriseRoleCode,
   MiniappSmsLoginResponseDto,
-  PlatformPermissionCode,
   PlatformRoleCode,
   enterpriseAdminPermissions,
   PLATFORM_ROLE_PERMISSION_PRESETS,
@@ -25,21 +23,6 @@ type AuthLoginSession = AuthSessionRecord & {
   roles: string[];
   permissions: string[];
 } & { accountName?: string; registeredCompanyName?: string; certifiedCompanyName?: string };
-
-type AdminSessionAccess = {
-  roles: PlatformRoleCode[];
-  permissions: PlatformPermissionCode[];
-};
-
-type EnterpriseSessionAccess = {
-  roles: EnterpriseRoleCode[];
-  permissions: EnterprisePermissionCode[];
-};
-
-type MiniappSessionAccess = {
-  roles: [];
-  permissions: [];
-};
 
 export class AuthDomainService {
   constructor(
@@ -215,11 +198,7 @@ export class AuthDomainService {
     });
   }
 
-  private async resolveSessionAccess(account: AuthAccountRecord & { surface: 'admin' }): Promise<AdminSessionAccess>;
-  private async resolveSessionAccess(account: AuthAccountRecord & { surface: 'enterprise' }): Promise<EnterpriseSessionAccess>;
-  private async resolveSessionAccess(account: AuthAccountRecord & { surface: 'miniapp' }): Promise<MiniappSessionAccess>;
-  private async resolveSessionAccess(account: AuthAccountRecord): Promise<AdminSessionAccess | EnterpriseSessionAccess | MiniappSessionAccess>;
-  private async resolveSessionAccess(account: AuthAccountRecord): Promise<AdminSessionAccess | EnterpriseSessionAccess | MiniappSessionAccess> {
+  private async resolveSessionAccess(account: AuthAccountRecord): Promise<Pick<AuthLoginSession, 'roles' | 'permissions'>> {
     if (account.surface === 'miniapp') {
       return { roles: [], permissions: [] };
     }
@@ -257,11 +236,7 @@ export class AuthDomainService {
   }
 }
 
-function resolveDevLoginAccess(account: AuthAccountRecord & { surface: 'admin' }): AdminSessionAccess;
-function resolveDevLoginAccess(account: AuthAccountRecord & { surface: 'enterprise' }): EnterpriseSessionAccess;
-function resolveDevLoginAccess(account: AuthAccountRecord & { surface: 'miniapp' }): MiniappSessionAccess;
-function resolveDevLoginAccess(account: AuthAccountRecord): AdminSessionAccess | EnterpriseSessionAccess | MiniappSessionAccess;
-function resolveDevLoginAccess(account: AuthAccountRecord): AdminSessionAccess | EnterpriseSessionAccess | MiniappSessionAccess {
+function resolveDevLoginAccess(account: AuthAccountRecord): Pick<AuthLoginSession, 'roles' | 'permissions'> {
   if (account.surface === 'admin' && account.accountKey === 'admin-demo-1') {
     return {
       roles: [PlatformRoleCode.PlatformAdmin],
