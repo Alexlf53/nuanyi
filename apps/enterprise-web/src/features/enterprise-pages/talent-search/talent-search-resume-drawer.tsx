@@ -116,6 +116,7 @@ function TalentSearchResumeContent({ resume }: { resume: TalentSearchResumeRecor
               </Descriptions.Item>
             ) : null}
             {experience.description ? <Descriptions.Item label="工作内容" span={2}>{experience.description}</Descriptions.Item> : null}
+            {experience.achievement ? <Descriptions.Item label="工作成果" span={2}>{experience.achievement}</Descriptions.Item> : null}
             {experience.performance ? <Descriptions.Item label="工作业绩" span={2}>{experience.performance}</Descriptions.Item> : null}
           </Descriptions>
         </DeliveryDetailSection>
