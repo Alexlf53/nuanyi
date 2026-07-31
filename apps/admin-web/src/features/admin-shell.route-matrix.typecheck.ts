@@ -93,7 +93,7 @@ clickableParentBreadcrumbRoutes.forEach((route) => {
 });
 
 const expectedBreadcrumbChains = {
-  '/audit/company-onboarding': ['审核中心', '公司入驻审核'],
+  '/audit/company-onboarding': ['审核中心', '公司认证审核'],
   '/audit/job-postings': ['审核中心', '职位发布审核'],
   '/audit/disability-certifications': ['审核中心', '残障认证审核'],
   '/leads': ['线索管理', '投递匹配线索'],

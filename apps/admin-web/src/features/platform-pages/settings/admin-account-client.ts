@@ -2,6 +2,7 @@
 
 import type {
   AdminAccountCreateDto,
+  AdminAccountDeleteResponseDto,
   AdminAccountDto,
   AdminAccountListDto,
   AdminAccountNameUpdateResponseDto,
@@ -77,6 +78,12 @@ export async function createAdminAccount(payload: AccountCreatePayload) {
     method: 'POST',
     body: JSON.stringify(payload),
   }, '新增账号接口响应格式错误'));
+}
+
+export async function deleteAdminAccount(accountId: string) {
+  return requestAccountJson<AdminAccountDeleteResponseDto>(`${endpoint}/${encodeURIComponent(accountId)}`, {
+    method: 'DELETE',
+  }, '删除账号接口响应格式错误');
 }
 
 export async function updateAdminAccountName(accountId: string, name: string) {

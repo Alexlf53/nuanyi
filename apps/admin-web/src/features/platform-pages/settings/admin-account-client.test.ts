@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
-import { createAdminAccount, fetchAdminAccountRoleOptions, fetchAdminAccounts, saveAdminAccount } from './admin-account-client';
+import { createAdminAccount, deleteAdminAccount, fetchAdminAccountRoleOptions, fetchAdminAccounts, saveAdminAccount } from './admin-account-client';
 
 const originalFetch = globalThis.fetch;
 const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
@@ -87,6 +87,19 @@ describe('admin account unified edit', () => {
       { path: '/api/v1/admin/settings/accounts/account-1/roles', method: 'PUT', body: JSON.stringify({ roleIds: ['reviewer'] }) },
       { path: '/api/v1/admin/settings/accounts/account-1/status', method: 'PATCH', body: JSON.stringify({ status: 'disabled' }) },
     ]);
+  });
+
+  it('deletes an account through the formal delete endpoint', async () => {
+    installAdminSession();
+    const requests: Array<{ path: string; method: string }> = [];
+    globalThis.fetch = async (input, init) => {
+      requests.push({ path: String(input), method: init?.method ?? 'GET' });
+      return new Response(JSON.stringify({ success: true, data: { deleted: true } }), { status: 200 });
+    };
+
+    await deleteAdminAccount('account-2');
+
+    assert.deepEqual(requests, [{ path: '/api/v1/admin/settings/accounts/account-2', method: 'DELETE' }]);
   });
 
   it('loads role names and submits the selected role id when creating an account', async () => {

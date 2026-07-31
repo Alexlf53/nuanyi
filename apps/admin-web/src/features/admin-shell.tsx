@@ -52,10 +52,10 @@ export const adminRouteMatrix = [
   {
     path: '/audit/company-onboarding',
     key: 'company-onboarding-audit',
-    title: '公司入驻审核',
-    breadcrumb: [{ title: '审核中心', path: '/audit' }, { title: '公司入驻审核' }],
+    title: '公司认证审核',
+    breadcrumb: [{ title: '审核中心', path: '/audit' }, { title: '公司认证审核' }],
     breadcrumbRule: 'section-page',
-    menu: { section: 'audit', label: '公司入驻审核' },
+    menu: { section: 'audit', label: '公司认证审核' },
   },
   {
     path: '/audit/job-postings',
@@ -228,10 +228,10 @@ export function getActiveRoute(pathname: string) {
   if (pathname.startsWith('/audit/company-onboarding/')) {
     return {
       ...adminRouteMeta['/audit/company-onboarding'],
-      title: '公司入驻审核详情',
+      title: '公司认证审核详情',
       breadcrumb: [
         { title: '审核中心', path: '/audit' },
-        { title: '公司入驻审核', path: '/audit/company-onboarding' },
+        { title: '公司认证审核', path: '/audit/company-onboarding' },
         { title: '审核详情' },
       ],
     } satisfies AdminRouteMeta;

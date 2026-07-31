@@ -1,7 +1,7 @@
 'use client';
 
 import { PlusOutlined } from '@ant-design/icons';
-import { Button, Card, Checkbox, Form, Input, Modal, Radio, Select, Space, Table, Tag, Typography, message } from 'antd';
+import { Button, Card, Checkbox, Form, Input, Modal, Popconfirm, Radio, Select, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
@@ -9,6 +9,7 @@ import { AdminErrorToast } from '../../admin-error-toast';
 import { isAdminNetworkBusyMessage } from '../shared/admin-api-client';
 import {
   createAdminAccount,
+  deleteAdminAccount,
   fetchAdminAccountRoleOptions,
   fetchAdminAccounts,
   getAdminAccountErrorMessage,
@@ -40,6 +41,7 @@ export function AccountsPage() {
   const [roleOptions, setRoleOptions] = useState<AccountRoleOption[]>([]);
   const [editingAccount, setEditingAccount] = useState<AccountListItem | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingAccountKey, setDeletingAccountKey] = useState('');
 
   const loadAccounts = useCallback(async (next: Pick<AccountPagination, 'page' | 'pageSize'>) => {
     setLoading(true);
@@ -145,11 +147,46 @@ export function AccountsPage() {
     }
   };
 
+  const handleDeleteAccount = async (account: AccountListItem) => {
+    setDeletingAccountKey(account.key);
+    try {
+      await deleteAdminAccount(account.key);
+      const didReadBack = await loadAccounts({ page: pagination.page, pageSize: pagination.pageSize });
+      if (!didReadBack) return;
+      messageApi.success('账号已删除');
+    } catch (error) {
+      const safeMessage = getAdminAccountErrorMessage(error, 'write');
+      setErrorMessage(safeMessage);
+      if (!isAdminNetworkBusyMessage(safeMessage)) messageApi.error(safeMessage);
+    } finally {
+      setDeletingAccountKey('');
+    }
+  };
+
   const columns: ColumnsType<AccountListItem> = [
     { title: '姓名 / 手机号', dataIndex: 'name', render: (name, record) => <Space orientation="vertical" size={0}><Text strong>{name}</Text><Text type="secondary">{record.phone}</Text></Space> },
     { title: '角色', dataIndex: 'roles', render: (roles: AccountListItem['roles']) => roles.length ? <Space wrap>{roles.map((role) => <Tag key={role.roleId}>{role.roleName}</Tag>)}</Space> : <Text type="secondary">未绑定角色</Text> },
     { title: '状态', dataIndex: 'statusLabel', render: (statusLabel: string, account) => <Tag color={account.status === 'active' ? 'green' : 'default'}>{statusLabel}</Tag> },
-    { title: '操作', key: 'action', fixed: 'right', width: 84, render: (_, account) => <Button type="link" onClick={() => void handleOpenEdit(account)}>编辑</Button> },
+    {
+      title: '操作',
+      key: 'action',
+      fixed: 'right',
+      width: 116,
+      render: (_, account) => (
+        <Space size={4}>
+          <Button type="link" onClick={() => void handleOpenEdit(account)}>编辑</Button>
+          <Popconfirm
+            title="确认删除账号？"
+            description="删除后不可恢复。"
+            onConfirm={() => void handleDeleteAccount(account)}
+            okText="删除"
+            cancelText="取消"
+          >
+            <Button type="link" danger loading={deletingAccountKey === account.key}>删除</Button>
+          </Popconfirm>
+        </Space>
+      ),
+    },
   ];
 
   return <AdminPageShell>

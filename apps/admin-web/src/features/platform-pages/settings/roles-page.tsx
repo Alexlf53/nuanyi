@@ -1,7 +1,7 @@
 'use client';
 
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
-import { Button, Card, Checkbox, Empty, Form, Input, Modal, Popconfirm, Radio, Space, Table, Tag, Typography, message } from 'antd';
+import { Button, Card, Checkbox, Empty, Form, Input, Modal, Popconfirm, Radio, Space, Table, Tag, Tooltip, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
@@ -23,6 +23,7 @@ import {
   type AdminPermissionOption,
   type AdminRoleViewModel,
 } from './admin-rbac-client';
+import { getRoleDeleteBlockReason } from './role-delete-policy';
 
 const { Text } = Typography;
 
@@ -247,15 +248,23 @@ export function RolesPage() {
                   title: '操作',
                   key: 'action',
                   fixed: 'right',
-                  width: 132,
+                  width: 116,
                   render: (_, row) => (
-                    <Space size={4} wrap>
+                    <Space size={4}>
                       {canEditRoles ? (
                         <Button type="link" onClick={() => handleOpenEdit(row)}>
                           编辑
                         </Button>
                       ) : null}
-                      {canEditRoles ? (
+                      {canEditRoles && getRoleDeleteBlockReason(row) ? (
+                        <Tooltip title={getRoleDeleteBlockReason(row)}>
+                          <span>
+                            <Button type="link" danger disabled>
+                              删除
+                            </Button>
+                          </span>
+                        </Tooltip>
+                      ) : canEditRoles ? (
                         <Popconfirm
                           title="确认删除角色？"
                           description="删除后不可恢复。"

@@ -1,14 +1,14 @@
 'use client';
 
 import { PermissionType, PlatformPermissionCode, platformPermissionDefinitions } from '@nuanyi/shared-kernel';
-import type { AdminRoleDto as SharedAdminRoleDto, AdminRoleUpdateDto } from '@nuanyi/shared-kernel';
+import type { AdminRoleDto, AdminRoleListDto, AdminRoleUpdateDto } from '@nuanyi/shared-kernel';
 import { requestAdminJson } from '../shared/admin-api-client';
 
 export type AdminRoleViewModel = {
   key: string;
   role: string;
   users: number;
-  protected: boolean;
+  isSystemPreset: boolean;
   roleStatus: 'active' | 'disabled';
   scope: string;
   scopeLabel: string;
@@ -31,12 +31,6 @@ export type AdminRoleCreatePayload = {
   roleName: string;
   scopeLabel?: string;
   permissionCodes: PlatformPermissionCode[];
-};
-
-type AdminRoleDto = SharedAdminRoleDto;
-
-type AdminRoleListResponse = {
-  items: AdminRoleDto[];
 };
 
 export type AdminPermissionOption = {
@@ -84,25 +78,11 @@ export const adminRbacEndpoints = {
 } as const;
 
 function toRoleViewModel(role: AdminRoleDto): AdminRoleViewModel {
-  if (
-    typeof role.roleId !== 'string' ||
-    typeof role.roleName !== 'string' ||
-    typeof role.memberCount !== 'number' ||
-    typeof role.protected !== 'boolean' ||
-    (role.roleStatus !== 'active' && role.roleStatus !== 'disabled') ||
-    typeof role.scopeLabel !== 'string' ||
-    !Array.isArray(role.permissionCodes) ||
-    !role.permissionCodes.every((code) => typeof code === 'string' && code in adminRbacPermissionOptionsByCode) ||
-    typeof role.updatedAtLabel !== 'string'
-  ) {
-    throw new AdminRbacApiError('角色权限接口响应格式错误', 502);
-  }
-
   return {
     key: role.roleId,
     role: role.roleName,
     users: role.memberCount,
-    protected: role.protected,
+    isSystemPreset: role.isSystemPreset,
     roleStatus: role.roleStatus,
     scope: role.scopeLabel || '未配置',
     scopeLabel: role.scopeLabel,
@@ -122,12 +102,8 @@ function requestJson<T>(path: string, init?: RequestInit) {
 
 export const adminRbacClient = {
   async list() {
-    const data = await requestJson<AdminRoleListResponse | AdminRoleDto[]>('/api/v1/admin/settings/roles');
-    const items = Array.isArray(data) ? data : data.items;
-    if (!Array.isArray(items)) {
-      throw new AdminRbacApiError('角色列表接口响应格式错误', 502);
-    }
-    return items.map(toRoleViewModel);
+    const data = await requestJson<AdminRoleListDto>('/api/v1/admin/settings/roles');
+    return data.items.map(toRoleViewModel);
   },
   async detail(roleId: string) {
     const data = await requestJson<AdminRoleDto>(`/api/v1/admin/settings/roles/${encodeURIComponent(roleId)}`);
@@ -135,7 +111,7 @@ export const adminRbacClient = {
   },
   async save(payload: AdminRoleSavePayload) {
     const { roleId, ...update } = payload;
-    await requestJson<unknown>(`/api/v1/admin/settings/roles/${encodeURIComponent(roleId)}`, {
+    await requestJson<AdminRoleDto>(`/api/v1/admin/settings/roles/${encodeURIComponent(roleId)}`, {
       method: 'PUT',
       body: JSON.stringify(update),
     });
