@@ -12,7 +12,7 @@ type ResumeResponse = {
   data: {
     userId: string;
     personalAdvantage?: string;
-    experienceSummary: { workExperiences: Array<{ company: string; description?: string; achievement?: string; performance?: string }> };
+    experienceSummary: { workExperiences: Array<{ company: string; description?: string; performance?: string }> };
   };
 };
 
@@ -57,23 +57,21 @@ async function main() {
       method: 'PUT', headers,
       body: JSON.stringify({
         personalAdvantage: '沟通耐心，学习能力强',
-        workExperiences: [{ company: '暖益服务社', title: '客服', description: '负责用户咨询与回访', achievement: '建立客户回访流程', performance: '服务满意度提升', startMonth: '2025-01', isCurrent: true }],
+        workExperiences: [{ company: '暖益服务社', title: '客服', description: '负责用户咨询与回访', performance: '服务满意度提升', startMonth: '2025-01', isCurrent: true }],
       }),
     });
     assert.equal(firstSave.status, 200, JSON.stringify(firstSave.body));
     assert.equal(firstSave.body.data.personalAdvantage, '沟通耐心，学习能力强');
     assert.equal(firstSave.body.data.experienceSummary.workExperiences[0]?.description, '负责用户咨询与回访');
-    assert.equal(firstSave.body.data.experienceSummary.workExperiences[0]?.achievement, '建立客户回访流程');
     assert.equal(firstSave.body.data.experienceSummary.workExperiences[0]?.performance, '服务满意度提升');
 
     const partialSave = await request<ResumeResponse>(runtime.baseUrl, '/api/v1/miniapp/resume/current', {
       method: 'PUT', headers,
-      body: JSON.stringify({ workExperiences: [{ company: '暖益服务社', title: '客服', description: '工作经历描述保持独立', achievement: '独立完成服务流程优化', performance: '工作业绩保持独立', startMonth: '2025-01', isCurrent: true }] }),
+      body: JSON.stringify({ workExperiences: [{ company: '暖益服务社', title: '客服', description: '工作经历描述保持独立', performance: '工作业绩保持独立', startMonth: '2025-01', isCurrent: true }] }),
     });
     assert.equal(partialSave.status, 200, JSON.stringify(partialSave.body));
     assert.equal(partialSave.body.data.personalAdvantage, '沟通耐心，学习能力强');
     assert.equal(partialSave.body.data.experienceSummary.workExperiences[0]?.description, '工作经历描述保持独立');
-    assert.equal(partialSave.body.data.experienceSummary.workExperiences[0]?.achievement, '独立完成服务流程优化');
     assert.equal(partialSave.body.data.experienceSummary.workExperiences[0]?.performance, '工作业绩保持独立');
 
     await runtime.app.close();
@@ -82,7 +80,6 @@ async function main() {
     assert.equal(afterRestart.status, 200, JSON.stringify(afterRestart.body));
     assert.equal(afterRestart.body.data.personalAdvantage, '沟通耐心，学习能力强');
     assert.equal(afterRestart.body.data.experienceSummary.workExperiences[0]?.description, '工作经历描述保持独立');
-    assert.equal(afterRestart.body.data.experienceSummary.workExperiences[0]?.achievement, '独立完成服务流程优化');
 
     const clear = await request<ResumeResponse>(runtime.baseUrl, '/api/v1/miniapp/resume/current', {
       method: 'PUT', headers,

@@ -44,15 +44,14 @@ export function normalizeMiniappResumeExperienceInput(body: SaveMiniappResumeReq
       const description = requireExperienceText(item.description);
       const startMonth = normalizeMonth(item.startMonth);
       if (typeof item.isCurrent !== 'boolean') throw invalidResumeExperienceInput();
-      const achievement = item.achievement === undefined ? undefined : requireExperienceText(item.achievement);
       const performance = item.performance === undefined ? undefined : requireExperienceText(item.performance);
       if (item.isCurrent) {
         if (item.endMonth !== undefined && item.endMonth !== null) throw invalidResumeExperienceInput();
-        return { company, title, description, achievement, performance, startMonth, endMonth: null, isCurrent: true };
+        return { company, title, description, performance, startMonth, endMonth: null, isCurrent: true };
       }
       const endMonth = normalizeMonth(item.endMonth);
       if (endMonth < startMonth) throw invalidResumeExperienceInput();
-      return { company, title, description, achievement, performance, startMonth, endMonth, isCurrent: false };
+      return { company, title, description, performance, startMonth, endMonth, isCurrent: false };
     });
   }
   return body;

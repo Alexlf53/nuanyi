@@ -1206,7 +1206,6 @@ export interface ResumeWorkExperienceDto {
   company: string;
   title: string;
   description?: string;
-  achievement?: string;
   performance?: string;
   startMonth?: string;
   endMonth?: string | null;
@@ -1225,7 +1224,6 @@ export interface SaveResumeWorkExperienceDto {
   company: string;
   title: string;
   description: string;
-  achievement?: string;
   performance?: string;
   startMonth: string;
   endMonth?: string | null;
