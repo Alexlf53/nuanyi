@@ -123,9 +123,11 @@ async function main() {
     await createApprovedOnboarding(runtime.prisma, companyB, '职位审核隔离公司全称');
 
     const firstLookupAddress = '浙江省杭州市西湖区文三路 90 号';
+    const municipalityLookupAddress = '天津市市辖区和平区海澜北二街8号';
     const failingLookupAddress = '浙江省杭州市西湖区上游失败路 500 号';
     seedMockLocationGeocodingProviderState([
       { address: firstLookupAddress, city: '杭州市', outcome: { type: 'success', longitude: 120.111111, latitude: 30.222222 } },
+      { address: municipalityLookupAddress, city: '天津市', outcome: { type: 'success', longitude: 117.221467, latitude: 39.12339 } },
       { address: failingLookupAddress, city: '杭州市', outcome: { type: 'upstream_unavailable', message: 'mock upstream unavailable' } },
     ]);
 
@@ -164,6 +166,31 @@ async function main() {
     });
     assert.deepEqual(getMockLocationGeocodingCalls(), [{ address: firstLookupAddress, city: '杭州市' }]);
 
+    const municipalityCreated = await json<{ success: true; data: JobResponse }>(runtime.url, '/api/v1/enterprise/jobs/drafts', {
+      method: 'POST',
+      headers: headers(sessionA.token),
+      body: JSON.stringify({
+        title: '直辖市职位',
+        jobCatalogLeafId: 'JC-001-001-001',
+        salaryMode: 'range',
+        salaryRange: { min: 6000, max: 8000, months: 12 },
+        headcount: 1,
+        experienceRequirement: '不限',
+        educationRequirement: '不限',
+        description: '直辖市坐标解析',
+        province: '天津市',
+        city: '市辖区',
+        district: '和平区',
+        address: '海澜北二街8号',
+      }),
+    });
+    assert.equal(municipalityCreated.status, 201, JSON.stringify(municipalityCreated.body));
+    assert.equal(municipalityCreated.body.data.city, '市辖区');
+    assert.deepEqual(getMockLocationGeocodingCalls(), [
+      { address: firstLookupAddress, city: '杭州市' },
+      { address: municipalityLookupAddress, city: '天津市' },
+    ]);
+
     const updatedWithoutAddressChange = await json<{ success: true; data: JobResponse }>(
       runtime.url,
       '/api/v1/enterprise/jobs/drafts',
@@ -191,7 +218,10 @@ async function main() {
     assert.equal(updatedWithoutAddressChange.status, 201, JSON.stringify(updatedWithoutAddressChange.body));
     assert.equal(updatedWithoutAddressChange.body.data.longitude, 120.111111);
     assert.equal(updatedWithoutAddressChange.body.data.latitude, 30.222222);
-    assert.deepEqual(getMockLocationGeocodingCalls(), [{ address: firstLookupAddress, city: '杭州市' }]);
+    assert.deepEqual(getMockLocationGeocodingCalls(), [
+      { address: firstLookupAddress, city: '杭州市' },
+      { address: municipalityLookupAddress, city: '天津市' },
+    ]);
 
     const crossCompany = await json<{ success: false; error: { code: string; message: string } }>(
       runtime.url,
@@ -217,7 +247,10 @@ async function main() {
     );
     assert.equal(crossCompany.status, 403, JSON.stringify(crossCompany.body));
     assert.equal(crossCompany.body.error.code, 'AUTH_DATA_SCOPE_DENIED');
-    assert.deepEqual(getMockLocationGeocodingCalls(), [{ address: firstLookupAddress, city: '杭州市' }]);
+    assert.deepEqual(getMockLocationGeocodingCalls(), [
+      { address: firstLookupAddress, city: '杭州市' },
+      { address: municipalityLookupAddress, city: '天津市' },
+    ]);
 
     const upstreamFailure = await json<{ success: false; error: { code: string; message: string } }>(
       runtime.url,
@@ -245,6 +278,7 @@ async function main() {
     assert.equal(upstreamFailure.body.error.code, 'LOCATION_GEOCODING_UPSTREAM_UNAVAILABLE');
     assert.deepEqual(getMockLocationGeocodingCalls(), [
       { address: firstLookupAddress, city: '杭州市' },
+      { address: municipalityLookupAddress, city: '天津市' },
       { address: failingLookupAddress, city: '杭州市' },
     ]);
 

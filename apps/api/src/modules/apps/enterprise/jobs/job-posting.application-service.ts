@@ -503,7 +503,11 @@ export class EnterpriseJobPostingApplicationService {
       return { longitude: current.longitude, latitude: current.latitude };
     }
     if (this.coordinateResolver.isConfigured()) {
-      const resolved = await this.coordinateResolver.geocode(input.address, lookupAddress, input.city);
+      const resolved = await this.coordinateResolver.geocode(
+        input.address,
+        lookupAddress,
+        resolveGeocodingCity(input.province, input.city),
+      );
       return { longitude: resolved.longitude, latitude: resolved.latitude };
     }
     return fromDraftCoordinateInput(input.longitude, input.latitude);
@@ -513,6 +517,12 @@ export class EnterpriseJobPostingApplicationService {
 
 function buildLookupAddress(province: string, city: string, district: string | undefined, address: string): string {
   return [province.trim(), city.trim(), district?.trim(), address.trim()].filter(Boolean).join('');
+}
+
+function resolveGeocodingCity(province: string, city: string): string {
+  return city === '市辖区' && ['北京市', '天津市', '上海市', '重庆市'].includes(province)
+    ? province
+    : city;
 }
 
 function fromDraftCoordinateInput(longitude: number, latitude: number): { longitude: number; latitude: number } {
