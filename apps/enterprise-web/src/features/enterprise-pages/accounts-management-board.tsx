@@ -12,6 +12,7 @@ import {
   Form,
   Input,
   Modal,
+  Radio,
   Select,
   Space,
   Table,
@@ -33,13 +34,14 @@ import {
   createEnterpriseAccount,
   enterpriseAccountUiContract,
   getEnterpriseAccountLoadErrorMessage,
-  getEnterpriseAccountRoleSaveErrorMessage,
-  getEnterpriseAccountRoles,
+  getEnterpriseAccountSaveErrorMessage,
   getEnterpriseAccountRoleWriteLimitHint,
   getEnterpriseAccounts,
   getEnterpriseRbacSession,
   getEnterpriseRoles,
   replaceEnterpriseAccountRoles,
+  updateEnterpriseAccountName,
+  updateEnterpriseAccountStatus,
   type EnterpriseAccountListQuery,
   type EnterpriseAccountRecord,
   type EnterpriseRbacPagination,
@@ -61,7 +63,8 @@ interface AccountRow {
     scopeLabel: string;
   }>;
   scope: string;
-  status: string;
+  status: EnterpriseRbacAccountStatus;
+  statusLabel: string;
   lastActiveAt: string;
 }
 
@@ -71,8 +74,11 @@ interface CreateAccountValues {
   roleCode: EnterpriseRoleCode;
 }
 
-interface RoleFormValues {
-  roleIds?: string[];
+export interface EditAccountValues {
+  name: string;
+  phone: string;
+  roleIds: string[];
+  status: EnterpriseRbacAccountStatus;
 }
 
 interface AccountFilterValues {
@@ -82,7 +88,6 @@ interface AccountFilterValues {
 
 const accountStatusColorMap: Record<string, string> = {
   启用: 'success',
-  待激活: 'processing',
   停用: 'default',
 };
 
@@ -104,19 +109,23 @@ export function AccountsManagementBoard() {
   const [createError, setCreateError] = useState<string>();
   const [createForm] = Form.useForm<CreateAccountValues>();
   const [filterForm] = Form.useForm<AccountFilterValues>();
-  const [roleModalOpen, setRoleModalOpen] = useState(false);
-  const [roleSaving, setRoleSaving] = useState(false);
-  const [roleLoading, setRoleLoading] = useState(false);
-  const [roleError, setRoleError] = useState<string>();
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editLoading, setEditLoading] = useState(false);
+  const [editError, setEditError] = useState<string>();
   const [editingAccount, setEditingAccount] = useState<AccountRow>();
   const [roleOptions, setRoleOptions] = useState<EnterpriseRoleRecord[]>([]);
-  const [roleForm] = Form.useForm<RoleFormValues>();
+  const [editForm] = Form.useForm<EditAccountValues>();
   const roleDialogRequestGuardRef = useRef(new EnterpriseAccountRoleDialogRequestGuard());
   const { beginRequest, invalidate, isLatestRequest } = useEnterpriseListRequestSequence();
   const settingsActionPermission = useMemo(
     () => resolveEnterpriseSettingsActionPermission({ permissions: getEnterpriseRbacSession().permissions }),
     [],
   );
+  const canEditAccount = settingsActionPermission.enabled
+    && enterpriseAccountUiContract.assignRole.available
+    && enterpriseAccountUiContract.updateName.available
+    && enterpriseAccountUiContract.updateStatus.available;
   const accountColumns: TableProps<AccountRow>['columns'] = [
     {
       title: '账号',
@@ -153,7 +162,7 @@ export function AccountsManagementBoard() {
       dataIndex: 'status',
       key: 'status',
       width: 112,
-      render: (status: string) => <Tag color={accountStatusColorMap[status]}>{status}</Tag>,
+      render: (_: string, row: AccountRow) => <Tag color={accountStatusColorMap[row.statusLabel]}>{row.statusLabel}</Tag>,
     },
     { title: '最近登录', dataIndex: 'lastActiveAt', key: 'lastActiveAt', width: 168 },
     {
@@ -164,8 +173,8 @@ export function AccountsManagementBoard() {
       render: (_: unknown, row: AccountRow) => (
         <Button
           type="link"
-          disabled={!settingsActionPermission.enabled || !enterpriseAccountUiContract.assignRole.available}
-          onClick={() => void openRoleModal(row)}
+          disabled={!canEditAccount}
+          onClick={() => void openEditModal(row)}
         >
           编辑
         </Button>
@@ -226,72 +235,65 @@ export function AccountsManagementBoard() {
     }
   }
 
-  async function openRoleModal(account: AccountRow) {
+  async function openEditModal(account: AccountRow) {
     const request = roleDialogRequestGuardRef.current.open(account.key);
     setEditingAccount(account);
-    setRoleModalOpen(true);
-    setRoleLoading(true);
-    setRoleError(undefined);
-    roleForm.resetFields();
+    setEditModalOpen(true);
+    setEditLoading(true);
+    setEditError(undefined);
+    editForm.setFieldsValue(getEnterpriseAccountEditInitialValues(account));
     try {
       const session = getEnterpriseRbacSession();
-      const [roles, accountRoles] = await Promise.all([
-        getEnterpriseRoles({ page: 1, pageSize: 100 }, session),
-        getEnterpriseAccountRoles(account.key, session),
-      ]);
+      const roles = await getEnterpriseRoles({ page: 1, pageSize: 100 }, session);
       if (!roleDialogRequestGuardRef.current.isCurrent(request)) {
         return;
       }
       setRoleOptions(roles.items);
-      roleForm.setFieldsValue({ roleIds: accountRoles.map((role) => role.roleId) });
     } catch (caught) {
       if (!roleDialogRequestGuardRef.current.isCurrent(request)) {
         return;
       }
       setRoleOptions([]);
-      setRoleError(getEnterpriseAccountRoleSaveErrorMessage(caught));
+      setEditError(getEnterpriseAccountSaveErrorMessage(caught));
     } finally {
       if (roleDialogRequestGuardRef.current.isCurrent(request)) {
-        setRoleLoading(false);
+        setEditLoading(false);
       }
     }
   }
 
-  async function handleSaveRoles(values: RoleFormValues) {
+  async function handleSaveAccount(values: EditAccountValues) {
     const request = roleDialogRequestGuardRef.current.current();
     if (!request) {
       return;
     }
 
-    setRoleSaving(true);
-    setRoleError(undefined);
+    setEditSaving(true);
+    setEditError(undefined);
     try {
-      await replaceEnterpriseAccountRoles(
-        { accountId: request.accountId, roleIds: values.roleIds ?? [] },
-        getEnterpriseRbacSession(),
-      );
+      const session = getEnterpriseRbacSession();
+      await updateEnterpriseAccountName({ accountId: request.accountId, name: values.name }, session);
+      await replaceEnterpriseAccountRoles({ accountId: request.accountId, roleIds: values.roleIds }, session);
+      await updateEnterpriseAccountStatus({ accountId: request.accountId, status: values.status }, session);
       if (!roleDialogRequestGuardRef.current.isCurrent(request)) {
         return;
       }
-      const [nextAccounts, nextAccountRoles] = await Promise.all([
-        loadAccounts(submittedQueryRef.current),
-        getEnterpriseAccountRoles(request.accountId, getEnterpriseRbacSession()),
-      ]);
+      const nextAccounts = await loadAccounts(submittedQueryRef.current);
       if (!roleDialogRequestGuardRef.current.isCurrent(request)) {
         return;
       }
       const nextEditingAccount = nextAccounts.find((account) => account.key === request.accountId);
       if (nextEditingAccount) {
         setEditingAccount(nextEditingAccount);
+        editForm.setFieldsValue(getEnterpriseAccountEditInitialValues(nextEditingAccount));
       }
-      roleForm.setFieldsValue({ roleIds: nextAccountRoles.map((role) => role.roleId) });
     } catch (caught) {
       if (roleDialogRequestGuardRef.current.isCurrent(request)) {
-        setRoleError(getEnterpriseAccountRoleSaveErrorMessage(caught));
+        setEditError(getEnterpriseAccountSaveErrorMessage(caught));
       }
     } finally {
       if (roleDialogRequestGuardRef.current.isCurrent(request)) {
-        setRoleSaving(false);
+        setEditSaving(false);
       }
     }
   }
@@ -414,43 +416,32 @@ export function AccountsManagementBoard() {
         </Form>
       </Modal>
       <Modal
-        title={editingAccount ? `编辑角色：${editingAccount.name}` : '编辑角色'}
-        open={roleModalOpen}
-        confirmLoading={roleSaving}
-        okText="保存角色"
+        title={editingAccount ? `编辑账号：${editingAccount.name}` : '编辑账号'}
+        open={editModalOpen}
+        confirmLoading={editSaving}
+        okText="保存"
         cancelText="取消"
         onCancel={() => {
-          if (!roleSaving) {
+          if (!editSaving) {
             roleDialogRequestGuardRef.current.close();
-            setRoleModalOpen(false);
+            setEditModalOpen(false);
             setEditingAccount(undefined);
-            setRoleError(undefined);
-            roleForm.resetFields();
+            setEditError(undefined);
+            editForm.resetFields();
           }
         }}
-        onOk={() => void roleForm.submit()}
-        okButtonProps={{ disabled: !settingsActionPermission.enabled }}
+        onOk={() => void editForm.submit()}
+        okButtonProps={{ disabled: !canEditAccount }}
         destroyOnClose
       >
-        <EnterpriseErrorToast content={roleError} />
-        <Form form={roleForm} layout="vertical" onFinish={(values) => void handleSaveRoles(values)}>
-          {editingAccount ? (
-            <Space direction="vertical" size={8} style={{ width: '100%', marginBottom: 16 }}>
-              <Typography.Text strong>当前角色读回</Typography.Text>
-              <Space size={[4, 4]} wrap>
-                {editingAccount.roles.length === 0 ? (
-                  <Tag>未绑定角色</Tag>
-                ) : editingAccount.roles.map((role) => (
-                  <Tag key={role.roleId} color={role.status === 'disabled' ? 'default' : 'blue'}>
-                    {role.roleName}{role.status === 'disabled' ? '（停用）' : ''}
-                  </Tag>
-                ))}
-              </Space>
-              <Typography.Text type="secondary">
-                数据范围：{editingAccount.roles.length === 0 ? '未绑定角色' : editingAccount.roles.map((role) => role.scopeLabel || '未配置范围').join(' / ')}
-              </Typography.Text>
-            </Space>
-          ) : null}
+        <EnterpriseErrorToast content={editError} />
+        <Form form={editForm} layout="vertical" onFinish={(values) => void handleSaveAccount(values)}>
+          <Form.Item name="name" label="姓名" rules={[{ required: true, message: '请输入姓名' }]}>
+            <Input placeholder="请输入员工姓名" />
+          </Form.Item>
+          <Form.Item name="phone" label="手机号">
+            <Input disabled />
+          </Form.Item>
           <Form.Item
             name="roleIds"
             label="绑定角色"
@@ -458,7 +449,7 @@ export function AccountsManagementBoard() {
           >
             <Select
               mode="multiple"
-              loading={roleLoading}
+              loading={editLoading}
               allowClear
               placeholder="请选择角色"
               options={roleOptions.map((role) => ({
@@ -467,10 +458,27 @@ export function AccountsManagementBoard() {
               }))}
             />
           </Form.Item>
+          <Form.Item name="status" label="账号状态" rules={[{ required: true, message: '请选择账号状态' }]}>
+            <Radio.Group>
+              <Radio value="active">启用</Radio>
+              <Radio value="disabled">停用</Radio>
+            </Radio.Group>
+          </Form.Item>
         </Form>
       </Modal>
     </Space>
   );
+}
+
+export function getEnterpriseAccountEditInitialValues(
+  account: Pick<EnterpriseAccountRecord, 'name' | 'phone' | 'roles' | 'status'>,
+): EditAccountValues {
+  return {
+    name: account.name,
+    phone: account.phone,
+    roleIds: account.roles.map((role) => role.roleId),
+    status: account.status,
+  };
 }
 
 function toAccountRow(account: EnterpriseAccountRecord): AccountRow {
@@ -480,7 +488,8 @@ function toAccountRow(account: EnterpriseAccountRecord): AccountRow {
     phone: account.phone,
     roles: account.roles,
     scope: account.roles.length === 0 ? '未绑定角色' : account.roles.map((role) => role.scopeLabel || '未配置范围').join(' / '),
-    status: account.status === 'disabled' ? '停用' : account.status === 'pending' ? '待激活' : '启用',
+    status: account.status,
+    statusLabel: account.statusLabel,
     lastActiveAt: account.lastActiveAt ?? '尚未登录',
   };
 }

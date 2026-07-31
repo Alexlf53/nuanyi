@@ -1,5 +1,9 @@
 import {
   EnterprisePermissionCode,
+  type EnterpriseAccountDto,
+  type EnterpriseAccountNameUpdateResponseDto,
+  type EnterpriseAccountRoleDto,
+  type EnterpriseAccountStatusUpdateResponseDto,
   type EnterpriseRbacAccountStatus,
   type EnterpriseRbacRoleDto,
   EnterpriseRoleCode,
@@ -19,8 +23,8 @@ export const enterpriseRbacEndpoints = {
   roleStatus: '/enterprise/roles/:roleId/status',
   roleDetail: '/enterprise/roles/:roleId',
   accountRoles: '/enterprise/accounts/:accountId/roles',
-  enableAccount: '/enterprise/accounts/:accountId/enable',
-  disableAccount: '/enterprise/accounts/:accountId/disable',
+  accountName: '/enterprise/accounts/:accountId/name',
+  accountStatus: '/enterprise/accounts/:accountId/status',
   resetPassword: '/enterprise/accounts/:accountId/reset-password',
 } as const;
 
@@ -28,7 +32,7 @@ export const enterpriseAccountUiContract = {
   list: {
     method: 'GET',
     path: enterpriseRbacEndpoints.accounts,
-    responseFields: ['accountId', 'name', 'phone', 'roles', 'statusLabel', 'lastActiveAtLabel'],
+    responseFields: ['accountId', 'name', 'phone', 'roles', 'status', 'statusLabel', 'lastActiveAtLabel'],
   },
   create: {
     method: 'POST',
@@ -40,11 +44,23 @@ export const enterpriseAccountUiContract = {
     method: 'PUT',
     path: enterpriseRbacEndpoints.accountRoles,
     requestFields: ['roleIds'],
-    responseFields: ['accountId', 'roles', 'statusLabel', 'lastActiveAtLabel'],
+    responseFields: ['accountId', 'roles', 'status', 'statusLabel', 'lastActiveAtLabel'],
     available: true,
   },
-  enable: { method: 'POST', path: enterpriseRbacEndpoints.enableAccount, available: false },
-  disable: { method: 'POST', path: enterpriseRbacEndpoints.disableAccount, available: false },
+  updateName: {
+    method: 'PUT',
+    path: enterpriseRbacEndpoints.accountName,
+    requestFields: ['name'],
+    responseFields: ['accountId', 'name'],
+    available: true,
+  },
+  updateStatus: {
+    method: 'PATCH',
+    path: enterpriseRbacEndpoints.accountStatus,
+    requestFields: ['status'],
+    responseFields: ['accountId', 'status'],
+    available: true,
+  },
   resetPassword: { method: 'POST', path: enterpriseRbacEndpoints.resetPassword, available: false },
 } as const;
 
@@ -70,7 +86,8 @@ export interface EnterpriseAccountRecord {
   name: string;
   phone: string;
   roles: EnterpriseAccountRoleRecord[];
-  status: 'enabled' | 'disabled' | 'pending';
+  status: EnterpriseRbacAccountStatus;
+  statusLabel: string;
   lastActiveAt?: string;
 }
 
@@ -102,23 +119,6 @@ export interface EnterpriseRbacPagination {
 export interface EnterpriseRbacListResult<T> {
   items: T[];
   pagination: EnterpriseRbacPagination;
-}
-
-interface EnterpriseAccountApiDto {
-  accountId: string;
-  name: string;
-  phone: string;
-  roles: EnterpriseAccountRoleApiDto[];
-  statusLabel: string;
-  lastActiveAtLabel: string;
-}
-
-interface EnterpriseAccountRoleApiDto {
-  roleId: string;
-  roleName: string;
-  roleStatus: 'active' | 'disabled';
-  protected: boolean;
-  scopeLabel: string;
 }
 
 const enterprisePermissionMeta = {
@@ -166,8 +166,8 @@ export function getEnterpriseAccountLoadErrorMessage(error?: unknown) {
   return toEnterpriseApiErrorMessage(error, '账号列表暂时不可用，请稍后刷新重试');
 }
 
-export function getEnterpriseAccountRoleSaveErrorMessage(error?: unknown) {
-  return toEnterpriseApiErrorMessage(error, '角色绑定暂时不可用，请稍后重试');
+export function getEnterpriseAccountSaveErrorMessage(error?: unknown) {
+  return toEnterpriseApiErrorMessage(error, '账号保存失败，请稍后重试');
 }
 
 export function getEnterpriseAccountRoleWriteLimitHint() {
@@ -248,25 +248,17 @@ export async function deleteEnterpriseRole(roleId: string, session: EnterpriseRb
 }
 
 export async function getEnterpriseAccounts(query: EnterpriseAccountListQuery, session: EnterpriseRbacSession): Promise<EnterpriseRbacListResult<EnterpriseAccountRecord>> {
-  const payload = await requestEnterpriseRbac<EnterpriseRbacListResult<EnterpriseAccountApiDto>>(buildEnterpriseAccountListPath(query), {
+  const payload = await requestEnterpriseRbac<EnterpriseRbacListResult<EnterpriseAccountDto>>(buildEnterpriseAccountListPath(query), {
     session,
   });
   return toEnterpriseRbacListResult(payload, toEnterpriseAccountRecord);
-}
-
-export async function getEnterpriseAccountRoles(accountId: string, session: EnterpriseRbacSession) {
-  const payload = await requestEnterpriseRbac<{ items?: EnterpriseAccountRoleApiDto[] } | EnterpriseAccountRoleApiDto[]>(
-    enterpriseRbacEndpoints.accountRoles.replace(':accountId', encodeURIComponent(accountId)),
-    { session },
-  );
-  return (Array.isArray(payload) ? payload : payload.items ?? []).map(toEnterpriseAccountRoleRecord);
 }
 
 export async function replaceEnterpriseAccountRoles(
   input: { accountId: string; roleIds: string[] },
   session: EnterpriseRbacSession,
 ) {
-  const payload = await requestEnterpriseRbac<EnterpriseAccountApiDto>(
+  const payload = await requestEnterpriseRbac<EnterpriseAccountDto>(
     enterpriseRbacEndpoints.accountRoles.replace(':accountId', encodeURIComponent(input.accountId)),
     {
       method: 'PUT',
@@ -275,6 +267,34 @@ export async function replaceEnterpriseAccountRoles(
     },
   );
   return toEnterpriseAccountRecord(payload);
+}
+
+export async function updateEnterpriseAccountName(
+  input: { accountId: string; name: string },
+  session: EnterpriseRbacSession,
+) {
+  return requestEnterpriseRbac<EnterpriseAccountNameUpdateResponseDto>(
+    enterpriseRbacEndpoints.accountName.replace(':accountId', encodeURIComponent(input.accountId)),
+    {
+      method: 'PUT',
+      body: JSON.stringify({ name: input.name }),
+      session,
+    },
+  );
+}
+
+export async function updateEnterpriseAccountStatus(
+  input: { accountId: string; status: EnterpriseRbacAccountStatus },
+  session: EnterpriseRbacSession,
+) {
+  return requestEnterpriseRbac<EnterpriseAccountStatusUpdateResponseDto>(
+    enterpriseRbacEndpoints.accountStatus.replace(':accountId', encodeURIComponent(input.accountId)),
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ status: input.status }),
+      session,
+    },
+  );
 }
 
 export async function createEnterpriseAccount(
@@ -303,18 +323,19 @@ function toEnterpriseRoleRecord(role: EnterpriseRbacRoleDto): EnterpriseRoleReco
   };
 }
 
-function toEnterpriseAccountRecord(account: EnterpriseAccountApiDto): EnterpriseAccountRecord {
+export function toEnterpriseAccountRecord(account: EnterpriseAccountDto): EnterpriseAccountRecord {
   return {
     accountId: account.accountId,
     name: account.name,
     phone: account.phone,
     roles: account.roles.map(toEnterpriseAccountRoleRecord),
-    status: account.statusLabel === '停用' ? 'disabled' : account.statusLabel === '待激活' ? 'pending' : 'enabled',
+    status: account.status,
+    statusLabel: account.statusLabel,
     lastActiveAt: account.lastActiveAtLabel,
   };
 }
 
-function toEnterpriseAccountRoleRecord(role: EnterpriseAccountRoleApiDto): EnterpriseAccountRoleRecord {
+function toEnterpriseAccountRoleRecord(role: EnterpriseAccountRoleDto): EnterpriseAccountRoleRecord {
   return {
     roleId: role.roleId,
     roleName: role.roleName,
