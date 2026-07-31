@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue';
-import { onHide, onLoad, onReachBottom, onShow, onTabItemTap } from '@dcloudio/uni-app';
+import { onHide, onLoad, onShow, onTabItemTap } from '@dcloudio/uni-app';
 import RecordCard from '@/components/records/RecordCard.vue';
 import RecordDateFilter from '@/components/records/RecordDateFilter.vue';
 import RecordTabs from '@/components/records/RecordTabs.vue';
@@ -10,6 +10,7 @@ import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
 import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import { getApplicationDetailUrl, recordTabs, type RecordTab } from './record-view';
+import { createRecordRefreshFeedback } from './record-refresh-feedback';
 import { useRecordCenterController } from './useRecordCenterController';
 
 const activeTab = ref<RecordTab>('全部');
@@ -46,7 +47,8 @@ const emptyCopy = computed(() => hasLoadedRecords.value && !recordLoading.value 
   title: '暂无数据',
   description: '暂无数据',
 } : undefined);
-let refreshPromise: Promise<void> | undefined;
+const refreshFeedback = createRecordRefreshFeedback();
+let refreshSuccessTimer: ReturnType<typeof setTimeout> | undefined;
 let recordsNeedRefresh = true;
 
 function markRecordsChanged() {
@@ -82,17 +84,21 @@ onTabItemTap(() => {
 
 onHide(() => {
   invalidateRecordRequests();
-  refreshPromise = undefined;
+  if (refreshSuccessTimer) {
+    clearTimeout(refreshSuccessTimer);
+    refreshSuccessTimer = undefined;
+  }
+  refreshFeedback.reset();
 });
 
-onReachBottom(() => {
+function loadMoreRecords() {
   if (activeTab.value === '面试') {
     void loadMoreInterviewRecords();
     return;
   }
 
   void loadMoreApplicationRecords();
-});
+}
 
 function openDetail(applicationId: string) {
   navigateToMiniappPage(getApplicationDetailUrl(applicationId));
@@ -105,29 +111,20 @@ function changeTab(tab: RecordTab) {
 }
 
 function refreshRecords() {
-  if (refreshPromise) return refreshPromise;
-  return trackRefreshPromise(() => refreshRecordData());
+  return refreshRecordData({ preserveContent: hasLoadedRecords.value });
+}
+
+async function refreshFromPullDown() {
+  refreshFeedback.start();
+  const result = await refreshRecordData({ preserveContent: hasLoadedRecords.value });
+  refreshFeedback.finish(result.source);
+  if (result.source === 'api') {
+    refreshSuccessTimer = setTimeout(() => refreshFeedback.reset(), 1500);
+  }
 }
 
 function applyDateRange(range: { startDate?: string; endDate?: string }) {
-  if (refreshPromise) return;
-  trackRefreshPromise(() => updateDateRange(range));
-}
-
-function trackRefreshPromise(operation: () => Promise<unknown>) {
-  const promise = operation().then(() => undefined);
-  refreshPromise = promise;
-  void promise.then(
-    () => clearRefreshPromise(promise),
-    () => clearRefreshPromise(promise),
-  );
-  return promise;
-}
-
-function clearRefreshPromise(promise: Promise<void>) {
-  if (refreshPromise === promise) {
-    refreshPromise = undefined;
-  }
+  void updateDateRange(range);
 }
 
 </script>
@@ -136,41 +133,67 @@ function clearRefreshPromise(promise: Promise<void>) {
   <view class="ny-page records-page" :class="{ 'ny-large-text': largeTextEnabled }">
     <view class="records-page__toolbar">
       <RecordTabs :active-tab="activeTab" :tabs="tabs" @change="changeTab" />
-      <RecordDateFilter :range="dateRange" @change="applyDateRange" />
-    </view>
-
-    <view v-if="recordLoading" role="status" aria-label="正在同步记录" />
-    <RuntimeState v-else-if="errorCopy" class="records-page__state" :copy="errorCopy" @action="refreshRecords" />
-    <RuntimeState v-else-if="emptyCopy" class="records-page__state" :copy="emptyCopy" illustrated-empty />
-
-    <view v-else-if="!recordLoading && !recordNotice" class="records-page__group" role="list" :aria-label="`${activeTab}记录`">
-      <view v-for="group in recordDateGroups" :key="group.key" class="records-page__date-group">
-        <text class="records-page__date-title">{{ group.title }}</text>
-        <RecordCard
-          v-for="item in group.items"
-          :key="item.record.id"
-          :item="item.record"
-          @tap="openDetail(item.record.id)"
-        />
+      <view class="records-page__toolbar-actions">
+        <RecordDateFilter :range="dateRange" @change="applyDateRange" />
+        <button class="records-page__refresh-control" aria-label="刷新记录列表" @tap="refreshFromPullDown">
+          <view class="records-page__refresh-icon" aria-hidden="true" />
+        </button>
       </view>
     </view>
 
-    <view
-      v-if="(activeTab === '全部' || activeTab === '投递') && activeScene.items.length > 0 && !recordLoading && !recordNotice"
-      class="records-page__load-more"
-      role="status"
-      aria-live="polite"
+    <scroll-view
+      class="records-page__scroll"
+      scroll-y
+      refresher-enabled
+      refresher-default-style="none"
+      :refresher-triggered="refreshFeedback.state.value === 'loading'"
+      @refresherrefresh="refreshFromPullDown"
+      @scrolltolower="loadMoreRecords"
     >
-      <text v-if="applicationLoadingMore">正在加载更多投递记录</text>
-      <button v-else-if="applicationLoadMoreFailed" class="ny-plain-button" aria-label="重新加载更多投递记录" @tap="loadMoreApplicationRecords">重新加载更多投递记录</button>
-      <text v-else-if="!applicationPagination.hasMore">已加载全部投递记录</text>
-    </view>
+      <view class="records-page__list-stage" :class="{ 'is-refreshing': refreshFeedback.state.value !== 'idle' }">
+        <view v-if="refreshFeedback.state.value !== 'idle'" class="records-page__refresh-feedback" role="status" :aria-label="refreshFeedback.state.value === 'loading' ? '正在刷新记录列表' : '记录刷新成功'">
+          <view v-if="refreshFeedback.state.value === 'loading'" class="records-page__refresh-dots" aria-hidden="true">
+            <view class="records-page__refresh-dot" />
+            <view class="records-page__refresh-dot" />
+            <view class="records-page__refresh-dot" />
+          </view>
+          <text v-else>记录刷新成功</text>
+        </view>
 
-    <view v-if="activeTab === '面试' && activeScene.items.length > 0 && !recordLoading && !recordNotice" class="records-page__load-more" role="status" aria-live="polite">
-      <text v-if="interviewLoadingMore">正在加载更多面试记录</text>
-      <button v-else-if="interviewLoadMoreFailed" class="ny-plain-button" aria-label="重新加载更多面试记录" @tap="loadMoreInterviewRecords">重新加载更多面试记录</button>
-      <text v-else-if="!interviewPagination.hasMore">已加载全部面试记录</text>
-    </view>
+        <view v-if="recordLoading && !hasLoadedRecords" role="status" aria-label="正在同步记录" />
+        <RuntimeState v-else-if="errorCopy" class="records-page__state" :copy="errorCopy" @action="refreshRecords" />
+        <RuntimeState v-else-if="emptyCopy" class="records-page__state" :copy="emptyCopy" illustrated-empty />
+
+        <view v-else-if="!recordNotice" class="records-page__group" role="list" :aria-label="`${activeTab}记录`">
+          <view v-for="group in recordDateGroups" :key="group.key" class="records-page__date-group">
+            <text class="records-page__date-title">{{ group.title }}</text>
+            <RecordCard
+              v-for="item in group.items"
+              :key="item.record.id"
+              :item="item.record"
+              @tap="openDetail(item.record.id)"
+            />
+          </view>
+        </view>
+
+        <view
+          v-if="(activeTab === '全部' || activeTab === '投递') && activeScene.items.length > 0 && !recordLoading && !recordNotice"
+          class="records-page__load-more"
+          role="status"
+          aria-live="polite"
+        >
+          <text v-if="applicationLoadingMore">正在加载更多投递记录</text>
+          <button v-else-if="applicationLoadMoreFailed" class="ny-plain-button" aria-label="重新加载更多投递记录" @tap="loadMoreApplicationRecords">重新加载更多投递记录</button>
+          <text v-else-if="!applicationPagination.hasMore">已加载全部投递记录</text>
+        </view>
+
+        <view v-if="activeTab === '面试' && activeScene.items.length > 0 && !recordLoading && !recordNotice" class="records-page__load-more" role="status" aria-live="polite">
+          <text v-if="interviewLoadingMore">正在加载更多面试记录</text>
+          <button v-else-if="interviewLoadMoreFailed" class="ny-plain-button" aria-label="重新加载更多面试记录" @tap="loadMoreInterviewRecords">重新加载更多面试记录</button>
+          <text v-else-if="!interviewPagination.hasMore">已加载全部面试记录</text>
+        </view>
+      </view>
+    </scroll-view>
   </view>
 </template>
 
@@ -178,7 +201,9 @@ function clearRefreshPromise(promise: Promise<void>) {
 .records-page {
   --records-list-gap: var(--ny-space-3);
 
-  min-height: 100vh;
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
   padding: 0;
   background: var(--ny-color-page-bg);
 }
@@ -223,6 +248,95 @@ function clearRefreshPromise(promise: Promise<void>) {
   flex: 0 0 196rpx;
   margin: 0;
 }
+
+.records-page__toolbar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.records-page__refresh-control {
+  display: flex;
+  width: 56rpx;
+  height: 56rpx;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-color-filter-bg);
+  color: var(--ny-color-text-secondary);
+  padding: 0;
+}
+
+.records-page__refresh-control::after {
+  border: 0;
+}
+
+.records-page__refresh-icon {
+  position: relative;
+  width: 29rpx;
+  height: 29rpx;
+  border: 4rpx solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+
+.records-page__refresh-icon::after {
+  position: absolute;
+  top: 0;
+  right: -4rpx;
+  width: 10rpx;
+  height: 10rpx;
+  border-top: 4rpx solid currentColor;
+  border-right: 4rpx solid currentColor;
+  content: '';
+  transform: rotate(108deg);
+}
+
+.records-page__scroll {
+  min-height: 0;
+  flex: 1;
+}
+
+.records-page__list-stage {
+  position: relative;
+}
+
+.records-page__list-stage.is-refreshing {
+  padding-top: 64rpx;
+}
+
+.records-page__refresh-feedback {
+  display: flex;
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 64rpx;
+  align-items: center;
+  justify-content: center;
+  background: var(--ny-color-page-bg);
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
+}
+
+.records-page__refresh-dots {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.records-page__refresh-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: #C8CDD1;
+  animation: records-page-refresh-dot 1s ease-in-out infinite;
+}
+
+.records-page__refresh-dot:nth-child(2) { animation-delay: 0.16s; }
+.records-page__refresh-dot:nth-child(3) { animation-delay: 0.32s; }
 
 .records-page__toolbar :deep(.record-date-filter__bar) {
   min-height: 64rpx;
@@ -299,6 +413,11 @@ function clearRefreshPromise(promise: Promise<void>) {
   color: var(--ny-color-text-secondary);
   font-size: var(--ny-font-assist-size);
   line-height: var(--ny-font-assist-line);
+}
+
+@keyframes records-page-refresh-dot {
+  0%, 60%, 100% { opacity: 0.35; transform: scale(0.8); }
+  30% { opacity: 1; transform: scale(1); }
 }
 
 .ny-large-text.records-page .records-page__group {

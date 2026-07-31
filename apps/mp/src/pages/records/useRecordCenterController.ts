@@ -17,6 +17,10 @@ export interface RecordDateRange {
   endDate?: string;
 }
 
+interface RefreshRecordDataOptions {
+  preserveContent?: boolean;
+}
+
 export function useRecordCenterController(activeTab: { value: RecordTab }) {
   const requestVersion = ref(0);
   const recordData = ref(getRecordData());
@@ -64,10 +68,10 @@ export function useRecordCenterController(activeTab: { value: RecordTab }) {
     interviewLoadingMore.value = false;
   }
 
-  async function refreshRecordData() {
+  async function refreshRecordData(options: RefreshRecordDataOptions = {}) {
     const currentRequestVersion = requestVersion.value + 1;
     requestVersion.value = currentRequestVersion;
-    recordLoading.value = true;
+    recordLoading.value = !options.preserveContent;
     applicationLoadMoreFailed.value = false;
     interviewLoadMoreFailed.value = false;
     const result = await loadRecordDataWithState({
