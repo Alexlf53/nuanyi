@@ -114,6 +114,7 @@ function openJobExpectations() {
             <text class="resume-page__experience-title">{{ item.organization }}</text>
             <text class="resume-page__meta">{{ item.title }} · {{ item.period }}</text>
             <text class="resume-page__body">{{ item.summary }}</text>
+            <text v-if="item.achievement" class="resume-page__body">工作成果：{{ item.achievement }}</text>
             <text v-if="item.performance" class="resume-page__body">工作业绩：{{ item.performance }}</text>
           </view>
           <text class="resume-page__chevron">›</text>
