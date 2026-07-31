@@ -126,7 +126,11 @@ export function toEnterpriseApplicationListItem(
   };
 }
 
-export function toEnterpriseApplicationDetail(application: ApplicationRecord, avatarUrl?: string) {
+export function toEnterpriseApplicationDetail(
+  application: ApplicationRecord,
+  avatarUrl?: string,
+  operatorNames: ReadonlyMap<string, string> = new Map(),
+) {
   const masked = toMaskedResumeSnapshot(application.resumeSnapshot);
   return {
     ...toEnterpriseApplicationListItem(application),
@@ -150,7 +154,12 @@ export function toEnterpriseApplicationDetail(application: ApplicationRecord, av
         downloadUrl: attachment.downloadUrl,
       })),
     },
-    statusHistory: application.statusHistory,
+    statusHistory: application.statusHistory.map((history) => ({
+      ...history,
+      ...(history.operatorId && operatorNames.has(history.operatorId)
+        ? { operatorName: operatorNames.get(history.operatorId) }
+        : {}),
+    })),
     viewedAt: application.viewedAt,
   };
 }

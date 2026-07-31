@@ -2,6 +2,7 @@ import type {
   EnterprisePublicTalentResumeExpectationDto,
   MiniappJobExpectationDto,
   MiniappJobExpectationPersistenceWriteDto,
+  ResumeJobExpectationDto,
 } from '@nuanyi/shared-kernel';
 
 export interface MiniappJobExpectationRow {
@@ -57,6 +58,14 @@ export class MiniappJobExpectationPrismaRepository {
       take: 3,
     });
     return rows.map(toEnterprisePublicResumeDto);
+  }
+
+  async listForResumeSnapshot(userId: string): Promise<ResumeJobExpectationDto[]> {
+    const rows = await this.prisma.miniappJobExpectation.findMany({
+      where: { userId },
+      orderBy: [{ isCurrent: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map(toResumeJobExpectationDto);
   }
 
   count(userId: string): Promise<number> {
@@ -147,6 +156,24 @@ function toEnterprisePublicResumeDto(row: MiniappJobExpectationRow): EnterpriseP
     ...(row.salaryExpectation === null ? {} : { salaryExpectation: row.salaryExpectation }),
     ...(row.salaryMin === null ? {} : { salaryMin: row.salaryMin.toNumber() }),
     ...(row.salaryMax === null ? {} : { salaryMax: row.salaryMax.toNumber() }),
+    ...(row.industries.length === 0 ? {} : { industries: row.industries }),
+  };
+}
+
+function toResumeJobExpectationDto(row: MiniappJobExpectationRow): ResumeJobExpectationDto {
+  return {
+    expectationId: row.id,
+    title: row.title,
+    ...(row.standardJobCode === null ? {} : { standardJobCode: row.standardJobCode }),
+    standardJobName: row.standardJobName,
+    provinceCode: row.provinceCode ?? undefined,
+    provinceName: row.provinceName ?? undefined,
+    cityCode: row.cityCode ?? undefined,
+    cityName: row.cityName ?? undefined,
+    salaryMin: row.salaryMin?.toNumber(),
+    salaryMax: row.salaryMax?.toNumber(),
+    cities: row.cities,
+    ...(row.salaryExpectation === null ? {} : { salaryExpectation: row.salaryExpectation }),
     ...(row.industries.length === 0 ? {} : { industries: row.industries }),
   };
 }

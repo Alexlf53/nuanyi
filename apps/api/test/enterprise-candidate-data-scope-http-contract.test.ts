@@ -44,6 +44,7 @@ async function enterpriseToken(prisma: PrismaService, baseUrl: string, companyId
       passwordSalt: password.passwordSalt,
       status: 'active',
       companyId,
+      displayName: '企业审核操作人',
     },
   });
   const role = await prisma.rbacRole.findFirstOrThrow({
@@ -58,6 +59,29 @@ async function enterpriseToken(prisma: PrismaService, baseUrl: string, companyId
   });
   assert.equal(login.status, 201, JSON.stringify(login.body));
   return { accountId: account.id, token: login.body.token };
+}
+
+async function miniappToken(prisma: PrismaService, baseUrl: string, userId: string) {
+  const password = createPasswordHash('123456');
+  const phone = `1${String(Date.now() + Math.floor(Math.random() * 999)).slice(-10)}`;
+  await prisma.authAccount.create({
+    data: {
+      surface: 'miniapp',
+      accountKey: userId,
+      userId,
+      phone,
+      passwordHash: password.passwordHash,
+      passwordSalt: password.passwordSalt,
+      status: 'active',
+    },
+  });
+  const login = await request<{ token: string }>(baseUrl, '/api/v1/miniapp/auth/login/password', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ phone, password: '123456' }),
+  });
+  assert.equal(login.status, 201, JSON.stringify(login.body));
+  return login.body.token;
 }
 
 function jobData(id: string, companyId: string, jobCatalogLeafId: string) {
@@ -111,13 +135,18 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
   const jobId = `candidate-scope-job-${suffix}`;
   const applicationId = `candidate-scope-application-${suffix}`;
   const candidateId = `candidate-scope-user-${suffix}`;
+  const snapshotCandidateId = `candidate-scope-snapshot-user-${suffix}`;
+  const snapshotJobId = `candidate-scope-snapshot-job-${suffix}`;
   const runtime = await boot();
   const accounts: string[] = [];
+  let snapshotApplicationId: string | undefined;
 
   try {
     const owner = await enterpriseToken(runtime.prisma, runtime.baseUrl, companyId);
     const other = await enterpriseToken(runtime.prisma, runtime.baseUrl, otherCompanyId);
-    accounts.push(owner.accountId, other.accountId);
+    const snapshotMiniappToken = await miniappToken(runtime.prisma, runtime.baseUrl, snapshotCandidateId);
+    const snapshotAccount = await runtime.prisma.authAccount.findUniqueOrThrow({ where: { accountKey: snapshotCandidateId } });
+    accounts.push(owner.accountId, other.accountId, snapshotAccount.id);
     await approveCompany(runtime.prisma, companyId);
     await approveCompany(runtime.prisma, otherCompanyId);
     await runtime.prisma.companyMemberProfile.create({ data: { companyId, tierCode: 'super', tierUpdatedAt: new Date() } });
@@ -129,6 +158,54 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
       where: { id: 'JC-001-001-001' },
       select: { id: true, level1Name: true, level2Name: true, name: true },
     });
+    await runtime.prisma.candidateProfile.create({ data: {
+      userId: snapshotCandidateId,
+      resume: { resumeId: `resume-snapshot-${suffix}`, userId: snapshotCandidateId, basicInfo: { name: '快照合同候选人' }, disabilityInfo: { disabilityAuthStatus: 'approved' }, jobExpectations: [], experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] }, accessibilityTags: [], attachments: [], completenessScore: 100, missingRequiredFields: [], updatedAt: '2026-07-23T09:00:00.000Z' },
+    } });
+    await runtime.prisma.disabilityCertificationApplication.create({ data: {
+      id: `snapshot-certification-${suffix}`,
+      auditTaskId: `snapshot-certification-task-${suffix}`,
+      auditType: 'disability_certificate',
+      userId: snapshotCandidateId,
+      applicantName: '快照合同候选人',
+      applicantRealName: '快照合同候选人',
+      disabilityType: '视力残疾',
+      disabilityLevel: '三级',
+      certificateNumber: `snapshot-cert-${suffix}`,
+      certificateNumberMasked: 'snapshot-cert',
+      status: 'approved',
+      submittedAt: new Date('2026-07-23T08:00:00.000Z'),
+      reviewedAt: new Date('2026-07-23T08:30:00.000Z'),
+      latestUpdatedAt: new Date('2026-07-23T08:30:00.000Z'),
+    } });
+    await runtime.prisma.miniappJobExpectation.create({
+      data: {
+        userId: snapshotCandidateId,
+        title: '快照正式期望',
+        standardJobCode: 'OCC-CS-001',
+        standardJobName: catalogLeaf.name,
+        jobCatalogLeafId: catalogLeaf.id,
+        jobCatalogLevel1Name: catalogLeaf.level1Name,
+        jobCatalogLevel2Name: catalogLeaf.level2Name,
+        provinceCode: '330000',
+        provinceName: '浙江省',
+        cityCode: '330100',
+        cityName: '杭州市',
+        cities: ['杭州市'],
+        salaryMin: 5000,
+        salaryMax: 8000,
+        industries: ['互联网'],
+        isCurrent: true,
+      },
+    });
+    await runtime.prisma.job.create({ data: jobData(snapshotJobId, companyId, catalogLeaf.id) });
+    const snapshotApplication = await request<{ data: { applicationId: string } }>(runtime.baseUrl, '/api/v1/miniapp/applications', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${snapshotMiniappToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ jobId: snapshotJobId }),
+    });
+    assert.equal(snapshotApplication.status, 201, JSON.stringify(snapshotApplication.body));
+    snapshotApplicationId = snapshotApplication.body.data.applicationId;
     await runtime.prisma.miniappJobExpectation.create({
       data: {
         userId: candidateId,
@@ -188,7 +265,7 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
     );
     await runtime.prisma.file.create({
       data: {
-        id: `miniapp-profile-avatar-${candidateId}`,
+        id: `avatar-file-${candidateId}-${suffix}`,
         fileName: avatar.fileName,
         mimeType: avatar.mimeType,
         fileSize: avatar.fileSize,
@@ -198,7 +275,7 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
         purpose: 'profile_avatar',
       },
     });
-    await runtime.prisma.materialContent.create({ data: { fileId: `miniapp-profile-avatar-${candidateId}`, bytes: pngBytes, mimeType: 'image/png' } });
+    await runtime.prisma.materialContent.create({ data: { fileId: `avatar-file-${candidateId}-${suffix}`, bytes: pngBytes, mimeType: 'image/png' } });
 
     const ownerApplicationDetail = await request<{ success: true; data: { resumeSnapshot: { basicInfo: { avatarUrl?: string } } } }>(
       runtime.baseUrl,
@@ -209,7 +286,7 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
     assert.equal(ownerApplicationDetail.body.data.resumeSnapshot.basicInfo.mobile, '138********');
     assert.equal(ownerApplicationDetail.body.data.resumeSnapshot.basicInfo.wechat, 'lin********');
     const avatarUrl = ownerApplicationDetail.body.data.resumeSnapshot.basicInfo.avatarUrl;
-    assert.equal(avatarUrl, `/api/v1/materials/miniapp-profile-avatar-${candidateId}/enterprise`);
+    assert.equal(avatarUrl, `/api/v1/materials/avatar-file-${candidateId}-${suffix}/enterprise`);
     const avatarRead = await fetch(`${runtime.baseUrl}${avatarUrl}`, {
       headers: { authorization: `Bearer ${owner.token}` },
     });
@@ -217,7 +294,38 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
     assert.equal(avatarRead.headers.get('content-type'), 'image/png');
     assert.deepEqual(Buffer.from(await avatarRead.arrayBuffer()), pngBytes);
 
-    await runtime.prisma.file.delete({ where: { id: `miniapp-profile-avatar-${candidateId}` } });
+    const markedViewed = await request(runtime.baseUrl, `/api/v1/enterprise/applications/${applicationId}/actions/mark-viewed`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${owner.token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ remark: '企业查看简历' }),
+    });
+    assert.equal(markedViewed.status, 201, JSON.stringify(markedViewed.body));
+    const viewedDetail = await request<{ data: { statusHistory: Array<{ operatorId?: string; operatorName?: string }> } }>(
+      runtime.baseUrl,
+      `/api/v1/enterprise/applications/${applicationId}`,
+      { headers: { authorization: `Bearer ${owner.token}` } },
+    );
+    assert.equal(viewedDetail.status, 200, JSON.stringify(viewedDetail.body));
+    assert.equal(viewedDetail.body.data.statusHistory.at(-1)?.operatorId, owner.accountId);
+    assert.equal(viewedDetail.body.data.statusHistory.at(-1)?.operatorName, '企业审核操作人');
+
+    const snapshotViewed = await request(runtime.baseUrl, `/api/v1/enterprise/applications/${snapshotApplicationId}/actions/mark-viewed`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${owner.token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ remark: '查看新投递' }),
+    });
+    assert.equal(snapshotViewed.status, 201, JSON.stringify(snapshotViewed.body));
+    const snapshotDetail = await request<{ data: { resumeSnapshot: { jobExpectations: Array<{ title: string; standardJobCode?: string }> }; statusHistory: Array<{ operatorName?: string }> } }>(
+      runtime.baseUrl,
+      `/api/v1/enterprise/applications/${snapshotApplicationId}`,
+      { headers: { authorization: `Bearer ${owner.token}` } },
+    );
+    assert.equal(snapshotDetail.status, 200, JSON.stringify(snapshotDetail.body));
+    assert.equal(snapshotDetail.body.data.resumeSnapshot.jobExpectations[0]?.title, '快照正式期望');
+    assert.equal(snapshotDetail.body.data.resumeSnapshot.jobExpectations[0]?.standardJobCode, 'OCC-CS-001');
+    assert.equal(snapshotDetail.body.data.statusHistory.at(-1)?.operatorName, '企业审核操作人');
+
+    await runtime.prisma.file.delete({ where: { id: `avatar-file-${candidateId}-${suffix}` } });
     const noAvatarDetail = await request<{ success: true; data: { resumeSnapshot: { basicInfo: { avatarUrl?: string } } } }>(
       runtime.baseUrl,
       `/api/v1/enterprise/applications/${applicationId}`,
@@ -249,7 +357,7 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
       { headers: { authorization: `Bearer ${owner.token}` } },
     );
     assert.equal(ownerList.status, 200, JSON.stringify(ownerList.body));
-    assert.deepEqual(ownerList.body.data.items.map((item) => item.candidateId), [candidateId]);
+    assert.deepEqual(ownerList.body.data.items.map((item) => item.candidateId).sort(), [candidateId, snapshotCandidateId].sort());
 
     const byJobDetail = await request<{ data: { mobile?: string; wechat?: string } }>(runtime.baseUrl, `/api/v1/enterprise/candidates/by-job/${candidateId}`, { headers: { authorization: `Bearer ${owner.token}` } });
     assert.equal(byJobDetail.status, 200, JSON.stringify(byJobDetail.body));
@@ -276,10 +384,17 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
   } finally {
     await runtime.prisma.file.deleteMany({ where: { id: { contains: candidateId } } });
     await runtime.prisma.materialContent.deleteMany({ where: { fileId: { contains: candidateId } } });
-    await runtime.prisma.application.deleteMany({ where: { id: applicationId } });
-    await runtime.prisma.candidateProfile.deleteMany({ where: { userId: candidateId } });
+    await runtime.prisma.applicationStatusHistory.deleteMany({ where: { applicationId: { in: [applicationId, ...(snapshotApplicationId ? [snapshotApplicationId] : [])] } } });
+    await runtime.prisma.applicationLeadFollowRecord.deleteMany({ where: { lead: { applicationId: { in: [applicationId, ...(snapshotApplicationId ? [snapshotApplicationId] : [])] } } } });
+    await runtime.prisma.applicationLead.deleteMany({ where: { applicationId: { in: [applicationId, ...(snapshotApplicationId ? [snapshotApplicationId] : [])] } } });
+    await runtime.prisma.interviewStatusHistory.deleteMany({ where: { interview: { applicationId: { in: [applicationId, ...(snapshotApplicationId ? [snapshotApplicationId] : [])] } } } });
+    await runtime.prisma.interview.deleteMany({ where: { applicationId: { in: [applicationId, ...(snapshotApplicationId ? [snapshotApplicationId] : [])] } } });
+    await runtime.prisma.application.deleteMany({ where: { id: { in: [applicationId, ...(snapshotApplicationId ? [snapshotApplicationId] : [])] } } });
+    await runtime.prisma.disabilityCertificationApplication.deleteMany({ where: { userId: snapshotCandidateId } });
+    await runtime.prisma.miniappJobExpectation.deleteMany({ where: { userId: { in: [candidateId, snapshotCandidateId] } } });
+    await runtime.prisma.candidateProfile.deleteMany({ where: { userId: { in: [candidateId, snapshotCandidateId] } } });
     await runtime.prisma.companyMemberProfile.deleteMany({ where: { companyId: companyId } });
-    await runtime.prisma.job.deleteMany({ where: { id: jobId } });
+    await runtime.prisma.job.deleteMany({ where: { id: { in: [jobId, snapshotJobId] } } });
     await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId: { in: [companyId, otherCompanyId] } } });
     await runtime.prisma.authSession.deleteMany({ where: { accountId: { in: accounts } } });
     await runtime.prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accounts } } });

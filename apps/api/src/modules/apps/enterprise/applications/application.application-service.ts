@@ -87,7 +87,11 @@ export class EnterpriseApplicationApplicationService {
   ): Promise<EnterpriseApplicationDetailDto> {
     try {
       const application = await this.domainService.getEnterpriseApplicationRead(scope, applicationId);
-      return toEnterpriseApplicationDetail(application, await this.findAvatarUrl(application.userId));
+      const [avatarUrl, operatorNames] = await Promise.all([
+        this.findAvatarUrl(application.userId),
+        this.findStatusHistoryOperatorNames(application.statusHistory.map((history) => history.operatorId)),
+      ]);
+      return toEnterpriseApplicationDetail(application, avatarUrl, operatorNames);
     } catch (error) {
       return await mapEnterpriseApplicationActionError(this.domainService, applicationId, error);
     }
@@ -97,14 +101,26 @@ export class EnterpriseApplicationApplicationService {
     if (!this.prisma) return undefined;
     const avatar = await this.prisma.file.findFirst({
       where: {
-        id: `miniapp-profile-avatar-${userId}`,
         ownerType: 'user',
         ownerId: userId,
         purpose: 'profile_avatar',
       },
+      orderBy: { createdAt: 'desc' },
       select: { id: true },
     });
-    return avatar ? `/api/v1/materials/${encodeURIComponent(avatar.id)}/enterprise` : undefined;
+    if (!avatar) return undefined;
+    const content = await this.prisma.materialContent.findUnique({ where: { fileId: avatar.id }, select: { fileId: true } });
+    return content ? `/api/v1/materials/${encodeURIComponent(content.fileId)}/enterprise` : undefined;
+  }
+
+  private async findStatusHistoryOperatorNames(operatorIds: Array<string | undefined>): Promise<Map<string, string>> {
+    if (!this.prisma) return new Map();
+    const ids = [...new Set(operatorIds.filter((operatorId): operatorId is string => Boolean(operatorId && operatorId !== 'system')))];
+    const accounts = await this.prisma.authAccount.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, displayName: true },
+    });
+    return new Map(accounts.flatMap((account) => account.displayName ? [[account.id, account.displayName] as const] : []));
   }
 
   markNotSuitable(

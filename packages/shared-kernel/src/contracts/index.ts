@@ -1777,6 +1777,7 @@ export interface ApplicationStatusHistoryDto {
   toStatus: ApplicationStatus;
   sourceType: 'enterprise' | 'platform' | 'system';
   operatorId?: string;
+  operatorName?: string;
   remark?: string;
   createdAt: string;
 }

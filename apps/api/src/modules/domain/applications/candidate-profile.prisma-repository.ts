@@ -103,8 +103,9 @@ export class CandidateProfilePrismaRepository {
   }
 
   async getApplicationEligibility(userId: string): Promise<RuntimeCandidateApplicationEligibility> {
-    const [resume, certification] = await Promise.all([
+    const [resume, jobExpectations, certification] = await Promise.all([
       this.get(userId),
+      this.jobExpectations.listForResumeSnapshot(userId),
       this.prisma.disabilityCertificationApplication.findFirst({
         where: { userId, status: AuditStatus.Approved },
         orderBy: { latestUpdatedAt: 'desc' },
@@ -112,6 +113,9 @@ export class CandidateProfilePrismaRepository {
       }),
     ]);
 
-    return { resume, hasApprovedDisabilityCertification: Boolean(certification) };
+    return {
+      resume: resume ? { ...resume, jobExpectations } : null,
+      hasApprovedDisabilityCertification: Boolean(certification),
+    };
   }
 }
