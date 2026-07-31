@@ -14,11 +14,11 @@ export class TalentResumeReadApplicationService {
       throw new NotFoundException('候选人不存在');
     }
 
-    return toEnterprisePublicTalentResume(candidateId, candidate.resume, candidate.avatarFileId);
+    return toEnterprisePublicTalentResume(candidateId, candidate.resume, candidate.avatarFileId, candidate.certificationStatus);
   }
 }
 
-function toEnterprisePublicTalentResume(candidateId: string, resume: ResumeRecord, avatarFileId?: string): EnterprisePublicTalentResumeDto {
+function toEnterprisePublicTalentResume(candidateId: string, resume: ResumeRecord, avatarFileId?: string, certificationStatus?: string): EnterprisePublicTalentResumeDto {
   return {
     candidateId,
     candidateName: resume.basicInfo.name,
@@ -26,8 +26,8 @@ function toEnterprisePublicTalentResume(candidateId: string, resume: ResumeRecor
     jobExpectations: resume.jobExpectations.map((expectation) => ({ ...expectation })),
     highestEducation: resume.basicInfo.highestEducation,
     workYears: resume.basicInfo.workYears,
-    ...(resume.disabilityInfo.disabilityAuthStatus
-      ? { certificationStatus: getMiniappDisabilityCertificationStatusMeta(resume.disabilityInfo.disabilityAuthStatus) }
+    ...(certificationStatus
+      ? { certificationStatus: getMiniappDisabilityCertificationStatusMeta(certificationStatus) }
       : {}),
     disabilityInfo: {
       disabilityType: resume.disabilityInfo.disabilityType,
@@ -36,6 +36,11 @@ function toEnterprisePublicTalentResume(candidateId: string, resume: ResumeRecor
     accessibilityTags: resume.accessibilityTags,
     skills: resume.experienceSummary.skills,
     educationExperiences: resume.experienceSummary.educationExperiences.map((item) => ({ ...item })),
-    workExperiences: resume.experienceSummary.workExperiences.map((item) => ({ ...item })),
+    workExperiences: resume.experienceSummary.workExperiences.map((item) => {
+      if (item.isCurrent) {
+        return { ...item, endMonth: '至今' };
+      }
+      return { ...item };
+    }),
   };
 }
