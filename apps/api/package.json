@@ -16,7 +16,6 @@
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate --schema ../../prisma/schema.prisma",
-    "prisma:verify-interview-fields": "node scripts/verify-prisma-interview-fields.mjs",
     "administrative-divisions:sync": "tsx scripts/sync-administrative-divisions.ts",
     "test:administrative-divisions": "tsx test/administrative-divisions-contract.test.ts",
     "test:http:administrative-divisions": "tsx test/administrative-divisions-http.contract.test.ts"
