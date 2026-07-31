@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 
 import { PrismaService } from '../database/prisma.service';
 
@@ -6,7 +7,6 @@ export interface CompanyAlbumFileInput {
   uploadToken: string;
   fileId: string;
   fileName: string;
-  fileUrl: string;
   mimeType: string;
   fileSize: number;
 }
@@ -39,6 +39,7 @@ export class CompanyAlbumPrismaRepository {
 
   async create(companyId: string, input: CompanyAlbumFileInput) {
     return this.prisma.$transaction(async (tx) => {
+      const albumItemId = randomUUID();
       const lastItem = await tx.companyAlbumItem.findFirst({
         where: { companyId },
         orderBy: { displayOrder: 'desc' },
@@ -49,7 +50,7 @@ export class CompanyAlbumPrismaRepository {
           fileName: input.fileName,
           mimeType: input.mimeType,
           fileSize: input.fileSize,
-          publicUrl: input.fileUrl,
+          publicUrl: `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}/album/${encodeURIComponent(albumItemId)}/file`,
           ownerType: 'company',
           ownerId: companyId,
           purpose: 'company_album',
@@ -57,6 +58,7 @@ export class CompanyAlbumPrismaRepository {
       });
       return tx.companyAlbumItem.create({
         data: {
+          id: albumItemId,
           companyId,
           fileId: input.fileId,
           uploadToken: input.uploadToken,

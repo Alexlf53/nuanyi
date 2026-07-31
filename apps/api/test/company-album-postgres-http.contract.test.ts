@@ -42,6 +42,28 @@ function companyHeaders(companyId: string) {
   };
 }
 
+function commitBody(file: {
+  uploadToken: string;
+  fileId: string;
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+}) {
+  return {
+    uploadToken: file.uploadToken,
+    fileId: file.fileId,
+    fileName: file.fileName,
+    mimeType: file.mimeType,
+    fileSize: file.fileSize,
+  };
+}
+
+function pngBytes(size: number): Buffer {
+  const bytes = Buffer.alloc(size);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(bytes);
+  return bytes;
+}
+
 async function createApp(): Promise<{ app: INestApplication; baseUrl: string; prisma: PrismaService }> {
   const app = await NestFactory.create(AppModule, { logger: false });
   app.setGlobalPrefix('api/v1');
@@ -108,7 +130,7 @@ async function prepareAndSubmit(
   const upload = await fetch(`${baseUrl}${prepared.body.data.uploadUrl}`, {
     method: 'POST',
     headers: { 'content-type': 'application/octet-stream', 'x-upload-token': prepared.body.data.headers['x-upload-token'] },
-    body: Buffer.alloc(prepared.body.data.fileSize),
+    body: pngBytes(prepared.body.data.fileSize),
   });
   assert.equal(upload.status, 201);
 
@@ -118,7 +140,7 @@ async function prepareAndSubmit(
     {
       method: 'POST',
       headers: { ...companyHeaders(companyId), 'content-type': 'application/json' },
-      body: JSON.stringify(prepared.body.data),
+      body: JSON.stringify(commitBody(prepared.body.data)),
     },
   );
   assert.equal(submitted.status, 201);
@@ -139,6 +161,8 @@ async function main() {
   try {
     await createEnterpriseSession(firstRuntime.prisma, firstRuntime.baseUrl, companyId);
     await createEnterpriseSession(firstRuntime.prisma, firstRuntime.baseUrl, otherCompanyId);
+    await seedApprovedCompany(firstRuntime.prisma, companyId);
+    await seedApprovedCompany(firstRuntime.prisma, otherCompanyId);
     const unauthenticated = await requestJson<ApiError>(
       firstRuntime.baseUrl,
       '/api/v1/enterprise/company/album',
@@ -167,9 +191,8 @@ async function main() {
       firstRuntime.prisma.file.count({ where: { ownerId: companyId, purpose: 'company_album' } }),
     ]);
     for (const body of [
-      rejectedPreparation.body.data,
-      { ...rejectedPreparation.body.data, fileUrl: `/materials/dev/${encodeURIComponent(companyId)}/forged.png` },
-      { ...rejectedPreparation.body.data, fileName: 'forged.png' },
+      commitBody(rejectedPreparation.body.data),
+      { ...commitBody(rejectedPreparation.body.data), fileName: 'forged.png' },
     ]) {
       const rejected = await requestJson<ApiError>(firstRuntime.baseUrl, '/api/v1/enterprise/company/album', {
         method: 'POST', headers: { ...companyHeaders(companyId), 'content-type': 'application/json' }, body: JSON.stringify(body),
@@ -188,12 +211,12 @@ async function main() {
     );
     const uploaded = uploadedPreparation.body.data;
     const rawUpload = await fetch(`${firstRuntime.baseUrl}${uploaded.uploadUrl}`, {
-      method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-upload-token': uploaded.headers['x-upload-token'] }, body: Buffer.alloc(1024),
+      method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-upload-token': uploaded.headers['x-upload-token'] }, body: pngBytes(1024),
     });
     assert.equal(rawUpload.status, 201);
     for (const body of [
-      { ...uploaded, fileUrl: `/materials/dev/${encodeURIComponent(companyId)}/wrong.png` },
-      { ...uploaded, fileName: 'wrong.png' },
+      { ...commitBody(uploaded), fileId: 'wrong-file-id' },
+      { ...commitBody(uploaded), fileName: 'wrong.png' },
     ]) {
       const rejected = await requestJson<ApiError>(firstRuntime.baseUrl, '/api/v1/enterprise/company/album', {
         method: 'POST', headers: { ...companyHeaders(companyId), 'content-type': 'application/json' }, body: JSON.stringify(body),
@@ -205,7 +228,7 @@ async function main() {
       ]), beforeRejected);
     }
     const acceptedUploaded = await requestJson<ApiSuccess<CompanyAlbumItem>>(firstRuntime.baseUrl, '/api/v1/enterprise/company/album', {
-      method: 'POST', headers: { ...companyHeaders(companyId), 'content-type': 'application/json' }, body: JSON.stringify(uploaded),
+      method: 'POST', headers: { ...companyHeaders(companyId), 'content-type': 'application/json' }, body: JSON.stringify(commitBody(uploaded)),
     });
     assert.equal(acceptedUploaded.status, 201);
     const cleanupAccepted = await fetch(`${firstRuntime.baseUrl}/api/v1/enterprise/company/album/${acceptedUploaded.body.data.albumItemId}`, {
@@ -218,7 +241,12 @@ async function main() {
     const firstFile = await fetch(`${firstRuntime.baseUrl}${first.readUrl}`, { headers: companyHeaders(companyId) });
     assert.equal(firstFile.status, 200);
     assert.equal(firstFile.headers.get('content-type'), 'image/png');
-    assert.deepEqual(Buffer.from(await firstFile.arrayBuffer()), Buffer.alloc(1024));
+    assert.deepEqual(Buffer.from(await firstFile.arrayBuffer()), pngBytes(1024));
+    const persistedFile = await firstRuntime.prisma.file.findUnique({ where: { id: first.fileId }, select: { publicUrl: true } });
+    assert.equal(persistedFile?.publicUrl, `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}/album/${encodeURIComponent(first.albumItemId)}/file`);
+    const publicFile = await fetch(`${firstRuntime.baseUrl}/api/v1/miniapp/companies/${encodeURIComponent(companyId)}/album/${encodeURIComponent(first.albumItemId)}/file`);
+    assert.equal(publicFile.status, 200);
+    assert.deepEqual(Buffer.from(await publicFile.arrayBuffer()), pngBytes(1024));
     const second = await prepareAndSubmit(firstRuntime.baseUrl, companyId, 'second.png');
 
     const listed = await requestJson<ApiSuccess<{ items: CompanyAlbumItem[] }>>(
@@ -306,6 +334,7 @@ async function main() {
   } finally {
     const prisma = secondRuntime?.prisma ?? firstRuntime.prisma;
     const companyIds = [companyId, otherCompanyId];
+    await prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId: { in: companyIds } } });
     await prisma.companyAlbumItem.deleteMany({ where: { companyId: { in: companyIds } } });
     await prisma.file.deleteMany({ where: { ownerId: { in: companyIds }, purpose: 'company_album' } });
     await prisma.authSession.deleteMany({ where: { companyId: { in: companyIds } } });
@@ -318,6 +347,33 @@ async function main() {
     process.env.NUNYI_API_SESSION_SOURCE_MODE = originalMode;
     process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = originalSeedFlag;
   }
+}
+
+async function seedApprovedCompany(prisma: PrismaService, companyId: string): Promise<void> {
+  const now = new Date();
+  await prisma.companyOnboardingAuditTask.create({
+    data: {
+      id: `company-album-onboarding-${companyId}`,
+      auditType: 'company_onboarding',
+      companyId,
+      adminMobile: '13812345678',
+      companyName: '企业相册合同企业',
+      unifiedSocialCreditCode: `credit-${randomUUID()}`,
+      legalPersonName: '负责人',
+      companyNature: 'private',
+      industry: 'internet',
+      registeredAddress: '杭州',
+      accessibilityTags: [],
+      recruitmentContactName: '招聘负责人',
+      recruitmentContactMobile: '13812345678',
+      companyBenefits: [],
+      authStatus: 'approved',
+      status: 'approved',
+      submittedAt: now,
+      latestUpdatedAt: now,
+      uniqueKey: `company-album-${companyId}`,
+    },
+  });
 }
 
 void main().then(() => {

@@ -62,7 +62,6 @@ export class MiniappCompanyPublicDetailApplicationService {
     }
     return this.materialAccessService.resolvePublishedCompanyAlbumFile({
       fileId: item.fileId,
-      fileUrl: item.file.publicUrl,
     });
   }
 

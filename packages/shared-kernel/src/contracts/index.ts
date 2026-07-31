@@ -405,7 +405,6 @@ export interface CommitCompanyAlbumUploadRequestDto {
   uploadToken: string;
   fileId: string;
   fileName: string;
-  fileUrl: string;
   mimeType: string;
   fileSize: number;
 }

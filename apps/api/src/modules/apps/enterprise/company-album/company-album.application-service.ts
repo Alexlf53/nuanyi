@@ -76,16 +76,11 @@ export class EnterpriseCompanyAlbumApplicationService {
       mimeType: input.mimeType,
       fileSize: input.fileSize,
     });
-    const expectedFileUrl = `/materials/dev/${encodeURIComponent(session.companyId)}/${encodeURIComponent(input.fileName)}`;
-    if (input.fileUrl !== expectedFileUrl) {
-      throw createCompanyAlbumInvalidRequestError('企业相册文件地址无效');
-    }
 
     const created = await this.repository.create(session.companyId, {
       uploadToken: input.uploadToken,
       fileId: normalizeFileId(input.fileId),
       fileName: normalizeFileName(input.fileName),
-      fileUrl: normalizeFileUrl(input.fileUrl, session.companyId),
       mimeType: normalizeMimeType(input.mimeType),
       fileSize: normalizeFileSize(input.fileSize),
     });
@@ -166,15 +161,6 @@ function normalizeFileSize(fileSize: number): number {
     throw createCompanyAlbumInvalidRequestError('企业相册图片大小无效');
   }
   return fileSize;
-}
-
-function normalizeFileUrl(fileUrl: string, companyId: string): string {
-  const normalized = fileUrl?.trim();
-  const expectedPrefix = `/materials/dev/${encodeURIComponent(companyId)}/`;
-  if (!normalized?.startsWith(expectedPrefix)) {
-    throw createCompanyAlbumInvalidRequestError('企业相册文件地址无效');
-  }
-  return normalized;
 }
 
 function normalizeAlbumItemIds(albumItemIds: string[]): string[] {

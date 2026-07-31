@@ -7,7 +7,6 @@ import {
   DevMaterialUploadPreparation,
   MaterialAccessResolvedRoute,
   MaterialAccessRouteRequest,
-  isSafePublicMaterialUrl,
 } from './material-access';
 import { MaterialAccessPolicyService } from './material-access.policy';
 import { DevMaterialStorageService } from './dev-material-storage.service';
@@ -42,11 +41,7 @@ export class MaterialAccessService {
     });
   }
 
-  async resolvePublishedCompanyAlbumFile(input: { fileId: string; fileUrl: string }): Promise<MaterialAccessResolvedRoute> {
-    if (!isSafePublicMaterialUrl(input.fileUrl)) {
-      throw createAuthHttpException(403, 'MATERIAL_PUBLIC_ALBUM_INVALID', '公开企业相册材料无效');
-    }
-
+  async resolvePublishedCompanyAlbumFile(input: { fileId: string }): Promise<MaterialAccessResolvedRoute> {
     const stored = await this.devStorage.readByFileId(input.fileId);
     if (stored) {
       return { mode: 'content', bytes: stored.bytes, mimeType: stored.mimeType };

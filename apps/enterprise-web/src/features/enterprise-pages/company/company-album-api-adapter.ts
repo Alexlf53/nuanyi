@@ -39,7 +39,7 @@ export async function uploadCompanyAlbumFile(file: File, onProgress: (percent: n
   await uploadPreparedImage(prepared, file, onProgress);
   const payload: CommitCompanyAlbumUploadRequestDto = {
     uploadToken: prepared.uploadToken, fileId: prepared.fileId, fileName: prepared.fileName,
-    fileUrl: prepared.fileUrl, mimeType: prepared.mimeType, fileSize: prepared.fileSize,
+    mimeType: prepared.mimeType, fileSize: prepared.fileSize,
   };
   return requestEnterpriseApiData<CompanyAlbumItemDto>('/enterprise/company/album', {
     method: 'POST', body: JSON.stringify(payload), fallbackMessage,
