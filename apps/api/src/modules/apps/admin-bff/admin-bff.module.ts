@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { AdminApplicationLeadApplicationService } from '../admin/application-leads/application-lead.application-service';
 import { AdminApplicationLeadController } from '../admin/application-leads/application-lead.controller';
+import { AdminApplicationLeadResumeReadApplicationService } from '../admin/application-leads/application-lead-resume-read.application-service';
 import { AdminEntityAggregationApplicationService } from '../admin/entities/entity-aggregation.application-service';
 import { AdminEntityAggregationController } from '../admin/entities/entity-aggregation.controller';
 import { AdminInterviewApplicationService } from '../admin/interviews/interview.application-service';
@@ -33,6 +34,7 @@ import { AdminRbacApplicationService } from '../admin/rbac/rbac.application-serv
 import { AdminAccountController } from '../admin/rbac/admin-account.controller';
 import { AdminAccountPrismaRepository } from '../admin/rbac/admin-account.prisma-repository';
 import { AdminRbacController } from '../admin/rbac/rbac.controller';
+import { TalentResumeReadApplicationService } from '../enterprise/talent-search/talent-resume-read.application-service';
 import { AdminWorkbenchApplicationService } from '../admin/workbench/workbench.application-service';
 import { AdminWorkbenchController } from '../admin/workbench/workbench.controller';
 import { AdminCompanyOnboardingApplicationService } from '../admin/company-onboarding/company-onboarding.application-service';
@@ -91,6 +93,8 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     AdminDisabledMemberPrismaRepository,
     AdminJobPostingApplicationService,
     AdminApplicationLeadApplicationService,
+    AdminApplicationLeadResumeReadApplicationService,
+    TalentResumeReadApplicationService,
     AdminInterviewApplicationService,
     AdminAccountPrismaRepository,
     AdminRbacApplicationService,

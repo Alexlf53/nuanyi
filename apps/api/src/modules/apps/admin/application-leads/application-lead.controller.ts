@@ -1,7 +1,9 @@
 import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
+import { EnterprisePublicTalentResumeDto } from '@nuanyi/shared-kernel';
 import { AdminLeadQuery } from '../../../domain/applications/resume-lead.domain-service';
 import { AdminApplicationLeadApplicationService } from './application-lead.application-service';
+import { AdminApplicationLeadResumeReadApplicationService } from './application-lead-resume-read.application-service';
 import {
   AdminApplicationLeadDetailDto,
   AdminApplicationLeadListResponseDto,
@@ -19,6 +21,8 @@ export class AdminApplicationLeadController {
   constructor(
     @Inject(AdminApplicationLeadApplicationService)
     private readonly applicationService: AdminApplicationLeadApplicationService,
+    @Inject(AdminApplicationLeadResumeReadApplicationService)
+    private readonly resumeReadService: AdminApplicationLeadResumeReadApplicationService,
   ) {}
 
   @Get()
@@ -28,6 +32,15 @@ export class AdminApplicationLeadController {
     @Query() query: AdminLeadQuery,
   ): Promise<ApiResponseDto<AdminApplicationLeadListResponseDto>> {
     return ok(await this.applicationService.list(request.requestContext, query));
+  }
+
+  @Get(':leadId/resume')
+  @RequireRoutePermission('admin.applicationLeads.detail')
+  async getResume(
+    @Param('leadId') leadId: string,
+    @Req() request: { requestContext: RequestContext },
+  ): Promise<ApiResponseDto<EnterprisePublicTalentResumeDto>> {
+    return ok(await this.resumeReadService.get(request.requestContext, leadId));
   }
 
   @Get(':leadId')
