@@ -36,7 +36,17 @@ async function main() {
   try {
     const session = await createEnterpriseSession(prisma, baseUrl, companyId);
     accountId = session.accountId;
-    const logo = await prepare(baseUrl, session.token, 'logo.png', 'logo');
+    const unsupported = await request<ApiError>(baseUrl, '/api/v1/enterprise/company/files/logo/prepare', {
+      method: 'POST', headers: jsonBearer(session.token), body: JSON.stringify({ fileName: 'logo.gif', mimeType: 'image/gif', fileSize: 4 }),
+    });
+    assert.equal(unsupported.status, 400, JSON.stringify(unsupported.body));
+    assert.equal(unsupported.body.error.code, 'ENTERPRISE_COMPANY_CERTIFICATION_FILE_UNSUPPORTED_TYPE');
+    const oversized = await request<ApiError>(baseUrl, '/api/v1/enterprise/company/files/license/prepare', {
+      method: 'POST', headers: jsonBearer(session.token), body: JSON.stringify({ fileName: 'license.webp', mimeType: 'image/webp', fileSize: 10 * 1024 * 1024 + 1 }),
+    });
+    assert.equal(oversized.status, 400, JSON.stringify(oversized.body));
+    assert.equal(oversized.body.error.code, 'ENTERPRISE_COMPANY_CERTIFICATION_FILE_TOO_LARGE');
+    const logo = await prepare(baseUrl, session.token, 'logo.webp', 'logo', 'image/webp');
     const license = await prepare(baseUrl, session.token, 'license.png', 'license');
     const profile = companyProfile(logo, license);
 
@@ -67,8 +77,8 @@ async function main() {
     assert.equal(current.status, 200, JSON.stringify(current.body));
     const image = await fetch(`${baseUrl}${current.body.data.company.logoFile.fileUrl}`, { headers: bearer(session.token) });
     assert.equal(image.status, 200);
-    assert.equal(image.headers.get('content-type'), 'image/png');
-    assert.deepEqual(Buffer.from(await image.arrayBuffer()), Buffer.from([137, 80, 78, 71]));
+    assert.equal(image.headers.get('content-type'), 'image/webp');
+    assert.deepEqual(Buffer.from(await image.arrayBuffer()), Buffer.from([82, 73, 70, 70]));
 
     const resaved = await request<ApiSuccess<{ company: { logoFile: { fileUrl: string }; businessLicenseFile: { fileUrl: string } } }>>(
       baseUrl,
@@ -119,17 +129,19 @@ async function createEnterpriseSession(prisma: PrismaService, baseUrl: string, c
   return { accountId: account.id, token: login.body.token };
 }
 
-async function prepare(baseUrl: string, token: string, fileName: string, kind: 'logo' | 'license'): Promise<PreparedFile> {
+async function prepare(baseUrl: string, token: string, fileName: string, kind: 'logo' | 'license', mimeType = 'image/png'): Promise<PreparedFile> {
   const response = await request<ApiSuccess<PreparedFile>>(baseUrl, `/api/v1/enterprise/company/files/${kind}/prepare`, {
-    method: 'POST', headers: jsonBearer(token), body: JSON.stringify({ fileName, mimeType: 'image/png', fileSize: 4 }),
+    method: 'POST', headers: jsonBearer(token), body: JSON.stringify({ fileName, mimeType, fileSize: 4 }),
   });
   assert.equal(response.status, 201, JSON.stringify(response.body));
+  assert.deepEqual(response.body.data.allowedMimeTypes, ['image/jpeg', 'image/png', 'image/webp']);
+  assert.equal(response.body.data.maxFileSizeBytes, 10 * 1024 * 1024);
   return response.body.data;
 }
 
 async function upload(baseUrl: string, file: PreparedFile): Promise<void> {
   const response = await fetch(`${baseUrl}${file.uploadUrl}`, {
-    method: 'POST', headers: { 'content-type': file.mimeType, 'x-upload-token': file.uploadToken }, body: Buffer.from([137, 80, 78, 71]),
+    method: 'POST', headers: { 'content-type': file.mimeType, 'x-upload-token': file.uploadToken }, body: file.mimeType === 'image/webp' ? Buffer.from([82, 73, 70, 70]) : Buffer.from([137, 80, 78, 71]),
   });
   assert.equal(response.status, 201);
 }

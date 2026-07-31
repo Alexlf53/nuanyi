@@ -11,7 +11,7 @@ import {
   RiskScenario,
   RiskStatus,
 } from '../status';
-import type { CompanyAlbumDisplayMetaDto, CompanyBenefitDisplayMetaDto, CompanyTalentDevelopmentDisplayMetaDto } from '../contracts';
+import type { CompanyAlbumDisplayMetaDto, CompanyBenefitDisplayMetaDto, CompanyTalentDevelopmentDisplayMetaDto, EnterpriseCompanyCertificationFileUploadMetaDto } from '../contracts';
 
 export type StatusDomain =
   | 'audit'
@@ -548,6 +548,11 @@ export const companyAlbumDisplayMeta: CompanyAlbumDisplayMetaDto = {
   maxItems: 12,
   maxFileSizeBytes: 10 * 1024 * 1024,
   allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
+} as const;
+
+export const enterpriseCompanyCertificationFileUploadMeta: EnterpriseCompanyCertificationFileUploadMetaDto = {
+  maxFileSizeBytes: 10 * 1024 * 1024,
+  allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
 } as const;
 
 export const companyBenefitDisplayMeta: CompanyBenefitDisplayMetaDto = {

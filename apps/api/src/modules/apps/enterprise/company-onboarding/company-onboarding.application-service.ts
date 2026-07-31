@@ -1,5 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { BadRequestException } from '@nestjs/common';
+import { enterpriseCompanyCertificationFileUploadMeta } from '@nuanyi/shared-kernel';
 import {
   AccessibilityTag,
   CompanyOnboardingAuditTask,
@@ -403,6 +404,8 @@ export class EnterpriseCompanyOnboardingApplicationService {
         fileName,
         mimeType,
         fileSize,
+        allowedMimeTypes: [...enterpriseCompanyCertificationFileUploadMeta.allowedMimeTypes],
+        maxFileSizeBytes: enterpriseCompanyCertificationFileUploadMeta.maxFileSizeBytes,
       }),
       note: purpose === 'company_logo'
         ? '开发态企业 logo 上传准备口仅用于当前前端接线。'
@@ -414,7 +417,7 @@ export class EnterpriseCompanyOnboardingApplicationService {
 function normalizeEnterpriseCompanyFileName(fileName: string | undefined): string {
   const normalized = fileName?.trim() ?? '';
   if (!normalized || normalized.includes('/') || normalized.includes('\\')) {
-    throw new Error('企业文件名无效');
+    throw new BadRequestException({ success: false, error: { code: 'ENTERPRISE_COMPANY_CERTIFICATION_FILE_INVALID_NAME', message: '企业认证文件名无效' } });
   }
   return normalized;
 }
@@ -424,16 +427,18 @@ function normalizeEnterpriseCompanyFileMimeType(
   purpose: 'company_logo' | 'business_license',
 ): string {
   const normalized = mimeType?.trim() ?? '';
-  const allowed = ['image/png', 'image/jpeg'];
-  if (!allowed.includes(normalized)) {
-    throw new Error(purpose === 'company_logo' ? '企业 logo 格式无效' : '企业营业执照格式无效');
+  if (!enterpriseCompanyCertificationFileUploadMeta.allowedMimeTypes.includes(normalized)) {
+    throw new BadRequestException({ success: false, error: { code: 'ENTERPRISE_COMPANY_CERTIFICATION_FILE_UNSUPPORTED_TYPE', message: purpose === 'company_logo' ? '企业 Logo 仅支持 JPG、PNG、WEBP 格式' : '企业营业执照仅支持 JPG、PNG、WEBP 格式' } });
   }
   return normalized;
 }
 
 function normalizeEnterpriseCompanyFileSize(fileSize: number | undefined): number {
-  if (!Number.isFinite(fileSize) || !fileSize || fileSize <= 0 || fileSize > 4 * 1024 * 1024) {
-    throw new Error('企业文件大小无效');
+  if (!Number.isFinite(fileSize) || !fileSize || fileSize <= 0) {
+    throw new BadRequestException({ success: false, error: { code: 'ENTERPRISE_COMPANY_CERTIFICATION_FILE_INVALID_SIZE', message: '企业认证文件大小无效' } });
+  }
+  if (fileSize > enterpriseCompanyCertificationFileUploadMeta.maxFileSizeBytes) {
+    throw new BadRequestException({ success: false, error: { code: 'ENTERPRISE_COMPANY_CERTIFICATION_FILE_TOO_LARGE', message: '企业认证文件不能超过 10MB' } });
   }
   return Math.floor(fileSize);
 }

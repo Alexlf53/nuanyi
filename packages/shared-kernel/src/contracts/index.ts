@@ -373,6 +373,11 @@ export interface CompanyAlbumDisplayMetaDto {
   allowedMimeTypes: readonly string[];
 }
 
+export interface EnterpriseCompanyCertificationFileUploadMetaDto {
+  maxFileSizeBytes: number;
+  allowedMimeTypes: readonly string[];
+}
+
 export interface PrepareCompanyAlbumUploadRequestDto {
   fileName: string;
   mimeType: string;

@@ -94,8 +94,8 @@ export class MaterialAccessService {
         'x-upload-mode': 'dev',
         'x-upload-token': uploadToken,
       },
-      maxFileSizeBytes: 10 * 1024 * 1024,
-      allowedMimeTypes: request.mimeType ? [request.mimeType] : [],
+      maxFileSizeBytes: request.maxFileSizeBytes ?? 10 * 1024 * 1024,
+      allowedMimeTypes: request.allowedMimeTypes ?? (request.mimeType ? [request.mimeType] : []),
     };
     await this.devStorage.createUploadSession(preparation.uploadToken, {
       fileId: preparation.fileId,

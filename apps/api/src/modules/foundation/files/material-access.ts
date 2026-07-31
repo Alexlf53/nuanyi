@@ -21,6 +21,8 @@ export interface DevMaterialUploadBody {
 export interface DevMaterialUploadRequest extends DevMaterialUploadBody {
   userId: string;
   fileName: string;
+  allowedMimeTypes?: string[];
+  maxFileSizeBytes?: number;
 }
 
 export interface DevMaterialUploadResult {
