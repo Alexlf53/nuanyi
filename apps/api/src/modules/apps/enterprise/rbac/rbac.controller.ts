@@ -5,6 +5,7 @@ import type {
   EnterpriseAccountCreateDto,
   EnterpriseAccountListQueryDto,
   EnterpriseAccountNameUpdateDto,
+  EnterpriseAccountStatusUpdateDto,
   EnterpriseAccountRoleReplaceDto,
   EnterpriseRoleCreateDto,
   EnterpriseRoleSaveDto,
@@ -62,6 +63,16 @@ export class EnterpriseRbacController {
     return ok(await this.applicationService.updateAccountName(accountId, requireAccountNameUpdateBody(body), request.requestContext));
   }
 
+  @Patch('accounts/:accountId/status')
+  @RequireRoutePermission('enterprise.accountSettings.manage')
+  async updateAccountStatus(
+    @Req() request: { requestContext: RequestContext },
+    @Param('accountId') accountId: string,
+    @Body() body: EnterpriseAccountStatusUpdateDto,
+  ) {
+    return ok(await this.applicationService.updateAccountStatus(accountId, requireAccountStatusUpdateBody(body), request.requestContext));
+  }
+
   @Get('roles')
   @RequireRoutePermission('enterprise.roles.read')
   async listRoles(@Req() request: { requestContext: RequestContext }, @Query() query: EnterpriseRoleListQueryDto) {
@@ -115,6 +126,10 @@ function requireRoleCreateBody(body: EnterpriseRoleCreateDto | undefined | null)
 function requireRoleIds(body: EnterpriseAccountRoleReplaceDto | undefined | null): string[] { if (!body || !Array.isArray(body.roleIds)) throw invalidRbacBody(); return body.roleIds; }
 function requireAccountNameUpdateBody(body: EnterpriseAccountNameUpdateDto | undefined | null): EnterpriseAccountNameUpdateDto {
   if (!body || typeof body.name !== 'string') throw invalidRbacBody();
+  return body;
+}
+function requireAccountStatusUpdateBody(body: EnterpriseAccountStatusUpdateDto | undefined | null): EnterpriseAccountStatusUpdateDto {
+  if (!body || (body.status !== 'active' && body.status !== 'disabled')) throw invalidRbacBody();
   return body;
 }
 function requireRoleSaveBody(body: EnterpriseRoleSaveDto | undefined | null): EnterpriseRoleSaveDto {

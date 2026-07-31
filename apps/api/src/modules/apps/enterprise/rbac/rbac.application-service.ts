@@ -4,6 +4,7 @@ import {
   EnterprisePermissionCode,
 } from '@nuanyi/shared-kernel';
 import type { EnterpriseAccountNameUpdateResponseDto } from '@nuanyi/shared-kernel';
+import type { EnterpriseAccountStatusUpdateResponseDto } from '@nuanyi/shared-kernel';
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { createAuthHttpException } from '../../../foundation/auth/auth-error-response';
@@ -17,6 +18,7 @@ import type {
   EnterpriseAccountListDto,
   EnterpriseAccountListQueryDto,
   EnterpriseAccountNameUpdateDto,
+  EnterpriseAccountStatusUpdateDto,
   EnterpriseAccountRoleListDto,
   EnterpriseRoleCreateDto,
   EnterpriseRoleDto,
@@ -163,6 +165,40 @@ export class EnterpriseRbacApplicationService {
     });
 
     return { accountId: updated.accountId, name: updated.name };
+  }
+
+  async updateAccountStatus(
+    accountId: string,
+    input: EnterpriseAccountStatusUpdateDto,
+    requestContext: RequestContext,
+  ): Promise<EnterpriseAccountStatusUpdateResponseDto> {
+    const companyId = this.requireEnterpriseCompanyId(requestContext);
+    if (!this.accountRepository) throw new Error('Enterprise account Prisma repository is not configured');
+    const currentStatus = await this.accountRepository.findStatus(accountId, companyId);
+    if (currentStatus === undefined) {
+      const accountCompanyId = await this.accountRepository.findEnterpriseAccountCompanyId(accountId);
+      if (!accountCompanyId) throw new NotFoundException('账号不存在');
+      throw createAuthHttpException(403, 'ENTERPRISE_RBAC_ACCOUNT_SCOPE_DENIED', '无权操作其他企业账号');
+    }
+    const updated = await this.accountRepository.updateStatus(accountId, companyId, input.status);
+    if (!updated) throw new NotFoundException('账号不存在');
+
+    await this.auditLogWriter.write({
+      category: 'leadWriteActions',
+      actorKind: 'enterprise',
+      resourceKind: 'role',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${companyId}:${accountId}:status`,
+      module: '企业设置',
+      actionLabel: '更新账号状态',
+      targetObject: `账号:${accountId}`,
+      beforeStatus: currentStatus,
+      afterStatus: updated.status === 'active' ? 'active' : 'disabled',
+      result: '成功',
+    });
+
+    return { accountId: updated.accountId, status: updated.status };
   }
 
   async listRoles(requestContext: RequestContext, query: EnterpriseRoleListQueryDto = {}): Promise<EnterpriseRoleListDto> {

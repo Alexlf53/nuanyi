@@ -203,6 +203,15 @@ export interface EnterpriseAccountNameUpdateResponseDto {
   name: string;
 }
 
+export interface EnterpriseAccountStatusUpdateRequestDto {
+  status: EnterpriseRbacAccountStatus;
+}
+
+export interface EnterpriseAccountStatusUpdateResponseDto {
+  accountId: string;
+  status: EnterpriseRbacAccountStatus;
+}
+
 export const publicJobSortOptions = [
   'latest',
   'nearby',
