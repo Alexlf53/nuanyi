@@ -71,33 +71,31 @@ export function TalentSearchResumeContent({ resume }: { resume: TalentSearchResu
 
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <DeliveryDetailSection title="头像">
-        {avatarPreviewUrl ? <Avatar size={88} src={avatarPreviewUrl} alt={`${resume.candidateName ?? '候选人'}头像`} /> : '暂无头像'}
-      </DeliveryDetailSection>
       <DeliveryDetailSection title="基础信息">
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
+          {avatarPreviewUrl ? (
+            <Avatar size={88} src={avatarPreviewUrl} alt={`${resume.candidateName ?? '候选人'}头像`} />
+          ) : (
+            <Avatar size={88}>暂无头像</Avatar>
+          )}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Typography.Text strong style={{ display: 'block', fontSize: 16, marginBottom: 8 }}>
+              {resume.candidateName ?? '未填写'}
+            </Typography.Text>
+            <Descriptions column={2} size="small">
+              <Descriptions.Item label="最高学历">{resume.highestEducation ?? '未填写'}</Descriptions.Item>
+              <Descriptions.Item label="工作经验">{resume.workYears ?? '未填写'}</Descriptions.Item>
+            </Descriptions>
+          </div>
+        </div>
+      </DeliveryDetailSection>
+      <DeliveryDetailSection title="残障认证">
         <Descriptions column={2} size="small">
-          <Descriptions.Item label="姓名">{resume.candidateName ?? '未填写'}</Descriptions.Item>
-          <Descriptions.Item label="最高学历">{resume.highestEducation ?? '未填写'}</Descriptions.Item>
-          <Descriptions.Item label="工作年限">{resume.workYears ?? '未填写'}</Descriptions.Item>
+          <Descriptions.Item label="认证状态">{resume.certificationStatus?.label ?? '未填写'}</Descriptions.Item>
+          <Descriptions.Item label="残障类别">{resume.disabilityInfo.disabilityType ?? '未填写'}</Descriptions.Item>
+          <Descriptions.Item label="残障等级">{resume.disabilityInfo.disabilityLevel ?? '未填写'}</Descriptions.Item>
         </Descriptions>
       </DeliveryDetailSection>
-      {resume.jobExpectations.map((expectation, index) => (
-        <DeliveryDetailSection key={expectation.expectationId} title={index === 0 ? '期望职位' : `期望职位${index + 1}`}>
-          <Descriptions column={2} size="small">
-            <Descriptions.Item label="期望职位">{expectation.title}</Descriptions.Item>
-            {expectation.standardJobName ? <Descriptions.Item label="标准职位">{expectation.standardJobName}</Descriptions.Item> : null}
-            {expectation.standardJobCode ? <Descriptions.Item label="标准职位编码">{expectation.standardJobCode}</Descriptions.Item> : null}
-            <Descriptions.Item label="期望城市">{expectation.cities.join('、')}</Descriptions.Item>
-            <Descriptions.Item label="期望薪资">{expectation.salaryExpectation ?? '未填写'}</Descriptions.Item>
-            <Descriptions.Item label="期望行业">{expectation.industries?.join('、') ?? '未填写'}</Descriptions.Item>
-          </Descriptions>
-        </DeliveryDetailSection>
-      ))}
-      {!resume.jobExpectations.length ? (
-        <DeliveryDetailSection title="求职期望">
-          <Empty description="暂无求职期望" />
-        </DeliveryDetailSection>
-      ) : null}
       {resume.educationExperiences.map((experience, index) => (
         <DeliveryDetailSection key={`${experience.school}-${experience.startMonth}`} title={index === 0 ? '教育经历' : `教育经历${index + 1}`}>
           <Descriptions column={2} size="small">
@@ -109,6 +107,19 @@ export function TalentSearchResumeContent({ resume }: { resume: TalentSearchResu
         </DeliveryDetailSection>
       ))}
       {!resume.educationExperiences.length ? <Empty description="暂无教育经历" /> : null}
+      <DeliveryDetailSection title="求职期望">
+        {resume.jobExpectations.length ? (
+          <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+            {resume.jobExpectations.map((expectation) => (
+              <Typography.Text key={expectation.expectationId}>
+                {expectation.title} | {expectation.cities.join('、')} | {expectation.salaryMin === undefined || expectation.salaryMax === undefined ? '未填写' : `${expectation.salaryMin}-${expectation.salaryMax}元`}
+              </Typography.Text>
+            ))}
+          </Space>
+        ) : (
+          <Empty description="暂无求职期望" />
+        )}
+      </DeliveryDetailSection>
       {resume.workExperiences.map((experience, index) => (
         <DeliveryDetailSection key={`${experience.company}-${experience.startMonth}`} title={index === 0 ? '工作经历' : `工作经历${index + 1}`}>
           <Descriptions column={2} size="small">
@@ -139,13 +150,6 @@ export function TalentSearchResumeContent({ resume }: { resume: TalentSearchResu
         </DeliveryDetailSection>
       ))}
       {!resume.workExperiences.length ? <Empty description="暂无工作经历" /> : null}
-      <DeliveryDetailSection title="残障认证">
-        <Descriptions column={2} size="small">
-          <Descriptions.Item label="认证状态">{resume.certificationStatus?.label ?? '未填写'}</Descriptions.Item>
-          <Descriptions.Item label="残障类别">{resume.disabilityInfo.disabilityType ?? '未填写'}</Descriptions.Item>
-          <Descriptions.Item label="残障等级">{resume.disabilityInfo.disabilityLevel ?? '未填写'}</Descriptions.Item>
-        </Descriptions>
-      </DeliveryDetailSection>
     </Space>
   );
 }
