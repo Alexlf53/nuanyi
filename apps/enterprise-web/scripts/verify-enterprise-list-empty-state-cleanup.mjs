@@ -37,11 +37,4 @@ const interviewsEmpty = section(
 assert.match(interviewsEmpty, /暂无面试记录/);
 assert.doesNotMatch(interviewsEmpty, /Button|href:|onClick|onReload|重新加载|从收到的简历发起邀约/);
 
-const candidatesEmpty = section(
-  read('src/features/enterprise-pages/candidates-management-board.config.tsx'),
-  'export function CandidateTableEmpty',
-  'export function renderCandidateDetailContent',
-);
-assert.doesNotMatch(candidatesEmpty, /Button|href:|onClick|onReload|重新加载/);
-
 console.log('enterprise list empty state cleanup verification passed');

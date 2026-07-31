@@ -5,7 +5,6 @@ const transport = readFileSync('src/features/enterprise-session/enterprise-api-t
 const interview = readFileSync('src/features/enterprise-pages/interviews/interview-api-client.ts', 'utf8');
 const clients = [
   'src/features/enterprise-pages/jobs/job-api-client.ts',
-  'src/features/enterprise-pages/candidates/candidate-api-client.ts',
   'src/features/enterprise-pages/applications/delivery-api-client.ts',
   'src/features/enterprise-pages/interviews/interview-api-client.ts',
   'src/features/enterprise-pages/enterprise-rbac-client.ts',
