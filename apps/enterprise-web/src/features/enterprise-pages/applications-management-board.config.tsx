@@ -43,6 +43,7 @@ import {
   resolveDeliveryStatusMeta,
   type DeliveryActionType,
   type DeliveryInterviewInviteFormValues,
+  type DeliveryInterviewMethod,
   type DeliveryDetailRecord,
   type DeliveryListQuery,
   type DeliveryRecord,
@@ -571,9 +572,11 @@ export function renderApplicationsDetailDrawer(input: {
 
 export function renderInviteInterviewModal(input: {
   form: FormInstance<DeliveryInterviewInviteFormValues>;
+  interviewMethod: DeliveryInterviewMethod;
   open: boolean;
   submitting: boolean;
   onCancel: () => void;
+  onInterviewMethodChange: (method: DeliveryInterviewMethod) => void;
   onSubmit: () => void;
 }) {
   return (
@@ -606,16 +609,28 @@ export function renderInviteInterviewModal(input: {
               { label: '现场面试', value: 'onsite' },
               { label: '电话沟通', value: 'phone' },
             ]}
+            onChange={input.onInterviewMethodChange}
             placeholder="请选择面试方式"
           />
         </Form.Item>
-        <Form.Item
-          label="地点或链接"
-          name="interviewAddress"
-          rules={[{ required: true, message: '请输入面试地点或链接' }]}
-        >
-          <Input placeholder="请输入面试地点或会议链接" />
-        </Form.Item>
+        {input.interviewMethod === 'online' ? (
+          <Form.Item
+            label="面试链接"
+            name="interviewLink"
+            rules={[{ required: true, message: '请输入面试链接' }]}
+          >
+            <Input placeholder="请输入面试链接" />
+          </Form.Item>
+        ) : null}
+        {input.interviewMethod === 'onsite' ? (
+          <Form.Item
+            label="面试地点"
+            name="interviewLocation"
+            rules={[{ required: true, message: '请输入面试地点' }]}
+          >
+            <Input placeholder="请输入面试地点" />
+          </Form.Item>
+        ) : null}
         <Form.Item
           label="联系人"
           name="contactName"

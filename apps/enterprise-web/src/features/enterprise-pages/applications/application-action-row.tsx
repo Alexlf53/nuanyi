@@ -68,7 +68,7 @@ export function buildApplicationActionRowItems({
       label: onOpenDetail ? applicationActionRowLabels.inviteList : applicationActionRowLabels.inviteDetail,
       loading: isBusy(delivery.deliveryId, 'invite_interview'),
       onClick: () => void onAction(delivery, 'invite_interview'),
-      title: inviteInterviewPermission.disabledReason ?? copy.invite,
+      title: inviteInterviewPermission.enabled ? undefined : inviteInterviewPermission.disabledReason ?? copy.invite,
       type: onOpenDetail ? 'link' : 'primary',
     },
   );

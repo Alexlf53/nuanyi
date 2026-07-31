@@ -120,6 +120,7 @@ export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto
   const interviewState = getDeliveryInterviewStateForDisplay(rawStatus, dto.interviewStatus);
   return {
     deliveryId: applicationId,
+    jobId: dto.job.jobId,
     candidateName: resumeSummary.name ?? '未命名求职者',
     mobile: resumeSummary.mobileMasked ?? '暂无联系方式',
     maskedMobile: resumeSummary.mobileMasked ?? '联系方式未授权',

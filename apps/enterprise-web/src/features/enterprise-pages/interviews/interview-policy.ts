@@ -45,7 +45,6 @@ const interviewApiFieldGapPolicy: InterviewApiFieldGapPolicy = {
   interviewerLabelFallback: '未填写',
   interviewerPhoneFallback: '未填写',
   companyLabelFallback: '未填写',
-  locationLabelFallback: '未填写',
   contactLabelFallback: '未填写',
   contactPhoneFallback: '未填写',
   methodFilterSource: 'adapter_post_filter',

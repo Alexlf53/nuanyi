@@ -105,7 +105,11 @@ function InterviewScheduleSection({ detail }: { detail: InterviewDetail }) {
   const scheduleItems: InterviewDescriptionItem[] = [
     { label: '面试时间', value: detail.scheduledAt },
     { label: '面试方式', value: getInterviewMethodLabel(detail.method) },
-    { label: '地点/链接', span: 2, value: detail.locationLabel },
+    ...(detail.method === 'video'
+      ? [{ label: '面试链接', span: 2 as const, value: detail.interviewLink }]
+      : detail.method === 'onsite'
+        ? [{ label: '面试地点', span: 2 as const, value: detail.interviewLocation }]
+        : []),
     { label: '联系人', value: detail.contactName },
     { label: '联系电话', value: detail.contactPhone },
   ];

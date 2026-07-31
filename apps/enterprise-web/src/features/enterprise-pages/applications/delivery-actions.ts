@@ -138,19 +138,27 @@ function buildDeliveryActionRequestBody(actionType: DeliveryActionType): MarkEnt
   }
 }
 
-function buildInviteInterviewRequestBody(
+export function buildInviteInterviewRequestBody(
   formValues: DeliveryInterviewInviteFormValues | undefined,
 ): InviteEnterpriseApplicationInterviewRequestDto {
   if (!formValues) {
-    throw new Error('请先填写面试时间、面试方式和地点或链接');
+    throw new Error('请先填写面试邀约信息');
   }
 
-  return {
+  const base = {
     interviewTime: formValues.interviewTime,
     interviewMethod: formValues.interviewMethod,
-    interviewAddress: formValues.interviewAddress,
     contactName: formValues.contactName?.trim() || undefined,
     contactMobile: formValues.contactMobile?.trim() || undefined,
     remark: formValues.remark?.trim() || undefined,
   };
+
+  switch (formValues.interviewMethod) {
+    case 'online':
+      return { ...base, interviewLink: formValues.interviewLink?.trim() };
+    case 'onsite':
+      return { ...base, interviewLocation: formValues.interviewLocation?.trim() };
+    case 'phone':
+      return base;
+  }
 }

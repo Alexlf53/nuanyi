@@ -30,7 +30,8 @@ export interface DeliveryInterviewResultSummary {
 export interface DeliveryInterviewInviteFormValues {
   interviewTime: string;
   interviewMethod: DeliveryInterviewMethod;
-  interviewAddress: string;
+  interviewLink?: string;
+  interviewLocation?: string;
   contactName?: string;
   contactMobile?: string;
   remark?: string;
@@ -54,6 +55,7 @@ export interface DeliveryListQuery {
 
 export interface DeliveryRecord {
   deliveryId: string;
+  jobId: string;
   candidateName: string;
   avatarUrl?: string;
   mobile: string;

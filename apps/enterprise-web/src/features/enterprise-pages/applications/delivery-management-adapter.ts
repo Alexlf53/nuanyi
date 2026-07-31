@@ -17,6 +17,7 @@ import {
 export type {
   DeliveryActionFeedback,
   DeliveryInterviewInviteFormValues,
+  DeliveryInterviewMethod,
   DeliveryActionState,
   DeliveryActionType,
   DeliveryDetailRecord,

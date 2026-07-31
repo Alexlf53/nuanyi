@@ -30,7 +30,7 @@ export interface InterviewRecord {
   jobTitle: string;
   method: InterviewMethod;
   scheduledAt: string;
-  locationSummary: string;
+  locationSummary?: string;
   status: InterviewStatus;
   statusSource: string;
   latestActionSummary: string;
@@ -117,7 +117,9 @@ export interface InterviewDetail {
   scheduledAt: string;
   status: InterviewStatus;
   round: string;
-  locationLabel: string;
+  interviewLink?: string;
+  interviewLocation?: string;
+  locationLabel?: string;
   contactName: string;
   contactPhone: string;
   remark: string;
@@ -132,7 +134,6 @@ export interface InterviewApiFieldGapPolicy {
   interviewerLabelFallback: string;
   interviewerPhoneFallback: string;
   companyLabelFallback: string;
-  locationLabelFallback: string;
   contactLabelFallback: string;
   contactPhoneFallback: string;
   methodFilterSource: 'adapter_post_filter';

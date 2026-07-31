@@ -11,6 +11,7 @@ import { fromEnterpriseApplicationDetailDto, type DeliveryApiDetailDto } from '.
 
 const delivery = {
   deliveryId: 'application-1',
+  jobId: 'job-1',
   candidateId: 'user-1',
   candidateName: '张三',
   avatarUrl: 'https://cdn.example.com/avatar.png',

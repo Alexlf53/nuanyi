@@ -23,9 +23,14 @@ import {
   prepareEnterpriseDeliveryAction,
   type DeliveryActionType,
   type DeliveryDetailRecord,
+  type DeliveryInterviewInviteFormValues,
+  type DeliveryInterviewMethod,
   type DeliveryRecord,
 } from './applications/delivery-management-adapter';
-import { downloadEnterpriseDeliveryAttachment } from './applications/delivery-api-client';
+import {
+  downloadEnterpriseDeliveryAttachment,
+  getEnterpriseDeliveryJobAddress,
+} from './applications/delivery-api-client';
 import {
   buildDeliveryActionKey,
   createApplicationsColumns,
@@ -62,6 +67,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   const [runningActionKey, setRunningActionKey] = useState<string>();
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [inviteTarget, setInviteTarget] = useState<DeliveryRecord>();
+  const [inviteInterviewMethod, setInviteInterviewMethod] = useState<DeliveryInterviewMethod>('online');
   const [downloadingAttachmentId, setDownloadingAttachmentId] = useState<string>();
   const { beginRequest, invalidate, isLatestRequest } = useEnterpriseListRequestSequence();
 
@@ -161,6 +167,8 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
 
     if (actionType === 'invite_interview') {
       setInviteTarget(record);
+      setInviteInterviewMethod('online');
+      inviteInterviewForm.resetFields();
       inviteInterviewForm.setFieldsValue({
         interviewMethod: 'online',
       });
@@ -199,6 +207,24 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
     }
   }
 
+  async function handleInviteInterviewMethodChange(method: DeliveryInterviewMethod) {
+    setInviteInterviewMethod(method);
+    inviteInterviewForm.setFieldsValue({
+      interviewMethod: method,
+      interviewLink: undefined,
+      interviewLocation: undefined,
+    });
+
+    if (method === 'onsite' && inviteTarget) {
+      try {
+        const address = await getEnterpriseDeliveryJobAddress(inviteTarget.jobId, sessionContext);
+        inviteInterviewForm.setFieldsValue({ interviewLocation: address });
+      } catch (error) {
+        messageApi.error(getReadableBoardError(error, '职位地址暂不可用，请稍后重试'));
+      }
+    }
+  }
+
   async function handleSubmitInviteInterview() {
     if (!inviteTarget || runningActionKey) {
       return;
@@ -216,7 +242,8 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
         {
           interviewTime,
           interviewMethod: values.interviewMethod,
-          interviewAddress: values.interviewAddress,
+          interviewLink: values.interviewLink,
+          interviewLocation: values.interviewLocation,
           remark: values.remark,
         },
       );
@@ -314,6 +341,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
 
       {renderInviteInterviewModal({
         form: inviteInterviewForm,
+        interviewMethod: inviteInterviewMethod,
         open: inviteModalOpen,
         submitting: Boolean(runningActionKey && inviteTarget),
         onCancel: () => {
@@ -321,6 +349,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
           setInviteTarget(undefined);
           setInviteModalOpen(false);
         },
+        onInterviewMethodChange: (method) => void handleInviteInterviewMethodChange(method),
         onSubmit: () => void handleSubmitInviteInterview(),
       })}
     </>

@@ -32,13 +32,18 @@ export function fromEnterpriseInterviewListItemDto(dto: EnterpriseInterviewListI
 
   const fieldGapPolicy = getInterviewApiFieldGapPolicy();
   const latestHistory = dto.statusHistory.at(-1);
+  const method = normalizeInterviewMethod(dto.interviewMethod);
   return {
     interviewId,
     candidateName: dto.candidate?.name ?? '未命名求职者',
     jobTitle: dto.job?.title ?? '未命名职位',
-    method: normalizeInterviewMethod(dto.contactMethod),
-    scheduledAt: formatInterviewDateTime(dto.scheduledAt),
-    locationSummary: dto.addressOrLink ?? fieldGapPolicy.locationLabelFallback,
+    method,
+    scheduledAt: formatInterviewDateTime(dto.interviewTime),
+    locationSummary: method === 'video'
+      ? dto.interviewLink
+      : method === 'onsite'
+        ? dto.interviewLocation
+        : undefined,
     status: dto.status,
     statusSource: formatInterviewStatusSource(latestHistory?.sourceType),
     latestActionSummary: resolveInterviewLatestActionSummary(dto.status, latestHistory?.remark),
@@ -55,6 +60,7 @@ export function fromEnterpriseInterviewDetailDto(dto: EnterpriseInterviewDetailD
 
   const latestHistory = dto.statusHistory.at(-1);
   const fieldGapPolicy = getInterviewApiFieldGapPolicy();
+  const method = normalizeInterviewMethod(dto.interviewMethod);
 
   return {
     interviewId,
@@ -66,11 +72,12 @@ export function fromEnterpriseInterviewDetailDto(dto: EnterpriseInterviewDetailD
       ?? fieldGapPolicy.interviewerLabelFallback,
     interviewerMobile: dto.contactPhone
       ?? fieldGapPolicy.interviewerPhoneFallback,
-    method: normalizeInterviewMethod(dto.contactMethod),
-    scheduledAt: formatInterviewDateTime(dto.scheduledAt),
+    method,
+    scheduledAt: formatInterviewDateTime(dto.interviewTime),
     status: dto.status,
     round: fieldGapPolicy.roundLabelFallback,
-    locationLabel: dto.addressOrLink ?? fieldGapPolicy.locationLabelFallback,
+    interviewLink: dto.interviewLink,
+    interviewLocation: dto.interviewLocation,
     contactName: dto.contactName ?? fieldGapPolicy.contactLabelFallback,
     contactPhone: dto.contactPhone ?? fieldGapPolicy.contactPhoneFallback,
     remark: dto.remark ?? '暂无备注',

@@ -100,7 +100,24 @@ export function createInterviewColumns(input: {
       ),
     },
     { title: '面试职位', dataIndex: 'jobTitle', key: 'jobTitle', width: 156 },
-    { title: '地点/链接', dataIndex: 'locationSummary', key: 'locationSummary', width: 188 },
+    {
+      title: '面试信息',
+      dataIndex: 'locationSummary',
+      key: 'locationSummary',
+      width: 188,
+      render: (locationSummary: string | undefined, row: InterviewRecord) => {
+        if (row.method === 'phone') {
+          return null;
+        }
+
+        return (
+          <Space direction="vertical" size={2}>
+            <Typography.Text type="secondary">{row.method === 'video' ? '面试链接' : '面试地点'}</Typography.Text>
+            <Typography.Text>{locationSummary}</Typography.Text>
+          </Space>
+        );
+      },
+    },
     {
       title: '方式',
       dataIndex: 'method',
