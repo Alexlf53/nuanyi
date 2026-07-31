@@ -94,15 +94,16 @@ export class EnterpriseCandidateJobSearchRepository {
 
   async search(input: CandidateJobSearchInput): Promise<{ items: EnterpriseCandidateJobMatchRow[]; total: number }> {
     const relevance = createJobCatalogRelevanceSql(input.activeJob);
-    const matchScore = createJobCatalogMatchScoreSql(relevance);
     const keywordFilter = buildKeywordFilter(input.keyword);
     const where = Prisma.sql`
       WHERE ${relevance} < 3
       ${keywordFilter === Prisma.empty ? Prisma.empty : Prisma.sql`AND ${keywordFilter}`}
     `;
+    const candidateSet = createCandidateJobMatchSetSql(relevance, where);
+    const matchScore = createJobCatalogMatchScoreSql(Prisma.raw('"relevanceRank"'));
     const order = input.sort === 'updated_at'
-      ? Prisma.sql`cp."updatedAt" DESC, cp."userId" ASC`
-      : Prisma.sql`${matchScore} DESC, cp."updatedAt" DESC, cp."userId" ASC`;
+      ? Prisma.sql`"updatedAt" DESC, "candidateId" ASC`
+      : Prisma.sql`${matchScore} DESC, "updatedAt" DESC, "candidateId" ASC`;
 
     const [rows, count] = await Promise.all([
       this.prisma.$queryRaw<Array<{
@@ -114,28 +115,26 @@ export class EnterpriseCandidateJobSearchRepository {
         candidateJobCatalogLevel1Name: string;
         candidateJobCatalogLevel2Name: string;
       }>>(Prisma.sql`
+        ${candidateSet}
         SELECT
-          cp."userId" AS "candidateId",
-          cp.resume,
-          cp."updatedAt" AS "updatedAt",
+          "candidateId",
+          resume,
+          "updatedAt",
           ${matchScore} AS "matchScore",
-          expectation."jobCatalogLeafId" AS "candidateJobCatalogLeafId",
-          leaf."level1Name" AS "candidateJobCatalogLevel1Name",
-          leaf."level2Name" AS "candidateJobCatalogLevel2Name"
-        FROM candidate_profiles cp
-        JOIN "miniapp_job_expectations" expectation ON expectation."userId" = cp."userId" AND expectation."isCurrent" = true
-        JOIN "job_catalog_leaves" leaf ON leaf.id = expectation."jobCatalogLeafId"
-        ${where}
+          "candidateJobCatalogLeafId",
+          "candidateJobCatalogLevel1Name",
+          "candidateJobCatalogLevel2Name"
+        FROM ranked_candidates
+        WHERE "candidateRank" = 1
         ORDER BY ${order}
         OFFSET ${(input.page - 1) * input.pageSize}
         LIMIT ${input.pageSize}
       `),
       this.prisma.$queryRaw<Array<{ total: bigint }>>(Prisma.sql`
+        ${candidateSet}
         SELECT COUNT(*)::bigint AS total
-        FROM candidate_profiles cp
-        JOIN "miniapp_job_expectations" expectation ON expectation."userId" = cp."userId" AND expectation."isCurrent" = true
-        JOIN "job_catalog_leaves" leaf ON leaf.id = expectation."jobCatalogLeafId"
-        ${where}
+        FROM ranked_candidates
+        WHERE "candidateRank" = 1
       `),
     ]);
 
@@ -183,15 +182,25 @@ export class EnterpriseCandidateJobSearchRepository {
     const rows = await this.prisma.$queryRaw<Array<{
       jobId: string;
       title: string;
+      jobCatalogLeafId: string;
+      jobCatalogLevel1Name: string;
+      jobCatalogLevel2Name: string;
+      relevanceRank: number;
       candidateJobCatalogLeafId: string;
       candidateJobCatalogLevel1Name: string;
       candidateJobCatalogLevel2Name: string;
-    }>>(Prisma.sql`${Prisma.join(jobs.map((job) => {
+    }>>(Prisma.sql`
+      SELECT DISTINCT ON ("jobId") *
+      FROM (${Prisma.join(jobs.map((job) => {
       const relevance = createJobCatalogRelevanceSql(job);
       return Prisma.sql`
         SELECT
           ${job.jobId} AS "jobId",
           ${job.title} AS title,
+          ${job.jobCatalogLeafId} AS "jobCatalogLeafId",
+          ${job.jobCatalogLevel1Name} AS "jobCatalogLevel1Name",
+          ${job.jobCatalogLevel2Name} AS "jobCatalogLevel2Name",
+          ${relevance} AS "relevanceRank",
           expectation."jobCatalogLeafId" AS "candidateJobCatalogLeafId",
           leaf."level1Name" AS "candidateJobCatalogLevel1Name",
           leaf."level2Name" AS "candidateJobCatalogLevel2Name"
@@ -201,12 +210,14 @@ export class EnterpriseCandidateJobSearchRepository {
           AND expectation."isCurrent" = true
           AND ${relevance} < 3
       `;
-    }), ' UNION ALL ')}`);
+      }), ' UNION ALL ')}) matching_jobs
+      ORDER BY "jobId" ASC, "relevanceRank" ASC
+    `);
 
     return rows.map((row) => ({
       jobId: row.jobId,
       title: row.title,
-      matchType: getRelatedJobCatalogRelevanceLevel(row, jobs.find((job) => job.jobId === row.jobId)!),
+      matchType: getRelatedJobCatalogRelevanceLevel(row, row),
     }));
   }
 }
@@ -227,13 +238,39 @@ function createJobCatalogMatchScoreSql(relevance: Prisma.Sql) {
   return Prisma.sql`CASE ${relevance} WHEN 0 THEN 3 WHEN 1 THEN 2 WHEN 2 THEN 1 ELSE 0 END`;
 }
 
+function createCandidateJobMatchSetSql(relevance: Prisma.Sql, where: Prisma.Sql) {
+  return Prisma.sql`
+    WITH candidate_matches AS (
+      SELECT
+        cp."userId" AS "candidateId",
+        cp.resume,
+        cp."updatedAt" AS "updatedAt",
+        expectation.id AS "expectationId",
+        ${relevance} AS "relevanceRank",
+        expectation."jobCatalogLeafId" AS "candidateJobCatalogLeafId",
+        leaf."level1Name" AS "candidateJobCatalogLevel1Name",
+        leaf."level2Name" AS "candidateJobCatalogLevel2Name"
+      FROM candidate_profiles cp
+      JOIN "miniapp_job_expectations" expectation ON expectation."userId" = cp."userId" AND expectation."isCurrent" = true
+      JOIN "job_catalog_leaves" leaf ON leaf.id = expectation."jobCatalogLeafId"
+      ${where}
+    ), ranked_candidates AS (
+      SELECT *, ROW_NUMBER() OVER (
+        PARTITION BY "candidateId"
+        ORDER BY "relevanceRank" ASC, "updatedAt" DESC, "expectationId" ASC
+      ) AS "candidateRank"
+      FROM candidate_matches
+    )
+  `;
+}
+
 function getRelatedJobCatalogRelevanceLevel(
   candidate: {
     candidateJobCatalogLeafId: string;
     candidateJobCatalogLevel1Name: string;
     candidateJobCatalogLevel2Name: string;
   },
-  job: EnterpriseCandidateJobOptionRecord,
+  job: Pick<EnterpriseCandidateJobOptionRecord, 'jobCatalogLeafId' | 'jobCatalogLevel1Name' | 'jobCatalogLevel2Name'>,
 ): RelatedJobCatalogRelevanceLevel {
   const level = getJobCatalogRelevanceLevel(
     {
