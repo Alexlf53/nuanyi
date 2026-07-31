@@ -86,7 +86,7 @@ export class CandidateProfilePrismaRepository {
       ? await this.prisma.job.findFirst({ where: { companyId, status: 'published', standardJobCode: { in: standardJobCodes } }, select: { id: true } })
       : null;
     if (!application && !publishedJob) return { kind: 'forbidden' };
-    if (memberProfile?.tierCode !== 'diamond') return { kind: 'forbidden' };
+    if (memberProfile?.tierCode !== 'super') return { kind: 'forbidden' };
 
     const value = field === 'mobile' ? resume.basicInfo.mobile : resume.basicInfo.wechat;
     return value ? { kind: 'available', value } : { kind: 'empty' };

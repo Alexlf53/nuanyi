@@ -1,16 +1,11 @@
-import type { CompanyMemberTierCode } from '@nuanyi/shared-kernel';
-
-export interface AdminCompanyMemberTierDto {
-  code: CompanyMemberTierCode;
-  name: string;
-}
+import type { CompanyMemberTierCode, CompanyMemberTierDto } from '@nuanyi/shared-kernel';
 
 export interface AdminCompanyMemberListItemDto {
   companyId: string;
   companyName: string;
   companyShortName: string | null;
   unifiedSocialCreditCode: string;
-  currentTier: AdminCompanyMemberTierDto;
+  currentTier: CompanyMemberTierDto;
   latestUpdatedAt: string;
 }
 
@@ -19,8 +14,8 @@ export interface AdminCompanyMemberChangeLogDto {
   operatorName: string;
   operatorAccountId: string;
   operatedAt: string;
-  fromTier: AdminCompanyMemberTierDto;
-  toTier: AdminCompanyMemberTierDto;
+  fromTier: CompanyMemberTierDto;
+  toTier: CompanyMemberTierDto;
 }
 
 export interface AdminCompanyMemberListQueryDto {

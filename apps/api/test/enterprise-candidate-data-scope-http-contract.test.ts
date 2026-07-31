@@ -9,6 +9,8 @@ import { createPasswordHash } from '../src/modules/foundation/auth/auth.reposito
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
 
+const pngBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL7OwAAAABJRU5ErkJggg==', 'base64');
+
 interface ApiErrorBody {
   success: false;
   error: { code: string; message: string };
@@ -58,7 +60,7 @@ async function enterpriseToken(prisma: PrismaService, baseUrl: string, companyId
   return { accountId: account.id, token: login.body.token };
 }
 
-function jobData(id: string, companyId: string) {
+function jobData(id: string, companyId: string, jobCatalogLeafId: string) {
   return {
     id,
     jobGroupId: `group-${id}`,
@@ -66,6 +68,7 @@ function jobData(id: string, companyId: string) {
     companyName: '候选人范围合同企业',
     publisherAccountId: `publisher-${companyId}`,
     title: '客服专员',
+    jobCatalogLeafId,
     standardJobCode: 'OCC-CS-001',
     standardJobName: '售后客服专员',
     salaryMode: 'range',
@@ -117,12 +120,29 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
     accounts.push(owner.accountId, other.accountId);
     await approveCompany(runtime.prisma, companyId);
     await approveCompany(runtime.prisma, otherCompanyId);
-    await runtime.prisma.companyMemberProfile.create({ data: { companyId, tierCode: 'diamond', tierUpdatedAt: new Date() } });
+    await runtime.prisma.companyMemberProfile.create({ data: { companyId, tierCode: 'super', tierUpdatedAt: new Date() } });
     await runtime.prisma.candidateProfile.create({ data: {
       userId: candidateId,
       resume: { resumeId: `resume-${suffix}`, userId: candidateId, basicInfo: { name: '投递范围候选人', mobile: '13812345678', wechat: 'linxiaonuan' }, disabilityInfo: {}, jobExpectations: [{ expectationId: 'expectation-1', title: '客服专员', standardJobCode: 'OCC-CS-001', cities: ['杭州市'] }], experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] }, accessibilityTags: [], attachments: [], completenessScore: 100, missingRequiredFields: [], updatedAt: '2026-07-23T09:00:00.000Z' },
     } });
-    await runtime.prisma.job.create({ data: jobData(jobId, companyId) });
+    const catalogLeaf = await runtime.prisma.jobCatalogLeaf.findUniqueOrThrow({
+      where: { id: 'JC-001-001-001' },
+      select: { id: true, level1Name: true, level2Name: true, name: true },
+    });
+    await runtime.prisma.miniappJobExpectation.create({
+      data: {
+        userId: candidateId,
+        title: '客服专员',
+        standardJobCode: 'OCC-CS-001',
+        standardJobName: catalogLeaf.name,
+        jobCatalogLeafId: catalogLeaf.id,
+        jobCatalogLevel1Name: catalogLeaf.level1Name,
+        jobCatalogLevel2Name: catalogLeaf.level2Name,
+        cities: ['杭州市'],
+        isCurrent: true,
+      },
+    });
+    await runtime.prisma.job.create({ data: jobData(jobId, companyId, catalogLeaf.id) });
     await runtime.prisma.application.create({
       data: {
         id: applicationId,
@@ -158,13 +178,13 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
       userId: candidateId,
       fileName: 'avatar.png',
       mimeType: 'image/png',
-      fileSize: 4,
+      fileSize: pngBytes.length,
     });
     runtime.materialAccessService.storeDevUpload(
       avatar.uploadToken,
       candidateId,
       avatar.fileName,
-      Buffer.from([137, 80, 78, 71]),
+      pngBytes,
     );
     await runtime.prisma.file.create({
       data: {
@@ -178,7 +198,7 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
         purpose: 'profile_avatar',
       },
     });
-    await runtime.prisma.materialContent.create({ data: { fileId: `miniapp-profile-avatar-${candidateId}`, bytes: Buffer.from([137, 80, 78, 71]), mimeType: 'image/png' } });
+    await runtime.prisma.materialContent.create({ data: { fileId: `miniapp-profile-avatar-${candidateId}`, bytes: pngBytes, mimeType: 'image/png' } });
 
     const ownerApplicationDetail = await request<{ success: true; data: { resumeSnapshot: { basicInfo: { avatarUrl?: string } } } }>(
       runtime.baseUrl,
@@ -195,7 +215,7 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
     });
     assert.equal(avatarRead.status, 200);
     assert.equal(avatarRead.headers.get('content-type'), 'image/png');
-    assert.deepEqual(Buffer.from(await avatarRead.arrayBuffer()), Buffer.from([137, 80, 78, 71]));
+    assert.deepEqual(Buffer.from(await avatarRead.arrayBuffer()), pngBytes);
 
     await runtime.prisma.file.delete({ where: { id: `miniapp-profile-avatar-${candidateId}` } });
     const noAvatarDetail = await request<{ success: true; data: { resumeSnapshot: { basicInfo: { avatarUrl?: string } } } }>(
@@ -217,6 +237,9 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
     const ordinaryContact = await request<ApiErrorBody>(runtime.baseUrl, `/api/v1/enterprise/candidates/${candidateId}/contact?field=wechat`, { headers: { authorization: `Bearer ${owner.token}` } });
     assert.equal(ordinaryContact.status, 403);
     await runtime.prisma.companyMemberProfile.update({ where: { companyId }, data: { tierCode: 'diamond' } });
+    const diamondContact = await request<ApiErrorBody>(runtime.baseUrl, `/api/v1/enterprise/candidates/${candidateId}/contact?field=wechat`, { headers: { authorization: `Bearer ${owner.token}` } });
+    assert.equal(diamondContact.status, 403);
+    await runtime.prisma.companyMemberProfile.update({ where: { companyId }, data: { tierCode: 'super' } });
     const invalidContact = await request<ApiErrorBody>(runtime.baseUrl, `/api/v1/enterprise/candidates/${candidateId}/contact?field=name`, { headers: { authorization: `Bearer ${owner.token}` } });
     assert.equal(invalidContact.status, 400);
 

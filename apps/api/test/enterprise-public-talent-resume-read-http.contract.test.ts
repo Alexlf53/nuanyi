@@ -110,7 +110,7 @@ async function main() {
     await approveCompany(runtime.prisma, otherCompanyId);
     const otherAdmin = await createEnterpriseToken(runtime.prisma, runtime.baseUrl, otherCompanyId);
     accounts.push(otherAdmin.accountId);
-    await runtime.prisma.companyMemberProfile.create({ data: { companyId, tierCode: 'diamond', tierUpdatedAt: new Date() } });
+    await runtime.prisma.companyMemberProfile.create({ data: { companyId, tierCode: 'super', tierUpdatedAt: new Date() } });
     await runtime.prisma.candidateProfile.create({
       data: {
         userId: candidateId,
@@ -232,6 +232,9 @@ async function main() {
     const ordinaryContact = await request<unknown>(runtime.baseUrl, `${resumePath}/contact?field=mobile`, { headers: { authorization: `Bearer ${allowed.token}` } });
     assert.equal(ordinaryContact.status, 403);
     await runtime.prisma.companyMemberProfile.update({ where: { companyId }, data: { tierCode: 'diamond' } });
+    const diamondContact = await request<unknown>(runtime.baseUrl, `${resumePath}/contact?field=mobile`, { headers: { authorization: `Bearer ${allowed.token}` } });
+    assert.equal(diamondContact.status, 403);
+    await runtime.prisma.companyMemberProfile.update({ where: { companyId }, data: { tierCode: 'super' } });
     const crossCompanyContact = await request<unknown>(runtime.baseUrl, `${resumePath}/contact?field=mobile`, { headers: { authorization: `Bearer ${otherAdmin.token}` } });
     assert.equal(crossCompanyContact.status, 403);
 

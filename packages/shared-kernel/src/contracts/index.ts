@@ -65,6 +65,7 @@ export {
 } from './member-tier';
 export type {
   CompanyMemberTierCode,
+  CompanyMemberTierDto,
   DisabledMemberTierCode,
   MemberTierOptionDto,
   MemberTierOptionsResponseDto,

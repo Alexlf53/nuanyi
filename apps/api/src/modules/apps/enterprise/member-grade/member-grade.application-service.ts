@@ -1,4 +1,4 @@
-import { companyMemberTierOptions, type CompanyMemberTierCode } from '@nuanyi/shared-kernel';
+import { companyMemberTierOptions, type CompanyMemberTierCode, type CompanyMemberTierDto } from '@nuanyi/shared-kernel';
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../foundation/database/prisma.service';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
@@ -13,7 +13,7 @@ export class EnterpriseMemberGradeApplicationService {
     @Inject(EnterpriseSessionService) private readonly enterpriseSession: EnterpriseSessionService,
   ) {}
 
-  async getCurrent(requestContext: RequestContext) {
+  async getCurrent(requestContext: RequestContext): Promise<CompanyMemberTierDto> {
     const session = this.enterpriseSession.fromRequestContext(requestContext);
     const code = await this.resolveCompanyMemberTierCode(session.companyId);
     const name = tierNames.get(code);

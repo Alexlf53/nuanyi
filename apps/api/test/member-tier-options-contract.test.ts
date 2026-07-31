@@ -45,6 +45,7 @@ async function runMemberTierOptionsContract() {
         { code: 'normal', name: '普通会员', sortOrder: 1, enabled: true },
         { code: 'gold', name: '黄金会员', sortOrder: 2, enabled: true },
         { code: 'diamond', name: '钻石会员', sortOrder: 3, enabled: true },
+        { code: 'super', name: '超级会员', sortOrder: 4, enabled: true },
       ],
       disabledMemberTiers: [
         { code: 'normal', name: '普通', sortOrder: 1, enabled: true },

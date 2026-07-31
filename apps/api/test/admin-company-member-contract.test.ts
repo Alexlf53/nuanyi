@@ -7,6 +7,7 @@ import { NestFactory } from '@nestjs/core';
 import { PlatformRoleCode } from '@nuanyi/shared-kernel';
 
 import { AppModule } from '../src/app.module';
+import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 
 const DATABASE_URL = process.env.DATABASE_URL?.trim();
@@ -72,33 +73,44 @@ async function requestJson<T>(baseUrl: string, path: string, init?: RequestInit)
   return { status: response.status, body: await response.json() as T };
 }
 
-function adminHeaders(accountId: string, roleCode: PlatformRoleCode = PlatformRoleCode.PlatformAdmin): Record<string, string> {
-  return {
-    'content-type': 'application/json',
-    'x-admin-session-account-id': accountId,
-    'x-admin-session-role-code': roleCode,
-  };
-}
-
 function uniquePhone(prefix: '136' | '137' | '138' | '139'): string {
   return `${prefix}${randomUUID().replace(/\D/g, '').slice(0, 8)}`;
 }
 
-async function seedAdminAccount(prisma: PrismaService, accountId: string, displayName: string) {
-  await prisma.authAccount.create({
+async function seedAdminAccount(prisma: PrismaService, accountId: string, displayName: string, roleCode: PlatformRoleCode) {
+  const password = createPasswordHash('AdminCompanyMember2026');
+  const role = await prisma.rbacRole.findFirstOrThrow({
+    where: { surface: 'platform', code: roleCode },
+    select: { id: true },
+  });
+  return prisma.authAccount.create({
     data: {
       id: accountId,
       surface: 'admin',
       accountKey: `admin-${accountId}`,
       phone: uniquePhone('139'),
-      passwordHash: 'hash',
-      passwordSalt: 'salt',
+      passwordHash: password.passwordHash,
+      passwordSalt: password.passwordSalt,
       status: 'active',
-      roleCode: PlatformRoleCode.PlatformAdmin,
       mustChangePassword: false,
       displayName,
+      roleBindings: { create: [{ roleId: role.id }] },
     },
   });
+}
+
+async function loginAdmin(baseUrl: string, phone: string): Promise<string> {
+  const response = await requestJson<{ token: string }>(baseUrl, '/api/v1/admin/auth/login/password', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ credential: phone, password: 'AdminCompanyMember2026' }),
+  });
+  assert.equal(response.status, 201, JSON.stringify(response.body));
+  return response.body.token;
+}
+
+function bearerHeaders(token: string): Record<string, string> {
+  return { authorization: `Bearer ${token}` };
 }
 
 async function seedApprovedMemberCompany(prisma: PrismaService, input: {
@@ -106,7 +118,7 @@ async function seedApprovedMemberCompany(prisma: PrismaService, input: {
   companyName: string;
   companyShortName: string;
   unifiedSocialCreditCode: string;
-  tierCode: 'normal' | 'gold' | 'diamond';
+  tierCode: 'normal' | 'gold' | 'diamond' | 'super';
   tierUpdatedAt: string;
   latestTaskId: string;
   latestTaskUpdatedAt: string;
@@ -155,32 +167,6 @@ async function seedLatestPendingCompany(prisma: PrismaService, input: {
 }) {
   await prisma.companyOnboardingAuditTask.create({
     data: {
-      id: `${input.companyId}-approved-task`,
-      auditType: 'company_onboarding',
-      companyId: input.companyId,
-      adminMobile: uniquePhone('136'),
-      companyName: input.companyName,
-      companyShortName: input.companyShortName,
-      unifiedSocialCreditCode: input.unifiedSocialCreditCode,
-      legalPersonName: '旧法人',
-      companyNature: 'private',
-      industry: 'internet',
-      registeredAddress: '杭州市余杭区未来街道 1 号',
-      accessibilityTags: ['accessible_path'],
-      recruitmentContactName: '旧招聘负责人',
-      recruitmentContactMobile: uniquePhone('137'),
-      authStatus: 'approved',
-      status: 'approved',
-      rejectReason: null,
-      submittedAt: new Date('2026-07-15T00:00:00.000Z'),
-      reviewedAt: new Date('2026-07-15T00:30:00.000Z'),
-      latestUpdatedAt: new Date('2026-07-15T01:00:00.000Z'),
-      uniqueKey: `${input.companyId}-approved`,
-      reviewerId: 'admin-reviewer',
-    },
-  });
-  await prisma.companyOnboardingAuditTask.create({
-    data: {
       id: `${input.companyId}-pending-task`,
       auditType: 'company_onboarding',
       companyId: input.companyId,
@@ -216,18 +202,25 @@ async function seedLatestPendingCompany(prisma: PrismaService, input: {
 
 async function main() {
   const previousMode = process.env.NUNYI_API_SESSION_SOURCE_MODE;
-  process.env.NUNYI_API_SESSION_SOURCE_MODE = 'header';
+  const previousSeed = process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED;
+  process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real';
+  process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
 
   const writerAccountId = `admin-company-member-${randomUUID()}`;
   const batchKey = randomUUID().slice(0, 8);
   const listedCompanyId = `company-member-approved-${batchKey}`;
   const secondListedCompanyId = `company-member-approved-second-${batchKey}`;
   const hiddenCompanyId = `company-member-hidden-${batchKey}`;
+  const accountIds: string[] = [];
 
   const { app, baseUrl, prisma } = await createApp();
 
   try {
-    await seedAdminAccount(prisma, writerAccountId, '会员运营管理员');
+    const writer = await seedAdminAccount(prisma, writerAccountId, '会员运营管理员', PlatformRoleCode.PlatformAdmin);
+    const memberStaff = await seedAdminAccount(prisma, `admin-company-member-staff-${batchKey}`, '会员运营客服', PlatformRoleCode.ServiceStaff);
+    accountIds.push(writer.id, memberStaff.id);
+    const writerToken = await loginAdmin(baseUrl, writer.phone);
+    const memberStaffToken = await loginAdmin(baseUrl, memberStaff.phone);
     await seedApprovedMemberCompany(prisma, {
       companyId: listedCompanyId,
       companyName: `企业会员合同公司A-${batchKey}`,
@@ -265,14 +258,14 @@ async function main() {
     const forbiddenList = await requestJson<ApiErrorBody>(
       baseUrl,
       `/api/v1/admin/company-members?keyword=${batchKey}`,
-      { headers: adminHeaders('member-staff', PlatformRoleCode.ServiceStaff) },
+      { headers: bearerHeaders(memberStaffToken) },
     );
     assert.equal(forbiddenList.status, 403, JSON.stringify(forbiddenList.body));
 
     const listed = await requestJson<ApiSuccess<PageResponseDto<CompanyMemberListItemDto>>>(
       baseUrl,
       `/api/v1/admin/company-members?keyword=${batchKey}&page=1&pageSize=10`,
-      { headers: adminHeaders(writerAccountId) },
+      { headers: bearerHeaders(writerToken) },
     );
     assert.equal(listed.status, 200, JSON.stringify(listed.body));
     assert.equal(listed.body.data.pagination.totalItems, 2);
@@ -288,8 +281,8 @@ async function main() {
       `/api/v1/admin/company-members/${listedCompanyId}/tier`,
       {
         method: 'PATCH',
-        headers: adminHeaders('member-staff', PlatformRoleCode.ServiceStaff),
-        body: JSON.stringify({ tierCode: 'diamond' }),
+        headers: { 'content-type': 'application/json', ...bearerHeaders(memberStaffToken) },
+        body: JSON.stringify({ tierCode: 'super' }),
       },
     );
     assert.equal(forbiddenUpdate.status, 403, JSON.stringify(forbiddenUpdate.body));
@@ -299,18 +292,18 @@ async function main() {
       `/api/v1/admin/company-members/${listedCompanyId}/tier`,
       {
         method: 'PATCH',
-        headers: adminHeaders(writerAccountId),
-        body: JSON.stringify({ tierCode: 'diamond' }),
+        headers: { 'content-type': 'application/json', ...bearerHeaders(writerToken) },
+        body: JSON.stringify({ tierCode: 'super' }),
       },
     );
     assert.equal(updated.status, 200, JSON.stringify(updated.body));
-    assert.deepEqual(updated.body.data.currentTier, { code: 'diamond', name: '钻石会员' });
+    assert.deepEqual(updated.body.data.currentTier, { code: 'super', name: '超级会员' });
     const updatedAt = updated.body.data.latestUpdatedAt;
 
     const logs = await requestJson<ApiSuccess<PageResponseDto<CompanyMemberChangeLogDto>>>(
       baseUrl,
       `/api/v1/admin/company-members/${listedCompanyId}/tier-change-logs?page=1&pageSize=10`,
-      { headers: adminHeaders(writerAccountId) },
+      { headers: bearerHeaders(writerToken) },
     );
     assert.equal(logs.status, 200, JSON.stringify(logs.body));
     assert.equal(logs.body.data.pagination.totalItems, 1);
@@ -320,7 +313,7 @@ async function main() {
       operatorAccountId: writerAccountId,
       operatedAt: logs.body.data.items[0]?.operatedAt,
       fromTier: { code: 'normal', name: '普通会员' },
-      toTier: { code: 'diamond', name: '钻石会员' },
+      toTier: { code: 'super', name: '超级会员' },
     });
 
     const idempotent = await requestJson<ApiSuccess<CompanyMemberListItemDto>>(
@@ -328,8 +321,8 @@ async function main() {
       `/api/v1/admin/company-members/${listedCompanyId}/tier`,
       {
         method: 'PATCH',
-        headers: adminHeaders(writerAccountId),
-        body: JSON.stringify({ tierCode: 'diamond' }),
+        headers: { 'content-type': 'application/json', ...bearerHeaders(writerToken) },
+        body: JSON.stringify({ tierCode: 'super' }),
       },
     );
     assert.equal(idempotent.status, 200, JSON.stringify(idempotent.body));
@@ -338,7 +331,7 @@ async function main() {
     const logsAfterIdempotent = await requestJson<ApiSuccess<PageResponseDto<CompanyMemberChangeLogDto>>>(
       baseUrl,
       `/api/v1/admin/company-members/${listedCompanyId}/tier-change-logs?page=1&pageSize=10`,
-      { headers: adminHeaders(writerAccountId) },
+      { headers: bearerHeaders(writerToken) },
     );
     assert.equal(logsAfterIdempotent.status, 200, JSON.stringify(logsAfterIdempotent.body));
     assert.equal(logsAfterIdempotent.body.data.pagination.totalItems, 1);
@@ -346,13 +339,18 @@ async function main() {
     const forbiddenLogs = await requestJson<ApiErrorBody>(
       baseUrl,
       `/api/v1/admin/company-members/${listedCompanyId}/tier-change-logs?page=1&pageSize=10`,
-      { headers: adminHeaders('member-staff', PlatformRoleCode.ServiceStaff) },
+      { headers: bearerHeaders(memberStaffToken) },
     );
     assert.equal(forbiddenLogs.status, 403, JSON.stringify(forbiddenLogs.body));
   } finally {
+    await prisma.authSession.deleteMany({ where: { accountId: { in: accountIds } } });
+    await prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accountIds } } });
+    await prisma.authAccount.deleteMany({ where: { id: { in: accountIds } } });
     await app.close();
     if (previousMode === undefined) delete process.env.NUNYI_API_SESSION_SOURCE_MODE;
     else process.env.NUNYI_API_SESSION_SOURCE_MODE = previousMode;
+    if (previousSeed === undefined) delete process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED;
+    else process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = previousSeed;
   }
 }
 

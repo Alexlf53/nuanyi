@@ -1,4 +1,4 @@
-import { companyMemberTierOptions, type CompanyMemberTierCode } from '@nuanyi/shared-kernel';
+import { companyMemberTierOptions, type CompanyMemberTierCode, type CompanyMemberTierDto } from '@nuanyi/shared-kernel';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PageResponseDto, toPageMeta } from '../../../../common/dto/pagination.dto';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
@@ -7,7 +7,6 @@ import {
   AdminCompanyMemberChangeLogDto,
   AdminCompanyMemberListItemDto,
   AdminCompanyMemberListQueryDto,
-  AdminCompanyMemberTierDto,
   UpdateAdminCompanyMemberTierDto,
 } from './company-member.dto';
 import { AdminCompanyMemberPrismaRepository } from './company-member.prisma-repository';
@@ -145,7 +144,7 @@ export class AdminCompanyMemberApplicationService {
   }
 }
 
-function toTierDto(code: CompanyMemberTierCode): AdminCompanyMemberTierDto {
+function toTierDto(code: CompanyMemberTierCode): CompanyMemberTierDto {
   return {
     code,
     name: COMPANY_MEMBER_TIER_NAME_MAP.get(code)!,
