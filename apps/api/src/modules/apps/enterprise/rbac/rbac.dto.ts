@@ -2,6 +2,9 @@ import type { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 import type {
   EnterpriseAccountNameUpdateRequestDto,
   EnterpriseAccountStatusUpdateRequestDto,
+  EnterpriseAccountDto as SharedEnterpriseAccountDto,
+  EnterpriseAccountRoleDto as SharedEnterpriseAccountRoleDto,
+  EnterpriseAccountListDto as SharedEnterpriseAccountListDto,
   EnterpriseRbacAccountListQueryDto,
   EnterpriseRbacRoleDto,
   EnterpriseRbacListQueryDto,
@@ -15,31 +18,12 @@ export interface EnterpriseAccountCreateDto {
   roleCode?: string;
 }
 
-export interface EnterpriseAccountRoleDto {
-  roleId: string;
-  roleName: string;
-  roleStatus: 'active' | 'disabled';
-  protected: boolean;
-  scopeLabel: string;
-}
-
-export interface EnterpriseAccountDto {
-  accountId: string;
-  name: string;
-  phone: string;
-  roles: EnterpriseAccountRoleDto[];
-  roleName: string;
-  scopeLabel: string;
-  statusLabel: string;
-  lastActiveAtLabel: string;
-}
+export type EnterpriseAccountRoleDto = SharedEnterpriseAccountRoleDto;
+export type EnterpriseAccountDto = SharedEnterpriseAccountDto;
 
 export type EnterpriseRoleDto = EnterpriseRbacRoleDto;
 
-export interface EnterpriseAccountListDto {
-  items: EnterpriseAccountDto[];
-  pagination: PageMetaDto;
-}
+export type EnterpriseAccountListDto = SharedEnterpriseAccountListDto;
 
 export interface EnterpriseRoleListDto {
   items: EnterpriseRoleDto[];

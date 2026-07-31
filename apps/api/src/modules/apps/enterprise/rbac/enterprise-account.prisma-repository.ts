@@ -251,6 +251,7 @@ function toAccountDto(account: EnterpriseAccountWithRoles): EnterpriseAccountDto
     roles,
     roleName: primaryRole?.roleName ?? '',
     scopeLabel: primaryRole?.scopeLabel ?? '',
+    status: account.status === 'active' ? 'active' : 'disabled',
     statusLabel: account.status === 'active' ? '启用' : '停用',
     lastActiveAtLabel: '刚刚',
   };

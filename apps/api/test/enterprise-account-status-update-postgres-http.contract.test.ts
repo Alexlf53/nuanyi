@@ -105,8 +105,9 @@ async function main() {
     assert.deepEqual(disabled.body.data, { accountId: member.accountId, status: 'disabled' });
     assert.equal((await runtime.prisma.authAccount.findUniqueOrThrow({ where: { id: member.accountId }, select: { status: true } })).status, 'disabled');
 
-    const list = await request<ApiResponse<{ items: Array<{ accountId: string; statusLabel: string }> }>>(runtime.baseUrl, '/api/v1/enterprise/accounts', { headers: { authorization: `Bearer ${adminA.token}` } });
+    const list = await request<ApiResponse<{ items: Array<{ accountId: string; status: 'active' | 'disabled'; statusLabel: string }> }>>(runtime.baseUrl, '/api/v1/enterprise/accounts', { headers: { authorization: `Bearer ${adminA.token}` } });
     assert.equal(list.status, 200, JSON.stringify(list.body));
+    assert.equal(list.body.data?.items.find((item) => item.accountId === member.accountId)?.status, 'disabled');
     assert.equal(list.body.data?.items.find((item) => item.accountId === member.accountId)?.statusLabel, '停用');
 
     const enabled = await request<ApiResponse<{ accountId: string; status: string }>>(runtime.baseUrl, path, {
@@ -115,6 +116,8 @@ async function main() {
     assert.equal(enabled.status, 200, JSON.stringify(enabled.body));
     assert.deepEqual(enabled.body.data, { accountId: member.accountId, status: 'active' });
     assert.equal((await runtime.prisma.authAccount.findUniqueOrThrow({ where: { id: member.accountId }, select: { status: true } })).status, 'active');
+    const enabledList = await request<ApiResponse<{ items: Array<{ accountId: string; status: 'active' | 'disabled' }> }>>(runtime.baseUrl, '/api/v1/enterprise/accounts', { headers: { authorization: `Bearer ${adminA.token}` } });
+    assert.equal(enabledList.body.data?.items.find((item) => item.accountId === member.accountId)?.status, 'active');
     assert.equal(await runtime.prisma.auditLog.count({ where: { targetObject: `账号:${member.accountId}`, actionLabel: '更新账号状态', result: '成功' } }), 2);
   } finally {
     await runtime.prisma.auditLog.deleteMany({ where: { targetObject: { in: accountIds.map((accountId) => `账号:${accountId}`) } } });
