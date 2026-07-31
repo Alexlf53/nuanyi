@@ -170,7 +170,6 @@ export function AccountsPage() {
     {
       title: '操作',
       key: 'action',
-      fixed: 'right',
       width: 116,
       render: (_, account) => (
         <Space size={4}>
@@ -193,7 +192,7 @@ export function AccountsPage() {
     {contextHolder}
     <Card title="账号列表" extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => void handleOpenCreate()}>新增账号</Button>} className="admin-fill-card">
       <AdminErrorToast content={errorMessage} />
-      <Table columns={columns} dataSource={rows} loading={loading} rowKey="key" locale={{ emptyText: isAdminNetworkBusyMessage(errorMessage) ? '暂无平台账号。' : errorMessage ? '账号列表加载失败。' : '暂无平台账号。' }} pagination={{ current: pagination.page, pageSize: pagination.pageSize, total: pagination.totalItems, showSizeChanger: true, showTotal: (total) => `共 ${total} 个账号` }} scroll={{ x: 920 }} onChange={handleTableChange} />
+      <Table columns={columns} dataSource={rows} loading={loading} rowKey="key" locale={{ emptyText: isAdminNetworkBusyMessage(errorMessage) ? '暂无平台账号。' : errorMessage ? '账号列表加载失败。' : '暂无平台账号。' }} pagination={{ current: pagination.page, pageSize: pagination.pageSize, total: pagination.totalItems, showSizeChanger: true, showTotal: (total) => `共 ${total} 个账号` }} onChange={handleTableChange} />
     </Card>
     <Modal
       title="新增账号"
