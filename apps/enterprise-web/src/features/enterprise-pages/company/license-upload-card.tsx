@@ -10,7 +10,11 @@ import {
 import { Button, Card, Flex, Image as AntImage, Modal, Space, Typography } from 'antd';
 
 import { useCompanyMaterialPreview } from './use-company-material-preview';
-import { companyCertificationImageAccept, companyCertificationImageUploadHint } from './company-file-client';
+import {
+  companyCertificationImageAccept,
+  companyCertificationImageFormatHint,
+  companyCertificationImageSizeHint,
+} from './company-file-client';
 
 export function LicenseInfoCard({
   licenseUploaded,
@@ -75,7 +79,6 @@ function LicenseUploadField({
           </Button>
         )}
       </Flex>
-      <Typography.Text type="secondary">{companyCertificationImageUploadHint}</Typography.Text>
       {uploaded && previewUrl ? (
         <AntImage
           className="enterprise-material-thumbnail"
@@ -92,8 +95,6 @@ function LicenseUploadField({
 export function LicenseUploadGuide() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const guideItems = ['营业执照四角完整', '主体名称清晰可读', '统一社会信用代码无遮挡', '注册地址与印章区域清楚'];
-  const fileLimitItems = [companyCertificationImageUploadHint, '建议使用清晰完整的营业执照原件或扫描件'];
-
   return (
     <>
       <Card className="enterprise-upload-guide-card" title="上传规范">
@@ -112,12 +113,17 @@ export function LicenseUploadGuide() {
           <div>
             <Typography.Text strong>文件格式与大小</Typography.Text>
             <div className="enterprise-upload-guide-list">
-              {fileLimitItems.map((item) => (
-                <Flex key={item} align="center" gap={8}>
-                  <CheckCircleOutlined className="enterprise-upload-guide-icon" />
-                  <Typography.Text>{item}</Typography.Text>
-                </Flex>
-              ))}
+              <Flex align="start" gap={8}>
+                <CheckCircleOutlined className="enterprise-upload-guide-icon" />
+                <Space orientation="vertical" size={0}>
+                  <Typography.Text>{companyCertificationImageFormatHint}</Typography.Text>
+                  <Typography.Text>{companyCertificationImageSizeHint}</Typography.Text>
+                </Space>
+              </Flex>
+              <Flex align="center" gap={8}>
+                <CheckCircleOutlined className="enterprise-upload-guide-icon" />
+                <Typography.Text>建议使用清晰完整的营业执照原件或扫描件</Typography.Text>
+              </Flex>
             </div>
           </div>
           <button

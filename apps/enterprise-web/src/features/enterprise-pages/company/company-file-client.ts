@@ -13,7 +13,8 @@ export const companyFileEndpoints = {
 } as const;
 
 export const companyCertificationImageAccept = enterpriseCompanyCertificationFileUploadMeta.allowedMimeTypes.join(',');
-export const companyCertificationImageUploadHint = `支持 JPG、PNG、WEBP 格式，单个文件不超过 ${enterpriseCompanyCertificationFileUploadMeta.maxFileSizeBytes / 1024 / 1024}MB`;
+export const companyCertificationImageFormatHint = '支持 JPG、PNG、WEBP 格式';
+export const companyCertificationImageSizeHint = `单个文件不超过 ${enterpriseCompanyCertificationFileUploadMeta.maxFileSizeBytes / 1024 / 1024}MB`;
 
 interface CompanyFilePrepareRequest {
   fileName: string;

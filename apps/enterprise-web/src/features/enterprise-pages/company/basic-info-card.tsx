@@ -20,7 +20,7 @@ import type {
 } from './company-onboarding-model';
 import { ReadOnlyInfoGrid } from './readonly-profile-cards';
 import { useCompanyMaterialPreview } from './use-company-material-preview';
-import { companyCertificationImageAccept, companyCertificationImageUploadHint } from './company-file-client';
+import { companyCertificationImageAccept } from './company-file-client';
 
 export function CompanyInfoCard({
   values,
@@ -197,7 +197,6 @@ function LogoUploadControl({
           </Button>
         )}
       </Flex>
-      <Typography.Text type="secondary">{companyCertificationImageUploadHint}</Typography.Text>
       {uploaded && resolvedPreviewUrl ? (
         <Image
           className="enterprise-material-thumbnail"

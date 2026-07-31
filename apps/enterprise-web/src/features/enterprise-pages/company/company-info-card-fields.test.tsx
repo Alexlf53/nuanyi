@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { CompanyInfoCard } from './basic-info-card';
 import type { CompanyOnboardingFormValues } from './company-onboarding-model';
-import { LicenseInfoCard } from './license-upload-card';
+import { LicenseInfoCard, LicenseUploadGuide } from './license-upload-card';
 
 const values: CompanyOnboardingFormValues = {
   companyName: '暖益测试公司',
@@ -77,7 +77,13 @@ function assertCompanyInfoCardFieldCoverage() {
   );
 
   assert.match(certificationImageMarkup, /accept="image\/jpeg,image\/png,image\/webp"/);
-  assert.equal((certificationImageMarkup.match(/支持 JPG、PNG、WEBP 格式，单个文件不超过 10MB/g) ?? []).length, 2);
+  assert.doesNotMatch(certificationImageMarkup, /支持 JPG、PNG、WEBP 格式/);
+  assert.doesNotMatch(certificationImageMarkup, /单个文件不超过 10MB/);
+
+  const uploadGuideMarkup = renderToStaticMarkup(<LicenseUploadGuide />);
+  assert.match(uploadGuideMarkup, /支持 JPG、PNG、WEBP 格式/);
+  assert.match(uploadGuideMarkup, /单个文件不超过 10MB/);
+  assert.doesNotMatch(uploadGuideMarkup, /支持 JPG、PNG、WEBP 格式，单个文件不超过 10MB/);
 }
 
 assertCompanyInfoCardFieldCoverage();
