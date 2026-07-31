@@ -325,11 +325,22 @@ export function RolesPage() {
         cancelText="取消"
         destroyOnClose
         width={620}
+        style={{ top: 24, paddingBottom: 24 }}
         styles={{
+          container: {
+            display: 'flex',
+            flexDirection: 'column',
+            height: 'calc(100vh - 48px)',
+          },
           body: {
-            maxHeight: 'calc(100vh - 180px)',
+            flex: 1,
+            minHeight: 0,
             overflowY: 'auto',
             paddingRight: 8,
+          },
+          footer: {
+            flex: '0 0 auto',
+            marginTop: 16,
           },
         }}
       >
