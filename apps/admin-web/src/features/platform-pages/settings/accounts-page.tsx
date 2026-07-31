@@ -1,20 +1,18 @@
 'use client';
 
-import { LinkOutlined, PlusOutlined, StopOutlined } from '@ant-design/icons';
-import { Button, Card, Checkbox, Form, Input, Modal, Popconfirm, Space, Table, Tag, Typography, message } from 'antd';
+import { EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { Button, Card, Checkbox, Form, Input, Modal, Radio, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AdminPageShell } from '../shared/admin-page-shell';
 import { AdminErrorToast } from '../../admin-error-toast';
 import { isAdminNetworkBusyMessage } from '../shared/admin-api-client';
 import {
   createAdminAccount,
   fetchAdminAccountRoleOptions,
-  fetchAdminAccountRoles,
   fetchAdminAccounts,
   getAdminAccountErrorMessage,
-  replaceAdminAccountRoles,
-  updateAdminAccountStatus,
+  saveAdminAccount,
   type AccountCreatePayload,
   type AccountListItem,
   type AccountPagination,
@@ -23,9 +21,11 @@ import {
 
 const { Text } = Typography;
 const initialPagination: AccountPagination = { page: 1, pageSize: 20, totalItems: 0, totalPages: 0 };
+type AccountEditFormValues = { name: string; phone: string; roleIds: string[]; status: AccountListItem['status'] };
 
 export function AccountsPage() {
   const [createForm] = Form.useForm<AccountCreatePayload>();
+  const [editForm] = Form.useForm<AccountEditFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
   const [rows, setRows] = useState<AccountListItem[]>([]);
   const [pagination, setPagination] = useState<AccountPagination>(initialPagination);
@@ -33,12 +33,10 @@ export function AccountsPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [pendingAccountKey, setPendingAccountKey] = useState('');
-  const [roleOpen, setRoleOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [roleOptions, setRoleOptions] = useState<AccountRoleOption[]>([]);
   const [editingAccount, setEditingAccount] = useState<AccountListItem | null>(null);
-  const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
-  const [savingRoles, setSavingRoles] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const loadAccounts = useCallback(async (next: Pick<AccountPagination, 'page' | 'pageSize'>) => {
     setLoading(true);
@@ -47,11 +45,13 @@ export function AccountsPage() {
       const result = await fetchAdminAccounts(next);
       setRows(result.items);
       setPagination(result.pagination);
+      return true;
     } catch (error) {
       const safeMessage = getAdminAccountErrorMessage(error);
       setRows([]);
       setPagination((current) => ({ ...current, page: next.page, pageSize: next.pageSize, totalItems: 0, totalPages: 0 }));
       setErrorMessage(safeMessage);
+      return false;
     } finally {
       setLoading(false);
     }
@@ -84,62 +84,56 @@ export function AccountsPage() {
     }
   };
 
-  const handleToggleStatus = async (account: AccountListItem) => {
-    setPendingAccountKey(account.key);
+  const handleOpenEdit = async (account: AccountListItem) => {
     try {
-      await updateAdminAccountStatus(account.key, account.status === 'active' ? 'disabled' : 'active');
-      messageApi.success(account.status === 'active' ? '账号已停用' : '账号已启用');
-      await loadAccounts({ page: pagination.page, pageSize: pagination.pageSize });
+      const options = await fetchAdminAccountRoleOptions();
+      setEditingAccount(account);
+      setRoleOptions(options);
+      editForm.setFieldsValue({
+        name: account.name,
+        phone: account.phone,
+        roleIds: account.roles.map((role) => role.roleId),
+        status: account.status,
+      });
+      setEditOpen(true);
+    } catch (error) {
+      const safeMessage = getAdminAccountErrorMessage(error, 'write');
+      setErrorMessage(safeMessage);
+      if (!isAdminNetworkBusyMessage(safeMessage)) messageApi.error(safeMessage);
+    }
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingAccount) return;
+    const values = await editForm.validateFields();
+    setSavingEdit(true);
+    try {
+      await saveAdminAccount({
+        accountId: editingAccount.key,
+        name: values.name.trim(),
+        roleIds: values.roleIds,
+        status: values.status,
+      });
+      const didReadBack = await loadAccounts({ page: pagination.page, pageSize: pagination.pageSize });
+      if (!didReadBack) return;
+      setEditOpen(false);
+      setEditingAccount(null);
+      editForm.resetFields();
+      messageApi.success('账号已保存');
     } catch (error) {
       const safeMessage = getAdminAccountErrorMessage(error, 'write');
       setErrorMessage(safeMessage);
       if (!isAdminNetworkBusyMessage(safeMessage)) messageApi.error(safeMessage);
     } finally {
-      setPendingAccountKey('');
+      setSavingEdit(false);
     }
   };
 
-  const handleManageRoles = async (account: AccountListItem) => {
-    setPendingAccountKey(`${account.key}:roles`);
-    try {
-      const [roles, options] = await Promise.all([fetchAdminAccountRoles(account.key), fetchAdminAccountRoleOptions()]);
-      setEditingAccount(account);
-      setSelectedRoleIds(roles.map((role) => role.roleId));
-      setRoleOptions(options);
-      setRoleOpen(true);
-    } catch (error) {
-      const safeMessage = getAdminAccountErrorMessage(error, 'roles');
-      setErrorMessage(safeMessage);
-      if (!isAdminNetworkBusyMessage(safeMessage)) messageApi.error(safeMessage);
-    } finally {
-      setPendingAccountKey('');
-    }
-  };
-
-  const handleSaveRoles = async () => {
-    if (!editingAccount) return;
-    setSavingRoles(true);
-    try {
-      await replaceAdminAccountRoles(editingAccount.key, selectedRoleIds);
-      setRoleOpen(false);
-      setEditingAccount(null);
-      messageApi.success('账号角色已保存');
-      await loadAccounts({ page: pagination.page, pageSize: pagination.pageSize });
-    } catch (error) {
-      const safeMessage = getAdminAccountErrorMessage(error, 'roles');
-      setErrorMessage(safeMessage);
-      if (!isAdminNetworkBusyMessage(safeMessage)) messageApi.error(safeMessage);
-    } finally {
-      setSavingRoles(false);
-    }
-  };
-
-  const activeRoleOptions = useMemo(() => roleOptions.filter((role) => role.roleStatus === 'active'), [roleOptions]);
   const columns: ColumnsType<AccountListItem> = [
     { title: '姓名 / 手机号', dataIndex: 'name', render: (name, record) => <Space orientation="vertical" size={0}><Text strong>{name}</Text><Text type="secondary">{record.phone}</Text></Space> },
     { title: '角色', dataIndex: 'roles', render: (roles: AccountListItem['roles']) => roles.length ? <Space wrap>{roles.map((role) => <Tag key={role.roleId}>{role.roleName}</Tag>)}</Space> : <Text type="secondary">未绑定角色</Text> },
-    { title: '状态', dataIndex: 'status', render: (status: AccountListItem['status']) => <Tag color={status === 'active' ? 'green' : 'default'}>{status === 'active' ? '启用中' : '已停用'}</Tag> },
-    { title: '操作', key: 'action', fixed: 'right', width: 180, render: (_, account) => <Space size={4} wrap><Button type="link" icon={<LinkOutlined />} loading={pendingAccountKey === `${account.key}:roles`} onClick={() => void handleManageRoles(account)}>角色绑定</Button><Popconfirm title={account.status === 'active' ? '确认停用账号？' : '确认启用账号？'} onConfirm={() => handleToggleStatus(account)}><Button type="link" icon={<StopOutlined />} loading={pendingAccountKey === account.key}>{account.status === 'active' ? '停用' : '启用'}</Button></Popconfirm></Space> },
+    { title: '状态', dataIndex: 'statusLabel', render: (statusLabel: string, account) => <Tag color={account.status === 'active' ? 'green' : 'default'}>{statusLabel}</Tag> },
+    { title: '操作', key: 'action', fixed: 'right', width: 84, render: (_, account) => <Button type="link" icon={<EditOutlined />} onClick={() => void handleOpenEdit(account)}>编辑</Button> },
   ];
 
   return <AdminPageShell>
@@ -149,6 +143,6 @@ export function AccountsPage() {
       <Table columns={columns} dataSource={rows} loading={loading} rowKey="key" locale={{ emptyText: isAdminNetworkBusyMessage(errorMessage) ? '暂无平台账号。' : errorMessage ? '账号列表加载失败。' : '暂无平台账号。' }} pagination={{ current: pagination.page, pageSize: pagination.pageSize, total: pagination.totalItems, showSizeChanger: true, showTotal: (total) => `共 ${total} 个账号` }} scroll={{ x: 920 }} onChange={handleTableChange} />
     </Card>
     <Modal title="新增账号" open={createOpen} onOk={() => void handleCreate()} onCancel={() => { setCreateOpen(false); createForm.resetFields(); }} confirmLoading={creating} okText="创建" cancelText="取消"><Form form={createForm} layout="vertical"><Form.Item label="姓名" name="name" rules={[{ required: true, message: '请输入姓名' }]}><Input /></Form.Item><Form.Item label="手机号" name="phone" rules={[{ required: true, message: '请输入手机号' }]}><Input /></Form.Item><Form.Item label="角色编码" name="roleId" rules={[{ required: true, message: '请输入角色编码' }]}><Input /></Form.Item></Form></Modal>
-    <Modal title={editingAccount ? `账号角色绑定：${editingAccount.name}` : '账号角色绑定'} open={roleOpen} onOk={() => void handleSaveRoles()} onCancel={() => { setRoleOpen(false); setEditingAccount(null); }} confirmLoading={savingRoles} okText="保存" cancelText="取消"><Checkbox.Group value={selectedRoleIds} onChange={(values) => setSelectedRoleIds(values as string[])}><Space orientation="vertical">{activeRoleOptions.map((role) => <Checkbox key={role.roleId} value={role.roleId}>{role.roleName}（{role.roleId}）</Checkbox>)}</Space></Checkbox.Group></Modal>
+    <Modal title={editingAccount ? `编辑账号：${editingAccount.name}` : '编辑账号'} open={editOpen} onOk={() => void handleSaveEdit()} onCancel={() => { setEditOpen(false); setEditingAccount(null); editForm.resetFields(); }} confirmLoading={savingEdit} okText="保存" cancelText="取消"><Form form={editForm} layout="vertical"><Form.Item label="姓名" name="name" rules={[{ required: true, message: '请输入姓名' }]}><Input /></Form.Item><Form.Item label="手机号" name="phone"><Input disabled /></Form.Item><Form.Item label="角色" name="roleIds"><Checkbox.Group><Space orientation="vertical">{roleOptions.map((role) => <Checkbox key={role.roleId} value={role.roleId} disabled={role.roleStatus === 'disabled'}>{role.roleName}</Checkbox>)}</Space></Checkbox.Group></Form.Item><Form.Item label="账号状态" name="status" rules={[{ required: true, message: '请选择账号状态' }]}><Radio.Group><Radio value="active">启用</Radio><Radio value="disabled">停用</Radio></Radio.Group></Form.Item></Form></Modal>
   </AdminPageShell>;
 }

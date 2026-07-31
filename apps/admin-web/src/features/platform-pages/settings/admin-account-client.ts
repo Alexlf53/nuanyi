@@ -1,32 +1,17 @@
 'use client';
 
+import type {
+  AdminAccountCreateDto,
+  AdminAccountDto,
+  AdminAccountListDto,
+  AdminAccountNameUpdateResponseDto,
+  AdminAccountRoleListDto,
+  AdminAccountStatusUpdateResponseDto,
+  AdminRbacStatus,
+  AdminRoleDto,
+  AdminRoleListDto,
+} from '@nuanyi/shared-kernel';
 import { requestAdminJson } from '../shared/admin-api-client';
-
-type AccountRoleDto = {
-  roleId: string;
-  roleName: string;
-  roleStatus: 'active' | 'disabled';
-  protected: boolean;
-};
-
-type AccountDto = {
-  accountId: string;
-  name: string;
-  phone: string;
-  status: 'active' | 'disabled';
-  roles: AccountRoleDto[];
-};
-
-type AccountListDto = {
-  items: AccountDto[];
-  pagination: AccountPagination;
-};
-
-type RoleDto = {
-  roleId: string;
-  roleName: string;
-  roleStatus: 'active' | 'disabled';
-};
 
 export type AccountPagination = {
   page: number;
@@ -35,10 +20,16 @@ export type AccountPagination = {
   totalPages: number;
 };
 
-export type AccountListItem = AccountDto & { key: string };
+export type AccountListItem = AdminAccountDto & { key: string };
 export type AccountListQuery = { page: number; pageSize: number };
-export type AccountRoleOption = RoleDto;
-export type AccountCreatePayload = { name: string; phone: string; roleId: string };
+export type AccountRoleOption = Pick<AdminRoleDto, 'roleId' | 'roleName' | 'roleStatus' | 'statusLabel'>;
+export type AccountCreatePayload = AdminAccountCreateDto;
+export type AccountEditPayload = {
+  accountId: string;
+  name: string;
+  roleIds: string[];
+  status: AdminRbacStatus;
+};
 
 export class AdminAccountApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -65,20 +56,16 @@ function buildListPath(query: AccountListQuery) {
   return `${endpoint}?${params.toString()}`;
 }
 
-function toAccount(item: AccountDto): AccountListItem {
+function toAccount(item: AdminAccountDto): AccountListItem {
   return { ...item, key: item.accountId };
 }
 
-function toAccountList(data: AccountListDto) {
-  if (!Array.isArray(data.items) || !data.pagination) {
-    throw new AdminAccountApiError('平台账号列表接口响应格式错误', 502);
-  }
-
+function toAccountList(data: AdminAccountListDto) {
   return { items: data.items.map(toAccount), pagination: data.pagination };
 }
 
 export async function fetchAdminAccounts(query: AccountListQuery) {
-  return toAccountList(await requestAccountJson<AccountListDto>(
+  return toAccountList(await requestAccountJson<AdminAccountListDto>(
     buildListPath(query),
     undefined,
     '平台账号列表接口响应格式错误',
@@ -86,40 +73,51 @@ export async function fetchAdminAccounts(query: AccountListQuery) {
 }
 
 export async function createAdminAccount(payload: AccountCreatePayload) {
-  return toAccount(await requestAccountJson<AccountDto>(endpoint, {
+  return toAccount(await requestAccountJson<AdminAccountDto>(endpoint, {
     method: 'POST',
     body: JSON.stringify(payload),
   }, '新增账号接口响应格式错误'));
 }
 
-export async function updateAdminAccountStatus(accountId: string, status: 'active' | 'disabled') {
-  return toAccount(await requestAccountJson<AccountDto>(`${endpoint}/${encodeURIComponent(accountId)}/status`, {
+export async function updateAdminAccountName(accountId: string, name: string) {
+  return requestAccountJson<AdminAccountNameUpdateResponseDto>(`${endpoint}/${encodeURIComponent(accountId)}/name`, {
+    method: 'PUT',
+    body: JSON.stringify({ name }),
+  }, '账号名称保存接口响应格式错误');
+}
+
+export async function updateAdminAccountStatus(accountId: string, status: AdminRbacStatus) {
+  return requestAccountJson<AdminAccountStatusUpdateResponseDto>(`${endpoint}/${encodeURIComponent(accountId)}/status`, {
     method: 'PATCH',
     body: JSON.stringify({ status }),
-  }, '账号状态接口响应格式错误'));
+  }, '账号状态接口响应格式错误');
 }
 
 export async function fetchAdminAccountRoles(accountId: string) {
-  const data = await requestAccountJson<{ items: AccountRoleDto[] }>(
+  const data = await requestAccountJson<AdminAccountRoleListDto>(
     `${endpoint}/${encodeURIComponent(accountId)}/roles`,
     undefined,
     '账号角色接口响应格式错误',
   );
-  if (!Array.isArray(data.items)) throw new AdminAccountApiError('账号角色接口响应格式错误', 502);
   return data.items;
 }
 
 export async function replaceAdminAccountRoles(accountId: string, roleIds: string[]) {
-  return toAccount(await requestAccountJson<AccountDto>(`${endpoint}/${encodeURIComponent(accountId)}/roles`, {
+  return toAccount(await requestAccountJson<AdminAccountDto>(`${endpoint}/${encodeURIComponent(accountId)}/roles`, {
     method: 'PUT',
     body: JSON.stringify({ roleIds }),
   }, '账号角色保存接口响应格式错误'));
 }
 
 export async function fetchAdminAccountRoleOptions() {
-  const data = await requestAccountJson<{ items: RoleDto[] }>('/api/v1/admin/settings/roles', undefined, '角色选项接口响应格式错误');
-  if (!Array.isArray(data.items)) throw new AdminAccountApiError('角色选项接口响应格式错误', 502);
-  return data.items;
+  const data = await requestAccountJson<AdminRoleListDto>('/api/v1/admin/settings/roles', undefined, '角色选项接口响应格式错误');
+  return data.items.map(({ roleId, roleName, roleStatus, statusLabel }) => ({ roleId, roleName, roleStatus, statusLabel }));
+}
+
+export async function saveAdminAccount(payload: AccountEditPayload) {
+  await updateAdminAccountName(payload.accountId, payload.name);
+  await replaceAdminAccountRoles(payload.accountId, payload.roleIds);
+  await updateAdminAccountStatus(payload.accountId, payload.status);
 }
 
 export function getAdminAccountErrorMessage(error: unknown, action: 'list' | 'write' | 'roles' = 'list') {
