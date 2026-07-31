@@ -64,15 +64,10 @@ export class AppMaterialAccessLookup implements MaterialAccessLookupPort {
       select: { id: true, ownerId: true, publicUrl: true },
     });
     if (avatar) {
-      const applications = await this.prisma.application.findMany({
-        where: { userId: avatar.ownerId },
-        distinct: ['companyId'],
-        select: { companyId: true },
-      });
       return {
         materialId: avatar.id,
         candidateUserId: avatar.ownerId,
-        enterpriseCompanyIds: applications.map((application) => application.companyId),
+        enterpriseCompanyAccess: 'all',
         fileUrl: avatar.publicUrl,
       };
     }

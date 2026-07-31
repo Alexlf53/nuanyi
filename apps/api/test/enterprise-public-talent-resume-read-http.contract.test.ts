@@ -179,7 +179,7 @@ async function main() {
     assert.equal((await request<unknown>(runtime.baseUrl, resumePath)).status, 401);
     assert.equal((await request<unknown>(runtime.baseUrl, resumePath, { headers: { authorization: `Bearer ${denied.token}` } })).status, 403);
 
-    const resume = await request<{ data: Record<string, unknown> }>(runtime.baseUrl, resumePath, {
+    const resume = await request<{ data: Record<string, unknown> & { avatarUrl: string } }>(runtime.baseUrl, resumePath, {
       headers: { authorization: `Bearer ${allowed.token}` },
     });
     assert.equal(resume.status, 200, JSON.stringify(resume.body));
@@ -204,6 +204,21 @@ async function main() {
       educationExperiences: [{ school: '浙江大学', degree: '本科', major: '计算机科学', startMonth: '2018-09', endMonth: '2022-06' }],
       workExperiences: [{ company: '暖益科技', title: '客服专员', startMonth: '2022-07', endMonth: '至今', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: true }, { company: '暖益科技', title: '客服专员', startMonth: '2020-07', endMonth: '2022-06', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: false }, { company: '暖益科技', title: '客服专员', startMonth: '2019-07', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: false }],
     });
+    const enterpriseAvatar = await fetch(`${runtime.baseUrl}${resume.body.data.avatarUrl}`, {
+      headers: { authorization: `Bearer ${allowed.token}` },
+    });
+    assert.equal(enterpriseAvatar.status, 200);
+    assert.deepEqual(Buffer.from(await enterpriseAvatar.arrayBuffer()), Buffer.from([137, 80, 78, 71]));
+    const unmatchedEnterpriseAvatar = await fetch(`${runtime.baseUrl}${resume.body.data.avatarUrl}`, {
+      headers: { authorization: `Bearer ${otherAdmin.token}` },
+    });
+    assert.equal(unmatchedEnterpriseAvatar.status, 200);
+    assert.deepEqual(Buffer.from(await unmatchedEnterpriseAvatar.arrayBuffer()), Buffer.from([137, 80, 78, 71]));
+    const candidateAvatar = await fetch(`${runtime.baseUrl}${resume.body.data.avatarUrl.replace('/enterprise', '/miniapp')}`, {
+      headers: { authorization: `Bearer ${miniapp.token}` },
+    });
+    assert.equal(candidateAvatar.status, 200);
+    assert.deepEqual(Buffer.from(await candidateAvatar.arrayBuffer()), Buffer.from([137, 80, 78, 71]));
 
     const mobileContact = await request<{ data: { candidateId: string; field: string; value: string } }>(runtime.baseUrl, `${resumePath}/contact?field=mobile`, { headers: { authorization: `Bearer ${allowed.token}` } });
     assert.equal(mobileContact.status, 200, JSON.stringify(mobileContact.body));

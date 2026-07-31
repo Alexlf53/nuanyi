@@ -10,6 +10,7 @@ export interface MaterialAccessRecord {
   candidateUserId?: string | null;
   enterpriseCompanyId?: string | null;
   enterpriseCompanyIds?: string[];
+  enterpriseCompanyAccess?: 'all';
   auditTaskId?: string | null;
   reviewerAccountIds?: string[];
   fileUrl?: string | null;
@@ -118,6 +119,8 @@ export class MaterialAccessPolicyService {
 
     if (request.actorType === 'enterprise_account') {
       return !!request.companyId && (
+        material.enterpriseCompanyAccess === 'all'
+        ||
         material.enterpriseCompanyId === request.companyId
         || material.enterpriseCompanyIds?.includes(request.companyId) === true
       );
