@@ -42,7 +42,7 @@ export async function loadMiniappProfileAvatarImage(avatar: MiniappProfileAvatar
 }
 
 export async function prepareMiniappProfileAvatarUpload(data: PrepareMiniappProfileAvatarUploadRequestDto) {
-  const response = await mpRequest<ApiResponse<FileUploadPreparationDto>>({ path: `${MINIAPP_PROFILE_AVATAR_PATH}/prepare`, auth: 'protected', method: 'POST', data, header: createMiniappSessionHeader(), errorTitle: '头像上传失败' });
+  const response = await mpRequest<ApiResponse<FileUploadPreparationDto>>({ path: `${MINIAPP_PROFILE_AVATAR_PATH}/prepare`, auth: 'protected', method: 'POST', data, header: createMiniappSessionHeader(), errorTitle: '头像上传失败', preserveErrorMessage: true });
   return unwrap(response, '头像上传准备失败');
 }
 
@@ -51,6 +51,6 @@ export async function uploadMiniappProfileAvatar(prepared: FileUploadPreparation
 }
 
 export async function commitMiniappProfileAvatarUpload(data: CommitMiniappProfileAvatarUploadRequestDto) {
-  const response = await mpRequest<ApiResponse<MiniappProfileAvatarDto>>({ path: MINIAPP_PROFILE_AVATAR_PATH, auth: 'protected', method: 'POST', data, header: createMiniappSessionHeader(), errorTitle: '头像上传失败' });
+  const response = await mpRequest<ApiResponse<MiniappProfileAvatarDto>>({ path: MINIAPP_PROFILE_AVATAR_PATH, auth: 'protected', method: 'POST', data, header: createMiniappSessionHeader(), errorTitle: '头像上传失败', preserveErrorMessage: true });
   return unwrap(response, '头像登记失败');
 }

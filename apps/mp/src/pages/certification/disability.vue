@@ -22,6 +22,7 @@ import {
 } from '@/adapters/disability-certification-adapter';
 import { buildMpRequestURL } from '@/adapters/mp-request';
 import { downloadMiniappFile, uploadMiniappPreparedFile } from '@/adapters/miniapp-file-upload';
+import { validateMiniappCertificationMaterial } from '@/adapters/miniapp-image-upload-format';
 import {
   getDisabilityCertificationMaterialPreviewMode,
   previewDisabilityCertificationMaterial,
@@ -83,11 +84,11 @@ async function hydrateMaterialPreviewPaths() {
 function chooseCertificationFile(materialType: DisabilityCertificationMaterialType): Promise<SelectedFile | undefined> {
   if (materialType === 'supplementary' && typeof uni.chooseMessageFile === 'function') {
     return new Promise((resolve, reject) => {
-      uni.chooseMessageFile({ count: 1, type: 'all', success: (result) => {
+      uni.chooseMessageFile({ count: 1, type: 'file', extension: ['jpg', 'jpeg', 'png', 'webp', 'pdf'], success: (result) => {
         const file = result.tempFiles[0];
         if (!file) return resolve(undefined);
         const name = file.name || file.path.split('/').pop() || '认证材料';
-        resolve({ path: file.path, name, size: file.size ?? 0, mimeType: mimeTypeFromName(name) });
+        resolve({ path: file.path, name, size: file.size ?? 0, mimeType: validateMiniappCertificationMaterial(name, file.size ?? 0, true) });
       }, fail: reject });
     });
   }
@@ -97,17 +98,9 @@ function chooseCertificationFile(materialType: DisabilityCertificationMaterialTy
       const file = (Array.isArray(result.tempFiles) ? result.tempFiles : [result.tempFiles])[0] as { path: string; size?: number } | undefined;
       if (!file) return resolve(undefined);
       const name = file.path.split('/').pop() || '认证材料.jpg';
-      resolve({ path: file.path, name, size: file.size ?? 0, mimeType: mimeTypeFromName(name) });
+      resolve({ path: file.path, name, size: file.size ?? 0, mimeType: validateMiniappCertificationMaterial(name, file.size ?? 0, false) });
     }, fail: reject });
   });
-}
-
-function mimeTypeFromName(name: string) {
-  const extension = name.toLowerCase().split('.').pop();
-  if (extension === 'pdf') return 'application/pdf';
-  if (extension === 'png') return 'image/png';
-  if (extension === 'webp') return 'image/webp';
-  return 'image/jpeg';
 }
 
 function pickerIndex(options: readonly string[], value: string) {

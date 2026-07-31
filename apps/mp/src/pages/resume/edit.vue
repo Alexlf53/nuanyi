@@ -8,6 +8,7 @@ import EntityAvatar from '@/components/EntityAvatar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { useLargeText } from '@/composables/useLargeText';
 import { readMiniappSessionMobile } from '@/adapters/miniapp-session';
+import { validateMiniappAvatarImage } from '@/adapters/miniapp-image-upload-format';
 import { loadCurrentResume, saveCurrentResume } from '@/adapters/resume-adapter';
 import { commitMiniappProfileAvatarUpload, loadMiniappProfileAvatarImage, prepareMiniappProfileAvatarUpload, uploadMiniappProfileAvatar } from '@/adapters/miniapp-profile-avatar-api';
 import type { ResumeCenterViewModel } from '@/types/models';
@@ -383,21 +384,16 @@ function chooseAvatar() {
     sourceType: ['album', 'camera'],
     success: ({ tempFilePaths }) => {
       const filePath = tempFilePaths[0];
-      const extension = filePath.split('.').pop()?.toLowerCase();
-      const mimeType = extension === 'jpg' || extension === 'jpeg'
-        ? 'image/jpeg'
-        : extension === 'png'
-          ? 'image/png'
-          : extension === 'webp'
-            ? 'image/webp'
-            : undefined;
-      if (!mimeType) {
-        reject(new Error('请选择 JPEG、PNG 或 WebP 图片'));
-        return;
-      }
       uni.getFileInfo({
         filePath,
-        success: ({ size }) => resolve({ filePath, fileName: filePath.split('/').pop() ?? 'avatar.jpg', mimeType, fileSize: size }),
+        success: ({ size }) => {
+          try {
+            const fileName = filePath.split('/').pop() ?? 'avatar.jpg';
+            resolve({ filePath, fileName, mimeType: validateMiniappAvatarImage(fileName, size), fileSize: size });
+          } catch (error) {
+            reject(error);
+          }
+        },
         fail: reject,
       });
     },
@@ -409,18 +405,14 @@ async function handleUploadAvatar() {
   try {
     const selected = await chooseAvatar();
     if (!selected) return;
-    if (selected.fileSize > 5 * 1024 * 1024) {
-      showError('头像图片不能超过5MB');
-      return;
-    }
     const prepared = await prepareMiniappProfileAvatarUpload(selected);
     await uploadMiniappProfileAvatar(prepared, selected.filePath);
     const avatar = await commitMiniappProfileAvatarUpload({ ...selected, fileId: prepared.fileId, uploadToken: prepared.uploadToken });
     avatarImageUrl.value = await loadMiniappProfileAvatarImage(avatar);
     await loadResume();
     uni.$emit('profile-overview-changed');
-  } catch {
-    showError('头像上传失败，请重试');
+  } catch (error) {
+    showError(error instanceof Error ? error.message : '头像上传失败，请重试');
   }
 }
 
@@ -580,7 +572,10 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
           <text class="resume-edit-page__label">头像</text>
           <view class="resume-edit-page__avatar-row">
             <EntityAvatar kind="user" :name="basicForm.name || '用户'" :image-url="avatarImageUrl" shape="circle" size="large" />
-            <button class="resume-edit-page__mini-button" @tap="handleUploadAvatar">上传</button>
+            <view class="resume-edit-page__avatar-action">
+              <button class="resume-edit-page__mini-button" @tap="handleUploadAvatar">上传</button>
+              <text class="resume-edit-page__hint">支持 JPG、JPEG、PNG、WEBP，大小不超过 10MB</text>
+            </view>
           </view>
         </view>
         <label class="resume-edit-page__field">
@@ -748,6 +743,7 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
       </template>
 
       <view v-else-if="section === 'attachment'" class="resume-edit-page__card resume-edit-page__form-card">
+        <text class="resume-edit-page__hint">支持 PDF、DOC、DOCX，大小不超过 10MB</text>
         <view v-if="attachmentLoading" class="resume-edit-page__attachment-box" role="status"><text>正在读取附件简历。</text></view>
         <view v-else-if="attachmentError" class="resume-edit-page__attachment-box" role="alert"><text>{{ attachmentError }}</text><button class="resume-edit-page__mini-button" aria-label="重试加载附件简历" @tap="retryLoadAttachments">重试</button></view>
         <view v-else v-for="attachment in attachmentItems" :key="attachment.attachmentId" class="resume-edit-page__attachment-box" role="listitem">
@@ -826,6 +822,7 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
 .resume-edit-page__avatar-card,
 .resume-edit-page__avatar-row { display: flex; align-items: center; justify-content: space-between; }
 .resume-edit-page__avatar-card { flex-direction: column; align-items: stretch; gap: 12rpx; }
+.resume-edit-page__avatar-action { display: flex; align-items: flex-end; flex-direction: column; gap: 8rpx; }
 
 .resume-edit-page__label {
   color: var(--ny-color-text-secondary);

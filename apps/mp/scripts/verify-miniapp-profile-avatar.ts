@@ -5,6 +5,7 @@ let uploadedBody: unknown;
 let downloadedRequest: { url: string; header?: Record<string, string> } | undefined;
 let downloadSucceeds = true;
 let downloadStatusCode = 200;
+let avatarPrepareError: string | undefined;
 const toasts: string[] = [];
 let session: { token: string; userId: string } | undefined = { token: 'candidate-token', userId: 'candidate-1' };
 const resumeResponse = {
@@ -36,6 +37,10 @@ Object.assign(globalThis, {
     }) => {
       requests.push(options);
       if (options.url.endsWith('/prepare')) {
+        if (avatarPrepareError) {
+          options.success({ statusCode: 400, data: { error: { message: avatarPrepareError } } });
+          return { onProgressUpdate: () => undefined };
+        }
         options.success({
           statusCode: 201,
           data: { data: { fileId: 'file-1', uploadUrl: '/uploads/file-1', uploadToken: 'upload-token', headers: { 'x-storage-key': 'avatar/file-1' } } },
@@ -129,6 +134,15 @@ registerMiniappSession401Recovery(() => { session = undefined; });
 assert.equal(await loadMiniappProfileAvatarImage(avatar), undefined, '401 avatar download must still stop image rendering');
 assert.equal(session, undefined, '401 avatar download must preserve the registered session recovery');
 assert.deepEqual(toasts, ['网络繁忙，刷新重试'], '401 recovery must not add a duplicate network retry toast');
+
+session = { token: 'candidate-token', userId: 'candidate-1' };
+avatarPrepareError = '头像图片大小无效';
+await assert.rejects(
+  () => prepareMiniappProfileAvatarUpload(uploadInput),
+  /头像图片大小无效/,
+  'avatar upload preparation must retain the API error message',
+);
+assert.equal(toasts.at(-1), '头像图片大小无效', 'avatar upload preparation must show the API error message');
 
 globalThis.setTimeout = originalSetTimeout;
 

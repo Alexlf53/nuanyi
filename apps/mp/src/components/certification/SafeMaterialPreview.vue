@@ -40,7 +40,10 @@ function isImageMaterial(item: DisabilityCertificationPendingViewModel['required
   <view class="safe-material-preview">
     <view v-for="card in materialCards" :key="card.materialType" class="safe-material-preview__card ny-card">
       <view class="safe-material-preview__head">
-        <text class="safe-material-preview__title">{{ card.title }}</text>
+        <view class="safe-material-preview__head-copy">
+          <text class="safe-material-preview__title">{{ card.title }}</text>
+          <text class="safe-material-preview__hint">{{ card.materialType === 'supplementary' ? '支持 JPG、JPEG、PNG、WEBP、PDF，大小不超过 10MB' : '支持 JPG、JPEG、PNG、WEBP，大小不超过 10MB' }}</text>
+        </view>
         <button
           v-if="!readOnly && (card.materialType === 'supplementary' || !uploadedItems(card).length)"
           class="safe-material-preview__add"
@@ -71,7 +74,9 @@ function isImageMaterial(item: DisabilityCertificationPendingViewModel['required
 .safe-material-preview__card { display: flex; min-width: 0; flex-direction: column; gap: 16rpx; padding: 24rpx; }
 .safe-material-preview__head, .safe-material-preview__actions { display: flex; align-items: center; }
 .safe-material-preview__head { justify-content: space-between; gap: 16rpx; }
+.safe-material-preview__head-copy { display: flex; min-width: 0; flex-direction: column; gap: 4rpx; }
 .safe-material-preview__title { color: var(--ny-color-title); font-size: var(--ny-font-assist-size); font-weight: 800; }
+.safe-material-preview__hint { color: var(--ny-color-text-muted); font-size: var(--ny-font-tag-size); line-height: 36rpx; }
 .safe-material-preview__add, .safe-material-preview__action { margin: 0; padding: 0 20rpx; border-radius: var(--ny-radius-control); color: var(--ny-color-primary); background: transparent; font-size: var(--ny-font-assist-size); line-height: 64rpx; }
 .safe-material-preview__add::after, .safe-material-preview__action::after { border: 0; }
 .safe-material-preview__item { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding: 16rpx; border-radius: var(--ny-radius-control); background: var(--ny-color-filter-bg); }
