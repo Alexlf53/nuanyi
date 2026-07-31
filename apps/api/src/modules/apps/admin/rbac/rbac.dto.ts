@@ -1,5 +1,6 @@
 import type {
   AdminAccountCreateDto as SharedAdminAccountCreateDto,
+  AdminAccountDeleteResponseDto as SharedAdminAccountDeleteResponseDto,
   AdminAccountDto as SharedAdminAccountDto,
   AdminAccountListDto as SharedAdminAccountListDto,
   AdminAccountListQueryDto as SharedAdminAccountListQueryDto,
@@ -36,6 +37,8 @@ export type AdminAccountListQueryDto = SharedAdminAccountListQueryDto;
 export type AdminAccountRoleListDto = SharedAdminAccountRoleListDto;
 
 export type AdminAccountCreateDto = SharedAdminAccountCreateDto;
+
+export type AdminAccountDeleteResponseDto = SharedAdminAccountDeleteResponseDto;
 
 export type AdminAccountNameUpdateDto = SharedAdminAccountNameUpdateRequestDto;
 

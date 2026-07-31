@@ -15,6 +15,7 @@ import {
 } from '../../../foundation/auth/rbac-permission-source';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import type {
+  AdminAccountDeleteResponseDto,
   AdminAccountDto,
   AdminAccountListDto,
   AdminAccountListQueryDto,
@@ -221,6 +222,38 @@ export class AdminRbacApplicationService {
     return updated;
   }
 
+  async deleteAccount(
+    accountId: string,
+    requestContext: RequestContext,
+  ): Promise<AdminAccountDeleteResponseDto> {
+    const session = this.adminSessionService.fromRequestContext(requestContext);
+    this.adminSessionService.assertPermission(session, PlatformPermissionCode.AccountWrite);
+    if (!this.accountRepository) throw new Error('Admin account Prisma repository is not configured');
+    if (accountId === session.accountId) {
+      throw new ConflictException('当前登录账号不允许删除');
+    }
+    const deleted = await this.accountRepository.delete(accountId);
+    if (!deleted) {
+      throw new NotFoundException('账号不存在');
+    }
+    await this.auditLogWriter.write({
+      category: 'leadWriteActions',
+      actorKind: 'admin',
+      resourceKind: 'role',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${session.accountId}:${accountId}:delete`,
+      operatorName: session.accountId,
+      module: '平台设置',
+      actionLabel: '删除平台账号',
+      targetObject: `账号:${accountId}`,
+      beforeStatus: '存在',
+      afterStatus: null,
+      result: '成功',
+    });
+    return { deleted: true };
+  }
+
   async listRoles(): Promise<AdminRoleListDto> {
     return {
       items: (await this.rbacPermissionSource.listRoles('platform')).map(mapAdminRole),
@@ -361,7 +394,11 @@ export class AdminRbacApplicationService {
     if (role.protected) {
       throw new ConflictException('受保护角色不允许删除');
     }
-    if (role.memberCount > 0) {
+    if (role.roleStatus === 'active') {
+      throw new ConflictException('启用角色不允许删除');
+    }
+    if (!this.accountRepository) throw new Error('Admin account Prisma repository is not configured');
+    if (await this.accountRepository.countByRoleId(roleId) > 0) {
       throw new ConflictException('已绑定账号的角色不允许删除');
     }
 
@@ -474,6 +511,7 @@ function mapAdminRole(role: RbacRoleRecord): AdminRoleDto {
     roleName: role.roleName,
     memberCount: role.memberCount,
     protected: role.protected,
+    isSystemPreset: role.protected,
     roleStatus: role.roleStatus,
     statusLabel: getStatusLabel(role.roleStatus),
     scopeLabel: role.scopeLabel ?? '',

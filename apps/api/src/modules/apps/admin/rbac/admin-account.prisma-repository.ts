@@ -159,6 +159,30 @@ export class AdminAccountPrismaRepository {
     return this.get(accountId);
   }
 
+  async delete(accountId: string): Promise<boolean> {
+    const existing = await this.prisma.authAccount.findFirst({
+      where: { id: accountId, surface: 'admin' },
+      select: { id: true },
+    });
+    if (!existing) {
+      return false;
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.authSession.deleteMany({ where: { accountId } });
+      await tx.rbacAccountRole.deleteMany({ where: { accountId } });
+      await tx.authAccount.delete({ where: { id: accountId } });
+    });
+
+    return true;
+  }
+
+  async countByRoleId(roleId: string): Promise<number> {
+    return this.prisma.rbacAccountRole.count({
+      where: { roleId: `platform:${roleId}` },
+    });
+  }
+
   private async get(accountId: string): Promise<AdminAccountDto> {
     const account = await this.prisma.authAccount.findUniqueOrThrow({
       where: { id: accountId },
@@ -175,10 +199,13 @@ export class AdminAccountPrismaRepository {
 }
 
 function toAccountDto(account: AdminAccountWithRoles): AdminAccountDto {
+  if (account.displayName === null) {
+    throw new Error(`Admin account ${account.id} is missing displayName`);
+  }
   const roles = toAccountRoles(account.roleBindings.map((item) => item.role));
   return {
     accountId: account.id,
-    name: account.displayName ?? '',
+    name: account.displayName,
     phone: account.phone,
     status: account.status === 'disabled' ? 'disabled' : 'active',
     statusLabel: account.status === 'disabled' ? '停用' : '启用',

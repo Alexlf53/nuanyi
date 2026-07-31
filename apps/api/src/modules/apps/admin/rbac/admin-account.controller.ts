@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Param, Patch, Post, Put, Query, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Query, Req } from '@nestjs/common';
 import { ok } from '../../../../common/dto/api-response.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { AdminRbacApplicationService } from './rbac.application-service';
@@ -74,6 +74,15 @@ export class AdminAccountController {
     @Body() body: AdminAccountStatusUpdateDto,
   ) {
     return ok(await this.applicationService.updateAccountStatus(targetAccountId, requireAccountStatusUpdateBody(body), request.requestContext));
+  }
+
+  @Delete(':accountId')
+  @RequireRoutePermission('admin.settings.accounts.write')
+  async delete(
+    @Param('accountId') targetAccountId: string,
+    @Req() request: { requestContext: RequestContext },
+  ) {
+    return ok(await this.applicationService.deleteAccount(targetAccountId, request.requestContext));
   }
 }
 

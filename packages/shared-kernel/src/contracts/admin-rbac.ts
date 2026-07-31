@@ -62,6 +62,10 @@ export interface AdminAccountStatusUpdateResponseDto {
   status: AdminRbacStatus;
 }
 
+export interface AdminAccountDeleteResponseDto {
+  deleted: true;
+}
+
 export interface AdminAccountRoleReplaceRequestDto {
   roleIds: string[];
 }
@@ -71,6 +75,7 @@ export interface AdminRoleDto {
   roleName: string;
   memberCount: number;
   protected: boolean;
+  isSystemPreset: boolean;
   roleStatus: AdminRbacStatus;
   statusLabel: string;
   scopeLabel: string;
