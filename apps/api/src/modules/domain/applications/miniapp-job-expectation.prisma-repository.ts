@@ -1,4 +1,8 @@
-import type { MiniappJobExpectationDto, MiniappJobExpectationPersistenceWriteDto } from '@nuanyi/shared-kernel';
+import type {
+  EnterprisePublicTalentResumeExpectationDto,
+  MiniappJobExpectationDto,
+  MiniappJobExpectationPersistenceWriteDto,
+} from '@nuanyi/shared-kernel';
 
 export interface MiniappJobExpectationRow {
   id: string;
@@ -46,6 +50,15 @@ export class MiniappJobExpectationPrismaRepository {
     return rows.map(toDto);
   }
 
+  async listForEnterprisePublicResume(userId: string): Promise<EnterprisePublicTalentResumeExpectationDto[]> {
+    const rows = await this.prisma.miniappJobExpectation.findMany({
+      where: { userId },
+      orderBy: [{ isCurrent: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      take: 3,
+    });
+    return rows.map(toEnterprisePublicResumeDto);
+  }
+
   count(userId: string): Promise<number> {
     return this.prisma.miniappJobExpectation.count({ where: { userId } });
   }
@@ -64,17 +77,17 @@ export class MiniappJobExpectationPrismaRepository {
     await this.prisma.$transaction(async (tx) => {
       const count = await tx.miniappJobExpectation.count({ where: { userId } });
       if (count === 0) {
-        await tx.miniappJobExpectation.create({ data: { userId, ...input, salaryExpectation: null, industries: input.industries ?? [], isCurrent: true } });
+        await tx.miniappJobExpectation.create({ data: { userId, ...input, standardJobCode: input.jobCatalogLeafId, salaryExpectation: null, industries: input.industries ?? [], isCurrent: true } });
         return;
       }
-      await tx.miniappJobExpectation.create({ data: { userId, ...input, salaryExpectation: null, industries: input.industries ?? [], isCurrent: false } });
+      await tx.miniappJobExpectation.create({ data: { userId, ...input, standardJobCode: input.jobCatalogLeafId, salaryExpectation: null, industries: input.industries ?? [], isCurrent: false } });
     });
   }
 
   async update(userId: string, expectationId: string, input: MiniappJobExpectationPersistenceWriteDto): Promise<boolean> {
     const result = await this.prisma.miniappJobExpectation.updateMany({
       where: { id: expectationId, userId },
-      data: { ...input, salaryExpectation: null, ...(input.industries === undefined ? {} : { industries: input.industries }) },
+      data: { ...input, standardJobCode: input.jobCatalogLeafId, salaryExpectation: null, ...(input.industries === undefined ? {} : { industries: input.industries }) },
     });
     return result.count > 0;
   }
@@ -121,5 +134,19 @@ function toDto(row: MiniappJobExpectationRow): MiniappJobExpectationDto {
     industries: row.industries.length > 0 ? row.industries : undefined,
     isCurrent: row.isCurrent,
     createdAt: row.createdAt.toISOString(),
+  };
+}
+
+function toEnterprisePublicResumeDto(row: MiniappJobExpectationRow): EnterprisePublicTalentResumeExpectationDto {
+  return {
+    expectationId: row.id,
+    title: row.title,
+    ...(row.standardJobCode === null ? {} : { standardJobCode: row.standardJobCode }),
+    standardJobName: row.standardJobName,
+    cities: row.cities,
+    ...(row.salaryExpectation === null ? {} : { salaryExpectation: row.salaryExpectation }),
+    ...(row.salaryMin === null ? {} : { salaryMin: row.salaryMin.toNumber() }),
+    ...(row.salaryMax === null ? {} : { salaryMax: row.salaryMax.toNumber() }),
+    ...(row.industries.length === 0 ? {} : { industries: row.industries }),
   };
 }
