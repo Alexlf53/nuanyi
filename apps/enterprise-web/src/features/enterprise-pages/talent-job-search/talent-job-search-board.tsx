@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Card, Empty, Form, Input, Space, Table, Tag, Tabs, message } from 'antd';
+import { Button, Card, Empty, Form, Input, Space, Table, Tabs, message } from 'antd';
 import type { ColumnsType, TableProps } from 'antd/es/table';
 import type { EnterpriseCandidateByJobOptionDto } from '@nuanyi/shared-kernel';
 import { useEffect, useRef, useState } from 'react';
@@ -14,18 +14,6 @@ import { TalentSearchResumeDrawer } from '../talent-search/talent-search-resume-
 
 const initialQuery: TalentJobSearchQuery = { sort: 'match', page: 1, pageSize: 10 };
 
-const talentJobMatchTypeMeta = {
-  exact_leaf: { color: 'green', label: '三级职位匹配' },
-  same_level_2: { color: 'blue', label: '二级职位匹配' },
-  same_level_1: { color: 'default', label: '一级职位匹配' },
-} satisfies Record<NonNullable<TalentJobSearchRecord['matchType']>, { color: string; label: string }>;
-
-export function renderTalentJobMatchType(matchType: TalentJobSearchRecord['matchType']) {
-  if (!matchType) return '未提供';
-  const meta = talentJobMatchTypeMeta[matchType];
-  return <Tag color={meta.color}>{meta.label}</Tag>;
-}
-
 export function createTalentJobSearchColumns(input: {
   sort: TalentJobSearchQuery['sort'];
   onOpenDetail: (candidateId: string) => void;
@@ -34,21 +22,6 @@ export function createTalentJobSearchColumns(input: {
     { title: '候选人', dataIndex: 'candidateName', key: 'candidateName' },
     { title: '学历', dataIndex: 'highestEducation', key: 'highestEducation' },
     { title: '工作年限', dataIndex: 'workYears', key: 'workYears' },
-    { title: '期望薪资', dataIndex: 'expectedSalary', key: 'expectedSalary' },
-    { title: '所在城市', dataIndex: 'city', key: 'city' },
-    {
-      title: '匹配方式',
-      key: 'matchType',
-      render: (_, row) => renderTalentJobMatchType(row.matchType),
-    },
-    {
-      title: '匹配度',
-      dataIndex: 'matchScore',
-      key: 'matchScore',
-      sorter: true,
-      sortOrder: input.sort === 'match' ? 'descend' : null,
-      render: (value?: number) => value === undefined ? '未提供' : value,
-    },
     {
       title: '简历更新时间',
       key: 'updatedAt',

@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ReloadOutlined,
-  UserAddOutlined,
+  PlusOutlined,
 } from '@ant-design/icons';
 import {
   Button,
@@ -346,7 +345,18 @@ export function AccountsManagementBoard() {
                   </div>
       </EnterpriseSearchCard>
 
-      <Card className="enterprise-list-card" title="账号列表">
+      <Card
+        className="enterprise-list-card"
+        title="账号列表"
+        extra={(
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => {
+            setCreateError(undefined);
+            setCreateOpen(true);
+          }} disabled={!settingsActionPermission.enabled}>
+            新增账号
+          </Button>
+        )}
+      >
         {error ? (
           <Alert
             type="warning"
@@ -356,17 +366,6 @@ export function AccountsManagementBoard() {
             description={error}
           />
         ) : null}
-        <Space style={{ marginBottom: 16 }}>
-          <Button type="primary" icon={<UserAddOutlined />} onClick={() => {
-            setCreateError(undefined);
-            setCreateOpen(true);
-          }} disabled={!settingsActionPermission.enabled}>
-            新增账号
-          </Button>
-          <Button icon={<ReloadOutlined />} onClick={() => void loadAccounts(submittedQueryRef.current)}>
-            刷新列表
-          </Button>
-        </Space>
         <Table
           rowKey="key"
           columns={accountColumns}

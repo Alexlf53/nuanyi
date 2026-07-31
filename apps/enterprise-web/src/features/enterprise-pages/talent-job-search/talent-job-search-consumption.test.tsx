@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { EnterpriseCandidateByJobListResponseDto } from '@nuanyi/shared-kernel';
-import { renderToStaticMarkup } from 'react-dom/server';
 
 import { toTalentJobSearchResult } from './talent-job-search-api';
-import { renderTalentJobMatchType } from './talent-job-search-board';
 
 const response: EnterpriseCandidateByJobListResponseDto = {
   items: [{
@@ -48,12 +46,4 @@ test('职位人才推荐保留服务端目录职位选项和相关度顺序', ()
   assert.deepEqual(result.jobOptions, response.jobOptions);
   assert.equal(result.jobOptions[0]?.jobCatalogLeafId, 'catalog-3');
   assert.equal(result.jobOptions[0]?.standardJobCode, '411001');
-});
-
-test('职位人才推荐按正式目录相关度展示匹配标签', () => {
-  const markup = renderToStaticMarkup(<>{renderTalentJobMatchType('exact_leaf')}{renderTalentJobMatchType('same_level_2')}{renderTalentJobMatchType('same_level_1')}</>);
-
-  assert.match(markup, /三级职位匹配/);
-  assert.match(markup, /二级职位匹配/);
-  assert.match(markup, /一级职位匹配/);
 });

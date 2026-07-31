@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Card, Empty, Form, InputNumber, Select, Space, Table, Tag, message } from 'antd';
+import { Button, Card, Empty, Form, InputNumber, Select, Space, Table, message } from 'antd';
 import type { ColumnsType, TableProps } from 'antd/es/table';
 import { useEffect, useRef, useState } from 'react';
 
@@ -26,13 +26,6 @@ export function createTalentKeywordSearchColumns(input: {
     { title: '学历', dataIndex: 'highestEducation', key: 'highestEducation' },
     { title: '工作年限', dataIndex: 'workYears', key: 'workYears' },
     { title: '期望薪资', dataIndex: 'expectedSalary', key: 'expectedSalary' },
-    {
-      title: '匹配度',
-      key: 'matchScore',
-      sorter: true,
-      sortOrder: input.sort === 'match' ? 'descend' : null,
-      render: (_, row) => <Tag color="blue">{row.matchScore}</Tag>,
-    },
     {
       title: '简历更新时间',
       key: 'updatedAt',
