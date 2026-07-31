@@ -63,9 +63,12 @@ export function useJobsHomeController() {
       return undefined;
     }
 
+    if (runtimeState.value === 'error') {
+      return baseRuntimeCopy.value;
+    }
+
     return expectationRuntimeCopy.value ?? nearbyRuntimeCopy.value ?? baseRuntimeCopy.value;
   });
-  let isLoadingJobs = false;
   let refreshSuccessTimer: ReturnType<typeof setTimeout> | undefined;
 
   onLoad(() => {
@@ -77,7 +80,6 @@ export function useJobsHomeController() {
     jobListRequestVersion.value += 1;
     expectationRequestVersion.value += 1;
     cityRequestVersion.value += 1;
-    isLoadingJobs = false;
     clearRefreshFeedback();
     isLoadingMore.value = false;
     expectationActionPending.value = false;
@@ -259,10 +261,8 @@ export function useJobsHomeController() {
       expectationState.value = nextExpectations.length ? 'ready' : 'empty';
       if (nextExpectations.length) {
         syncCurrentExpectationCity(nextExpectations);
-        void refreshJobs('initial');
-      } else {
-        clearJobsForEmptyExpectations();
       }
+      void refreshJobs('initial');
     } catch (error) {
       if (requestVersion !== expectationRequestVersion.value) {
         return;
@@ -271,12 +271,13 @@ export function useJobsHomeController() {
       if (error instanceof MiniappRequestError && error.kind === 'unauthenticated') {
         expectations.value = [];
         expectationState.value = 'empty';
-        clearJobsForEmptyExpectations();
+        void refreshJobs('initial');
         return;
       }
 
       expectationState.value = 'error';
       expectationError.value = error instanceof Error ? error.message : '求职期望加载失败，请稍后重试。';
+      void refreshJobs('initial');
     }
   }
 
@@ -329,29 +330,8 @@ export function useJobsHomeController() {
     expectationError.value = undefined;
     if (nextExpectations.length) {
       syncCurrentExpectationCity(nextExpectations);
-      void refreshJobs('query');
-    } else {
-      clearJobsForEmptyExpectations();
     }
-  }
-
-  function clearJobsForEmptyExpectations() {
-    jobListRequestVersion.value += 1;
-    isLoadingJobs = false;
-    isLoadingMore.value = false;
-    loadMoreFailed.value = false;
-    nearbyRuntimeCopy.value = undefined;
-    homeData.value = {
-      ...homeData.value,
-      page: 1,
-      hasMore: false,
-      totalItems: 0,
-      jobListScene: {
-        ...homeData.value.jobListScene,
-        items: []
-      }
-    };
-    setRuntimeState('empty');
+    void refreshJobs('query');
   }
 
   function syncCurrentExpectationCity(items: StoredJobExpectation[]) {
@@ -370,20 +350,6 @@ export function useJobsHomeController() {
   }
 
   async function refreshJobs(source: 'initial' | 'show' | 'pull-down' | 'retry' | 'query') {
-    if (!expectations.value.length) {
-      clearJobsForEmptyExpectations();
-      return;
-    }
-
-    if (isLoadingJobs && source !== 'query') {
-      return;
-    }
-
-    if (source === 'query') {
-      jobListRequestVersion.value += 1;
-    }
-
-    isLoadingJobs = true;
     clearRefreshFeedback();
     if (source === 'pull-down') {
       refreshState.value = 'loading';
@@ -433,7 +399,6 @@ export function useJobsHomeController() {
       setRuntimeState('error');
     } finally {
       if (requestVersion === jobListRequestVersion.value) {
-        isLoadingJobs = false;
         if (refreshState.value === 'loading') {
           refreshState.value = 'idle';
         }
@@ -442,7 +407,7 @@ export function useJobsHomeController() {
   }
 
   async function loadMoreJobs() {
-    if (!expectations.value.length || isLoadingJobs || isLoadingMore.value || runtimeState.value !== 'ready' || !homeData.value.hasMore) {
+    if (isLoadingMore.value || runtimeState.value !== 'ready' || !homeData.value.hasMore) {
       return;
     }
 

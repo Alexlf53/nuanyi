@@ -184,7 +184,7 @@ function selectRecommended() {
             <view />
           </view>
         </button>
-        <view v-if="expectationState === 'ready'" class="job-home-filters__refresh-control" role="button" aria-label="刷新职位列表" @tap="emit('refresh')">
+        <view class="job-home-filters__refresh-control" role="button" aria-label="刷新职位列表" @tap="emit('refresh')">
           <view class="job-home-filters__refresh-icon" aria-hidden="true" />
         </view>
       </view>
