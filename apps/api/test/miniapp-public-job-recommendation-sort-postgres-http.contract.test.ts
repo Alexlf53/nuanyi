@@ -44,6 +44,43 @@ interface PublicJobListResponse {
   };
 }
 
+function candidateResumeData(input: {
+  userId: string;
+  highestEducation?: string;
+  workYears?: string;
+  currentAddress?: {
+    address: string;
+    longitude: number;
+    latitude: number;
+    coordinateSystem: 'BD-09' | 'GCJ-02';
+  };
+  accessibilityTags?: string[];
+}) {
+  return {
+    resumeId: `resume-${input.userId}`,
+    userId: input.userId,
+    basicInfo: {
+      name: `候选人-${input.userId.slice(0, 8)}`,
+      mobile: '13800000000',
+      highestEducation: input.highestEducation ?? '大专',
+      workYears: input.workYears ?? '1-3年',
+    },
+    disabilityInfo: {},
+    jobExpectations: [],
+    experienceSummary: {
+      skills: [],
+      educationExperiences: [],
+      workExperiences: [],
+    },
+    accessibilityTags: input.accessibilityTags ?? [],
+    attachments: [],
+    completenessScore: 0,
+    missingRequiredFields: [],
+    updatedAt: '2026-07-22T00:00:00.000Z',
+    ...(input.currentAddress ? { currentAddress: input.currentAddress } : {}),
+  } as const;
+}
+
 async function boot() {
   assert.ok(DATABASE_URL, 'DATABASE_URL is required');
   process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real';
@@ -205,12 +242,8 @@ async function main() {
       data: [
         {
           userId: userIds.a,
-          resume: {
+          resume: candidateResumeData({
             userId: userIds.a,
-            basicInfo: {
-              highestEducation: '大专',
-              workYears: '1-3年',
-            },
             currentAddress: {
               address: '浙江省杭州市西湖区暖益路 100 号',
               longitude: 120.1,
@@ -218,29 +251,23 @@ async function main() {
               coordinateSystem: 'BD-09',
             },
             accessibilityTags: ['无障碍办公', '弹性通勤'],
-          } as never,
+          }) as never,
         },
         {
           userId: userIds.b,
-          resume: {
+          resume: candidateResumeData({
             userId: userIds.b,
-            basicInfo: {
-              highestEducation: '大专',
-              workYears: '1-3年',
-            },
             accessibilityTags: [],
-          } as never,
+          }) as never,
         },
         {
           userId: userIds.noExpectation,
-          resume: {
+          resume: candidateResumeData({
             userId: userIds.noExpectation,
-            basicInfo: {
-              highestEducation: '本科',
-              workYears: '3-5年',
-            },
+            highestEducation: '本科',
+            workYears: '3-5年',
             accessibilityTags: ['无障碍办公'],
-          } as never,
+          }) as never,
         },
       ],
     });
@@ -485,12 +512,9 @@ async function main() {
       { headers: authHeaders(sessionNoExpectation.token, sessionNoExpectation.userId) },
     );
     assert.equal(noExpectation.status, 200, JSON.stringify(noExpectation.body));
-    assert.deepEqual(noExpectation.body.data.items.map((item) => item.jobId), [
-      jobIds.recentOnly,
-      jobIds.exact,
-      jobIds.userBExact,
-    ]);
-    assert.deepEqual(noExpectation.body.data.items.map((item) => item.recommendationReasons ?? []), [[], [], []]);
+    assert.deepEqual(noExpectation.body.data.items, []);
+    assert.equal(noExpectation.body.data.pagination.totalItems, 0);
+    assert.equal(noExpectation.body.data.pagination.totalPages, 0);
 
     const forgedHeader = await request<ApiSuccess<PublicJobListResponse> | ApiFailure>(
       runtime.baseUrl,

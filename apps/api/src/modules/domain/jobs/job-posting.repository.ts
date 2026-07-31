@@ -173,7 +173,7 @@ export class JobPostingRepository implements JobPostingRepositoryPort {
   private listPublishedRecommended(input: PublishedJobPageInput) {
     const filtered = this.listPublished().filter((job) => matchesPublicJobSearchQuery(job, input));
     if (!input.recommendationProfile) {
-      return filtered;
+      return [];
     }
 
     return filtered.sort((left, right) => comparePublicRecommendedJobPostingRecords(input, left, right));
