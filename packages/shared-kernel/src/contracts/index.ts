@@ -1953,6 +1953,7 @@ export interface EnterpriseCandidateByJobMatchedJobDto {
 
 export interface EnterpriseCandidateDetailDto extends EnterpriseCandidateListItemDto {
   mobile?: string;
+  wechat?: string;
   disabilityInfo?: {
     disabilityType?: string;
     disabilityLevel?: string;
@@ -1964,6 +1965,14 @@ export interface EnterpriseCandidateDetailDto extends EnterpriseCandidateListIte
   workSummary: string[];
   detailContactNote?: string;
   attachmentResumeUrl?: string;
+}
+
+export type EnterpriseResumeContactField = 'mobile' | 'wechat';
+
+export interface EnterpriseResumeContactRevealResponseDto {
+  candidateId: string;
+  field: EnterpriseResumeContactField;
+  value: string;
 }
 
 export interface EnterpriseCandidateByJobListResponseDto {

@@ -17,6 +17,10 @@ export function maskMobile(mobile?: string): string | undefined {
   return `${mobile.slice(0, 3)}****${mobile.slice(-4)}`;
 }
 
+export function maskContactValue(value?: string): string | undefined {
+  return value ? `${value.slice(0, 3)}${'*'.repeat(Math.max(value.length - 3, 0))}` : undefined;
+}
+
 export function toPublicResume(
   resume: ResumeRecord,
   avatar: MiniappProfileAvatarDto | null = null,
@@ -70,7 +74,7 @@ export function toMaskedResumeSnapshot(resume: ResumeRecord) {
     basicInfo: {
       name: resume.basicInfo.name,
       mobileMasked: maskMobile(resume.basicInfo.mobile),
-      wechat: resume.basicInfo.wechat,
+      wechat: maskContactValue(resume.basicInfo.wechat),
       gender: resume.basicInfo.gender,
       birthMonth: resume.basicInfo.birthMonth,
       highestEducation: resume.basicInfo.highestEducation,
@@ -134,7 +138,7 @@ export function toEnterpriseApplicationDetail(application: ApplicationRecord, av
       ...masked,
       basicInfo: {
         ...masked.basicInfo,
-        mobile: application.resumeSnapshot.basicInfo.mobile,
+        mobile: maskContactValue(application.resumeSnapshot.basicInfo.mobile),
         ...(avatarUrl ? { avatarUrl } : {}),
       },
       attachments: application.resumeSnapshot.attachments.map((attachment) => ({
@@ -314,7 +318,8 @@ export function toEnterpriseCandidateDetail(resume: ResumeRecord) {
   const attachment = resume.attachments.find((item) => item.downloadUrl);
   return {
     ...toEnterpriseCandidateListItem(resume),
-    mobile: resume.basicInfo.mobile,
+    mobile: maskContactValue(resume.basicInfo.mobile),
+    wechat: maskContactValue(resume.basicInfo.wechat),
     disabilityInfo: {
       disabilityType: resume.disabilityInfo.disabilityType,
       disabilityLevel: resume.disabilityInfo.disabilityLevel,

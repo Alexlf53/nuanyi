@@ -98,6 +98,8 @@ async function main() {
   const runtime = await boot();
   const accounts: string[] = [];
   const companyId = 'public-talent-company-' + suffix;
+  const otherCompanyId = 'public-talent-other-company-' + suffix;
+  const jobId = `public-talent-contact-job-${suffix}`;
 
   try {
     const allowed = await createEnterpriseToken(runtime.prisma, runtime.baseUrl, companyId);
@@ -105,6 +107,10 @@ async function main() {
     const miniapp = await createMiniappToken(runtime.prisma, runtime.baseUrl, candidateId);
     accounts.push(allowed.accountId, denied.accountId, miniapp.accountId);
     await approveCompany(runtime.prisma, companyId);
+    await approveCompany(runtime.prisma, otherCompanyId);
+    const otherAdmin = await createEnterpriseToken(runtime.prisma, runtime.baseUrl, otherCompanyId);
+    accounts.push(otherAdmin.accountId);
+    await runtime.prisma.companyMemberProfile.create({ data: { companyId, tierCode: 'diamond', tierUpdatedAt: new Date() } });
     await runtime.prisma.candidateProfile.create({
       data: {
         userId: candidateId,
@@ -146,6 +152,10 @@ async function main() {
     });
     assert.equal(electronicExpectation.status, 201, JSON.stringify(electronicExpectation.body));
     const electronicExpectationId = electronicExpectation.body.data.items.find((item) => item.jobCatalogLeafName === '电子工程师')!.expectationId;
+    await runtime.prisma.job.create({ data: {
+      id: jobId, jobGroupId: `public-talent-contact-group-${suffix}`, companyId, companyName: '公开人才简历企业', title: 'Java开发', standardJobCode: 'JC-001-001-001', standardJobName: 'Java',
+      salaryMode: 'monthly', salaryMin: 10000, salaryMax: 20000, headcount: 1, experienceRequirement: '不限', educationRequirement: '本科', description: '职位描述', province: province.name, city: city.name, address: '杭州市西湖区', latitude: 30, longitude: 120, status: 'published', publishedAt: new Date(), latestUpdatedAt: new Date(),
+    } });
     await runtime.prisma.file.create({
       data: {
         id: `miniapp-profile-avatar-${candidateId}`,
@@ -176,8 +186,8 @@ async function main() {
     assert.deepEqual(resume.body.data, {
       candidateId,
       candidateName: '公开人才简历',
-      resumeMobile: '13812345678',
-      wechat: 'resume-wechat-001',
+      resumeMobile: '138********',
+      wechat: 'res' + '*'.repeat('resume-wechat-001'.length - 3),
       gender: '男',
       birthMonth: '1990-01',
       avatarUrl: `/api/v1/materials/miniapp-profile-avatar-${candidateId}/enterprise`,
@@ -195,6 +205,21 @@ async function main() {
       workExperiences: [{ company: '暖益科技', title: '客服专员', startMonth: '2022-07', endMonth: '至今', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: true }, { company: '暖益科技', title: '客服专员', startMonth: '2020-07', endMonth: '2022-06', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: false }, { company: '暖益科技', title: '客服专员', startMonth: '2019-07', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: false }],
     });
 
+    const mobileContact = await request<{ data: { candidateId: string; field: string; value: string } }>(runtime.baseUrl, `${resumePath}/contact?field=mobile`, { headers: { authorization: `Bearer ${allowed.token}` } });
+    assert.equal(mobileContact.status, 200, JSON.stringify(mobileContact.body));
+    assert.deepEqual(mobileContact.body.data, { candidateId, field: 'mobile', value: '13812345678' });
+    const wechatContact = await request<{ data: { candidateId: string; field: string; value: string } }>(runtime.baseUrl, `${resumePath}/contact?field=wechat`, { headers: { authorization: `Bearer ${allowed.token}` } });
+    assert.equal(wechatContact.status, 200, JSON.stringify(wechatContact.body));
+    assert.deepEqual(wechatContact.body.data, { candidateId, field: 'wechat', value: 'resume-wechat-001' });
+    const invalidContact = await request<unknown>(runtime.baseUrl, `${resumePath}/contact?field=name`, { headers: { authorization: `Bearer ${allowed.token}` } });
+    assert.equal(invalidContact.status, 400);
+    await runtime.prisma.companyMemberProfile.update({ where: { companyId }, data: { tierCode: 'normal' } });
+    const ordinaryContact = await request<unknown>(runtime.baseUrl, `${resumePath}/contact?field=mobile`, { headers: { authorization: `Bearer ${allowed.token}` } });
+    assert.equal(ordinaryContact.status, 403);
+    await runtime.prisma.companyMemberProfile.update({ where: { companyId }, data: { tierCode: 'diamond' } });
+    const crossCompanyContact = await request<unknown>(runtime.baseUrl, `${resumePath}/contact?field=mobile`, { headers: { authorization: `Bearer ${otherAdmin.token}` } });
+    assert.equal(crossCompanyContact.status, 403);
+
     assert.equal((await request<unknown>(runtime.baseUrl, '/api/v1/enterprise/talent-search/candidates/missing/resume', { headers: { authorization: `Bearer ${allowed.token}` } })).status, 404);
     assert.equal((await request<unknown>(runtime.baseUrl, `/api/v1/enterprise/candidates/${candidateId}`, { headers: { authorization: `Bearer ${allowed.token}` } })).status, 404);
   } finally {
@@ -203,7 +228,9 @@ async function main() {
     await runtime.prisma.candidateProfile.deleteMany({ where: { userId: candidateId } });
     await runtime.prisma.miniappJobExpectation.deleteMany({ where: { userId: candidateId } });
     await runtime.prisma.disabilityCertificationApplication.deleteMany({ where: { userId: candidateId } });
-    await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId } });
+    await runtime.prisma.job.deleteMany({ where: { id: jobId } });
+    await runtime.prisma.companyMemberProfile.deleteMany({ where: { companyId: { in: [companyId, otherCompanyId] } } });
+    await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId: { in: [companyId, otherCompanyId] } } });
     await runtime.prisma.authSession.deleteMany({ where: { accountId: { in: accounts } } });
     await runtime.prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accounts } } });
     await runtime.prisma.authAccount.deleteMany({ where: { id: { in: accounts } } });

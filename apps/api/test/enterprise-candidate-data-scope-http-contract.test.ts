@@ -117,6 +117,11 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
     accounts.push(owner.accountId, other.accountId);
     await approveCompany(runtime.prisma, companyId);
     await approveCompany(runtime.prisma, otherCompanyId);
+    await runtime.prisma.companyMemberProfile.create({ data: { companyId, tierCode: 'diamond', tierUpdatedAt: new Date() } });
+    await runtime.prisma.candidateProfile.create({ data: {
+      userId: candidateId,
+      resume: { resumeId: `resume-${suffix}`, userId: candidateId, basicInfo: { name: '投递范围候选人', mobile: '13812345678', wechat: 'linxiaonuan' }, disabilityInfo: {}, jobExpectations: [{ expectationId: 'expectation-1', title: '客服专员', standardJobCode: 'OCC-CS-001', cities: ['杭州市'] }], experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] }, accessibilityTags: [], attachments: [], completenessScore: 100, missingRequiredFields: [], updatedAt: '2026-07-23T09:00:00.000Z' },
+    } });
     await runtime.prisma.job.create({ data: jobData(jobId, companyId) });
     await runtime.prisma.application.create({
       data: {
@@ -132,7 +137,7 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
         resumeSnapshot: {
           resumeId: `resume-${suffix}`,
           userId: candidateId,
-          basicInfo: { name: '投递范围候选人', mobile: '13812345678', highestEducation: '大专', workYears: '1-3年' },
+          basicInfo: { name: '投递范围候选人', mobile: '13812345678', wechat: 'linxiaonuan', highestEducation: '大专', workYears: '1-3年' },
           disabilityInfo: {},
           jobExpectations: [{ expectationId: 'expectation-1', title: '客服专员', cities: ['杭州市'] }],
           experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] },
@@ -149,7 +154,7 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
         viewedAt: null,
       },
     });
-    const avatar = runtime.materialAccessService.createDevUploadPreparation({
+    const avatar = await runtime.materialAccessService.createDevUploadPreparation({
       userId: candidateId,
       fileName: 'avatar.png',
       mimeType: 'image/png',
@@ -173,6 +178,7 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
         purpose: 'profile_avatar',
       },
     });
+    await runtime.prisma.materialContent.create({ data: { fileId: `miniapp-profile-avatar-${candidateId}`, bytes: Buffer.from([137, 80, 78, 71]), mimeType: 'image/png' } });
 
     const ownerApplicationDetail = await request<{ success: true; data: { resumeSnapshot: { basicInfo: { avatarUrl?: string } } } }>(
       runtime.baseUrl,
@@ -180,6 +186,8 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
       { headers: { authorization: `Bearer ${owner.token}` } },
     );
     assert.equal(ownerApplicationDetail.status, 200, JSON.stringify(ownerApplicationDetail.body));
+    assert.equal(ownerApplicationDetail.body.data.resumeSnapshot.basicInfo.mobile, '138********');
+    assert.equal(ownerApplicationDetail.body.data.resumeSnapshot.basicInfo.wechat, 'lin********');
     const avatarUrl = ownerApplicationDetail.body.data.resumeSnapshot.basicInfo.avatarUrl;
     assert.equal(avatarUrl, `/api/v1/materials/miniapp-profile-avatar-${candidateId}/enterprise`);
     const avatarRead = await fetch(`${runtime.baseUrl}${avatarUrl}`, {
@@ -198,6 +206,20 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
     assert.equal(noAvatarDetail.status, 200, JSON.stringify(noAvatarDetail.body));
     assert.equal(noAvatarDetail.body.data.resumeSnapshot.basicInfo.avatarUrl, undefined);
 
+    const revealedContact = await request<{ data: { value: string } }>(runtime.baseUrl, `/api/v1/enterprise/candidates/${candidateId}/contact?field=mobile`, { headers: { authorization: `Bearer ${owner.token}` } });
+    assert.equal(revealedContact.status, 200, JSON.stringify(revealedContact.body));
+    assert.equal(revealedContact.body.data.value, '13812345678');
+    const anonymousContact = await request<ApiErrorBody>(runtime.baseUrl, `/api/v1/enterprise/candidates/${candidateId}/contact?field=mobile`);
+    assert.equal(anonymousContact.status, 401);
+    const crossCompanyContact = await request<ApiErrorBody>(runtime.baseUrl, `/api/v1/enterprise/candidates/${candidateId}/contact?field=wechat`, { headers: { authorization: `Bearer ${other.token}` } });
+    assert.equal(crossCompanyContact.status, 403);
+    await runtime.prisma.companyMemberProfile.update({ where: { companyId }, data: { tierCode: 'normal' } });
+    const ordinaryContact = await request<ApiErrorBody>(runtime.baseUrl, `/api/v1/enterprise/candidates/${candidateId}/contact?field=wechat`, { headers: { authorization: `Bearer ${owner.token}` } });
+    assert.equal(ordinaryContact.status, 403);
+    await runtime.prisma.companyMemberProfile.update({ where: { companyId }, data: { tierCode: 'diamond' } });
+    const invalidContact = await request<ApiErrorBody>(runtime.baseUrl, `/api/v1/enterprise/candidates/${candidateId}/contact?field=name`, { headers: { authorization: `Bearer ${owner.token}` } });
+    assert.equal(invalidContact.status, 400);
+
     const ownerList = await request<{ data: { items: Array<{ candidateId: string }> } }>(
       runtime.baseUrl,
       '/api/v1/enterprise/candidates?page=1&pageSize=10',
@@ -205,6 +227,11 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
     );
     assert.equal(ownerList.status, 200, JSON.stringify(ownerList.body));
     assert.deepEqual(ownerList.body.data.items.map((item) => item.candidateId), [candidateId]);
+
+    const byJobDetail = await request<{ data: { mobile?: string; wechat?: string } }>(runtime.baseUrl, `/api/v1/enterprise/candidates/by-job/${candidateId}`, { headers: { authorization: `Bearer ${owner.token}` } });
+    assert.equal(byJobDetail.status, 200, JSON.stringify(byJobDetail.body));
+    assert.equal(byJobDetail.body.data.mobile, '138********');
+    assert.equal(byJobDetail.body.data.wechat, 'lin********');
 
     const crossCompanyDetail = await request<ApiErrorBody>(
       runtime.baseUrl,
@@ -224,8 +251,11 @@ export async function runEnterpriseCandidateDataScopeHttpContract() {
     );
     assert.equal(missingDetail.status, 404);
   } finally {
-    await runtime.prisma.file.deleteMany({ where: { id: `miniapp-profile-avatar-${candidateId}` } });
+    await runtime.prisma.file.deleteMany({ where: { id: { contains: candidateId } } });
+    await runtime.prisma.materialContent.deleteMany({ where: { fileId: { contains: candidateId } } });
     await runtime.prisma.application.deleteMany({ where: { id: applicationId } });
+    await runtime.prisma.candidateProfile.deleteMany({ where: { userId: candidateId } });
+    await runtime.prisma.companyMemberProfile.deleteMany({ where: { companyId: companyId } });
     await runtime.prisma.job.deleteMany({ where: { id: jobId } });
     await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId: { in: [companyId, otherCompanyId] } } });
     await runtime.prisma.authSession.deleteMany({ where: { accountId: { in: accounts } } });

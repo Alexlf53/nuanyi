@@ -14,6 +14,7 @@ import {
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { EnterpriseSessionService } from '../../../foundation/auth/enterprise-session.service';
+import { EnterpriseResumeContactApplicationService, requireEnterpriseResumeContactField } from '../talent-search/enterprise-resume-contact.application-service';
 
 @Controller('enterprise/candidates')
 export class EnterpriseCandidateController {
@@ -23,6 +24,7 @@ export class EnterpriseCandidateController {
     @Inject(EnterpriseCandidateByJobApplicationService)
     private readonly candidateByJobService: EnterpriseCandidateByJobApplicationService,
     @Inject(EnterpriseSessionService) private readonly enterpriseSessionService: EnterpriseSessionService,
+    @Inject(EnterpriseResumeContactApplicationService) private readonly contactService: EnterpriseResumeContactApplicationService,
   ) {}
 
   @Get()
@@ -62,6 +64,16 @@ export class EnterpriseCandidateController {
     @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<EnterpriseCandidateDetailDto>> {
     return ok(await this.candidateService.getDetail(enterpriseScope(request, this.enterpriseSessionService), candidateId));
+  }
+
+  @Get(':candidateId/contact')
+  @RequireRoutePermission('enterprise.resumes.detail')
+  async revealContact(
+    @Param('candidateId') candidateId: string,
+    @Query('field') field: string | undefined,
+    @Req() request: { requestContext: RequestContext },
+  ) {
+    return ok(await this.contactService.reveal(candidateId, requireEnterpriseResumeContactField(field), request.requestContext));
   }
 }
 
