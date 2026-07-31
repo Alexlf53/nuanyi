@@ -17,6 +17,7 @@ import type {
   SaveMiniappResumeRequestDto
 } from '@/adapters/miniapp-resume-mapper';
 import { createResumeExperienceEditor, requiresEducationMajor } from './edit-experience';
+import { validateMainlandMobile, validateWechat } from './contact-validation';
 import { buildWorkEndYearOptions, workEndMonthOptions } from './work-experience-period';
 import {
   loadResumeAttachments,
@@ -81,6 +82,10 @@ const basicForm = reactive<{
   birthMonth: '',
   workYears: '',
   highestEducation: ''
+});
+const basicFormErrors = reactive({
+  mobile: '',
+  wechat: ''
 });
 
 const genderOptions = [...resumeGenderOptions] as ResumeGender[];
@@ -294,15 +299,23 @@ function validateBasic() {
     showError('请先填写姓名');
     return false;
   }
-  if (!basicForm.mobile.trim()) {
-    showError('请先填写手机号');
-    return false;
+  const mobileValid = validateBasicContactField('mobile');
+  const wechatValid = validateBasicContactField('wechat');
+  return mobileValid && wechatValid;
+}
+
+function validateBasicContactField(field: 'mobile' | 'wechat') {
+  const message = field === 'mobile'
+    ? validateMainlandMobile(basicForm.mobile)
+    : validateWechat(basicForm.wechat);
+  basicFormErrors[field] = message;
+  return !message;
+}
+
+function handleBasicContactInput(field: 'mobile' | 'wechat') {
+  if (basicFormErrors[field]) {
+    validateBasicContactField(field);
   }
-  if (basicForm.wechat.trim().length > 20) {
-    showError('微信号不能超过20个字符');
-    return false;
-  }
-  return true;
 }
 
 function validateSkills() {
@@ -576,11 +589,34 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
         </label>
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">手机号</text>
-          <input v-model="basicForm.mobile" class="resume-edit-page__input" type="number" maxlength="11" aria-label="手机号" placeholder="请输入手机号" />
+          <input
+            v-model="basicForm.mobile"
+            class="resume-edit-page__input"
+            :class="{ 'is-error': basicFormErrors.mobile }"
+            type="number"
+            maxlength="11"
+            aria-label="手机号"
+            :aria-invalid="Boolean(basicFormErrors.mobile)"
+            placeholder="请输入手机号"
+            @input="handleBasicContactInput('mobile')"
+            @blur="validateBasicContactField('mobile')"
+          />
+          <text v-if="basicFormErrors.mobile" class="resume-edit-page__field-error" role="alert">{{ basicFormErrors.mobile }}</text>
         </label>
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">微信号</text>
-          <input v-model="basicForm.wechat" class="resume-edit-page__input" maxlength="20" aria-label="微信号" placeholder="请输入微信号（选填）" />
+          <input
+            v-model="basicForm.wechat"
+            class="resume-edit-page__input"
+            :class="{ 'is-error': basicFormErrors.wechat }"
+            maxlength="20"
+            aria-label="微信号"
+            :aria-invalid="Boolean(basicFormErrors.wechat)"
+            placeholder="请输入微信号"
+            @input="handleBasicContactInput('wechat')"
+            @blur="validateBasicContactField('wechat')"
+          />
+          <text v-if="basicFormErrors.wechat" class="resume-edit-page__field-error" role="alert">{{ basicFormErrors.wechat }}</text>
         </label>
         <label class="resume-edit-page__field">
           <text class="resume-edit-page__label">性别</text>
@@ -814,6 +850,16 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
   height: 88rpx;
   padding: 0 24rpx;
   line-height: 40rpx;
+}
+
+.resume-edit-page__input.is-error {
+  border: 2rpx solid var(--ny-color-error);
+}
+
+.resume-edit-page__field-error {
+  color: var(--ny-color-error);
+  font-size: var(--ny-font-assist-size);
+  line-height: var(--ny-font-assist-line);
 }
 
 .resume-edit-page__picker-value {
