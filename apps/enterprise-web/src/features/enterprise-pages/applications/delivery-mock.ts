@@ -12,6 +12,7 @@ import { upsertMockInterviewFromInvitation } from '../interviews/interview-mock'
 export const mockDeliveryRecords: DeliveryRecord[] = [
   {
     deliveryId: 'delivery-20260701-001',
+    candidateId: 'user-20260701-001',
     candidateName: '李明',
     mobile: '13812346021',
     maskedMobile: '138****6021',
@@ -50,6 +51,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
   },
   {
     deliveryId: 'delivery-20260701-002',
+    candidateId: 'user-20260701-002',
     candidateName: '王珊',
     mobile: '13966221186',
     maskedMobile: '139****1186',
@@ -88,6 +90,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
   },
   {
     deliveryId: 'delivery-20260630-003',
+    candidateId: 'user-20260630-003',
     candidateName: '赵晨',
     mobile: '13700009048',
     maskedMobile: '137****9048',
@@ -125,6 +128,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
   },
   {
     deliveryId: 'delivery-20260629-004',
+    candidateId: 'user-20260629-004',
     candidateName: '陈雨',
     mobile: '13688777720',
     maskedMobile: '136****7720',
@@ -163,6 +167,7 @@ export const mockDeliveryRecords: DeliveryRecord[] = [
   },
   {
     deliveryId: 'delivery-20260628-005',
+    candidateId: 'user-20260628-005',
     candidateName: '刘洋',
     mobile: '13555333197',
     maskedMobile: '135****3197',

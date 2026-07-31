@@ -30,6 +30,7 @@ import type { ReactNode } from 'react';
 import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 
 import { EnterpriseDetailLoading } from '../enterprise-shell/enterprise-loading-state';
+import { ResumeContactRevealField } from './resume-contact-reveal-field';
 import { EnterpriseDateFilter } from './filters/enterprise-time-filter';
 
 import {
@@ -355,6 +356,7 @@ export function renderDeliveryDetailContent(input: {
   onReloadDetail: (deliveryId: string) => Promise<void>;
   downloadingAttachmentId?: string;
   onDownloadAttachment: (attachmentId: string) => Promise<void>;
+  onRevealContact: (candidateId: string, field: 'mobile' | 'wechat') => Promise<string>;
   onClose: () => void;
   onAction: (record: DeliveryRecord, actionType: DeliveryActionType) => Promise<void>;
 }) {
@@ -397,9 +399,21 @@ export function renderDeliveryDetailContent(input: {
             {detailDelivery.avatarUrl ? <Avatar src={detailDelivery.avatarUrl} alt={`${detailDelivery.candidateName}头像`} /> : '暂无头像'}
           </Descriptions.Item>
           <Descriptions.Item label="姓名">{detailDelivery.candidateName}</Descriptions.Item>
-          <Descriptions.Item label="手机号">{detailDelivery.mobile}</Descriptions.Item>
+          <Descriptions.Item label="手机号">
+            <ResumeContactRevealField
+              label="手机号"
+              value={detailDelivery.mobile}
+              onReveal={() => input.onRevealContact(detailDelivery.candidateId, 'mobile')}
+            />
+          </Descriptions.Item>
           <Descriptions.Item label="性别">{detailDelivery.gender}</Descriptions.Item>
-          <Descriptions.Item label="微信号">{detailDelivery.wechat}</Descriptions.Item>
+          <Descriptions.Item label="微信号">
+            <ResumeContactRevealField
+              label="微信号"
+              value={detailDelivery.wechat}
+              onReveal={() => input.onRevealContact(detailDelivery.candidateId, 'wechat')}
+            />
+          </Descriptions.Item>
           <Descriptions.Item label="出生年月">{detailDelivery.birthMonth}</Descriptions.Item>
           <Descriptions.Item label="工作经验">{detailDelivery.resumeExperience}</Descriptions.Item>
           <Descriptions.Item label="最高学历">{detailDelivery.resumeEducation}</Descriptions.Item>
@@ -518,6 +532,7 @@ export function renderApplicationsDetailDrawer(input: {
   onReloadDetail: (deliveryId: string) => Promise<void>;
   downloadingAttachmentId?: string;
   onDownloadAttachment: (attachmentId: string) => Promise<void>;
+  onRevealContact: (candidateId: string, field: 'mobile' | 'wechat') => Promise<string>;
   onClose: () => void;
   onAction: (record: DeliveryRecord, actionType: DeliveryActionType) => Promise<void>;
 }) {

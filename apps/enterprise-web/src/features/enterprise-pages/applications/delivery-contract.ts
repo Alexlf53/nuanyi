@@ -54,6 +54,7 @@ export interface DeliveryListQuery {
 
 export interface DeliveryRecord {
   deliveryId: string;
+  candidateId: string;
   candidateName: string;
   avatarUrl?: string;
   mobile: string;

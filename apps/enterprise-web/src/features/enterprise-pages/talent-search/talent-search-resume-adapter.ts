@@ -1,4 +1,8 @@
-import type { EnterprisePublicTalentResumeDto } from '@nuanyi/shared-kernel';
+import type {
+  EnterprisePublicTalentResumeDto,
+  EnterpriseResumeContactField,
+  EnterpriseResumeContactRevealResponseDto,
+} from '@nuanyi/shared-kernel';
 
 import { requestEnterpriseApiData } from '../../enterprise-session/enterprise-api-transport';
 
@@ -11,4 +15,15 @@ export async function getTalentSearchResume(candidateId: string): Promise<Talent
   );
 
   return payload;
+}
+
+export async function revealTalentSearchResumeContact(
+  candidateId: string,
+  field: EnterpriseResumeContactField,
+): Promise<string> {
+  const result = await requestEnterpriseApiData<EnterpriseResumeContactRevealResponseDto>(
+    `/enterprise/talent-search/candidates/${encodeURIComponent(candidateId)}/resume/contact?field=${field}`,
+    { method: 'GET', cache: 'no-store', fallbackMessage: '联系方式读取失败，请稍后重试。' },
+  );
+  return result.value;
 }

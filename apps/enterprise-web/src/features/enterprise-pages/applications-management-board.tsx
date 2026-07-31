@@ -19,6 +19,7 @@ import {
   deliveryResumeFieldLabels,
   getEnterpriseDelivery,
   listEnterpriseDeliveries,
+  revealEnterpriseDeliveryContactValue,
   prepareEnterpriseDeliveryAction,
   type DeliveryActionType,
   type DeliveryRecord,
@@ -146,6 +147,10 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
     } finally {
       setDownloadingAttachmentId(undefined);
     }
+  }
+
+  async function handleRevealContact(candidateId: string, field: 'mobile' | 'wechat') {
+    return revealEnterpriseDeliveryContactValue(candidateId, field, sessionContext);
   }
 
   async function handleDeliveryAction(record: DeliveryRecord, actionType: DeliveryActionType) {
@@ -301,6 +306,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
         onReloadDetail: openDetailDrawerById,
         downloadingAttachmentId,
         onDownloadAttachment: handleDownloadAttachment,
+        onRevealContact: handleRevealContact,
         onClose: () => setDetailOpen(false),
         onAction: handleDeliveryAction,
       })}

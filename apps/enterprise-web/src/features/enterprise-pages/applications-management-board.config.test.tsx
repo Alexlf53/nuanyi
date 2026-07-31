@@ -11,6 +11,7 @@ import { fromEnterpriseApplicationDetailDto, type DeliveryApiDetailDto } from '.
 
 const delivery = {
   deliveryId: 'application-1',
+  candidateId: 'user-1',
   candidateName: '张三',
   avatarUrl: 'https://cdn.example.com/avatar.png',
   mobile: '13800000000',
@@ -123,6 +124,7 @@ test('收到的简历详情只展示指定简历字段与残障认证', () => {
     detailLoading: false,
     onReloadDetail: async () => {},
     onDownloadAttachment: async () => {},
+    onRevealContact: async () => '13800000000',
     onClose: () => {},
     onAction: async () => {},
   }));
@@ -140,6 +142,9 @@ test('收到的简历详情只展示指定简历字段与残障认证', () => {
   assert.doesNotMatch(markup, /所在城市/);
   assert.doesNotMatch(markup, /标记已查看/);
   assert.doesNotMatch(markup, />关闭</);
+  assert.match(markup, /aria-label="查看手机号"/);
+  assert.match(markup, /aria-label="查看微信号"/);
+  assert.equal(mappedDelivery.candidateId, 'user-1');
 });
 
 test('详情底部操作只保留不合适和邀约面试并使用指定视觉类型', () => {
@@ -166,6 +171,7 @@ test('详情操作使用 Drawer footer，内容区不再承载操作按钮', () 
     detailLoading: false,
     onReloadDetail: async () => {},
     onDownloadAttachment: async () => {},
+    onRevealContact: async () => '13800000000',
     onClose: () => {},
     onAction: async () => {},
   }));

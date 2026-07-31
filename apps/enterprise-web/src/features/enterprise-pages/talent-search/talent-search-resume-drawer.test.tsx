@@ -54,8 +54,10 @@ test('公开简历将头像和紧凑基础信息渲染在同一卡片，并完�
   assert.match(markup, /李明/);
   assert.match(markup, /简历手机号/);
   assert.match(markup, /13800138000/);
+  assert.match(markup, /aria-label="查看简历手机号"/);
   assert.match(markup, /微信号/);
   assert.match(markup, /liming_work/);
+  assert.match(markup, /aria-label="查看微信号"/);
   assert.match(markup, /性别/);
   assert.match(markup, /男/);
   assert.match(markup, /出生年月/);

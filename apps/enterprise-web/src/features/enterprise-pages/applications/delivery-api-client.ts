@@ -1,3 +1,5 @@
+import type { EnterpriseResumeContactField, EnterpriseResumeContactRevealResponseDto } from '@nuanyi/shared-kernel';
+
 import type { EnterpriseDeliverySessionContext, DeliveryListQuery, DeliveryListResult, DeliveryRecord } from './delivery-contract';
 import type { DeliveryApiDetailDto, DeliveryApiListItemDto } from './delivery-mapper';
 import { fromEnterpriseApplicationDetailDto, fromEnterpriseApplicationListItemDto } from './delivery-mapper';
@@ -60,6 +62,18 @@ export async function getEnterpriseDeliveryFromApi(
     sessionContext,
   });
   return fromEnterpriseApplicationDetailDto(detail);
+}
+
+export async function revealEnterpriseDeliveryContact(
+  candidateId: string,
+  field: EnterpriseResumeContactField,
+  sessionContext: EnterpriseDeliverySessionContext,
+): Promise<string> {
+  const result = await requestEnterpriseDeliveryApi<EnterpriseResumeContactRevealResponseDto>(
+    `/enterprise/candidates/${encodeURIComponent(candidateId)}/contact?field=${field}`,
+    { method: 'GET', cache: 'no-store', sessionContext },
+  );
+  return result.value;
 }
 
 export async function downloadEnterpriseDeliveryAttachment(
