@@ -30,7 +30,7 @@ export function formatExpectationCity(location: JobExpectationLocation) {
     return location.provinceName;
   }
 
-  return `${location.provinceName}·${location.cityName}`;
+  return location.cityName;
 }
 
 export function formatExpectationSalary(salaryMin: number, salaryMax: number) {

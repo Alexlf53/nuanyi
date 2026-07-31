@@ -42,7 +42,7 @@ function isImageMaterial(item: DisabilityCertificationPendingViewModel['required
       <view class="safe-material-preview__head">
         <view class="safe-material-preview__head-copy">
           <text class="safe-material-preview__title">{{ card.title }}</text>
-          <text class="safe-material-preview__hint">{{ card.materialType === 'supplementary' ? '支持 JPG、JPEG、PNG、WEBP、PDF，大小不超过 10MB' : '支持 JPG、JPEG、PNG、WEBP，大小不超过 10MB' }}</text>
+          <text class="safe-material-preview__hint">{{ card.materialType === 'supplementary' ? '支持 JPG、JPEG、PNG、WEBP、PDF，大小不超过10MB' : '支持 JPG、JPEG、PNG、WEBP，大小不超过10MB' }}</text>
         </view>
         <button
           v-if="!readOnly && (card.materialType === 'supplementary' || !uploadedItems(card).length)"
@@ -51,7 +51,7 @@ function isImageMaterial(item: DisabilityCertificationPendingViewModel['required
           :aria-label="`上传${card.title}`"
           @tap="emit('upload', card.materialType)"
         >
-          {{ card.materialType === 'supplementary' ? '新增' : '上传' }}
+          上传
         </button>
       </view>
       <view v-for="item in uploadedItems(card)" :key="item.fileId" class="safe-material-preview__item">
@@ -77,7 +77,7 @@ function isImageMaterial(item: DisabilityCertificationPendingViewModel['required
 .safe-material-preview__head-copy { display: flex; min-width: 0; flex-direction: column; gap: 4rpx; }
 .safe-material-preview__title { color: var(--ny-color-title); font-size: var(--ny-font-assist-size); font-weight: 800; }
 .safe-material-preview__hint { color: var(--ny-color-text-muted); font-size: var(--ny-font-tag-size); line-height: 36rpx; }
-.safe-material-preview__add, .safe-material-preview__action { margin: 0; padding: 0 20rpx; border-radius: var(--ny-radius-control); color: var(--ny-color-primary); background: transparent; font-size: var(--ny-font-assist-size); line-height: 64rpx; }
+.safe-material-preview__add, .safe-material-preview__action { min-width: 88rpx; margin: 0; padding: 0 20rpx; border-radius: var(--ny-radius-control); color: var(--ny-color-primary); background: transparent; font-size: var(--ny-font-assist-size); line-height: 64rpx; white-space: nowrap; }
 .safe-material-preview__add::after, .safe-material-preview__action::after { border: 0; }
 .safe-material-preview__item { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding: 16rpx; border-radius: var(--ny-radius-control); background: var(--ny-color-filter-bg); }
 .safe-material-preview__preview { width: 180rpx; height: 132rpx; overflow: hidden; border-radius: 12rpx; background: var(--ny-color-filter-bg); }

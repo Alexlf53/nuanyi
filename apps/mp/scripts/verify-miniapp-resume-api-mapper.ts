@@ -103,7 +103,7 @@ const displayData = createResumeDisplayData(viewModel!, [
   })
 ]);
 assert.deepEqual(displayData.expectations, [
-  { id: 'expectation-1', text: '客服专员 | 浙江省·杭州市 | 5000-8000元' },
+    { id: 'expectation-1', text: '客服专员 | 杭州市 | 5000-8000元' },
   { id: 'expectation-2', text: '文员 | 上海市 | 6000-9000元' }
 ]);
 assert.deepEqual(displayData.workExperiences, [{

@@ -572,10 +572,7 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
           <text class="resume-edit-page__label">头像</text>
           <view class="resume-edit-page__avatar-row">
             <EntityAvatar kind="user" :name="basicForm.name || '用户'" :image-url="avatarImageUrl" shape="circle" size="large" />
-            <view class="resume-edit-page__avatar-action">
-              <button class="resume-edit-page__mini-button" @tap="handleUploadAvatar">上传</button>
-              <text class="resume-edit-page__hint">支持 JPG、JPEG、PNG、WEBP，大小不超过 10MB</text>
-            </view>
+            <button class="resume-edit-page__mini-button" @tap="handleUploadAvatar">上传</button>
           </view>
         </view>
         <label class="resume-edit-page__field">
@@ -822,7 +819,6 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
 .resume-edit-page__avatar-card,
 .resume-edit-page__avatar-row { display: flex; align-items: center; justify-content: space-between; }
 .resume-edit-page__avatar-card { flex-direction: column; align-items: stretch; gap: 12rpx; }
-.resume-edit-page__avatar-action { display: flex; align-items: flex-end; flex-direction: column; gap: 8rpx; }
 
 .resume-edit-page__label {
   color: var(--ny-color-text-secondary);
