@@ -22,6 +22,10 @@ export type AdminRoleSavePayload = {
   roleId: string;
 } & AdminRoleUpdateDto;
 
+export type AdminRoleSaveWithStatusPayload = AdminRoleSavePayload & {
+  roleStatus: AdminRoleDto['roleStatus'];
+};
+
 export type AdminRoleCreatePayload = {
   roleId: string;
   roleName: string;
@@ -134,6 +138,18 @@ export const adminRbacClient = {
     await requestJson<unknown>(`/api/v1/admin/settings/roles/${encodeURIComponent(roleId)}`, {
       method: 'PUT',
       body: JSON.stringify(update),
+    });
+    return this.detail(roleId);
+  },
+  async saveProfileAndStatus(payload: AdminRoleSaveWithStatusPayload) {
+    const { roleId, roleStatus, ...update } = payload;
+    await requestJson<AdminRoleDto>(`/api/v1/admin/settings/roles/${encodeURIComponent(roleId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(update),
+    });
+    await requestJson<AdminRoleDto>(`/api/v1/admin/settings/roles/${encodeURIComponent(roleId)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ roleStatus }),
     });
     return this.detail(roleId);
   },
