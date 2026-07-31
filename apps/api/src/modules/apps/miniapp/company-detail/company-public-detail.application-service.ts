@@ -34,30 +34,42 @@ export class MiniappCompanyPublicDetailApplicationService {
   ) {}
 
   async get(companyId: string): Promise<PublicCompanyDetailContentDto> {
-    const normalizedCompanyId = await this.requirePublicCompany(companyId);
-    const [contentWithAddress, albumItems] = await Promise.all([
-      this.contentRepository.findWithFallbackAddress(normalizedCompanyId),
-      this.albumRepository.listByCompanyId(normalizedCompanyId),
+    const publicCompany = await this.requirePublicCompany(companyId);
+    const [contentWithAddress, albumItems, logoFileId] = await Promise.all([
+      this.contentRepository.findWithFallbackAddress(publicCompany.companyId),
+      this.albumRepository.listByCompanyId(publicCompany.companyId),
+      this.findPublicLogoFileId(publicCompany),
     ]);
     const { content, address } = contentWithAddress;
     if (!address) throw publicCompanyNotFound();
 
     return {
-      companyId: normalizedCompanyId,
+      companyId: publicCompany.companyId,
+      ...(logoFileId ? {
+        logoFileId,
+        logoReadUrl: `/api/v1/miniapp/companies/${encodeURIComponent(publicCompany.companyId)}/logo/file`,
+      } : {}),
       address,
       workSchedule: (content?.workSchedule as unknown as CompanyWorkScheduleDto | null) ?? null,
       benefitCodes: (content?.benefitCodes ?? []) as CompanyBenefitCode[],
       introduction: (content?.introduction as unknown as CompanyIntroductionDto | null) ?? null,
       talentDevelopment: (content?.talentDevelopment as unknown as CompanyTalentDevelopmentDto | null) ?? null,
-      albumItems: albumItems.map((item) => this.toAlbumItem(normalizedCompanyId, item)),
-      staticMap: this.toStaticMap(normalizedCompanyId, content),
+      albumItems: albumItems.map((item) => this.toAlbumItem(publicCompany.companyId, item)),
+      staticMap: this.toStaticMap(publicCompany.companyId, content),
     };
   }
 
+  async readLogoFile(companyId: string) {
+    const publicCompany = await this.requirePublicCompany(companyId);
+    const logoFileId = await this.findPublicLogoFileId(publicCompany);
+    if (!logoFileId) throw publicCompanyNotFound();
+    return this.materialAccessService.resolvePublishedCompanyLogoFile({ fileId: logoFileId });
+  }
+
   async readAlbumFile(companyId: string, albumItemId: string) {
-    const normalizedCompanyId = await this.requirePublicCompany(companyId);
+    const publicCompany = await this.requirePublicCompany(companyId);
     const item = await this.albumRepository.findById(albumItemId);
-    if (!item || item.companyId !== normalizedCompanyId) {
+    if (!item || item.companyId !== publicCompany.companyId) {
       throw publicCompanyNotFound();
     }
     return this.materialAccessService.resolvePublishedCompanyAlbumFile({
@@ -67,15 +79,15 @@ export class MiniappCompanyPublicDetailApplicationService {
 
   async readStaticMap(companyId: string, input: { width: number; height: number }) {
     try {
-      const normalizedCompanyId = await this.requirePublicCompany(companyId);
-      const content = await this.contentRepository.find(normalizedCompanyId);
+      const publicCompany = await this.requirePublicCompany(companyId);
+      const content = await this.contentRepository.find(publicCompany.companyId);
       const location = toLocation(content);
       if (!location) {
         throw publicCompanyStaticMapUnavailable();
       }
       return await this.staticMapService.renderControlled({
         cacheNamespace: 'company-public-detail',
-        cacheOwnerId: normalizedCompanyId,
+        cacheOwnerId: publicCompany.companyId,
         longitude: location.longitude,
         latitude: location.latitude,
         coordinateSystem: location.coordinateSystem,
@@ -88,16 +100,32 @@ export class MiniappCompanyPublicDetailApplicationService {
     }
   }
 
-  private async requirePublicCompany(companyId: string): Promise<string> {
+  private async requirePublicCompany(companyId: string): Promise<{ companyId: string; logoFileId: string | null }> {
     const normalized = companyId.trim();
     if (!normalized) throw publicCompanyNotFound();
     const latestOnboarding = await this.prisma.companyOnboardingAuditTask.findFirst({
       where: { companyId: normalized },
       orderBy: { latestUpdatedAt: 'desc' },
-      select: { authStatus: true },
+      select: { authStatus: true, logoFileId: true },
     });
     if (latestOnboarding?.authStatus !== 'approved') throw publicCompanyNotFound();
-    return normalized;
+    return { companyId: normalized, logoFileId: latestOnboarding.logoFileId };
+  }
+
+  private async findPublicLogoFileId(company: { companyId: string; logoFileId: string | null }): Promise<string | null> {
+    if (!company.logoFileId) return null;
+    const file = await this.prisma.file.findFirst({
+      where: {
+        id: company.logoFileId,
+        ownerType: 'company',
+        ownerId: company.companyId,
+        purpose: 'company_logo',
+      },
+      select: { id: true },
+    });
+    if (!file) return null;
+    const content = await this.prisma.materialContent.findUnique({ where: { fileId: file.id }, select: { fileId: true } });
+    return content ? file.id : null;
   }
 
   private toAlbumItem(

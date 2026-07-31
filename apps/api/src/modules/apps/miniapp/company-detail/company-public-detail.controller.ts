@@ -18,6 +18,22 @@ export class MiniappCompanyPublicDetailController {
     return this.service.get(companyId).then(ok);
   }
 
+  @Get(':companyId/logo/file')
+  @RequireRoutePermission('miniapp.companyDetail.logoFile')
+  async logoFile(
+    @Param('companyId') companyId: string,
+    @Res() response: { redirect(status: number, url: string): void; setHeader(name: string, value: string | number): void; send(body: Buffer): void },
+  ): Promise<void> {
+    const resolved = await this.service.readLogoFile(companyId);
+    if (resolved.mode === 'redirect') {
+      response.redirect(302, resolved.url);
+      return;
+    }
+    response.setHeader('content-type', resolved.mimeType);
+    response.setHeader('content-length', resolved.bytes.length);
+    response.send(resolved.bytes);
+  }
+
   @Get(':companyId/album/:albumItemId/file')
   @RequireRoutePermission('miniapp.companyDetail.albumFile')
   async file(

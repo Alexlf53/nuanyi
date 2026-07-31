@@ -42,7 +42,15 @@ export class MaterialAccessService {
   }
 
   async resolvePublishedCompanyAlbumFile(input: { fileId: string }): Promise<MaterialAccessResolvedRoute> {
-    const stored = await this.devStorage.readByFileId(input.fileId);
+    return this.resolvePublishedCompanyFile(input.fileId);
+  }
+
+  async resolvePublishedCompanyLogoFile(input: { fileId: string }): Promise<MaterialAccessResolvedRoute> {
+    return this.resolvePublishedCompanyFile(input.fileId);
+  }
+
+  private async resolvePublishedCompanyFile(fileId: string): Promise<MaterialAccessResolvedRoute> {
+    const stored = await this.devStorage.readByFileId(fileId);
     if (stored) {
       return { mode: 'content', bytes: stored.bytes, mimeType: stored.mimeType };
     }

@@ -1,0 +1,150 @@
+import 'reflect-metadata';
+
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { NestFactory } from '@nestjs/core';
+
+import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/modules/foundation/database/prisma.service';
+import { MaterialAccessService } from '../src/modules/foundation/files/material-access.service';
+
+type PublicCompanyDetail = {
+  companyId: string;
+  logoFileId?: string;
+  logoReadUrl?: string;
+};
+
+type ApiError = { success: false; error: { code: string } };
+
+async function boot() {
+  assert.ok(process.env.DATABASE_URL, 'DATABASE_URL is required');
+  const app = await NestFactory.create(AppModule, { logger: false });
+  app.setGlobalPrefix('api/v1');
+  await app.listen(0, '127.0.0.1');
+  return { app, baseUrl: await app.getUrl(), prisma: app.get(PrismaService), materials: app.get(MaterialAccessService) };
+}
+
+async function requestJson<T>(baseUrl: string, path: string) {
+  const response = await fetch(`${baseUrl}${path}`);
+  return { status: response.status, body: await response.json() as T };
+}
+
+async function createCompanyOnboarding(
+  prisma: PrismaService,
+  companyId: string,
+  authStatus: 'approved' | 'platform_pending',
+  logoFileId?: string,
+) {
+  return prisma.companyOnboardingAuditTask.create({
+    data: {
+      id: `public-company-logo-task-${randomUUID()}`,
+      auditType: 'company_onboarding',
+      companyId,
+      adminMobile: '13812345678',
+      companyName: '公开 Logo 企业',
+      unifiedSocialCreditCode: `credit-${randomUUID()}`,
+      legalPersonName: '负责人',
+      companyNature: 'private',
+      industry: 'internet',
+      registeredAddress: '杭州市西湖区公开路 1 号',
+      accessibilityTags: [],
+      recruitmentContactName: '招聘负责人',
+      recruitmentContactMobile: '13812345678',
+      companyBenefits: [],
+      authStatus,
+      status: authStatus,
+      submittedAt: new Date(),
+      latestUpdatedAt: new Date(),
+      uniqueKey: `public-company-logo-${randomUUID()}`,
+      ...(logoFileId ? { logoFileId } : {}),
+    },
+  });
+}
+
+async function createStoredCompanyFile(
+  runtime: Awaited<ReturnType<typeof boot>>,
+  companyId: string,
+  purpose: 'company_logo' | 'business_license',
+  bytes: Buffer,
+) {
+  const preparation = await runtime.materials.createDevUploadPreparation({
+    userId: companyId,
+    fileName: `${purpose}.png`,
+    mimeType: 'image/png',
+    fileSize: bytes.length,
+  });
+  await runtime.materials.storeDevUpload(preparation.uploadToken, companyId, preparation.fileName, bytes);
+  await runtime.prisma.file.create({
+    data: {
+      id: preparation.fileId,
+      fileName: preparation.fileName,
+      mimeType: preparation.mimeType,
+      fileSize: preparation.fileSize,
+      publicUrl: preparation.fileUrl,
+      ownerType: 'company',
+      ownerId: companyId,
+      purpose,
+    },
+  });
+  return preparation;
+}
+
+async function main() {
+  const suffix = randomUUID();
+  const companyId = `public-company-logo-${suffix}`;
+  const noLogoCompanyId = `public-company-no-logo-${suffix}`;
+  const invalidMaterialCompanyId = `public-company-invalid-logo-${suffix}`;
+  const pendingCompanyId = `public-company-pending-logo-${suffix}`;
+  const runtime = await boot();
+
+  try {
+    const logoBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+    const logo = await createStoredCompanyFile(runtime, companyId, 'company_logo', logoBytes);
+    const invalidMaterial = await createStoredCompanyFile(runtime, invalidMaterialCompanyId, 'business_license', logoBytes);
+    const pendingLogo = await createStoredCompanyFile(runtime, pendingCompanyId, 'company_logo', logoBytes);
+    await createCompanyOnboarding(runtime.prisma, companyId, 'approved', logo.fileId);
+    await createCompanyOnboarding(runtime.prisma, noLogoCompanyId, 'approved');
+    await createCompanyOnboarding(runtime.prisma, invalidMaterialCompanyId, 'approved', invalidMaterial.fileId);
+    await createCompanyOnboarding(runtime.prisma, pendingCompanyId, 'platform_pending', pendingLogo.fileId);
+
+    const detail = await requestJson<{ success: true; data: PublicCompanyDetail }>(runtime.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}`);
+    assert.equal(detail.status, 200, JSON.stringify(detail.body));
+    assert.equal(detail.body.data.logoFileId, logo.fileId);
+    assert.equal(detail.body.data.logoReadUrl, `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}/logo/file`);
+    const logoRead = await fetch(`${runtime.baseUrl}${detail.body.data.logoReadUrl}`);
+    assert.equal(logoRead.status, 200);
+    assert.equal(logoRead.headers.get('content-type'), 'image/png');
+    assert.deepEqual(Buffer.from(await logoRead.arrayBuffer()), logoBytes);
+
+    const noLogo = await requestJson<{ success: true; data: PublicCompanyDetail }>(runtime.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(noLogoCompanyId)}`);
+    assert.equal(noLogo.status, 200, JSON.stringify(noLogo.body));
+    assert.equal('logoFileId' in noLogo.body.data, false);
+    assert.equal('logoReadUrl' in noLogo.body.data, false);
+
+    const invalidDetail = await requestJson<{ success: true; data: PublicCompanyDetail }>(runtime.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(invalidMaterialCompanyId)}`);
+    assert.equal(invalidDetail.status, 200, JSON.stringify(invalidDetail.body));
+    assert.equal('logoFileId' in invalidDetail.body.data, false);
+    assert.equal('logoReadUrl' in invalidDetail.body.data, false);
+    const invalidRead = await requestJson<ApiError>(runtime.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(invalidMaterialCompanyId)}/logo/file`);
+    assert.equal(invalidRead.status, 404, JSON.stringify(invalidRead.body));
+    assert.equal(invalidRead.body.error.code, 'PUBLIC_COMPANY_NOT_FOUND');
+
+    const pendingDetail = await requestJson<ApiError>(runtime.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(pendingCompanyId)}`);
+    assert.equal(pendingDetail.status, 404, JSON.stringify(pendingDetail.body));
+    const pendingRead = await requestJson<ApiError>(runtime.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(pendingCompanyId)}/logo/file`);
+    assert.equal(pendingRead.status, 404, JSON.stringify(pendingRead.body));
+  } finally {
+    await runtime.prisma.file.deleteMany({ where: { ownerId: { in: [companyId, invalidMaterialCompanyId, pendingCompanyId] } } });
+    await runtime.prisma.materialContent.deleteMany({ where: { fileId: { startsWith: `file-${companyId}` } } });
+    await runtime.prisma.materialContent.deleteMany({ where: { fileId: { startsWith: `file-${invalidMaterialCompanyId}` } } });
+    await runtime.prisma.materialContent.deleteMany({ where: { fileId: { startsWith: `file-${pendingCompanyId}` } } });
+    await runtime.prisma.devMaterialUploadSession.deleteMany({ where: { userId: { in: [companyId, invalidMaterialCompanyId, pendingCompanyId] } } });
+    await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId: { in: [companyId, noLogoCompanyId, invalidMaterialCompanyId, pendingCompanyId] } } });
+    await runtime.app.close();
+  }
+}
+
+void main().then(() => console.log('miniapp public company logo PostgreSQL HTTP contract passed')).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
