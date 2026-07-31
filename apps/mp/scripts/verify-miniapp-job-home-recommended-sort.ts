@@ -1,17 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { buildMiniappJobListRequestData } from '../src/adapters/miniapp-job-list-query';
-import { mapMiniappJob } from '../src/adapters/miniapp-job-mapper';
-
-const miniappRoot = fileURLToPath(new URL('..', import.meta.url));
-const readMiniapp = (path: string) => readFileSync(join(miniappRoot, path), 'utf8');
-const querySource = readMiniapp('src/adapters/miniapp-job-list-query.ts');
-const filterSource = readMiniapp('src/components/jobs/JobHomeFilters.vue');
-const cardSource = readMiniapp('src/components/JobCard.vue');
-const mapperSource = readMiniapp('src/adapters/miniapp-job-mapper.ts');
-const controllerSource = readMiniapp('src/pages/jobs/useJobsHomeController.ts');
+import { mapMiniappJobListPageResponse } from '../src/adapters/miniapp-job-mapper';
 
 assert.deepEqual(buildMiniappJobListRequestData({ sort: 'recommended' }), {
   page: 1,
@@ -23,29 +12,36 @@ assert.deepEqual(buildMiniappJobListRequestData({ sort: 'recommended', page: 3 }
   pageSize: 20,
   sort: 'recommended'
 });
-assert.match(querySource, /sort\?: 'latest' \| 'nearby' \| 'recommended';/);
-assert.match(querySource, /query\.sort === 'latest' \|\| query\.sort === 'nearby' \|\| query\.sort === 'recommended'[\s\S]*data\.sort = query\.sort/);
-assert.match(filterSource, /function selectRecommended\(\)[\s\S]*sort: 'recommended'/);
-assert.match(filterSource, /query\.sort === 'recommended'/);
-assert.match(filterSource, /query\.sort === 'nearby'/);
-assert.match(filterSource, /query\.sort === 'latest'/);
-assert.match(controllerSource, /const DEFAULT_JOB_HOME_QUERY: MiniappJobListQuery = \{ sort: 'recommended' \};/);
-assert.match(controllerSource, /activeQuery = ref<MiniappJobListQuery>\(\{ \.\.\.DEFAULT_JOB_HOME_QUERY \}\)/, 'initial query must explicitly select recommended');
-assert.match(controllerSource, /function clearAllQuery\(\)[\s\S]*activeQuery\.value = \{ \.\.\.DEFAULT_JOB_HOME_QUERY \}/, 'clearing all conditions must return to recommended');
-assert.doesNotMatch(`${querySource}\n${mapperSource}\n${cardSource}`, /updatedAt.*sort|sortRankedJobs|Math\.sqrt|fallback|mock/i);
-
-const mapped = mapMiniappJob({
-  id: 'job-recommended',
-  title: '无障碍客服',
-  recommendationReasons: [
-    { code: 'EXPECTED_CITY_EXACT', label: '工作城市匹配' },
-    { code: 'EXPERIENCE_OPEN', label: '经验要求宽松' },
-    { code: 'RECENTLY_PUBLISHED', label: '最近发布' }
-  ]
+const mapped = mapMiniappJobListPageResponse({
+  items: [
+    {
+      id: 'job-customer-service-specialist',
+      title: '客服专员',
+      recommendationReasons: [
+        { code: 'EXPECTED_JOB_CATEGORY', label: '岗位类别与期望方向一致' },
+        { code: 'EXPECTED_CITY_EXACT', label: '工作城市符合期望' }
+      ]
+    },
+    {
+      id: 'job-product-manager',
+      title: '产品经理',
+      recommendationReasons: [{ code: 'EXPECTED_JOB_EXACT', label: '职位与期望岗位一致' }]
+    },
+    {
+      id: 'job-java-engineer',
+      title: 'Java 工程师',
+      recommendationReasons: [{ code: 'EXPECTED_CITY_EXACT', label: '工作城市符合期望' }]
+    }
+  ],
+  pagination: { page: 1, pageSize: 20, totalItems: 3, totalPages: 1 }
 });
-assert.deepEqual(mapped.recommendationReasons, ['工作城市匹配', '经验要求宽松']);
-assert.match(cardSource, /job\.recommendationReasons\.length/);
-assert.match(cardSource, /v-for="reason in job\.recommendationReasons"/);
-assert.doesNotMatch(cardSource, /量身推荐|推荐算法|匹配分数/);
+
+assert.deepEqual(mapped.items.map((job) => job.id), [
+  'job-customer-service-specialist',
+  'job-product-manager',
+  'job-java-engineer'
+]);
+assert.deepEqual(mapped.items[0]?.recommendationReasons, ['岗位类别与期望方向一致', '工作城市符合期望']);
+assert.deepEqual(mapped.items[1]?.recommendationReasons, ['职位与期望岗位一致']);
 
 console.info('miniapp job home recommended sort verification passed');

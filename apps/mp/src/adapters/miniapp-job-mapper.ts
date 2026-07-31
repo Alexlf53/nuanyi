@@ -153,10 +153,7 @@ function normalizeTexts(values?: string[] | null) {
 }
 
 function normalizeRecommendationReasons(values?: PublicJobRecommendationReasonDto[] | null) {
-  return (values ?? [])
-    .filter((item) => item.label.trim().length > 0)
-    .slice(0, 2)
-    .map((item) => item.label.trim());
+  return values?.map((item) => item.label) ?? [];
 }
 
 function formatSalaryAmount(value: number) {
