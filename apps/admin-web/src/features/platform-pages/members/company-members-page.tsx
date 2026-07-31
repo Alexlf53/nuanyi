@@ -1,6 +1,5 @@
 'use client';
 
-import { EditOutlined, HistoryOutlined } from '@ant-design/icons';
 import type { CompanyMemberTierCode, MemberTierOptionDto } from '@nuanyi/shared-kernel';
 import { Button, Card, Descriptions, Empty, Form, Modal, Select, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
@@ -89,19 +88,17 @@ const companyMemberColumns = (
       <Space size={4} wrap>
         <Button
           type="link"
-          icon={<EditOutlined />}
           loading={pendingCompanyId === `${record.key}:edit`}
           onClick={() => void onEdit(record)}
         >
-          编辑等级
+          编辑
         </Button>
         <Button
           type="link"
-          icon={<HistoryOutlined />}
           loading={pendingCompanyId === `${record.key}:logs`}
           onClick={() => void onViewLogs(record)}
         >
-          变更记录
+          记录
         </Button>
       </Space>
     ),

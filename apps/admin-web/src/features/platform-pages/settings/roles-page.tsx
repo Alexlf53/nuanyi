@@ -1,6 +1,6 @@
 'use client';
 
-import { DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Card, Checkbox, Empty, Form, Input, Modal, Popconfirm, Radio, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -251,7 +251,7 @@ export function RolesPage() {
                   render: (_, row) => (
                     <Space size={4} wrap>
                       {canEditRoles ? (
-                        <Button type="link" icon={<EditOutlined />} onClick={() => handleOpenEdit(row)}>
+                        <Button type="link" onClick={() => handleOpenEdit(row)}>
                           编辑
                         </Button>
                       ) : null}
@@ -263,7 +263,7 @@ export function RolesPage() {
                           okText="删除"
                           cancelText="取消"
                         >
-                          <Button type="link" danger icon={<DeleteOutlined />} loading={deletingRoleKey === row.key}>
+                          <Button type="link" danger loading={deletingRoleKey === row.key}>
                             删除
                           </Button>
                         </Popconfirm>

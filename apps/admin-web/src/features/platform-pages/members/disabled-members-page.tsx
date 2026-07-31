@@ -1,6 +1,5 @@
 'use client';
 
-import { EditOutlined, HistoryOutlined } from '@ant-design/icons';
 import { Button, Card, Descriptions, Empty, Form, Modal, Select, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -90,11 +89,11 @@ const memberColumns = (
     width: 180,
     render: (_, record) => (
       <Space size={4} wrap>
-        <Button type="link" icon={<EditOutlined />} loading={pendingUserId === `${record.key}:edit`} onClick={() => void onEdit(record)}>
-          编辑等级
+        <Button type="link" loading={pendingUserId === `${record.key}:edit`} onClick={() => void onEdit(record)}>
+          编辑
         </Button>
-        <Button type="link" icon={<HistoryOutlined />} loading={pendingUserId === `${record.key}:logs`} onClick={() => void onLogs(record)}>
-          变更记录
+        <Button type="link" loading={pendingUserId === `${record.key}:logs`} onClick={() => void onLogs(record)}>
+          记录
         </Button>
       </Space>
     ),

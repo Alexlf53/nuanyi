@@ -45,7 +45,7 @@ export function OfficialLeadsActionRow({
         if (action === 'assign' || action === 'reassign') {
           return (
             <AdminTableActionButton key={action} disabled={isSubmitting} onClick={() => onAssign(row)}>
-              跟进
+              分配
             </AdminTableActionButton>
           );
         }

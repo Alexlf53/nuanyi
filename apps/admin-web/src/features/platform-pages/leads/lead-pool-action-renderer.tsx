@@ -55,7 +55,7 @@ export function LeadPoolActionRenderer({
               disabled={isSubmitting}
               onClick={() => onAssign(row)}
             >
-              跟进
+              分配
             </AdminTableActionButton>
           );
         }

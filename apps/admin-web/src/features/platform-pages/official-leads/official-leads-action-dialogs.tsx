@@ -1,7 +1,8 @@
 'use client';
 
-import { Form, Input, Modal, Select } from 'antd';
+import { Alert, Form, Input, Modal, Select } from 'antd';
 import { useEffect } from 'react';
+import { useAdminAssigneeOptions } from '../leads/admin-assignee-options';
 import { officialLeadCompletionReasonLabelMap } from './official-leads-meta';
 import type {
   CompanyOnboardingOfficialLeadDetail,
@@ -65,15 +66,14 @@ export function OfficialLeadActionDialogs({
   const [assignForm] = Form.useForm<OfficialLeadAssignFormValues>();
   const [followupForm] = Form.useForm<OfficialLeadFollowupFormValues>();
   const [completeForm] = Form.useForm<OfficialLeadCompleteFormValues>();
+  const assignees = useAdminAssigneeOptions(isAssignOpen);
 
   useEffect(() => {
     if (!isAssignOpen || !actionLead) {
       return;
     }
 
-    assignForm.setFieldsValue({
-      assignedTo: actionLead.currentStaff === '待分配' ? 'platform-ops-demo' : actionLead.currentStaff,
-    });
+    assignForm.resetFields();
   }, [actionLead, assignForm, isAssignOpen]);
 
   useEffect(() => {
@@ -99,13 +99,20 @@ export function OfficialLeadActionDialogs({
         okText="提交"
         cancelText="取消"
         confirmLoading={isSubmitting}
+        okButtonProps={{ disabled: assignees.loading || Boolean(assignees.errorMessage) }}
         cancelButtonProps={{ disabled: isSubmitting }}
         onCancel={() => !isSubmitting && onAssignCancel()}
         onOk={() => void assignForm.validateFields().then(onAssignSubmit)}
       >
         <Form form={assignForm} layout="vertical">
-          <Form.Item label="分配给" name="assignedTo" rules={[{ required: true, message: '请输入跟进人' }]}>
-            <Input placeholder="输入客服或运营人员标识" maxLength={60} />
+          {assignees.errorMessage ? <Alert type="error" showIcon title={assignees.errorMessage} style={{ marginBottom: 16 }} /> : null}
+          <Form.Item label="分配给" name="assignedTo" rules={[{ required: true, message: '请选择分配对象' }]}>
+            <Select
+              loading={assignees.loading}
+              disabled={assignees.loading || Boolean(assignees.errorMessage)}
+              options={assignees.options}
+              placeholder="请选择账号"
+            />
           </Form.Item>
         </Form>
       </Modal>

@@ -1,6 +1,6 @@
 'use client';
 
-import { EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@ant-design/icons';
 import { Button, Card, Checkbox, Form, Input, Modal, Radio, Select, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import { useCallback, useEffect, useState } from 'react';
@@ -149,7 +149,7 @@ export function AccountsPage() {
     { title: '姓名 / 手机号', dataIndex: 'name', render: (name, record) => <Space orientation="vertical" size={0}><Text strong>{name}</Text><Text type="secondary">{record.phone}</Text></Space> },
     { title: '角色', dataIndex: 'roles', render: (roles: AccountListItem['roles']) => roles.length ? <Space wrap>{roles.map((role) => <Tag key={role.roleId}>{role.roleName}</Tag>)}</Space> : <Text type="secondary">未绑定角色</Text> },
     { title: '状态', dataIndex: 'statusLabel', render: (statusLabel: string, account) => <Tag color={account.status === 'active' ? 'green' : 'default'}>{statusLabel}</Tag> },
-    { title: '操作', key: 'action', fixed: 'right', width: 84, render: (_, account) => <Button type="link" icon={<EditOutlined />} onClick={() => void handleOpenEdit(account)}>编辑</Button> },
+    { title: '操作', key: 'action', fixed: 'right', width: 84, render: (_, account) => <Button type="link" onClick={() => void handleOpenEdit(account)}>编辑</Button> },
   ];
 
   return <AdminPageShell>

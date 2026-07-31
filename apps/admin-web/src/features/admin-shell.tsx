@@ -89,10 +89,10 @@ export const adminRouteMatrix = [
   {
     path: '/leads',
     key: 'leads',
-    title: '简历匹配线索',
-    breadcrumb: [{ title: '线索管理', path: '/leads' }, { title: '简历匹配线索' }],
+    title: '投递匹配线索',
+    breadcrumb: [{ title: '线索管理', path: '/leads' }, { title: '投递匹配线索' }],
     breadcrumbRule: 'section-page',
-    menu: { section: 'leads', label: '简历匹配线索' },
+    menu: { section: 'leads', label: '投递匹配线索' },
   },
   {
     path: '/candidates',
@@ -121,26 +121,10 @@ export const adminRouteMatrix = [
   {
     path: '/members/disability',
     key: 'member-disability',
-    title: '残疾人会员',
-    breadcrumb: [{ title: '会员管理', path: '/members' }, { title: '残疾人会员' }],
+    title: '残障认证会员',
+    breadcrumb: [{ title: '会员管理', path: '/members' }, { title: '残障认证会员' }],
     breadcrumbRule: 'section-page',
-    menu: { section: 'members', label: '残疾人会员' },
-  },
-  {
-    path: '/settings/roles',
-    key: 'roles',
-    title: '角色权限',
-    breadcrumb: [{ title: '系统设置', path: '/settings/roles' }, { title: '角色权限' }],
-    breadcrumbRule: 'section-page',
-    menu: { section: 'settings', label: '角色权限' },
-  },
-  {
-    path: '/settings/logs',
-    key: 'logs',
-    title: '操作日志',
-    breadcrumb: [{ title: '系统设置', path: '/settings/roles' }, { title: '操作日志' }],
-    breadcrumbRule: 'section-page',
-    menu: { section: 'settings', label: '操作日志' },
+    menu: { section: 'members', label: '残障认证会员' },
   },
   {
     path: '/settings/accounts',
@@ -149,6 +133,22 @@ export const adminRouteMatrix = [
     breadcrumb: [{ title: '系统设置', path: '/settings/roles' }, { title: '账号管理' }],
     breadcrumbRule: 'section-page',
     menu: { section: 'settings', label: '账号管理' },
+  },
+  {
+    path: '/settings/roles',
+    key: 'roles',
+    title: '角色管理',
+    breadcrumb: [{ title: '系统设置', path: '/settings/roles' }, { title: '角色管理' }],
+    breadcrumbRule: 'section-page',
+    menu: { section: 'settings', label: '角色管理' },
+  },
+  {
+    path: '/settings/logs',
+    key: 'logs',
+    title: '操作日志',
+    breadcrumb: [{ title: '系统设置', path: '/settings/roles' }, { title: '操作日志' }],
+    breadcrumbRule: 'section-page',
+    menu: { section: 'settings', label: '操作日志' },
   },
 ] as const;
 

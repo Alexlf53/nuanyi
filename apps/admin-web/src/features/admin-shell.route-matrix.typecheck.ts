@@ -96,10 +96,10 @@ const expectedBreadcrumbChains = {
   '/audit/company-onboarding': ['审核中心', '公司入驻审核'],
   '/audit/job-postings': ['审核中心', '职位发布审核'],
   '/audit/disability-certifications': ['审核中心', '残障认证审核'],
-  '/leads': ['线索管理', '简历匹配线索'],
+  '/leads': ['线索管理', '投递匹配线索'],
   '/leads/company-onboarding': ['线索管理', '公司入驻线索'],
   '/leads/disability-registration': ['线索管理', '残障注册线索'],
-  '/settings/roles': ['系统设置', '角色权限'],
+  '/settings/roles': ['系统设置', '角色管理'],
   '/settings/logs': ['系统设置', '操作日志'],
   '/settings/accounts': ['系统设置', '账号管理'],
 } as const;
@@ -164,16 +164,24 @@ if (adminRouteMeta['/audit/job-postings'].title !== '职位发布审核') {
   throw new Error('Job audit breadcrumb/menu copy must use 职位发布审核.');
 }
 
-if (adminRouteMeta['/leads'].title !== '简历匹配线索') {
-  throw new Error('Resume matching leads route title must use 简历匹配线索.');
+if (adminRouteMeta['/leads'].title !== '投递匹配线索') {
+  throw new Error('Resume matching leads route title must use 投递匹配线索.');
 }
 
 const leadMenuLabels = adminMenuRouteItems
   .filter((item) => item.section === 'leads')
   .map((item) => item.label);
 
-if (leadMenuLabels.join('/') !== '公司入驻线索/残障注册线索/简历匹配线索') {
+if (leadMenuLabels.join('/') !== '公司入驻线索/残障注册线索/投递匹配线索') {
   throw new Error(`Lead management menu labels drifted: ${leadMenuLabels.join(' / ')}`);
+}
+
+const settingsMenuLabels = adminMenuRouteItems
+  .filter((item) => item.section === 'settings')
+  .map((item) => item.label);
+
+if (settingsMenuLabels.join('/') !== '账号管理/角色管理/操作日志') {
+  throw new Error(`Settings menu order drifted: ${settingsMenuLabels.join(' / ')}`);
 }
 
 const routeOpenKeyExpectations = [
