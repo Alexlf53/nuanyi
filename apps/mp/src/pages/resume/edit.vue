@@ -263,7 +263,6 @@ function buildWorkPayload(): ResumeExperienceSummaryDto['workExperiences'] {
     company: item.organization,
     title: item.title === '工作经历' ? '' : item.title,
     description: item.summary === '工作内容待补充' ? '' : item.summary,
-    achievement: item.achievement,
     performance: item.performance,
     startMonth: item.startMonth,
     endMonth: item.isCurrent ? null : item.endMonth,
@@ -647,10 +646,6 @@ async function handleOpenAttachment(id: string) { saving.value = true; attachmen
           <label class="resume-edit-page__field">
             <text class="resume-edit-page__label">工作内容</text>
             <textarea v-model="workDraft.description" class="resume-edit-page__textarea resume-edit-page__textarea--compact" aria-label="工作内容" placeholder="请输入工作内容" auto-height />
-          </label>
-          <label class="resume-edit-page__field">
-            <text class="resume-edit-page__label">工作成果（选填）</text>
-            <textarea v-model="workDraft.achievement" class="resume-edit-page__textarea resume-edit-page__textarea--compact" aria-label="工作成果" placeholder="请输入工作成果（选填）" auto-height />
           </label>
           <label class="resume-edit-page__field">
             <text class="resume-edit-page__label">工作业绩（选填）</text>

@@ -189,7 +189,6 @@ export function mapMiniappResumeResponse(response: MiniappResumeResponse): Resum
       organization: firstText(item.company) ?? '公司待补充',
       period: formatExperiencePeriod(item.startMonth, item.endMonth, item.isCurrent),
       summary: firstText(item.description) ?? '工作内容待补充',
-      achievement: firstText(item.achievement),
       performance: firstText(item.performance),
       startMonth: item.startMonth,
       endMonth: item.endMonth ?? undefined,
