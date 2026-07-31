@@ -10,7 +10,6 @@ import type { RuntimeStateCopy } from '@/types/models';
 const { largeTextEnabled } = useLargeText();
 const companyId = ref('');
 const companyName = ref('公司资料');
-const companyLogoUrl = ref('');
 const companyScale = ref('');
 const companyIndustry = ref('');
 const detail = ref<CompanyDetailViewModel>();
@@ -31,7 +30,6 @@ const introduction = computed(() => detail.value?.introduction ?? []);
 onLoad((query) => {
   companyId.value = typeof query?.companyId === 'string' ? query.companyId : '';
   companyName.value = readRouteText(query?.companyName) || '公司资料';
-  companyLogoUrl.value = readRouteText(query?.companyLogoUrl);
   companyScale.value = readRouteText(query?.companyScale);
   companyIndustry.value = readRouteText(query?.companyIndustry);
   void refresh();
@@ -91,7 +89,7 @@ function previewAlbumImage(current: string) {
     <template v-else-if="detail">
       <view class="company-detail-page__hero ny-card">
         <view class="company-detail-page__hero-header">
-          <EntityAvatar :image-url="companyLogoUrl" kind="company" :name="companyName" shape="rounded" size="large" />
+          <EntityAvatar :image-url="detail.logoReadUrl" kind="company" :name="companyName" shape="rounded" size="large" />
           <view class="company-detail-page__identity">
             <text class="company-detail-page__title">{{ companyName }}</text>
             <text v-if="companyMeta" class="company-detail-page__meta">{{ companyMeta }}</text>
@@ -201,8 +199,11 @@ function previewAlbumImage(current: string) {
 }
 
 .company-detail-page__title {
-  font-size: 48rpx;
-  line-height: 64rpx;
+  overflow: hidden;
+  font-size: 36rpx;
+  line-height: 48rpx;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .company-detail-page__meta,
