@@ -15,33 +15,39 @@ assert.deepEqual(buildMiniappJobListRequestData({ sort: 'recommended', page: 3 }
 const mapped = mapMiniappJobListPageResponse({
   items: [
     {
-      id: 'job-customer-service-specialist',
-      title: '客服专员',
-      recommendationReasons: [
-        { code: 'EXPECTED_JOB_CATEGORY', label: '岗位类别与期望方向一致' },
-        { code: 'EXPECTED_CITY_EXACT', label: '工作城市符合期望' }
-      ]
-    },
-    {
       id: 'job-product-manager',
       title: '产品经理',
-      recommendationReasons: [{ code: 'EXPECTED_JOB_EXACT', label: '职位与期望岗位一致' }]
+      recommendationReasons: [
+        { code: 'EXPECTED_JOB_EXACT_LEAF', label: '职位与期望岗位一致' },
+        { code: 'EXPECTED_CITY_EXACT', label: '工作城市符合期望' }
+      ],
+      recommendationRelevance: 'exact_leaf'
+    },
+    {
+      id: 'job-ecommerce-product-manager',
+      title: '电商产品经理',
+      recommendationReasons: [{ code: 'EXPECTED_JOB_SAME_LEVEL_2', label: '职位与期望同细分方向' }],
+      recommendationRelevance: 'same_level_2'
     },
     {
       id: 'job-java-engineer',
       title: 'Java 工程师',
-      recommendationReasons: [{ code: 'EXPECTED_CITY_EXACT', label: '工作城市符合期望' }]
+      recommendationReasons: [{ code: 'EXPECTED_CITY_EXACT', label: '工作城市符合期望' }],
+      recommendationRelevance: 'unrelated'
     }
   ],
   pagination: { page: 1, pageSize: 20, totalItems: 3, totalPages: 1 }
 });
 
 assert.deepEqual(mapped.items.map((job) => job.id), [
-  'job-customer-service-specialist',
   'job-product-manager',
+  'job-ecommerce-product-manager',
   'job-java-engineer'
 ]);
-assert.deepEqual(mapped.items[0]?.recommendationReasons, ['岗位类别与期望方向一致', '工作城市符合期望']);
-assert.deepEqual(mapped.items[1]?.recommendationReasons, ['职位与期望岗位一致']);
+assert.equal(mapped.items[0]?.recommendationRelevance, 'exact_leaf');
+assert.deepEqual(mapped.items[0]?.recommendationReasons, ['职位与期望岗位一致', '工作城市符合期望']);
+assert.equal(mapped.items[1]?.recommendationRelevance, 'same_level_2');
+assert.deepEqual(mapped.items[1]?.recommendationReasons, ['职位与期望同细分方向']);
+assert.equal(mapped.items[2]?.recommendationRelevance, 'unrelated');
 
 console.info('miniapp job home recommended sort verification passed');

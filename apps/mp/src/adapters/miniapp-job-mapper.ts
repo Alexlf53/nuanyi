@@ -1,4 +1,4 @@
-import type { PublicJobRecommendationReasonDto } from '@nuanyi/shared-kernel';
+import type { JobCatalogRelevanceLevel, PublicJobRecommendationReasonDto } from '@nuanyi/shared-kernel';
 import type { JobSummary } from '../types/models';
 
 export interface MiniappApiResponse<T> {
@@ -85,6 +85,7 @@ export interface MiniappJobDto {
   workTime?: string | null;
   publishedAt?: string | null;
   updatedAt?: string | null;
+  recommendationRelevance?: JobCatalogRelevanceLevel;
   recommendationReasons?: PublicJobRecommendationReasonDto[] | null;
 }
 
@@ -293,6 +294,7 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
     companyIndustry: firstText(dto.companyIndustry, dto.industryText, company?.industryText) ?? '行业待同步',
     companyCertified: dto.companyCertified ?? company?.certified ?? false,
     companyDescription: firstText(dto.companyDescription, dto.companyIntro, dto.companyIntroduction, dto.businessDescription) ?? '企业说明待同步',
+    recommendationRelevance: dto.recommendationRelevance,
     recommendationReasons: normalizeRecommendationReasons(dto.recommendationReasons),
     tags: normalizeTexts(dto.tags).concat(accessibilityTags, welfareTags).slice(0, 3),
     accessibilityTags,

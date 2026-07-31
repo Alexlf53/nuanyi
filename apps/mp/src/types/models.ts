@@ -1,3 +1,5 @@
+import type { JobCatalogRelevanceLevel } from '@nuanyi/shared-kernel';
+
 export type ApplicationStatusTone = 'info' | 'warning' | 'success' | 'error' | 'muted';
 export type ListRuntimeState = 'ready' | 'loading' | 'empty' | 'error';
 export type InterviewStatus =
@@ -62,6 +64,7 @@ export interface JobSummary {
   companyIndustry: string;
   companyCertified: boolean;
   companyDescription: string;
+  recommendationRelevance?: JobCatalogRelevanceLevel;
   recommendationReasons: string[];
   tags: string[];
   accessibilityTags: string[];
