@@ -24,7 +24,7 @@ const resumeDto: MiniappResumeDto = {
   },
   experienceSummary: {
     educationExperiences: [{ school: '杭州职业技术学院', degree: '大专', major: '电子商务' }],
-    workExperiences: [{ company: '暖益服务中心', title: '客服助理', description: '处理客户咨询', achievement: '将首次响应时长缩短至 2 分钟', performance: '连续两个季度服务评分第一' }],
+    workExperiences: [{ company: '暖益服务中心', title: '客服助理', description: '处理客户咨询', performance: '连续两个季度服务评分第一' }],
     skills: ['普通话清晰', '线上客服']
   },
   accessibilityTags: ['无障碍办公'],
@@ -56,21 +56,27 @@ assert.equal(viewModel?.summary.educationCount, 1);
 assert.equal(viewModel?.summary.workCount, 1);
 assert.equal(viewModel?.summary.attachmentCount, 1);
 assert.deepEqual(viewModel?.summary.skills, ['普通话清晰', '线上客服']);
-assert.equal(viewModel?.workExperiences[0]?.achievement, '将首次响应时长缩短至 2 分钟');
-assert.equal(viewModel?.workExperiences[0]?.performance, '连续两个季度服务评分第一');
+assert.deepEqual(viewModel?.workExperiences[0], {
+  id: 'work-1',
+  title: '客服助理',
+  organization: '暖益服务中心',
+  period: '时间待补充',
+  summary: '处理客户咨询',
+  performance: '连续两个季度服务评分第一',
+  startMonth: undefined,
+  endMonth: undefined,
+  isCurrent: undefined,
+});
 
 const experienceEditor = createResumeExperienceEditor();
 experienceEditor.startEditExperience('work', 0, viewModel);
-assert.equal(experienceEditor.workDraft.achievement, '将首次响应时长缩短至 2 分钟');
 assert.equal(experienceEditor.workDraft.performance, '连续两个季度服务评分第一');
-experienceEditor.workDraft.achievement = '完成客服知识库改版';
 const updatedWorkExperiences: MiniappResumeDto['experienceSummary']['workExperiences'] = [];
 experienceEditor.applyWorkDraft(updatedWorkExperiences);
 assert.deepEqual(updatedWorkExperiences, [{
   company: '暖益服务中心',
   title: '客服助理',
   description: '处理客户咨询',
-  achievement: '完成客服知识库改版',
   performance: '连续两个季度服务评分第一',
   startMonth: '',
   endMonth: '',

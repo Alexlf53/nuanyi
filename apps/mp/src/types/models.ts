@@ -89,7 +89,6 @@ export interface ResumeExperienceSummary {
   organization: string;
   period: string;
   summary: string;
-  achievement?: string;
   performance?: string;
   startMonth?: string;
   endMonth?: string;
