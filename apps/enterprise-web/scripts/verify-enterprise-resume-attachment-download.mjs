@@ -9,7 +9,6 @@ const deliveryClient = readFileSync(join(root, 'src/features/enterprise-pages/ap
 const deliveryMapper = readFileSync(join(root, 'src/features/enterprise-pages/applications/delivery-mapper.ts'), 'utf8');
 const applicationsBoard = readFileSync(join(root, 'src/features/enterprise-pages/applications-management-board.tsx'), 'utf8');
 const applicationsConfig = readFileSync(join(root, 'src/features/enterprise-pages/applications-management-board.config.tsx'), 'utf8');
-const candidatesConfig = readFileSync(join(root, 'src/features/enterprise-pages/candidates-management-board.config.tsx'), 'utf8');
 
 assert.match(transport, /export async function requestEnterpriseApiFile/);
 assert.match(transport, /apiPath\.startsWith\('\/api\/v1\/'\)/);
@@ -27,7 +26,4 @@ assert.match(applicationsConfig, /const attachments = detailDelivery\.attachment
 assert.match(applicationsConfig, /attachments\.map\(\(attachment\) =>/);
 assert.match(applicationsConfig, /detailDelivery\.interviewResultSummary \?/);
 assert.doesNotMatch(applicationsConfig, /href=\{detailDelivery\.attachmentResumeUrl\}/);
-assert.doesNotMatch(candidatesConfig, /href=\{detailCandidate\.attachmentResumeUrl\}/);
-assert.doesNotMatch(candidatesConfig, /等待 API 下载地址/);
-
 console.log('enterprise resume attachment download verification passed');

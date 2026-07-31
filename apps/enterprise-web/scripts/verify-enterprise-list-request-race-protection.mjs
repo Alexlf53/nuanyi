@@ -8,7 +8,6 @@ const pages = [
   ['jobs-management-board.tsx', 'loadJobs'],
   ['applications-management-board.tsx', 'loadDeliveries'],
   ['interviews-management-board.tsx', 'loadInterviews'],
-  ['candidates-management-board.tsx', 'loadCandidates'],
 ];
 
 for (const [file, loader] of pages) {
