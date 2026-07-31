@@ -1,4 +1,8 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  materialUploadErrorCodes,
+  miniappImageUploadMaxFileSizeBytes,
+} from '@nuanyi/shared-kernel';
 
 import { PrismaService } from '../database/prisma.service';
 import { createAuthHttpException } from '../auth/auth-error-response';
@@ -14,6 +18,15 @@ interface DevUploadSession {
   consumed: boolean;
 }
 
+const contentValidatedMimeTypes = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+] as const;
+
+type ContentValidatedMimeType = (typeof contentValidatedMimeTypes)[number];
+
 @Injectable()
 export class DevMaterialStorageService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
@@ -28,7 +41,9 @@ export class DevMaterialStorageService {
   async store(uploadToken: string, userId: string, fileName: string, bytes: Buffer): Promise<DevUploadSession> {
     const session = await this.readUploadSession(uploadToken);
     this.assertPathInput(userId, fileName);
+    this.assertFileSize(bytes.length);
     this.assertWritableSession(session, userId, fileName, bytes.length);
+    this.assertDeclaredMimeTypeMatchesContent(session.mimeType, bytes);
     await this.prisma.$transaction([
       this.prisma.materialContent.upsert({
         where: { fileId: session.fileId },
@@ -91,6 +106,26 @@ export class DevMaterialStorageService {
     }
   }
 
+  private assertFileSize(size: number): void {
+    if (size > miniappImageUploadMaxFileSizeBytes) {
+      throw createAuthHttpException(400, materialUploadErrorCodes.FileSizeExceeded, '上传文件大小超过限制');
+    }
+  }
+
+  private assertDeclaredMimeTypeMatchesContent(mimeType: string | undefined, bytes: Buffer): void {
+    if (!isContentValidatedMimeType(mimeType)) {
+      return;
+    }
+
+    const detectedMimeType = detectContentMimeType(bytes);
+    if (!detectedMimeType) {
+      throw createAuthHttpException(400, materialUploadErrorCodes.FileTypeInvalid, '上传文件类型无效');
+    }
+    if (detectedMimeType !== mimeType) {
+      throw createAuthHttpException(400, materialUploadErrorCodes.FileTypeMismatch, '上传文件类型与声明不一致');
+    }
+  }
+
   private assertUploadedSession(session: DevUploadSession, userId: string, fileId: string, fileName: string, mimeType: string, fileSize: number): void {
     if (new Date(session.expiresAt).getTime() < Date.now() || session.consumed || !session.uploaded || session.userId !== userId || session.fileId !== fileId || session.fileName !== fileName || session.mimeType !== mimeType || session.fileSize !== fileSize) {
       throw createAuthHttpException(403, 'MATERIAL_UPLOAD_DEV_SCOPE_MISMATCH', '开发态上传凭证无权访问');
@@ -102,4 +137,16 @@ export class DevMaterialStorageService {
       throw new NotFoundException({ success: false, error: { code: 'MATERIAL_UPLOAD_DEV_INVALID_REQUEST', message: '开发态材料上传请求无效' } });
     }
   }
+}
+
+function isContentValidatedMimeType(mimeType: string | undefined): mimeType is ContentValidatedMimeType {
+  return contentValidatedMimeTypes.some((candidate) => candidate === mimeType);
+}
+
+function detectContentMimeType(bytes: Buffer): ContentValidatedMimeType | undefined {
+  if (bytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return 'image/jpeg';
+  if (bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+  if (bytes.subarray(0, 4).equals(Buffer.from('RIFF')) && bytes.subarray(8, 12).equals(Buffer.from('WEBP'))) return 'image/webp';
+  if (bytes.subarray(0, 5).equals(Buffer.from('%PDF-'))) return 'application/pdf';
+  return undefined;
 }

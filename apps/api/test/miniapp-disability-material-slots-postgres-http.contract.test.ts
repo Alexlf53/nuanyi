@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
 import type { Prisma } from '@prisma/client';
+import { materialUploadErrorCodes } from '@nuanyi/shared-kernel';
 import { AppModule } from '../src/app.module';
 import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
@@ -13,6 +14,11 @@ type ApiError = { success: false; error: { code: string; message: string } };
 type Preparation = { fileId: string; fileName: string; mimeType: string; fileSize: number; uploadToken: string; uploadUrl: string; headers: Record<string, string> };
 type Material = { fileId: string; materialType?: string; fileName: string; mimeType?: string; fileSize?: number };
 type Current = { status: string; auditTaskId?: string | null; materials: Material[] };
+
+const pngBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const jpegBytes = Buffer.from([255, 216, 255, 224, 0, 16, 74, 70, 73, 70]);
+const webpBytes = Buffer.from([82, 73, 70, 70, 4, 0, 0, 0, 87, 69, 66, 80]);
+const pdfBytes = Buffer.from('%PDF-1.7');
 
 function assertPublicMaterial(material: Material) {
   assert.deepEqual(Object.keys(material).sort(), ['fileId', 'fileName', 'fileSize', 'materialType', 'mimeType', 'uploadedAt']);
@@ -44,11 +50,23 @@ async function createSession(prisma: PrismaService, baseUrl: string, userId: str
 }
 
 function createCandidateResume(userId: string, mobile: string): Prisma.InputJsonObject {
-  return { userId, basicInfo: { name: '残疾认证申请人', mobile } };
+  return {
+    resumeId: `resume-${userId}`,
+    userId,
+    basicInfo: { name: '残疾认证申请人', mobile },
+    disabilityInfo: {},
+    jobExpectations: [],
+    experienceSummary: { skills: [], educationExperiences: [], workExperiences: [] },
+    accessibilityTags: [],
+    attachments: [],
+    completenessScore: 0,
+    missingRequiredFields: [],
+    updatedAt: '2026-07-31T00:00:00.000Z',
+  };
 }
 
 async function uploadAndCommit(baseUrl: string, token: string, materialType: string, fileName: string, mimeType: string, replaceFileId?: string) {
-  const bytes = Buffer.from(`${materialType}-${fileName}`);
+  const bytes = bytesForMimeType(mimeType);
   const prepared = await request<ApiSuccess<Preparation>>(baseUrl, '/api/v1/miniapp/disability-certification/upload-preparations', { method: 'POST', headers: headers(token), body: JSON.stringify({ materialType, fileName, mimeType, fileSize: bytes.length }) });
   assert.equal(prepared.status, 201, JSON.stringify(prepared.body));
   const uploaded = await fetch(`${baseUrl}${prepared.body.data.uploadUrl}`, { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-upload-token': prepared.body.data.headers['x-upload-token'] }, body: bytes });
@@ -83,6 +101,25 @@ async function main() {
       assert.equal(invalid.status, 400, JSON.stringify(invalid.body));
     }
 
+    const frontPreparation = await request<ApiSuccess<Preparation>>(first.baseUrl, '/api/v1/miniapp/disability-certification/upload-preparations', {
+      method: 'POST', headers: headers(sessionA.token), body: JSON.stringify({ materialType: 'certificate_front', fileName: 'front.png', mimeType: 'image/png', fileSize: pngBytes.length }),
+    });
+    assert.equal(frontPreparation.status, 201, JSON.stringify(frontPreparation.body));
+    assert.deepEqual(frontPreparation.body.data.allowedMimeTypes, ['image/jpeg', 'image/png', 'image/webp']);
+    const supplementaryPreparation = await request<ApiSuccess<Preparation>>(first.baseUrl, '/api/v1/miniapp/disability-certification/upload-preparations', {
+      method: 'POST', headers: headers(sessionA.token), body: JSON.stringify({ materialType: 'supplementary', fileName: 'extra.pdf', mimeType: 'application/pdf', fileSize: pdfBytes.length }),
+    });
+    assert.equal(supplementaryPreparation.status, 201, JSON.stringify(supplementaryPreparation.body));
+    assert.deepEqual(supplementaryPreparation.body.data.allowedMimeTypes, ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
+    assert.equal(supplementaryPreparation.body.data.maxFileSizeBytes, 10 * 1024 * 1024);
+    const forgedUpload = await fetch(`${first.baseUrl}${frontPreparation.body.data.uploadUrl}`, {
+      method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-upload-token': frontPreparation.body.data.headers['x-upload-token'] }, body: pdfBytes,
+    });
+    assert.equal(forgedUpload.status, 400);
+    const forgedBody: ApiError = await forgedUpload.json();
+    assert.equal(forgedBody.error.code, materialUploadErrorCodes.FileTypeMismatch);
+    assert.equal(forgedBody.error.message, '上传文件类型与声明不一致');
+
     const front = await uploadAndCommit(first.baseUrl, sessionA.token, 'certificate_front', 'front-one.png', 'image/png');
     assert.equal(front.status, 201, JSON.stringify(front.body));
     assert.equal(front.body.data.materials.filter((item) => item.materialType === 'certificate_front').length, 1);
@@ -90,7 +127,7 @@ async function main() {
     const firstFrontId = front.body.data.materials.find((item) => item.materialType === 'certificate_front')!.fileId;
     const draftOwnerRead = await fetch(`${first.baseUrl}/api/v1/materials/${firstFrontId}/miniapp`, { headers: headers(sessionA.token) });
     assert.equal(draftOwnerRead.status, 200);
-    assert.deepEqual(Buffer.from(await draftOwnerRead.arrayBuffer()), Buffer.from('certificate_front-front-one.png'));
+    assert.deepEqual(Buffer.from(await draftOwnerRead.arrayBuffer()), pngBytes);
     const draftAnonymousRead = await request<ApiError>(first.baseUrl, `/api/v1/materials/${firstFrontId}/miniapp`);
     assert.equal(draftAnonymousRead.status, 401, JSON.stringify(draftAnonymousRead.body));
     const draftCrossRead = await request<ApiError>(first.baseUrl, `/api/v1/materials/${firstFrontId}/miniapp`, { headers: headers(sessionB.token) });
@@ -127,7 +164,7 @@ async function main() {
     const officialFileId = submitted.body.data.certification.materials.find((item) => item.materialType === 'certificate_front')!.fileId;
     const ownRead = await fetch(`${first.baseUrl}/api/v1/materials/${officialFileId}/miniapp`, { headers: headers(sessionA.token) });
     assert.equal(ownRead.status, 200);
-    assert.deepEqual(Buffer.from(await ownRead.arrayBuffer()), Buffer.from('certificate_front-front-two.png'));
+    assert.deepEqual(Buffer.from(await ownRead.arrayBuffer()), pngBytes);
     const anonymousRead = await request<ApiError>(first.baseUrl, `/api/v1/materials/${officialFileId}/miniapp`);
     assert.equal(anonymousRead.status, 401, JSON.stringify(anonymousRead.body));
     const crossRead = await request<ApiError>(first.baseUrl, `/api/v1/materials/${officialFileId}/miniapp`, { headers: headers(sessionB.token) });
@@ -185,3 +222,11 @@ async function main() {
 }
 
 void main().then(() => console.log('miniapp disability material slots postgres http contract passed')).catch((error) => { console.error(error); process.exitCode = 1; });
+
+function bytesForMimeType(mimeType: string): Buffer {
+  if (mimeType === 'image/jpeg') return jpegBytes;
+  if (mimeType === 'image/png') return pngBytes;
+  if (mimeType === 'image/webp') return webpBytes;
+  if (mimeType === 'application/pdf') return pdfBytes;
+  throw new Error(`Unsupported test MIME type: ${mimeType}`);
+}

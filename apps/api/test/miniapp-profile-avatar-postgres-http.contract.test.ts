@@ -7,6 +7,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../src/app.module';
 import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
+import { materialUploadErrorCodes } from '@nuanyi/shared-kernel';
 
 interface ApiSuccess<T> {
   success: true;
@@ -38,6 +39,11 @@ interface UploadPreparation {
   allowedMimeTypes: string[];
   maxFileSizeBytes: number;
 }
+
+const pngBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const jpegBytes = Buffer.from([255, 216, 255, 224, 0, 16, 74, 70, 73, 70]);
+const webpBytes = Buffer.from([82, 73, 70, 70, 4, 0, 0, 0, 87, 69, 66, 80]);
+const pdfBytes = Buffer.from('%PDF-1.7');
 
 async function boot() {
   assert.ok(process.env.DATABASE_URL, 'DATABASE_URL is required');
@@ -93,7 +99,7 @@ async function main() {
 
     for (const body of [
       { fileName: 'avatar.gif', mimeType: 'image/gif', fileSize: 12 },
-      { fileName: 'avatar.png', mimeType: 'image/png', fileSize: 5 * 1024 * 1024 + 1 },
+      { fileName: 'avatar.png', mimeType: 'image/png', fileSize: 10 * 1024 * 1024 + 1 },
     ]) {
       const invalid = await requestJson<ApiError>(first.baseUrl, '/api/v1/miniapp/profile/avatar/prepare', {
         method: 'POST', headers: headers(sessionA.token), body: JSON.stringify(body),
@@ -104,18 +110,33 @@ async function main() {
     const prepared = await requestJson<ApiSuccess<UploadPreparation>>(first.baseUrl, '/api/v1/miniapp/profile/avatar/prepare', {
       method: 'POST',
       headers: headers(sessionA.token),
-      body: JSON.stringify({ fileName: 'avatar.png', mimeType: 'image/png', fileSize: 4 }),
+      body: JSON.stringify({ fileName: 'avatar.png', mimeType: 'image/png', fileSize: pngBytes.length }),
     });
     assert.equal(prepared.status, 201, JSON.stringify(prepared.body));
     assert.deepEqual(prepared.body.data.allowedMimeTypes, ['image/jpeg', 'image/png', 'image/webp']);
-    assert.equal(prepared.body.data.maxFileSizeBytes, 5 * 1024 * 1024);
+    assert.equal(prepared.body.data.maxFileSizeBytes, 10 * 1024 * 1024);
 
     const uploaded = await fetch(`${first.baseUrl}${prepared.body.data.uploadUrl}`, {
       method: 'POST',
       headers: { 'content-type': 'application/octet-stream', 'x-upload-token': prepared.body.data.headers['x-upload-token'] },
-      body: Buffer.from([1, 2, 3, 4]),
+      body: pngBytes,
     });
     assert.equal(uploaded.status, 201);
+
+    await assertBinaryUploadAccepted(first.baseUrl, sessionA.token, 'avatar.jpg', 'image/jpeg', jpegBytes);
+    await assertBinaryUploadAccepted(first.baseUrl, sessionA.token, 'avatar.webp', 'image/webp', webpBytes);
+    await assertBinaryUploadRejected(first.baseUrl, sessionA.token, 'avatar-mismatch.png', 'image/png', pdfBytes, materialUploadErrorCodes.FileTypeMismatch, '上传文件类型与声明不一致');
+    await assertBinaryUploadRejected(first.baseUrl, sessionA.token, 'avatar-invalid.png', 'image/png', Buffer.from('not-an-image'), materialUploadErrorCodes.FileTypeInvalid, '上传文件类型无效');
+    await assertBinaryUploadRejected(
+      first.baseUrl,
+      sessionA.token,
+      'avatar-oversized.png',
+      'image/png',
+      Buffer.concat([pngBytes, Buffer.alloc(10 * 1024 * 1024 + 1 - pngBytes.length)]),
+      materialUploadErrorCodes.FileSizeExceeded,
+      '上传文件大小超过限制',
+      10 * 1024 * 1024,
+    );
 
     const commitBody = {
       fileId: prepared.body.data.fileId,
@@ -137,7 +158,7 @@ async function main() {
       fileId: prepared.body.data.fileId,
       fileName: 'avatar.png',
       mimeType: 'image/png',
-      fileSize: 4,
+      fileSize: pngBytes.length,
       readUrl: '/api/v1/miniapp/profile/avatar/file',
     });
 
@@ -155,9 +176,9 @@ async function main() {
     const file = await fetch(`${first.baseUrl}${committed.body.data.readUrl}`, { headers: headers(sessionA.token) });
     assert.equal(file.status, 200);
     assert.equal(file.headers.get('content-type'), 'image/png');
-    assert.deepEqual(Buffer.from(await file.arrayBuffer()), Buffer.from([1, 2, 3, 4]));
+    assert.deepEqual(Buffer.from(await file.arrayBuffer()), pngBytes);
 
-    const replacement = await prepareUpload(first.baseUrl, sessionA.token, 'avatar-replacement.png', Buffer.from([5, 6, 7, 8]));
+    const replacement = await prepareUpload(first.baseUrl, sessionA.token, 'avatar-replacement.png', pngBytes);
     const replaced = await requestJson<ApiSuccess<Avatar>>(first.baseUrl, '/api/v1/miniapp/profile/avatar', {
       method: 'POST', headers: headers(sessionA.token), body: JSON.stringify(replacement.commitBody),
     });
@@ -171,7 +192,7 @@ async function main() {
     assert.deepEqual(resumeAfterReplacement.body.data.avatar, replaced.body.data);
     const replacementFile = await fetch(`${first.baseUrl}${replaced.body.data.readUrl}`, { headers: headers(sessionA.token) });
     assert.equal(replacementFile.status, 200);
-    assert.deepEqual(Buffer.from(await replacementFile.arrayBuffer()), Buffer.from([5, 6, 7, 8]));
+    assert.deepEqual(Buffer.from(await replacementFile.arrayBuffer()), pngBytes);
 
     await first.prisma.file.create({
       data: {
@@ -246,6 +267,47 @@ async function prepareUpload(baseUrl: string, token: string, fileName: string, b
       uploadToken: prepared.body.data.uploadToken,
     },
   };
+}
+
+async function assertBinaryUploadAccepted(baseUrl: string, token: string, fileName: string, mimeType: string, bytes: Buffer) {
+  const prepared = await prepareBinaryUpload(baseUrl, token, fileName, mimeType, bytes.length);
+  const uploaded = await fetch(`${baseUrl}${prepared.uploadUrl}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/octet-stream', 'x-upload-token': prepared.headers['x-upload-token'] },
+    body: bytes,
+  });
+  assert.equal(uploaded.status, 201);
+}
+
+async function assertBinaryUploadRejected(
+  baseUrl: string,
+  token: string,
+  fileName: string,
+  mimeType: string,
+  bytes: Buffer,
+  expectedCode: string,
+  expectedMessage: string,
+  declaredFileSize = bytes.length,
+) {
+  const prepared = await prepareBinaryUpload(baseUrl, token, fileName, mimeType, declaredFileSize);
+  const uploaded = await requestJson<ApiError>(baseUrl, prepared.uploadUrl, {
+    method: 'POST',
+    headers: { 'content-type': 'application/octet-stream', 'x-upload-token': prepared.headers['x-upload-token'] },
+    body: bytes,
+  });
+  assert.equal(uploaded.status, 400, JSON.stringify(uploaded.body));
+  assert.equal(uploaded.body.error.code, expectedCode);
+  assert.equal(uploaded.body.error.message, expectedMessage);
+}
+
+async function prepareBinaryUpload(baseUrl: string, token: string, fileName: string, mimeType: string, fileSize: number) {
+  const prepared = await requestJson<ApiSuccess<UploadPreparation>>(baseUrl, '/api/v1/miniapp/profile/avatar/prepare', {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify({ fileName, mimeType, fileSize }),
+  });
+  assert.equal(prepared.status, 201, JSON.stringify(prepared.body));
+  return prepared.body.data;
 }
 
 void main().then(() => {

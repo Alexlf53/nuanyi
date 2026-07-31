@@ -834,6 +834,31 @@ export interface FileUploadPreparationDto {
   note: string;
 }
 
+export const miniappImageUploadMimeTypes = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+] as const;
+
+export type MiniappImageUploadMimeType =
+  (typeof miniappImageUploadMimeTypes)[number];
+
+export const miniappImageUploadMaxFileSizeBytes = 10 * 1024 * 1024;
+
+export const miniappDisabilitySupplementaryUploadMimeTypes = [
+  ...miniappImageUploadMimeTypes,
+  'application/pdf',
+] as const;
+
+export const materialUploadErrorCodes = {
+  FileSizeExceeded: 'MATERIAL_UPLOAD_FILE_SIZE_EXCEEDED',
+  FileTypeInvalid: 'MATERIAL_UPLOAD_FILE_TYPE_INVALID',
+  FileTypeMismatch: 'MATERIAL_UPLOAD_FILE_TYPE_MISMATCH',
+} as const;
+
+export type MaterialUploadErrorCode =
+  (typeof materialUploadErrorCodes)[keyof typeof materialUploadErrorCodes];
+
 export type DevMaterialUploadPreparationDto = FileUploadPreparationDto;
 
 export type MiniappDisabilityCertificationUploadPreparationDto =

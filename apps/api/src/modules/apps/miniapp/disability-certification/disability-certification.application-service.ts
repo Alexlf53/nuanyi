@@ -2,6 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   AuditStatus,
   DisabilityCertificationMaterialDto,
+  miniappDisabilitySupplementaryUploadMimeTypes,
+  miniappImageUploadMaxFileSizeBytes,
+  miniappImageUploadMimeTypes,
   miniappDisabilityCertificationStatusMetaMap,
   MiniappDisabilityCertificationUploadPreparationDto,
 } from '@nuanyi/shared-kernel';
@@ -27,8 +30,8 @@ import { DisabilityCertificationMaterialDraftRepository } from './disability-cer
 import { CandidateProfilePrismaRepository } from '../../../domain/applications/candidate-profile.prisma-repository';
 import type { ResumeRecord } from '../../../domain/applications/resume-lead.contracts';
 
-const imageMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
-const supplementaryMimeTypes = [...imageMimeTypes, 'application/pdf'];
+const imageMimeTypes = miniappImageUploadMimeTypes;
+const supplementaryMimeTypes = miniappDisabilitySupplementaryUploadMimeTypes;
 
 export interface CandidateProfileReader {
   get(userId: string): Promise<Pick<ResumeRecord, 'basicInfo'> | null>;
@@ -275,14 +278,16 @@ function toMaterialType(value: string): 'certificate_front' | 'certificate_back'
   throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '残疾证材料槽位无效');
 }
 
-function allowedMimeTypes(materialType: string): string[] { return materialType === 'supplementary' ? supplementaryMimeTypes : imageMimeTypes; }
+function allowedMimeTypes(materialType: string): string[] {
+  return materialType === 'supplementary' ? [...supplementaryMimeTypes] : [...imageMimeTypes];
+}
 function normalizeMaterialMimeType(value: unknown, materialType: string): string {
   const mimeType = typeof value === 'string' ? value.toLowerCase().trim() : '';
   if (!allowedMimeTypes(toMaterialType(materialType)).includes(mimeType)) throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '材料文件类型无效');
   return mimeType;
 }
 function normalizeFileSize(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0 || value > 10 * 1024 * 1024) throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '材料文件大小无效');
+  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0 || value > miniappImageUploadMaxFileSizeBytes) throw new DisabilityCertificationDomainError(DisabilityCertificationErrorCode.InvalidUploadPreparation, '材料文件大小无效');
   return value;
 }
 

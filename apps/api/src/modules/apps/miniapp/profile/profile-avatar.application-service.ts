@@ -1,6 +1,8 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   CommitMiniappProfileAvatarUploadRequestDto,
+  miniappImageUploadMaxFileSizeBytes,
+  miniappImageUploadMimeTypes,
   MiniappProfileAvatarDto,
   PrepareMiniappProfileAvatarUploadRequestDto,
 } from '@nuanyi/shared-kernel';
@@ -10,8 +12,8 @@ import { RequestContext } from '../../../foundation/auth/request-context';
 import { PrismaService } from '../../../foundation/database/prisma.service';
 import { MaterialAccessService } from '../../../foundation/files/material-access.service';
 
-const AVATAR_ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-const AVATAR_MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+const AVATAR_ALLOWED_MIME_TYPES = miniappImageUploadMimeTypes;
+const AVATAR_MAX_FILE_SIZE_BYTES = miniappImageUploadMaxFileSizeBytes;
 
 @Injectable()
 export class MiniappProfileAvatarApplicationService {
@@ -135,12 +137,12 @@ function normalizeFileName(value: unknown): string {
   return fileName;
 }
 
-function normalizeMimeType(value: unknown): (typeof AVATAR_ALLOWED_MIME_TYPES)[number] {
+function normalizeMimeType(value: unknown): string {
   const mimeType = normalizeText(value, '头像图片格式无效').toLowerCase();
-  if (!(AVATAR_ALLOWED_MIME_TYPES as readonly string[]).includes(mimeType)) {
+  if (!AVATAR_ALLOWED_MIME_TYPES.some((allowedMimeType) => allowedMimeType === mimeType)) {
     throw new BadRequestException('头像图片格式无效');
   }
-  return mimeType as (typeof AVATAR_ALLOWED_MIME_TYPES)[number];
+  return mimeType;
 }
 
 function normalizeFileSize(value: unknown): number {
