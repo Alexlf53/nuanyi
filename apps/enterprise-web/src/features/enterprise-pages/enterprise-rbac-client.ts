@@ -1,5 +1,7 @@
 import {
   EnterprisePermissionCode,
+  type EnterpriseAccountNameUpdateResponseDto,
+  type EnterpriseAccountStatusUpdateResponseDto,
   type EnterpriseRbacAccountStatus,
   type EnterpriseRbacRoleDto,
   EnterpriseRoleCode,
@@ -19,8 +21,8 @@ export const enterpriseRbacEndpoints = {
   roleStatus: '/enterprise/roles/:roleId/status',
   roleDetail: '/enterprise/roles/:roleId',
   accountRoles: '/enterprise/accounts/:accountId/roles',
-  enableAccount: '/enterprise/accounts/:accountId/enable',
-  disableAccount: '/enterprise/accounts/:accountId/disable',
+  accountName: '/enterprise/accounts/:accountId/name',
+  accountStatus: '/enterprise/accounts/:accountId/status',
   resetPassword: '/enterprise/accounts/:accountId/reset-password',
 } as const;
 
@@ -43,8 +45,20 @@ export const enterpriseAccountUiContract = {
     responseFields: ['accountId', 'roles', 'statusLabel', 'lastActiveAtLabel'],
     available: true,
   },
-  enable: { method: 'POST', path: enterpriseRbacEndpoints.enableAccount, available: false },
-  disable: { method: 'POST', path: enterpriseRbacEndpoints.disableAccount, available: false },
+  updateName: {
+    method: 'PUT',
+    path: enterpriseRbacEndpoints.accountName,
+    requestFields: ['name'],
+    responseFields: ['accountId', 'name'],
+    available: true,
+  },
+  updateStatus: {
+    method: 'PATCH',
+    path: enterpriseRbacEndpoints.accountStatus,
+    requestFields: ['status'],
+    responseFields: ['accountId', 'status'],
+    available: true,
+  },
   resetPassword: { method: 'POST', path: enterpriseRbacEndpoints.resetPassword, available: false },
 } as const;
 
@@ -166,8 +180,8 @@ export function getEnterpriseAccountLoadErrorMessage(error?: unknown) {
   return toEnterpriseApiErrorMessage(error, '账号列表暂时不可用，请稍后刷新重试');
 }
 
-export function getEnterpriseAccountRoleSaveErrorMessage(error?: unknown) {
-  return toEnterpriseApiErrorMessage(error, '角色绑定暂时不可用，请稍后重试');
+export function getEnterpriseAccountSaveErrorMessage(error?: unknown) {
+  return toEnterpriseApiErrorMessage(error, '账号保存失败，请稍后重试');
 }
 
 export function getEnterpriseAccountRoleWriteLimitHint() {
@@ -254,14 +268,6 @@ export async function getEnterpriseAccounts(query: EnterpriseAccountListQuery, s
   return toEnterpriseRbacListResult(payload, toEnterpriseAccountRecord);
 }
 
-export async function getEnterpriseAccountRoles(accountId: string, session: EnterpriseRbacSession) {
-  const payload = await requestEnterpriseRbac<{ items?: EnterpriseAccountRoleApiDto[] } | EnterpriseAccountRoleApiDto[]>(
-    enterpriseRbacEndpoints.accountRoles.replace(':accountId', encodeURIComponent(accountId)),
-    { session },
-  );
-  return (Array.isArray(payload) ? payload : payload.items ?? []).map(toEnterpriseAccountRoleRecord);
-}
-
 export async function replaceEnterpriseAccountRoles(
   input: { accountId: string; roleIds: string[] },
   session: EnterpriseRbacSession,
@@ -275,6 +281,34 @@ export async function replaceEnterpriseAccountRoles(
     },
   );
   return toEnterpriseAccountRecord(payload);
+}
+
+export async function updateEnterpriseAccountName(
+  input: { accountId: string; name: string },
+  session: EnterpriseRbacSession,
+) {
+  return requestEnterpriseRbac<EnterpriseAccountNameUpdateResponseDto>(
+    enterpriseRbacEndpoints.accountName.replace(':accountId', encodeURIComponent(input.accountId)),
+    {
+      method: 'PUT',
+      body: JSON.stringify({ name: input.name }),
+      session,
+    },
+  );
+}
+
+export async function updateEnterpriseAccountStatus(
+  input: { accountId: string; status: EnterpriseRbacAccountStatus },
+  session: EnterpriseRbacSession,
+) {
+  return requestEnterpriseRbac<EnterpriseAccountStatusUpdateResponseDto>(
+    enterpriseRbacEndpoints.accountStatus.replace(':accountId', encodeURIComponent(input.accountId)),
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ status: input.status }),
+      session,
+    },
+  );
 }
 
 export async function createEnterpriseAccount(
