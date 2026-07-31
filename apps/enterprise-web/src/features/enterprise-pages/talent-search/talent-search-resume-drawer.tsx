@@ -122,7 +122,7 @@ export function TalentSearchResumeContent({ resume }: { resume: TalentSearchResu
           </Descriptions>
           {experience.description ? (
             <div style={{ marginTop: 12 }}>
-              <Typography.Text strong>工作内容</Typography.Text>
+              <Typography.Text type="secondary">工作内容</Typography.Text>
               <Typography.Paragraph style={{ margin: '8px 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                 {experience.description}
               </Typography.Paragraph>
@@ -130,7 +130,7 @@ export function TalentSearchResumeContent({ resume }: { resume: TalentSearchResu
           ) : null}
           {experience.performance ? (
             <div style={{ marginTop: 12 }}>
-              <Typography.Text strong>工作业绩</Typography.Text>
+              <Typography.Text type="secondary">工作业绩</Typography.Text>
               <Typography.Paragraph style={{ margin: '8px 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                 {experience.performance}
               </Typography.Paragraph>
