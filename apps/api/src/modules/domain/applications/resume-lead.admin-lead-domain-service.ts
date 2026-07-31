@@ -14,7 +14,10 @@ import {
   ApplicationRecord,
   ResumeLeadRepositoryPort,
 } from './resume-lead.contracts';
-import { ResumeLeadApplicationDomainService } from './resume-lead.application-domain-service';
+import {
+  ResumeLeadApplicationDomainService,
+  validateEnterpriseInterviewInviteInput,
+} from './resume-lead.application-domain-service';
 import { ResumeLeadInterviewDomainService } from './resume-lead.interview-domain-service';
 import { ResumeLeadPrismaReadRepositoryPort } from './resume-lead.prisma-read-repository';
 import { ResumeLeadPrismaWriteRepositoryPort } from './resume-lead.prisma-write-repository';
@@ -701,8 +704,10 @@ function buildUnifiedFollowupInterviewUpdate(
     throw new Error('面试时间必填');
   }
 
+  const interviewInfo = input.interviewInfo ?? {};
+  validateEnterpriseInterviewInviteInput(interviewInfo);
   const latestInterview = application.latestInterview;
-  const remark = input.interviewInfo?.remark?.trim() || note || '平台代录面试邀约';
+  const remark = interviewInfo.remark?.trim() || note || '平台代录面试邀约';
 
   if (latestInterview?.status === InterviewStatus.PendingConfirmation) {
     const updatedAt = new Date().toISOString();
@@ -711,11 +716,11 @@ function buildUnifiedFollowupInterviewUpdate(
       record: {
         ...latestInterview,
         interviewTime,
-        interviewMethod: input.interviewInfo?.interviewMethod?.trim() || latestInterview.interviewMethod,
-        interviewLink: input.interviewInfo?.interviewLink?.trim() || latestInterview.interviewLink,
-        interviewLocation: input.interviewInfo?.interviewLocation?.trim() || latestInterview.interviewLocation,
-        contactName: input.interviewInfo?.contactName?.trim() || latestInterview.contactName,
-        contactMobile: input.interviewInfo?.contactMobile?.trim() || latestInterview.contactMobile,
+        interviewMethod: interviewInfo.interviewMethod,
+        interviewLink: interviewInfo.interviewLink?.trim(),
+        interviewLocation: interviewInfo.interviewLocation?.trim(),
+        contactName: interviewInfo.contactName?.trim() || latestInterview.contactName,
+        contactMobile: interviewInfo.contactMobile?.trim() || latestInterview.contactMobile,
         remark,
         updatedAt,
         statusHistory: [
@@ -747,11 +752,11 @@ function buildUnifiedFollowupInterviewUpdate(
       operatorId,
       sequence: 1,
       interviewTime,
-      interviewMethod: input.interviewInfo?.interviewMethod,
-      interviewLink: input.interviewInfo?.interviewLink?.trim(),
-      interviewLocation: input.interviewInfo?.interviewLocation?.trim(),
-      contactName: input.interviewInfo?.contactName?.trim(),
-      contactMobile: input.interviewInfo?.contactMobile?.trim(),
+      interviewMethod: interviewInfo.interviewMethod,
+      interviewLink: interviewInfo.interviewLink?.trim(),
+      interviewLocation: interviewInfo.interviewLocation?.trim(),
+      contactName: interviewInfo.contactName?.trim(),
+      contactMobile: interviewInfo.contactMobile?.trim(),
       remark,
     }),
   };

@@ -192,15 +192,9 @@ export class AdminApplicationLeadApplicationService {
         operatorName,
         contactTarget: body.contactTarget,
         interviewStatus: body.interviewStatus,
-        interviewInfo: {
-          interviewTime: body.interviewInfo?.interviewTime ?? body.interviewAt,
-          interviewMethod: body.interviewInfo?.interviewMethod ?? body.interviewMode,
-          interviewLink: body.interviewInfo?.interviewLink,
-          interviewLocation: body.interviewInfo?.interviewLocation,
-          contactName: body.interviewInfo?.contactName,
-          contactMobile: body.interviewInfo?.contactMobile,
-          remark: body.interviewInfo?.remark ?? reason,
-        },
+        interviewInfo: body.interviewInfo
+          ? { ...body.interviewInfo, remark: body.interviewInfo.remark ?? reason }
+          : undefined,
       });
 
       const detail = await this.domainService.getAdminLeadRead(leadScope, leadId);

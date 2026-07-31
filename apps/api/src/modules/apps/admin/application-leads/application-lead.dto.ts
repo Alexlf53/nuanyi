@@ -26,9 +26,6 @@ export interface OverrideApplicationLeadStatusRequestDto {
   operatorName?: string;
   contactTarget?: 'candidate' | 'enterprise';
   interviewStatus?: string;
-  interviewAt?: string;
-  interviewMode?: EnterpriseInterviewMethod;
-  interviewLocation?: string;
   interviewInfo?: {
     interviewTime?: string;
     interviewMethod?: EnterpriseInterviewMethod;
