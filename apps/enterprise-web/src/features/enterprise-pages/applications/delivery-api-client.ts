@@ -18,6 +18,8 @@ interface DeliveryApiListData {
   };
 }
 
+const enterpriseDeliveryContactReadErrorMessage = '联系方式读取失败，请稍后重试。';
+
 export function ensureEnterpriseDeliverySessionContext(
   sessionContext: EnterpriseDeliverySessionContext | undefined,
 ): asserts sessionContext is EnterpriseDeliverySessionContext {
@@ -69,9 +71,14 @@ export async function revealEnterpriseDeliveryContact(
   field: EnterpriseResumeContactField,
   sessionContext: EnterpriseDeliverySessionContext,
 ): Promise<string> {
-  const result = await requestEnterpriseDeliveryApi<EnterpriseResumeContactRevealResponseDto>(
+  const result = await requestEnterpriseApiData<EnterpriseResumeContactRevealResponseDto>(
     `/enterprise/candidates/${encodeURIComponent(candidateId)}/contact?field=${field}`,
-    { method: 'GET', cache: 'no-store', sessionContext },
+    {
+      method: 'GET',
+      cache: 'no-store',
+      fallbackMessage: enterpriseDeliveryContactReadErrorMessage,
+      sessionContext,
+    },
   );
   return result.value;
 }

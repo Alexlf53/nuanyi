@@ -8,6 +8,8 @@ import { requestEnterpriseApiData } from '../../enterprise-session/enterprise-ap
 
 export type TalentSearchResumeRecord = EnterprisePublicTalentResumeDto;
 
+const talentSearchResumeContactReadErrorMessage = '联系方式读取失败，请稍后重试。';
+
 export async function getTalentSearchResume(candidateId: string): Promise<TalentSearchResumeRecord> {
   const payload = await requestEnterpriseApiData<EnterprisePublicTalentResumeDto>(
     `/enterprise/talent-search/candidates/${encodeURIComponent(candidateId)}/resume`,
@@ -23,7 +25,7 @@ export async function revealTalentSearchResumeContact(
 ): Promise<string> {
   const result = await requestEnterpriseApiData<EnterpriseResumeContactRevealResponseDto>(
     `/enterprise/talent-search/candidates/${encodeURIComponent(candidateId)}/resume/contact?field=${field}`,
-    { method: 'GET', cache: 'no-store' },
+    { method: 'GET', cache: 'no-store', fallbackMessage: talentSearchResumeContactReadErrorMessage },
   );
   return result.value;
 }

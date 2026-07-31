@@ -1,5 +1,4 @@
 import {
-  ENTERPRISE_NETWORK_BUSY_MESSAGE,
   EnterpriseApiError,
   createEnterpriseApiError,
   isEnterpriseNetworkUnavailableError,
@@ -45,10 +44,9 @@ export function __resetEnterpriseLoginRecoveryForTests() {
 
 export async function requestEnterpriseApi<T>(
   path: string,
-  init: RequestInit & { fallbackMessage?: string; sessionContext?: EnterpriseApiSessionContext } & EnterpriseApiRequestOptions,
+  init: RequestInit & { fallbackMessage: string; sessionContext?: EnterpriseApiSessionContext } & EnterpriseApiRequestOptions,
 ): Promise<EnterpriseApiResponse<T>> {
   const { fallbackMessage, sessionContext, baseUrl, ...requestInit } = init;
-  const errorMessage = fallbackMessage ?? ENTERPRISE_NETWORK_BUSY_MESSAGE;
   let response: Response;
   try {
     response = await fetch(resolveEnterpriseApiUrl(path, baseUrl), {
@@ -56,13 +54,13 @@ export async function requestEnterpriseApi<T>(
       headers: buildEnterpriseApiHeaders(requestInit.headers, sessionContext),
     });
   } catch {
-    const error = createEnterpriseApiError({ fallbackMessage: errorMessage });
+    const error = createEnterpriseApiError({ fallbackMessage });
     notifyEnterpriseNetworkUnavailable(error);
     throw error;
   }
 
   if (!response.ok) {
-    const error = await resolveEnterpriseApiError(response, errorMessage);
+    const error = await resolveEnterpriseApiError(response, fallbackMessage);
     handleEnterpriseLoginExpired(error);
     notifyEnterpriseNetworkUnavailable(error);
     throw error;
@@ -73,13 +71,13 @@ export async function requestEnterpriseApi<T>(
 
 export async function requestEnterpriseApiData<T>(
   path: string,
-  init: RequestInit & { fallbackMessage?: string; sessionContext?: EnterpriseApiSessionContext } & EnterpriseApiRequestOptions,
+  init: RequestInit & { fallbackMessage: string; sessionContext?: EnterpriseApiSessionContext } & EnterpriseApiRequestOptions,
 ): Promise<T> {
   const payload = await requestEnterpriseApi<T>(path, init);
   if (!payload.success || payload.data === undefined) {
     const error = createEnterpriseApiError({
       code: payload.error?.code,
-      fallbackMessage: init.fallbackMessage ?? ENTERPRISE_NETWORK_BUSY_MESSAGE,
+      fallbackMessage: init.fallbackMessage,
     });
     handleEnterpriseLoginExpired(error);
     notifyEnterpriseNetworkUnavailable(error);
