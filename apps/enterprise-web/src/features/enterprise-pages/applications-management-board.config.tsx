@@ -382,17 +382,6 @@ export function renderDeliveryApplicationContent(input: {
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
-      <DeliveryDetailSection title="投递职位信息">
-        <Descriptions column={2} size="small">
-          <Descriptions.Item label="投递职位">{detailDelivery.jobTitle}</Descriptions.Item>
-          <Descriptions.Item label="职位城市">{detailDelivery.jobCity}</Descriptions.Item>
-          <Descriptions.Item label="职位薪资">{detailDelivery.jobSalary}</Descriptions.Item>
-          <Descriptions.Item label="投递时间">{detailDelivery.submittedAt}</Descriptions.Item>
-          <Descriptions.Item label="最近更新">{detailDelivery.updatedAt}</Descriptions.Item>
-          <Descriptions.Item label="负责人">{detailDelivery.owner}</Descriptions.Item>
-        </Descriptions>
-      </DeliveryDetailSection>
-
       <DeliveryDetailSection title="处理记录">
         {detailDelivery.statusHistorySummary.length > 0 ? (
           <Timeline

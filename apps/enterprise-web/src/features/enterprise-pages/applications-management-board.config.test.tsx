@@ -76,15 +76,15 @@ const delivery = {
   }],
 } as DeliveryDetailRecord;
 
-test('收到的简历投递信息仅展示投递职位和处理记录', () => {
+test('收到的简历投递信息仅展示处理记录', () => {
   const markup = renderToStaticMarkup(renderDeliveryApplicationContent({
     detailDelivery: delivery,
     detailLoading: false,
     onReloadDetail: async () => {},
   }));
 
-  assert.match(markup, /投递职位信息/);
   assert.match(markup, /处理记录/);
+  assert.doesNotMatch(markup, /投递职位信息/);
   assert.doesNotMatch(markup, /基础信息/);
   assert.doesNotMatch(markup, /求职期望/);
   assert.doesNotMatch(markup, /附件简历/);
