@@ -19,13 +19,25 @@ const resume: EnterprisePublicTalentResumeDto = {
     cities: ['杭州市'],
     salaryExpectation: '8000-10000',
     industries: ['互联网/软件/信息技术'],
+  }, {
+    expectationId: 'expectation-2',
+    title: '数据标注员',
+    cities: ['宁波市'],
+    salaryExpectation: '6000-7000',
+    industries: ['信息服务'],
   }],
   certificationStatus: { value: AuditStatus.Approved, label: '审核通过', tone: 'success', isTerminal: true, description: '认证通过' },
   disabilityInfo: { disabilityType: '肢体残疾', disabilityLevel: '三级' },
   accessibilityTags: [],
   skills: [],
-  educationExperiences: [{ school: '浙江大学', degree: '本科', major: '计算机科学', startMonth: '2018-09', endMonth: '2022-06' }],
-  workExperiences: [{ company: '暖益科技', title: '客服专员', startMonth: '2022-07', endMonth: '2025-06', description: '负责客户服务', performance: '提升服务响应效率' }],
+  educationExperiences: [
+    { school: '浙江大学', degree: '本科', major: '计算机科学', startMonth: '2018-09', endMonth: '2022-06' },
+    { school: '浙江工商大学', degree: '大专', major: '电子商务', startMonth: '2015-09', endMonth: '2018-06' },
+  ],
+  workExperiences: [
+    { company: '暖益科技', title: '客服专员', startMonth: '2022-07', endMonth: '2025-06', description: '负责客户服务', performance: '提升服务响应效率' },
+    { company: '晴天科技', title: '数据标注员', startMonth: '2019-07', endMonth: '2022-06', description: '负责数据标注', performance: '保持标注准确率' },
+  ],
 };
 
 test('公开简历完整渲染头像、期望、经历和中文认证状态', () => {
@@ -35,8 +47,15 @@ test('公开简历完整渲染头像、期望、经历和中文认证状态', ()
   assert.match(markup, /售后客服专员/);
   assert.match(markup, /OCC-CS-001/);
   assert.match(markup, /互联网\/软件\/信息技术/);
-  assert.match(markup, /2018-09～2022-06/);
-  assert.match(markup, /2022-07～2025-06/);
+  assert.match(markup, /期望职位/);
+  assert.match(markup, /期望职位2/);
+  assert.match(markup, /教育经历/);
+  assert.match(markup, /教育经历2/);
+  assert.match(markup, /工作经历/);
+  assert.match(markup, /工作经历2/);
+  assert.match(markup, /2018-09 ～ 2022-06/);
+  assert.match(markup, /2022-07 ～ 2025-06/);
+  assert.match(markup, /2019-07 ～ 2022-06/);
   assert.match(markup, /工作内容/);
   assert.match(markup, /工作业绩/);
   assert.match(markup, /审核通过/);

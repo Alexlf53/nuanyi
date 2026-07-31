@@ -4,6 +4,7 @@ import { Avatar, Button, Descriptions, Drawer, Empty, Space, Typography } from '
 import { useEffect, useState } from 'react';
 
 import { DeliveryDetailSection } from '../applications-management-board.config';
+import { useCompanyMaterialPreview } from '../company/use-company-material-preview';
 import { EnterpriseDetailLoading } from '../../enterprise-shell/enterprise-loading-state';
 import { getTalentSearchResume, type TalentSearchResumeRecord } from './talent-search-resume-adapter';
 
@@ -66,10 +67,12 @@ export function TalentSearchResumeDrawer({
 }
 
 export function TalentSearchResumeContent({ resume }: { resume: TalentSearchResumeRecord }) {
+  const avatarPreviewUrl = useCompanyMaterialPreview(resume.avatarUrl);
+
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
       <DeliveryDetailSection title="头像">
-        {resume.avatarUrl ? <Avatar size={88} src={resume.avatarUrl} alt={`${resume.candidateName ?? '候选人'}头像`} /> : '暂无头像'}
+        {avatarPreviewUrl ? <Avatar size={88} src={avatarPreviewUrl} alt={`${resume.candidateName ?? '候选人'}头像`} /> : '暂无头像'}
       </DeliveryDetailSection>
       <DeliveryDetailSection title="基础信息">
         <Descriptions column={2} size="small">
@@ -79,7 +82,7 @@ export function TalentSearchResumeContent({ resume }: { resume: TalentSearchResu
         </Descriptions>
       </DeliveryDetailSection>
       {resume.jobExpectations.map((expectation, index) => (
-        <DeliveryDetailSection key={expectation.expectationId} title={`求职期望${index + 1}`}>
+        <DeliveryDetailSection key={expectation.expectationId} title={index === 0 ? '期望职位' : `期望职位${index + 1}`}>
           <Descriptions column={2} size="small">
             <Descriptions.Item label="期望职位">{expectation.title}</Descriptions.Item>
             {expectation.standardJobName ? <Descriptions.Item label="标准职位">{expectation.standardJobName}</Descriptions.Item> : null}
@@ -96,24 +99,24 @@ export function TalentSearchResumeContent({ resume }: { resume: TalentSearchResu
         </DeliveryDetailSection>
       ) : null}
       {resume.educationExperiences.map((experience, index) => (
-        <DeliveryDetailSection key={`${experience.school}-${experience.startMonth}`} title={`教育经历${index + 1}`}>
+        <DeliveryDetailSection key={`${experience.school}-${experience.startMonth}`} title={index === 0 ? '教育经历' : `教育经历${index + 1}`}>
           <Descriptions column={2} size="small">
             <Descriptions.Item label="学校名称">{experience.school}</Descriptions.Item>
             {experience.degree ? <Descriptions.Item label="学历">{experience.degree}</Descriptions.Item> : null}
             {experience.major ? <Descriptions.Item label="专业">{experience.major}</Descriptions.Item> : null}
-            {experience.startMonth && experience.endMonth ? <Descriptions.Item label="时间">{`${experience.startMonth}～${experience.endMonth}`}</Descriptions.Item> : null}
+            {experience.startMonth && experience.endMonth ? <Descriptions.Item label="时间">{`${experience.startMonth} ～ ${experience.endMonth}`}</Descriptions.Item> : null}
           </Descriptions>
         </DeliveryDetailSection>
       ))}
       {!resume.educationExperiences.length ? <Empty description="暂无教育经历" /> : null}
       {resume.workExperiences.map((experience, index) => (
-        <DeliveryDetailSection key={`${experience.company}-${experience.startMonth}`} title={`工作经历${index + 1}`}>
+        <DeliveryDetailSection key={`${experience.company}-${experience.startMonth}`} title={index === 0 ? '工作经历' : `工作经历${index + 1}`}>
           <Descriptions column={2} size="small">
             <Descriptions.Item label="公司名称">{experience.company}</Descriptions.Item>
             <Descriptions.Item label="职位">{experience.title}</Descriptions.Item>
             {experience.startMonth && experience.endMonth ? (
               <Descriptions.Item label="任职时间">
-                {`${experience.startMonth}～${experience.endMonth}`}
+                {`${experience.startMonth} ～ ${experience.endMonth}`}
               </Descriptions.Item>
             ) : null}
           </Descriptions>
