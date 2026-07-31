@@ -1,7 +1,13 @@
 'use client';
 
-import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
-import { type AdminSession, buildAdminApiUrl, readAdminApiErrorMessage, saveAdminSession } from './admin-api-client';
+import { PlatformPermissionCode, type AdminCurrentAuthIdentityDto, type AdminCurrentPasswordChangeDto } from '@nuanyi/shared-kernel';
+import {
+  type AdminSession,
+  buildAdminApiUrl,
+  readAdminApiErrorMessage,
+  requestAdminJson,
+  saveAdminSession,
+} from './admin-api-client';
 
 export type AdminLoginMode = 'password' | 'sms';
 
@@ -53,7 +59,27 @@ export const adminAuthEndpoints = {
   loginBySms: 'POST /api/v1/admin/auth/login/sms',
   sendSmsCode: 'POST /api/v1/admin/auth/send-sms-code',
   resetPassword: 'POST /api/v1/admin/auth/reset-password',
+  currentIdentity: 'GET /api/v1/admin/auth/me',
+  changeCurrentPassword: 'POST /api/v1/admin/auth/change-password/current',
 } as const;
+
+export async function fetchAdminCurrentIdentity(): Promise<AdminCurrentAuthIdentityDto> {
+  return requestAdminJson('/api/v1/admin/auth/me', {
+    requireAdminBearer: true,
+    createError: (message, status) => new AdminAuthApiError(message, status),
+  });
+}
+
+export async function changeAdminCurrentPassword(payload: AdminCurrentPasswordChangeDto): Promise<void> {
+  await requestAdminJson('/api/v1/admin/auth/change-password/current', {
+    requireAdminBearer: true,
+    init: {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+    createError: (message, status) => new AdminAuthApiError(message, status),
+  });
+}
 
 async function requestJson<T>(path: string, body: unknown): Promise<T> {
   const response = await fetch(buildAdminApiUrl(path), {

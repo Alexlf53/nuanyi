@@ -4,19 +4,22 @@ import {
   AuditOutlined,
   CrownOutlined,
   DashboardOutlined,
+  DownOutlined,
   LogoutOutlined,
   SettingOutlined,
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons';
-import { Breadcrumb, Button, Layout, Menu, Result, Space } from 'antd';
+import { Breadcrumb, Button, Dropdown, Layout, Menu, Result, Space, Spin } from 'antd';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import type { MouseEvent as ReactMouseEvent, PropsWithChildren } from 'react';
 import { AdminInlineLoadingState } from './platform-pages/shared/admin-loading-state';
 import { clearAdminSession } from './platform-pages/shared/admin-api-client';
+import { fetchAdminCurrentIdentity } from './platform-pages/shared/admin-auth-client';
 import { AdminRbacVisibilityProvider, useAdminRbacVisibility } from './platform-pages/shared/admin-rbac-visibility';
+import { AdminCurrentPasswordModal } from './admin-current-password-modal';
 
 const { Content, Header, Sider } = Layout;
 
@@ -301,6 +304,9 @@ function AdminShellContent({ children }: PropsWithChildren) {
   const [pendingRouteKey, setPendingRouteKey] = useState<string | null>(null);
   const [isRouteTransitionPending, startRouteTransition] = useTransition();
   const [menuOpenKeys, setMenuOpenKeys] = useState(() => getRouteMenuOpenKeys(activeRoute));
+  const [accountName, setAccountName] = useState<string>();
+  const [isAccountLoading, setIsAccountLoading] = useState(true);
+  const [isCurrentPasswordOpen, setIsCurrentPasswordOpen] = useState(false);
   const visibleMenuRoutes = useMemo(
     () => visibility.status === 'ready'
       ? adminMenuRouteItems.filter((route) => visibility.canAccessRoute(route.key))
@@ -357,8 +363,30 @@ function AdminShellContent({ children }: PropsWithChildren) {
     visibleMenuRoutes.forEach((route) => router.prefetch(route.path));
   }, [router, visibleMenuRoutes]);
 
+  useEffect(() => {
+    let isActive = true;
+
+    void fetchAdminCurrentIdentity()
+      .then((identity) => {
+        if (isActive) {
+          setAccountName(identity.accountName);
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (isActive) {
+          setIsAccountLoading(false);
+        }
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
   return (
     <Layout className="admin-shell">
+      <AdminCurrentPasswordModal open={isCurrentPasswordOpen} onClose={() => setIsCurrentPasswordOpen(false)} />
       <Sider width={248} theme="dark" className="admin-sider">
         <div className="admin-brand">
           <span className="admin-brand-title">暖益管理平台</span>
@@ -378,15 +406,36 @@ function AdminShellContent({ children }: PropsWithChildren) {
         <Header className="admin-header">
           <Breadcrumb aria-label="平台端面包屑" items={buildBreadcrumbItems(activeRoute)} />
           <Space size={12} wrap>
-            <Button
-              icon={<LogoutOutlined />}
-              onClick={() => {
-                clearAdminSession();
-                router.replace('/login');
-              }}
-            >
-              退出
-            </Button>
+            {isAccountLoading ? <Spin size="small" /> : null}
+            {accountName ? (
+              <Dropdown
+                trigger={['click']}
+                menu={{
+                  items: [
+                    {
+                      key: 'change-password',
+                      icon: <SettingOutlined />,
+                      label: '修改密码',
+                      onClick: () => setIsCurrentPasswordOpen(true),
+                    },
+                    {
+                      key: 'logout',
+                      icon: <LogoutOutlined />,
+                      label: '退出登录',
+                      danger: true,
+                      onClick: () => {
+                        clearAdminSession();
+                        router.replace('/login');
+                      },
+                    },
+                  ],
+                }}
+              >
+                <Button type="text" className="admin-header-account" icon={<UserOutlined />}>
+                  {accountName}<DownOutlined />
+                </Button>
+              </Dropdown>
+            ) : null}
           </Space>
         </Header>
         <Content className="admin-content">
