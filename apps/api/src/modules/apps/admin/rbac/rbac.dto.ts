@@ -1,4 +1,13 @@
 import type {
+  AdminAccountCreateDto as SharedAdminAccountCreateDto,
+  AdminAccountDto as SharedAdminAccountDto,
+  AdminAccountListDto as SharedAdminAccountListDto,
+  AdminAccountListQueryDto as SharedAdminAccountListQueryDto,
+  AdminAccountNameUpdateRequestDto as SharedAdminAccountNameUpdateRequestDto,
+  AdminAccountRoleDto as SharedAdminAccountRoleDto,
+  AdminAccountRoleListDto as SharedAdminAccountRoleListDto,
+  AdminAccountRoleReplaceRequestDto as SharedAdminAccountRoleReplaceRequestDto,
+  AdminAccountStatusUpdateRequestDto as SharedAdminAccountStatusUpdateRequestDto,
   AdminRoleCreateDto as SharedAdminRoleCreateDto,
   AdminRoleDto as SharedAdminRoleDto,
   AdminRoleListDto as SharedAdminRoleListDto,
@@ -16,50 +25,20 @@ export type AdminRoleCreateDto = SharedAdminRoleCreateDto;
 
 export type AdminRoleStatusUpdateDto = SharedAdminRoleStatusUpdateDto;
 
-export interface AdminAccountRoleDto {
-  roleId: string;
-  roleName: string;
-  roleStatus: 'active' | 'disabled';
-  protected: boolean;
-}
+export type AdminAccountRoleDto = SharedAdminAccountRoleDto;
 
-export interface AdminAccountDto {
-  accountId: string;
-  name: string;
-  phone: string;
-  status: 'active' | 'disabled';
-  roles: AdminAccountRoleDto[];
-}
+export type AdminAccountDto = SharedAdminAccountDto;
 
-export interface AdminAccountListDto {
-  items: AdminAccountDto[];
-  pagination: {
-    page: number;
-    pageSize: number;
-    totalItems: number;
-    totalPages: number;
-  };
-}
+export type AdminAccountListDto = SharedAdminAccountListDto;
 
-export interface AdminAccountListQueryDto {
-  page?: string;
-  pageSize?: string;
-}
+export type AdminAccountListQueryDto = SharedAdminAccountListQueryDto;
 
-export interface AdminAccountRoleListDto {
-  items: AdminAccountRoleDto[];
-}
+export type AdminAccountRoleListDto = SharedAdminAccountRoleListDto;
 
-export interface AdminAccountCreateDto {
-  name: string;
-  phone: string;
-  roleId: string;
-}
+export type AdminAccountCreateDto = SharedAdminAccountCreateDto;
 
-export interface AdminAccountStatusUpdateDto {
-  status: 'active' | 'disabled';
-}
+export type AdminAccountNameUpdateDto = SharedAdminAccountNameUpdateRequestDto;
 
-export interface AdminAccountRoleReplaceDto {
-  roleIds: string[];
-}
+export type AdminAccountStatusUpdateDto = SharedAdminAccountStatusUpdateRequestDto;
+
+export type AdminAccountRoleReplaceDto = SharedAdminAccountRoleReplaceRequestDto;

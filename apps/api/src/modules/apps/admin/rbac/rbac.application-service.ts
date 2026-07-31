@@ -1,5 +1,10 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { PlatformPermissionCode } from '@nuanyi/shared-kernel';
+import {
+  PermissionType,
+  PlatformPermissionCode,
+  platformPermissionDefinitions,
+} from '@nuanyi/shared-kernel';
+import type { AdminAccountNameUpdateResponseDto } from '@nuanyi/shared-kernel';
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../../foundation/audit-log/audit-log-writer';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
 import {
@@ -14,6 +19,7 @@ import type {
   AdminAccountListDto,
   AdminAccountListQueryDto,
   AdminAccountRoleListDto,
+  AdminAccountNameUpdateDto,
   AdminRoleDto,
   AdminRoleListDto,
   AdminRoleSaveDto,
@@ -151,18 +157,49 @@ export class AdminRbacApplicationService {
     return updated;
   }
 
-  async updateAccountStatus(
+  async updateAccountName(
     accountId: string,
-    status: 'active' | 'disabled',
+    input: AdminAccountNameUpdateDto,
     requestContext: RequestContext,
-  ): Promise<AdminAccountDto> {
-    if (status !== 'active' && status !== 'disabled') {
-      throw new BadRequestException('账号状态无效');
-    }
+  ): Promise<AdminAccountNameUpdateResponseDto> {
     const session = this.adminSessionService.fromRequestContext(requestContext);
     this.adminSessionService.assertPermission(session, PlatformPermissionCode.AccountWrite);
     if (!this.accountRepository) throw new Error('Admin account Prisma repository is not configured');
-    const updated = await this.accountRepository.updateStatus(accountId, status);
+    const currentName = await this.accountRepository.findName(accountId);
+    if (currentName === undefined) {
+      throw new NotFoundException('账号不存在');
+    }
+    const updated = await this.accountRepository.updateName(accountId, this.normalizeAccountName(input.name));
+    if (!updated) {
+      throw new NotFoundException('账号不存在');
+    }
+    await this.auditLogWriter.write({
+      category: 'leadWriteActions',
+      actorKind: 'admin',
+      resourceKind: 'role',
+      action: 'update',
+      outcome: 'accepted',
+      correlationId: `${session.accountId}:${accountId}:name`,
+      operatorName: session.accountId,
+      module: '平台设置',
+      actionLabel: '更新平台账号名称',
+      targetObject: `账号:${accountId}`,
+      beforeStatus: currentName,
+      afterStatus: updated.name,
+      result: '成功',
+    });
+    return { accountId: updated.accountId, name: updated.name };
+  }
+
+  async updateAccountStatus(
+    accountId: string,
+    input: { status: 'active' | 'disabled' },
+    requestContext: RequestContext,
+  ): Promise<AdminAccountDto> {
+    const session = this.adminSessionService.fromRequestContext(requestContext);
+    this.adminSessionService.assertPermission(session, PlatformPermissionCode.AccountWrite);
+    if (!this.accountRepository) throw new Error('Admin account Prisma repository is not configured');
+    const updated = await this.accountRepository.updateStatus(accountId, input.status);
     if (!updated) {
       throw new NotFoundException('账号不存在');
     }
@@ -177,8 +214,8 @@ export class AdminRbacApplicationService {
       module: '平台设置',
       actionLabel: '更新平台账号状态',
       targetObject: `账号:${accountId}`,
-      beforeStatus: status === 'disabled' ? '启用' : '停用',
-      afterStatus: status === 'disabled' ? '停用' : '启用',
+      beforeStatus: input.status === 'disabled' ? '启用' : '停用',
+      afterStatus: input.status === 'disabled' ? '停用' : '启用',
       result: '成功',
     });
     return updated;
@@ -431,14 +468,22 @@ function normalizePositiveInteger(value: string | undefined, fallback: number, f
 }
 
 function mapAdminRole(role: RbacRoleRecord): AdminRoleDto {
+  const permissionCodes = role.permissionCodes as PlatformPermissionCode[];
   return {
     roleId: role.roleId,
     roleName: role.roleName,
     memberCount: role.memberCount,
     protected: role.protected,
     roleStatus: role.roleStatus,
+    statusLabel: role.statusLabel ?? getStatusLabel(role.roleStatus),
     scopeLabel: role.scopeLabel ?? '',
-    permissionCodes: role.permissionCodes as PlatformPermissionCode[],
+    permissionCodes,
+    menuPermissionCodes: permissionCodes.filter((permissionCode) => platformPermissionDefinitions[permissionCode].type === PermissionType.Menu),
+    buttonPermissionCodes: permissionCodes.filter((permissionCode) => platformPermissionDefinitions[permissionCode].type === PermissionType.Button),
     updatedAtLabel: role.updatedAtLabel,
   };
+}
+
+function getStatusLabel(status: 'active' | 'disabled'): string {
+  return status === 'disabled' ? '停用' : '启用';
 }
