@@ -199,13 +199,10 @@ export class AdminAccountPrismaRepository {
 }
 
 function toAccountDto(account: AdminAccountWithRoles): AdminAccountDto {
-  if (account.displayName === null) {
-    throw new Error(`Admin account ${account.id} is missing displayName`);
-  }
   const roles = toAccountRoles(account.roleBindings.map((item) => item.role));
   return {
     accountId: account.id,
-    name: account.displayName,
+    name: account.displayName ?? '',
     phone: account.phone,
     status: account.status === 'disabled' ? 'disabled' : 'active',
     statusLabel: account.status === 'disabled' ? '停用' : '启用',
