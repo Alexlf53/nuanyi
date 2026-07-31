@@ -139,8 +139,8 @@ async function runEnterpriseApplicationsContract() {
     'application-demo-1',
   );
   assert.equal(detail.resumeSnapshot.basicInfo.mobileMasked, '138****5678');
-  assert.equal(detail.resumeSnapshot.basicInfo.mobile, '13812345678');
-  assert.equal(detail.resumeSnapshot.basicInfo.wechat, 'linxiaonuan');
+  assert.equal(detail.resumeSnapshot.basicInfo.mobile, '138********');
+  assert.equal(detail.resumeSnapshot.basicInfo.wechat, 'lin********');
   assert.equal(detail.resumeSnapshot.disabilityInfo.disabilityCertificateNumber, undefined);
   assert.equal(detail.resumeSnapshot.attachments?.length, 1);
   assert.equal(typeof detail.resumeSnapshot.attachments?.[0]?.downloadUrl, 'string');

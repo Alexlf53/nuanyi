@@ -3,6 +3,7 @@ import { EnterprisePublicTalentResumeDto, getMiniappDisabilityCertificationStatu
 
 import { CandidateProfilePrismaRepository } from '../../../domain/applications/candidate-profile.prisma-repository';
 import type { ResumeRecord } from '../../../domain/applications/resume-lead.contracts';
+import { maskContactValue } from '../../resume-lead.mapper';
 
 @Injectable()
 export class TalentResumeReadApplicationService {
@@ -22,8 +23,8 @@ function toEnterprisePublicTalentResume(candidateId: string, resume: ResumeRecor
   return {
     candidateId,
     candidateName: resume.basicInfo.name,
-    ...(resume.basicInfo.mobile ? { resumeMobile: resume.basicInfo.mobile } : {}),
-    ...(resume.basicInfo.wechat ? { wechat: resume.basicInfo.wechat } : {}),
+    ...(resume.basicInfo.mobile ? { resumeMobile: maskContactValue(resume.basicInfo.mobile) } : {}),
+    ...(resume.basicInfo.wechat ? { wechat: maskContactValue(resume.basicInfo.wechat) } : {}),
     ...(resume.basicInfo.gender ? { gender: resume.basicInfo.gender } : {}),
     ...(resume.basicInfo.birthMonth ? { birthMonth: resume.basicInfo.birthMonth } : {}),
     ...(avatarFileId ? { avatarUrl: `/api/v1/materials/${encodeURIComponent(avatarFileId)}/enterprise` } : {}),
