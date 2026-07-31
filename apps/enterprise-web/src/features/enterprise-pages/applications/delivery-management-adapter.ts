@@ -3,6 +3,7 @@ import { type EnterpriseSession } from '@nuanyi/shared-kernel';
 import type {
   DeliveryListQuery,
   DeliveryListResult,
+  DeliveryDetailRecord,
   DeliveryRecord,
   EnterpriseDeliverySessionContext,
 } from './delivery-contract';
@@ -18,6 +19,7 @@ export type {
   DeliveryInterviewInviteFormValues,
   DeliveryActionState,
   DeliveryActionType,
+  DeliveryDetailRecord,
   DeliveryListQuery,
   DeliveryListResult,
   DeliveryRecord,
@@ -74,7 +76,7 @@ export async function listEnterpriseDeliveries(
 export async function getEnterpriseDelivery(
   deliveryId: string,
   sessionContext?: EnterpriseDeliverySessionContext,
-): Promise<DeliveryRecord> {
+): Promise<DeliveryDetailRecord> {
   ensureEnterpriseDeliverySessionContext(sessionContext);
   return getEnterpriseDeliveryFromApi(deliveryId, sessionContext);
 }

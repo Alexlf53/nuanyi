@@ -54,7 +54,6 @@ export interface DeliveryListQuery {
 
 export interface DeliveryRecord {
   deliveryId: string;
-  candidateId: string;
   candidateName: string;
   avatarUrl?: string;
   mobile: string;
@@ -109,6 +108,10 @@ export interface DeliveryRecord {
   }>;
 }
 
+export interface DeliveryDetailRecord extends DeliveryRecord {
+  candidateId: string;
+}
+
 export interface DeliveryListResult {
   items: DeliveryRecord[];
   total: number;
@@ -125,7 +128,7 @@ export interface DeliveryActionFeedback {
   refreshNeeded?: boolean;
   auditEvidence?: unknown;
   auditEvidenceSummary?: string;
-  detail?: DeliveryRecord;
+  detail?: DeliveryDetailRecord;
 }
 
 export type VisibleDeliveryStatus =

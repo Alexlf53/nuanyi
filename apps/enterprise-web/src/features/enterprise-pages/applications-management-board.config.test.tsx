@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { buildApplicationActionRowItems } from './applications/application-action-row';
 import { renderDeliveryDetailContent } from './applications-management-board.config';
-import type { DeliveryRecord } from './applications/delivery-contract';
+import type { DeliveryDetailRecord, DeliveryRecord } from './applications/delivery-contract';
 import { fromEnterpriseApplicationDetailDto, type DeliveryApiDetailDto } from './applications/delivery-mapper';
 
 const delivery = {
@@ -52,7 +52,7 @@ const delivery = {
   latestNote: '暂无最新备注。',
   attachments: [],
   statusHistorySummary: [],
-} as DeliveryRecord;
+} as DeliveryDetailRecord;
 
 const deliveryDetailDto = {
   applicationId: 'application-1',

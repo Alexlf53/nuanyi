@@ -22,6 +22,7 @@ import {
   revealEnterpriseDeliveryContactValue,
   prepareEnterpriseDeliveryAction,
   type DeliveryActionType,
+  type DeliveryDetailRecord,
   type DeliveryRecord,
 } from './applications/delivery-management-adapter';
 import { downloadEnterpriseDeliveryAttachment } from './applications/delivery-api-client';
@@ -54,7 +55,7 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   const [loading, setLoading] = useState(true);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [detailDelivery, setDetailDelivery] = useState<DeliveryRecord>();
+  const [detailDelivery, setDetailDelivery] = useState<DeliveryDetailRecord>();
   const [listErrorMessage, setListErrorMessage] = useState<string>();
   const [detailErrorMessage, setDetailErrorMessage] = useState<string>();
   const [activeDeliveryId, setActiveDeliveryId] = useState<string>();

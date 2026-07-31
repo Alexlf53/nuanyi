@@ -23,7 +23,7 @@ export async function revealTalentSearchResumeContact(
 ): Promise<string> {
   const result = await requestEnterpriseApiData<EnterpriseResumeContactRevealResponseDto>(
     `/enterprise/talent-search/candidates/${encodeURIComponent(candidateId)}/resume/contact?field=${field}`,
-    { method: 'GET', cache: 'no-store', fallbackMessage: '联系方式读取失败，请稍后重试。' },
+    { method: 'GET', cache: 'no-store' },
   );
   return result.value;
 }

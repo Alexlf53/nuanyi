@@ -43,6 +43,7 @@ import {
   resolveDeliveryStatusMeta,
   type DeliveryActionType,
   type DeliveryInterviewInviteFormValues,
+  type DeliveryDetailRecord,
   type DeliveryListQuery,
   type DeliveryRecord,
   type DeliveryStatus,
@@ -348,7 +349,7 @@ export function renderApplicationsTableEmpty(input: {
 }
 
 export function renderDeliveryDetailContent(input: {
-  detailDelivery?: DeliveryRecord;
+  detailDelivery?: DeliveryDetailRecord;
   detailErrorMessage?: string;
   detailLoading: boolean;
   activeDeliveryId?: string;
@@ -524,7 +525,7 @@ export function renderDeliveryDetailContent(input: {
 
 export function renderApplicationsDetailDrawer(input: {
   open: boolean;
-  detailDelivery?: DeliveryRecord;
+  detailDelivery?: DeliveryDetailRecord;
   detailErrorMessage?: string;
   detailLoading: boolean;
   activeDeliveryId?: string;

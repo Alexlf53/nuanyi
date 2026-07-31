@@ -11,6 +11,7 @@ import type {
   DeliveryActionState,
   DeliveryActionType,
   DeliveryAttachment,
+  DeliveryDetailRecord,
   DeliveryRecord,
   DeliveryStatus,
 } from './delivery-contract';
@@ -119,7 +120,6 @@ export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto
   const interviewState = getDeliveryInterviewStateForDisplay(rawStatus, dto.interviewStatus);
   return {
     deliveryId: applicationId,
-    candidateId: resumeSummary.userId,
     candidateName: resumeSummary.name ?? '未命名求职者',
     mobile: resumeSummary.mobileMasked ?? '暂无联系方式',
     maskedMobile: resumeSummary.mobileMasked ?? '联系方式未授权',
@@ -167,7 +167,7 @@ export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto
   };
 }
 
-export function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): DeliveryRecord {
+export function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): DeliveryDetailRecord {
   const record = fromEnterpriseApplicationListItemDto(dto);
   const snapshot = dto.resumeSnapshot;
   const basicInfo = snapshot?.basicInfo;
@@ -225,7 +225,7 @@ export function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): D
   };
 }
 
-export function fromEnterpriseApplicationActionResultDto(dto: EnterpriseApplicationActionResultDto): DeliveryRecord {
+export function fromEnterpriseApplicationActionResultDto(dto: EnterpriseApplicationActionResultDto): DeliveryDetailRecord {
   const detail = fromEnterpriseApplicationDetailDto(dto);
   if (!dto.interview) {
     return detail;

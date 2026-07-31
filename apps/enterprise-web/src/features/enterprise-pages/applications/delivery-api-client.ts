@@ -1,6 +1,6 @@
 import type { EnterpriseResumeContactField, EnterpriseResumeContactRevealResponseDto } from '@nuanyi/shared-kernel';
 
-import type { EnterpriseDeliverySessionContext, DeliveryListQuery, DeliveryListResult, DeliveryRecord } from './delivery-contract';
+import type { EnterpriseDeliverySessionContext, DeliveryDetailRecord, DeliveryListQuery, DeliveryListResult, DeliveryRecord } from './delivery-contract';
 import type { DeliveryApiDetailDto, DeliveryApiListItemDto } from './delivery-mapper';
 import { fromEnterpriseApplicationDetailDto, fromEnterpriseApplicationListItemDto } from './delivery-mapper';
 import {
@@ -55,7 +55,7 @@ export async function listEnterpriseDeliveriesFromApi(
 export async function getEnterpriseDeliveryFromApi(
   deliveryId: string,
   sessionContext: EnterpriseDeliverySessionContext,
-): Promise<DeliveryRecord> {
+): Promise<DeliveryDetailRecord> {
   const detail = await requestEnterpriseDeliveryApi<DeliveryApiDetailDto>(`/enterprise/applications/${deliveryId}`, {
     method: 'GET',
     cache: 'no-store',
