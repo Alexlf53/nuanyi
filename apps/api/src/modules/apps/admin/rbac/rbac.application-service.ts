@@ -475,7 +475,7 @@ function mapAdminRole(role: RbacRoleRecord): AdminRoleDto {
     memberCount: role.memberCount,
     protected: role.protected,
     roleStatus: role.roleStatus,
-    statusLabel: role.statusLabel ?? getStatusLabel(role.roleStatus),
+    statusLabel: getStatusLabel(role.roleStatus),
     scopeLabel: role.scopeLabel ?? '',
     permissionCodes,
     menuPermissionCodes: permissionCodes.filter((permissionCode) => platformPermissionDefinitions[permissionCode].type === PermissionType.Menu),

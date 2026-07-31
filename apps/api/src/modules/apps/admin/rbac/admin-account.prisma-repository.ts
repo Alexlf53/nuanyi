@@ -192,7 +192,7 @@ function toAccountRoles(rows: AdminRoleRow[]): AdminAccountRoleDto[] {
       roleId: role.code,
       roleName: role.name,
       roleStatus: parseRbacRoleStatus(role.status),
-      statusLabel: role.statusLabel ?? (role.status === 'disabled' ? '停用' : '启用'),
+      statusLabel: role.status === 'disabled' ? '停用' : '启用',
       protected: Object.values(PlatformRoleCode).includes(role.code as PlatformRoleCode),
     }))
     .sort((left, right) => left.roleId.localeCompare(right.roleId));

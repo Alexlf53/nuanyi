@@ -274,11 +274,6 @@ async function main() {
     assert.equal(reboundRoles.body.data?.statusLabel, '启用');
     assert.deepEqual(reboundRoles.body.data?.roles.map((role) => role.roleId), [customRoleId]);
 
-    await runtime.prisma.rbacRole.update({
-      where: { id: `platform:${customRoleId}` },
-      data: { status: 'disabled', statusLabel: '启用' },
-    });
-
     const roleReadback = await request<ApiResponse<{ items: AdminAccountRoleDto[] }>>(
       runtime.baseUrl,
       `/api/v1/admin/settings/accounts/${targetAccountId}/roles`,
@@ -289,7 +284,7 @@ async function main() {
       {
         roleId: customRoleId,
         roleName: '平台统一编辑角色',
-        roleStatus: 'disabled',
+        roleStatus: 'active',
         statusLabel: '启用',
         protected: false,
       },
@@ -339,7 +334,7 @@ async function main() {
       { headers: { authorization: `Bearer ${writerToken}` } },
     );
     assert.equal(roleDetail.status, 200, JSON.stringify(roleDetail.body));
-    assert.equal(roleDetail.body.data?.roleStatus, 'disabled');
+    assert.equal(roleDetail.body.data?.roleStatus, 'active');
     assert.equal(roleDetail.body.data?.statusLabel, '启用');
     assert.deepEqual(roleDetail.body.data?.menuPermissionCodes, [PlatformPermissionCode.DashboardRead]);
     assert.deepEqual(roleDetail.body.data?.buttonPermissionCodes, [PlatformPermissionCode.LeadAssign]);
