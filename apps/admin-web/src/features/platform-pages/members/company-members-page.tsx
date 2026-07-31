@@ -313,7 +313,7 @@ export function CompanyMembersPage() {
       </Card>
 
       <Modal
-        title={editingCompany ? `编辑会员等级：${editingCompany.companyName}` : '编辑会员等级'}
+        title="编辑会员等级"
         open={editModalOpen}
         onOk={() => void handleSaveTier()}
         onCancel={() => {

@@ -290,7 +290,7 @@ export function DisabledMembersPage() {
         />
       </Card>
       <Modal
-        title={editingMember ? `编辑会员等级：${editingMember.name}` : '编辑会员等级'}
+        title="编辑会员等级"
         open={editModalOpen}
         onOk={() => void handleSaveTier()}
         onCancel={() => {
