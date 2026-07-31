@@ -101,9 +101,7 @@ export class EnterpriseCandidateJobSearchRepository {
     `;
     const candidateSet = createCandidateJobMatchSetSql(relevance, where);
     const matchScore = createJobCatalogMatchScoreSql(Prisma.raw('"relevanceRank"'));
-    const order = input.sort === 'updated_at'
-      ? Prisma.sql`"updatedAt" DESC, "candidateId" ASC`
-      : Prisma.sql`${matchScore} DESC, "updatedAt" DESC, "candidateId" ASC`;
+    const order = Prisma.sql`${matchScore} DESC, "updatedAt" DESC, "candidateId" ASC`;
 
     const [rows, count] = await Promise.all([
       this.prisma.$queryRaw<Array<{

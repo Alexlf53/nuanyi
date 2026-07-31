@@ -331,6 +331,14 @@ async function main() {
     assert.equal((list.body.data as { pagination: { totalItems: number } }).pagination.totalItems, 3);
     assert.deepEqual(list.body.data.items.map((item) => item.matchType), ['exact_leaf', 'same_level_2', 'same_level_1']);
     assert.match(list.body.data.items[0]?.updatedAt ?? '', /^\d{4}-\d{2}-\d{2}T/);
+    const updatedAtSort = await request<{ data: { items: Array<{ candidateId: string; matchType: string }> } }>(
+      runtime.baseUrl,
+      `/api/v1/enterprise/candidates/by-job?jobId=${jobId}&sort=updated_at&page=1&pageSize=10`,
+      { headers: { authorization: `Bearer ${admin.token}` } },
+    );
+    assert.equal(updatedAtSort.status, 200, JSON.stringify(updatedAtSort.body));
+    assert.deepEqual(updatedAtSort.body.data.items.map((item) => item.candidateId), [candidateId, sameLevel2Id, sameLevel1Id]);
+    assert.deepEqual(updatedAtSort.body.data.items.map((item) => item.matchType), ['exact_leaf', 'same_level_2', 'same_level_1']);
 
     const detailPath = `/api/v1/enterprise/candidates/by-job/${candidateId}`;
     assert.equal((await request<unknown>(runtime.baseUrl, detailPath)).status, 401);
