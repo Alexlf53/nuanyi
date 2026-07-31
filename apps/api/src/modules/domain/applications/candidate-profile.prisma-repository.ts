@@ -12,6 +12,7 @@ export interface RuntimeCandidateApplicationEligibility {
 export interface EnterprisePublicTalentResumeRead {
   resume: ResumeRecord;
   avatarFileId?: string;
+  certificationStatus?: string;
 }
 
 @Injectable()
@@ -39,10 +40,16 @@ export class CandidateProfilePrismaRepository {
     const content = avatar
       ? await this.prisma.materialContent.findUnique({ where: { fileId: avatar.id }, select: { fileId: true } })
       : null;
+    const certification = await this.prisma.disabilityCertificationApplication.findFirst({
+      where: { userId, auditType: 'disability_certification' },
+      orderBy: { latestUpdatedAt: 'desc' },
+      select: { status: true },
+    });
 
     return {
       resume: parseCandidateProfileResume(row.resume, row.personalAdvantage),
       ...(content ? { avatarFileId: content.fileId } : {}),
+      ...(certification ? { certificationStatus: certification.status } : {}),
     };
   }
 

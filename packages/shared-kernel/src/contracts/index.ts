@@ -1961,7 +1961,7 @@ export interface EnterprisePublicTalentResumeDto {
   accessibilityTags: string[];
   skills: string[];
   educationExperiences: ResumeEducationExperienceDto[];
-  workExperiences: ResumeWorkExperienceDto[];
+  workExperiences: EnterprisePublicTalentResumeWorkExperienceDto[];
 }
 
 export interface EnterprisePublicTalentResumeExpectationDto {
@@ -1974,6 +1974,16 @@ export interface EnterprisePublicTalentResumeExpectationDto {
   salaryMin?: number;
   salaryMax?: number;
   industries?: string[];
+}
+
+export interface EnterprisePublicTalentResumeWorkExperienceDto {
+  company: string;
+  title: string;
+  description?: string;
+  performance?: string;
+  startMonth?: string;
+  endMonth: string;
+  isCurrent?: boolean;
 }
 
 export interface AdminApplicationLeadQueryDto {
