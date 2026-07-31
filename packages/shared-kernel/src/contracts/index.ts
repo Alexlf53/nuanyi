@@ -2,6 +2,7 @@ import {
   EnterpriseDataScope,
   EnterprisePermissionCode,
   EnterpriseRoleCode,
+  PlatformPermissionCode,
 } from '../permissions';
 import {
   CompanyIndustry,
@@ -2312,6 +2313,19 @@ export interface EnterpriseSessionAccount {
   id: string;
   name: string;
   phone: string;
+}
+
+export interface AdminCurrentAuthIdentityDto {
+  accountId: string;
+  accountName: string;
+  roles: string[];
+  permissions: PlatformPermissionCode[];
+  mustChangePassword: boolean;
+}
+
+export interface AdminCurrentPasswordChangeDto {
+  currentPassword: string;
+  newPassword: string;
 }
 
 export interface EnterpriseCurrentAuthIdentityDto {

@@ -1,10 +1,12 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
 import {
+  AdminCurrentAuthIdentityDto,
   AuthPasswordLoginErrorCode,
   EnterpriseCurrentAuthIdentityDto,
   EnterpriseRoleCode,
   MiniappSmsLoginResponseDto,
+  PlatformPermissionCode,
   PlatformRoleCode,
   enterpriseAdminPermissions,
   PLATFORM_ROLE_PERMISSION_PRESETS,
@@ -108,6 +110,45 @@ export class AuthDomainService {
     await this.repository.updatePassword(surface, accountId, hashed.passwordHash, hashed.passwordSalt);
     await this.repository.deleteSessionsForAccount(accountId);
     await this.recordSessionEvent('invalidate', surface, accountId, '成功');
+  }
+
+  async changePasswordWithCurrentPassword(
+    surface: Extract<AuthSurface, 'admin'>,
+    accountId: string,
+    currentPassword: unknown,
+    newPassword: unknown,
+  ) {
+    if (typeof currentPassword !== 'string') {
+      throw new BadRequestException('当前密码必填');
+    }
+    assertPassword(newPassword);
+    const account = await this.repository.findActiveAdminAccount(accountId);
+    if (!account) {
+      throw createAuthHttpException(401, 'AUTH_ADMIN_SESSION_REQUIRED', '平台登录状态必填');
+    }
+    if (!verifyPassword(currentPassword, account)) {
+      throw createAuthHttpException(400, AuthPasswordLoginErrorCode.InvalidPassword, '当前密码错误');
+    }
+    const hashed = createPasswordHash(newPassword);
+    await this.repository.updatePassword(surface, accountId, hashed.passwordHash, hashed.passwordSalt);
+    await this.repository.deleteSessionsForAccount(accountId);
+    await this.recordSessionEvent('invalidate', surface, accountId, '成功');
+    return { changed: true as const };
+  }
+
+  async getAdminCurrentIdentity(accountId: string): Promise<AdminCurrentAuthIdentityDto> {
+    const account = await this.repository.findActiveAdminAccount(accountId);
+    if (!account) {
+      throw createAuthHttpException(401, 'AUTH_ADMIN_SESSION_REQUIRED', '平台登录状态必填');
+    }
+    const access = await this.resolveSessionAccess(account);
+    return {
+      accountId: account.id,
+      accountName: account.displayName ?? account.accountKey,
+      roles: access.roles,
+      permissions: access.permissions as PlatformPermissionCode[],
+      mustChangePassword: account.mustChangePassword ?? false,
+    };
   }
 
   async getEnterpriseCurrentIdentity(

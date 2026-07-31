@@ -7,6 +7,7 @@ import { AdminEntityAggregationController } from '../admin/entities/entity-aggre
 import { AdminInterviewApplicationService } from '../admin/interviews/interview.application-service';
 import { AdminInterviewController } from '../admin/interviews/interview.controller';
 import { AdminAuthController } from '../admin/auth/auth.controller';
+import { AdminCurrentAuthIdentityApplicationService } from '../admin/auth/current-auth-identity.application-service';
 import { AdminCompanyMemberApplicationService } from '../admin/company-members/company-member.application-service';
 import { AdminCompanyMemberController } from '../admin/company-members/company-member.controller';
 import { AdminCompanyMemberPrismaRepository } from '../admin/company-members/company-member.prisma-repository';
@@ -105,6 +106,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     AdminMemberTierApplicationService,
     AdminWorkbenchApplicationService,
     AdminEntityAggregationApplicationService,
+    AdminCurrentAuthIdentityApplicationService,
   ],
 })
 export class AdminBffModule {}

@@ -114,6 +114,17 @@ export class AuthRepository implements AuthRepositoryPort {
     ) ?? null;
   }
 
+  async findActiveAdminAccount(accountId: string) {
+    if (this.hasDatabase()) {
+      const account = await this.prisma!.authAccount.findFirst({
+        where: { id: accountId, surface: 'admin', status: 'active' },
+      });
+      return account ? toAccount(account) : null;
+    }
+    const account = this.accounts.get(accountId);
+    return account?.surface === 'admin' && account.status === 'active' ? account : null;
+  }
+
   async findEnterpriseCurrentIdentity(
     accountId: string,
     companyId: string,

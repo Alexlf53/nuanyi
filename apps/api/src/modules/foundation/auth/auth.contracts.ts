@@ -47,11 +47,18 @@ export interface EnterpriseCurrentAuthIdentityRecord {
   companyName: string;
 }
 
+export interface AdminCurrentAuthIdentityRecord {
+  accountId: string;
+  accountName: string;
+  mustChangePassword: boolean;
+}
+
 export interface AuthRepositoryPort {
   findAccountByPhone(surface: AuthSurface, phone: string): Promise<AuthAccountRecord | null>;
   findActiveMiniappAccount(accountId: string, userId: string): Promise<AuthAccountRecord | null>;
   findOrCreateMiniappAccount(phone: string): Promise<{ account: AuthAccountRecord; created: boolean }>;
   findAdminAccountByCredential(credential: string): Promise<AuthAccountRecord | null>;
+  findActiveAdminAccount(accountId: string): Promise<AuthAccountRecord | null>;
   findEnterpriseCurrentIdentity(
     accountId: string,
     companyId: string,

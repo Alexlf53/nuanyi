@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { AdminAuthController } from '../src/modules/apps/admin/auth/auth.controller';
+import { AdminCurrentAuthIdentityApplicationService } from '../src/modules/apps/admin/auth/current-auth-identity.application-service';
 import { EnterpriseAuthController } from '../src/modules/apps/enterprise/auth/auth.controller';
+import { EnterpriseCurrentAuthIdentityApplicationService } from '../src/modules/apps/enterprise/auth/current-auth-identity.application-service';
 import { MiniappAuthController } from '../src/modules/apps/miniapp/auth/auth.controller';
 import { AuthDomainService } from '../src/modules/domain/auth/auth.domain-service';
+import { AdminSessionService } from '../src/modules/foundation/auth/admin-session.service';
 import { AuthRepository } from '../src/modules/foundation/auth/auth.repository';
+import { EnterpriseSessionService } from '../src/modules/foundation/auth/enterprise-session.service';
 import { MiniappSessionService } from '../src/modules/foundation/auth/miniapp-session.service';
 import { createRequestContext } from '../src/modules/foundation/auth/request-context';
 import {
@@ -43,8 +47,18 @@ const loginPermissionSource: Pick<RbacPermissionSourcePort, 'listActiveRolesForA
 async function runAuthMainlineContract() {
   const repository = new AuthRepository();
   const domain = new AuthDomainService(repository, loginPermissionSource);
-  const admin = new AdminAuthController(domain);
-  const enterprise = new EnterpriseAuthController(domain);
+  const adminSessions = new AdminSessionService();
+  const enterpriseSessions = new EnterpriseSessionService();
+  const admin = new AdminAuthController(
+    domain,
+    adminSessions,
+    new AdminCurrentAuthIdentityApplicationService(domain, adminSessions),
+  );
+  const enterprise = new EnterpriseAuthController(
+    domain,
+    enterpriseSessions,
+    new EnterpriseCurrentAuthIdentityApplicationService(domain, enterpriseSessions),
+  );
   const miniapp = new MiniappAuthController(domain, new MiniappSessionService());
 
   const enterpriseLoginCode = await enterprise.sendCode({ phone: '13812345678', scene: 'login' });
