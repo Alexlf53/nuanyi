@@ -1,3 +1,5 @@
+import { enterpriseCompanyCertificationFileUploadMeta } from '@nuanyi/shared-kernel';
+
 import type { CompanyOnboardingSessionContext } from './company-onboarding-api-adapter';
 import type { CompanyOnboardingUploadRef } from './company-onboarding-model';
 import {
@@ -9,6 +11,9 @@ export const companyFileEndpoints = {
   prepareLogoUpload: '/api/v1/enterprise/company/files/logo/prepare',
   prepareLicenseUpload: '/api/v1/enterprise/company/files/license/prepare',
 } as const;
+
+export const companyCertificationImageAccept = enterpriseCompanyCertificationFileUploadMeta.allowedMimeTypes.join(',');
+export const companyCertificationImageUploadHint = `支持 JPG、PNG、WEBP 格式，单个文件不超过 ${enterpriseCompanyCertificationFileUploadMeta.maxFileSizeBytes / 1024 / 1024}MB`;
 
 interface CompanyFilePrepareRequest {
   fileName: string;

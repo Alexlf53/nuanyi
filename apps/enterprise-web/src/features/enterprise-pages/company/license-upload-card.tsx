@@ -10,6 +10,7 @@ import {
 import { Button, Card, Flex, Image as AntImage, Modal, Space, Typography } from 'antd';
 
 import { useCompanyMaterialPreview } from './use-company-material-preview';
+import { companyCertificationImageAccept, companyCertificationImageUploadHint } from './company-file-client';
 
 export function LicenseInfoCard({
   licenseUploaded,
@@ -53,7 +54,7 @@ function LicenseUploadField({
       <input
         ref={fileInputRef}
         type="file"
-        accept=".jpg,.jpeg,.png"
+        accept={companyCertificationImageAccept}
         hidden
         style={{ display: 'none' }}
         onChange={(event) => {
@@ -74,6 +75,7 @@ function LicenseUploadField({
           </Button>
         )}
       </Flex>
+      <Typography.Text type="secondary">{companyCertificationImageUploadHint}</Typography.Text>
       {uploaded && previewUrl ? (
         <AntImage
           className="enterprise-material-thumbnail"
@@ -90,7 +92,7 @@ function LicenseUploadField({
 export function LicenseUploadGuide() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const guideItems = ['营业执照四角完整', '主体名称清晰可读', '统一社会信用代码无遮挡', '注册地址与印章区域清楚'];
-  const fileLimitItems = ['支持 JPG、PNG 格式', '单个文件不超过 4MB', '建议使用清晰完整的营业执照原件或扫描件'];
+  const fileLimitItems = [companyCertificationImageUploadHint, '建议使用清晰完整的营业执照原件或扫描件'];
 
   return (
     <>

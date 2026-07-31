@@ -18,6 +18,8 @@ const uploadRef: CompanyOnboardingUploadRef = {
   uploadMethod: 'POST',
   uploadUrl: '/api/v1/materials/uploads/dev/company-1/logo.png',
   headers: { 'x-upload-token': 'upload-token-1' },
+  maxFileSizeBytes: 10 * 1024 * 1024,
+  allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
 };
 
 const preparedUploadRef = {

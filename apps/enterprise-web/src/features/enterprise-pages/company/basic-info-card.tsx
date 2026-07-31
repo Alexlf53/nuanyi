@@ -20,6 +20,7 @@ import type {
 } from './company-onboarding-model';
 import { ReadOnlyInfoGrid } from './readonly-profile-cards';
 import { useCompanyMaterialPreview } from './use-company-material-preview';
+import { companyCertificationImageAccept, companyCertificationImageUploadHint } from './company-file-client';
 
 export function CompanyInfoCard({
   values,
@@ -178,7 +179,7 @@ function LogoUploadControl({
       <input
         ref={fileInputRef}
         type="file"
-        accept=".jpg,.jpeg,.png"
+        accept={companyCertificationImageAccept}
         hidden
         style={{ display: 'none' }}
         onChange={(event) => {
@@ -196,6 +197,7 @@ function LogoUploadControl({
           </Button>
         )}
       </Flex>
+      <Typography.Text type="secondary">{companyCertificationImageUploadHint}</Typography.Text>
       {uploaded && resolvedPreviewUrl ? (
         <Image
           className="enterprise-material-thumbnail"

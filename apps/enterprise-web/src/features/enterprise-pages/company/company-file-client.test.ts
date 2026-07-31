@@ -46,6 +46,8 @@ describe('company file upload client', () => {
       uploadMethod: 'POST' as const,
       uploadUrl: '/materials/uploads/dev/company-1/logo.png',
       headers: { 'x-upload-token': 'upload-token-1' },
+      maxFileSizeBytes: 10 * 1024 * 1024,
+      allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
     };
 
     const uploaded = await uploadPreparedCompanyFile(

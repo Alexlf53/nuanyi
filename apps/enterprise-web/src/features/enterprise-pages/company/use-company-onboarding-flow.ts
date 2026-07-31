@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { CompanyAuthStatus, type EnterpriseSession } from '@nuanyi/shared-kernel';
+import {
+  CompanyAuthStatus,
+  enterpriseCompanyCertificationFileUploadMeta,
+  type EnterpriseCompanyCertificationFileUploadMetaDto,
+  type EnterpriseSession,
+} from '@nuanyi/shared-kernel';
 import type { FormInstance, FormProps } from 'antd';
 import { message } from 'antd';
 
@@ -24,6 +29,7 @@ import type {
   CompanyOnboardingFormValues,
   CompanyOnboardingState,
   CompanyOnboardingUiMode,
+  CompanyOnboardingUploadRef,
 } from './company-onboarding-model';
 import {
   recognizedLicenseFields,
@@ -220,12 +226,13 @@ export function useCompanyOnboardingFlow({
     setSubmitError(undefined);
     clearRejectedLicenseFields();
     try {
-      validateCompanyImageFile(file, '营业执照');
+      validateCompanyImageFile(file, '营业执照', enterpriseCompanyCertificationFileUploadMeta);
       const prepared = await prepareCompanyLicenseUpload({
         fileName: file.name,
         mimeType: file.type || undefined,
         fileSize: file.size || undefined,
       }, sessionContext);
+      validateCompanyImageFile(file, '营业执照', prepared);
       await uploadPreparedCompanyFile(prepared, file);
       setLicenseUploaded(true);
       setLocalPreview('license', file);
@@ -271,12 +278,13 @@ export function useCompanyOnboardingFlow({
 
     setSubmitError(undefined);
     try {
-      validateCompanyImageFile(file, '公司 Logo');
+      validateCompanyImageFile(file, '公司 Logo', enterpriseCompanyCertificationFileUploadMeta);
       const prepared = await prepareCompanyLogoUpload({
         fileName: file.name,
         mimeType: file.type || undefined,
         fileSize: file.size || undefined,
       }, sessionContext);
+      validateCompanyImageFile(file, '公司 Logo', prepared);
       await uploadPreparedCompanyFile(prepared, file);
       setLogoUploaded(true);
       setLocalPreview('logo', file);
@@ -332,12 +340,16 @@ export function useCompanyOnboardingFlow({
   };
 }
 
-function validateCompanyImageFile(file: File, label: string) {
-  if (!['image/jpeg', 'image/png'].includes(file.type)) {
-    throw new Error(`${label}仅支持 JPG、PNG 格式`);
+function validateCompanyImageFile(
+  file: File,
+  label: string,
+  constraints: EnterpriseCompanyCertificationFileUploadMetaDto | Pick<CompanyOnboardingUploadRef, 'allowedMimeTypes' | 'maxFileSizeBytes'>,
+) {
+  if (!constraints.allowedMimeTypes.includes(file.type)) {
+    throw new Error(`${label}仅支持 JPG、PNG、WEBP 格式`);
   }
-  if (file.size > 4 * 1024 * 1024) {
-    throw new Error(`${label}不能超过 4MB`);
+  if (file.size > constraints.maxFileSizeBytes) {
+    throw new Error(`${label}不能超过 ${constraints.maxFileSizeBytes / 1024 / 1024}MB`);
   }
 }
 

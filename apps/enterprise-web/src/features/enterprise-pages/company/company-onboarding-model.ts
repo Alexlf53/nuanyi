@@ -1,4 +1,4 @@
-import type { CompanyAuthStatus, CompanySize } from '@nuanyi/shared-kernel';
+import type { CompanyAuthStatus, CompanySize, FileUploadPreparationDto } from '@nuanyi/shared-kernel';
 
 import type { CompanyOnboardingAuditFlags } from './company-onboarding-audit-flags';
 
@@ -60,8 +60,10 @@ export interface CompanyOnboardingFileRef {
 }
 
 export interface CompanyOnboardingUploadRef extends CompanyOnboardingFileRef {
-  uploadToken: string;
-  uploadMethod: 'POST';
-  uploadUrl: string;
-  headers: Record<string, string>;
+  uploadToken: FileUploadPreparationDto['uploadToken'];
+  uploadMethod: FileUploadPreparationDto['uploadMethod'];
+  uploadUrl: FileUploadPreparationDto['uploadUrl'];
+  headers: FileUploadPreparationDto['headers'];
+  maxFileSizeBytes: FileUploadPreparationDto['maxFileSizeBytes'];
+  allowedMimeTypes: FileUploadPreparationDto['allowedMimeTypes'];
 }

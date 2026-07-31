@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { CompanyInfoCard } from './basic-info-card';
 import type { CompanyOnboardingFormValues } from './company-onboarding-model';
+import { LicenseInfoCard } from './license-upload-card';
 
 const values: CompanyOnboardingFormValues = {
   companyName: '暖益测试公司',
@@ -59,6 +60,24 @@ function assertCompanyInfoCardFieldCoverage() {
   assert.match(readOnlyMarkup, /编辑资料/);
   assert.doesNotMatch(editableMarkup, /disabled=""/);
   assert.doesNotMatch(editableMarkup, /由营业执照 OCR 自动填入/);
+
+  const certificationImageMarkup = renderToStaticMarkup(
+    <>
+      <Form initialValues={values}>
+        <CompanyInfoCard
+          values={values}
+          readOnly={false}
+          logoUploaded={false}
+          onLogoUpload={() => undefined}
+          onLogoRemove={() => undefined}
+        />
+      </Form>
+      <LicenseInfoCard licenseUploaded={false} onUpload={() => undefined} onRemove={() => undefined} />
+    </>,
+  );
+
+  assert.match(certificationImageMarkup, /accept="image\/jpeg,image\/png,image\/webp"/);
+  assert.equal((certificationImageMarkup.match(/支持 JPG、PNG、WEBP 格式，单个文件不超过 10MB/g) ?? []).length, 2);
 }
 
 assertCompanyInfoCardFieldCoverage();
