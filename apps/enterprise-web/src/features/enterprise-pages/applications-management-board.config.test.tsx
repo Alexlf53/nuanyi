@@ -56,7 +56,24 @@ const delivery = {
   contactVisibilityNote: '联系方式按授权脱敏展示。',
   latestNote: '暂无最新备注。',
   attachments: [],
-  statusHistorySummary: [],
+  statusHistorySummary: [{
+    historyId: 'history-submitted',
+    fromStatus: '初始状态',
+    toStatus: '已投递',
+    sourceType: 'system',
+    source: '系统',
+    remark: '系统创建投递记录',
+    createdAt: '2026-07-30 10:00',
+  }, {
+    historyId: 'history-viewed',
+    fromStatus: '已投递',
+    toStatus: '已查看',
+    sourceType: 'enterprise',
+    source: '企业',
+    operator: '企业招聘专员',
+    remark: '已查看简历',
+    createdAt: '2026-07-30 11:00',
+  }],
 } as DeliveryDetailRecord;
 
 test('收到的简历投递信息仅展示投递职位和处理记录', () => {
@@ -72,6 +89,14 @@ test('收到的简历投递信息仅展示投递职位和处理记录', () => {
   assert.doesNotMatch(markup, /求职期望/);
   assert.doesNotMatch(markup, /附件简历/);
   assert.doesNotMatch(markup, /面试结果/);
+  assert.match(markup, /张三/);
+  assert.match(markup, /操作人：张三/);
+  assert.match(markup, /已投递/);
+  assert.match(markup, /企业/);
+  assert.match(markup, /操作人：企业招聘专员/);
+  assert.match(markup, /已查看/);
+  assert.doesNotMatch(markup, /初始状态/);
+  assert.doesNotMatch(markup, /-&gt;/);
 });
 
 test('详情底部操作只保留不合适和邀约面试并使用指定视觉类型', () => {

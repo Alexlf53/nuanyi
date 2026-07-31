@@ -396,17 +396,22 @@ export function renderDeliveryApplicationContent(input: {
       <DeliveryDetailSection title="处理记录">
         {detailDelivery.statusHistorySummary.length > 0 ? (
           <Timeline
-            items={detailDelivery.statusHistorySummary.map((item) => ({
+            items={detailDelivery.statusHistorySummary.map((item, index) => {
+              const isCandidateSubmission = index === 0 && item.sourceType === 'system';
+              const operator = isCandidateSubmission ? detailDelivery.candidateName : item.operator;
+
+              return {
               key: item.historyId,
               children: (
                 <Space direction="vertical" size={2}>
-                  <Typography.Text strong>{item.source}</Typography.Text>
-                  <Typography.Text>{`${item.fromStatus} -> ${item.toStatus}`}</Typography.Text>
-                  <Typography.Text type="secondary">{`操作人：${item.operator} | 时间：${item.createdAt}`}</Typography.Text>
+                  <Typography.Text strong>{isCandidateSubmission ? detailDelivery.candidateName : item.source}</Typography.Text>
+                  <Typography.Text>{item.toStatus}</Typography.Text>
+                  <Typography.Text type="secondary">{`操作人：${operator} | 时间：${item.createdAt}`}</Typography.Text>
                   <Typography.Text type="secondary">{`备注：${item.remark}`}</Typography.Text>
                 </Space>
               ),
-            }))}
+              };
+            })}
           />
         ) : (
           <Typography.Text type="secondary">暂无状态处理历史。</Typography.Text>

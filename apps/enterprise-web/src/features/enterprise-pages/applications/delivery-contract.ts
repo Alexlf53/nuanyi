@@ -94,6 +94,7 @@ export interface DeliveryRecord {
     historyId: string;
     fromStatus: string;
     toStatus: string;
+    sourceType: 'enterprise' | 'platform' | 'system';
     source: string;
     operator?: string;
     remark: string;

@@ -169,6 +169,7 @@ export function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): D
       historyId: item.historyId ?? `${item.createdAt ?? 'history'}-${item.toStatus ?? 'status'}`,
       fromStatus: item.fromStatus ? getReadableDeliveryStatus(item.fromStatus) : '初始状态',
       toStatus: item.toStatus ? getReadableDeliveryStatus(item.toStatus) : '未记录',
+      sourceType: item.sourceType,
       source: formatStatusSource(item.sourceType),
       operator: item.operatorName,
       remark: item.remark ?? '暂无备注',
