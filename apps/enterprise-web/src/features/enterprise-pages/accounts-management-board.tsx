@@ -63,7 +63,7 @@ interface AccountRow {
     scopeLabel: string;
   }>;
   scope: string;
-  status: 'enabled' | 'disabled' | 'pending';
+  status: EnterpriseRbacAccountStatus;
   statusLabel: string;
   lastActiveAt: string;
 }
@@ -74,7 +74,7 @@ interface CreateAccountValues {
   roleCode: EnterpriseRoleCode;
 }
 
-interface EditAccountValues {
+export interface EditAccountValues {
   name: string;
   phone: string;
   roleIds: string[];
@@ -88,7 +88,6 @@ interface AccountFilterValues {
 
 const accountStatusColorMap: Record<string, string> = {
   启用: 'success',
-  待激活: 'processing',
   停用: 'default',
 };
 
@@ -242,12 +241,7 @@ export function AccountsManagementBoard() {
     setEditModalOpen(true);
     setEditLoading(true);
     setEditError(undefined);
-    editForm.setFieldsValue({
-      name: account.name,
-      phone: account.phone,
-      roleIds: account.roles.map((role) => role.roleId),
-      status: account.status === 'disabled' ? 'disabled' : 'active',
-    });
+    editForm.setFieldsValue(getEnterpriseAccountEditInitialValues(account));
     try {
       const session = getEnterpriseRbacSession();
       const roles = await getEnterpriseRoles({ page: 1, pageSize: 100 }, session);
@@ -291,12 +285,7 @@ export function AccountsManagementBoard() {
       const nextEditingAccount = nextAccounts.find((account) => account.key === request.accountId);
       if (nextEditingAccount) {
         setEditingAccount(nextEditingAccount);
-        editForm.setFieldsValue({
-          name: nextEditingAccount.name,
-          phone: nextEditingAccount.phone,
-          roleIds: nextEditingAccount.roles.map((role) => role.roleId),
-          status: nextEditingAccount.status === 'disabled' ? 'disabled' : 'active',
-        });
+        editForm.setFieldsValue(getEnterpriseAccountEditInitialValues(nextEditingAccount));
       }
     } catch (caught) {
       if (roleDialogRequestGuardRef.current.isCurrent(request)) {
@@ -481,6 +470,17 @@ export function AccountsManagementBoard() {
   );
 }
 
+export function getEnterpriseAccountEditInitialValues(
+  account: Pick<EnterpriseAccountRecord, 'name' | 'phone' | 'roles' | 'status'>,
+): EditAccountValues {
+  return {
+    name: account.name,
+    phone: account.phone,
+    roleIds: account.roles.map((role) => role.roleId),
+    status: account.status,
+  };
+}
+
 function toAccountRow(account: EnterpriseAccountRecord): AccountRow {
   return {
     key: account.accountId,
@@ -489,7 +489,7 @@ function toAccountRow(account: EnterpriseAccountRecord): AccountRow {
     roles: account.roles,
     scope: account.roles.length === 0 ? '未绑定角色' : account.roles.map((role) => role.scopeLabel || '未配置范围').join(' / '),
     status: account.status,
-    statusLabel: account.status === 'disabled' ? '停用' : account.status === 'pending' ? '待激活' : '启用',
+    statusLabel: account.statusLabel,
     lastActiveAt: account.lastActiveAt ?? '尚未登录',
   };
 }
