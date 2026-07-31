@@ -212,6 +212,31 @@ export interface EnterpriseAccountStatusUpdateResponseDto {
   status: EnterpriseRbacAccountStatus;
 }
 
+export interface EnterpriseAccountRoleDto {
+  roleId: string;
+  roleName: string;
+  roleStatus: EnterpriseRbacAccountStatus;
+  protected: boolean;
+  scopeLabel: string;
+}
+
+export interface EnterpriseAccountDto {
+  accountId: string;
+  name: string;
+  phone: string;
+  roles: EnterpriseAccountRoleDto[];
+  roleName: string;
+  scopeLabel: string;
+  status: EnterpriseRbacAccountStatus;
+  statusLabel: string;
+  lastActiveAtLabel: string;
+}
+
+export interface EnterpriseAccountListDto {
+  items: EnterpriseAccountDto[];
+  pagination: PageMetaDto;
+}
+
 export const publicJobSortOptions = [
   'latest',
   'nearby',
