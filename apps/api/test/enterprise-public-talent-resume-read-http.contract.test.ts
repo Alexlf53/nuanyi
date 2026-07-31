@@ -49,6 +49,28 @@ async function createEnterpriseToken(prisma: PrismaService, baseUrl: string, com
   return { accountId: account.id, token: login.body.token };
 }
 
+async function createMiniappToken(prisma: PrismaService, baseUrl: string, userId: string) {
+  const password = createPasswordHash('123456');
+  const account = await prisma.authAccount.create({
+    data: {
+      surface: 'miniapp',
+      accountKey: `public-talent-resume-miniapp-${randomUUID()}`,
+      phone: `1${String(Date.now() + Math.floor(Math.random() * 999)).slice(-10)}`,
+      passwordHash: password.passwordHash,
+      passwordSalt: password.passwordSalt,
+      status: 'active',
+      userId,
+    },
+  });
+  const login = await request<{ token: string }>(baseUrl, '/api/v1/miniapp/auth/login/password', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ phone: account.phone, password: '123456' }),
+  });
+  assert.equal(login.status, 201, JSON.stringify(login.body));
+  return { accountId: account.id, token: login.body.token };
+}
+
 async function approveCompany(prisma: PrismaService, companyId: string) {
   await prisma.companyOnboardingAuditTask.create({ data: {
     id: `public-talent-onboarding-` + companyId, auditType: 'company_onboarding', companyId, adminMobile: '13800138000', companyName: '公开人才简历企业', companyShortName: null, unifiedSocialCreditCode: '913301001234567890', legalPersonName: '认证负责人', companyNature: '民营企业', companySize: '20-99人', industry: '互联网/软件/信息技术', registeredAddress: '杭州市西湖区', accessibilityTags: [], recruitmentContactName: '认证联系人', recruitmentContactMobile: '13800138000', companyBenefits: [], authStatus: 'approved', status: 'approved', submittedAt: new Date(), reviewedAt: new Date(), latestUpdatedAt: new Date(), uniqueKey: `public-talent-onboarding-` + companyId,
@@ -60,10 +82,7 @@ function createCandidateResume(userId: string): Prisma.InputJsonObject {
     resumeId: `resume-` + userId, userId, updatedAt: '2026-07-30T00:00:00.000Z',
     basicInfo: { name: '公开人才简历', mobile: '13812345678', highestEducation: '本科', workYears: '3-5年' },
     disabilityInfo: { disabilityType: '肢体残疾', disabilityLevel: '三级', disabilityAuthStatus: 'platform_pending' },
-    jobExpectations: [
-      { expectationId: 'expectation-1', title: '客服专员', standardJobCode: 'OCC-CS-001', standardJobName: '售后客服专员', cities: ['杭州市'], salaryExpectation: '8000-10000', salaryMin: 8000, salaryMax: 10000, industries: ['互联网/软件/信息技术'] },
-      { expectationId: 'expectation-2', title: '数据标注员', standardJobCode: 'OCC-DATA-001', standardJobName: '数据标注员', cities: ['宁波市'], salaryExpectation: '6000-7000', salaryMin: 6000, salaryMax: 7000, industries: ['信息服务'] },
-    ],
+    jobExpectations: [],
     experienceSummary: { skills: ['TypeScript'], educationExperiences: [{ school: '浙江大学', degree: '本科', major: '计算机科学', startMonth: '2018-09', endMonth: '2022-06' }], workExperiences: [{ company: '暖益科技', title: '客服专员', startMonth: '2022-07', endMonth: null, description: '负责客户服务', performance: '提升服务响应效率', isCurrent: true }, { company: '暖益科技', title: '客服专员', startMonth: '2020-07', endMonth: '2022-06', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: false }, { company: '暖益科技', title: '客服专员', startMonth: '2019-07', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: false }] },
     accessibilityTags: ['无障碍通道'], attachments: [{ attachmentId: 'sensitive-attachment', fileName: 'resume.pdf', fileType: 'application/pdf', fileSize: 1, uploadedAt: '2026-07-30T00:00:00.000Z', downloadUrl: 'https://private.example/resume.pdf' }], completenessScore: 100, missingRequiredFields: [],
   };
@@ -83,7 +102,8 @@ async function main() {
   try {
     const allowed = await createEnterpriseToken(runtime.prisma, runtime.baseUrl, companyId);
     const denied = await createEnterpriseToken(runtime.prisma, runtime.baseUrl, companyId, false);
-    accounts.push(allowed.accountId, denied.accountId);
+    const miniapp = await createMiniappToken(runtime.prisma, runtime.baseUrl, candidateId);
+    accounts.push(allowed.accountId, denied.accountId, miniapp.accountId);
     await approveCompany(runtime.prisma, companyId);
     await runtime.prisma.candidateProfile.create({
       data: {
@@ -95,7 +115,7 @@ async function main() {
       data: {
         id: `public-talent-certification-${candidateId}`,
         auditTaskId: `public-talent-certification-task-${candidateId}`,
-        auditType: 'disability_certification',
+        auditType: 'disability_certificate',
         userId: candidateId,
         applicantName: '公开人才简历',
         applicantMobile: '13812345678',
@@ -109,6 +129,23 @@ async function main() {
         latestUpdatedAt: new Date(),
       },
     });
+    const province = await runtime.prisma.administrativeDivision.findFirstOrThrow({ where: { level: 1, isActive: true }, orderBy: { code: 'asc' } });
+    const city = await runtime.prisma.administrativeDivision.findFirstOrThrow({ where: { level: 2, parentCode: province.code, isActive: true }, orderBy: { code: 'asc' } });
+    const expectationHeaders = { authorization: `Bearer ${miniapp.token}`, 'content-type': 'application/json' };
+    const javaExpectation = await request<{ data: { items: Array<{ expectationId: string; jobCatalogLeafName: string }> } }>(runtime.baseUrl, '/api/v1/miniapp/job-expectations', {
+      method: 'POST',
+      headers: expectationHeaders,
+      body: JSON.stringify({ jobCatalogLeafId: 'JC-001-001-001', provinceCode: province.code, provinceName: province.name, cityCode: city.code, cityName: city.name, salaryMin: 12000, salaryMax: 18000, industries: ['互联网/软件/信息技术'] }),
+    });
+    assert.equal(javaExpectation.status, 201, JSON.stringify(javaExpectation.body));
+    const javaExpectationId = javaExpectation.body.data.items[0]!.expectationId;
+    const electronicExpectation = await request<{ data: { items: Array<{ expectationId: string; jobCatalogLeafName: string }> } }>(runtime.baseUrl, '/api/v1/miniapp/job-expectations', {
+      method: 'POST',
+      headers: expectationHeaders,
+      body: JSON.stringify({ jobCatalogLeafId: 'JC-002-001-001', provinceCode: province.code, provinceName: province.name, cityCode: city.code, cityName: city.name, salaryMin: 9000, salaryMax: 14000, industries: ['电子/电气/通信'] }),
+    });
+    assert.equal(electronicExpectation.status, 201, JSON.stringify(electronicExpectation.body));
+    const electronicExpectationId = electronicExpectation.body.data.items.find((item) => item.jobCatalogLeafName === '电子工程师')!.expectationId;
     await runtime.prisma.file.create({
       data: {
         id: `miniapp-profile-avatar-${candidateId}`,
@@ -141,8 +178,8 @@ async function main() {
       candidateName: '公开人才简历',
       avatarUrl: `/api/v1/materials/miniapp-profile-avatar-${candidateId}/enterprise`,
       jobExpectations: [
-        { expectationId: 'expectation-1', title: '客服专员', standardJobCode: 'OCC-CS-001', standardJobName: '售后客服专员', cities: ['杭州市'], salaryExpectation: '8000-10000', salaryMin: 8000, salaryMax: 10000, industries: ['互联网/软件/信息技术'] },
-        { expectationId: 'expectation-2', title: '数据标注员', standardJobCode: 'OCC-DATA-001', standardJobName: '数据标注员', cities: ['宁波市'], salaryExpectation: '6000-7000', salaryMin: 6000, salaryMax: 7000, industries: ['信息服务'] },
+        { expectationId: javaExpectationId, title: 'Java', standardJobCode: 'JC-001-001-001', standardJobName: 'Java', cities: [city.name], salaryMin: 12000, salaryMax: 18000, industries: ['互联网/软件/信息技术'] },
+        { expectationId: electronicExpectationId, title: '电子工程师', standardJobCode: 'JC-002-001-001', standardJobName: '电子工程师', cities: [city.name], salaryMin: 9000, salaryMax: 14000, industries: ['电子/电气/通信'] },
       ],
       highestEducation: '本科',
       workYears: '3-5年',
@@ -160,6 +197,7 @@ async function main() {
     await runtime.prisma.materialContent.deleteMany({ where: { fileId: `miniapp-profile-avatar-${candidateId}` } });
     await runtime.prisma.file.deleteMany({ where: { id: `miniapp-profile-avatar-${candidateId}` } });
     await runtime.prisma.candidateProfile.deleteMany({ where: { userId: candidateId } });
+    await runtime.prisma.miniappJobExpectation.deleteMany({ where: { userId: candidateId } });
     await runtime.prisma.disabilityCertificationApplication.deleteMany({ where: { userId: candidateId } });
     await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId } });
     await runtime.prisma.authSession.deleteMany({ where: { accountId: { in: accounts } } });

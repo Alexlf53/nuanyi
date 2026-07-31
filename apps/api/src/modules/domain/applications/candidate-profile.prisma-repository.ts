@@ -3,6 +3,9 @@ import { PrismaService } from '../../foundation/database/prisma.service';
 import { AuditStatus } from '@nuanyi/shared-kernel';
 import { ResumeRecord } from './resume-lead.contracts';
 import { parseCandidateProfileResume, toCandidateProfileResumeJson } from './candidate-profile-resume.parser';
+import { MiniappJobExpectationPrismaRepository } from './miniapp-job-expectation.prisma-repository';
+import { DisabilityCertificationAuditType } from '../disability-certification/disability-certification.contracts';
+import type { EnterprisePublicTalentResumeExpectationDto } from '@nuanyi/shared-kernel';
 
 export interface RuntimeCandidateApplicationEligibility {
   resume: ResumeRecord | null;
@@ -11,13 +14,17 @@ export interface RuntimeCandidateApplicationEligibility {
 
 export interface EnterprisePublicTalentResumeRead {
   resume: ResumeRecord;
+  jobExpectations: EnterprisePublicTalentResumeExpectationDto[];
   avatarFileId?: string;
   certificationStatus?: string;
 }
 
 @Injectable()
 export class CandidateProfilePrismaRepository {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(MiniappJobExpectationPrismaRepository) private readonly jobExpectations: MiniappJobExpectationPrismaRepository,
+  ) {}
 
   async get(userId: string): Promise<ResumeRecord | null> {
     const row = await this.prisma.candidateProfile.findUnique({ where: { userId } });
@@ -32,22 +39,26 @@ export class CandidateProfilePrismaRepository {
       return null;
     }
 
-    const avatar = await this.prisma.file.findFirst({
+    const [avatar, certification, jobExpectations] = await Promise.all([
+      this.prisma.file.findFirst({
       where: { ownerType: 'user', ownerId: userId, purpose: 'profile_avatar' },
       orderBy: { createdAt: 'desc' },
       select: { id: true },
-    });
+      }),
+      this.prisma.disabilityCertificationApplication.findFirst({
+        where: { userId, auditType: DisabilityCertificationAuditType },
+        orderBy: { latestUpdatedAt: 'desc' },
+        select: { status: true },
+      }),
+      this.jobExpectations.listForEnterprisePublicResume(userId),
+    ]);
     const content = avatar
       ? await this.prisma.materialContent.findUnique({ where: { fileId: avatar.id }, select: { fileId: true } })
       : null;
-    const certification = await this.prisma.disabilityCertificationApplication.findFirst({
-      where: { userId, auditType: 'disability_certification' },
-      orderBy: { latestUpdatedAt: 'desc' },
-      select: { status: true },
-    });
 
     return {
       resume: parseCandidateProfileResume(row.resume, row.personalAdvantage),
+      jobExpectations,
       ...(content ? { avatarFileId: content.fileId } : {}),
       ...(certification ? { certificationStatus: certification.status } : {}),
     };

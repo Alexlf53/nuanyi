@@ -14,16 +14,16 @@ export class TalentResumeReadApplicationService {
       throw new NotFoundException('候选人不存在');
     }
 
-    return toEnterprisePublicTalentResume(candidateId, candidate.resume, candidate.avatarFileId, candidate.certificationStatus);
+    return toEnterprisePublicTalentResume(candidateId, candidate.resume, candidate.jobExpectations, candidate.avatarFileId, candidate.certificationStatus);
   }
 }
 
-function toEnterprisePublicTalentResume(candidateId: string, resume: ResumeRecord, avatarFileId?: string, certificationStatus?: string): EnterprisePublicTalentResumeDto {
+function toEnterprisePublicTalentResume(candidateId: string, resume: ResumeRecord, jobExpectations: EnterprisePublicTalentResumeDto['jobExpectations'], avatarFileId?: string, certificationStatus?: string): EnterprisePublicTalentResumeDto {
   return {
     candidateId,
     candidateName: resume.basicInfo.name,
     ...(avatarFileId ? { avatarUrl: `/api/v1/materials/${encodeURIComponent(avatarFileId)}/enterprise` } : {}),
-    jobExpectations: resume.jobExpectations.map((expectation) => ({ ...expectation })),
+    jobExpectations,
     highestEducation: resume.basicInfo.highestEducation,
     workYears: resume.basicInfo.workYears,
     ...(certificationStatus
