@@ -40,10 +40,7 @@ function toEnterprisePublicTalentResume(candidateId: string, resume: ResumeRecor
       if (item.isCurrent) {
         return { ...item, endMonth: '至今' };
       }
-      if (!item.endMonth) {
-        throw new Error('公开简历工作经历缺少结束月份');
-      }
-      return { ...item, endMonth: item.endMonth };
+      return { ...item };
     }),
   };
 }

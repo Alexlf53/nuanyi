@@ -1982,7 +1982,7 @@ export interface EnterprisePublicTalentResumeWorkExperienceDto {
   description?: string;
   performance?: string;
   startMonth?: string;
-  endMonth: string;
+  endMonth?: string | null;
   isCurrent?: boolean;
 }
 
