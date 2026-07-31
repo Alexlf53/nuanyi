@@ -21,7 +21,10 @@ import {
   ResumeLeadRepositoryPort,
 } from './resume-lead.contracts';
 import { ResumeLeadPrismaReadRepositoryPort } from './resume-lead.prisma-read-repository';
-import { ResumeLeadApplicationDomainService } from './resume-lead.application-domain-service';
+import {
+  ResumeLeadApplicationDomainService,
+  validateEnterpriseInterviewInviteInput,
+} from './resume-lead.application-domain-service';
 import { ResumeLeadPrismaWriteRepositoryPort } from './resume-lead.prisma-write-repository';
 
 export type EnterpriseInterviewQuery = EnterpriseInterviewQueryDto;
@@ -90,6 +93,7 @@ export class ResumeLeadInterviewDomainService {
     input: InviteEnterpriseApplicationInterviewRequestDto,
   ): Promise<{ previousInterview: ApplicationInterviewRecord; interview: ApplicationInterviewRecord }> {
     const operatorId = this.requireEnterpriseOperator(scope);
+    validateEnterpriseInterviewInviteInput(input);
     const previous = await this.getEnterpriseInterviewDetailForWrite(scope, interviewId);
     const previousInterview = previous.interview;
 

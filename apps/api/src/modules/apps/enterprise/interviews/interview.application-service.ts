@@ -121,6 +121,8 @@ export class EnterpriseInterviewApplicationService {
         {
           interviewTime: body?.scheduledAt,
           interviewMethod: body?.contactMethod,
+          interviewLink: body?.interviewLink,
+          interviewLocation: body?.interviewLocation,
           remark: body?.remark,
         },
       );

@@ -9,7 +9,7 @@ import { createPasswordHash } from '../src/modules/foundation/auth/auth.reposito
 
 type ResponseBody = {
   success: boolean;
-  data?: { interview?: { interviewMethod?: string; interviewLink?: string; interviewLocation?: string } };
+  data?: { interview?: { interviewId?: string; interviewMethod?: string; interviewLink?: string; interviewLocation?: string } };
   error?: { code?: string; message?: string };
 };
 
@@ -29,7 +29,7 @@ async function main() {
   const baseUrl = await app.getUrl();
   const prisma = app.get(PrismaService);
   const suffix = randomUUID();
-  const companyId = 'company-demo-1';
+  const companyId = `interview-mode-company-${suffix}`;
   const password = createPasswordHash('InterviewMode2026');
   const phone = `1${String(Date.now()).slice(-10)}`;
   const now = new Date();
@@ -94,18 +94,33 @@ async function main() {
 
   try {
     const online = await request(baseUrl, path, { method: 'POST', headers, body: JSON.stringify({ interviewMethod: 'online', interviewLink: 'https://meeting.example.com/online' }) });
-    assert.equal(online.status, 200, JSON.stringify(online.body));
+    assert.equal(online.status, 201, JSON.stringify(online.body));
     assert.equal(online.body.data?.interview?.interviewLink, 'https://meeting.example.com/online');
     assert.equal(online.body.data?.interview?.interviewLocation, undefined);
+    const interviewId = online.body.data?.interview?.interviewId;
+    assert.ok(interviewId);
+    const pending = await request(baseUrl, `/api/v1/enterprise/interviews/${interviewId}/actions/mark-pending-interview`, { method: 'POST', headers, body: '{}' });
+    assert.equal(pending.status, 201, JSON.stringify(pending.body));
+    const passed = await request(baseUrl, `/api/v1/enterprise/interviews/${interviewId}/actions/mark-passed`, { method: 'POST', headers, body: '{}' });
+    assert.equal(passed.status, 201, JSON.stringify(passed.body));
+    const invalidReinvite = await request(baseUrl, `/api/v1/enterprise/interviews/${interviewId}/actions/reinvite`, { method: 'POST', headers, body: JSON.stringify({ contactMethod: 'online', interviewLocation: '不合法现场地址' }) });
+    assert.equal(invalidReinvite.status, 400, JSON.stringify(invalidReinvite.body));
+    const invalidId = await createVariant('invalid');
+    const missingLink = await request(baseUrl, `/api/v1/enterprise/applications/${invalidId}/actions/invite-interview`, { method: 'POST', headers, body: JSON.stringify({ interviewMethod: 'online' }) });
+    assert.equal(missingLink.status, 400, JSON.stringify(missingLink.body));
+    const emptyLocation = await request(baseUrl, `/api/v1/enterprise/applications/${invalidId}/actions/invite-interview`, { method: 'POST', headers, body: JSON.stringify({ interviewMethod: 'onsite', interviewLocation: '' }) });
+    assert.equal(emptyLocation.status, 400, JSON.stringify(emptyLocation.body));
+    const unknownMethod = await request(baseUrl, `/api/v1/enterprise/applications/${invalidId}/actions/invite-interview`, { method: 'POST', headers, body: JSON.stringify({ interviewMethod: 'hybrid' }) });
+    assert.equal(unknownMethod.status, 400, JSON.stringify(unknownMethod.body));
     const onsiteId = await createVariant('onsite');
     const onsitePath = `/api/v1/enterprise/applications/${onsiteId}/actions/invite-interview`;
     const onsite = await request(baseUrl, onsitePath, { method: 'POST', headers, body: JSON.stringify({ interviewMethod: 'onsite', interviewLocation: '杭州市西湖区合同路 1 号' }) });
-    assert.equal(onsite.status, 200, JSON.stringify(onsite.body));
+    assert.equal(onsite.status, 201, JSON.stringify(onsite.body));
     assert.equal(onsite.body.data?.interview?.interviewLocation, '杭州市西湖区合同路 1 号');
     const phoneId = await createVariant('phone');
     const phonePath = `/api/v1/enterprise/applications/${phoneId}/actions/invite-interview`;
     const phone = await request(baseUrl, phonePath, { method: 'POST', headers, body: JSON.stringify({ interviewMethod: 'phone' }) });
-    assert.equal(phone.status, 200, JSON.stringify(phone.body));
+    assert.equal(phone.status, 201, JSON.stringify(phone.body));
     assert.equal(phone.body.data?.interview?.interviewLink, undefined);
     assert.equal(phone.body.data?.interview?.interviewLocation, undefined);
     const invalid = await request(baseUrl, `/api/v1/enterprise/applications/${phoneId}/actions/invite-interview`, { method: 'POST', headers, body: JSON.stringify({ interviewMethod: 'phone', interviewLink: 'https://invalid.example.com' }) });

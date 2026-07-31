@@ -1698,6 +1698,8 @@ export interface InterviewActionRequestDto {
   remark?: string;
   scheduledAt?: string;
   contactMethod?: EnterpriseInterviewMethod;
+  interviewLink?: string;
+  interviewLocation?: string;
 }
 
 export const interviewReadStatusGroupOptions = ['exception'] as const;

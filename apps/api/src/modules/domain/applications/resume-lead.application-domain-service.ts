@@ -12,6 +12,7 @@ import {
   MarkEnterpriseApplicationNotSuitableRequestDto,
   MiniappApplicationPrecheckBlockReason,
 } from '@nuanyi/shared-kernel';
+import { BadRequestException } from '@nestjs/common';
 import { toPageMeta } from '../../../common/dto/pagination.dto';
 import {
   ApplicationInterviewRecord,
@@ -851,21 +852,25 @@ function buildPendingConfirmationInterview(params: {
   };
 }
 
-function validateEnterpriseInterviewInviteInput(input: InviteEnterpriseApplicationInterviewRequestDto): void {
+export function validateEnterpriseInterviewInviteInput(input: InviteEnterpriseApplicationInterviewRequestDto): void {
+  const method = input.interviewMethod;
+  if (method !== 'online' && method !== 'onsite' && method !== 'phone') {
+    throw new BadRequestException('面试方式必须为 online、onsite 或 phone');
+  }
+
+  const linkProvided = Object.hasOwn(input, 'interviewLink');
+  const locationProvided = Object.hasOwn(input, 'interviewLocation');
   const hasLink = Boolean(input.interviewLink?.trim());
   const hasLocation = Boolean(input.interviewLocation?.trim());
 
-  if (input.interviewMethod === 'online' && (!hasLink || hasLocation)) {
-    throw new Error('线上面试必须仅提交 interviewLink');
+  if (method === 'online' && (!linkProvided || !hasLink || locationProvided)) {
+    throw new BadRequestException('线上面试必须仅提交非空 interviewLink');
   }
-  if (input.interviewMethod === 'onsite' && (!hasLocation || hasLink)) {
-    throw new Error('现场面试必须仅提交 interviewLocation');
+  if (method === 'onsite' && (!locationProvided || !hasLocation || linkProvided)) {
+    throw new BadRequestException('现场面试必须仅提交非空 interviewLocation');
   }
-  if (input.interviewMethod === 'phone' && (hasLink || hasLocation)) {
-    throw new Error('电话面试不得提交 interviewLink 或 interviewLocation');
-  }
-  if (!input.interviewMethod) {
-    throw new Error('面试方式必填');
+  if (method === 'phone' && (linkProvided || locationProvided)) {
+    throw new BadRequestException('电话面试不得提交 interviewLink 或 interviewLocation');
   }
 }
 
