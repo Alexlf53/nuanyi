@@ -323,15 +323,6 @@ export function useJobsHomeController() {
     }
   }
 
-  function retryExpectations() {
-    if (pendingExpectationId.value) {
-      void selectExpectation(pendingExpectationId.value);
-      return;
-    }
-
-    void refreshExpectations();
-  }
-
   function applyExpectations(nextExpectations: StoredJobExpectation[]) {
     expectations.value = nextExpectations;
     expectationState.value = nextExpectations.length ? 'ready' : 'empty';
@@ -566,7 +557,6 @@ export function useJobsHomeController() {
     refreshFromPullDown,
     syncNearbyDependency,
     selectExpectation,
-    retryExpectations,
     applyExpectations,
     openCityPanel,
     selectCityProvince,

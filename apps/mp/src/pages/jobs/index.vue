@@ -31,7 +31,6 @@ const {
   refreshFromPullDown,
   syncNearbyDependency,
   selectExpectation,
-  retryExpectations,
   applyExpectations,
   applyQuery,
   dispose
@@ -67,12 +66,6 @@ async function handleExpectationSelect(expectationId: string) {
     if (expectations.value.some((item) => item.id === expectationId && item.isCurrent)) {
       selectedCity.value = undefined;
     }
-  }
-}
-
-function handleExpectationsRetry() {
-  if (requireMiniappLogin('/pages/jobs/index')) {
-    retryExpectations();
   }
 }
 
@@ -140,7 +133,6 @@ onBeforeUnmount(() => {
       :selected-city="selectedCity"
       @apply="handleQueryApply"
       @select-expectation="handleExpectationSelect"
-      @retry-expectations="handleExpectationsRetry"
       @refresh="refreshFromPullDown"
     />
 

@@ -10,9 +10,10 @@ import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import type { ResumeCenterViewModel, RuntimeStateCopy } from '@/types/models';
 import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
+import { createResumeDisplayData } from './resume-display';
 
 const resume = ref<ResumeCenterViewModel | undefined>();
-const currentExpectation = ref<StoredJobExpectation | undefined>();
+const jobExpectations = ref<StoredJobExpectation[]>([]);
 const loading = ref(true);
 const avatarUrl = ref<string>();
 const { largeTextEnabled } = useLargeText();
@@ -35,13 +36,7 @@ const profileMeta = computed(() =>
     .join(' | ')
 );
 const skillList = computed(() => (resume.value?.skills.length ? resume.value.skills : resume.value?.summary.skills ?? []));
-const expectationMeta = computed(() => {
-  const expectation = currentExpectation.value;
-  if (!expectation) {
-    return '';
-  }
-  return [expectation.title, expectation.workCity, expectation.salaryRange].join(' | ');
-});
+const resumeDisplay = computed(() => resume.value && createResumeDisplayData(resume.value, jobExpectations.value));
 async function loadResume() {
   loading.value = true;
   const [currentResume, expectations] = await Promise.all([loadCurrentResume(), loadJobExpectations()]);
@@ -49,7 +44,7 @@ async function loadResume() {
   avatarUrl.value = currentResume?.avatar
     ? await loadMiniappProfileAvatarImage(currentResume.avatar)
     : undefined;
-  currentExpectation.value = expectations.find((item) => item.isCurrent);
+  jobExpectations.value = expectations;
   loading.value = false;
 }
 
@@ -74,7 +69,7 @@ function openJobExpectations() {
 
     <RuntimeState v-else-if="!resume" :copy="unavailableStateCopy" @action="loadResume" />
 
-    <template v-else>
+    <template v-else-if="resumeDisplay">
       <view class="resume-page__profile ny-card" role="button" tabindex="0" aria-label="编辑个人信息" @tap="openResumeEditor('basic')">
         <EntityAvatar @tap.stop kind="user" :image-url="avatarUrl" :name="profileName" shape="circle" size="large" />
         <view class="resume-page__profile-main">
@@ -93,7 +88,7 @@ function openJobExpectations() {
           <text class="ny-section-title">求职期望</text>
           <button class="resume-page__text-button" aria-label="管理求职期望" @tap.stop="openJobExpectations">管理</button>
         </view>
-        <text v-if="expectationMeta" class="resume-page__body">{{ expectationMeta }}</text>
+        <text v-for="summary in resumeDisplay.expectations" :key="summary.id" class="resume-page__body">{{ summary.text }}</text>
       </view>
 
       <view class="resume-page__section ny-card" role="button" tabindex="0" aria-label="编辑个人优势" @tap="openResumeEditor('advantage')">
@@ -109,12 +104,17 @@ function openJobExpectations() {
           <text class="ny-section-title">工作经历</text>
           <button class="resume-page__text-button" aria-label="新增工作经历" @tap.stop="openResumeEditor('work', 'add')">新增</button>
         </view>
-        <view v-for="(item, index) in resume.workExperiences" :key="item.id" class="resume-page__experience-row" role="button" tabindex="0" :aria-label="`编辑工作经历，${item.organization}，${item.title}`" @tap="openResumeEditor('work', 'edit', index)">
+        <view v-for="(item, index) in resumeDisplay.workExperiences" :key="item.id" class="resume-page__experience-row" role="button" tabindex="0" :aria-label="item.ariaLabel" @tap="openResumeEditor('work', 'edit', index)">
           <view class="resume-page__experience-copy">
-            <text class="resume-page__experience-title">{{ item.organization }}</text>
-            <text class="resume-page__meta">{{ item.title }} · {{ item.period }}</text>
-            <text class="resume-page__body">{{ item.summary }}</text>
-            <text v-if="item.performance" class="resume-page__body">工作业绩：{{ item.performance }}</text>
+            <text v-for="field in item.fields" :key="field.label" class="resume-page__body"><text class="resume-page__field-label">{{ field.label }}：</text>{{ field.value }}</text>
+            <view class="resume-page__experience-field">
+              <text class="resume-page__body resume-page__field-label">{{ item.content.label }}</text>
+              <text class="resume-page__body">{{ item.content.value }}</text>
+            </view>
+            <view v-if="item.performance" class="resume-page__experience-field">
+              <text class="resume-page__body resume-page__field-label">{{ item.performance.label }}</text>
+              <text class="resume-page__body">{{ item.performance.value }}</text>
+            </view>
           </view>
           <text class="resume-page__chevron">›</text>
         </view>
@@ -125,12 +125,10 @@ function openJobExpectations() {
           <text class="ny-section-title">教育经历</text>
           <button class="resume-page__text-button" aria-label="新增教育经历" @tap.stop="openResumeEditor('education', 'add')">新增</button>
         </view>
-        <template v-if="resume.educationExperiences.length">
-          <view v-for="(item, index) in resume.educationExperiences" :key="item.id" class="resume-page__experience-row" role="button" tabindex="0" :aria-label="`编辑教育经历，${item.organization}，${item.title}`" @tap="openResumeEditor('education', 'edit', index)">
+        <template v-if="resumeDisplay.educationExperiences.length">
+          <view v-for="(item, index) in resumeDisplay.educationExperiences" :key="item.id" class="resume-page__experience-row" role="button" tabindex="0" :aria-label="item.ariaLabel" @tap="openResumeEditor('education', 'edit', index)">
             <view class="resume-page__experience-copy">
-              <text class="resume-page__experience-title">{{ item.organization }}</text>
-              <text class="resume-page__meta">{{ item.period }} · {{ item.title }}</text>
-              <text class="resume-page__body">{{ item.summary }}</text>
+              <text v-for="field in item.fields" :key="field.label" class="resume-page__body"><text class="resume-page__field-label">{{ field.label }}：</text>{{ field.value }}</text>
             </view>
             <text class="resume-page__chevron">›</text>
           </view>
@@ -199,6 +197,10 @@ function openJobExpectations() {
   gap: 8rpx;
 }
 
+.resume-page__experience-copy {
+  gap: 10rpx;
+}
+
 .resume-page__profile-name {
   color: var(--ny-color-title);
   font-size: 42rpx;
@@ -229,11 +231,15 @@ function openJobExpectations() {
   line-height: var(--ny-font-secondary-line);
 }
 
-.resume-page__experience-title {
+.resume-page__field-label {
   color: var(--ny-color-title);
-  font-size: var(--ny-font-secondary-size);
   font-weight: 800;
-  line-height: var(--ny-font-secondary-line);
+}
+
+.resume-page__experience-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
 }
 
 .resume-page__profile-edit,

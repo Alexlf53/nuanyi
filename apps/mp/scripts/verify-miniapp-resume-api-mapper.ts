@@ -5,7 +5,9 @@ import {
   mapResumeEditFormToSaveRequest,
   type MiniappResumeDto
 } from '../src/adapters/miniapp-resume-mapper.ts';
+import { toStoredExpectation } from '../src/adapters/job-expectation-mapper.ts';
 import { createResumeExperienceEditor } from '../src/pages/resume/edit-experience.ts';
+import { createResumeDisplayData } from '../src/pages/resume/resume-display.ts';
 
 const resumeDto: MiniappResumeDto = {
   resumeId: 'resume-current',
@@ -23,8 +25,8 @@ const resumeDto: MiniappResumeDto = {
     disabilityAuthStatus: '已认证'
   },
   experienceSummary: {
-    educationExperiences: [{ school: '杭州职业技术学院', degree: '大专', major: '电子商务' }],
-    workExperiences: [{ company: '暖益服务中心', title: '客服助理', description: '处理客户咨询', performance: '连续两个季度服务评分第一' }],
+    educationExperiences: [{ school: '杭州职业技术学院', degree: '大专', major: '电子商务', startMonth: '2020-09', endMonth: '2023-06' }],
+    workExperiences: [{ company: '暖益服务中心', title: '客服助理', description: '处理客户咨询', performance: '连续两个季度服务评分第一', startMonth: '2023-07', isCurrent: true }],
     skills: ['普通话清晰', '线上客服']
   },
   accessibilityTags: ['无障碍办公'],
@@ -60,13 +62,71 @@ assert.deepEqual(viewModel?.workExperiences[0], {
   id: 'work-1',
   title: '客服助理',
   organization: '暖益服务中心',
-  period: '时间待补充',
+  period: '2023-07 - 至今',
   summary: '处理客户咨询',
   performance: '连续两个季度服务评分第一',
-  startMonth: undefined,
+  startMonth: '2023-07',
   endMonth: undefined,
-  isCurrent: undefined,
+  isCurrent: true,
 });
+
+const displayData = createResumeDisplayData(viewModel!, [
+  toStoredExpectation({
+    expectationId: 'expectation-1',
+    jobCatalogLeafId: 'job-1',
+    jobCatalogLeafName: '客服专员',
+    jobCatalogPath: ['客户服务', '客服', '客服专员'],
+    provinceCode: '330000',
+    provinceName: '浙江省',
+    cityCode: '330100',
+    cityName: '杭州市',
+    salaryMin: 5000,
+    salaryMax: 8000,
+    industries: ['互联网'],
+    isCurrent: true,
+    createdAt: '2026-07-01T00:00:00.000Z'
+  }),
+  toStoredExpectation({
+    expectationId: 'expectation-2',
+    jobCatalogLeafId: 'job-2',
+    jobCatalogLeafName: '文员',
+    jobCatalogPath: ['行政', '文职', '文员'],
+    provinceCode: '310000',
+    provinceName: '上海市',
+    cityCode: '310100',
+    cityName: '市辖区',
+    salaryMin: 6000,
+    salaryMax: 9000,
+    industries: ['专业服务'],
+    isCurrent: false,
+    createdAt: '2026-07-02T00:00:00.000Z'
+  })
+]);
+assert.deepEqual(displayData.expectations, [
+  { id: 'expectation-1', text: '客服专员 | 浙江省·杭州市 | 5000-8000元' },
+  { id: 'expectation-2', text: '文员 | 上海市 | 6000-9000元' }
+]);
+assert.deepEqual(displayData.workExperiences, [{
+  id: 'work-1',
+  ariaLabel: '编辑工作经历，暖益服务中心，客服助理',
+  fields: [
+    { label: '公司名称', value: '暖益服务中心' },
+    { label: '职位', value: '客服助理' },
+    { label: '任职时间', value: '2023-07 - 至今' }
+  ],
+  content: { label: '工作内容', value: '处理客户咨询' },
+  performance: { label: '工作业绩', value: '连续两个季度服务评分第一' }
+}]);
+assert.deepEqual(displayData.educationExperiences, [{
+  id: 'education-1',
+  ariaLabel: '编辑教育经历，杭州职业技术学院，大专',
+  fields: [
+    { label: '学校名称', value: '杭州职业技术学院' },
+    { label: '学历', value: '大专' },
+    { label: '专业', value: '电子商务' },
+    { label: '在校时间', value: '2020-09 - 2023-06' }
+  ]
+}]);
 
 const experienceEditor = createResumeExperienceEditor();
 experienceEditor.startEditExperience('work', 0, viewModel);
@@ -78,9 +138,9 @@ assert.deepEqual(updatedWorkExperiences, [{
   title: '客服助理',
   description: '处理客户咨询',
   performance: '连续两个季度服务评分第一',
-  startMonth: '',
-  endMonth: '',
-  isCurrent: false,
+  startMonth: '2023-07',
+  endMonth: null,
+  isCurrent: true,
 }]);
 
 const legacyCompletionViewModel = mapMiniappResumeResponse({
