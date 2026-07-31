@@ -3,7 +3,10 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
+import type { Prisma } from '@prisma/client';
 import { AppModule } from '../src/app.module';
+import { toCandidateProfileResumeJson } from '../src/modules/domain/applications/candidate-profile-resume.parser';
+import type { ResumeRecord } from '../src/modules/domain/applications/resume-lead.contracts';
 import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
 
@@ -42,43 +45,6 @@ interface PublicJobListResponse {
     totalItems: number;
     totalPages: number;
   };
-}
-
-function candidateResumeData(input: {
-  userId: string;
-  highestEducation?: string;
-  workYears?: string;
-  currentAddress?: {
-    address: string;
-    longitude: number;
-    latitude: number;
-    coordinateSystem: 'BD-09' | 'GCJ-02';
-  };
-  accessibilityTags?: string[];
-}) {
-  return {
-    resumeId: `resume-${input.userId}`,
-    userId: input.userId,
-    basicInfo: {
-      name: `候选人-${input.userId.slice(0, 8)}`,
-      mobile: '13800000000',
-      highestEducation: input.highestEducation ?? '大专',
-      workYears: input.workYears ?? '1-3年',
-    },
-    disabilityInfo: {},
-    jobExpectations: [],
-    experienceSummary: {
-      skills: [],
-      educationExperiences: [],
-      workExperiences: [],
-    },
-    accessibilityTags: input.accessibilityTags ?? [],
-    attachments: [],
-    completenessScore: 0,
-    missingRequiredFields: [],
-    updatedAt: '2026-07-22T00:00:00.000Z',
-    ...(input.currentAddress ? { currentAddress: input.currentAddress } : {}),
-  } as const;
 }
 
 async function boot() {
@@ -238,38 +204,92 @@ async function main() {
       phone: `1${String(Date.now() + 2).slice(-10)}`,
     });
 
-    await runtime.prisma.candidateProfile.createMany({
-      data: [
-        {
+    const candidateResumes: Array<{ userId: string; resume: Prisma.InputJsonObject }> = [
+      {
+        userId: userIds.a,
+        resume: toCandidateProfileResumeJson({
+          resumeId: `resume-${userIds.a}`,
           userId: userIds.a,
-          resume: candidateResumeData({
-            userId: userIds.a,
-            currentAddress: {
-              address: '浙江省杭州市西湖区暖益路 100 号',
-              longitude: 120.1,
-              latitude: 30.2,
-              coordinateSystem: 'BD-09',
-            },
-            accessibilityTags: ['无障碍办公', '弹性通勤'],
-          }) as never,
-        },
-        {
+          basicInfo: {
+            name: `候选人-${userIds.a.slice(0, 8)}`,
+            mobile: '13800000001',
+            highestEducation: '大专',
+            workYears: '1-3年',
+          },
+          disabilityInfo: {},
+          jobExpectations: [],
+          experienceSummary: {
+            skills: [],
+            educationExperiences: [],
+            workExperiences: [],
+          },
+          accessibilityTags: ['无障碍办公', '弹性通勤'],
+          attachments: [],
+          completenessScore: 0,
+          missingRequiredFields: [],
+          updatedAt: '2026-07-22T00:00:00.000Z',
+          currentAddress: {
+            address: '浙江省杭州市西湖区暖益路 100 号',
+            longitude: 120.1,
+            latitude: 30.2,
+            coordinateSystem: 'BD-09',
+          },
+        } satisfies ResumeRecord),
+      },
+      {
+        userId: userIds.b,
+        resume: toCandidateProfileResumeJson({
+          resumeId: `resume-${userIds.b}`,
           userId: userIds.b,
-          resume: candidateResumeData({
-            userId: userIds.b,
-            accessibilityTags: [],
-          }) as never,
-        },
-        {
+          basicInfo: {
+            name: `候选人-${userIds.b.slice(0, 8)}`,
+            mobile: '13800000002',
+            highestEducation: '大专',
+            workYears: '1-3年',
+          },
+          disabilityInfo: {},
+          jobExpectations: [],
+          experienceSummary: {
+            skills: [],
+            educationExperiences: [],
+            workExperiences: [],
+          },
+          accessibilityTags: [],
+          attachments: [],
+          completenessScore: 0,
+          missingRequiredFields: [],
+          updatedAt: '2026-07-22T00:00:00.000Z',
+        } satisfies ResumeRecord),
+      },
+      {
+        userId: userIds.noExpectation,
+        resume: toCandidateProfileResumeJson({
+          resumeId: `resume-${userIds.noExpectation}`,
           userId: userIds.noExpectation,
-          resume: candidateResumeData({
-            userId: userIds.noExpectation,
+          basicInfo: {
+            name: `候选人-${userIds.noExpectation.slice(0, 8)}`,
+            mobile: '13800000003',
             highestEducation: '本科',
             workYears: '3-5年',
-            accessibilityTags: ['无障碍办公'],
-          }) as never,
-        },
-      ],
+          },
+          disabilityInfo: {},
+          jobExpectations: [],
+          experienceSummary: {
+            skills: [],
+            educationExperiences: [],
+            workExperiences: [],
+          },
+          accessibilityTags: ['无障碍办公'],
+          attachments: [],
+          completenessScore: 0,
+          missingRequiredFields: [],
+          updatedAt: '2026-07-22T00:00:00.000Z',
+        } satisfies ResumeRecord),
+      },
+    ];
+
+    await runtime.prisma.candidateProfile.createMany({
+      data: candidateResumes,
     });
 
     await runtime.prisma.jobCatalogLeaf.createMany({
