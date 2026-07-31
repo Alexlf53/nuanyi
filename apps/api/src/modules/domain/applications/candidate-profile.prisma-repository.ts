@@ -15,6 +15,7 @@ export interface RuntimeCandidateApplicationEligibility {
 export interface EnterprisePublicTalentResumeRead {
   resume: ResumeRecord;
   jobExpectations: EnterprisePublicTalentResumeExpectationDto[];
+  registeredMobile?: string;
   avatarFileId?: string;
   certificationStatus?: string;
 }
@@ -39,7 +40,7 @@ export class CandidateProfilePrismaRepository {
       return null;
     }
 
-    const [avatar, certification, jobExpectations] = await Promise.all([
+    const [avatar, certification, jobExpectations, account] = await Promise.all([
       this.prisma.file.findFirst({
       where: { ownerType: 'user', ownerId: userId, purpose: 'profile_avatar' },
       orderBy: { createdAt: 'desc' },
@@ -51,6 +52,11 @@ export class CandidateProfilePrismaRepository {
         select: { status: true },
       }),
       this.jobExpectations.listForEnterprisePublicResume(userId),
+      this.prisma.authAccount.findFirst({
+        where: { surface: 'miniapp', userId, phone: { not: '' } },
+        orderBy: { createdAt: 'asc' },
+        select: { phone: true },
+      }),
     ]);
     const content = avatar
       ? await this.prisma.materialContent.findUnique({ where: { fileId: avatar.id }, select: { fileId: true } })
@@ -59,6 +65,7 @@ export class CandidateProfilePrismaRepository {
     return {
       resume: parseCandidateProfileResume(row.resume, row.personalAdvantage),
       jobExpectations,
+      ...(account ? { registeredMobile: account.phone } : {}),
       ...(content ? { avatarFileId: content.fileId } : {}),
       ...(certification ? { certificationStatus: certification.status } : {}),
     };

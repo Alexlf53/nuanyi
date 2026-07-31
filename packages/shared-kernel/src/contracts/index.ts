@@ -1952,6 +1952,7 @@ export interface EnterpriseCandidateByJobDetailDto extends EnterpriseCandidateDe
 export interface EnterprisePublicTalentResumeDto {
   candidateId: string;
   candidateName?: string;
+  registeredMobile?: string;
   avatarUrl?: string;
   jobExpectations: EnterprisePublicTalentResumeExpectationDto[];
   highestEducation?: ResumeEducation;
