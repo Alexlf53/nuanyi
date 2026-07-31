@@ -128,6 +128,14 @@ export class EnterpriseAccountPrismaRepository {
     return account?.displayName;
   }
 
+  async findStatus(accountId: string, companyId: string): Promise<'active' | 'disabled' | undefined> {
+    const account = await this.prisma.authAccount.findFirst({
+      where: { id: accountId, surface: 'enterprise', companyId },
+      select: { status: true },
+    });
+    return account?.status === 'disabled' ? 'disabled' : account ? 'active' : undefined;
+  }
+
   async updateName(accountId: string, companyId: string, name: string): Promise<EnterpriseAccountDto | null> {
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.authAccount.updateMany({
@@ -140,6 +148,21 @@ export class EnterpriseAccountPrismaRepository {
         include: { roleBindings: enterpriseRoleBindingsForCompany(companyId) },
       });
       return account ? toAccountDto(account) : null;
+    });
+  }
+
+  async updateStatus(accountId: string, companyId: string, status: 'active' | 'disabled'): Promise<{ accountId: string; status: 'active' | 'disabled' } | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.authAccount.updateMany({
+        where: { id: accountId, surface: 'enterprise', companyId },
+        data: { status },
+      });
+      if (updated.count === 0) return null;
+      const account = await tx.authAccount.findFirst({
+        where: { id: accountId, surface: 'enterprise', companyId },
+        select: { id: true, status: true },
+      });
+      return account ? { accountId: account.id, status: account.status === 'disabled' ? 'disabled' : 'active' } : null;
     });
   }
 

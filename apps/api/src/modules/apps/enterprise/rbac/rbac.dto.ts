@@ -1,6 +1,7 @@
 import type { EnterprisePermissionCode } from '@nuanyi/shared-kernel';
 import type {
   EnterpriseAccountNameUpdateRequestDto,
+  EnterpriseAccountStatusUpdateRequestDto,
   EnterpriseRbacAccountListQueryDto,
   EnterpriseRbacRoleDto,
   EnterpriseRbacListQueryDto,
@@ -61,6 +62,7 @@ export interface EnterpriseAccountRoleReplaceDto {
 }
 
 export type EnterpriseAccountNameUpdateDto = EnterpriseAccountNameUpdateRequestDto;
+export type EnterpriseAccountStatusUpdateDto = EnterpriseAccountStatusUpdateRequestDto;
 
 export interface EnterpriseRoleSaveDto {
   roleName?: string;
