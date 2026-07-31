@@ -99,6 +99,7 @@ async function main() {
 
     for (const body of [
       { fileName: 'avatar.gif', mimeType: 'image/gif', fileSize: 12 },
+      { fileName: 'avatar.webp', mimeType: 'image/webp', fileSize: webpBytes.length },
       { fileName: 'avatar.png', mimeType: 'image/png', fileSize: 10 * 1024 * 1024 + 1 },
     ]) {
       const invalid = await requestJson<ApiError>(first.baseUrl, '/api/v1/miniapp/profile/avatar/prepare', {
@@ -113,7 +114,7 @@ async function main() {
       body: JSON.stringify({ fileName: 'avatar.png', mimeType: 'image/png', fileSize: pngBytes.length }),
     });
     assert.equal(prepared.status, 201, JSON.stringify(prepared.body));
-    assert.deepEqual(prepared.body.data.allowedMimeTypes, ['image/jpeg', 'image/png', 'image/webp']);
+    assert.deepEqual(prepared.body.data.allowedMimeTypes, ['image/jpeg', 'image/png']);
     assert.equal(prepared.body.data.maxFileSizeBytes, 10 * 1024 * 1024);
 
     const uploaded = await fetch(`${first.baseUrl}${prepared.body.data.uploadUrl}`, {
@@ -124,7 +125,7 @@ async function main() {
     assert.equal(uploaded.status, 201);
 
     await assertBinaryUploadAccepted(first.baseUrl, sessionA.token, 'avatar.jpg', 'image/jpeg', jpegBytes);
-    await assertBinaryUploadAccepted(first.baseUrl, sessionA.token, 'avatar.webp', 'image/webp', webpBytes);
+    await assertBinaryUploadRejected(first.baseUrl, sessionA.token, 'avatar-webp-content.png', 'image/png', webpBytes, materialUploadErrorCodes.FileTypeMismatch, '上传文件类型与声明不一致');
     await assertBinaryUploadRejected(first.baseUrl, sessionA.token, 'avatar-mismatch.png', 'image/png', pdfBytes, materialUploadErrorCodes.FileTypeMismatch, '上传文件类型与声明不一致');
     await assertBinaryUploadRejected(first.baseUrl, sessionA.token, 'avatar-invalid.png', 'image/png', Buffer.from('not-an-image'), materialUploadErrorCodes.FileTypeInvalid, '上传文件类型无效');
     await assertBinaryUploadRejected(

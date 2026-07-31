@@ -94,6 +94,7 @@ async function main() {
 
     for (const body of [
       { materialType: 'certificate_front', fileName: 'front.pdf', mimeType: 'application/pdf', fileSize: 1 },
+      { materialType: 'certificate_back', fileName: 'back.webp', mimeType: 'image/webp', fileSize: webpBytes.length },
       { materialType: 'supplementary', fileName: 'bad.gif', mimeType: 'image/gif', fileSize: 1 },
       { materialType: 'certificate_back', fileName: 'large.png', mimeType: 'image/png', fileSize: 10 * 1024 * 1024 + 1 },
     ]) {
@@ -105,12 +106,12 @@ async function main() {
       method: 'POST', headers: headers(sessionA.token), body: JSON.stringify({ materialType: 'certificate_front', fileName: 'front.png', mimeType: 'image/png', fileSize: pngBytes.length }),
     });
     assert.equal(frontPreparation.status, 201, JSON.stringify(frontPreparation.body));
-    assert.deepEqual(frontPreparation.body.data.allowedMimeTypes, ['image/jpeg', 'image/png', 'image/webp']);
+    assert.deepEqual(frontPreparation.body.data.allowedMimeTypes, ['image/jpeg', 'image/png']);
     const supplementaryPreparation = await request<ApiSuccess<Preparation>>(first.baseUrl, '/api/v1/miniapp/disability-certification/upload-preparations', {
       method: 'POST', headers: headers(sessionA.token), body: JSON.stringify({ materialType: 'supplementary', fileName: 'extra.pdf', mimeType: 'application/pdf', fileSize: pdfBytes.length }),
     });
     assert.equal(supplementaryPreparation.status, 201, JSON.stringify(supplementaryPreparation.body));
-    assert.deepEqual(supplementaryPreparation.body.data.allowedMimeTypes, ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
+    assert.deepEqual(supplementaryPreparation.body.data.allowedMimeTypes, ['image/jpeg', 'image/png', 'application/pdf']);
     assert.equal(supplementaryPreparation.body.data.maxFileSizeBytes, 10 * 1024 * 1024);
     const forgedUpload = await fetch(`${first.baseUrl}${frontPreparation.body.data.uploadUrl}`, {
       method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-upload-token': frontPreparation.body.data.headers['x-upload-token'] }, body: pdfBytes,
@@ -226,7 +227,6 @@ void main().then(() => console.log('miniapp disability material slots postgres h
 function bytesForMimeType(mimeType: string): Buffer {
   if (mimeType === 'image/jpeg') return jpegBytes;
   if (mimeType === 'image/png') return pngBytes;
-  if (mimeType === 'image/webp') return webpBytes;
   if (mimeType === 'application/pdf') return pdfBytes;
   throw new Error(`Unsupported test MIME type: ${mimeType}`);
 }

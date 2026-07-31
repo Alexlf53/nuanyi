@@ -837,7 +837,6 @@ export interface FileUploadPreparationDto {
 export const miniappImageUploadMimeTypes = [
   'image/jpeg',
   'image/png',
-  'image/webp',
 ] as const;
 
 export type MiniappImageUploadMimeType =
