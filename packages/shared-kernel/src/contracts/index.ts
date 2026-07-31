@@ -2,7 +2,6 @@ import {
   EnterpriseDataScope,
   EnterprisePermissionCode,
   EnterpriseRoleCode,
-  PlatformPermissionCode,
 } from '../permissions';
 import {
   CompanyIndustry,
