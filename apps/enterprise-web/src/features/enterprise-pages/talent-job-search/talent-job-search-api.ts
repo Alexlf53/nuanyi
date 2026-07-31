@@ -11,6 +11,29 @@ export interface TalentJobSearchRequestOptions extends EnterpriseApiRequestOptio
   sessionContext?: EnterpriseApiSessionContext;
 }
 
+export function toTalentJobSearchResult(payload: EnterpriseCandidateByJobListResponseDto): TalentJobSearchResult {
+  return {
+    items: payload.items.map((item) => ({
+      candidateId: item.candidateId,
+      candidateName: item.candidateName ?? '未命名候选人',
+      highestEducation: item.highestEducation ?? '未填写',
+      workYears: item.workYears ?? '未填写',
+      expectedSalary: item.expectedSalary ?? '未填写',
+      city: item.city ?? '未填写',
+      matchScore: item.matchScore,
+      matchType: item.matchType,
+      updatedAt: item.updatedAt,
+    })),
+    page: payload.pagination.page,
+    pageSize: payload.pagination.pageSize,
+    total: payload.pagination.totalItems,
+    totalPages: payload.pagination.totalPages,
+    jobOptions: payload.jobOptions,
+    activeJobId: payload.activeJobId,
+    activeSort: payload.activeSort,
+  };
+}
+
 export function buildTalentJobSearchQuery(query: TalentJobSearchQuery): URLSearchParams {
   const params = new URLSearchParams({
     sort: query.sort ?? 'match',
@@ -35,26 +58,5 @@ export async function searchEnterpriseTalentByJob(query: TalentJobSearchQuery, o
     { method: 'GET', cache: 'no-store', fallbackMessage: '按职位搜索暂不可用，请稍后重试。', ...options },
   );
 
-  const items = payload.items.map((item) => ({
-    candidateId: item.candidateId,
-    candidateName: item.candidateName ?? '未命名候选人',
-    highestEducation: item.highestEducation ?? '未填写',
-    workYears: item.workYears ?? '未填写',
-    expectedSalary: item.expectedSalary ?? '未填写',
-    city: item.city ?? '未填写',
-    matchScore: item.matchScore,
-    matchType: item.matchType,
-    updatedAt: item.updatedAt,
-  }));
-
-  return {
-    items,
-    page: payload.pagination.page,
-    pageSize: payload.pagination.pageSize,
-    total: payload.pagination.totalItems,
-    totalPages: payload.pagination.totalPages,
-    jobOptions: payload.jobOptions,
-    activeJobId: payload.activeJobId,
-    activeSort: payload.activeSort,
-  };
+  return toTalentJobSearchResult(payload);
 }

@@ -2,6 +2,7 @@
 
 import { Button, Card, Empty, Form, Input, Space, Table, Tag, Tabs, message } from 'antd';
 import type { ColumnsType, TableProps } from 'antd/es/table';
+import type { EnterpriseCandidateByJobOptionDto } from '@nuanyi/shared-kernel';
 import { useEffect, useRef, useState } from 'react';
 
 import { formatEnterpriseJobTime } from '../jobs/job-mapper';
@@ -12,6 +13,18 @@ import { createTalentJobSearchActionColumn } from '../talent-search-action-colum
 import { TalentSearchResumeDrawer } from '../talent-search/talent-search-resume-drawer';
 
 const initialQuery: TalentJobSearchQuery = { sort: 'match', page: 1, pageSize: 10 };
+
+const talentJobMatchTypeMeta = {
+  exact_leaf: { color: 'green', label: '三级职位匹配' },
+  same_level_2: { color: 'blue', label: '二级职位匹配' },
+  same_level_1: { color: 'default', label: '一级职位匹配' },
+} satisfies Record<NonNullable<TalentJobSearchRecord['matchType']>, { color: string; label: string }>;
+
+export function renderTalentJobMatchType(matchType: TalentJobSearchRecord['matchType']) {
+  if (!matchType) return '未提供';
+  const meta = talentJobMatchTypeMeta[matchType];
+  return <Tag color={meta.color}>{meta.label}</Tag>;
+}
 
 export function createTalentJobSearchColumns(input: {
   sort: TalentJobSearchQuery['sort'];
@@ -26,9 +39,7 @@ export function createTalentJobSearchColumns(input: {
     {
       title: '匹配方式',
       key: 'matchType',
-      render: (_, row) => row.matchType === 'exact'
-        ? <Tag color="green">精确匹配</Tag>
-        : row.matchType === 'expanded' ? <Tag>扩展匹配</Tag> : '未提供',
+      render: (_, row) => renderTalentJobMatchType(row.matchType),
     },
     {
       title: '匹配度',
@@ -52,7 +63,7 @@ export function createTalentJobSearchColumns(input: {
 export function TalentJobSearchBoard() {
   const [form] = Form.useForm<Pick<TalentJobSearchQuery, 'keyword'>>();
   const [rows, setRows] = useState<TalentJobSearchRecord[]>([]);
-  const [jobOptions, setJobOptions] = useState<Array<{ jobId: string; title: string; updatedAt: string }>>([]);
+  const [jobOptions, setJobOptions] = useState<EnterpriseCandidateByJobOptionDto[]>([]);
   const [activeJobId, setActiveJobId] = useState<string>();
   const [sort, setSort] = useState<TalentJobSearchQuery['sort']>('match');
   const queryRef = useRef<TalentJobSearchQuery>(initialQuery);
