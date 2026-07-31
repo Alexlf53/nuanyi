@@ -10,6 +10,7 @@ import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import type { ResumeCenterViewModel, RuntimeStateCopy } from '@/types/models';
 import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
+import { createResumeDisplayData } from './resume-display';
 
 const resume = ref<ResumeCenterViewModel | undefined>();
 const jobExpectations = ref<StoredJobExpectation[]>([]);
@@ -35,10 +36,7 @@ const profileMeta = computed(() =>
     .join(' | ')
 );
 const skillList = computed(() => (resume.value?.skills.length ? resume.value.skills : resume.value?.summary.skills ?? []));
-const expectationSummaries = computed(() => jobExpectations.value.map((item) => ({
-  id: item.id,
-  text: [item.title, item.workCity, item.salaryRange].join(' | ')
-})));
+const resumeDisplay = computed(() => resume.value && createResumeDisplayData(resume.value, jobExpectations.value));
 async function loadResume() {
   loading.value = true;
   const [currentResume, expectations] = await Promise.all([loadCurrentResume(), loadJobExpectations()]);
@@ -71,7 +69,7 @@ function openJobExpectations() {
 
     <RuntimeState v-else-if="!resume" :copy="unavailableStateCopy" @action="loadResume" />
 
-    <template v-else>
+    <template v-else-if="resumeDisplay">
       <view class="resume-page__profile ny-card" role="button" tabindex="0" aria-label="编辑个人信息" @tap="openResumeEditor('basic')">
         <EntityAvatar @tap.stop kind="user" :image-url="avatarUrl" :name="profileName" shape="circle" size="large" />
         <view class="resume-page__profile-main">
@@ -90,7 +88,7 @@ function openJobExpectations() {
           <text class="ny-section-title">求职期望</text>
           <button class="resume-page__text-button" aria-label="管理求职期望" @tap.stop="openJobExpectations">管理</button>
         </view>
-        <text v-for="summary in expectationSummaries" :key="summary.id" class="resume-page__body">{{ summary.text }}</text>
+        <text v-for="summary in resumeDisplay.expectations" :key="summary.id" class="resume-page__body">{{ summary.text }}</text>
       </view>
 
       <view class="resume-page__section ny-card" role="button" tabindex="0" aria-label="编辑个人优势" @tap="openResumeEditor('advantage')">
@@ -106,18 +104,16 @@ function openJobExpectations() {
           <text class="ny-section-title">工作经历</text>
           <button class="resume-page__text-button" aria-label="新增工作经历" @tap.stop="openResumeEditor('work', 'add')">新增</button>
         </view>
-        <view v-for="(item, index) in resume.workExperiences" :key="item.id" class="resume-page__experience-row" role="button" tabindex="0" :aria-label="`编辑工作经历，${item.organization}，${item.title}`" @tap="openResumeEditor('work', 'edit', index)">
+        <view v-for="(item, index) in resumeDisplay.workExperiences" :key="item.id" class="resume-page__experience-row" role="button" tabindex="0" :aria-label="item.ariaLabel" @tap="openResumeEditor('work', 'edit', index)">
           <view class="resume-page__experience-copy">
-            <text class="resume-page__body"><text class="resume-page__field-label">公司名称：</text>{{ item.organization }}</text>
-            <text class="resume-page__body"><text class="resume-page__field-label">职位：</text>{{ item.title }}</text>
-            <text class="resume-page__body"><text class="resume-page__field-label">任职时间：</text>{{ item.period }}</text>
+            <text v-for="field in item.fields" :key="field.label" class="resume-page__body"><text class="resume-page__field-label">{{ field.label }}：</text>{{ field.value }}</text>
             <view class="resume-page__experience-field">
-              <text class="resume-page__body resume-page__field-label">工作内容</text>
-              <text class="resume-page__body">{{ item.summary }}</text>
+              <text class="resume-page__body resume-page__field-label">{{ item.content.label }}</text>
+              <text class="resume-page__body">{{ item.content.value }}</text>
             </view>
             <view v-if="item.performance" class="resume-page__experience-field">
-              <text class="resume-page__body resume-page__field-label">工作业绩</text>
-              <text class="resume-page__body">{{ item.performance }}</text>
+              <text class="resume-page__body resume-page__field-label">{{ item.performance.label }}</text>
+              <text class="resume-page__body">{{ item.performance.value }}</text>
             </view>
           </view>
           <text class="resume-page__chevron">›</text>
@@ -129,13 +125,10 @@ function openJobExpectations() {
           <text class="ny-section-title">教育经历</text>
           <button class="resume-page__text-button" aria-label="新增教育经历" @tap.stop="openResumeEditor('education', 'add')">新增</button>
         </view>
-        <template v-if="resume.educationExperiences.length">
-          <view v-for="(item, index) in resume.educationExperiences" :key="item.id" class="resume-page__experience-row" role="button" tabindex="0" :aria-label="`编辑教育经历，${item.organization}，${item.title}`" @tap="openResumeEditor('education', 'edit', index)">
+        <template v-if="resumeDisplay.educationExperiences.length">
+          <view v-for="(item, index) in resumeDisplay.educationExperiences" :key="item.id" class="resume-page__experience-row" role="button" tabindex="0" :aria-label="item.ariaLabel" @tap="openResumeEditor('education', 'edit', index)">
             <view class="resume-page__experience-copy">
-              <text class="resume-page__body"><text class="resume-page__field-label">学校名称：</text>{{ item.organization }}</text>
-              <text class="resume-page__body"><text class="resume-page__field-label">学历：</text>{{ item.title }}</text>
-              <text class="resume-page__body"><text class="resume-page__field-label">专业：</text>{{ item.summary }}</text>
-              <text class="resume-page__body"><text class="resume-page__field-label">在校时间：</text>{{ item.period }}</text>
+              <text v-for="field in item.fields" :key="field.label" class="resume-page__body"><text class="resume-page__field-label">{{ field.label }}：</text>{{ field.value }}</text>
             </view>
             <text class="resume-page__chevron">›</text>
           </view>
