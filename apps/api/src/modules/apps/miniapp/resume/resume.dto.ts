@@ -27,13 +27,16 @@ export function normalizeMiniappResumeExperienceInput(body: SaveMiniappResumeReq
     if (!Array.isArray(body.educationExperiences)) throw invalidResumeExperienceInput();
     body.educationExperiences = body.educationExperiences.map((item) => {
       const school = requireExperienceText(item.school);
-      const major = requireExperienceText(item.major);
       const degree = item.degree;
       const startMonth = normalizeMonth(item.startMonth);
       const endMonth = normalizeMonth(item.endMonth);
       if (!resumeEducationOptions.includes(degree)) throw invalidResumeExperienceInput();
       if (endMonth < startMonth) throw invalidResumeExperienceInput();
-      return { school, degree, major, startMonth, endMonth };
+      if (degree === '高中') {
+        const major = normalizeOptionalExperienceText(item.major);
+        return { school, degree, ...(major === undefined ? {} : { major }), startMonth, endMonth };
+      }
+      return { school, degree, major: requireExperienceText(item.major), startMonth, endMonth };
     });
   }
   if (body.workExperiences !== undefined) {
@@ -60,6 +63,12 @@ export function normalizeMiniappResumeExperienceInput(body: SaveMiniappResumeReq
 function requireExperienceText(value: unknown): string {
   if (typeof value !== 'string' || !value.trim()) throw invalidResumeExperienceInput();
   return value.trim();
+}
+
+function normalizeOptionalExperienceText(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string') throw invalidResumeExperienceInput();
+  return value.trim() || undefined;
 }
 
 function normalizeMonth(value: unknown): string {

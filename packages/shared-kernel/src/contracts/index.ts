@@ -1283,13 +1283,19 @@ export interface ResumeWorkExperienceDto {
   isCurrent?: boolean;
 }
 
-export interface SaveResumeEducationExperienceDto {
+export type SaveResumeEducationExperienceDto = {
   school: string;
-  degree: ResumeEducation;
+  degree: '高中';
+  major?: string;
+  startMonth: string;
+  endMonth: string;
+} | {
+  school: string;
+  degree: Exclude<ResumeEducation, '高中'>;
   major: string;
   startMonth: string;
   endMonth: string;
-}
+};
 
 export interface SaveResumeWorkExperienceDto {
   company: string;

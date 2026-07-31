@@ -12,7 +12,10 @@ type ResumeResponse = {
   data: {
     userId: string;
     personalAdvantage?: string;
-    experienceSummary: { workExperiences: Array<{ company: string; description?: string; performance?: string }> };
+    experienceSummary: {
+      educationExperiences: Array<{ school: string; degree?: string; major?: string }>;
+      workExperiences: Array<{ company: string; description?: string; performance?: string }>;
+    };
   };
 };
 
@@ -65,6 +68,17 @@ async function main() {
     assert.equal(firstSave.body.data.experienceSummary.workExperiences[0]?.description, '负责用户咨询与回访');
     assert.equal(firstSave.body.data.experienceSummary.workExperiences[0]?.performance, '服务满意度提升');
 
+    const highSchoolSave = await request<ResumeResponse>(runtime.baseUrl, '/api/v1/miniapp/resume/current', {
+      method: 'PUT', headers,
+      body: JSON.stringify({
+        educationExperiences: [{ school: '杭州市第一中学', degree: '高中', startMonth: '2020-09', endMonth: '2023-06' }],
+      }),
+    });
+    assert.equal(highSchoolSave.status, 200, JSON.stringify(highSchoolSave.body));
+    assert.deepEqual(highSchoolSave.body.data.experienceSummary.educationExperiences, [
+      { school: '杭州市第一中学', degree: '高中', startMonth: '2020-09', endMonth: '2023-06' },
+    ]);
+
     const partialSave = await request<ResumeResponse>(runtime.baseUrl, '/api/v1/miniapp/resume/current', {
       method: 'PUT', headers,
       body: JSON.stringify({ workExperiences: [{ company: '暖益服务社', title: '客服', description: '工作经历描述保持独立', performance: '工作业绩保持独立', startMonth: '2025-01', isCurrent: true }] }),
@@ -80,6 +94,9 @@ async function main() {
     assert.equal(afterRestart.status, 200, JSON.stringify(afterRestart.body));
     assert.equal(afterRestart.body.data.personalAdvantage, '沟通耐心，学习能力强');
     assert.equal(afterRestart.body.data.experienceSummary.workExperiences[0]?.description, '工作经历描述保持独立');
+    assert.deepEqual(afterRestart.body.data.experienceSummary.educationExperiences, [
+      { school: '杭州市第一中学', degree: '高中', startMonth: '2020-09', endMonth: '2023-06' },
+    ]);
 
     const clear = await request<ResumeResponse>(runtime.baseUrl, '/api/v1/miniapp/resume/current', {
       method: 'PUT', headers,
