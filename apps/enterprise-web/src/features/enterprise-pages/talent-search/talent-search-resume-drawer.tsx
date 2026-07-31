@@ -83,6 +83,10 @@ export function TalentSearchResumeContent({ resume }: { resume: TalentSearchResu
               {resume.candidateName ?? '未填写'}
             </Typography.Text>
             <Descriptions column={2} size="small">
+              <Descriptions.Item label="简历手机号">{resume.resumeMobile ?? '未填写'}</Descriptions.Item>
+              <Descriptions.Item label="微信号">{resume.wechat ?? '未填写'}</Descriptions.Item>
+              <Descriptions.Item label="性别">{resume.gender ?? '未填写'}</Descriptions.Item>
+              <Descriptions.Item label="出生年月">{resume.birthMonth ?? '未填写'}</Descriptions.Item>
               <Descriptions.Item label="最高学历">{resume.highestEducation ?? '未填写'}</Descriptions.Item>
               <Descriptions.Item label="工作经验">{resume.workYears ?? '未填写'}</Descriptions.Item>
             </Descriptions>
