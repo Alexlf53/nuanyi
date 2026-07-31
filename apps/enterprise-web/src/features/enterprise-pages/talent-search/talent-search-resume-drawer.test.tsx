@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { AuditStatus, type EnterprisePublicTalentResumeDto } from '@nuanyi/shared-kernel';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import { TalentSearchResumeContent } from './talent-search-resume-drawer';
+
+const resume: EnterprisePublicTalentResumeDto = {
+  candidateId: 'candidate-1',
+  candidateName: '李明',
+  avatarUrl: '/api/v1/materials/avatar-1/enterprise',
+  highestEducation: '本科',
+  workYears: '3-5年',
+  jobExpectations: [{
+    expectationId: 'expectation-1',
+    title: '客服专员',
+    standardJobCode: 'OCC-CS-001',
+    standardJobName: '售后客服专员',
+    cities: ['杭州市'],
+    salaryExpectation: '8000-10000',
+    industries: ['互联网/软件/信息技术'],
+  }],
+  certificationStatus: { value: AuditStatus.Approved, label: '审核通过', tone: 'success', isTerminal: true, description: '认证通过' },
+  disabilityInfo: { disabilityType: '肢体残疾', disabilityLevel: '三级' },
+  accessibilityTags: [],
+  skills: [],
+  educationExperiences: [{ school: '浙江大学', degree: '本科', major: '计算机科学', startMonth: '2018-09', endMonth: '2022-06' }],
+  workExperiences: [{ company: '暖益科技', title: '客服专员', startMonth: '2022-07', endMonth: '2025-06', description: '负责客户服务', performance: '提升服务响应效率' }],
+};
+
+test('公开简历完整渲染头像、期望、经历和中文认证状态', () => {
+  const markup = renderToStaticMarkup(<TalentSearchResumeContent resume={resume} />);
+
+  assert.match(markup, /materials\/avatar-1\/enterprise/);
+  assert.match(markup, /售后客服专员/);
+  assert.match(markup, /OCC-CS-001/);
+  assert.match(markup, /互联网\/软件\/信息技术/);
+  assert.match(markup, /2018-09～2022-06/);
+  assert.match(markup, /2022-07～2025-06/);
+  assert.match(markup, /工作内容/);
+  assert.match(markup, /工作业绩/);
+  assert.match(markup, /审核通过/);
+});
+
+test('无求职期望仍显示求职期望空态卡片', () => {
+  const markup = renderToStaticMarkup(<TalentSearchResumeContent resume={{ ...resume, jobExpectations: [] }} />);
+
+  assert.match(markup, /求职期望/);
+  assert.match(markup, /暂无求职期望/);
+});

@@ -65,9 +65,9 @@ export function TalentSearchResumeDrawer({
   );
 }
 
-function TalentSearchResumeContent({ resume }: { resume: TalentSearchResumeRecord }) {
+export function TalentSearchResumeContent({ resume }: { resume: TalentSearchResumeRecord }) {
   return (
-    <Space direction="vertical" size={16} style={{ width: '100%' }}>
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
       <DeliveryDetailSection title="头像">
         {resume.avatarUrl ? <Avatar size={88} src={resume.avatarUrl} alt={`${resume.candidateName ?? '候选人'}头像`} /> : '暂无头像'}
       </DeliveryDetailSection>
@@ -82,21 +82,26 @@ function TalentSearchResumeContent({ resume }: { resume: TalentSearchResumeRecor
         <DeliveryDetailSection key={expectation.expectationId} title={`求职期望${index + 1}`}>
           <Descriptions column={2} size="small">
             <Descriptions.Item label="期望职位">{expectation.title}</Descriptions.Item>
+            {expectation.standardJobName ? <Descriptions.Item label="标准职位">{expectation.standardJobName}</Descriptions.Item> : null}
+            {expectation.standardJobCode ? <Descriptions.Item label="标准职位编码">{expectation.standardJobCode}</Descriptions.Item> : null}
             <Descriptions.Item label="期望城市">{expectation.cities.join('、')}</Descriptions.Item>
             <Descriptions.Item label="期望薪资">{expectation.salaryExpectation ?? '未填写'}</Descriptions.Item>
             <Descriptions.Item label="期望行业">{expectation.industries?.join('、') ?? '未填写'}</Descriptions.Item>
           </Descriptions>
         </DeliveryDetailSection>
       ))}
-      {!resume.jobExpectations.length ? <Empty description="暂无求职期望" /> : null}
+      {!resume.jobExpectations.length ? (
+        <DeliveryDetailSection title="求职期望">
+          <Empty description="暂无求职期望" />
+        </DeliveryDetailSection>
+      ) : null}
       {resume.educationExperiences.map((experience, index) => (
         <DeliveryDetailSection key={`${experience.school}-${experience.startMonth}`} title={`教育经历${index + 1}`}>
           <Descriptions column={2} size="small">
             <Descriptions.Item label="学校名称">{experience.school}</Descriptions.Item>
             {experience.degree ? <Descriptions.Item label="学历">{experience.degree}</Descriptions.Item> : null}
             {experience.major ? <Descriptions.Item label="专业">{experience.major}</Descriptions.Item> : null}
-            {experience.startMonth ? <Descriptions.Item label="入学时间">{experience.startMonth}</Descriptions.Item> : null}
-            {experience.endMonth ? <Descriptions.Item label="毕业时间">{experience.endMonth}</Descriptions.Item> : null}
+            {experience.startMonth && experience.endMonth ? <Descriptions.Item label="时间">{`${experience.startMonth}～${experience.endMonth}`}</Descriptions.Item> : null}
           </Descriptions>
         </DeliveryDetailSection>
       ))}
@@ -106,19 +111,28 @@ function TalentSearchResumeContent({ resume }: { resume: TalentSearchResumeRecor
           <Descriptions column={2} size="small">
             <Descriptions.Item label="公司名称">{experience.company}</Descriptions.Item>
             <Descriptions.Item label="职位">{experience.title}</Descriptions.Item>
-            {experience.startMonth ? (
+            {experience.startMonth && experience.endMonth ? (
               <Descriptions.Item label="任职时间">
-                {experience.isCurrent
-                  ? `${experience.startMonth} 至今`
-                  : experience.endMonth
-                    ? `${experience.startMonth} 至 ${experience.endMonth}`
-                    : experience.startMonth}
+                {`${experience.startMonth}～${experience.endMonth}`}
               </Descriptions.Item>
             ) : null}
-            {experience.description ? <Descriptions.Item label="工作内容" span={2}>{experience.description}</Descriptions.Item> : null}
-            {experience.achievement ? <Descriptions.Item label="工作成果" span={2}>{experience.achievement}</Descriptions.Item> : null}
-            {experience.performance ? <Descriptions.Item label="工作业绩" span={2}>{experience.performance}</Descriptions.Item> : null}
           </Descriptions>
+          {experience.description ? (
+            <div style={{ marginTop: 12 }}>
+              <Typography.Text strong>工作内容</Typography.Text>
+              <Typography.Paragraph style={{ margin: '8px 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                {experience.description}
+              </Typography.Paragraph>
+            </div>
+          ) : null}
+          {experience.performance ? (
+            <div style={{ marginTop: 12 }}>
+              <Typography.Text strong>工作业绩</Typography.Text>
+              <Typography.Paragraph style={{ margin: '8px 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                {experience.performance}
+              </Typography.Paragraph>
+            </div>
+          ) : null}
         </DeliveryDetailSection>
       ))}
       {!resume.workExperiences.length ? <Empty description="暂无工作经历" /> : null}
