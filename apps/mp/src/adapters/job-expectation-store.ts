@@ -99,7 +99,7 @@ function createEmptyForm(): JobExpectationFormValues {
 function createExpectationListItem(item: StoredJobExpectation) {
   return {
     ...item,
-    listTitle: `${formatExpectationCity(item.location)}${item.title}`,
+    listTitle: `${formatExpectationCity(item.location)}｜${item.title}`,
     listMeta: `${item.salaryRange}｜${item.industry}`,
     editAction: { text: '编辑', disabled: false, unavailableText: '' },
   };
