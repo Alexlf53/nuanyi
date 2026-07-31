@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Param, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, Query, Req, Res } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { EnterprisePublicTalentResumeDto } from '@nuanyi/shared-kernel';
 import { AdminLeadQuery } from '../../../domain/applications/resume-lead.domain-service';
@@ -41,6 +41,19 @@ export class AdminApplicationLeadController {
     @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<EnterprisePublicTalentResumeDto>> {
     return ok(await this.resumeReadService.get(request.requestContext, leadId));
+  }
+
+  @Get(':leadId/resume/avatar')
+  @RequireRoutePermission('admin.applicationLeads.detail')
+  async readResumeAvatar(
+    @Param('leadId') leadId: string,
+    @Req() request: { requestContext: RequestContext },
+    @Res() response: { setHeader(name: string, value: string | number): void; send(body: Buffer): void },
+  ): Promise<void> {
+    const file = await this.resumeReadService.readAvatar(request.requestContext, leadId);
+    response.setHeader('content-type', file.mimeType);
+    response.setHeader('content-length', file.bytes.length);
+    response.send(file.bytes);
   }
 
   @Get(':leadId')

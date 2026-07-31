@@ -6,6 +6,7 @@ import { AdminSessionService } from '../../../foundation/auth/admin-session.serv
 import { assertPlatformLeadReadScope } from '../../../foundation/auth/data-scope-policy';
 import { RequestContext } from '../../../foundation/auth/request-context';
 import { TalentResumeReadApplicationService } from '../../enterprise/talent-search/talent-resume-read.application-service';
+import { MiniappProfileAvatarApplicationService } from '../../miniapp/profile/profile-avatar.application-service';
 
 @Injectable()
 export class AdminApplicationLeadResumeReadApplicationService {
@@ -16,6 +17,8 @@ export class AdminApplicationLeadResumeReadApplicationService {
     private readonly adminSessionService: AdminSessionService,
     @Inject(TalentResumeReadApplicationService)
     private readonly talentResumeReadService: TalentResumeReadApplicationService,
+    @Inject(MiniappProfileAvatarApplicationService)
+    private readonly profileAvatarService: MiniappProfileAvatarApplicationService,
   ) {}
 
   async get(requestContext: RequestContext, leadId: string): Promise<EnterprisePublicTalentResumeDto> {
@@ -27,7 +30,31 @@ export class AdminApplicationLeadResumeReadApplicationService {
       }, leadId);
       assertPlatformLeadReadScope(session, lead);
 
-      return this.talentResumeReadService.get(lead.userId);
+      const resume = await this.talentResumeReadService.get(lead.userId);
+      return resume.avatarUrl
+        ? { ...resume, avatarUrl: `/api/v1/admin/application-leads/${encodeURIComponent(leadId)}/resume/avatar` }
+        : resume;
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      if (error instanceof Error && (error.message === 'Lead not found' || error.message === 'Application not found')) {
+        throw new NotFoundException(error.message);
+      }
+      throw error;
+    }
+  }
+
+  async readAvatar(requestContext: RequestContext, leadId: string) {
+    try {
+      const session = this.adminSessionService.fromRequestContext(requestContext);
+      const { lead } = await this.domainService.getAdminLeadRead({
+        accountId: requestContext.actor.accountId,
+        isServiceStaff: requestContext.roles.includes(PlatformRoleCode.ServiceStaff),
+      }, leadId);
+      assertPlatformLeadReadScope(session, lead);
+
+      return this.profileAvatarService.readFileByUserId(lead.userId);
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;

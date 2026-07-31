@@ -35,6 +35,7 @@ import { AdminAccountController } from '../admin/rbac/admin-account.controller';
 import { AdminAccountPrismaRepository } from '../admin/rbac/admin-account.prisma-repository';
 import { AdminRbacController } from '../admin/rbac/rbac.controller';
 import { TalentResumeReadApplicationService } from '../enterprise/talent-search/talent-resume-read.application-service';
+import { MiniappProfileAvatarApplicationService } from '../miniapp/profile/profile-avatar.application-service';
 import { AdminWorkbenchApplicationService } from '../admin/workbench/workbench.application-service';
 import { AdminWorkbenchController } from '../admin/workbench/workbench.controller';
 import { AdminCompanyOnboardingApplicationService } from '../admin/company-onboarding/company-onboarding.application-service';
@@ -51,11 +52,13 @@ import { JobsDomainModule } from '../../domain/jobs/jobs.module';
 import { MarketingContactLeadsDomainModule } from '../../domain/marketing-contact-leads/marketing-contact-leads.module';
 import { AuditLogModule } from '../../foundation/audit-log/audit-log.module';
 import { AuthModule } from '../../foundation/auth/auth.module';
+import { MaterialAccessModule } from '../../foundation/files/material-access.module';
 import { StationMessageModule } from '../../foundation/messages/station-message.module';
 
 @Module({
   imports: [
     AuthModule,
+    MaterialAccessModule,
     MinimalAuthDomainModule,
     AuditLogModule,
     StationMessageModule,
@@ -95,6 +98,7 @@ import { StationMessageModule } from '../../foundation/messages/station-message.
     AdminApplicationLeadApplicationService,
     AdminApplicationLeadResumeReadApplicationService,
     TalentResumeReadApplicationService,
+    MiniappProfileAvatarApplicationService,
     AdminInterviewApplicationService,
     AdminAccountPrismaRepository,
     AdminRbacApplicationService,

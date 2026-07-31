@@ -118,6 +118,10 @@ export class MiniappProfileAvatarApplicationService {
 
   async readCurrentFile(requestContext: RequestContext) {
     const userId = this.miniappSessionService.fromRequestContext(requestContext).userId;
+    return this.readFileByUserId(userId);
+  }
+
+  async readFileByUserId(userId: string) {
     const file = await this.prisma.file.findFirst({
       where: { ownerType: 'user', ownerId: userId, purpose: 'profile_avatar' },
       orderBy: { createdAt: 'desc' },
