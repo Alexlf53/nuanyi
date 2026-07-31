@@ -80,7 +80,7 @@ async function approveCompany(prisma: PrismaService, companyId: string) {
 function createCandidateResume(userId: string): Prisma.InputJsonObject {
   return {
     resumeId: `resume-` + userId, userId, updatedAt: '2026-07-30T00:00:00.000Z',
-    basicInfo: { name: '公开人才简历', mobile: '13812345678', highestEducation: '本科', workYears: '3-5年' },
+    basicInfo: { name: '公开人才简历', mobile: '13812345678', wechat: 'resume-wechat-001', gender: '男', birthMonth: '1990-01', highestEducation: '本科', workYears: '3-5年' },
     disabilityInfo: { disabilityType: '肢体残疾', disabilityLevel: '三级', disabilityAuthStatus: 'platform_pending' },
     jobExpectations: [],
     experienceSummary: { skills: ['TypeScript'], educationExperiences: [{ school: '浙江大学', degree: '本科', major: '计算机科学', startMonth: '2018-09', endMonth: '2022-06' }], workExperiences: [{ company: '暖益科技', title: '客服专员', startMonth: '2022-07', endMonth: null, description: '负责客户服务', performance: '提升服务响应效率', isCurrent: true }, { company: '暖益科技', title: '客服专员', startMonth: '2020-07', endMonth: '2022-06', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: false }, { company: '暖益科技', title: '客服专员', startMonth: '2019-07', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: false }] },
@@ -95,8 +95,6 @@ async function main() {
 
   const suffix = randomUUID();
   const candidateId = `public-talent-resume-${suffix}`;
-  const noAccountCandidateId = `public-talent-resume-no-account-${suffix}`;
-  const noPhoneCandidateId = `public-talent-resume-no-phone-${suffix}`;
   const runtime = await boot();
   const accounts: string[] = [];
   const companyId = 'public-talent-company-' + suffix;
@@ -178,7 +176,10 @@ async function main() {
     assert.deepEqual(resume.body.data, {
       candidateId,
       candidateName: '公开人才简历',
-      registeredMobile: miniapp.phone,
+      resumeMobile: '13812345678',
+      wechat: 'resume-wechat-001',
+      gender: '男',
+      birthMonth: '1990-01',
       avatarUrl: `/api/v1/materials/miniapp-profile-avatar-${candidateId}/enterprise`,
       jobExpectations: [
         { expectationId: javaExpectationId, title: 'Java', standardJobCode: 'JC-001-001-001', standardJobName: 'Java', cities: [city.name], salaryMin: 12000, salaryMax: 18000, industries: ['互联网/软件/信息技术'] },
@@ -194,34 +195,12 @@ async function main() {
       workExperiences: [{ company: '暖益科技', title: '客服专员', startMonth: '2022-07', endMonth: '至今', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: true }, { company: '暖益科技', title: '客服专员', startMonth: '2020-07', endMonth: '2022-06', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: false }, { company: '暖益科技', title: '客服专员', startMonth: '2019-07', description: '负责客户服务', performance: '提升服务响应效率', isCurrent: false }],
     });
 
-    await runtime.prisma.candidateProfile.create({ data: { userId: noAccountCandidateId, resume: createCandidateResume(noAccountCandidateId) } });
-    const noAccountResume = await request<{ data: Record<string, unknown> }>(runtime.baseUrl, `/api/v1/enterprise/talent-search/candidates/${noAccountCandidateId}/resume`, { headers: { authorization: `Bearer ${allowed.token}` } });
-    assert.equal(noAccountResume.status, 200, JSON.stringify(noAccountResume.body));
-    assert.equal('registeredMobile' in noAccountResume.body.data, false);
-
-    const noPhoneAccount = await runtime.prisma.authAccount.create({
-      data: {
-        surface: 'miniapp',
-        accountKey: `public-talent-resume-no-phone-${randomUUID()}`,
-        phone: '',
-        passwordHash: '',
-        passwordSalt: '',
-        status: 'active',
-        userId: noPhoneCandidateId,
-      },
-    });
-    accounts.push(noPhoneAccount.id);
-    await runtime.prisma.candidateProfile.create({ data: { userId: noPhoneCandidateId, resume: createCandidateResume(noPhoneCandidateId) } });
-    const noPhoneResume = await request<{ data: Record<string, unknown> }>(runtime.baseUrl, `/api/v1/enterprise/talent-search/candidates/${noPhoneCandidateId}/resume`, { headers: { authorization: `Bearer ${allowed.token}` } });
-    assert.equal(noPhoneResume.status, 200, JSON.stringify(noPhoneResume.body));
-    assert.equal('registeredMobile' in noPhoneResume.body.data, false);
-
     assert.equal((await request<unknown>(runtime.baseUrl, '/api/v1/enterprise/talent-search/candidates/missing/resume', { headers: { authorization: `Bearer ${allowed.token}` } })).status, 404);
     assert.equal((await request<unknown>(runtime.baseUrl, `/api/v1/enterprise/candidates/${candidateId}`, { headers: { authorization: `Bearer ${allowed.token}` } })).status, 404);
   } finally {
     await runtime.prisma.materialContent.deleteMany({ where: { fileId: `miniapp-profile-avatar-${candidateId}` } });
     await runtime.prisma.file.deleteMany({ where: { id: `miniapp-profile-avatar-${candidateId}` } });
-    await runtime.prisma.candidateProfile.deleteMany({ where: { userId: { in: [candidateId, noAccountCandidateId, noPhoneCandidateId] } } });
+    await runtime.prisma.candidateProfile.deleteMany({ where: { userId: candidateId } });
     await runtime.prisma.miniappJobExpectation.deleteMany({ where: { userId: candidateId } });
     await runtime.prisma.disabilityCertificationApplication.deleteMany({ where: { userId: candidateId } });
     await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId } });
