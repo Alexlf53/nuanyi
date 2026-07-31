@@ -37,7 +37,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   apply: [query: MiniappJobListQuery];
   selectExpectation: [expectationId: string];
-  retryExpectations: [];
   refresh: [];
 }>();
 
@@ -136,7 +135,6 @@ function selectRecommended() {
         <view v-if="expectationState === 'loading'" class="job-home-filters__expectation-state" role="status">正在同步求职期望</view>
         <view v-else-if="expectationState === 'error'" class="job-home-filters__expectation-state is-error" role="alert">
           <text>{{ expectationError || '求职期望加载失败' }}</text>
-          <button class="job-home-filters__expectation-retry" aria-label="重试加载求职期望" @tap="emit('retryExpectations')">重试</button>
         </view>
         <template v-else>
           <button
@@ -186,7 +184,7 @@ function selectRecommended() {
             <view />
           </view>
         </button>
-        <view class="job-home-filters__refresh-control" role="button" aria-label="刷新职位列表" @tap="emit('refresh')">
+        <view v-if="expectationState === 'ready'" class="job-home-filters__refresh-control" role="button" aria-label="刷新职位列表" @tap="emit('refresh')">
           <view class="job-home-filters__refresh-icon" aria-hidden="true" />
         </view>
       </view>
@@ -238,17 +236,6 @@ function selectRecommended() {
 
 .job-home-filters__expectation-state.is-error {
   color: var(--ny-color-danger);
-}
-
-.job-home-filters__expectation-retry {
-  min-height: 52rpx;
-  border: 0;
-  border-radius: var(--ny-radius-control);
-  background: var(--ny-color-filter-bg);
-  color: var(--ny-color-primary);
-  font-size: var(--ny-font-assist-size);
-  line-height: var(--ny-font-assist-line);
-  padding: 0 16rpx;
 }
 
 .job-home-filters__city-state {

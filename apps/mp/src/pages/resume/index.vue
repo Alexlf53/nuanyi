@@ -12,7 +12,7 @@ import type { ResumeCenterViewModel, RuntimeStateCopy } from '@/types/models';
 import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
 
 const resume = ref<ResumeCenterViewModel | undefined>();
-const currentExpectation = ref<StoredJobExpectation | undefined>();
+const jobExpectations = ref<StoredJobExpectation[]>([]);
 const loading = ref(true);
 const avatarUrl = ref<string>();
 const { largeTextEnabled } = useLargeText();
@@ -35,13 +35,10 @@ const profileMeta = computed(() =>
     .join(' | ')
 );
 const skillList = computed(() => (resume.value?.skills.length ? resume.value.skills : resume.value?.summary.skills ?? []));
-const expectationMeta = computed(() => {
-  const expectation = currentExpectation.value;
-  if (!expectation) {
-    return '';
-  }
-  return [expectation.title, expectation.workCity, expectation.salaryRange].join(' | ');
-});
+const expectationSummaries = computed(() => jobExpectations.value.map((item) => ({
+  id: item.id,
+  text: [item.title, item.workCity, item.salaryRange].join(' | ')
+})));
 async function loadResume() {
   loading.value = true;
   const [currentResume, expectations] = await Promise.all([loadCurrentResume(), loadJobExpectations()]);
@@ -49,7 +46,7 @@ async function loadResume() {
   avatarUrl.value = currentResume?.avatar
     ? await loadMiniappProfileAvatarImage(currentResume.avatar)
     : undefined;
-  currentExpectation.value = expectations.find((item) => item.isCurrent);
+  jobExpectations.value = expectations;
   loading.value = false;
 }
 
@@ -93,7 +90,7 @@ function openJobExpectations() {
           <text class="ny-section-title">求职期望</text>
           <button class="resume-page__text-button" aria-label="管理求职期望" @tap.stop="openJobExpectations">管理</button>
         </view>
-        <text v-if="expectationMeta" class="resume-page__body">{{ expectationMeta }}</text>
+        <text v-for="summary in expectationSummaries" :key="summary.id" class="resume-page__body">{{ summary.text }}</text>
       </view>
 
       <view class="resume-page__section ny-card" role="button" tabindex="0" aria-label="编辑个人优势" @tap="openResumeEditor('advantage')">
@@ -111,10 +108,17 @@ function openJobExpectations() {
         </view>
         <view v-for="(item, index) in resume.workExperiences" :key="item.id" class="resume-page__experience-row" role="button" tabindex="0" :aria-label="`编辑工作经历，${item.organization}，${item.title}`" @tap="openResumeEditor('work', 'edit', index)">
           <view class="resume-page__experience-copy">
-            <text class="resume-page__experience-title">{{ item.organization }}</text>
-            <text class="resume-page__meta">{{ item.title }} · {{ item.period }}</text>
-            <text class="resume-page__body">{{ item.summary }}</text>
-            <text v-if="item.performance" class="resume-page__body">工作业绩：{{ item.performance }}</text>
+            <text class="resume-page__body"><text class="resume-page__field-label">公司名称：</text>{{ item.organization }}</text>
+            <text class="resume-page__body"><text class="resume-page__field-label">职位：</text>{{ item.title }}</text>
+            <text class="resume-page__body"><text class="resume-page__field-label">任职时间：</text>{{ item.period }}</text>
+            <view class="resume-page__experience-field">
+              <text class="resume-page__body resume-page__field-label">工作内容</text>
+              <text class="resume-page__body">{{ item.summary }}</text>
+            </view>
+            <view v-if="item.performance" class="resume-page__experience-field">
+              <text class="resume-page__body resume-page__field-label">工作业绩</text>
+              <text class="resume-page__body">{{ item.performance }}</text>
+            </view>
           </view>
           <text class="resume-page__chevron">›</text>
         </view>
@@ -128,9 +132,10 @@ function openJobExpectations() {
         <template v-if="resume.educationExperiences.length">
           <view v-for="(item, index) in resume.educationExperiences" :key="item.id" class="resume-page__experience-row" role="button" tabindex="0" :aria-label="`编辑教育经历，${item.organization}，${item.title}`" @tap="openResumeEditor('education', 'edit', index)">
             <view class="resume-page__experience-copy">
-              <text class="resume-page__experience-title">{{ item.organization }}</text>
-              <text class="resume-page__meta">{{ item.period }} · {{ item.title }}</text>
-              <text class="resume-page__body">{{ item.summary }}</text>
+              <text class="resume-page__body"><text class="resume-page__field-label">学校名称：</text>{{ item.organization }}</text>
+              <text class="resume-page__body"><text class="resume-page__field-label">学历：</text>{{ item.title }}</text>
+              <text class="resume-page__body"><text class="resume-page__field-label">专业：</text>{{ item.summary }}</text>
+              <text class="resume-page__body"><text class="resume-page__field-label">在校时间：</text>{{ item.period }}</text>
             </view>
             <text class="resume-page__chevron">›</text>
           </view>
@@ -199,6 +204,10 @@ function openJobExpectations() {
   gap: 8rpx;
 }
 
+.resume-page__experience-copy {
+  gap: 10rpx;
+}
+
 .resume-page__profile-name {
   color: var(--ny-color-title);
   font-size: 42rpx;
@@ -229,11 +238,15 @@ function openJobExpectations() {
   line-height: var(--ny-font-secondary-line);
 }
 
-.resume-page__experience-title {
+.resume-page__field-label {
   color: var(--ny-color-title);
-  font-size: var(--ny-font-secondary-size);
   font-weight: 800;
-  line-height: var(--ny-font-secondary-line);
+}
+
+.resume-page__experience-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
 }
 
 .resume-page__profile-edit,
