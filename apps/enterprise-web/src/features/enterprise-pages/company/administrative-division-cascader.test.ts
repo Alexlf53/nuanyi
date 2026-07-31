@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { resolveAdministrativeDivisionNamePath } from './administrative-division-cascader';
+import {
+  resolveAdministrativeDivisionNamePath,
+  shouldResolveAdministrativeDivisionPath,
+} from './administrative-division-cascader';
 
 test('loads every missing level before returning a Cascader code path', async () => {
   const roots = [{ value: '12', label: '天津市', isLeaf: false }];
@@ -17,4 +20,9 @@ test('loads every missing level before returning a Cascader code path', async ()
 
   assert.deepEqual(result.codePath, ['12', '1201', '120101']);
   assert.equal(result.optionsChanged, true);
+});
+
+test('同一外部地区值在行政区划树更新后不重复回填', () => {
+  assert.equal(shouldResolveAdministrativeDivisionPath('北京市|市辖区|西城区', '北京市|市辖区|西城区', true), false);
+  assert.equal(shouldResolveAdministrativeDivisionPath('北京市|市辖区|西城区', '浙江省|杭州市|西湖区', true), true);
 });

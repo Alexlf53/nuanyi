@@ -8,11 +8,20 @@ import { EnterpriseErrorToast } from '../../enterprise-shell/enterprise-error-to
 
 interface DivisionOption { value: string; label: string; isLeaf: boolean; children?: DivisionOption[] }
 
+export function shouldResolveAdministrativeDivisionPath(
+  valueKey: string | undefined,
+  resolvedValueKey: string | undefined,
+  hasOptions: boolean,
+) {
+  return Boolean(valueKey && hasOptions && valueKey !== resolvedValueKey);
+}
+
 export function AdministrativeDivisionCascader({ value, onChange, disabled }: { value?: string[]; onChange?: (value: string[]) => void; disabled?: boolean }) {
   const [options, setOptions] = useState<DivisionOption[]>([]);
   const [codePath, setCodePath] = useState<string[]>();
   const [resolveError, setResolveError] = useState<string>();
   const resolveRequestId = useRef(0);
+  const resolvedValueKeyRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     void getAdministrativeDivisions()
@@ -20,7 +29,17 @@ export function AdministrativeDivisionCascader({ value, onChange, disabled }: { 
       .catch(() => setResolveError('行政区划加载失败，请稍后重试。'));
   }, []);
   useEffect(() => {
-    if (!value?.length || !options.length) return;
+    if (!value?.length) {
+      if (resolvedValueKeyRef.current) {
+        resolveRequestId.current += 1;
+        resolvedValueKeyRef.current = undefined;
+        setCodePath(undefined);
+        setResolveError(undefined);
+      }
+      return;
+    }
+    const valueKey = value.join('|');
+    if (!shouldResolveAdministrativeDivisionPath(valueKey, resolvedValueKeyRef.current, options.length > 0)) return;
     const requestId = ++resolveRequestId.current;
     void resolveAdministrativeDivisionNamePath(value, options)
       .then(({ codePath, optionsChanged }) => {
@@ -29,10 +48,12 @@ export function AdministrativeDivisionCascader({ value, onChange, disabled }: { 
           setOptions([...options]);
         }
         setCodePath(codePath);
+        resolvedValueKeyRef.current = valueKey;
         setResolveError(undefined);
       })
       .catch(() => {
         if (requestId !== resolveRequestId.current) return;
+        resolvedValueKeyRef.current = valueKey;
         setResolveError(`当前注册地址无法通过行政区划字典解析：${value.join(' / ')}。请重新选择后保存。`);
       });
   }, [options, value]);
@@ -52,6 +73,7 @@ export function AdministrativeDivisionCascader({ value, onChange, disabled }: { 
         if (names.length !== 3) return;
         resolveRequestId.current += 1;
         setCodePath(codes as string[]);
+        resolvedValueKeyRef.current = names.join('|');
         setResolveError(undefined);
         onChange?.(names);
       }} />
