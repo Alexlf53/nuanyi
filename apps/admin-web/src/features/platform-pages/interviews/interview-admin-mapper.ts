@@ -1,5 +1,6 @@
 import { InterviewStatus, interviewStatusMeta } from '@nuanyi/shared-kernel';
 import { buildAdminRealActionResultViewModel } from '../shared/admin-rbac-viewmodel-seams';
+import { formatAdminDateTime } from '../shared/admin-date-time';
 import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 import type {
   AdminInterviewActionViewModel,
@@ -68,7 +69,7 @@ function getCandidateSummary(detail: AdminInterviewApiDetailDto) {
 function mapFollowRecords(detail: AdminInterviewApiDetailDto) {
   return (detail.followRecords ?? []).map((record) => ({
     key: record.followId,
-    time: record.createdAt,
+    time: formatAdminDateTime(record.createdAt),
     operator: toNonEmptyText(record.operatorId, '平台'),
     note: record.note,
   }));
@@ -77,14 +78,14 @@ function mapFollowRecords(detail: AdminInterviewApiDetailDto) {
 function mapTimeline(detail: AdminInterviewApiDetailDto) {
   const statusTimeline = (detail.statusHistory ?? []).map((item) => ({
     key: item.historyId,
-    time: item.createdAt,
+    time: formatAdminDateTime(item.createdAt),
     title: `状态更新：${getInterviewStatusBadge(toInterviewStatus(item.toStatus)).label}`,
     summary: [toSourceLabel(item.sourceType), item.remark].filter(Boolean).join(' / '),
   }));
 
   const customTimeline = (detail.timeline ?? []).map((item, index) => ({
     key: `${detail.interviewId}-timeline-${index}`,
-    time: item.time,
+    time: formatAdminDateTime(item.time),
     title: item.title,
     summary: item.summary,
   }));
@@ -188,7 +189,7 @@ export function toInterviewDetailViewModel(detail: AdminInterviewApiDetailDto): 
     cityLabel: toNonEmptyText(detail.cityLabel),
     handlerName: toNonEmptyText(detail.handlerName, '平台'),
     sourceLabel: detail.sourceLabel ?? getLatestSourceLabel(detail),
-    scheduledAtLabel: toNonEmptyText(detail.scheduledAt ?? detail.interviewTime ?? detail.scheduledAtLabel),
+    scheduledAtLabel: formatAdminDateTime(detail.scheduledAt ?? detail.interviewTime ?? detail.scheduledAtLabel),
     interviewModeLabel: toNonEmptyText(detail.contactMethod ?? detail.interviewMethod ?? detail.interviewModeLabel),
     locationLabel: toNonEmptyText(detail.addressOrLink ?? detail.interviewAddress ?? detail.locationLabel),
     contactName: toNonEmptyText(detail.contactName),
@@ -201,7 +202,12 @@ export function toInterviewDetailViewModel(detail: AdminInterviewApiDetailDto): 
     roundLabel: detail.roundLabel ?? '未提供',
     note: latestNote,
     followRecords: mapFollowRecords(detail),
-    deliverySummary: detail.deliverySummary ?? emptyDeliverySummary,
+    deliverySummary: detail.deliverySummary
+      ? {
+          ...detail.deliverySummary,
+          submittedAtLabel: formatAdminDateTime(detail.deliverySummary.submittedAtLabel),
+        }
+      : emptyDeliverySummary,
     candidateMaterialSummary: detail.candidateMaterialSummary ?? emptyCandidateMaterialSummary,
     accessibilitySummary: detail.accessibilitySummary ?? emptyAccessibilitySummary,
     timeline: mapTimeline(detail),

@@ -10,6 +10,7 @@ import type {
   OfficialLeadCompletionReason,
   OfficialLeadKind,
 } from './official-leads-contract';
+import { formatAdminDateTime } from '../shared/admin-date-time';
 
 function maskPhone(phone: string) {
   return phone.replace(/^(\d{3})\d{4}(\d+)/, '$1****$2');
@@ -36,8 +37,8 @@ function buildBase(dto: AdminMarketingContactLeadListItemDto, kind: OfficialLead
     maskedMobile: maskPhone(dto.phone),
     roleTitle: dto.position ?? '-',
     source: 'official_website_contact' as const,
-    submittedAt: dto.createdAt,
-    updatedAt: dto.latestUpdatedAt,
+    submittedAt: formatAdminDateTime(dto.createdAt),
+    updatedAt: formatAdminDateTime(dto.latestUpdatedAt),
     leadStatus: dto.status,
     currentStaff: '待分配',
     latestRemark: '待跟进',
@@ -70,7 +71,7 @@ export function mapCompanyOnboardingLeadDetail(dto: AdminMarketingContactLeadDet
     completionReason: mapCompletionReason(dto.completionReason),
     timeline: dto.followRecords.map((record) => ({
       key: record.followId,
-      time: record.createdAt,
+      time: formatAdminDateTime(record.createdAt),
       title: record.contactResult,
       remark: record.note ?? '已记录跟进',
     })),
@@ -89,7 +90,7 @@ export function mapDisabilityRegistrationLeadDetail(dto: AdminMarketingContactLe
     completionReason: mapCompletionReason(dto.completionReason),
     timeline: dto.followRecords.map((record) => ({
       key: record.followId,
-      time: record.createdAt,
+      time: formatAdminDateTime(record.createdAt),
       title: record.contactResult,
       remark: record.note ?? '已记录跟进',
     })),

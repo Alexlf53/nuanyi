@@ -3,6 +3,7 @@ import {
   DeliveryLeadStatus,
   InterviewStatus,
 } from '@nuanyi/shared-kernel';
+import { formatAdminDateTime } from '../shared/admin-date-time';
 import type {
   ApplicationLeadDto,
   ApplicationLeadFollowRecordDto,
@@ -37,34 +38,6 @@ export function toRow(detail: LeadPoolDetail): LeadPoolRow {
     currentStaff: detail.currentStaff,
     completionReason: detail.completionReason,
   };
-}
-
-function padDatePart(value: number) {
-  return String(value).padStart(2, '0');
-}
-
-function formatBusinessDateTime(value?: string) {
-  if (!value) {
-    return '-';
-  }
-
-  const date = new Date(value);
-  if (!Number.isNaN(date.getTime())) {
-    return [
-      date.getFullYear(),
-      padDatePart(date.getMonth() + 1),
-      padDatePart(date.getDate()),
-    ].join('-') + ` ${[
-      padDatePart(date.getHours()),
-      padDatePart(date.getMinutes()),
-      padDatePart(date.getSeconds()),
-    ].join(':')}`;
-  }
-
-  const normalized = value.replace('T', ' ').replace(/\.\d{3}Z$/, '').replace(/Z$/, '');
-  const matched = normalized.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})(?::(\d{2}))?/);
-
-  return matched ? `${matched[1]} ${matched[2]}:${matched[3] ?? '00'}` : value;
 }
 
 function toNonEmptyText(value: unknown, fallback = '-') {
@@ -177,7 +150,7 @@ function toContactResultLabel(value?: string) {
 function toFollowRemark(record: ApplicationLeadFollowRecordDto) {
   const parts = [
     toNonEmptyText(record.remark ?? record.note),
-    record.nextFollowAt ? `下次跟进：${formatBusinessDateTime(record.nextFollowAt)}` : '',
+    record.nextFollowAt ? `下次跟进：${formatAdminDateTime(record.nextFollowAt)}` : '',
     record.demandTags?.length ? `需求标签：${record.demandTags.join('、')}` : '',
   ].filter(Boolean);
 
@@ -186,7 +159,7 @@ function toFollowRemark(record: ApplicationLeadFollowRecordDto) {
 
 function mapFollowRecords(records?: ApplicationLeadFollowRecordDto[]) {
   return (records ?? []).map((record) => ({
-    time: formatBusinessDateTime(record.time ?? record.createdAt),
+    time: formatAdminDateTime(record.time ?? record.createdAt),
     operator: toNonEmptyText(record.operator ?? record.operatorId, '系统'),
     target: toContactTargetLabel(record.target ?? record.contactTarget),
     result: toContactResultLabel(record.result ?? record.contactResult),
@@ -199,7 +172,7 @@ function parseBusinessTime(value?: string) {
     return undefined;
   }
 
-  const timestamp = new Date(value.replace(' ', 'T')).getTime();
+  const timestamp = new Date(`${value.replace(' ', 'T')}+08:00`).getTime();
 
   return Number.isNaN(timestamp) ? undefined : timestamp;
 }
@@ -242,9 +215,9 @@ export function isResumeMatchingSlaOverdue(applicationStatus: DeliveryStatus, st
 export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPoolDetail {
   const candidate = lead.candidate ?? {};
   const job = lead.job ?? {};
-  const appliedAt = formatBusinessDateTime(lead.appliedAt ?? lead.createdAt);
-  const updatedAt = formatBusinessDateTime(lead.latestUpdatedAt ?? lead.updatedAt ?? lead.appliedAt ?? lead.createdAt);
-  const statusEnteredAt = formatBusinessDateTime(lead.statusEnteredAt ?? lead.statusStartedAt ?? lead.latestUpdatedAt ?? lead.updatedAt ?? lead.appliedAt ?? lead.createdAt);
+  const appliedAt = formatAdminDateTime(lead.appliedAt ?? lead.createdAt);
+  const updatedAt = formatAdminDateTime(lead.latestUpdatedAt ?? lead.updatedAt ?? lead.appliedAt ?? lead.createdAt);
+  const statusEnteredAt = formatAdminDateTime(lead.statusEnteredAt ?? lead.statusStartedAt ?? lead.latestUpdatedAt ?? lead.updatedAt ?? lead.appliedAt ?? lead.createdAt);
   const applicationStatus = toApplicationStatus(lead.applicationStatus ?? lead.deliveryStatus);
   const statusDurationHours = getStatusDurationHours(
     statusEnteredAt,
@@ -285,7 +258,7 @@ export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPool
     latestInterview: lead.latestInterview
       ? {
           ...lead.latestInterview,
-          interviewTime: formatBusinessDateTime(lead.latestInterview.interviewTime),
+          interviewTime: formatAdminDateTime(lead.latestInterview.interviewTime),
         }
       : undefined,
     resumeSummary: {

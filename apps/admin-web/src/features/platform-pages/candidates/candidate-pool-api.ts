@@ -1,6 +1,7 @@
 'use client';
 
 import { requestAdminJson } from '../shared/admin-api-client';
+import { formatAdminDateTime } from '../shared/admin-date-time';
 
 type EntityStatusTone = 'default' | 'processing' | 'success' | 'warning' | 'error';
 
@@ -308,6 +309,19 @@ function summarizeRecord(record: Record<string, unknown> | undefined, fields: Ar
   return fields.map(([label, key]) => ({ label, value: displayValue(record[key]) }));
 }
 
+function summarizeAudit(
+  audit: { status: string; submittedAt?: string; reviewedAt?: string | null; rejectReason?: string | null },
+  statusLabel: string,
+  reviewedAtLabel: string,
+) {
+  return [
+    { label: statusLabel, value: audit.status },
+    { label: '提交时间', value: formatAdminDateTime(audit.submittedAt) },
+    { label: reviewedAtLabel, value: formatAdminDateTime(audit.reviewedAt) },
+    ...(audit.rejectReason ? [{ label: '驳回原因', value: audit.rejectReason }] : []),
+  ];
+}
+
 function mapCandidateRow(dto: AdminDisabledPersonEntityListItemDto): CandidateEntityRow {
   return {
     entityId: dto.userId,
@@ -317,7 +331,7 @@ function mapCandidateRow(dto: AdminDisabledPersonEntityListItemDto): CandidateEn
     disabilityLevel: displayValue(dto.disabilityLevel),
     certificationStatus: toStatusViewModel(dto.certificationStatus),
     applicationSummary: `${dto.applicationCount} 条投递`,
-    latestUpdatedAt: dto.latestUpdatedAt,
+    latestUpdatedAt: formatAdminDateTime(dto.latestUpdatedAt),
   };
 }
 
@@ -328,12 +342,7 @@ function mapCandidateDetail(dto: AdminDisabledPersonEntityDetailDto): CandidateE
       { label: '最近审核任务', value: displayValue(dto.latestAuditTaskId) },
       { label: '残障类别', value: displayValue(dto.disabilityType) },
       { label: '残障等级', value: displayValue(dto.disabilityLevel) },
-      ...summarizeRecord(dto.latestCertification, [
-        ['审核状态', 'status'],
-        ['提交时间', 'submittedAt'],
-        ['审核时间', 'reviewedAt'],
-        ['驳回原因', 'rejectReason'],
-      ]),
+      ...summarizeAudit(dto.latestCertification, '审核状态', '审核时间'),
     ],
     applicationSummaryItems: [
       { label: '投递数量', value: `${dto.applicationCount} 条` },
@@ -352,7 +361,7 @@ function mapCompanyRow(dto: AdminCompanyEntityListItemDto): CompanyEntityRow {
     auditSummary: dto.latestAuditTaskId ? `最近审核 ${dto.latestAuditTaskId}` : '暂无审核任务',
     jobSummary: `${dto.jobCount} 个职位`,
     applicationSummary: `${dto.applicationCount} 条投递`,
-    latestUpdatedAt: dto.latestUpdatedAt,
+    latestUpdatedAt: formatAdminDateTime(dto.latestUpdatedAt),
   };
 }
 
@@ -367,12 +376,7 @@ function mapCompanyDetail(dto: AdminCompanyEntityDetailDto): CompanyEntityDetail
     auditSummaryItems: [
       { label: '认证状态', value: dto.authStatus },
       { label: '最近审核任务', value: displayValue(dto.latestAuditTaskId) },
-      ...summarizeRecord(dto.latestAudit, [
-        ['审核结果', 'status'],
-        ['提交时间', 'submittedAt'],
-        ['审核完成时间', 'reviewedAt'],
-        ...(dto.latestAudit.rejectReason ? [['驳回原因', 'rejectReason'] as [string, string]] : []),
-      ]),
+      ...summarizeAudit(dto.latestAudit, '审核结果', '审核完成时间'),
     ],
     jobSummaryItems: [
       { label: '职位数量', value: `${dto.jobCount} 个` },
@@ -391,7 +395,7 @@ function mapJobRow(dto: AdminJobEntityListItemDto): JobEntityRow {
     jobStatus: toStatusViewModel(dto.status),
     auditSummary: dto.auditTaskId ? `审核任务 ${dto.auditTaskId}` : '暂无审核任务',
     applicationSummary: `${dto.applicationCount} 条投递`,
-    latestUpdatedAt: dto.latestUpdatedAt,
+    latestUpdatedAt: formatAdminDateTime(dto.latestUpdatedAt),
   };
 }
 
@@ -409,12 +413,7 @@ function mapJobDetail(dto: AdminJobEntityDetailDto): JobEntityDetail {
     auditSummaryItems: [
       { label: '职位状态', value: dto.status },
       { label: '审核任务', value: displayValue(dto.auditTaskId) },
-      ...summarizeRecord(dto.latestAudit, [
-        ['审核状态', 'status'],
-        ['提交时间', 'submittedAt'],
-        ['审核完成时间', 'reviewedAt'],
-        ...(dto.latestAudit.rejectReason ? [['驳回原因', 'rejectReason'] as [string, string]] : []),
-      ]),
+      ...summarizeAudit(dto.latestAudit, '审核状态', '审核完成时间'),
     ],
     applicationSummaryItems: [
       { label: '投递数量', value: `${dto.applicationCount} 条` },

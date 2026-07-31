@@ -7,6 +7,7 @@ import {
   type JobPostingAuditStatusCountsDto,
 } from '@nuanyi/shared-kernel';
 import { canUseAuditReviewPermission, type AdminPermissionSession } from '../shared/admin-permission-facade';
+import { formatAdminDateTime } from '../shared/admin-date-time';
 import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 import {
   JobAuditApiError,
@@ -98,31 +99,6 @@ export type JobAuditListResult = {
 export type JobAuditTabKey = 'pending' | 'all' | 'approved' | 'rejected';
 
 export type { JobPostingAuditLogDetailDto, JobPostingAuditTaskDetailDto, JobPostingAuditTaskDto } from './job-audit-client';
-
-function padDatePart(value: number) {
-  return String(value).padStart(2, '0');
-}
-
-function formatBusinessDateTime(value?: string) {
-  if (!value) {
-    return '-';
-  }
-
-  const date = new Date(value);
-  if (!Number.isNaN(date.getTime())) {
-    return [
-      date.getFullYear(),
-      padDatePart(date.getMonth() + 1),
-      padDatePart(date.getDate()),
-    ].join('-') + ` ${[
-      padDatePart(date.getHours()),
-      padDatePart(date.getMinutes()),
-      padDatePart(date.getSeconds()),
-    ].join(':')}`;
-  }
-
-  return value.replace('T', ' ').replace(/\.\d{3}Z$/, '').replace(/Z$/, '');
-}
 
 function getAuditStatus(task: JobPostingAuditTaskDto): JobAuditStatus {
   const value = String(task.auditStatus ?? task.status);
@@ -243,8 +219,8 @@ export function mapJobPostingAuditTaskForDisplay(task: JobPostingAuditTaskDto): 
     companyName: safelyDecodeDisplayText(task.companyName),
     auditStatus: getAuditStatus(task),
     listingStatus: getListingStatus(task.listingStatus ?? task.status),
-    submittedAt: formatBusinessDateTime(task.submittedAt),
-    latestUpdatedAt: formatBusinessDateTime(task.latestUpdatedAt ?? task.submittedAt),
+    submittedAt: formatAdminDateTime(task.submittedAt),
+    latestUpdatedAt: formatAdminDateTime(task.latestUpdatedAt ?? task.submittedAt),
     riskResult: task.riskResult ?? '暂无风控结果',
   };
 }
@@ -284,7 +260,7 @@ export function mapJobPostingAuditLogForDisplay(
     },
     logs: detail.logs.map((log) => ({
       operation: log.operation ?? '-',
-      time: formatBusinessDateTime(log.time),
+      time: formatAdminDateTime(log.time),
       remark: log.remark || '-',
     })),
     pagination: {

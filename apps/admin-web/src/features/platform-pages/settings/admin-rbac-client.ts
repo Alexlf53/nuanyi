@@ -3,6 +3,7 @@
 import { PermissionType, PlatformPermissionCode, platformPermissionDefinitions } from '@nuanyi/shared-kernel';
 import type { AdminRoleDto, AdminRoleListDto, AdminRoleUpdateDto } from '@nuanyi/shared-kernel';
 import { requestAdminJson } from '../shared/admin-api-client';
+import { formatAdminDateTime } from '../shared/admin-date-time';
 
 export type AdminRoleViewModel = {
   key: string;
@@ -87,7 +88,7 @@ function toRoleViewModel(role: AdminRoleDto): AdminRoleViewModel {
     scope: role.scopeLabel || '未配置',
     scopeLabel: role.scopeLabel,
     permissionCodes: role.permissionCodes as PlatformPermissionCode[],
-    updatedAt: role.updatedAtLabel || '-',
+    updatedAt: formatAdminDateTime(role.updatedAtLabel),
   };
 }
 

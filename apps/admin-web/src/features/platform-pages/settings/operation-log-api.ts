@@ -1,6 +1,7 @@
 'use client';
 
 import { requestAdminJson } from '../shared/admin-api-client';
+import { formatAdminDateTime } from '../shared/admin-date-time';
 
 const OPERATION_LOG_API_BASE_PATH = '/api/v1';
 const OPERATION_LOG_ENDPOINT = '/admin/settings/operation-logs';
@@ -57,20 +58,6 @@ export type OperationLogList = {
 const DEFAULT_OPERATION_LOG_PAGE = 1;
 const DEFAULT_OPERATION_LOG_PAGE_SIZE = 20;
 
-function formatOperationLogTime(value: string) {
-  const date = new Date(value);
-
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0'),
-  ].join('-') + ` ${[
-    String(date.getHours()).padStart(2, '0'),
-    String(date.getMinutes()).padStart(2, '0'),
-    String(date.getSeconds()).padStart(2, '0'),
-  ].join(':')}`;
-}
-
 export class OperationLogApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -110,7 +97,7 @@ function mapOperationLogRow(item: OperationLogListItemDto): OperationLogRow {
     beforeStatus: item.beforeStatus ?? '-',
     afterStatus: item.afterStatus ?? '-',
     result: item.result,
-    createdAt: formatOperationLogTime(item.operatedAt),
+    createdAt: formatAdminDateTime(item.operatedAt),
   };
 }
 

@@ -3,6 +3,7 @@
 import { Button, Space, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { requestAdminResponse } from './admin-api-client';
+import { formatAdminDateTime } from './admin-date-time';
 
 const { Text } = Typography;
 
@@ -33,7 +34,7 @@ export function AdminSafeMaterialPreview({ material }: AdminSafeMaterialPreviewP
   const detailItems = [
     material.mimeType ? `类型：${material.mimeType}` : null,
     material.fileSizeText ? `大小：${material.fileSizeText}` : null,
-    material.uploadedAt ? `上传时间：${material.uploadedAt}` : null,
+    material.uploadedAt ? `上传时间：${formatAdminDateTime(material.uploadedAt)}` : null,
   ].filter(Boolean);
 
   async function openMaterial() {

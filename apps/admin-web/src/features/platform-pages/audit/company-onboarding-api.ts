@@ -9,6 +9,7 @@ import {
 import {
   requestAdminJson,
 } from '../shared/admin-api-client';
+import { formatAdminDateTime } from '../shared/admin-date-time';
 import type {
   AccessibilityTag,
   CompanyIndustry,
@@ -270,39 +271,8 @@ function getCompanyNature(value: string): CompanyNature {
   return companyNatureValues.find((item) => item === value) ?? '其他';
 }
 
-function padDatePart(value: number) {
-  return String(value).padStart(2, '0');
-}
-
-function formatBusinessDateTime(value?: string) {
-  if (!value) {
-    return '-';
-  }
-
-  const date = new Date(value);
-  if (!Number.isNaN(date.getTime())) {
-    return [
-      date.getFullYear(),
-      padDatePart(date.getMonth() + 1),
-      padDatePart(date.getDate()),
-    ].join('-') + ` ${[
-      padDatePart(date.getHours()),
-      padDatePart(date.getMinutes()),
-      padDatePart(date.getSeconds()),
-    ].join(':')}`;
-  }
-
-  const normalized = value.replace('T', ' ').replace(/\.\d{3}Z$/, '').replace(/Z$/, '');
-  const matched = normalized.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})(?::(\d{2}))?/);
-  if (matched) {
-    return `${matched[1]} ${matched[2]}:${matched[3] ?? '00'}`;
-  }
-
-  return value;
-}
-
 function getSubmittedDate(submittedAt: string) {
-  return formatBusinessDateTime(submittedAt).slice(0, 10);
+  return formatAdminDateTime(submittedAt).slice(0, 10);
 }
 
 function getFileName(file: FileAssetDto | undefined, fallback: string) {
@@ -375,7 +345,7 @@ function toCompanyOnboardingRow(task: CompanyOnboardingAuditTaskDto): CompanyOnb
     recruitmentContactMobile: task.recruitmentContactMobile,
     wechatId: fallback,
     contactEmail: fallback,
-    submittedAt: formatBusinessDateTime(task.submittedAt),
+    submittedAt: formatAdminDateTime(task.submittedAt),
     submittedDate: getSubmittedDate(task.submittedAt),
     status: getAuditStatus(task, auditPolicy),
     legalPerson: fallback,
@@ -408,7 +378,7 @@ function toCompanyOnboardingDetail(task: CompanyOnboardingAuditTaskDetailDto): C
     recruitmentContactMobile: company.recruitmentContactMobile,
     wechatId: company.wechatId ?? '未填写',
     contactEmail: company.contactEmail ?? '未填写',
-    submittedAt: formatBusinessDateTime(task.submittedAt),
+    submittedAt: formatAdminDateTime(task.submittedAt),
     submittedDate: getSubmittedDate(task.submittedAt),
     status: getAuditStatus(task, auditPolicy),
     legalPerson: company.legalPersonName,
@@ -459,7 +429,7 @@ function toCompanyOnboardingAuditLogDetail(
     },
     logs: detail.logs.map((log) => ({
       operation: log.operation ?? '-',
-      time: formatBusinessDateTime(log.time),
+      time: formatAdminDateTime(log.time),
       remark: truncateRemark(log.remark),
     })),
     pagination: {

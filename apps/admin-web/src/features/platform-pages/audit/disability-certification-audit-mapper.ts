@@ -1,4 +1,5 @@
 import { AuditStatus } from '@nuanyi/shared-kernel';
+import { formatAdminDateTime } from '../shared/admin-date-time';
 import type { ReviewLogDrawerDetail } from '../shared/review-log-drawer';
 import { disabilityCertificationStatusLabelMap } from './disability-certification-audit-policy';
 import type {
@@ -13,31 +14,6 @@ import type {
   DisabilityCertificationAuditTabKey,
   SharedDisabilityCertificationAuditStatus,
 } from './disability-certification-audit-types';
-
-function padDatePart(value: number) {
-  return String(value).padStart(2, '0');
-}
-
-export function formatBusinessDateTime(value?: string | null) {
-  if (!value) {
-    return '-';
-  }
-
-  const date = new Date(value);
-  if (!Number.isNaN(date.getTime())) {
-    return [
-      date.getFullYear(),
-      padDatePart(date.getMonth() + 1),
-      padDatePart(date.getDate()),
-    ].join('-') + ` ${[
-      padDatePart(date.getHours()),
-      padDatePart(date.getMinutes()),
-      padDatePart(date.getSeconds()),
-    ].join(':')}`;
-  }
-
-  return value.replace('T', ' ').replace(/\.\d{3}Z$/, '').replace(/Z$/, '');
-}
 
 export function toAuditStatus(
   status: SharedDisabilityCertificationAuditStatus | string,
@@ -114,7 +90,7 @@ export function mapListItemForDisplay(task: DisabilityCertificationAuditListItem
     disabilityCategory: task.disabilityType,
     disabilityLevel: task.disabilityLevel ?? '-',
     certificateValidUntil: '-',
-    submittedAt: formatBusinessDateTime(task.submittedAt),
+    submittedAt: formatAdminDateTime(task.submittedAt),
     status: toAuditStatus(task.status),
     reviewRemark: task.rejectReason ?? task.riskResult ?? '-',
   };
@@ -144,13 +120,13 @@ export function mapLogDetailForDisplay(
   const logItems = detail.logs.map((log) => ({
     key: log.logId,
     operation: log.operation,
-    time: formatBusinessDateTime(log.createdAt),
+    time: formatAdminDateTime(log.createdAt),
     remark: log.remark || '-',
   }));
   const historyItems = statusHistory.map((history) => ({
     key: `history-${history.historyId}`,
     operation: `状态变更：${disabilityCertificationStatusLabelMap[toAuditStatus(history.toStatus)]}`,
-    time: formatBusinessDateTime(history.createdAt),
+    time: formatAdminDateTime(history.createdAt),
     remark: history.remark || '-',
   }));
 

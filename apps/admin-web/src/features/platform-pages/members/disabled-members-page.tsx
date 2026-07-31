@@ -18,6 +18,7 @@ import {
   type DisabledMemberTierChangeLogList,
 } from './admin-disabled-member-client';
 import { AdminPageShell } from '../shared/admin-page-shell';
+import { formatAdminDateTime } from '../shared/admin-date-time';
 import { AdminErrorToast } from '../../admin-error-toast';
 
 const { Text } = Typography;
@@ -31,23 +32,6 @@ const defaultLogs: DisabledMemberTierChangeLogList = {
   items: [],
   pagination: { page: 1, pageSize: 10, totalItems: 0, totalPages: 0 },
 };
-
-function formatDateTime(value: string) {
-  const timestamp = Date.parse(value);
-  if (Number.isNaN(timestamp)) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  }).format(timestamp);
-}
 
 const memberColumns = (
   pendingUserId: string,
@@ -80,7 +64,7 @@ const memberColumns = (
   {
     title: '最近更新时间',
     dataIndex: 'latestUpdatedAt',
-    render: (value: string) => formatDateTime(value),
+    render: (value: string) => formatAdminDateTime(value),
   },
   {
     title: '操作',
@@ -114,7 +98,7 @@ const changeLogColumns: ColumnsType<DisabledMemberTierChangeLog> = [
   {
     title: '操作时间',
     dataIndex: 'operatedAt',
-    render: (value: string) => formatDateTime(value),
+    render: (value: string) => formatAdminDateTime(value),
   },
   {
     title: '变更前等级',
