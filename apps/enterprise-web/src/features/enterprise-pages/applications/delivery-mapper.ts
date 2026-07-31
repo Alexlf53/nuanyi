@@ -10,7 +10,6 @@ import {
 import type {
   DeliveryActionState,
   DeliveryActionType,
-  DeliveryAttachment,
   DeliveryDetailRecord,
   DeliveryRecord,
   DeliveryStatus,
@@ -32,10 +31,6 @@ export type DeliveryApiDetailDto = EnterpriseApplicationDetailDto & {
   interviewStatus?: InterviewStatus;
 };
 type DeliveryApiAvailableAction = EnterpriseApplicationAvailableActionDto;
-type DeliveryApiEducationExperience =
-  EnterpriseApplicationDetailDto['resumeSnapshot']['experienceSummary']['educationExperiences'][number];
-type DeliveryApiWorkExperience =
-  EnterpriseApplicationDetailDto['resumeSnapshot']['experienceSummary']['workExperiences'][number];
 
 const deliveryHighestEducationLegacyAliasMap = {
   中专: '中专/中技',
@@ -116,6 +111,7 @@ export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto
   return {
     deliveryId: applicationId,
     jobId: dto.job.jobId,
+    candidateId: resumeSummary.userId,
     candidateName: resumeSummary.name ?? '未命名求职者',
     mobile: resumeSummary.mobileMasked ?? '暂无联系方式',
     maskedMobile: resumeSummary.mobileMasked ?? '联系方式未授权',
@@ -146,13 +142,10 @@ export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto
     updatedAt: formatDeliveryTime(dto.updatedAt),
     accessibilityTags: [],
     skills: [],
-    educationSummary: normalizeDeliveryHighestEducation(resumeSummary.highestEducation),
-    workSummary: normalizeDeliveryWorkYears(resumeSummary.workYears),
     contactVisibilityNote: '联系方式按授权脱敏展示。',
     latestNote: '真实状态历史同步后展示。',
     statusNote: getDeliveryStatusNote(rawStatus),
     statusHistorySummary: [],
-    attachments: [],
     interviewResultSummary: dto.interviewResultSummary
       ? {
         status: dto.interviewResultSummary.status,
@@ -165,48 +158,10 @@ export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto
 
 export function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): DeliveryDetailRecord {
   const record = fromEnterpriseApplicationListItemDto(dto);
-  const snapshot = dto.resumeSnapshot;
-  const basicInfo = snapshot?.basicInfo;
-  const disabilityInfo = snapshot?.disabilityInfo;
-  const expectation = snapshot?.jobExpectations?.[0];
-  const experienceSummary = snapshot?.experienceSummary;
-  const educationSummary = formatEducationSummary(experienceSummary?.educationExperiences);
-  const workSummary = formatWorkSummary(experienceSummary?.workExperiences);
   const latestHistory = dto.statusHistory?.[dto.statusHistory.length - 1];
 
   return {
     ...record,
-    candidateId: snapshot.userId,
-    jobExpectations: snapshot.jobExpectations,
-    candidateName: snapshot?.name ?? basicInfo?.name ?? record.candidateName,
-    avatarUrl: basicInfo?.avatarUrl,
-    mobile: basicInfo?.mobile ?? snapshot?.mobileMasked ?? basicInfo?.mobileMasked ?? record.mobile,
-    maskedMobile: snapshot?.mobileMasked ?? basicInfo?.mobileMasked ?? record.maskedMobile,
-    gender: basicInfo?.gender ?? '未填写',
-    wechat: basicInfo?.wechat ?? '未填写',
-    birthMonth: basicInfo?.birthMonth ?? '未填写',
-    city: expectation?.cities?.join(' ') || record.city,
-    resumeEducation: normalizeDeliveryHighestEducation(basicInfo?.highestEducation) ?? record.resumeEducation,
-    resumeExperience: normalizeDeliveryWorkYears(basicInfo?.workYears) ?? record.resumeExperience,
-    disabilityInfo: [disabilityInfo?.disabilityType, disabilityInfo?.disabilityLevel].filter(Boolean).join(' / ') || '未填写',
-    disabilityType: disabilityInfo?.disabilityType ?? '未填写',
-    disabilityLevel: disabilityInfo?.disabilityLevel ?? '未填写',
-    certificationStatus: disabilityInfo?.disabilityAuthStatus ?? '未填写',
-    expectedPosition: expectation?.title ?? record.expectedPosition,
-    expectedCity: expectation?.cities?.join('、') || record.expectedCity,
-    expectedSalary: expectation?.salaryExpectation ?? record.expectedSalary,
-    expectedIndustries: expectation?.industries ?? [],
-    accessibilityTags: snapshot?.accessibilityTags ?? [],
-    skills: experienceSummary?.skills ?? [],
-    educationSummary,
-    workSummary,
-    attachments: (snapshot?.attachments ?? []).map<DeliveryAttachment>((attachment) => ({
-      attachmentId: attachment.attachmentId,
-      fileName: attachment.fileName,
-    })),
-    attachmentResumeName: snapshot?.attachments?.[0]?.fileName ?? record.attachmentResumeName,
-    attachmentResumeId: snapshot?.attachments?.[0]?.attachmentId,
-    contactVisibilityNote: '联系方式按授权脱敏展示；敏感证件信息不进入企业端展示模型。',
     latestNote: latestHistory?.remark ?? '暂无最新备注。',
     latestInterviewRemark: dto.interviewStatus ? latestHistory?.remark : undefined,
     statusNote: getDeliveryStatusNote(dto.status ?? ApplicationStatus.Submitted),
@@ -297,26 +252,6 @@ function getReadableDeliveryStatus(status: ApplicationStatus): string {
           : getDeliveryDisplayStatus(status) === ApplicationStatus.Submitted
             ? '已投递'
             : '已查看';
-}
-
-function formatEducationSummary(experiences: DeliveryApiEducationExperience[] | undefined): string {
-  if (!experiences?.length) {
-    return '未填写';
-  }
-
-  return experiences
-    .map((item) => [item.school, item.major, item.degree].filter(Boolean).join(' · '))
-    .join('；');
-}
-
-function formatWorkSummary(experiences: DeliveryApiWorkExperience[] | undefined): string {
-  if (!experiences?.length) {
-    return '未填写';
-  }
-
-  return experiences
-    .map((item) => [item.company, item.title, item.description].filter(Boolean).join(' · '))
-    .join('；');
 }
 
 function formatDeliveryTime(value: string | undefined): string {

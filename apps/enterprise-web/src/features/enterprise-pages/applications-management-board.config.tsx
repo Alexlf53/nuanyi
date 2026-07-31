@@ -1,13 +1,10 @@
 import {
   CalendarOutlined,
-  EyeOutlined,
-  FileDoneOutlined,
   FileSearchOutlined,
   ReloadOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
 import {
-  Avatar,
   Button,
   Card,
   Drawer,
@@ -22,16 +19,18 @@ import {
   Select,
   Space,
   Timeline,
+  Tabs,
   Typography,
   type FormInstance,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { ReactNode } from 'react';
-import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
+import { ApplicationStatus } from '@nuanyi/shared-kernel';
 
 import { EnterpriseDetailLoading } from '../enterprise-shell/enterprise-loading-state';
-import { ResumeContactRevealField } from './resume-contact-reveal-field';
 import { EnterpriseDateFilter } from './filters/enterprise-time-filter';
+import { TalentSearchResumeContent } from './talent-search/talent-search-resume-drawer';
+import type { TalentSearchResumeRecord } from './talent-search/talent-search-resume-adapter';
 
 import {
   deliveryActionReadinessCopy,
@@ -349,18 +348,13 @@ export function renderApplicationsTableEmpty(input: {
   );
 }
 
-export function renderDeliveryDetailContent(input: {
+export function renderDeliveryApplicationContent(input: {
   detailDelivery?: DeliveryDetailRecord;
   detailErrorMessage?: string;
   detailLoading: boolean;
   activeDeliveryId?: string;
   runningActionKey?: string;
   onReloadDetail: (deliveryId: string) => Promise<void>;
-  downloadingAttachmentId?: string;
-  onDownloadAttachment: (attachmentId: string) => Promise<void>;
-  onRevealContact: (candidateId: string, field: 'mobile' | 'wechat') => Promise<string>;
-  onClose: () => void;
-  onAction: (record: DeliveryRecord, actionType: DeliveryActionType) => Promise<void>;
 }) {
   const { detailDelivery } = input;
   if (input.detailLoading) {
@@ -386,111 +380,8 @@ export function renderDeliveryDetailContent(input: {
     return <Empty description="暂无简历详情" image={Empty.PRESENTED_IMAGE_DEFAULT} />;
   }
 
-  const attachmentResumeId = detailDelivery.attachmentResumeId;
-  const attachments = detailDelivery.attachments.length
-    ? detailDelivery.attachments
-    : attachmentResumeId && detailDelivery.attachmentResumeName
-      ? [{ attachmentId: attachmentResumeId, fileName: detailDelivery.attachmentResumeName }]
-      : [];
-
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
-      <DeliveryDetailSection title="基础信息">
-        <Descriptions column={2} size="small">
-          <Descriptions.Item label="头像">
-            {detailDelivery.avatarUrl ? <Avatar src={detailDelivery.avatarUrl} alt={`${detailDelivery.candidateName}头像`} /> : '暂无头像'}
-          </Descriptions.Item>
-          <Descriptions.Item label="姓名">{detailDelivery.candidateName}</Descriptions.Item>
-          <Descriptions.Item label="手机号">
-            <ResumeContactRevealField
-              label="手机号"
-              value={detailDelivery.mobile}
-              onReveal={() => input.onRevealContact(detailDelivery.candidateId, 'mobile')}
-            />
-          </Descriptions.Item>
-          <Descriptions.Item label="性别">{detailDelivery.gender}</Descriptions.Item>
-          <Descriptions.Item label="微信号">
-            <ResumeContactRevealField
-              label="微信号"
-              value={detailDelivery.wechat}
-              onReveal={() => input.onRevealContact(detailDelivery.candidateId, 'wechat')}
-            />
-          </Descriptions.Item>
-          <Descriptions.Item label="出生年月">{detailDelivery.birthMonth}</Descriptions.Item>
-          <Descriptions.Item label="工作经验">{detailDelivery.resumeExperience}</Descriptions.Item>
-          <Descriptions.Item label="最高学历">{detailDelivery.resumeEducation}</Descriptions.Item>
-        </Descriptions>
-      </DeliveryDetailSection>
-
-      <DeliveryDetailSection title="求职期望">
-        {detailDelivery.jobExpectations.length ? detailDelivery.jobExpectations.map((expectation) => (
-          <Descriptions key={expectation.expectationId} column={2} size="small">
-            <Descriptions.Item label="期望职位">{expectation.title}</Descriptions.Item>
-            <Descriptions.Item label="期望城市">{expectation.cities.join('、')}</Descriptions.Item>
-            <Descriptions.Item label="期望薪资">{expectation.salaryExpectation}</Descriptions.Item>
-            <Descriptions.Item label="期望行业">{expectation.industries?.join('、')}</Descriptions.Item>
-          </Descriptions>
-        )) : <Typography.Text type="secondary">暂无求职期望</Typography.Text>}
-      </DeliveryDetailSection>
-
-      <DeliveryDetailSection title="教育经历">
-        <Descriptions column={1} size="small">
-          <Descriptions.Item label="教育经历">{detailDelivery.educationSummary}</Descriptions.Item>
-        </Descriptions>
-      </DeliveryDetailSection>
-
-      <DeliveryDetailSection title="工作经历">
-        <Descriptions column={1} size="small">
-          <Descriptions.Item label="工作经历">{detailDelivery.workSummary}</Descriptions.Item>
-        </Descriptions>
-      </DeliveryDetailSection>
-
-      <DeliveryDetailSection title="技能 / 个人优势">
-        <Descriptions column={1} size="small">
-          <Descriptions.Item label="技能 / 个人优势">{detailDelivery.skills.join('、') || '暂无'}</Descriptions.Item>
-        </Descriptions>
-      </DeliveryDetailSection>
-
-      <DeliveryDetailSection title="残障认证">
-        <Descriptions column={1} size="small">
-          <Descriptions.Item label="认证状态">{detailDelivery.certificationStatus}</Descriptions.Item>
-          <Descriptions.Item label="残障类别">{detailDelivery.disabilityType}</Descriptions.Item>
-          <Descriptions.Item label="残障等级">{detailDelivery.disabilityLevel}</Descriptions.Item>
-        </Descriptions>
-      </DeliveryDetailSection>
-
-      {detailDelivery.interviewResultSummary ? (
-        <DeliveryDetailSection title="面试结果">
-          <Descriptions column={2} size="small">
-            <Descriptions.Item label="结果">
-              {detailDelivery.interviewResultSummary.status === InterviewStatus.Passed ? '面试通过' : '暂未通过'}
-            </Descriptions.Item>
-            <Descriptions.Item label="结束时间">{detailDelivery.interviewResultSummary.concludedAt}</Descriptions.Item>
-            <Descriptions.Item label="结果备注" span={2}>
-              {detailDelivery.interviewResultSummary.remark ?? '暂无备注'}
-            </Descriptions.Item>
-          </Descriptions>
-        </DeliveryDetailSection>
-      ) : null}
-
-      <DeliveryDetailSection title="附件简历">
-        {attachments.length ? attachments.map((attachment) => (
-          <Flex key={attachment.attachmentId} align="center" justify="space-between" gap={12} wrap>
-            <Space>
-              <FileDoneOutlined />
-              <Typography.Text>{attachment.fileName}</Typography.Text>
-            </Space>
-            <Button
-              loading={input.downloadingAttachmentId === attachment.attachmentId}
-              onClick={() => void input.onDownloadAttachment(attachment.attachmentId)}
-              icon={<EyeOutlined />}
-            >
-              下载附件
-            </Button>
-          </Flex>
-        )) : <Typography.Text type="secondary">暂无附件简历</Typography.Text>}
-      </DeliveryDetailSection>
-
       <DeliveryDetailSection title="投递职位信息">
         <Descriptions column={2} size="small">
           <Descriptions.Item label="投递职位">{detailDelivery.jobTitle}</Descriptions.Item>
@@ -502,7 +393,7 @@ export function renderDeliveryDetailContent(input: {
         </Descriptions>
       </DeliveryDetailSection>
 
-      <DeliveryDetailSection title="状态来源与处理历史">
+      <DeliveryDetailSection title="处理记录">
         {detailDelivery.statusHistorySummary.length > 0 ? (
           <Timeline
             items={detailDelivery.statusHistorySummary.map((item) => ({
@@ -534,20 +425,18 @@ export function renderApplicationsDetailDrawer(input: {
   activeDeliveryId?: string;
   runningActionKey?: string;
   onReloadDetail: (deliveryId: string) => Promise<void>;
-  downloadingAttachmentId?: string;
-  onDownloadAttachment: (attachmentId: string) => Promise<void>;
-  onRevealContact: (candidateId: string, field: 'mobile' | 'wechat') => Promise<string>;
+  resume?: TalentSearchResumeRecord;
+  resumeLoading: boolean;
+  resumeErrorMessage?: string;
+  onReloadResume: (candidateId: string) => Promise<void>;
   onClose: () => void;
   onAction: (record: DeliveryRecord, actionType: DeliveryActionType) => Promise<void>;
 }) {
+  const detailCandidateId = input.detailDelivery?.candidateId;
+
   return (
     <Drawer
-      title={
-        <Flex justify="space-between" align="center" gap={16} wrap>
-          <Typography.Text strong>简历详情</Typography.Text>
-          {input.detailDelivery ? <DeliveryStatusText status={input.detailDelivery.status} /> : null}
-        </Flex>
-      }
+      title={<Typography.Text strong>详情</Typography.Text>}
       open={input.open}
       width={760}
       destroyOnHidden
@@ -567,7 +456,24 @@ export function renderApplicationsDetailDrawer(input: {
       loading={input.detailLoading}
       onClose={input.onClose}
     >
-      {renderDeliveryDetailContent(input)}
+      <Tabs
+        defaultActiveKey="resume"
+        items={[{
+          key: 'resume',
+          label: '简历信息',
+          children: input.resumeLoading ? <EnterpriseDetailLoading /> : input.resumeErrorMessage ? (
+            <Empty description={input.resumeErrorMessage}>
+              {detailCandidateId ? (
+                <Button onClick={() => void input.onReloadResume(detailCandidateId)}>重试</Button>
+              ) : null}
+            </Empty>
+          ) : input.resume ? <TalentSearchResumeContent resume={input.resume} /> : <Empty description="暂无简历详情" />,
+        }, {
+          key: 'application',
+          label: '投递信息',
+          children: renderDeliveryApplicationContent(input),
+        }]}
+      />
     </Drawer>
   );
 }

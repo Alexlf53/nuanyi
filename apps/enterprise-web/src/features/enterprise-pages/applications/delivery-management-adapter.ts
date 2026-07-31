@@ -11,7 +11,6 @@ import {
   ensureEnterpriseDeliverySessionContext,
   getEnterpriseDeliveryFromApi,
   listEnterpriseDeliveriesFromApi,
-  revealEnterpriseDeliveryContact,
 } from './delivery-api-client';
 
 export type {
@@ -80,13 +79,4 @@ export async function getEnterpriseDelivery(
 ): Promise<DeliveryDetailRecord> {
   ensureEnterpriseDeliverySessionContext(sessionContext);
   return getEnterpriseDeliveryFromApi(deliveryId, sessionContext);
-}
-
-export async function revealEnterpriseDeliveryContactValue(
-  candidateId: string,
-  field: 'mobile' | 'wechat',
-  sessionContext?: EnterpriseDeliverySessionContext,
-): Promise<string> {
-  ensureEnterpriseDeliverySessionContext(sessionContext);
-  return revealEnterpriseDeliveryContact(candidateId, field, sessionContext);
 }

@@ -1,4 +1,4 @@
-import { ApplicationStatus, InterviewStatus, type ResumeJobExpectationDto } from '@nuanyi/shared-kernel';
+import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
 
 export type DeliveryStatus = ApplicationStatus;
 
@@ -14,11 +14,6 @@ export interface DeliveryActionState {
 export interface DeliveryRecordInterviewState {
   label: string;
   source: 'application' | 'interview';
-}
-
-export interface DeliveryAttachment {
-  attachmentId: string;
-  fileName: string;
 }
 
 export interface DeliveryInterviewResultSummary {
@@ -56,6 +51,7 @@ export interface DeliveryListQuery {
 export interface DeliveryRecord {
   deliveryId: string;
   jobId: string;
+  candidateId: string;
   candidateName: string;
   avatarUrl?: string;
   mobile: string;
@@ -87,10 +83,6 @@ export interface DeliveryRecord {
   updatedAt: string;
   accessibilityTags: string[];
   skills: string[];
-  educationSummary: string;
-  workSummary: string;
-  attachmentResumeName?: string;
-  attachmentResumeId?: string;
   contactVisibilityNote: string;
   latestNote: string;
   statusNote?: string;
@@ -98,7 +90,6 @@ export interface DeliveryRecord {
   interviewScheduledAt?: string;
   interviewResultAt?: string;
   interviewResultSummary?: DeliveryInterviewResultSummary;
-  attachments: DeliveryAttachment[];
   statusHistorySummary: Array<{
     historyId: string;
     fromStatus: string;
@@ -110,10 +101,7 @@ export interface DeliveryRecord {
   }>;
 }
 
-export interface DeliveryDetailRecord extends DeliveryRecord {
-  candidateId: string;
-  jobExpectations: ResumeJobExpectationDto[];
-}
+export type DeliveryDetailRecord = DeliveryRecord;
 
 export interface DeliveryListResult {
   items: DeliveryRecord[];

@@ -1,14 +1,9 @@
-import type {
-  EnterpriseResumeContactField,
-  EnterpriseResumeContactRevealResponseDto,
-  JobPostingDto,
-} from '@nuanyi/shared-kernel';
+import type { JobPostingDto } from '@nuanyi/shared-kernel';
 
 import type { EnterpriseDeliverySessionContext, DeliveryDetailRecord, DeliveryListQuery, DeliveryListResult, DeliveryRecord } from './delivery-contract';
 import type { DeliveryApiDetailDto, DeliveryApiListItemDto } from './delivery-mapper';
 import { fromEnterpriseApplicationDetailDto, fromEnterpriseApplicationListItemDto } from './delivery-mapper';
 import {
-  requestEnterpriseApiFile,
   requestEnterpriseApiData,
   requestEnterpriseApiDataWithError,
 } from '../../enterprise-session/enterprise-api-transport';
@@ -21,8 +16,6 @@ interface DeliveryApiListData {
     pageSize?: number;
   };
 }
-
-const enterpriseDeliveryContactReadErrorMessage = '联系方式读取失败，请稍后重试。';
 
 export function ensureEnterpriseDeliverySessionContext(
   sessionContext: EnterpriseDeliverySessionContext | undefined,
@@ -83,45 +76,6 @@ export async function getEnterpriseDeliveryJobAddress(
     },
   );
   return job.address;
-}
-
-export async function revealEnterpriseDeliveryContact(
-  candidateId: string,
-  field: EnterpriseResumeContactField,
-  sessionContext: EnterpriseDeliverySessionContext,
-): Promise<string> {
-  const result = await requestEnterpriseApiData<EnterpriseResumeContactRevealResponseDto>(
-    `/enterprise/candidates/${encodeURIComponent(candidateId)}/contact?field=${field}`,
-    {
-      method: 'GET',
-      cache: 'no-store',
-      fallbackMessage: enterpriseDeliveryContactReadErrorMessage,
-      sessionContext,
-    },
-  );
-  return result.value;
-}
-
-export async function downloadEnterpriseDeliveryAttachment(
-  attachmentId: string,
-  sessionContext: EnterpriseDeliverySessionContext,
-): Promise<Blob> {
-  const data = await requestEnterpriseApiData<{ attachmentId: string; downloadUrl: string }>(
-    `/enterprise/applications/attachments/${encodeURIComponent(attachmentId)}/download`,
-    {
-      method: 'GET',
-      cache: 'no-store',
-      fallbackMessage: '附件下载暂不可用，请稍后重试。',
-      sessionContext,
-    },
-  );
-
-  return requestEnterpriseApiFile(data.downloadUrl, {
-    method: 'GET',
-    cache: 'no-store',
-    fallbackMessage: '附件下载暂不可用，请稍后重试。',
-    sessionContext,
-  });
 }
 
 export function buildEnterpriseDeliveryApiListQuery(query: DeliveryListQuery): URLSearchParams {

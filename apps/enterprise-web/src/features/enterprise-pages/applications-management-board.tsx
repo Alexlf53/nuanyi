@@ -19,7 +19,6 @@ import {
   deliveryResumeFieldLabels,
   getEnterpriseDelivery,
   listEnterpriseDeliveries,
-  revealEnterpriseDeliveryContactValue,
   prepareEnterpriseDeliveryAction,
   type DeliveryActionType,
   type DeliveryDetailRecord,
@@ -27,10 +26,7 @@ import {
   type DeliveryInterviewMethod,
   type DeliveryRecord,
 } from './applications/delivery-management-adapter';
-import {
-  downloadEnterpriseDeliveryAttachment,
-  getEnterpriseDeliveryJobAddress,
-} from './applications/delivery-api-client';
+import { getEnterpriseDeliveryJobAddress } from './applications/delivery-api-client';
 import {
   buildDeliveryActionKey,
   createApplicationsColumns,
@@ -48,6 +44,10 @@ import {
   getDeliveryActionSuccessMessage,
 } from './applications/delivery-management-adapter';
 import { useEnterpriseListRequestSequence } from './list-request-sequence';
+import {
+  getTalentSearchResume,
+  type TalentSearchResumeRecord,
+} from './talent-search/talent-search-resume-adapter';
 
 export function ApplicationsManagementBoard({ session }: { session: EnterpriseSession }) {
   const [messageApi, messageContextHolder] = message.useMessage();
@@ -61,6 +61,9 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailDelivery, setDetailDelivery] = useState<DeliveryDetailRecord>();
+  const [detailResume, setDetailResume] = useState<TalentSearchResumeRecord>();
+  const [detailResumeLoading, setDetailResumeLoading] = useState(false);
+  const [detailResumeErrorMessage, setDetailResumeErrorMessage] = useState<string>();
   const [listErrorMessage, setListErrorMessage] = useState<string>();
   const [detailErrorMessage, setDetailErrorMessage] = useState<string>();
   const [activeDeliveryId, setActiveDeliveryId] = useState<string>();
@@ -68,7 +71,6 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [inviteTarget, setInviteTarget] = useState<DeliveryRecord>();
   const [inviteInterviewMethod, setInviteInterviewMethod] = useState<DeliveryInterviewMethod>('online');
-  const [downloadingAttachmentId, setDownloadingAttachmentId] = useState<string>();
   const { beginRequest, invalidate, isLatestRequest } = useEnterpriseListRequestSequence();
 
   async function loadDeliveries(
@@ -113,9 +115,13 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
     setDetailOpen(true);
     setDetailLoading(true);
     setDetailDelivery(undefined);
+    setDetailResume(undefined);
+    setDetailResumeErrorMessage(undefined);
     setDetailErrorMessage(undefined);
     try {
-      setDetailDelivery(await getEnterpriseDelivery(deliveryId, sessionContext));
+      const delivery = await getEnterpriseDelivery(deliveryId, sessionContext);
+      setDetailDelivery(delivery);
+      void loadDetailResume(delivery.candidateId);
     } catch (error) {
       const readableError = getReadableBoardError(error, '简历详情暂不可用，请稍后重试');
       setDetailDelivery(undefined);
@@ -142,22 +148,14 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
     await openDetailDrawerById(record.deliveryId);
   }
 
-  async function handleDownloadAttachment(attachmentId: string) {
-    setDownloadingAttachmentId(attachmentId);
-    try {
-      const blob = await downloadEnterpriseDeliveryAttachment(attachmentId, sessionContext);
-      const objectUrl = URL.createObjectURL(blob);
-      window.open(objectUrl, '_blank', 'noopener,noreferrer');
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
-    } catch (error) {
-      messageApi.error(getReadableBoardError(error, '附件下载暂不可用，请稍后重试'));
-    } finally {
-      setDownloadingAttachmentId(undefined);
-    }
-  }
-
-  async function handleRevealContact(candidateId: string, field: 'mobile' | 'wechat') {
-    return revealEnterpriseDeliveryContactValue(candidateId, field, sessionContext);
+  function loadDetailResume(candidateId: string) {
+    setDetailResumeLoading(true);
+    setDetailResume(undefined);
+    setDetailResumeErrorMessage(undefined);
+    return getTalentSearchResume(candidateId)
+      .then(setDetailResume)
+      .catch((error: Error) => setDetailResumeErrorMessage(error.message))
+      .finally(() => setDetailResumeLoading(false));
   }
 
   async function handleDeliveryAction(record: DeliveryRecord, actionType: DeliveryActionType) {
@@ -334,9 +332,10 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
         activeDeliveryId,
         runningActionKey,
         onReloadDetail: openDetailDrawerById,
-        downloadingAttachmentId,
-        onDownloadAttachment: handleDownloadAttachment,
-        onRevealContact: handleRevealContact,
+        resume: detailResume,
+        resumeLoading: detailResumeLoading,
+        resumeErrorMessage: detailResumeErrorMessage,
+        onReloadResume: loadDetailResume,
         onClose: () => setDetailOpen(false),
         onAction: handleDeliveryAction,
       })}
