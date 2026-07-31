@@ -16,6 +16,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ApplicationStatus,
+  type EnterprisePublicTalentResumeDto,
   PlatformPermissionCode,
 } from '@nuanyi/shared-kernel';
 import { AdminInlineLoadingState } from '../shared/admin-loading-state';
@@ -33,6 +34,7 @@ import {
   LEAD_POOL_API_SOURCE,
   LEAD_POOL_SEARCH_TRIGGER,
   LEAD_POOL_TABLE_SCROLL_X,
+  applicationLeadResumeApi,
   getSafeLeadPoolActionErrorMessage,
   getSafeLeadPoolReadErrorMessage,
   leadPoolApi,
@@ -68,12 +70,16 @@ export function LeadsPage() {
   const { status: permissionStatus, canAccess } = useAdminRbacVisibility();
   const [rows, setRows] = useState<LeadPoolRow[]>([]);
   const [detail, setDetail] = useState<LeadPoolDetail | null>(null);
+  const [resume, setResume] = useState<EnterprisePublicTalentResumeDto | null>(null);
   const [listReadError, setListReadError] = useState<string | null>(null);
   const [detailReadError, setDetailReadError] = useState<string | null>(null);
+  const [resumeReadError, setResumeReadError] = useState<string | null>(null);
   const [detailLeadId, setDetailLeadId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [activeDetailTab, setActiveDetailTab] = useState<'resume' | 'records'>('resume');
   const [isDetailLoading, setIsDetailLoading] = useState(false);
+  const [isResumeLoading, setIsResumeLoading] = useState(false);
   const [isActionSubmitting, setIsActionSubmitting] = useState(false);
   const [actionLead, setActionLead] = useState<
     LeadPoolRow | LeadPoolDetail | null
@@ -195,8 +201,26 @@ export function LeadsPage() {
 
   const openDetail = (row: LeadPoolRow) => {
     setIsDetailOpen(true);
+    setActiveDetailTab('resume');
     setDetailLeadId(row.leadId);
     void loadDetail(row.leadId);
+    void loadResume(row.leadId);
+  };
+
+  const loadResume = async (leadId: string) => {
+    setIsResumeLoading(true);
+    setResume(null);
+    setResumeReadError(null);
+
+    try {
+      setResume(await applicationLeadResumeApi.get(leadId));
+    } catch (error) {
+      const errorMessage = getSafeLeadPoolReadErrorMessage(error, '简历详情加载失败，请稍后重试');
+      setResumeReadError(errorMessage);
+      messageApi.error(errorMessage);
+    } finally {
+      setIsResumeLoading(false);
+    }
   };
 
   const refreshDetail = async (leadId: string) => {
@@ -518,10 +542,18 @@ export function LeadsPage() {
         isOpen={isDetailOpen}
         isLoading={isDetailLoading}
         readError={detailReadError}
+        resume={resume}
+        isResumeLoading={isResumeLoading}
+        resumeReadError={resumeReadError}
+        activeTab={activeDetailTab}
+        onActiveTabChange={setActiveDetailTab}
         onClose={() => {
           setIsDetailOpen(false);
           setDetailLeadId(null);
           setDetailReadError(null);
+          setResumeReadError(null);
+          setResume(null);
+          setActiveDetailTab('resume');
         }}
       />
       <LeadPoolActionDialogs

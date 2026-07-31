@@ -1,5 +1,6 @@
 'use client';
 
+import type { EnterprisePublicTalentResumeDto } from '@nuanyi/shared-kernel';
 import {
   buildApplicationLeadListPath,
   type PageResponseDto,
@@ -123,3 +124,11 @@ const applicationLeadApi: LeadPoolApiAdapter = {
 };
 
 export const leadPoolApi: LeadPoolApiAdapter = applicationLeadApi;
+
+export const applicationLeadResumeApi = {
+  get(leadId: string) {
+    return requestJson<EnterprisePublicTalentResumeDto>(
+      `/admin/application-leads/${encodeURIComponent(leadId)}/resume`,
+    );
+  },
+};

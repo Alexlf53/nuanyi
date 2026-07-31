@@ -748,6 +748,50 @@ nextjs-static-indicator-toast-wrapper {
   padding: 20px;
 }
 
+.admin-lead-resume-section {
+  padding: 12px 14px 14px;
+  border: 1px solid #eef2f7;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.admin-lead-resume-section-title {
+  display: block;
+  margin-bottom: 12px;
+  color: #172033;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.admin-lead-resume-section-body,
+.admin-lead-resume-basic-fields,
+.admin-lead-resume-expectations {
+  min-width: 0;
+  width: 100%;
+}
+
+.admin-lead-resume-basic-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.admin-lead-resume-name {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+
+.admin-lead-resume-paragraph {
+  margin-top: 12px;
+}
+
+.admin-lead-resume-paragraph .ant-typography {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .admin-lead-plain-tag {
   background: #f3f6fb;
   border: 1px solid #e5eaf2;

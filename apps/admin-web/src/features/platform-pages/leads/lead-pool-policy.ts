@@ -5,6 +5,7 @@ export const LEAD_POOL_TABLE_SCROLL_X = 1760;
 export const leadPoolApiEndpoints = {
   list: 'GET /admin/application-leads',
   detail: 'GET /admin/application-leads/:leadId',
+  resume: 'GET /admin/application-leads/:leadId/resume',
 } as const;
 export const leadPoolActionEndpoints = {
   unifiedFollowup: 'POST /api/v1/admin/application-leads/applications/:applicationId/follow-up',
