@@ -1,4 +1,4 @@
-import { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
+import { ApplicationStatus, InterviewStatus, type ResumeJobExpectationDto } from '@nuanyi/shared-kernel';
 
 export type DeliveryStatus = ApplicationStatus;
 
@@ -104,7 +104,7 @@ export interface DeliveryRecord {
     fromStatus: string;
     toStatus: string;
     source: string;
-    operator: string;
+    operator?: string;
     remark: string;
     createdAt: string;
   }>;
@@ -112,6 +112,7 @@ export interface DeliveryRecord {
 
 export interface DeliveryDetailRecord extends DeliveryRecord {
   candidateId: string;
+  jobExpectations: ResumeJobExpectationDto[];
 }
 
 export interface DeliveryListResult {

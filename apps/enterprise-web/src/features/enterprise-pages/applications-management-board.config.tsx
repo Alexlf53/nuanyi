@@ -423,12 +423,14 @@ export function renderDeliveryDetailContent(input: {
       </DeliveryDetailSection>
 
       <DeliveryDetailSection title="求职期望">
-        <Descriptions column={2} size="small">
-          <Descriptions.Item label="期望职位">{detailDelivery.expectedPosition}</Descriptions.Item>
-          <Descriptions.Item label="期望城市">{detailDelivery.expectedCity}</Descriptions.Item>
-          <Descriptions.Item label="期望薪资">{detailDelivery.expectedSalary}</Descriptions.Item>
-          <Descriptions.Item label="期望行业">{detailDelivery.expectedIndustries.join('、') || '未填写'}</Descriptions.Item>
-        </Descriptions>
+        {detailDelivery.jobExpectations.length ? detailDelivery.jobExpectations.map((expectation) => (
+          <Descriptions key={expectation.expectationId} column={2} size="small">
+            <Descriptions.Item label="期望职位">{expectation.title}</Descriptions.Item>
+            <Descriptions.Item label="期望城市">{expectation.cities.join('、')}</Descriptions.Item>
+            <Descriptions.Item label="期望薪资">{expectation.salaryExpectation}</Descriptions.Item>
+            <Descriptions.Item label="期望行业">{expectation.industries?.join('、')}</Descriptions.Item>
+          </Descriptions>
+        )) : <Typography.Text type="secondary">暂无求职期望</Typography.Text>}
       </DeliveryDetailSection>
 
       <DeliveryDetailSection title="教育经历">

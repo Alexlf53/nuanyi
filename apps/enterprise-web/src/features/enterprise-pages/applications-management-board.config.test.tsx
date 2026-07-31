@@ -31,6 +31,13 @@ const delivery = {
   expectedCity: '杭州',
   expectedSalary: '6000-8000元/月',
   expectedIndustries: ['互联网/软件/信息技术'],
+  jobExpectations: [{
+    expectationId: 'expectation-1',
+    title: '客服专员',
+    cities: ['杭州'],
+    salaryExpectation: '6000-8000元/月',
+    industries: ['互联网/软件/信息技术'],
+  }],
   jobTitle: '客服专员',
   jobCity: '杭州',
   jobSalary: '6000-8000元/月',
@@ -87,6 +94,12 @@ const deliveryDetailDto = {
       cities: ['杭州'],
       salaryExpectation: '6000-8000元/月',
       industries: ['互联网/软件/信息技术'],
+    }, {
+      expectationId: 'expectation-2',
+      title: '运营专员',
+      cities: ['宁波'],
+      salaryExpectation: '7000-9000元/月',
+      industries: ['互联网/软件/信息技术'],
     }],
     experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] },
     accessibilityTags: [],
@@ -94,7 +107,14 @@ const deliveryDetailDto = {
     missingRequiredFields: [],
     updatedAt: '2026-07-30T02:00:00.000Z',
   },
-  statusHistory: [],
+  statusHistory: [{
+    historyId: 'history-1',
+    toStatus: 'viewed',
+    sourceType: 'enterprise',
+    operatorId: 'account-id-1',
+    operatorName: '企业招聘专员',
+    createdAt: '2026-07-30T03:00:00.000Z',
+  }],
 } as DeliveryApiDetailDto;
 
 test('收到的简历详情只展示指定简历字段与残障认证', () => {
@@ -108,6 +128,7 @@ test('收到的简历详情只展示指定简历字段与残障认证', () => {
       disabilityType: mappedDelivery.disabilityType,
       disabilityLevel: mappedDelivery.disabilityLevel,
       expectedIndustries: mappedDelivery.expectedIndustries,
+      jobExpectations: mappedDelivery.jobExpectations.map((expectation) => expectation.title),
     },
     {
       avatarUrl: 'https://cdn.example.com/avatar.png',
@@ -117,6 +138,7 @@ test('收到的简历详情只展示指定简历字段与残障认证', () => {
       disabilityType: '肢体残疾',
       disabilityLevel: '三级',
       expectedIndustries: ['互联网/软件/信息技术'],
+      jobExpectations: ['客服专员', '运营专员'],
     },
   );
 
@@ -146,6 +168,8 @@ test('收到的简历详情只展示指定简历字段与残障认证', () => {
   assert.match(markup, /aria-label="查看手机号"/);
   assert.match(markup, /aria-label="查看微信号"/);
   assert.equal(mappedDelivery.candidateId, 'user-1');
+  assert.equal(mappedDelivery.statusHistorySummary[0]?.operator, '企业招聘专员');
+  assert.match(markup, /运营专员/);
 });
 
 test('详情底部操作只保留不合适和邀约面试并使用指定视觉类型', () => {

@@ -28,12 +28,7 @@ export type DeliveryApiStatusSource = EnterpriseApplicationListItemDto['statusSo
 export type DeliveryApiListItemDto = EnterpriseApplicationListItemDto & {
   interviewStatus?: InterviewStatus;
 };
-export type DeliveryApiDetailDto = Omit<EnterpriseApplicationDetailDto, 'resumeSnapshot'> & {
-  resumeSnapshot: EnterpriseApplicationDetailDto['resumeSnapshot'] & {
-    basicInfo: EnterpriseApplicationDetailDto['resumeSnapshot']['basicInfo'] & {
-      avatarUrl?: string;
-    };
-  };
+export type DeliveryApiDetailDto = EnterpriseApplicationDetailDto & {
   interviewStatus?: InterviewStatus;
 };
 type DeliveryApiAvailableAction = EnterpriseApplicationAvailableActionDto;
@@ -182,6 +177,7 @@ export function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): D
   return {
     ...record,
     candidateId: snapshot.userId,
+    jobExpectations: snapshot.jobExpectations,
     candidateName: snapshot?.name ?? basicInfo?.name ?? record.candidateName,
     avatarUrl: basicInfo?.avatarUrl,
     mobile: basicInfo?.mobile ?? snapshot?.mobileMasked ?? basicInfo?.mobileMasked ?? record.mobile,
@@ -219,7 +215,7 @@ export function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): D
       fromStatus: item.fromStatus ? getReadableDeliveryStatus(item.fromStatus) : '初始状态',
       toStatus: item.toStatus ? getReadableDeliveryStatus(item.toStatus) : '未记录',
       source: formatStatusSource(item.sourceType),
-      operator: item.operatorId ?? '系统记录',
+      operator: item.operatorName,
       remark: item.remark ?? '暂无备注',
       createdAt: formatDeliveryTime(item.createdAt),
     })),

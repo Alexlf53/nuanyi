@@ -244,6 +244,8 @@ export function ApplicationsManagementBoard({ session }: { session: EnterpriseSe
           interviewMethod: values.interviewMethod,
           interviewLink: values.interviewLink,
           interviewLocation: values.interviewLocation,
+          contactName: values.contactName,
+          contactMobile: values.contactMobile,
           remark: values.remark,
         },
       );
