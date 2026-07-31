@@ -5,10 +5,12 @@ import { AdminRbacApplicationService } from './rbac.application-service';
 import type {
   AdminAccountCreateDto,
   AdminAccountListQueryDto,
+  AdminAccountNameUpdateDto,
   AdminAccountRoleReplaceDto,
   AdminAccountStatusUpdateDto,
 } from './rbac.dto';
 import { RequestContext } from '../../../foundation/auth/request-context';
+import { BadRequestException } from '@nestjs/common';
 
 @Controller('admin/settings/accounts')
 export class AdminAccountController {
@@ -54,6 +56,16 @@ export class AdminAccountController {
     return ok(await this.applicationService.replaceAccountRoles(targetAccountId, body, request.requestContext));
   }
 
+  @Put(':accountId/name')
+  @RequireRoutePermission('admin.settings.accounts.write')
+  async updateName(
+    @Param('accountId') targetAccountId: string,
+    @Req() request: { requestContext: RequestContext },
+    @Body() body: AdminAccountNameUpdateDto,
+  ) {
+    return ok(await this.applicationService.updateAccountName(targetAccountId, requireAccountNameUpdateBody(body), request.requestContext));
+  }
+
   @Patch(':accountId/status')
   @RequireRoutePermission('admin.settings.accounts.write')
   async updateStatus(
@@ -61,6 +73,24 @@ export class AdminAccountController {
     @Req() request: { requestContext: RequestContext },
     @Body() body: AdminAccountStatusUpdateDto,
   ) {
-    return ok(await this.applicationService.updateAccountStatus(targetAccountId, body.status, request.requestContext));
+    return ok(await this.applicationService.updateAccountStatus(targetAccountId, requireAccountStatusUpdateBody(body), request.requestContext));
   }
+}
+
+function requireAccountNameUpdateBody(body: AdminAccountNameUpdateDto | undefined | null): AdminAccountNameUpdateDto {
+  if (!body || typeof body.name !== 'string') {
+    throw invalidAccountBody();
+  }
+  return body;
+}
+
+function requireAccountStatusUpdateBody(body: AdminAccountStatusUpdateDto | undefined | null): AdminAccountStatusUpdateDto {
+  if (!body || (body.status !== 'active' && body.status !== 'disabled')) {
+    throw invalidAccountBody();
+  }
+  return body;
+}
+
+function invalidAccountBody(): BadRequestException {
+  return new BadRequestException({ success: false, error: { code: 'ADMIN_RBAC_INVALID_BODY', message: '账号请求体无效' } });
 }

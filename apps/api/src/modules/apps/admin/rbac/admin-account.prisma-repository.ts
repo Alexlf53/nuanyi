@@ -2,6 +2,7 @@ import { PlatformRoleCode } from '@nuanyi/shared-kernel';
 import type { Prisma } from '@prisma/client';
 import { Inject, Injectable } from '@nestjs/common';
 import { createPasswordHash } from '../../../foundation/auth/auth.repository';
+import { parseRbacRoleStatus } from '../../../foundation/auth/rbac-permission-source';
 import { PrismaService } from '../../../foundation/database/prisma.service';
 import type { AdminAccountDto, AdminAccountRoleDto } from './rbac.dto';
 
@@ -19,6 +20,7 @@ type AdminRoleRow = Prisma.RbacRoleGetPayload<{
   select: {
     code: true;
     name: true;
+    status: true;
     statusLabel: true;
   };
 }>;
@@ -115,6 +117,31 @@ export class AdminAccountPrismaRepository {
     return this.get(accountId);
   }
 
+  async findName(accountId: string): Promise<string | undefined> {
+    const account = await this.prisma.authAccount.findFirst({
+      where: { id: accountId, surface: 'admin' },
+      select: { displayName: true },
+    });
+    return account?.displayName ?? undefined;
+  }
+
+  async updateName(accountId: string, name: string): Promise<AdminAccountDto | null> {
+    const existing = await this.prisma.authAccount.findFirst({
+      where: { id: accountId, surface: 'admin' },
+      select: { id: true },
+    });
+    if (!existing) {
+      return null;
+    }
+
+    await this.prisma.authAccount.update({
+      where: { id: accountId },
+      data: { displayName: name },
+    });
+
+    return this.get(accountId);
+  }
+
   async updateStatus(accountId: string, status: 'active' | 'disabled'): Promise<AdminAccountDto | null> {
     const existing = await this.prisma.authAccount.findFirst({
       where: { id: accountId, surface: 'admin' },
@@ -154,6 +181,7 @@ function toAccountDto(account: AdminAccountWithRoles): AdminAccountDto {
     name: account.displayName ?? '',
     phone: account.phone,
     status: account.status === 'disabled' ? 'disabled' : 'active',
+    statusLabel: account.status === 'disabled' ? '停用' : '启用',
     roles,
   };
 }
@@ -163,12 +191,9 @@ function toAccountRoles(rows: AdminRoleRow[]): AdminAccountRoleDto[] {
     .map((role) => ({
       roleId: role.code,
       roleName: role.name,
-      roleStatus: toRoleStatus(role.statusLabel),
+      roleStatus: parseRbacRoleStatus(role.status),
+      statusLabel: role.status === 'disabled' ? '停用' : '启用',
       protected: Object.values(PlatformRoleCode).includes(role.code as PlatformRoleCode),
     }))
     .sort((left, right) => left.roleId.localeCompare(right.roleId));
-}
-
-function toRoleStatus(statusLabel: string | null): 'active' | 'disabled' {
-  return statusLabel === '停用' ? 'disabled' : 'active';
 }
