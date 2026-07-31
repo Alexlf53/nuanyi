@@ -61,9 +61,10 @@ function publishedJob(id: string, companyId: string) {
     companyId,
     companyName: '按职位人才合同企业',
     publisherAccountId: `publisher-${companyId}`,
-    title: '客服专员',
-    standardJobCode: 'OCC-CS-001',
-    standardJobName: '售后客服专员',
+    title: '客服经理',
+    jobCatalogLeafId: 'catalog-customer-manager',
+    standardJobCode: null,
+    standardJobName: '客服经理',
     salaryMode: 'range', salaryMin: 5000, salaryMax: 8000, salaryMonths: 12, headcount: 1,
     experienceRequirement: '不限', educationRequirement: '不限', tags: [], accessibilityTags: [], benefits: [],
     description: '按职位人才合同职位。', province: '浙江省', city: '杭州市', district: '西湖区',
@@ -115,6 +116,8 @@ async function main() {
   const jobId = `candidate-by-job-${suffix}`;
   const candidateId = `candidate-by-job-candidate-${suffix}`;
   const missId = `candidate-by-job-miss-${suffix}`;
+  const sameLevel2Id = `candidate-by-job-same-level-2-${suffix}`;
+  const sameLevel1Id = `candidate-by-job-same-level-1-${suffix}`;
   const titleMatchDifferentCodeId = `candidate-by-job-title-match-different-code-${suffix}`;
   const runtime = await boot();
   const accounts: string[] = [];
@@ -126,6 +129,14 @@ async function main() {
     accounts.push(admin.accountId, denied.accountId, other.accountId);
     await approveCompany(runtime.prisma, companyId);
     await approveCompany(runtime.prisma, otherCompanyId);
+    await runtime.prisma.jobCatalogLeaf.createMany({
+      data: [
+        { id: 'catalog-customer-manager', level1Name: '管理岗', level2Name: '客服管理', name: '客服经理', level1Order: 1, level2Order: 1, leafOrder: 1 },
+        { id: 'catalog-customer-supervisor', level1Name: '管理岗', level2Name: '客服管理', name: '客服主管', level1Order: 1, level2Order: 1, leafOrder: 2 },
+        { id: 'catalog-product-manager', level1Name: '管理岗', level2Name: '产品管理', name: '产品经理', level1Order: 1, level2Order: 2, leafOrder: 1 },
+        { id: 'catalog-warehouse-manager', level1Name: '供应链', level2Name: '仓储管理', name: '仓库经理', level1Order: 2, level2Order: 1, leafOrder: 1 },
+      ],
+    });
     await runtime.prisma.job.create({ data: publishedJob(jobId, companyId) });
     await runtime.prisma.candidateProfile.createMany({
       data: [
@@ -134,7 +145,7 @@ async function main() {
           resume: {
             resumeId: `resume-${candidateId}`, userId: candidateId, updatedAt: '2026-07-30T00:00:00.000Z',
             basicInfo: { name: '精确匹配候选人', mobile: '13812345678', highestEducation: '本科', workYears: '3-5年' },
-            jobExpectations: [{ expectationId: 'expectation-match', title: '售后客服专员', standardJobCode: 'OCC-CS-001', cities: ['杭州市'] }],
+            jobExpectations: [],
             experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] },
             disabilityInfo: {}, accessibilityTags: [], attachments: [], completenessScore: 100, missingRequiredFields: [],
           } satisfies Prisma.InputJsonObject,
@@ -144,7 +155,27 @@ async function main() {
           resume: {
             resumeId: `resume-${missId}`, userId: missId, updatedAt: '2026-07-30T00:00:00.000Z',
             basicInfo: { name: '不匹配候选人', highestEducation: '大专', workYears: '1-3年' },
-            jobExpectations: [{ expectationId: 'expectation-miss', title: '仓库管理员', standardJobCode: 'OCC-CC-001', cities: ['杭州市'] }],
+            jobExpectations: [],
+            experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] },
+            disabilityInfo: {}, accessibilityTags: [], attachments: [], completenessScore: 100, missingRequiredFields: [],
+          } satisfies Prisma.InputJsonObject,
+        },
+        {
+          userId: sameLevel2Id,
+          resume: {
+            resumeId: `resume-${sameLevel2Id}`, userId: sameLevel2Id, updatedAt: '2026-07-30T00:00:00.000Z',
+            basicInfo: { name: '同细分方向候选人', highestEducation: '大专', workYears: '1-3年' },
+            jobExpectations: [],
+            experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] },
+            disabilityInfo: {}, accessibilityTags: [], attachments: [], completenessScore: 100, missingRequiredFields: [],
+          } satisfies Prisma.InputJsonObject,
+        },
+        {
+          userId: sameLevel1Id,
+          resume: {
+            resumeId: `resume-${sameLevel1Id}`, userId: sameLevel1Id, updatedAt: '2026-07-31T00:00:00.000Z',
+            basicInfo: { name: '同大类候选人', highestEducation: '大专', workYears: '1-3年' },
+            jobExpectations: [],
             experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] },
             disabilityInfo: {}, accessibilityTags: [], attachments: [], completenessScore: 100, missingRequiredFields: [],
           } satisfies Prisma.InputJsonObject,
@@ -154,10 +185,114 @@ async function main() {
           resume: {
             resumeId: `resume-${titleMatchDifferentCodeId}`, userId: titleMatchDifferentCodeId, updatedAt: '2026-07-30T00:00:00.000Z',
             basicInfo: { name: '同名不同编码候选人', highestEducation: '大专', workYears: '1-3年' },
-            jobExpectations: [{ expectationId: 'expectation-title-match', title: '客服专员', standardJobCode: 'OCC-OTHER-001', cities: ['杭州市'] }],
+            jobExpectations: [],
             experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] },
             disabilityInfo: {}, accessibilityTags: [], attachments: [], completenessScore: 100, missingRequiredFields: [],
           } satisfies Prisma.InputJsonObject,
+        },
+      ],
+    });
+    await runtime.prisma.miniappJobExpectation.createMany({
+      data: [
+        {
+          id: `expectation-${candidateId}`,
+          userId: candidateId,
+          title: '客服经理',
+          standardJobCode: null,
+          standardJobName: '客服经理',
+          jobCatalogLeafId: 'catalog-customer-manager',
+          jobCatalogLevel1Name: '管理岗',
+          jobCatalogLevel2Name: '客服管理',
+          provinceCode: '330000',
+          provinceName: '浙江省',
+          cityCode: '330100',
+          cityName: '杭州市',
+          salaryMin: 6000,
+          salaryMax: 9000,
+          cities: ['杭州市'],
+          salaryExpectation: null,
+          industries: [],
+          isCurrent: true,
+        },
+        {
+          id: `expectation-${sameLevel2Id}`,
+          userId: sameLevel2Id,
+          title: '客服主管',
+          standardJobCode: null,
+          standardJobName: '客服主管',
+          jobCatalogLeafId: 'catalog-customer-supervisor',
+          jobCatalogLevel1Name: '管理岗',
+          jobCatalogLevel2Name: '客服管理',
+          provinceCode: '330000',
+          provinceName: '浙江省',
+          cityCode: '330100',
+          cityName: '杭州市',
+          salaryMin: 6000,
+          salaryMax: 9000,
+          cities: ['杭州市'],
+          salaryExpectation: null,
+          industries: [],
+          isCurrent: true,
+        },
+        {
+          id: `expectation-${sameLevel1Id}`,
+          userId: sameLevel1Id,
+          title: '产品经理',
+          standardJobCode: null,
+          standardJobName: '产品经理',
+          jobCatalogLeafId: 'catalog-product-manager',
+          jobCatalogLevel1Name: '管理岗',
+          jobCatalogLevel2Name: '产品管理',
+          provinceCode: '330000',
+          provinceName: '浙江省',
+          cityCode: '330100',
+          cityName: '杭州市',
+          salaryMin: 6000,
+          salaryMax: 9000,
+          cities: ['杭州市'],
+          salaryExpectation: null,
+          industries: [],
+          isCurrent: true,
+        },
+        {
+          id: `expectation-${missId}`,
+          userId: missId,
+          title: '仓库经理',
+          standardJobCode: null,
+          standardJobName: '仓库经理',
+          jobCatalogLeafId: 'catalog-warehouse-manager',
+          jobCatalogLevel1Name: '供应链',
+          jobCatalogLevel2Name: '仓储管理',
+          provinceCode: '330000',
+          provinceName: '浙江省',
+          cityCode: '330100',
+          cityName: '杭州市',
+          salaryMin: 6000,
+          salaryMax: 9000,
+          cities: ['杭州市'],
+          salaryExpectation: null,
+          industries: [],
+          isCurrent: true,
+        },
+        {
+          id: `expectation-${titleMatchDifferentCodeId}`,
+          userId: titleMatchDifferentCodeId,
+          title: '客服专员',
+          standardJobCode: null,
+          standardJobName: '客服专员',
+          jobCatalogLeafId: 'catalog-warehouse-manager',
+          jobCatalogLevel1Name: '供应链',
+          jobCatalogLevel2Name: '仓储管理',
+          provinceCode: '330000',
+          provinceName: '浙江省',
+          cityCode: '330100',
+          cityName: '杭州市',
+          salaryMin: 6000,
+          salaryMax: 9000,
+          cities: ['杭州市'],
+          salaryExpectation: null,
+          industries: [],
+          isCurrent: true,
         },
       ],
     });
@@ -166,13 +301,15 @@ async function main() {
     assert.equal((await request<unknown>(runtime.baseUrl, listPath)).status, 401);
     assert.equal((await request<unknown>(runtime.baseUrl, listPath, { headers: { authorization: `Bearer ${denied.token}` } })).status, 403);
     const list = await request<{ data: { items: Array<{ candidateId: string; matchType: string; updatedAt: string }>; jobOptions: Array<{ jobId: string }> } }>(
-      runtime.baseUrl, listPath, { headers: { authorization: `Bearer ${admin.token}` } },
+      runtime.baseUrl,
+      `/api/v1/enterprise/candidates/by-job?jobId=${jobId}&page=1&pageSize=10`,
+      { headers: { authorization: `Bearer ${admin.token}` } },
     );
     assert.equal(list.status, 200, JSON.stringify(list.body));
     assert.deepEqual(list.body.data.jobOptions.map((job) => job.jobId), [jobId]);
-    assert.deepEqual(list.body.data.items.map((item) => item.candidateId), [candidateId]);
-    assert.equal((list.body.data as { pagination: { totalItems: number } }).pagination.totalItems, 1);
-    assert.equal(list.body.data.items[0]?.matchType, 'exact');
+    assert.deepEqual(list.body.data.items.map((item) => item.candidateId), [candidateId, sameLevel2Id, sameLevel1Id]);
+    assert.equal((list.body.data as { pagination: { totalItems: number } }).pagination.totalItems, 3);
+    assert.deepEqual(list.body.data.items.map((item) => item.matchType), ['exact_leaf', 'same_level_2', 'same_level_1']);
     assert.match(list.body.data.items[0]?.updatedAt ?? '', /^\d{4}-\d{2}-\d{2}T/);
 
     const detailPath = `/api/v1/enterprise/candidates/by-job/${candidateId}`;
@@ -183,13 +320,22 @@ async function main() {
     );
     assert.equal(detail.status, 200, JSON.stringify(detail.body));
     assert.equal(detail.body.data.candidateId, candidateId);
-    assert.equal(detail.body.data.mobile, '13812345678');
-    assert.deepEqual(detail.body.data.matchingJobs, [{ jobId, title: '客服专员', matchType: 'exact' }]);
+    assert.equal(detail.body.data.mobile, '138********');
+    assert.deepEqual(detail.body.data.matchingJobs, [{ jobId, title: '客服经理', matchType: 'exact_leaf' }]);
+    const sameLevel1Detail = await request<{ data: { matchingJobs: Array<{ jobId: string; matchType: string }> } }>(
+      runtime.baseUrl,
+      `/api/v1/enterprise/candidates/by-job/${sameLevel1Id}`,
+      { headers: { authorization: `Bearer ${admin.token}` } },
+    );
+    assert.equal(sameLevel1Detail.status, 200, JSON.stringify(sameLevel1Detail.body));
+    assert.deepEqual(sameLevel1Detail.body.data.matchingJobs, [{ jobId, title: '客服经理', matchType: 'same_level_1' }]);
     assert.equal((await request<unknown>(runtime.baseUrl, `/api/v1/enterprise/candidates/by-job/${missId}`, { headers: { authorization: `Bearer ${admin.token}` } })).status, 403);
     assert.equal((await request<unknown>(runtime.baseUrl, detailPath, { headers: { authorization: `Bearer ${other.token}` } })).status, 403);
   } finally {
-    await runtime.prisma.candidateProfile.deleteMany({ where: { userId: { in: [candidateId, missId, titleMatchDifferentCodeId] } } });
+    await runtime.prisma.miniappJobExpectation.deleteMany({ where: { userId: { in: [candidateId, missId, sameLevel2Id, sameLevel1Id, titleMatchDifferentCodeId] } } });
+    await runtime.prisma.candidateProfile.deleteMany({ where: { userId: { in: [candidateId, missId, sameLevel2Id, sameLevel1Id, titleMatchDifferentCodeId] } } });
     await runtime.prisma.job.deleteMany({ where: { id: jobId } });
+    await runtime.prisma.jobCatalogLeaf.deleteMany({ where: { id: { in: ['catalog-customer-manager', 'catalog-customer-supervisor', 'catalog-product-manager', 'catalog-warehouse-manager'] } } });
     await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId: { in: [companyId, otherCompanyId] } } });
     await runtime.prisma.authSession.deleteMany({ where: { accountId: { in: accounts } } });
     await runtime.prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accounts } } });

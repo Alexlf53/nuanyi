@@ -34,6 +34,7 @@ interface PublicJobListResponse {
     city: string;
     publishedAt: string;
     distanceText?: string;
+    recommendationRelevance?: 'exact_leaf' | 'same_level_2' | 'same_level_1' | 'unrelated';
     recommendationReasons?: Array<{
       code: string;
       label: string;
@@ -110,6 +111,7 @@ function jobData(input: {
   companyId: string;
   companyName: string;
   title: string;
+  jobCatalogLeafId?: string;
   standardJobCode?: string;
   standardJobName?: string;
   province: string;
@@ -127,6 +129,7 @@ function jobData(input: {
     companyName: input.companyName,
     publisherAccountId: `publisher-${input.companyId}`,
     title: input.title,
+    jobCatalogLeafId: input.jobCatalogLeafId ?? null,
     standardJobCode: input.standardJobCode ?? null,
     standardJobName: input.standardJobName ?? null,
     salaryMode: 'range',
@@ -173,17 +176,19 @@ async function main() {
   };
   const jobIds = {
     exact: `recommended-job-exact-${suffix}`,
-    categoryA: `recommended-job-category-a-${suffix}`,
-    categoryB: `recommended-job-category-b-${suffix}`,
-    keywordProvince: `recommended-job-keyword-province-${suffix}`,
+    sameLevel2: `recommended-job-same-level-2-${suffix}`,
+    sameLevel1: `recommended-job-same-level-1-${suffix}`,
+    unrelatedRecent: `recommended-job-unrelated-recent-${suffix}`,
     recentOnly: `recommended-job-recent-only-${suffix}`,
     userBExact: `recommended-job-user-b-exact-${suffix}`,
-    sameScoreTie: `recommended-job-user-b-tie-${suffix}`,
     draft: `recommended-job-draft-${suffix}`,
   };
   const catalogLeafIds = {
-    a: `recommended-catalog-a-${suffix}`,
-    b: `recommended-catalog-b-${suffix}`,
+    customerManager: `recommended-catalog-customer-manager-${suffix}`,
+    customerSupervisor: `recommended-catalog-customer-supervisor-${suffix}`,
+    productManager: `recommended-catalog-product-manager-${suffix}`,
+    warehouseManager: `recommended-catalog-warehouse-manager-${suffix}`,
+    operationsSpecialist: `recommended-catalog-operations-specialist-${suffix}`,
   };
   const runtime = await boot();
 
@@ -295,21 +300,48 @@ async function main() {
     await runtime.prisma.jobCatalogLeaf.createMany({
       data: [
         {
-          id: catalogLeafIds.a,
-          level1Name: '商务服务',
-          level2Name: '文职',
-          name: '数据录入文员',
+          id: catalogLeafIds.customerManager,
+          level1Name: '管理岗',
+          level2Name: '客服管理',
+          name: '客服经理',
           level1Order: 1,
           level2Order: 1,
           leafOrder: 1,
         },
         {
-          id: catalogLeafIds.b,
+          id: catalogLeafIds.customerSupervisor,
+          level1Name: '管理岗',
+          level2Name: '客服管理',
+          name: '客服主管',
+          level1Order: 1,
+          level2Order: 1,
+          leafOrder: 2,
+        },
+        {
+          id: catalogLeafIds.productManager,
+          level1Name: '管理岗',
+          level2Name: '产品管理',
+          name: '产品经理',
+          level1Order: 1,
+          level2Order: 2,
+          leafOrder: 1,
+        },
+        {
+          id: catalogLeafIds.warehouseManager,
+          level1Name: '供应链',
+          level2Name: '仓储管理',
+          name: '仓库经理',
+          level1Order: 2,
+          level2Order: 1,
+          leafOrder: 1,
+        },
+        {
+          id: catalogLeafIds.operationsSpecialist,
           level1Name: '商务服务',
           level2Name: '运营',
           name: '运营专员',
-          level1Order: 1,
-          level2Order: 2,
+          level1Order: 3,
+          level2Order: 1,
           leafOrder: 1,
         },
       ],
@@ -320,12 +352,12 @@ async function main() {
         {
           id: `expectation-a-${suffix}`,
           userId: userIds.a,
-          title: '数据录入文员',
+          title: '客服经理',
           standardJobCode: null,
-          standardJobName: '数据录入文员',
-          jobCatalogLeafId: catalogLeafIds.a,
-          jobCatalogLevel1Name: '商务服务',
-          jobCatalogLevel2Name: '文职',
+          standardJobName: '客服经理',
+          jobCatalogLeafId: catalogLeafIds.customerManager,
+          jobCatalogLevel1Name: '管理岗',
+          jobCatalogLevel2Name: '客服管理',
           provinceCode: '330000',
           provinceName: '浙江省',
           cityCode: '330100',
@@ -343,7 +375,7 @@ async function main() {
           title: '运营专员',
           standardJobCode: null,
           standardJobName: '运营专员',
-          jobCatalogLeafId: catalogLeafIds.b,
+          jobCatalogLeafId: catalogLeafIds.operationsSpecialist,
           jobCatalogLevel1Name: '商务服务',
           jobCatalogLevel2Name: '运营',
           provinceCode: '330000',
@@ -367,8 +399,9 @@ async function main() {
           companyId: `company-a-${suffix}`,
           companyName: '杭州暖益科技 A',
           title: `${titlePrefix}-精确匹配岗位`,
-          standardJobCode: 'OCC-WY-002',
-          standardJobName: '数据录入文员',
+          jobCatalogLeafId: catalogLeafIds.customerManager,
+          standardJobCode: null,
+          standardJobName: '客服经理',
           province: '浙江省',
           city: '杭州市',
           experienceRequirement: '1-3年',
@@ -377,12 +410,13 @@ async function main() {
           publishedAt: new Date('2026-07-21T10:00:00.000Z'),
         }),
         jobData({
-          id: jobIds.categoryA,
+          id: jobIds.sameLevel2,
           companyId: `company-b-${suffix}`,
           companyName: '杭州暖益科技 B',
-          title: `${titlePrefix}-同类岗位 A`,
-          standardJobCode: 'OCC-WY-003',
-          standardJobName: '档案文员',
+          title: `${titlePrefix}-同细分方向岗位`,
+          jobCatalogLeafId: catalogLeafIds.customerSupervisor,
+          standardJobCode: null,
+          standardJobName: '客服主管',
           province: '浙江省',
           city: '杭州市',
           experienceRequirement: '不限',
@@ -391,37 +425,42 @@ async function main() {
           publishedAt: new Date('2026-07-17T10:00:00.000Z'),
         }),
         jobData({
-          id: jobIds.categoryB,
+          id: jobIds.sameLevel1,
           companyId: `company-c-${suffix}`,
           companyName: '杭州暖益科技 C',
-          title: `${titlePrefix}-同类岗位 B`,
-          standardJobCode: 'OCC-WY-001',
-          standardJobName: '文员',
+          title: `${titlePrefix}-同大类岗位`,
+          jobCatalogLeafId: catalogLeafIds.productManager,
+          standardJobCode: null,
+          standardJobName: '产品经理',
           province: '浙江省',
-          city: '杭州市',
-          experienceRequirement: '1-3年',
-          educationRequirement: '大专',
-          accessibilityTags: ['无障碍办公'],
-          publishedAt: new Date('2026-07-17T10:00:00.000Z'),
+          city: '温州市',
+          experienceRequirement: '5-10年',
+          educationRequirement: '本科',
+          publishedAt: new Date('2026-07-18T10:00:00.000Z'),
         }),
         jobData({
-          id: jobIds.keywordProvince,
+          id: jobIds.unrelatedRecent,
           companyId: `company-d-${suffix}`,
           companyName: '宁波暖益科技 D',
-          title: `${titlePrefix}-数据录入文员兼职`,
+          title: `${titlePrefix}-非同类但条件更优岗位`,
+          jobCatalogLeafId: catalogLeafIds.warehouseManager,
+          standardJobCode: null,
+          standardJobName: '仓库经理',
           province: '浙江省',
-          city: '宁波市',
-          experienceRequirement: '1-3年',
-          educationRequirement: '大专',
-          publishedAt: new Date('2026-07-18T10:00:00.000Z'),
+          city: '杭州市',
+          experienceRequirement: '不限',
+          educationRequirement: '不限',
+          accessibilityTags: ['无障碍办公', '弹性通勤'],
+          publishedAt: new Date('2026-07-22T10:00:00.000Z'),
         }),
         jobData({
           id: jobIds.recentOnly,
           companyId: `company-e-${suffix}`,
           companyName: '广州暖益科技 E',
           title: `${titlePrefix}-最新但不匹配岗位`,
-          standardJobCode: 'OCC-CC-001',
-          standardJobName: '仓库管理员',
+          jobCatalogLeafId: catalogLeafIds.warehouseManager,
+          standardJobCode: null,
+          standardJobName: '仓库经理',
           province: '广东省',
           city: '广州市',
           experienceRequirement: '5-10年',
@@ -433,23 +472,11 @@ async function main() {
           companyId: `company-f-${suffix}`,
           companyName: '宁波暖益科技 F',
           title: `${titlePrefix}-用户 B 精确匹配`,
-          standardJobCode: 'OCC-YY-001',
+          jobCatalogLeafId: catalogLeafIds.operationsSpecialist,
+          standardJobCode: null,
           standardJobName: '运营专员',
           province: '浙江省',
           city: '宁波市',
-          experienceRequirement: '1-3年',
-          educationRequirement: '大专',
-          publishedAt: new Date('2026-07-20T10:00:00.000Z'),
-        }),
-        jobData({
-          id: jobIds.sameScoreTie,
-          companyId: `company-h-${suffix}`,
-          companyName: '温州暖益科技 H',
-          title: `${titlePrefix}-同分稳定岗位`,
-          standardJobCode: 'OCC-CC-002',
-          standardJobName: '理货员',
-          province: '浙江省',
-          city: '温州市',
           experienceRequirement: '1-3年',
           educationRequirement: '大专',
           publishedAt: new Date('2026-07-20T10:00:00.000Z'),
@@ -459,8 +486,9 @@ async function main() {
           companyId: `company-g-${suffix}`,
           companyName: '草稿企业',
           title: `${titlePrefix}-草稿岗位`,
-          standardJobCode: 'OCC-WY-002',
-          standardJobName: '数据录入文员',
+          jobCatalogLeafId: catalogLeafIds.customerManager,
+          standardJobCode: null,
+          standardJobName: '客服经理',
           province: '浙江省',
           city: '杭州市',
           experienceRequirement: '1-3年',
@@ -486,24 +514,36 @@ async function main() {
     assert.equal(personalized.status, 200, JSON.stringify(personalized.body));
     assert.deepEqual(personalized.body.data.items.map((item) => item.jobId), [
       jobIds.exact,
-      jobIds.categoryB,
-      jobIds.categoryA,
-      jobIds.keywordProvince,
+      jobIds.sameLevel2,
+      jobIds.sameLevel1,
+      jobIds.unrelatedRecent,
       jobIds.userBExact,
-      jobIds.sameScoreTie,
       jobIds.recentOnly,
     ]);
     assert.equal(personalized.body.data.items.some((item) => item.jobId === jobIds.draft), false);
+    assert.deepEqual(personalized.body.data.items.map((item) => item.recommendationRelevance), [
+      'exact_leaf',
+      'same_level_2',
+      'same_level_1',
+      'unrelated',
+      'unrelated',
+      'unrelated',
+    ]);
     assert.deepEqual(personalized.body.data.items[0].recommendationReasons, [
-      { code: 'EXPECTED_JOB_EXACT', label: '职位与期望岗位一致' },
+      { code: 'EXPECTED_JOB_EXACT_LEAF', label: '职位与期望岗位一致' },
       { code: 'EXPECTED_CITY_EXACT', label: '工作城市符合期望' },
     ]);
-    assert.equal(personalized.body.data.items[0].recommendationReasons?.length, 2);
-    assert.match(personalized.body.data.items[0].distanceText ?? '', /^\d+(\.\d+)?(米|千米)$/);
-    assert.deepEqual(personalized.body.data.items.slice(4, 6).map((item) => item.jobId), [
-      jobIds.userBExact,
-      jobIds.sameScoreTie,
+    assert.deepEqual(personalized.body.data.items[1].recommendationReasons, [
+      { code: 'EXPECTED_JOB_SAME_LEVEL_2', label: '职位与期望同细分方向' },
+      { code: 'EXPECTED_CITY_EXACT', label: '工作城市符合期望' },
     ]);
+    assert.deepEqual(personalized.body.data.items[2].recommendationReasons, [
+      { code: 'EXPECTED_JOB_SAME_LEVEL_1', label: '职位与期望同大类' },
+      { code: 'EXPECTED_CITY_PROVINCE', label: '工作地点位于期望省份' },
+    ]);
+    assert.match(personalized.body.data.items[0].distanceText ?? '', /^\d+(\.\d+)?(米|千米)$/);
+    assert.equal(personalized.body.data.items[2]?.jobId, jobIds.sameLevel1);
+    assert.equal(personalized.body.data.items[3]?.jobId, jobIds.unrelatedRecent);
 
     const secondPage = await request<ApiSuccess<PublicJobListResponse> | ApiFailure>(
       runtime.baseUrl,
@@ -511,9 +551,9 @@ async function main() {
       { headers: authHeaders(sessionA.token, sessionA.userId) },
     );
     assert.equal(secondPage.status, 200, JSON.stringify(secondPage.body));
-    assert.deepEqual(secondPage.body.data.items.map((item) => item.jobId), [jobIds.categoryA, jobIds.keywordProvince]);
-    assert.equal(secondPage.body.data.pagination.totalItems, 7);
-    assert.equal(secondPage.body.data.pagination.totalPages, 4);
+    assert.deepEqual(secondPage.body.data.items.map((item) => item.jobId), [jobIds.sameLevel1, jobIds.unrelatedRecent]);
+    assert.equal(secondPage.body.data.pagination.totalItems, 6);
+    assert.equal(secondPage.body.data.pagination.totalPages, 3);
 
     const comboPage = await request<ApiSuccess<PublicJobListResponse> | ApiFailure>(
       runtime.baseUrl,
@@ -523,8 +563,8 @@ async function main() {
       { headers: authHeaders(sessionA.token, sessionA.userId) },
     );
     assert.equal(comboPage.status, 200, JSON.stringify(comboPage.body));
-    assert.deepEqual(comboPage.body.data.items.map((item) => item.jobId), [jobIds.categoryB]);
-    assert.equal(comboPage.body.data.pagination.totalItems, 2);
+    assert.deepEqual(comboPage.body.data.items.map((item) => item.jobId), []);
+    assert.equal(comboPage.body.data.pagination.totalItems, 1);
 
     const noExpectation = await request<ApiSuccess<PublicJobListResponse> | ApiFailure>(
       runtime.baseUrl,
@@ -542,7 +582,7 @@ async function main() {
       { headers: authHeaders(sessionA.token, sessionB.userId) },
     );
     assert.equal(forgedHeader.status, 200, JSON.stringify(forgedHeader.body));
-    assert.deepEqual(forgedHeader.body.data.items.map((item) => item.jobId), [jobIds.exact, jobIds.categoryB]);
+    assert.deepEqual(forgedHeader.body.data.items.map((item) => item.jobId), [jobIds.exact, jobIds.sameLevel2]);
 
     const sessionBPage = await request<ApiSuccess<PublicJobListResponse> | ApiFailure>(
       runtime.baseUrl,
@@ -550,7 +590,7 @@ async function main() {
       { headers: authHeaders(sessionB.token, sessionB.userId) },
     );
     assert.equal(sessionBPage.status, 200, JSON.stringify(sessionBPage.body));
-    assert.deepEqual(sessionBPage.body.data.items.map((item) => item.jobId), [jobIds.userBExact, jobIds.keywordProvince]);
+    assert.deepEqual(sessionBPage.body.data.items.map((item) => item.jobId), [jobIds.userBExact, jobIds.exact]);
   } finally {
     await runtime.prisma.job.deleteMany({ where: { id: { contains: suffix } } });
     await runtime.prisma.miniappJobExpectation.deleteMany({ where: { userId: { in: Object.values(userIds) } } });

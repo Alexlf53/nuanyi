@@ -212,7 +212,7 @@ const candidateByJobResponse: EnterpriseCandidateByJobListResponseDto = {
       candidateName: '张双技',
       expectedPosition: '售后客服专员',
       matchScore: 2,
-      matchType: 'exact',
+      matchType: 'exact_leaf',
       updatedAt: '2026-07-23T10:00:00.000Z',
     },
   ],
@@ -226,6 +226,9 @@ const candidateByJobResponse: EnterpriseCandidateByJobListResponseDto = {
     {
       jobId: 'job-1',
       title: '客服专员',
+      jobCatalogLeafId: 'catalog-customer-specialist',
+      jobCatalogLevel1Name: '客户服务',
+      jobCatalogLevel2Name: '售后服务',
       standardJobCode: 'OCC-CS-001',
       standardJobName: '售后客服专员',
       updatedAt: '2026-07-23T10:00:00.000Z',
@@ -241,7 +244,7 @@ const candidateByJobDetail: EnterpriseCandidateByJobDetailDto = {
   skills: [],
   educationSummary: [],
   workSummary: [],
-  matchingJobs: [{ jobId: 'job-1', title: '客服专员', matchType: 'exact' }],
+  matchingJobs: [{ jobId: 'job-1', title: '客服专员', matchType: 'exact_leaf' }],
 };
 
 void adminIsAdmin;

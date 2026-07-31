@@ -169,9 +169,10 @@ export class MiniappJobPostingApplicationService {
       status: JobStatus.Published,
       publishedAt: job.publishedAt!,
       updatedAt: job.updatedAt,
-      recommendationReasons: input?.sort === 'recommended'
-        ? scorePublicJobRecommendation(job, input.recommendationProfile).reasons
-        : undefined,
+      ...(input?.sort === 'recommended' ? {
+        recommendationRelevance: scorePublicJobRecommendation(job, input.recommendationProfile).relevance,
+        recommendationReasons: scorePublicJobRecommendation(job, input.recommendationProfile).reasons,
+      } : {}),
     };
   }
 

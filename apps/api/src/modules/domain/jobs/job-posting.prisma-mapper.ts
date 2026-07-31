@@ -19,6 +19,8 @@ export interface PrismaJobRowLike {
   publisherAccountId: string | null;
   title: string;
   jobCatalogLeafId: string | null;
+  jobCatalogLevel1Name?: string | null;
+  jobCatalogLevel2Name?: string | null;
   standardJobCode: string | null;
   standardJobName: string | null;
   salaryMode: string;
@@ -56,7 +58,7 @@ export interface PrismaJobRowLike {
   updatedAt: Date;
 }
 
-export type PrismaJobCreateData = Omit<PrismaJobRowLike, 'id'>;
+export type PrismaJobCreateData = Omit<PrismaJobRowLike, 'id' | 'jobCatalogLevel1Name' | 'jobCatalogLevel2Name'>;
 
 export function createJobPrismaData(job: Omit<JobPostingRecord, 'jobId'> & { jobId?: string }): PrismaJobCreateData {
   return {
@@ -120,6 +122,8 @@ export function mapPrismaJobRowToJobPostingRecord(row: PrismaJobRowLike): JobPos
     publisherAccountId: row.publisherAccountId ?? undefined,
     title: row.title,
     jobCatalogLeafId: row.jobCatalogLeafId ?? undefined,
+    jobCatalogLevel1Name: row.jobCatalogLevel1Name ?? undefined,
+    jobCatalogLevel2Name: row.jobCatalogLevel2Name ?? undefined,
     standardJobCode: row.standardJobCode ?? undefined,
     standardJobName: row.standardJobName ?? undefined,
     salaryMode,

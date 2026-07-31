@@ -244,10 +244,19 @@ export const publicJobSortOptions = [
 ] as const;
 export type PublicJobSort = (typeof publicJobSortOptions)[number];
 
+export const jobCatalogRelevanceLevels = [
+  'exact_leaf',
+  'same_level_2',
+  'same_level_1',
+  'unrelated',
+] as const;
+
+export type JobCatalogRelevanceLevel = (typeof jobCatalogRelevanceLevels)[number];
+
 export const publicJobRecommendationReasonCodes = [
-  'EXPECTED_JOB_EXACT',
-  'EXPECTED_JOB_CATEGORY',
-  'EXPECTED_JOB_KEYWORD',
+  'EXPECTED_JOB_EXACT_LEAF',
+  'EXPECTED_JOB_SAME_LEVEL_2',
+  'EXPECTED_JOB_SAME_LEVEL_1',
   'EXPECTED_CITY_EXACT',
   'EXPECTED_CITY_PROVINCE',
   'EXPERIENCE_MATCH',
@@ -1884,6 +1893,9 @@ export interface EnterpriseCandidateByJobQueryDto {
 export interface EnterpriseCandidateByJobOptionDto {
   jobId: string;
   title: string;
+  jobCatalogLeafId: string;
+  jobCatalogLevel1Name: string;
+  jobCatalogLevel2Name: string;
   standardJobCode?: string;
   standardJobName?: string;
   updatedAt: string;
@@ -1941,14 +1953,14 @@ export interface EnterpriseCandidateListItemDto {
 
 export interface EnterpriseCandidateByJobListItemDto extends EnterpriseCandidateListItemDto {
   matchScore?: number;
-  matchType?: 'exact';
+  matchType?: Exclude<JobCatalogRelevanceLevel, 'unrelated'>;
   updatedAt: string;
 }
 
 export interface EnterpriseCandidateByJobMatchedJobDto {
   jobId: string;
   title: string;
-  matchType: 'exact';
+  matchType: Exclude<JobCatalogRelevanceLevel, 'unrelated'>;
 }
 
 export interface EnterpriseCandidateDetailDto extends EnterpriseCandidateListItemDto {

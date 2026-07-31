@@ -1,12 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import type { JobCatalogRelevanceLevel } from '@nuanyi/shared-kernel';
 import { PrismaService } from '../../../foundation/database/prisma.service';
 import { parseCandidateProfileResume } from '../../../domain/applications/candidate-profile-resume.parser';
 import type { ResumeRecord } from '../../../domain/applications/resume-lead.contracts';
+import { getJobCatalogRelevanceLevel } from '../../../domain/jobs/public-job-recommendation';
+
+type RelatedJobCatalogRelevanceLevel = Exclude<JobCatalogRelevanceLevel, 'unrelated'>;
 
 export interface EnterpriseCandidateJobOptionRecord {
   jobId: string;
   title: string;
+  jobCatalogLeafId: string;
+  jobCatalogLevel1Name: string;
+  jobCatalogLevel2Name: string;
   standardJobCode?: string;
   standardJobName?: string;
   updatedAt: string;
@@ -17,7 +24,7 @@ export interface EnterpriseCandidateJobMatchRow {
   resume: ResumeRecord;
   updatedAt: string;
   matchScore: number;
-  matchType: 'exact';
+  matchType: RelatedJobCatalogRelevanceLevel;
 }
 
 export type EnterpriseCandidateByJobDetailLookup =
@@ -29,7 +36,7 @@ export type EnterpriseCandidateByJobDetailLookup =
       matchingJobs: Array<{
         jobId: string;
         title: string;
-        matchType: 'exact';
+        matchType: RelatedJobCatalogRelevanceLevel;
       }>;
     };
 
@@ -47,21 +54,38 @@ export class EnterpriseCandidateJobSearchRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async listPublishedJobs(companyId: string): Promise<EnterpriseCandidateJobOptionRecord[]> {
-    const rows = await this.prisma.job.findMany({
-      where: { companyId, status: 'published' },
-      orderBy: [{ latestUpdatedAt: 'desc' }, { id: 'asc' }],
-      select: {
-        id: true,
-        title: true,
-        standardJobCode: true,
-        standardJobName: true,
-        latestUpdatedAt: true,
-      },
-    });
+    const rows = await this.prisma.$queryRaw<Array<{
+      id: string;
+      title: string;
+      jobCatalogLeafId: string;
+      jobCatalogLevel1Name: string;
+      jobCatalogLevel2Name: string;
+      standardJobCode: string | null;
+      standardJobName: string | null;
+      latestUpdatedAt: Date;
+    }>>(Prisma.sql`
+      SELECT
+        job.id,
+        job.title,
+        job."jobCatalogLeafId",
+        leaf."level1Name" AS "jobCatalogLevel1Name",
+        leaf."level2Name" AS "jobCatalogLevel2Name",
+        job."standardJobCode",
+        job."standardJobName",
+        job."latestUpdatedAt"
+      FROM jobs job
+      JOIN "job_catalog_leaves" leaf ON leaf.id = job."jobCatalogLeafId"
+      WHERE job."companyId" = ${companyId}
+        AND job.status = 'published'
+      ORDER BY job."latestUpdatedAt" DESC, job.id ASC
+    `);
 
     return rows.map((row) => ({
       jobId: row.id,
       title: row.title,
+      jobCatalogLeafId: row.jobCatalogLeafId,
+      jobCatalogLevel1Name: row.jobCatalogLevel1Name,
+      jobCatalogLevel2Name: row.jobCatalogLevel2Name,
       standardJobCode: row.standardJobCode ?? undefined,
       standardJobName: row.standardJobName ?? undefined,
       updatedAt: row.latestUpdatedAt.toISOString(),
@@ -69,22 +93,16 @@ export class EnterpriseCandidateJobSearchRepository {
   }
 
   async search(input: CandidateJobSearchInput): Promise<{ items: EnterpriseCandidateJobMatchRow[]; total: number }> {
-    const exactMatch = buildExactMatchCondition(input.activeJob.standardJobCode);
+    const relevance = createJobCatalogRelevanceSql(input.activeJob);
+    const matchScore = createJobCatalogMatchScoreSql(relevance);
     const keywordFilter = buildKeywordFilter(input.keyword);
-    const matchScore = Prisma.sql`
-      CASE
-        WHEN ${exactMatch} THEN 1
-        ELSE 0
-      END
-    `;
     const where = Prisma.sql`
-      WHERE ${exactMatch}
+      WHERE ${relevance} < 3
       ${keywordFilter === Prisma.empty ? Prisma.empty : Prisma.sql`AND ${keywordFilter}`}
     `;
-    const order =
-      input.sort === 'updated_at'
-        ? Prisma.sql`cp."updatedAt" DESC, cp."userId" ASC`
-        : Prisma.sql`${matchScore} DESC, cp."updatedAt" DESC, cp."userId" ASC`;
+    const order = input.sort === 'updated_at'
+      ? Prisma.sql`cp."updatedAt" DESC, cp."userId" ASC`
+      : Prisma.sql`${matchScore} DESC, cp."updatedAt" DESC, cp."userId" ASC`;
 
     const [rows, count] = await Promise.all([
       this.prisma.$queryRaw<Array<{
@@ -92,27 +110,33 @@ export class EnterpriseCandidateJobSearchRepository {
         resume: ResumeRecord;
         updatedAt: Date;
         matchScore: number;
-      }>>(
-        Prisma.sql`
-          SELECT
-            cp."userId" AS "candidateId",
-            cp.resume,
-            cp."updatedAt" AS "updatedAt",
-            ${matchScore} AS "matchScore"
-          FROM candidate_profiles cp
-          ${where}
-          ORDER BY ${order}
-          OFFSET ${(input.page - 1) * input.pageSize}
-          LIMIT ${input.pageSize}
-        `,
-      ),
-      this.prisma.$queryRaw<Array<{ total: bigint }>>(
-        Prisma.sql`
-          SELECT COUNT(*)::bigint AS total
-          FROM candidate_profiles cp
-          ${where}
-        `,
-      ),
+        candidateJobCatalogLeafId: string;
+        candidateJobCatalogLevel1Name: string;
+        candidateJobCatalogLevel2Name: string;
+      }>>(Prisma.sql`
+        SELECT
+          cp."userId" AS "candidateId",
+          cp.resume,
+          cp."updatedAt" AS "updatedAt",
+          ${matchScore} AS "matchScore",
+          expectation."jobCatalogLeafId" AS "candidateJobCatalogLeafId",
+          leaf."level1Name" AS "candidateJobCatalogLevel1Name",
+          leaf."level2Name" AS "candidateJobCatalogLevel2Name"
+        FROM candidate_profiles cp
+        JOIN "miniapp_job_expectations" expectation ON expectation."userId" = cp."userId" AND expectation."isCurrent" = true
+        JOIN "job_catalog_leaves" leaf ON leaf.id = expectation."jobCatalogLeafId"
+        ${where}
+        ORDER BY ${order}
+        OFFSET ${(input.page - 1) * input.pageSize}
+        LIMIT ${input.pageSize}
+      `),
+      this.prisma.$queryRaw<Array<{ total: bigint }>>(Prisma.sql`
+        SELECT COUNT(*)::bigint AS total
+        FROM candidate_profiles cp
+        JOIN "miniapp_job_expectations" expectation ON expectation."userId" = cp."userId" AND expectation."isCurrent" = true
+        JOIN "job_catalog_leaves" leaf ON leaf.id = expectation."jobCatalogLeafId"
+        ${where}
+      `),
     ]);
 
     return {
@@ -121,7 +145,7 @@ export class EnterpriseCandidateJobSearchRepository {
         resume: row.resume,
         updatedAt: row.updatedAt.toISOString(),
         matchScore: Number(row.matchScore),
-        matchType: 'exact',
+        matchType: getRelatedJobCatalogRelevanceLevel(row, input.activeJob),
       })),
       total: Number(count[0]?.total ?? 0),
     };
@@ -139,9 +163,7 @@ export class EnterpriseCandidateJobSearchRepository {
       return { kind: 'not_found' };
     }
 
-    const jobs = await this.listPublishedJobs(companyId);
-    const matchingJobs = await this.findCandidateJobMatches(candidateId, jobs);
-
+    const matchingJobs = await this.findCandidateJobMatches(candidateId, await this.listPublishedJobs(companyId));
     if (matchingJobs.length === 0) {
       return { kind: 'not_matched' };
     }
@@ -153,10 +175,7 @@ export class EnterpriseCandidateJobSearchRepository {
     };
   }
 
-  private async findCandidateJobMatches(
-    candidateId: string,
-    jobs: EnterpriseCandidateJobOptionRecord[],
-  ) {
+  private async findCandidateJobMatches(candidateId: string, jobs: EnterpriseCandidateJobOptionRecord[]) {
     if (jobs.length === 0) {
       return [];
     }
@@ -164,53 +183,78 @@ export class EnterpriseCandidateJobSearchRepository {
     const rows = await this.prisma.$queryRaw<Array<{
       jobId: string;
       title: string;
-      matchScore: number;
-    }>>(
-      Prisma.sql`${Prisma.join(jobs.map((job) => {
-        const exactMatch = buildExactMatchCondition(job.standardJobCode);
+      candidateJobCatalogLeafId: string;
+      candidateJobCatalogLevel1Name: string;
+      candidateJobCatalogLevel2Name: string;
+    }>>(Prisma.sql`${Prisma.join(jobs.map((job) => {
+      const relevance = createJobCatalogRelevanceSql(job);
+      return Prisma.sql`
+        SELECT
+          ${job.jobId} AS "jobId",
+          ${job.title} AS title,
+          expectation."jobCatalogLeafId" AS "candidateJobCatalogLeafId",
+          leaf."level1Name" AS "candidateJobCatalogLevel1Name",
+          leaf."level2Name" AS "candidateJobCatalogLevel2Name"
+        FROM "miniapp_job_expectations" expectation
+        JOIN "job_catalog_leaves" leaf ON leaf.id = expectation."jobCatalogLeafId"
+        WHERE expectation."userId" = ${candidateId}
+          AND expectation."isCurrent" = true
+          AND ${relevance} < 3
+      `;
+    }), ' UNION ALL ')}`);
 
-        return Prisma.sql`
-          SELECT
-            ${job.jobId} AS "jobId",
-            ${job.title} AS title,
-            CASE
-              WHEN ${exactMatch} THEN 1
-              ELSE 0
-            END AS "matchScore"
-          FROM candidate_profiles cp
-          WHERE cp."userId" = ${candidateId}
-        `;
-      }), ' UNION ALL ')}`,
-    );
-
-    return rows
-      .filter((row) => Number(row.matchScore) > 0)
-      .map((row) => ({
-        jobId: row.jobId,
-        title: row.title,
-        matchType: 'exact' as const,
-      }));
+    return rows.map((row) => ({
+      jobId: row.jobId,
+      title: row.title,
+      matchType: getRelatedJobCatalogRelevanceLevel(row, jobs.find((job) => job.jobId === row.jobId)!),
+    }));
   }
 }
 
-function buildExactMatchCondition(standardJobCode: string | undefined) {
-  if (!standardJobCode) {
-    return Prisma.sql`FALSE`;
-  }
-
+function createJobCatalogRelevanceSql(job: EnterpriseCandidateJobOptionRecord) {
   return Prisma.sql`
-    EXISTS (
-      SELECT 1
-      FROM jsonb_array_elements(COALESCE(cp.resume->'jobExpectations', '[]'::jsonb)) item
-      WHERE item->>'standardJobCode' = ${standardJobCode}
-    )
+    CASE
+      WHEN expectation."jobCatalogLeafId" = ${job.jobCatalogLeafId} THEN 0
+      WHEN leaf."level1Name" = ${job.jobCatalogLevel1Name}
+        AND leaf."level2Name" = ${job.jobCatalogLevel2Name} THEN 1
+      WHEN leaf."level1Name" = ${job.jobCatalogLevel1Name} THEN 2
+      ELSE 3
+    END
   `;
 }
 
+function createJobCatalogMatchScoreSql(relevance: Prisma.Sql) {
+  return Prisma.sql`CASE ${relevance} WHEN 0 THEN 3 WHEN 1 THEN 2 WHEN 2 THEN 1 ELSE 0 END`;
+}
+
+function getRelatedJobCatalogRelevanceLevel(
+  candidate: {
+    candidateJobCatalogLeafId: string;
+    candidateJobCatalogLevel1Name: string;
+    candidateJobCatalogLevel2Name: string;
+  },
+  job: EnterpriseCandidateJobOptionRecord,
+): RelatedJobCatalogRelevanceLevel {
+  const level = getJobCatalogRelevanceLevel(
+    {
+      jobCatalogLeafId: candidate.candidateJobCatalogLeafId,
+      jobCatalogLevel1Name: candidate.candidateJobCatalogLevel1Name,
+      jobCatalogLevel2Name: candidate.candidateJobCatalogLevel2Name,
+    },
+    {
+      expectedJobCatalogLeafId: job.jobCatalogLeafId,
+      expectedJobCatalogLevel1Name: job.jobCatalogLevel1Name,
+      expectedJobCatalogLevel2Name: job.jobCatalogLevel2Name,
+    },
+  );
+  if (level === 'unrelated') {
+    throw new Error('Related candidate query returned an unrelated job catalog');
+  }
+  return level;
+}
 
 function buildKeywordFilter(keyword: string | undefined) {
   const normalized = keyword?.trim().toLowerCase();
-
   if (!normalized) {
     return Prisma.empty;
   }

@@ -11,7 +11,6 @@ import {
   PublicJobSearchQueryDto,
   resumeEducationOptions,
   resumeWorkYearsOptions,
-  standardJobCatalogItems,
 } from '@nuanyi/shared-kernel';
 import {
   JobPostingAuditHistoryEntry,
@@ -356,14 +355,22 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
       return { items: [], total: 0 };
     }
 
-    const baseWhere = createPublishedRawWhere(input);
+    const baseWhere = createPublishedRawWhere(input, Prisma.sql`
+      FROM "jobs" job
+      LEFT JOIN "job_catalog_leaves" leaf ON leaf.id = job."jobCatalogLeafId"
+      WHERE job."deletedAt" IS NULL
+        AND job."archivedAt" IS NULL
+        AND job."status" = 'published'
+        AND job."publishedAt" IS NOT NULL
+    `);
+    const recommendationRelevanceSql = createRecommendationRelevanceSql(input.recommendationProfile);
     const recommendationScoreSql = createRecommendationTotalScoreSql(input.recommendationProfile);
     const offset = (input.page - 1) * input.pageSize;
     const [rows, countRows] = await Promise.all([
       this.prisma.$queryRaw<Array<PrismaJobRowLike & { recommendationScore: number }>>(Prisma.sql`
-        SELECT job.*, ${recommendationScoreSql} AS "recommendationScore"
+        SELECT job.*, leaf."level1Name" AS "jobCatalogLevel1Name", leaf."level2Name" AS "jobCatalogLevel2Name", ${recommendationScoreSql} AS "recommendationScore"
         ${baseWhere}
-        ORDER BY "recommendationScore" DESC, job."publishedAt" DESC, job."id" ASC
+        ORDER BY ${recommendationRelevanceSql} ASC, "recommendationScore" DESC, job."publishedAt" DESC, job."id" ASC
         LIMIT ${input.pageSize} OFFSET ${offset}
       `),
       this.prisma.$queryRaw<Array<{ total: bigint }>>(Prisma.sql`
@@ -592,7 +599,6 @@ function getDisabilityLevelsAtOrBelow(disabilityLevel: NonNullable<PublicJobSear
 }
 
 function createRecommendationTotalScoreSql(profile: NonNullable<PublishedJobPageInput['recommendationProfile']>) {
-  const titleScoreSql = createRecommendationTitleScoreSql(profile);
   const cityScoreSql = createRecommendationCityScoreSql(profile);
   const experienceScoreSql = createRecommendationExperienceScoreSql(profile);
   const educationScoreSql = createRecommendationEducationScoreSql(profile);
@@ -600,7 +606,6 @@ function createRecommendationTotalScoreSql(profile: NonNullable<PublishedJobPage
   const recencyScoreSql = createRecommendationRecencyScoreSql();
 
   return Prisma.sql`(
-    ${titleScoreSql} +
     ${cityScoreSql} +
     ${experienceScoreSql} +
     ${educationScoreSql} +
@@ -609,17 +614,14 @@ function createRecommendationTotalScoreSql(profile: NonNullable<PublishedJobPage
   )`;
 }
 
-function createRecommendationTitleScoreSql(profile: NonNullable<PublishedJobPageInput['recommendationProfile']>) {
-  const jobCategorySql = createStandardJobCategorySql();
-  const expectedCategory = standardJobCatalogItems.find((item) => item.name === profile.expectedTitle)?.category;
-  const keyword = `%${profile.expectedTitle}%`;
-
+function createRecommendationRelevanceSql(profile: NonNullable<PublishedJobPageInput['recommendationProfile']>) {
   return Prisma.sql`
     CASE
-      WHEN job."standardJobName" = ${profile.expectedTitle} THEN 40
-      ${expectedCategory ? Prisma.sql`WHEN ${jobCategorySql} = ${expectedCategory} THEN 25` : Prisma.empty}
-      WHEN (job."title" ILIKE ${keyword} OR COALESCE(job."standardJobName", '') ILIKE ${keyword}) THEN 12
-      ELSE 0
+      WHEN job."jobCatalogLeafId" = ${profile.expectedJobCatalogLeafId} THEN 0
+      WHEN leaf."level1Name" = ${profile.expectedJobCatalogLevel1Name}
+        AND leaf."level2Name" = ${profile.expectedJobCatalogLevel2Name} THEN 1
+      WHEN leaf."level1Name" = ${profile.expectedJobCatalogLevel1Name} THEN 2
+      ELSE 3
     END
   `;
 }
@@ -706,17 +708,6 @@ function createRecommendationRecencyScoreSql() {
       ELSE 0
     END
   `;
-}
-
-function createStandardJobCategorySql() {
-  const codeCases = standardJobCatalogItems.map((item) =>
-    Prisma.sql`WHEN job."standardJobCode" = ${item.code} THEN ${item.category}`,
-  );
-  const nameCases = standardJobCatalogItems.map((item) =>
-    Prisma.sql`WHEN job."standardJobName" = ${item.name} THEN ${item.category}`,
-  );
-
-  return Prisma.sql`CASE ${Prisma.join([...codeCases, ...nameCases], ' ')} ELSE NULL END`;
 }
 
 function createOptionRankSql(column: string, options: readonly string[]) {

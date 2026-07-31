@@ -55,6 +55,8 @@ export interface ReviewJobPostingInput {
 }
 
 export interface JobPostingRecord extends JobPostingDto {
+  jobCatalogLevel1Name?: string;
+  jobCatalogLevel2Name?: string;
   auditTaskId?: string;
   auditType?: 'job_posting';
   companyNature?: PublicJobCompanyNature;

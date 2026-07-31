@@ -15,7 +15,7 @@ import {
   PublicJobViewerLocation,
 } from './job-posting.contracts';
 import { calculatePublicJobDistanceMeters } from './public-job-distance';
-import { scorePublicJobRecommendation } from './public-job-recommendation';
+import { jobCatalogRelevanceRank, scorePublicJobRecommendation } from './public-job-recommendation';
 
 @Injectable()
 export class JobPostingRepository implements JobPostingRepositoryPort {
@@ -211,8 +211,15 @@ function comparePublicRecommendedJobPostingRecords(
   left: JobPostingRecord,
   right: JobPostingRecord,
 ) {
-  const leftScore = scorePublicJobRecommendation(left, input.recommendationProfile).totalScore;
-  const rightScore = scorePublicJobRecommendation(right, input.recommendationProfile).totalScore;
+  const leftRecommendation = scorePublicJobRecommendation(left, input.recommendationProfile);
+  const rightRecommendation = scorePublicJobRecommendation(right, input.recommendationProfile);
+  const relevanceCompare = jobCatalogRelevanceRank[leftRecommendation.relevance] - jobCatalogRelevanceRank[rightRecommendation.relevance];
+  if (relevanceCompare !== 0) {
+    return relevanceCompare;
+  }
+
+  const leftScore = leftRecommendation.totalScore;
+  const rightScore = rightRecommendation.totalScore;
   if (leftScore !== rightScore) {
     return rightScore - leftScore;
   }

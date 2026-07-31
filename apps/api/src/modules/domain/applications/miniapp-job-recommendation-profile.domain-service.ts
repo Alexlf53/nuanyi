@@ -48,16 +48,15 @@ export class MiniappJobRecommendationProfileDomainService {
       return null;
     }
 
-    const expectedTitle = expectation.jobCatalogLeafName.trim();
-    if (!expectedTitle) {
-      return null;
-    }
-
     const expectedCities = [expectation.cityName.trim()].filter(Boolean);
     const expectedProvinces = await this.readExpectedProvinces(expectedCities);
+    const [expectedJobCatalogLevel1Name, expectedJobCatalogLevel2Name, expectedJobCatalogLeafName] = expectation.jobCatalogPath;
 
     return {
-      expectedTitle,
+      expectedJobCatalogLeafId: expectation.jobCatalogLeafId,
+      expectedJobCatalogLevel1Name,
+      expectedJobCatalogLevel2Name,
+      expectedJobCatalogLeafName,
       expectedCities,
       expectedProvinces,
       highestEducation: resume?.basicInfo.highestEducation,

@@ -1,26 +1,33 @@
 import {
   accessibilityTagOptions,
   type AccessibilityTag,
+  type JobCatalogRelevanceLevel,
   type PublicJobRecommendationReasonCode,
   type PublicJobRecommendationReasonDto,
   resumeEducationOptions,
   type ResumeEducation,
   resumeWorkYearsOptions,
   type ResumeWorkYears,
-  standardJobCatalogItems,
 } from '@nuanyi/shared-kernel';
 import type { JobPostingRecord } from './job-posting.contracts';
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
-
-const standardJobCategoryByCode = new Map<string, string>(standardJobCatalogItems.map((item) => [item.code, item.category]));
-const standardJobCategoryByName = new Map<string, string>(standardJobCatalogItems.map((item) => [item.name, item.category]));
 const validAccessibilityTags = new Set<string>(accessibilityTagOptions);
 const educationRank = new Map<ResumeEducation, number>(resumeEducationOptions.map((item, index) => [item, index]));
 const workYearsRank = new Map<ResumeWorkYears, number>(resumeWorkYearsOptions.map((item, index) => [item, index]));
 
+export const jobCatalogRelevanceRank: Record<JobCatalogRelevanceLevel, number> = {
+  exact_leaf: 0,
+  same_level_2: 1,
+  same_level_1: 2,
+  unrelated: 3,
+};
+
 export interface PublicJobRecommendationProfile {
-  expectedTitle: string;
+  expectedJobCatalogLeafId: string;
+  expectedJobCatalogLevel1Name: string;
+  expectedJobCatalogLevel2Name: string;
+  expectedJobCatalogLeafName: string;
   expectedCities: string[];
   expectedProvinces: string[];
   highestEducation?: ResumeEducation;
@@ -34,6 +41,8 @@ interface RecommendationReasonCandidate extends PublicJobRecommendationReasonDto
 }
 
 export interface PublicJobRecommendationScoreResult {
+  relevance: JobCatalogRelevanceLevel;
+  relevanceRank: number;
   totalScore: number;
   reasons: PublicJobRecommendationReasonDto[];
 }
@@ -45,9 +54,9 @@ export function normalizeAccessibilityTags(tags: string[] | undefined): Accessib
 export function scorePublicJobRecommendation(
   job: Pick<
     JobPostingRecord,
-    | 'title'
-    | 'standardJobCode'
-    | 'standardJobName'
+    | 'jobCatalogLeafId'
+    | 'jobCatalogLevel1Name'
+    | 'jobCatalogLevel2Name'
     | 'province'
     | 'city'
     | 'experienceRequirement'
@@ -59,17 +68,21 @@ export function scorePublicJobRecommendation(
   now: Date = new Date(),
 ): PublicJobRecommendationScoreResult {
   if (!profile) {
-    return { totalScore: 0, reasons: [] };
+    return {
+      relevance: 'unrelated',
+      relevanceRank: jobCatalogRelevanceRank.unrelated,
+      totalScore: 0,
+      reasons: [],
+    };
   }
 
   const reasons: RecommendationReasonCandidate[] = [];
-  let totalScore = 0;
-
-  const titleScore = getTitleScore(job, profile);
-  totalScore += titleScore.score;
-  if (titleScore.reason) {
-    reasons.push(titleScore.reason);
+  const relevance = getJobCatalogRelevance(job, profile);
+  if (relevance.reason) {
+    reasons.push(relevance.reason);
   }
+
+  let totalScore = 0;
 
   const cityScore = getCityScore(job, profile);
   totalScore += cityScore.score;
@@ -102,6 +115,8 @@ export function scorePublicJobRecommendation(
   }
 
   return {
+    relevance: relevance.level,
+    relevanceRank: jobCatalogRelevanceRank[relevance.level],
     totalScore,
     reasons: reasons
       .sort((left, right) => right.score - left.score || left.priority - right.priority || left.code.localeCompare(right.code))
@@ -110,25 +125,43 @@ export function scorePublicJobRecommendation(
   };
 }
 
-function getTitleScore(
-  job: Pick<JobPostingRecord, 'title' | 'standardJobCode' | 'standardJobName'>,
+export function isRelatedJobCatalogRelevanceLevel(level: JobCatalogRelevanceLevel) {
+  return level !== 'unrelated';
+}
+
+export function getJobCatalogRelevance(
+  job: Pick<JobPostingRecord, 'jobCatalogLeafId' | 'jobCatalogLevel1Name' | 'jobCatalogLevel2Name'>,
   profile: PublicJobRecommendationProfile,
 ) {
-  if (job.standardJobName === profile.expectedTitle) {
-    return { score: 40, reason: createReason('EXPECTED_JOB_EXACT', 40, 1) };
+  const level = getJobCatalogRelevanceLevel(job, profile);
+  if (level === 'exact_leaf') {
+    return { level: 'exact_leaf' as const, reason: createReason('EXPECTED_JOB_EXACT_LEAF', 100, 1) };
   }
-
-  const expectedCategory = getStandardJobCategory(undefined, profile.expectedTitle);
-  const jobCategory = getStandardJobCategory(job.standardJobCode, job.standardJobName);
-  if (expectedCategory && jobCategory && expectedCategory === jobCategory) {
-    return { score: 25, reason: createReason('EXPECTED_JOB_CATEGORY', 25, 2) };
+  if (level === 'same_level_2') {
+    return { level: 'same_level_2' as const, reason: createReason('EXPECTED_JOB_SAME_LEVEL_2', 90, 2) };
   }
-
-  if (matchesKeyword(profile.expectedTitle, job.title) || matchesKeyword(profile.expectedTitle, job.standardJobName)) {
-    return { score: 12, reason: createReason('EXPECTED_JOB_KEYWORD', 12, 3) };
+  if (level === 'same_level_1') {
+    return { level: 'same_level_1' as const, reason: createReason('EXPECTED_JOB_SAME_LEVEL_1', 80, 3) };
   }
+  return { level: 'unrelated' as const };
+}
 
-  return { score: 0 };
+export function getJobCatalogRelevanceLevel(
+  job: Pick<JobPostingRecord, 'jobCatalogLeafId' | 'jobCatalogLevel1Name' | 'jobCatalogLevel2Name'>,
+  expected: Pick<
+    PublicJobRecommendationProfile,
+    'expectedJobCatalogLeafId' | 'expectedJobCatalogLevel1Name' | 'expectedJobCatalogLevel2Name'
+  >,
+): JobCatalogRelevanceLevel {
+  if (job.jobCatalogLeafId === expected.expectedJobCatalogLeafId) return 'exact_leaf';
+  if (
+    job.jobCatalogLevel1Name &&
+    job.jobCatalogLevel2Name &&
+    job.jobCatalogLevel1Name === expected.expectedJobCatalogLevel1Name &&
+    job.jobCatalogLevel2Name === expected.expectedJobCatalogLevel2Name
+  ) return 'same_level_2';
+  if (job.jobCatalogLevel1Name && job.jobCatalogLevel1Name === expected.expectedJobCatalogLevel1Name) return 'same_level_1';
+  return 'unrelated';
 }
 
 function getCityScore(
@@ -227,24 +260,6 @@ function getRecencyScore(
     : { score: 0 };
 }
 
-function getStandardJobCategory(code?: string, name?: string) {
-  if (code && standardJobCategoryByCode.has(code)) {
-    return standardJobCategoryByCode.get(code);
-  }
-
-  if (name && standardJobCategoryByName.has(name)) {
-    return standardJobCategoryByName.get(name);
-  }
-
-  return undefined;
-}
-
-function matchesKeyword(expectedTitle: string, field: string | undefined) {
-  const normalizedField = field?.trim().toLocaleLowerCase();
-  const normalizedTitle = expectedTitle.trim().toLocaleLowerCase();
-  return Boolean(normalizedField && normalizedTitle && normalizedField.includes(normalizedTitle));
-}
-
 function satisfiesWorkYears(candidate: ResumeWorkYears, requirement: string) {
   const candidateValue = workYearsRank.get(candidate);
   const requirementValue = workYearsRank.get(requirement as ResumeWorkYears);
@@ -271,9 +286,9 @@ function createReason(
 }
 
 const recommendationReasonLabels: Record<PublicJobRecommendationReasonCode, string> = {
-  EXPECTED_JOB_EXACT: '职位与期望岗位一致',
-  EXPECTED_JOB_CATEGORY: '岗位类别与期望方向一致',
-  EXPECTED_JOB_KEYWORD: '岗位名称命中期望关键词',
+  EXPECTED_JOB_EXACT_LEAF: '职位与期望岗位一致',
+  EXPECTED_JOB_SAME_LEVEL_2: '职位与期望同细分方向',
+  EXPECTED_JOB_SAME_LEVEL_1: '职位与期望同大类',
   EXPECTED_CITY_EXACT: '工作城市符合期望',
   EXPECTED_CITY_PROVINCE: '工作地点位于期望省份',
   EXPERIENCE_MATCH: '经验要求与个人经历匹配',

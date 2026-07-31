@@ -1,5 +1,6 @@
 import {
   type CoordinateSystem,
+  type JobCatalogRelevanceLevel,
   type JobSalaryMode,
   type JobSalaryRangeDto,
   type JobStatus,
@@ -41,6 +42,7 @@ export interface MiniappJobPostingDto {
   status: Extract<JobStatus, JobStatus.Published>;
   publishedAt: string;
   updatedAt: string;
+  recommendationRelevance?: JobCatalogRelevanceLevel;
   recommendationReasons?: PublicJobRecommendationReasonDto[];
 }
 
