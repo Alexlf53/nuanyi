@@ -52,7 +52,7 @@ async function runWorkbenchTodoSummaryContract() {
   const invited = await enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-2', {
     interviewTime: new Date().toISOString(),
     interviewMethod: 'online',
-    interviewAddress: '腾讯会议',
+    interviewLink: 'https://meeting.example.com/workbench',
     contactName: '王 HR',
     contactMobile: '13800000000',
     remark: '线上沟通',
@@ -65,7 +65,7 @@ async function runWorkbenchTodoSummaryContract() {
   await enterpriseApplicationService.inviteInterview(enterpriseScope, platformApplication.application.applicationId, {
     interviewTime: new Date().toISOString(),
     interviewMethod: 'offline',
-    interviewAddress: '杭州暖益会议室',
+    interviewLocation: '杭州暖益会议室',
   });
 
   await jobDomain.saveDraft({

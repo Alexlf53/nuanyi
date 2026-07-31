@@ -1612,10 +1612,13 @@ export interface CancelEnterpriseApplicationRequestDto {
   remark?: string;
 }
 
+export type EnterpriseInterviewMethod = 'online' | 'onsite' | 'phone';
+
 export interface InviteEnterpriseApplicationInterviewRequestDto {
   interviewTime?: string;
-  interviewMethod?: string;
-  interviewAddress?: string;
+  interviewMethod?: EnterpriseInterviewMethod;
+  interviewLink?: string;
+  interviewLocation?: string;
   contactName?: string;
   contactMobile?: string;
   remark?: string;
@@ -1694,7 +1697,7 @@ export interface TransitionInterviewRequestDto {
 export interface InterviewActionRequestDto {
   remark?: string;
   scheduledAt?: string;
-  contactMethod?: string;
+  contactMethod?: EnterpriseInterviewMethod;
 }
 
 export const interviewReadStatusGroupOptions = ['exception'] as const;
@@ -1792,7 +1795,8 @@ export interface EnterpriseApplicationInterviewDto {
   status: InterviewStatus;
   interviewTime?: string;
   interviewMethod?: string;
-  interviewAddress?: string;
+  interviewLink?: string;
+  interviewLocation?: string;
   contactName?: string;
   contactMobile?: string;
   remark?: string;
@@ -1821,7 +1825,6 @@ export interface InterviewCandidateSummaryDto {
 export interface InterviewReadBaseDto extends EnterpriseApplicationInterviewDto {
   scheduledAt?: string;
   contactMethod?: string;
-  addressOrLink?: string;
   contactPhone?: string;
   job: InterviewJobSummaryDto;
   company: InterviewCompanySummaryDto;
@@ -2172,8 +2175,9 @@ export interface AdminApplicationLeadUnifiedFollowupRequestDto {
   applicationStatus?: ApplicationStatus;
   interviewInfo?: {
     interviewTime?: string;
-    interviewMethod?: string;
-    interviewAddress?: string;
+    interviewMethod?: EnterpriseInterviewMethod;
+    interviewLink?: string;
+    interviewLocation?: string;
     contactName?: string;
     contactMobile?: string;
     remark?: string;

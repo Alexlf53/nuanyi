@@ -2,6 +2,7 @@ import {
   AdminApplicationLeadQueryDto,
   AdminApplicationLeadStatusCountsDto,
   ApplicationStatus,
+  EnterpriseInterviewMethod,
   DeliveryLeadStatus,
   InterviewStatus,
 } from '@nuanyi/shared-kernel';
@@ -247,8 +248,9 @@ export class ResumeLeadAdminLeadDomainService {
       applicationStatus?: ApplicationStatus;
       interviewInfo?: {
         interviewTime?: string;
-        interviewMethod?: string;
-        interviewAddress?: string;
+        interviewMethod?: EnterpriseInterviewMethod;
+        interviewLink?: string;
+        interviewLocation?: string;
         contactName?: string;
         contactMobile?: string;
         remark?: string;
@@ -361,8 +363,9 @@ export class ResumeLeadAdminLeadDomainService {
       interviewStatus?: string;
       interviewInfo?: {
         interviewTime?: string;
-        interviewMethod?: string;
-        interviewAddress?: string;
+        interviewMethod?: EnterpriseInterviewMethod;
+        interviewLink?: string;
+        interviewLocation?: string;
         contactName?: string;
         contactMobile?: string;
         remark?: string;
@@ -380,7 +383,8 @@ export class ResumeLeadAdminLeadDomainService {
         {
           interviewTime: input.interviewInfo?.interviewTime,
           interviewMethod: input.interviewInfo?.interviewMethod,
-          interviewAddress: input.interviewInfo?.interviewAddress,
+          interviewLink: input.interviewInfo?.interviewLink,
+          interviewLocation: input.interviewInfo?.interviewLocation,
           contactName: input.interviewInfo?.contactName,
           contactMobile: input.interviewInfo?.contactMobile,
           remark: input.interviewInfo?.remark ?? remark,
@@ -673,8 +677,9 @@ function buildUnifiedFollowupInterviewUpdate(
     applicationStatus?: ApplicationStatus;
     interviewInfo?: {
       interviewTime?: string;
-      interviewMethod?: string;
-      interviewAddress?: string;
+      interviewMethod?: EnterpriseInterviewMethod;
+      interviewLink?: string;
+      interviewLocation?: string;
       contactName?: string;
       contactMobile?: string;
       remark?: string;
@@ -707,7 +712,8 @@ function buildUnifiedFollowupInterviewUpdate(
         ...latestInterview,
         interviewTime,
         interviewMethod: input.interviewInfo?.interviewMethod?.trim() || latestInterview.interviewMethod,
-        interviewAddress: input.interviewInfo?.interviewAddress?.trim() || latestInterview.interviewAddress,
+        interviewLink: input.interviewInfo?.interviewLink?.trim() || latestInterview.interviewLink,
+        interviewLocation: input.interviewInfo?.interviewLocation?.trim() || latestInterview.interviewLocation,
         contactName: input.interviewInfo?.contactName?.trim() || latestInterview.contactName,
         contactMobile: input.interviewInfo?.contactMobile?.trim() || latestInterview.contactMobile,
         remark,
@@ -741,8 +747,9 @@ function buildUnifiedFollowupInterviewUpdate(
       operatorId,
       sequence: 1,
       interviewTime,
-      interviewMethod: input.interviewInfo?.interviewMethod?.trim(),
-      interviewAddress: input.interviewInfo?.interviewAddress?.trim(),
+      interviewMethod: input.interviewInfo?.interviewMethod,
+      interviewLink: input.interviewInfo?.interviewLink?.trim(),
+      interviewLocation: input.interviewInfo?.interviewLocation?.trim(),
       contactName: input.interviewInfo?.contactName?.trim(),
       contactMobile: input.interviewInfo?.contactMobile?.trim(),
       remark,
@@ -765,8 +772,9 @@ function buildPlatformPendingConfirmationInterview(input: {
   operatorId: string;
   sequence: number;
   interviewTime: string;
-  interviewMethod?: string;
-  interviewAddress?: string;
+  interviewMethod?: EnterpriseInterviewMethod;
+  interviewLink?: string;
+  interviewLocation?: string;
   contactName?: string;
   contactMobile?: string;
   remark: string;
@@ -777,7 +785,8 @@ function buildPlatformPendingConfirmationInterview(input: {
     status: InterviewStatus.PendingConfirmation,
     interviewTime: input.interviewTime,
     interviewMethod: input.interviewMethod,
-    interviewAddress: input.interviewAddress,
+    interviewLink: input.interviewLink,
+    interviewLocation: input.interviewLocation,
     contactName: input.contactName,
     contactMobile: input.contactMobile,
     remark: input.remark,

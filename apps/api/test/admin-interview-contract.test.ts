@@ -87,7 +87,7 @@ async function runAdminInterviewContract() {
   const invited = await enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
-    interviewAddress: 'https://meeting.example.com/nuanyi',
+    interviewLink: 'https://meeting.example.com/nuanyi',
     remark: '平台跟进主链',
   });
   const interviewId = invited.interview?.interviewId as string;
@@ -107,7 +107,7 @@ async function runAdminInterviewContract() {
   assert.equal(detail.data.interviewId, interviewId);
   assert.equal(detail.data.status, InterviewStatus.PendingConfirmation);
   assert.equal(detail.data.followRecords.length, 0);
-  assert.equal(detail.data.addressOrLink, 'https://meeting.example.com/nuanyi');
+  assert.equal(detail.data.interviewLink, 'https://meeting.example.com/nuanyi');
   assert.equal(detail.data.contactMethod, 'online');
 
   const followed = await adminController.follow(
@@ -144,7 +144,7 @@ async function runAdminInterviewContract() {
   const rejectAdminRequest = {
     requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
   };
-  const rejectInvited = await rejectEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  const rejectInvited = await rejectEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', { interviewMethod: 'phone' });
   const rejectInterviewId = rejectInvited.interview?.interviewId as string;
   await rejectMiniappController.accept(rejectInterviewId, 'user-demo-1', {});
   const notPassed = await rejectAdminController.markNotPassed(rejectInterviewId, rejectAdminRequest, {
@@ -220,7 +220,7 @@ async function runAdminInterviewContract() {
       new AuthorizationPolicyService(),
     ),
   );
-  const cancelledInvite = await cancelledEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  const cancelledInvite = await cancelledEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', { interviewMethod: 'phone' });
   const cancelledInterviewId = cancelledInvite.interview?.interviewId as string;
   const cancelled = await cancelledEnterpriseInterviewController.cancel(
     cancelledInterviewId,
@@ -263,7 +263,7 @@ async function runAdminInterviewContract() {
   const platformRejectAdminRequest = {
     requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
   };
-  const platformRejectInvite = await platformRejectEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  const platformRejectInvite = await platformRejectEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', { interviewMethod: 'phone' });
   const platformRejectInterviewId = platformRejectInvite.interview?.interviewId as string;
   const rejectedByPlatform = await platformRejectAdminController.setStatus(
     platformRejectInterviewId,
@@ -330,7 +330,7 @@ async function runAdminInterviewContract() {
   const platformPendingAdminRequest = {
     requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
   };
-  const platformPendingInvite = await platformPendingEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  const platformPendingInvite = await platformPendingEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', { interviewMethod: 'phone' });
   const platformPendingInterviewId = platformPendingInvite.interview?.interviewId as string;
   const pendingByPlatform = await platformPendingAdminController.setStatus(
     platformPendingInterviewId,
@@ -357,7 +357,7 @@ async function runAdminInterviewContract() {
   const platformExpiredAdminRequest = {
     requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
   };
-  const platformExpiredInvite = await platformExpiredEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  const platformExpiredInvite = await platformExpiredEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', { interviewMethod: 'phone' });
   const platformExpiredInterviewId = platformExpiredInvite.interview?.interviewId as string;
   const expiredByPlatform = await platformExpiredAdminController.setStatus(
     platformExpiredInterviewId,
@@ -384,7 +384,7 @@ async function runAdminInterviewContract() {
   const missingReasonAdminRequest = {
     requestContext: createAdminRequestContext([PlatformPermissionCode.LeadRead, PlatformPermissionCode.LeadFollow]),
   };
-  const missingReasonInvite = await missingReasonEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  const missingReasonInvite = await missingReasonEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', { interviewMethod: 'phone' });
   const missingReasonInterviewId = missingReasonInvite.interview?.interviewId as string;
   await assert.rejects(
     () => missingReasonAdminController.setStatus(missingReasonInterviewId, missingReasonAdminRequest, {

@@ -37,6 +37,7 @@ async function runApplicationPrismaWriteUowContract() {
   const invited = await inviteDomain.inviteEnterpriseApplicationInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
+    interviewLink: 'https://meeting.example.com/prisma-write',
     remark: '线上初面',
   });
   const operations: Array<{ delegate: string; args: Record<string, unknown> }> = [];
@@ -399,7 +400,7 @@ async function runApplicationPrismaWriteWiringContract() {
   const invited = await inviteWriteDomain.inviteEnterpriseApplicationInterview(
     enterpriseScope,
     suitable.applicationId,
-    { interviewTime: '2026-07-04T10:00:00.000Z', interviewMethod: 'online' },
+    { interviewTime: '2026-07-04T10:00:00.000Z', interviewMethod: 'online', interviewLink: 'https://meeting.example.com/prisma-write-1' },
   );
   assert.equal(inviteReadRepository.calls.at(-1), `getEnterpriseApplicationReadModel:company-demo-1:${suitable.applicationId}`);
   assert.equal(inviteWriteRepository.calls.at(-1)?.action, 'inviteEnterpriseApplicationInterview');
@@ -432,7 +433,7 @@ async function runApplicationPrismaWriteWiringContract() {
   const interviewCreated = await interviewWriteDomain.inviteEnterpriseApplicationInterview(
     enterpriseScope,
     suitable.applicationId,
-    { interviewTime: '2026-07-04T10:00:00.000Z', interviewMethod: 'online' },
+    { interviewTime: '2026-07-04T10:00:00.000Z', interviewMethod: 'online', interviewLink: 'https://meeting.example.com/prisma-write-2' },
   );
   const accepted = await interviewWriteDomain.transitionInterview(
     enterpriseScope,
@@ -465,7 +466,7 @@ async function runApplicationPrismaWriteWiringContract() {
   const reinvited = await reinviteWriteDomain.reinviteEnterpriseApplicationInterview(
     enterpriseScope,
     passedInterview.interviewId,
-    { interviewTime: '2026-07-09T10:00:00.000Z', interviewMethod: 'offline' },
+    { interviewTime: '2026-07-09T10:00:00.000Z', interviewMethod: 'onsite', interviewLocation: '合同现场地址' },
   );
   assert.equal(
     reinviteReadRepository.calls.includes(`getEnterpriseInterviewReadModel:company-demo-1:${passedInterview.interviewId}`),
@@ -550,7 +551,7 @@ async function runApplicationPrismaWriteWiringContract() {
   const failingInterviewCreated = await failingInterviewDomain.inviteEnterpriseApplicationInterview(
     enterpriseScope,
     suitable.applicationId,
-    { interviewTime: '2026-07-04T10:00:00.000Z', interviewMethod: 'online' },
+    { interviewTime: '2026-07-04T10:00:00.000Z', interviewMethod: 'online', interviewLink: 'https://meeting.example.com/prisma-write-3' },
   );
   await assert.rejects(
     () => failingInterviewDomain.transitionInterview(

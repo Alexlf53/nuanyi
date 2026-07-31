@@ -260,7 +260,7 @@ function createInterviewDetailDto(): EnterpriseInterviewDetailDto {
     status: InterviewStatus.PendingConfirmation,
     interviewTime: '2026-07-02T09:30:00.000Z',
     interviewMethod: 'online',
-    interviewAddress: '腾讯会议',
+    interviewLink: 'https://meeting.example.com/typecheck',
     contactName: '张婷',
     contactMobile: '138****2201',
     remark: '请提前 10 分钟进入会议。',
@@ -279,7 +279,6 @@ function createInterviewDetailDto(): EnterpriseInterviewDetailDto {
     updatedAt: '2026-07-01T18:20:00.000Z',
     scheduledAt: '2026-07-02T09:30:00.000Z',
     contactMethod: 'online',
-    addressOrLink: '腾讯会议',
     contactPhone: '138****2201',
     job: {
       jobId: 'job-1',

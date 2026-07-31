@@ -76,7 +76,8 @@ export interface PrismaInterviewReadRowLike {
   status: string;
   interviewTime: PrismaDateLike | null;
   interviewMethod: string | null;
-  interviewAddress: string | null;
+  interviewLink: string | null;
+  interviewLocation: string | null;
   contactName: string | null;
   contactMobile: string | null;
   remark: string | null;
@@ -214,7 +215,8 @@ export function mapPrismaInterviewReadRowToReadModel(row: PrismaInterviewReadRow
       status: row.status as InterviewStatus,
       interviewTime: toIsoStringOrUndefined(row.interviewTime),
       interviewMethod: row.interviewMethod ?? undefined,
-      interviewAddress: row.interviewAddress ?? undefined,
+      interviewLink: row.interviewLink ?? undefined,
+      interviewLocation: row.interviewLocation ?? undefined,
       contactName: row.contactName ?? undefined,
       contactMobile: row.contactMobile ?? undefined,
       remark: row.remark ?? undefined,
@@ -505,7 +507,8 @@ function buildInterviewReadWhere(
     where.OR = [
       { id: { contains: keyword, mode: 'insensitive' } },
       { interviewMethod: { contains: keyword, mode: 'insensitive' } },
-      { interviewAddress: { contains: keyword, mode: 'insensitive' } },
+      { interviewLink: { contains: keyword, mode: 'insensitive' } },
+      { interviewLocation: { contains: keyword, mode: 'insensitive' } },
       { contactName: { contains: keyword, mode: 'insensitive' } },
       { contactMobile: { contains: keyword, mode: 'insensitive' } },
       { remark: { contains: keyword, mode: 'insensitive' } },
@@ -584,7 +587,8 @@ function mapApplicationInterviewReadRow(row: Omit<PrismaInterviewReadRowLike, 'a
     status: row.status as InterviewStatus,
     interviewTime: toIsoStringOrUndefined(row.interviewTime),
     interviewMethod: row.interviewMethod ?? undefined,
-    interviewAddress: row.interviewAddress ?? undefined,
+    interviewLink: row.interviewLink ?? undefined,
+    interviewLocation: row.interviewLocation ?? undefined,
     contactName: row.contactName ?? undefined,
     contactMobile: row.contactMobile ?? undefined,
     remark: row.remark ?? undefined,

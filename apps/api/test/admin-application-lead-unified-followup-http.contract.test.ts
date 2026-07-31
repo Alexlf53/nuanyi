@@ -37,7 +37,8 @@ type LeadDetail = {
     interviewId: string;
     interviewTime?: string;
     interviewMethod?: string;
-    interviewAddress?: string;
+    interviewLink?: string;
+    interviewLocation?: string;
     contactName?: string;
     contactMobile?: string;
   };
@@ -368,7 +369,7 @@ async function main() {
             interviewInfo: {
               interviewTime: '2026-07-24T10:00:00.000Z',
               interviewMethod: 'online',
-              interviewAddress: 'https://meeting.example.com/unified-http',
+              interviewLink: 'https://meeting.example.com/unified-http',
             },
           }),
         },
@@ -399,7 +400,7 @@ async function main() {
             interviewInfo: {
               interviewTime: '2026-07-25T15:30:00.000Z',
               interviewMethod: 'onsite',
-              interviewAddress: '杭州市西湖区学院路 1 号',
+              interviewLocation: '杭州市西湖区学院路 1 号',
               contactName: '新 HR',
               contactMobile: '13900003333',
             },
@@ -411,7 +412,7 @@ async function main() {
     assert.equal(reinvited.latestInterview?.interviewId, invitedInterviewId);
     assert.equal(reinvited.latestInterview?.interviewTime, '2026-07-25T15:30:00.000Z');
     assert.equal(reinvited.latestInterview?.interviewMethod, 'onsite');
-    assert.equal(reinvited.latestInterview?.interviewAddress, '杭州市西湖区学院路 1 号');
+    assert.equal(reinvited.latestInterview?.interviewLocation, '杭州市西湖区学院路 1 号');
     assert.equal(reinvited.latestInterview?.contactName, '新 HR');
     assert.equal(reinvited.latestInterview?.contactMobile, '13900003333');
     assert.equal(
@@ -501,7 +502,7 @@ async function main() {
       assert.equal(reread.latestInterview?.interviewId, invitedInterviewId);
       assert.equal(reread.latestInterview?.interviewTime, '2026-07-25T15:30:00.000Z');
       assert.equal(reread.latestInterview?.interviewMethod, 'onsite');
-      assert.equal(reread.latestInterview?.interviewAddress, '杭州市西湖区学院路 1 号');
+      assert.equal(reread.latestInterview?.interviewLocation, '杭州市西湖区学院路 1 号');
       assert.equal(reread.followRecords.at(-1)?.note, '统一入口代录面试邀约');
     } finally {
       await restarted.prisma.authSession.deleteMany({ where: { accountId: { in: [createdAdmin!.accountId, deniedAdmin!.accountId] } } });

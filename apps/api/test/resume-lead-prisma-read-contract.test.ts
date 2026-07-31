@@ -105,10 +105,11 @@ async function runPrismaReadWiringContract() {
 
   const domain = createDomain();
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
-  await domain.markEnterpriseApplicationSuitable(enterpriseScope, 'application-demo-1', { remark: '准备 Prisma read wiring' });
+  await domain.markEnterpriseApplicationViewed(enterpriseScope, 'application-demo-1', { remark: '准备 Prisma read wiring' });
   const { application, interview } = await domain.inviteEnterpriseApplicationInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
+    interviewLink: 'https://meeting.example.com/read-contract',
   });
   const lead = domain.getAdminLead({ accountId: 'admin-demo-1' }, 'lead-demo-1').lead;
   const readRepository = new RecordingReadRepository({
@@ -293,7 +294,7 @@ function runInterviewPrismaMapperContract() {
     status: InterviewStatus.PendingConfirmation,
     interviewTime: now,
     interviewMethod: 'online',
-    interviewAddress: 'https://meeting.example.com/nuanyi',
+    interviewLink: 'https://meeting.example.com/nuanyi',
     contactName: '王 HR',
     contactMobile: '13800001111',
     remark: '线上初面',
@@ -386,7 +387,7 @@ function runInterviewPrismaMapperContract() {
     OR: [
       { id: { contains: '秦小暖', mode: 'insensitive' } },
       { interviewMethod: { contains: '秦小暖', mode: 'insensitive' } },
-      { interviewAddress: { contains: '秦小暖', mode: 'insensitive' } },
+      { interviewLink: { contains: '秦小暖', mode: 'insensitive' } },
       { contactName: { contains: '秦小暖', mode: 'insensitive' } },
       { contactMobile: { contains: '秦小暖', mode: 'insensitive' } },
       { remark: { contains: '秦小暖', mode: 'insensitive' } },
@@ -590,7 +591,7 @@ async function runInterviewPrismaReadAdapterContract() {
     status: InterviewStatus.PendingConfirmation,
     interviewTime: now,
     interviewMethod: 'online',
-    interviewAddress: 'https://meeting.example.com/nuanyi',
+    interviewLink: 'https://meeting.example.com/nuanyi',
     contactName: '王 HR',
     contactMobile: '13800001111',
     remark: '线上初面',

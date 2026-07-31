@@ -619,7 +619,8 @@ model Interview {
   status           String
   interviewTime    DateTime?
   interviewMethod  String?
-  interviewAddress String?
+  interviewLink    String?
+  interviewLocation String?
   contactName      String?
   contactMobile    String?
   remark           String?

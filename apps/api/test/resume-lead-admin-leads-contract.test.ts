@@ -238,7 +238,7 @@ async function runAdminLeadOverrideContract() {
     interviewInfo: {
       interviewTime: '2026-07-12T10:00:00.000Z',
       interviewMethod: 'online',
-      interviewAddress: 'https://meeting.example.com/override',
+      interviewLink: 'https://meeting.example.com/override',
       contactName: '企业HR',
       contactMobile: '13900002222',
     },
@@ -301,7 +301,7 @@ async function runAdminLeadUnifiedFollowupContract() {
     interviewInfo: {
       interviewTime: '2026-07-18T10:00:00.000Z',
       interviewMethod: 'online',
-      interviewAddress: 'https://meeting.example.com/unified-followup',
+      interviewLink: 'https://meeting.example.com/unified-followup',
       contactName: '企业HR',
       contactMobile: '13900002222',
     },
@@ -318,7 +318,7 @@ async function runAdminLeadUnifiedFollowupContract() {
     interviewInfo: {
       interviewTime: '2026-07-19T15:30:00.000Z',
       interviewMethod: 'onsite',
-      interviewAddress: '杭州市西湖区学院路 1 号',
+      interviewLocation: '杭州市西湖区学院路 1 号',
       contactName: '新 HR',
       contactMobile: '13900003333',
       remark: '平台更新面试邀约信息',
@@ -328,7 +328,7 @@ async function runAdminLeadUnifiedFollowupContract() {
   assert.equal(reinvited.latestInterview?.interviewId, invitedInterviewId);
   assert.equal(reinvited.latestInterview?.interviewTime, '2026-07-19T15:30:00.000Z');
   assert.equal(reinvited.latestInterview?.interviewMethod, 'onsite');
-  assert.equal(reinvited.latestInterview?.interviewAddress, '杭州市西湖区学院路 1 号');
+  assert.equal(reinvited.latestInterview?.interviewLocation, '杭州市西湖区学院路 1 号');
   assert.equal(reinvited.latestInterview?.contactName, '新 HR');
   assert.equal(reinvited.latestInterview?.contactMobile, '13900003333');
 

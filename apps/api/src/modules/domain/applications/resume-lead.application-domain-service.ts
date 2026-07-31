@@ -417,6 +417,7 @@ export class ResumeLeadApplicationDomainService {
     afterPersist?: (result: { application: ApplicationRecord; interview: ApplicationInterviewRecord }) => void,
   ): Promise<{ application: ApplicationRecord; interview: ApplicationInterviewRecord }> {
     const operatorId = this.requireEnterpriseOperator(scope);
+    validateEnterpriseInterviewInviteInput(input);
     const application = await this.getEnterpriseApplicationForWrite(scope, applicationId);
 
     this.assertEnterpriseApplicationActionAvailable(application, 'invite_interview');
@@ -830,7 +831,8 @@ function buildPendingConfirmationInterview(params: {
     status: InterviewStatus.PendingConfirmation,
     interviewTime: params.input.interviewTime,
     interviewMethod: params.input.interviewMethod,
-    interviewAddress: params.input.interviewAddress,
+    interviewLink: params.input.interviewLink,
+    interviewLocation: params.input.interviewLocation,
     contactName: params.input.contactName,
     contactMobile: params.input.contactMobile,
     remark: params.input.remark,
@@ -847,6 +849,24 @@ function buildPendingConfirmationInterview(params: {
     createdAt: params.now,
     updatedAt: params.now,
   };
+}
+
+function validateEnterpriseInterviewInviteInput(input: InviteEnterpriseApplicationInterviewRequestDto): void {
+  const hasLink = Boolean(input.interviewLink?.trim());
+  const hasLocation = Boolean(input.interviewLocation?.trim());
+
+  if (input.interviewMethod === 'online' && (!hasLink || hasLocation)) {
+    throw new Error('线上面试必须仅提交 interviewLink');
+  }
+  if (input.interviewMethod === 'onsite' && (!hasLocation || hasLink)) {
+    throw new Error('现场面试必须仅提交 interviewLocation');
+  }
+  if (input.interviewMethod === 'phone' && (hasLink || hasLocation)) {
+    throw new Error('电话面试不得提交 interviewLink 或 interviewLocation');
+  }
+  if (!input.interviewMethod) {
+    throw new Error('面试方式必填');
+  }
 }
 
 function safeIdPart(value: string): string {

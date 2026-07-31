@@ -138,7 +138,8 @@ export interface ApplicationInterviewRecord {
   status: InterviewStatus;
   interviewTime?: string;
   interviewMethod?: string;
-  interviewAddress?: string;
+  interviewLink?: string;
+  interviewLocation?: string;
   contactName?: string;
   contactMobile?: string;
   remark?: string;

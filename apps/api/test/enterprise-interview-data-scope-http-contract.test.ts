@@ -45,10 +45,11 @@ export async function runEnterpriseInterviewDataScopeHttpContract() {
 
   try {
     const scope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
-    await domain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备面试范围合同' });
+    await domain.markEnterpriseApplicationViewed(scope, 'application-demo-1', { remark: '准备面试范围合同' });
     const invited = await domain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {
       interviewTime: '2026-07-15T10:00:00.000Z',
       interviewMethod: 'online',
+      interviewLink: 'https://meeting.example.com/scope-contract',
       remark: '范围校验面试',
     });
     const interviewId = invited.interview.interviewId;
@@ -102,6 +103,43 @@ export async function runEnterpriseInterviewDataScopeHttpContract() {
       },
     );
     assert.equal(missingDetail.status, 404);
+
+    const validOnline = await requestJson<{ success: boolean; data?: { interview?: { interviewLink?: string } } }>(
+      baseUrl,
+      '/api/v1/enterprise/applications/application-demo-2/actions/invite-interview',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-enterprise-session-company-id': 'company-demo-1',
+          'x-enterprise-session-account-id': 'enterprise-account-1',
+          'x-enterprise-session-role-code': EnterpriseRoleCode.EnterpriseAdmin,
+        },
+        body: JSON.stringify({
+          interviewTime: '2026-07-16T10:00:00.000Z',
+          interviewMethod: 'online',
+          interviewLink: 'https://meeting.example.com/online-contract',
+        }),
+      },
+    );
+    assert.equal(validOnline.status, 200);
+    assert.equal(validOnline.body.data?.interview?.interviewLink, 'https://meeting.example.com/online-contract');
+
+    const invalidOnline = await requestJson<ApiErrorBody>(
+      baseUrl,
+      '/api/v1/enterprise/applications/application-demo-3/actions/invite-interview',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-enterprise-session-company-id': 'company-demo-1',
+          'x-enterprise-session-account-id': 'enterprise-account-1',
+          'x-enterprise-session-role-code': EnterpriseRoleCode.EnterpriseAdmin,
+        },
+        body: JSON.stringify({ interviewMethod: 'online', interviewLocation: '不应提交' }),
+      },
+    );
+    assert.equal(invalidOnline.status, 400);
   } finally {
     await app.close();
   }

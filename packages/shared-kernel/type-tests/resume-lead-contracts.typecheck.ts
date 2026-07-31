@@ -327,7 +327,7 @@ const enterpriseInterviewDetail: EnterpriseInterviewDetailDto = {
   >),
   scheduledAt: inviteInterviewRequest.interviewTime,
   contactMethod: inviteInterviewRequest.interviewMethod,
-  addressOrLink: 'https://meeting.example.com/nuanyi',
+  interviewLink: 'https://meeting.example.com/nuanyi',
   contactPhone: '13800001111',
   job: enterpriseDetail.job,
   company: enterpriseDetail.company,

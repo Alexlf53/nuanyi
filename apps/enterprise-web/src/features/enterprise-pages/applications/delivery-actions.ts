@@ -148,7 +148,8 @@ function buildInviteInterviewRequestBody(
   return {
     interviewTime: formValues.interviewTime,
     interviewMethod: formValues.interviewMethod,
-    interviewAddress: formValues.interviewAddress,
+    interviewLink: formValues.interviewMethod === 'online' ? formValues.interviewAddress : undefined,
+    interviewLocation: formValues.interviewMethod === 'onsite' ? formValues.interviewAddress : undefined,
     contactName: formValues.contactName?.trim() || undefined,
     contactMobile: formValues.contactMobile?.trim() || undefined,
     remark: formValues.remark?.trim() || undefined,

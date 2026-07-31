@@ -249,7 +249,7 @@ async function main() {
           body: JSON.stringify({
             interviewTime: '2026-07-04T10:00:00.000Z',
             interviewMethod: 'online',
-            interviewAddress: 'https://meeting.example.com/nuanyi/runtime-smoke',
+            interviewLink: 'https://meeting.example.com/nuanyi/runtime-smoke',
             remark: '为 persisted session 烟测创建面试',
           }),
         },

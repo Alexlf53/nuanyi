@@ -107,7 +107,8 @@ export class ResumeLeadInterviewDomainService {
       status: InterviewStatus.PendingConfirmation,
       interviewTime: input.interviewTime,
       interviewMethod: input.interviewMethod,
-      interviewAddress: input.interviewAddress,
+      interviewLink: input.interviewLink,
+      interviewLocation: input.interviewLocation,
       contactName: input.contactName,
       contactMobile: input.contactMobile,
       remark: input.remark,
@@ -700,7 +701,8 @@ function matchesAdminInterviewQuery(
     application.jobTitle,
     application.resumeSnapshot.basicInfo.name,
     interview.interviewMethod,
-    interview.interviewAddress,
+    interview.interviewLink,
+    interview.interviewLocation,
     interview.remark,
   ]
     .filter(Boolean)

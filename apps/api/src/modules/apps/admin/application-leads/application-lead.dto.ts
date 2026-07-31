@@ -1,6 +1,7 @@
 import type {
   AdminApplicationLeadListItemDto,
   AdminApplicationLeadStatusCountsDto,
+  EnterpriseInterviewMethod,
 } from '@nuanyi/shared-kernel';
 import type { PageResponseDto } from '../../../../common/dto/pagination.dto';
 
@@ -26,12 +27,13 @@ export interface OverrideApplicationLeadStatusRequestDto {
   contactTarget?: 'candidate' | 'enterprise';
   interviewStatus?: string;
   interviewAt?: string;
-  interviewMode?: string;
+  interviewMode?: EnterpriseInterviewMethod;
   interviewLocation?: string;
   interviewInfo?: {
     interviewTime?: string;
-    interviewMethod?: string;
-    interviewAddress?: string;
+    interviewMethod?: EnterpriseInterviewMethod;
+    interviewLink?: string;
+    interviewLocation?: string;
     contactName?: string;
     contactMobile?: string;
     remark?: string;

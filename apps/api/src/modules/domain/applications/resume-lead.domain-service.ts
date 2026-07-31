@@ -10,6 +10,7 @@ import {
   TransitionInterviewRequestDto,
   EnterpriseInterviewQueryDto,
   MiniappInterviewQueryDto,
+  EnterpriseInterviewMethod,
 } from '@nuanyi/shared-kernel';
 import { Injectable } from '@nestjs/common';
 import { AUDIT_LOG_WRITER, AuditLogWriterPort } from '../../foundation/audit-log/audit-log-writer';
@@ -539,8 +540,9 @@ export class ResumeLeadDomainService {
       applicationStatus?: ApplicationStatus;
       interviewInfo?: {
         interviewTime?: string;
-        interviewMethod?: string;
-        interviewAddress?: string;
+        interviewMethod?: EnterpriseInterviewMethod;
+        interviewLink?: string;
+        interviewLocation?: string;
         contactName?: string;
         contactMobile?: string;
         remark?: string;
@@ -569,8 +571,9 @@ export class ResumeLeadDomainService {
       interviewStatus?: string;
       interviewInfo?: {
         interviewTime?: string;
-        interviewMethod?: string;
-        interviewAddress?: string;
+        interviewMethod?: EnterpriseInterviewMethod;
+        interviewLink?: string;
+        interviewLocation?: string;
         contactName?: string;
         contactMobile?: string;
         remark?: string;

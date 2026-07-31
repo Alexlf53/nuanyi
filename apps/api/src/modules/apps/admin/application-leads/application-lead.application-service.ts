@@ -195,7 +195,8 @@ export class AdminApplicationLeadApplicationService {
         interviewInfo: {
           interviewTime: body.interviewInfo?.interviewTime ?? body.interviewAt,
           interviewMethod: body.interviewInfo?.interviewMethod ?? body.interviewMode,
-          interviewAddress: body.interviewInfo?.interviewAddress ?? body.interviewLocation,
+          interviewLink: body.interviewInfo?.interviewLink,
+          interviewLocation: body.interviewInfo?.interviewLocation,
           contactName: body.interviewInfo?.contactName,
           contactMobile: body.interviewInfo?.contactMobile,
           remark: body.interviewInfo?.remark ?? reason,

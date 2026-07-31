@@ -117,10 +117,11 @@ async function runInterviewStateMachineContract() {
   const domain = createDomain();
   const scope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
-  await domain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '进入邀约前置状态' });
+  await domain.markEnterpriseApplicationViewed(scope, 'application-demo-1', { remark: '进入邀约前置状态' });
   const { interview } = await domain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
+    interviewLink: 'https://meeting.example.com/domain-contract',
   });
 
   assert.equal(interview.status, InterviewStatus.PendingConfirmation);
@@ -143,7 +144,7 @@ async function runInterviewStateMachineContract() {
   const reinvited = await domain.reinviteEnterpriseApplicationInterview(scope, interview.interviewId, {
     interviewTime: '2026-07-08T10:00:00.000Z',
     interviewMethod: 'offline',
-    interviewAddress: '杭州市西湖区暖益路 1 号',
+    interviewLocation: '杭州市西湖区暖益路 1 号',
     remark: '发起第二轮面试',
   });
   assert.equal(reinvited.previousInterview.status, InterviewStatus.Passed);
@@ -152,9 +153,9 @@ async function runInterviewStateMachineContract() {
 
   const createPendingInterview = async () => {
     const nextDomain = createDomain();
-    await nextDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备面试流转路径' });
+    await nextDomain.markEnterpriseApplicationViewed(scope, 'application-demo-1', { remark: '准备面试流转路径' });
 
-    const result = await nextDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
+    const result = await nextDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', { interviewMethod: 'phone' });
 
     return { nextDomain, pendingInterview: result.interview };
   };
@@ -179,32 +180,32 @@ async function runInterviewStateMachineContract() {
   }
 
   const rejectedPathDomain = createDomain();
-  await rejectedPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备拒绝路径' });
-  const { interview: rejectedInterview } = await rejectedPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
+  await rejectedPathDomain.markEnterpriseApplicationViewed(scope, 'application-demo-1', { remark: '准备拒绝路径' });
+    const { interview: rejectedInterview } = await rejectedPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', { interviewMethod: 'phone' });
   const rejected = await rejectedPathDomain.transitionInterview(scope, rejectedInterview.interviewId, {
     status: InterviewStatus.Rejected,
   });
   assert.equal(rejected.status, InterviewStatus.Rejected);
 
   const expiredPathDomain = createDomain();
-  await expiredPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备超时路径' });
-  const { interview: expiredInterview } = await expiredPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
+  await expiredPathDomain.markEnterpriseApplicationViewed(scope, 'application-demo-1', { remark: '准备超时路径' });
+    const { interview: expiredInterview } = await expiredPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', { interviewMethod: 'phone' });
   const expired = await expiredPathDomain.transitionInterview(scope, expiredInterview.interviewId, {
     status: InterviewStatus.Expired,
   });
   assert.equal(expired.status, InterviewStatus.Expired);
 
   const cancelledPathDomain = createDomain();
-  await cancelledPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备取消路径' });
-  const { interview: cancelledInterview } = await cancelledPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
+  await cancelledPathDomain.markEnterpriseApplicationViewed(scope, 'application-demo-1', { remark: '准备取消路径' });
+    const { interview: cancelledInterview } = await cancelledPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', { interviewMethod: 'phone' });
   const cancelled = await cancelledPathDomain.transitionInterview(scope, cancelledInterview.interviewId, {
     status: InterviewStatus.Cancelled,
   });
   assert.equal(cancelled.status, InterviewStatus.Cancelled);
 
   const notPassedPathDomain = createDomain();
-  await notPassedPathDomain.markEnterpriseApplicationSuitable(scope, 'application-demo-1', { remark: '准备暂未通过路径' });
-  const { interview: notPassedInterview } = await notPassedPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', {});
+  await notPassedPathDomain.markEnterpriseApplicationViewed(scope, 'application-demo-1', { remark: '准备暂未通过路径' });
+    const { interview: notPassedInterview } = await notPassedPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', { interviewMethod: 'phone' });
   await notPassedPathDomain.transitionInterview(scope, notPassedInterview.interviewId, {
     status: InterviewStatus.PendingInterview,
   });
@@ -244,6 +245,7 @@ async function runInterviewActionsHttpContract() {
   const invited = await enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
+    interviewLink: 'https://meeting.example.com/application-contract',
   });
   const interviewId = invited.interview?.interviewId as string;
   assert.equal(invited.status, ApplicationStatus.InterviewInvited);
@@ -365,6 +367,7 @@ async function runInterviewE2ESmokeContract() {
   const invited = await enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
+    interviewLink: 'https://meeting.example.com/reinvite-contract',
     remark: '一面邀约',
   });
   const interviewId = invited.interview?.interviewId as string;
@@ -477,7 +480,8 @@ async function runInterviewReadHttpContract() {
   const invited = await enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
-    interviewAddress: 'https://meeting.example.com/nuanyi',
+    interviewLink: 'https://meeting.example.com/blocked-contract',
+    interviewLink: 'https://meeting.example.com/nuanyi',
     contactName: '王 HR',
     contactMobile: '13800001111',
     remark: '线上初面',
@@ -507,7 +511,7 @@ async function runInterviewReadHttpContract() {
   assert.equal(enterpriseDetail.data.statusHistory.at(-1)?.toStatus, InterviewStatus.PendingConfirmation);
   assert.equal(enterpriseDetail.data.interviewTime, '2026-07-04T10:00:00.000Z');
   assert.equal(enterpriseDetail.data.interviewMethod, 'online');
-  assert.equal(enterpriseDetail.data.interviewAddress, 'https://meeting.example.com/nuanyi');
+  assert.equal(enterpriseDetail.data.interviewLink, 'https://meeting.example.com/nuanyi');
   assert.equal(enterpriseDetail.data.contactName, '王 HR');
   assert.equal(enterpriseDetail.data.contactMobile, '13800001111');
   assert.equal(enterpriseDetail.data.resumeSnapshot?.basicInfo.mobileMasked, '138****5678');
@@ -582,8 +586,8 @@ async function runInterviewPersistenceBoundaryContract() {
   assert.equal(enterprisePage.items[0]?.interview.interviewId, invited.interview?.interviewId);
 
   const rejectedPathDomain = createDomain();
-  await rejectedPathDomain.markEnterpriseApplicationSuitable(enterpriseScope, 'application-demo-1', { remark: '准备异常组读取' });
-  const { interview: rejectedInterview } = await rejectedPathDomain.inviteEnterpriseApplicationInterview(enterpriseScope, 'application-demo-1', {});
+  await rejectedPathDomain.markEnterpriseApplicationViewed(enterpriseScope, 'application-demo-1', { remark: '准备异常组读取' });
+  const { interview: rejectedInterview } = await rejectedPathDomain.inviteEnterpriseApplicationInterview(enterpriseScope, 'application-demo-1', { interviewMethod: 'phone' });
   await rejectedPathDomain.transitionInterview(enterpriseScope, rejectedInterview.interviewId, {
     status: InterviewStatus.Rejected,
   });
