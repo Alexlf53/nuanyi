@@ -1,17 +1,25 @@
-export type MiniappImageMimeType = 'image/jpeg' | 'image/png' | 'image/webp';
+import {
+  miniappDisabilitySupplementaryUploadMimeTypes,
+  miniappImageUploadMaxFileSizeBytes,
+  miniappImageUploadMimeTypes,
+  type MiniappImageUploadMimeType,
+} from '@nuanyi/shared-kernel';
 
-const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
+export type MiniappImageMimeType = MiniappImageUploadMimeType;
+
+const [jpegMimeType, pngMimeType, webpMimeType] = miniappImageUploadMimeTypes;
+const [, , , pdfMimeType] = miniappDisabilitySupplementaryUploadMimeTypes;
 
 function imageMimeTypeFromFileName(fileName: string): MiniappImageMimeType | undefined {
   const extension = fileName.split('.').pop()?.toLowerCase();
-  if (extension === 'jpg' || extension === 'jpeg') return 'image/jpeg';
-  if (extension === 'png') return 'image/png';
-  if (extension === 'webp') return 'image/webp';
+  if (extension === 'jpg' || extension === 'jpeg') return jpegMimeType;
+  if (extension === 'png') return pngMimeType;
+  if (extension === 'webp') return webpMimeType;
   return undefined;
 }
 
 function ensureFileSize(fileSize: number) {
-  if (fileSize > MAX_UPLOAD_SIZE_BYTES) {
+  if (fileSize > miniappImageUploadMaxFileSizeBytes) {
     throw new Error('文件大小不能超过 10MB');
   }
 }
@@ -37,7 +45,7 @@ export function validateMiniappCertificationMaterial(
   }
   if (isSupplementary && fileName.toLowerCase().endsWith('.pdf')) {
     ensureFileSize(fileSize);
-    return 'application/pdf';
+    return pdfMimeType;
   }
   throw new Error(
     isSupplementary
