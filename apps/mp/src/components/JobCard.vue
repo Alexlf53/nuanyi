@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import EntityAvatar from '@/components/EntityAvatar.vue';
+import { formatJobCardDistance } from '@/components/job-card-display';
 import { getJobRequirementTags } from '@/components/job-requirement-tags';
 import type { JobSummary } from '@/types/models';
 
@@ -23,6 +24,7 @@ const displayTags = computed(() => [
   ...props.job.tags.slice(0, 3)
 ].slice(0, 5));
 const jobWorkSummary = computed(() => props.job.workDistrict || props.job.workCity);
+const jobDistanceText = computed(() => formatJobCardDistance(props.job.distanceText));
 const companyMeta = computed(() => [props.job.companyScale, props.job.companyIndustry]
   .filter((value) => !value.endsWith('待同步'))
   .join(' · '));
@@ -66,8 +68,8 @@ function selectJob() {
       <text v-for="(tag, index) in displayTags" :key="index" class="job-card__tag">{{ tag }}</text>
     </view>
     <view class="job-card__place">
-      <text>{{ jobWorkSummary }}</text>
-      <text v-if="job.distanceText && job.distanceText !== '距离待同步'"> {{ job.distanceText.startsWith('·') ? '' : ' ' }}{{ job.distanceText }}</text>
+      <text class="job-card__work-location">{{ jobWorkSummary }}</text>
+      <text v-if="jobDistanceText" class="job-card__distance">{{ jobDistanceText }}</text>
     </view>
     <view v-if="footerVisible !== false && $slots.footer" class="job-card__footer">
       <slot name="footer" />
@@ -171,10 +173,23 @@ function selectJob() {
 }
 
 .job-card__place {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
   color: var(--ny-color-text-muted);
   font-size: var(--ny-font-assist-size);
   font-weight: 500;
   line-height: var(--ny-font-assist-line);
+}
+
+.job-card__work-location {
+  min-width: 0;
+}
+
+.job-card__distance {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .job-card__footer {
