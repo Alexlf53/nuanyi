@@ -11,6 +11,7 @@ export interface ExperienceDraft {
   company: string;
   title: string;
   description: string;
+  achievement: string;
   performance: string;
   startMonth: string;
   endMonth: string;
@@ -33,6 +34,7 @@ export function createResumeExperienceEditor() {
     company: '',
     title: '',
     description: '',
+    achievement: '',
     performance: '',
     startMonth: '',
     endMonth: '',
@@ -45,6 +47,7 @@ export function createResumeExperienceEditor() {
     company: '',
     title: '',
     description: '',
+    achievement: '',
     performance: '',
     startMonth: '',
     endMonth: '',
@@ -59,6 +62,7 @@ export function createResumeExperienceEditor() {
       workDraft.company = '';
       workDraft.title = '';
       workDraft.description = '';
+      workDraft.achievement = '';
       workDraft.performance = '';
       workDraft.startMonth = '';
       workDraft.endMonth = '';
@@ -88,6 +92,7 @@ export function createResumeExperienceEditor() {
       workDraft.company = current?.organization ?? '';
       workDraft.title = current?.title === '工作经历' ? '' : (current?.title ?? '');
       workDraft.description = current?.summary === '工作内容待补充' ? '' : (current?.summary ?? '');
+      workDraft.achievement = current?.achievement ?? '';
       workDraft.performance = current?.performance ?? '';
       workDraft.startMonth = current?.startMonth ?? '';
       workDraft.endMonth = current?.endMonth ?? '';
@@ -115,6 +120,7 @@ export function createResumeExperienceEditor() {
       company: workDraft.company.trim(),
       title: workDraft.title.trim(),
       description: workDraft.description.trim(),
+      achievement: workDraft.achievement.trim() || undefined,
       performance: workDraft.performance.trim() || undefined,
       startMonth: workDraft.startMonth,
       endMonth: workDraft.isCurrent ? null : workDraft.endMonth,
