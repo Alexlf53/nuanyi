@@ -8,17 +8,25 @@ const nginxConfigPath = resolve(
   '../../deploy/nginx/nuanyi-demo.conf',
 );
 
-test('官网将营销线索 API 代理到 Nest 服务', () => {
+test('官网 HTTPS 虚拟主机将营销线索 API 代理到 Nest 服务', () => {
   assert.equal(existsSync(nginxConfigPath), true, '缺少官网 nginx 部署配置');
 
   const nginxConfig = readFileSync(nginxConfigPath, 'utf8');
-  const wwwServer =
+  const wwwHttpsServer =
     nginxConfig.match(
-      /server \{[\s\S]*?server_name www\.alexlf\.ccwu\.cc;[\s\S]*?\n\}/,
+      /server \{[\s\S]*?listen 443 ssl;[\s\S]*?server_name www\.alexlf\.ccwu\.cc;[\s\S]*?\n\}/,
     )?.[0] ?? '';
 
   assert.match(
-    wwwServer,
+    wwwHttpsServer,
     /location \^~ \/api\/ \{[\s\S]*?proxy_pass http:\/\/127\.0\.0\.1:3001;/,
+  );
+  assert.match(
+    wwwHttpsServer,
+    /ssl_certificate \/etc\/letsencrypt\/live\/www\.alexlf\.ccwu\.cc\/fullchain\.pem;/,
+  );
+  assert.match(
+    wwwHttpsServer,
+    /ssl_certificate_key \/etc\/letsencrypt\/live\/www\.alexlf\.ccwu\.cc\/privkey\.pem;/,
   );
 });
