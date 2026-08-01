@@ -45,7 +45,7 @@ describe('admin role unified edit', () => {
       roleStatus: 'disabled',
       scopeLabel: '平台全局',
       permissionCodes: [PlatformPermissionCode.AuditReview],
-      updatedAtLabel: '2026-07-31 10:00',
+      updatedAtLabel: '刚刚',
     };
     globalThis.fetch = async (input, init) => {
       requests.push({
@@ -87,5 +87,6 @@ describe('admin role unified edit', () => {
     ]);
     assert.equal(result.roleStatus, 'disabled');
     assert.equal(result.isSystemPreset, false);
+    assert.equal(result.updatedAt, '刚刚');
   });
 });
