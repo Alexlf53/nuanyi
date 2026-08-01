@@ -6,7 +6,7 @@
   "versionCode": "100",
   "transformPx": false,
   "mp-weixin": {
-    "appid": "",
+    "appid": "wx6192f4a82c4b1f0e",
     "setting": {
       "urlCheck": false,
       "minified": true
