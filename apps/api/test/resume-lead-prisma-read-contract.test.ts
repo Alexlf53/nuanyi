@@ -15,6 +15,7 @@ import {
 import {
   applicationLeadReadPrismaInclude,
   applicationLeadReadPrismaOrderBy,
+  attachLeadFollowOperatorNames,
   applicationReadPrismaInclude,
   applicationReadPrismaOrderBy,
   buildAdminApplicationLeadReadDetailWhere,
@@ -423,6 +424,9 @@ function runPersistenceModeGuardContract() {
       findFirst: async () => null,
       groupBy: async () => [],
     },
+    authAccount: {
+      findMany: async () => [{ id: 'admin-prisma-1', displayName: '平台客服' }],
+    },
   };
   const writeClient = {
     ...readClient,
@@ -682,6 +686,7 @@ async function runInterviewPrismaReadAdapterContract() {
         calls.push({ delegate: 'interview', method: 'count', args });
         return (args.where as { interviewMethod?: string } | undefined)?.interviewMethod === 'online' ? 2 : 1;
       },
+      groupBy: async () => [],
     },
     applicationLead: {
       findMany: async (args: Record<string, unknown>) => {
@@ -693,6 +698,9 @@ async function runInterviewPrismaReadAdapterContract() {
         return args.where && (args.where as { id?: string }).id === 'missing-lead' ? null : leadRow;
       },
       groupBy: async () => [],
+    },
+    authAccount: {
+      findMany: async () => [{ id: 'admin-prisma-1', displayName: '平台客服' }],
     },
   };
   const repository = new ResumeLeadPrismaReadRepository(prisma);
@@ -902,7 +910,8 @@ async function runInterviewPrismaReadAdapterContract() {
   assert.equal(emptyMethodPage.total, 2);
   assert.deepEqual(emptyMethodPage.items, []);
 
-  assert.deepEqual(mapPrismaApplicationLeadReadRowToReadModel(leadRow), {
+  const mappedLead = mapPrismaApplicationLeadReadRowToReadModel(leadRow);
+  assert.deepEqual(mappedLead, {
     lead: {
       leadId: 'lead-prisma-1',
       applicationId: 'application-prisma-1',
@@ -941,6 +950,9 @@ async function runInterviewPrismaReadAdapterContract() {
     },
     application: mapPrismaInterviewReadRowToReadModel(interviewRow).application,
   });
+
+  const namedLead = attachLeadFollowOperatorNames(mappedLead, new Map([['admin-prisma-1', '平台客服']]));
+  assert.equal(namedLead.lead.followRecords[0]?.operatorName, '平台客服');
 
   assert.deepEqual(applicationLeadReadPrismaInclude, {
     application: {
@@ -999,10 +1011,10 @@ async function runInterviewPrismaReadAdapterContract() {
 }
 
 export async function runResumeLeadPrismaReadContract() {
+  await runInterviewPrismaReadAdapterContract();
   await runPrismaReadWiringContract();
   runInterviewPrismaMapperContract();
   runPersistenceModeGuardContract();
-  await runInterviewPrismaReadAdapterContract();
 }
 
 if (process.argv[1]?.endsWith('resume-lead-prisma-read-contract.test.ts')) {

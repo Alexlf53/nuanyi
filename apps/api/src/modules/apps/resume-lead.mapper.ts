@@ -392,8 +392,8 @@ export function toAdminLeadDetail(
     ...toAdminLeadListItem(lead),
     resumeSummary: toMaskedResumeSnapshot(application.resumeSnapshot),
     statusHistory: application.statusHistory,
-    followRecords: lead.followRecords,
-    followUpRecords: lead.followRecords,
+    followRecords: lead.followRecords.map(toLeadFollowRecord),
+    followUpRecords: lead.followRecords.map(toLeadFollowRecord),
     latestInterview: application.latestInterview
       ? {
           interviewId: application.latestInterview.interviewId,
@@ -412,6 +412,11 @@ export function toAdminLeadDetail(
         }
       : undefined,
   };
+}
+
+function toLeadFollowRecord(record: ApplicationLeadRecord['followRecords'][number]) {
+  const { operatorId: _, ...followRecord } = record;
+  return followRecord;
 }
 
 function toInterviewReadBase(

@@ -179,7 +179,7 @@ async function runAdminLeadStateMachineContract() {
   assert.equal(firstFollow.followUpRecords.length, 1);
   assert.equal(firstFollow.followRecords.length, 1);
   assert.equal(firstFollow.followUpRecords[0]?.contactResult, 'follow_recorded');
-  assert.equal(firstFollow.followUpRecords[0]?.operatorId, 'admin-demo-1');
+  assert.equal('operatorId' in (firstFollow.followUpRecords[0] ?? {}), false);
   assert.equal(firstFollow.latestRemark, '已电话沟通，候选人愿意等待企业反馈');
 
   const secondFollow = await service.follow(scope, 'lead-demo-1', {

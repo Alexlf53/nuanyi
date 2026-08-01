@@ -10,6 +10,7 @@ import {
   InterviewReadModel,
 } from './resume-lead.contracts';
 import {
+  attachLeadFollowOperatorNames,
   applicationLeadReadPrismaInclude,
   applicationLeadReadPrismaOrderBy,
   buildAdminApplicationLeadReadDetailWhere,
@@ -71,6 +72,9 @@ export interface ResumeLeadPrismaReadClient {
     findMany(args: Record<string, unknown>): Promise<PrismaApplicationLeadReadRowLike[]>;
     findFirst(args: Record<string, unknown>): Promise<PrismaApplicationLeadReadRowLike | null>;
     groupBy(args: Record<string, unknown>): Promise<Array<{ leadStatus?: string; companyId?: string; jobId?: string; _count: { _all: number } }>>;
+  };
+  authAccount: {
+    findMany(args: Record<string, unknown>): Promise<Array<{ id: string; displayName: string | null }>>;
   };
   resumeAttachment?: {
     findFirst(args: Record<string, unknown>): Promise<{
@@ -358,7 +362,7 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
       orderBy: applicationLeadReadPrismaOrderBy,
     });
 
-    return rows.map(mapPrismaApplicationLeadReadRowToReadModel);
+    return this.mapAdminLeadReadRows(rows);
   }
 
   async countAdminLeadsByCompany(): Promise<Record<string, number>> {
@@ -377,7 +381,7 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
       include: applicationLeadReadPrismaInclude,
     });
 
-    return row ? mapPrismaApplicationLeadReadRowToReadModel(row) : null;
+    return row ? (await this.mapAdminLeadReadRows([row]))[0] ?? null : null;
   }
 
   async getAdminLeadReadModelByApplicationId(applicationId: string): Promise<{ lead: ApplicationLeadRecord; application: ApplicationRecord } | null> {
@@ -386,7 +390,7 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
       include: applicationLeadReadPrismaInclude,
     });
 
-    return row ? mapPrismaApplicationLeadReadRowToReadModel(row) : null;
+    return row ? (await this.mapAdminLeadReadRows([row]))[0] ?? null : null;
   }
 
   async countAdminLeadStatuses(): Promise<Record<string, number>> {
@@ -420,6 +424,19 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
         OR: [{ statusSource: 'platform' }, { statusHistory: { some: { sourceType: 'platform' } } }],
       },
     });
+  }
+
+  private async mapAdminLeadReadRows(rows: PrismaApplicationLeadReadRowLike[]) {
+    const operatorIds = [...new Set(rows.flatMap((row) => row.followRecords.map((record) => record.operatorId)))];
+    const accounts = await this.prisma.authAccount.findMany({
+      where: { id: { in: operatorIds }, surface: 'admin' },
+      select: { id: true, displayName: true },
+    });
+    const operatorNames = new Map(
+      accounts.flatMap((account) => account.displayName ? [[account.id, account.displayName] as const] : []),
+    );
+
+    return rows.map((row) => attachLeadFollowOperatorNames(mapPrismaApplicationLeadReadRowToReadModel(row), operatorNames));
   }
 
   async getEnterpriseResumeAttachment(companyId: string, attachmentId: string) {

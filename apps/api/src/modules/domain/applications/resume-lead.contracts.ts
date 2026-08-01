@@ -185,6 +185,7 @@ export interface ApplicationLeadRecord {
     demandTags: string[];
     nextFollowAt?: string;
     operatorId: string;
+    operatorName?: string;
     createdAt: string;
   }>;
 }

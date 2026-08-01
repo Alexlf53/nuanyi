@@ -2151,7 +2151,7 @@ export interface LeadFollowRecordDto {
   note?: string;
   demandTags: string[];
   nextFollowAt?: string;
-  operatorId: string;
+  operatorName?: string;
   createdAt: string;
 }
 

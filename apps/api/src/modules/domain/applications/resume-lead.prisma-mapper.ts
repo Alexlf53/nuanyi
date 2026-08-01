@@ -477,6 +477,25 @@ export function mapPrismaApplicationLeadReadRowToReadModel(row: PrismaApplicatio
   };
 }
 
+export function attachLeadFollowOperatorNames(
+  model: { lead: ApplicationLeadRecord; application: ApplicationRecord },
+  operatorNames: ReadonlyMap<string, string>,
+): { lead: ApplicationLeadRecord; application: ApplicationRecord } {
+  return {
+    ...model,
+    lead: {
+      ...model.lead,
+      followRecords: model.lead.followRecords.map((followRecord) => {
+        if (followRecord.operatorId === 'system') {
+          return { ...followRecord, operatorName: '系统' };
+        }
+        const operatorName = operatorNames.get(followRecord.operatorId);
+        return operatorName ? { ...followRecord, operatorName } : followRecord;
+      }),
+    },
+  };
+}
+
 function buildInterviewReadWhere(
   scope: { companyId: string } | { userId: string } | undefined,
   filter: InterviewReadFilter,
