@@ -2,11 +2,11 @@ import {
   ApplicationStatus,
   DeliveryLeadStatus,
   InterviewStatus,
+  type LeadFollowRecordDto,
 } from '@nuanyi/shared-kernel';
 import { formatAdminDateTime } from '../shared/admin-date-time';
 import type {
   ApplicationLeadDto,
-  ApplicationLeadFollowRecordDto,
   DeliveryStatus,
   LeadPoolDetail,
   LeadPoolInterviewStatus,
@@ -147,9 +147,9 @@ function toContactResultLabel(value?: string) {
   return toNonEmptyText(value, '已记录');
 }
 
-function toFollowRemark(record: ApplicationLeadFollowRecordDto) {
+function toFollowRemark(record: LeadFollowRecordDto) {
   const parts = [
-    toNonEmptyText(record.remark ?? record.note),
+    toNonEmptyText(record.note),
     record.nextFollowAt ? `下次跟进：${formatAdminDateTime(record.nextFollowAt)}` : '',
     record.demandTags?.length ? `需求标签：${record.demandTags.join('、')}` : '',
   ].filter(Boolean);
@@ -157,12 +157,12 @@ function toFollowRemark(record: ApplicationLeadFollowRecordDto) {
   return parts.join('；');
 }
 
-function mapFollowRecords(records?: ApplicationLeadFollowRecordDto[]) {
+export function mapFollowRecords(records?: LeadFollowRecordDto[]) {
   return (records ?? []).map((record) => ({
-    time: formatAdminDateTime(record.time ?? record.createdAt),
-    operator: toNonEmptyText(record.operator ?? record.operatorId, '系统'),
-    target: toContactTargetLabel(record.target ?? record.contactTarget),
-    result: toContactResultLabel(record.result ?? record.contactResult),
+    time: formatAdminDateTime(record.createdAt),
+    operator: record.operatorName,
+    target: toContactTargetLabel(record.contactTarget),
+    result: toContactResultLabel(record.contactResult),
     remark: toFollowRemark(record),
   }));
 }

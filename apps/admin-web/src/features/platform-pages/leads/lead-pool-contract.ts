@@ -1,4 +1,4 @@
-import type { ApplicationStatus, InterviewStatus } from '@nuanyi/shared-kernel';
+import type { ApplicationStatus, InterviewStatus, LeadFollowRecordDto } from '@nuanyi/shared-kernel';
 
 export type LeadPoolStatus = 'pending_assignment' | 'pending_follow' | 'following' | 'completed';
 
@@ -73,7 +73,7 @@ export type LeadPoolDetail = LeadPoolRow & {
   };
   followRecords: Array<{
     time: string;
-    operator: string;
+    operator?: string;
     target: string;
     result: string;
     remark: string;
@@ -215,24 +215,8 @@ export type ApplicationLeadDto = {
   resumeSummary?: Partial<LeadPoolDetail['resumeSummary']>;
   deliveryRecord?: LeadPoolDetail['deliveryRecord'];
   deliveryRecords?: LeadPoolDetail['deliveryRecord'];
-  followRecords?: ApplicationLeadFollowRecordDto[];
-  followUpRecords?: ApplicationLeadFollowRecordDto[];
+  followRecords?: LeadFollowRecordDto[];
+  followUpRecords?: LeadFollowRecordDto[];
   operationLogs?: LeadPoolDetail['operationLogs'];
   latestInterview?: LeadPoolDetail['latestInterview'];
-};
-
-export type ApplicationLeadFollowRecordDto = {
-  followId?: string;
-  time?: string;
-  createdAt?: string;
-  operator?: string;
-  operatorId?: string;
-  target?: string;
-  contactTarget?: 'candidate' | 'enterprise';
-  result?: string;
-  contactResult?: string;
-  remark?: string;
-  note?: string;
-  demandTags?: string[];
-  nextFollowAt?: string;
 };

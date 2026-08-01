@@ -45,14 +45,8 @@ function renderTimeline(items: LeadTimelineItem[], emptyText: string) {
 export function LeadPoolProcessingRecordsPanel({ detail }: { detail: LeadPoolDetail }) {
   return (
     <Space orientation="vertical" size={16} className="admin-detail-stack">
-      <Card size="small" title="投递记录">
-        {renderTimeline(detail.deliveryRecord, '暂无投递记录')}
-      </Card>
       <Card size="small" title="跟进记录">
         {renderTimeline(detail.followRecords, '暂无跟进记录')}
-      </Card>
-      <Card size="small" title="操作记录">
-        {renderTimeline(detail.operationLogs, '暂无操作记录')}
       </Card>
     </Space>
   );
