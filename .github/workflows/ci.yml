@@ -35,5 +35,8 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Verify deployment configuration
+        run: pnpm test:deploy
+
       - name: Build
         run: pnpm build
