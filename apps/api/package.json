@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate --schema ../../prisma/schema.prisma",
     "administrative-divisions:sync": "tsx scripts/sync-administrative-divisions.ts",
+    "bootstrap:platform-admin": "tsx scripts/bootstrap-platform-admin.ts",
     "test:administrative-divisions": "tsx test/administrative-divisions-contract.test.ts",
     "test:http:administrative-divisions": "tsx test/administrative-divisions-http.contract.test.ts"
     ,"seed:d06-runtime-auth": "tsx scripts/seed-d06-runtime-auth.ts",
