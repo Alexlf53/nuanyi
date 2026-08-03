@@ -139,16 +139,7 @@ export function createInterviewColumns(input: {
       render: (status: InterviewRecord['status']) => <InterviewStatusPanel status={status} variant="compact" />,
     },
     { title: '状态来源', dataIndex: 'statusSource', key: 'statusSource', width: 112 },
-    {
-      title: '最近动作',
-      dataIndex: 'latestActionSummary',
-      key: 'latestActionSummary',
-      width: 220,
-      render: (latestActionSummary: string) => (
-        <Typography.Text type="secondary">{latestActionSummary}</Typography.Text>
-      ),
-    },
-    { title: '负责人', dataIndex: 'owner', key: 'owner', width: 132 },
+    { title: '负责人', dataIndex: 'contactName', key: 'contactName', width: 132 },
     {
       title: '操作',
       key: 'actions',
