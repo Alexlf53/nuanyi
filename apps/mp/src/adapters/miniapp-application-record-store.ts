@@ -77,14 +77,14 @@ export function getApplicationRecordData() {
 }
 
 export function getApplicationRecordDetail(applicationId?: string) {
-  const data = getApplicationRecordData();
-
   if (applicationId) {
-    return data.applicationScene.items.find((item) => item.id === applicationId)
-      ?? data.interviewScene.items.find((item) => item.id === applicationId);
+    // The detail endpoint carries the complete application history. List-level
+    // interview aggregation only contains interview history and must not replace it.
+    return apiApplicationRecords.find((item) => item.id === applicationId)
+      ?? getApplicationRecordData().interviewScene.items.find((item) => item.id === applicationId);
   }
 
-  return data.applicationScene.items[0];
+  return getApplicationRecordData().applicationScene.items[0];
 }
 
 export function mergeInterviewRecordsFromApi(interviews: MiniappInterviewViewModel[], options: { append?: boolean } = {}) {

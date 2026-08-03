@@ -8,10 +8,13 @@ import {
 } from '../src/adapters/miniapp-application-record-mapper.ts';
 import { buildMpRequestURL } from '../src/adapters/mp-request.ts';
 import {
+  getApplicationRecordDetail,
   getApplicationRecordData,
   mergeApplicationRecordsFromApi,
+  mergeInterviewRecordsFromApi,
   resetCreatedApplicationRecordsForTest,
 } from '../src/adapters/miniapp-application-record-store.ts';
+import type { MiniappInterviewViewModel } from '../src/adapters/miniapp-interview-mapper.ts';
 
 function createPage(applicationIds: string[], page: number, totalItems: number): MiniappApplicationRecordPageDto {
   return {
@@ -157,5 +160,31 @@ assert.deepEqual(invitationView.interview, {
   remark: '请提前十分钟到达。',
   updatedAt: '2026-08-03T04:00:00.000Z',
 });
+
+resetCreatedApplicationRecordsForTest();
+mergeApplicationRecordsFromApi([invitationView], { append: false });
+const invitationInterview: MiniappInterviewViewModel = {
+  interviewId: 'interview-invited',
+  applicationId: 'application-invited',
+  status: 'pending_confirmation',
+  statusView: invitationView.interview!.statusView,
+  job: invitationView.job,
+  createdAt: '2026-08-03T04:00:00.000Z',
+  updatedAt: '2026-08-03T04:00:00.000Z',
+  statusHistory: [{
+    id: 'interview-history-pending',
+    toStatus: 'pending_confirmation',
+    statusView: invitationView.interview!.statusView,
+    sourceText: '企业反馈',
+    remark: '企业发起面试邀约',
+    createdAt: '2026年8月3日 12:00',
+  }],
+};
+mergeInterviewRecordsFromApi([invitationInterview], { append: false });
+assert.deepEqual(
+  getApplicationRecordDetail('application-invited')?.timeline.map((item) => item.statusText),
+  ['已投递', '已邀约面试'],
+  '详情必须保留完整投递时间线，不能被面试列表状态覆盖',
+);
 
 console.info('miniapp application pagination readback verification passed');
