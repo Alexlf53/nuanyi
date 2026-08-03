@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
-import BottomActionBar from '@/components/BottomActionBar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { loadApplicationDetailWithState } from '@/adapters/application-adapter';
 import { acceptInterviewInvitation, rejectInterviewInvitation } from '@/adapters/interview-adapter';
@@ -98,17 +97,18 @@ async function submit(action: InterviewAction) {
           <text class="interview-arrangement-page__value">{{ interview.remark }}</text>
         </view>
       </view>
-      <BottomActionBar
-        v-if="canRespond"
-        aria-label="面试安排操作"
-        layout="row"
-        primary-text="接受面试"
-        secondary-text="拒绝面试"
-        :primary-disabled="Boolean(submittingAction)"
-        :secondary-disabled="Boolean(submittingAction)"
-        @primary="submit('accept')"
-        @secondary="submit('reject')"
-      />
+      <view v-if="canRespond" class="interview-arrangement-page__actions" aria-label="面试安排操作">
+        <button
+          class="interview-arrangement-page__reject"
+          :disabled="Boolean(submittingAction)"
+          @tap="submit('reject')"
+        >{{ submittingAction === 'reject' ? '正在拒绝...' : '拒绝面试' }}</button>
+        <button
+          class="interview-arrangement-page__accept"
+          :disabled="Boolean(submittingAction)"
+          @tap="submit('accept')"
+        >{{ submittingAction === 'accept' ? '正在接受...' : '接受面试' }}</button>
+      </view>
     </template>
   </view>
 </template>
@@ -151,7 +151,50 @@ async function submit(action: InterviewAction) {
   word-break: break-all;
 }
 
-.bottom-action-bar :deep(.bottom-action-bar__secondary) {
+.interview-arrangement-page__actions {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  align-items: center;
+  gap: 18rpx;
+  min-height: 140rpx;
+  background: var(--ny-color-card-bg);
+  box-shadow: 0 -6rpx 18rpx rgba(15, 23, 42, 0.06);
+  padding: 12rpx var(--ny-page-padding-x) calc(12rpx + env(safe-area-inset-bottom));
+}
+
+.interview-arrangement-page__reject,
+.interview-arrangement-page__accept {
+  display: flex;
+  width: 100%;
+  min-height: 88rpx;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22rpx;
+  font-size: var(--ny-font-body-size);
+  font-weight: 800;
+  line-height: var(--ny-font-body-line);
+  padding: 0;
+}
+
+.interview-arrangement-page__reject {
+  border: 0;
+  background: #f1f2f3;
   color: var(--ny-color-error);
+}
+
+.interview-arrangement-page__accept {
+  border: 0;
+  background: var(--ny-color-primary);
+  color: #ffffff;
+}
+
+.interview-arrangement-page__reject::after,
+.interview-arrangement-page__accept::after {
+  border: 0;
 }
 </style>

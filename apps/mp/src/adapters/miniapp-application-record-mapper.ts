@@ -1,6 +1,7 @@
 import {
   ApplicationStatus,
   applicationStatusMeta,
+  type EnterpriseInterviewMethod,
 } from '@nuanyi/shared-kernel';
 import { getInterviewStatusView } from './miniapp-interview-status';
 import { mapMiniappJob, type MiniappJobDto } from './miniapp-job-mapper';
@@ -43,7 +44,7 @@ export interface MiniappApplicationRecordDetailDto extends MiniappApplicationRec
     interviewId: string;
     status: InterviewStatus;
     interviewTime?: string;
-    interviewMethod?: string;
+    interviewMethod?: EnterpriseInterviewMethod;
     interviewLink?: string;
     interviewLocation?: string;
     contactName?: string;
@@ -103,6 +104,25 @@ function formatTimelineTime(value: string) {
   const pad = (input: number) => String(input).padStart(2, '0');
 
   return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function formatInterviewTime(value?: string) {
+  if (!value) return undefined;
+
+  const date = new Date(value);
+  const pad = (input: number) => String(input).padStart(2, '0');
+
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function formatInterviewMethod(method?: EnterpriseInterviewMethod) {
+  if (!method) return undefined;
+
+  return {
+    online: '线上面试',
+    onsite: '现场面试',
+    phone: '电话面试',
+  }[method];
 }
 
 function sourceText(sourceType?: ApplicationSourceType) {
@@ -209,8 +229,8 @@ export function mapMiniappApplicationRecordDetail(
         roundIndex: 1,
         status: dto.interview.status,
         statusView: getInterviewStatusView(dto.interview.status),
-        time: dto.interview.interviewTime,
-        method: dto.interview.interviewMethod,
+        time: formatInterviewTime(dto.interview.interviewTime),
+        method: formatInterviewMethod(dto.interview.interviewMethod),
         interviewLink: dto.interview.interviewLink,
         interviewLocation: dto.interview.interviewLocation,
         contactName: dto.interview.contactName,
