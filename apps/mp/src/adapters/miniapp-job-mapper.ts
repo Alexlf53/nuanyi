@@ -1,5 +1,6 @@
 import type { JobCatalogRelevanceLevel, PublicJobRecommendationReasonDto } from '@nuanyi/shared-kernel';
 import type { JobSummary } from '../types/models';
+import { buildMpRequestURL } from './mp-request';
 
 export interface MiniappApiResponse<T> {
   success?: boolean;
@@ -28,8 +29,6 @@ export interface MiniappJobSalaryDto {
 export interface MiniappJobCompanyDto {
   id?: string | null;
   name?: string | null;
-  logoUrl?: string | null;
-  logo?: string | null;
   scaleText?: string | null;
   industryText?: string | null;
   certified?: boolean | null;
@@ -56,7 +55,6 @@ export interface MiniappJobDto {
   companyId?: string | null;
   companyName?: string | null;
   companyLogoUrl?: string | null;
-  logoUrl?: string | null;
   companyScale?: string | null;
   companyScaleText?: string | null;
   companyIndustry?: string | null;
@@ -270,6 +268,7 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
   const accessibilityTags = normalizeTexts(dto.accessibilityTags);
   const welfareTags = normalizeTexts(dto.welfareTags ?? dto.benefits);
   const company = dto.company;
+  const companyLogoUrl = firstText(dto.companyLogoUrl);
   const city = firstText(dto.city, dto.province) ?? '地区待同步';
   const district = firstText(dto.workDistrict, dto.district) ?? '';
   const address = firstText(dto.workAddress, dto.address) ?? '详细地址待同步';
@@ -289,7 +288,7 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
     salaryMonths: typeof dto.salaryMonths === 'number' && dto.salaryMonths > 0 ? dto.salaryMonths : undefined,
     companyName: firstText(dto.companyName, company?.name) ?? '企业名称待同步',
     companyId: firstText(dto.companyId, company?.id) ?? 'company-id-pending',
-    companyLogoUrl: firstText(dto.companyLogoUrl, dto.logoUrl, company?.logoUrl, company?.logo),
+    companyLogoUrl: companyLogoUrl ? buildMpRequestURL(companyLogoUrl) : undefined,
     companyScale: firstText(dto.companyScale, dto.companyScaleText, company?.scaleText) ?? '规模待同步',
     companyIndustry: firstText(dto.companyIndustry, dto.industryText, company?.industryText) ?? '行业待同步',
     companyCertified: dto.companyCertified ?? company?.certified ?? false,

@@ -7,6 +7,7 @@ import {
   type MiniappJobDto
 } from '../src/adapters/miniapp-job-mapper.ts';
 import { buildMiniappJobListRequestData } from '../src/adapters/miniapp-job-list-query.ts';
+import { buildMpRequestURL } from '../src/adapters/mp-request.ts';
 
 const defaultListRequestData = buildMiniappJobListRequestData();
 assert.deepEqual(defaultListRequestData, { page: 1, pageSize: 20 });
@@ -26,6 +27,7 @@ const negotiableJob: MiniappJobDto = {
   title: '客服专员',
   companyId: 'company-api',
   companyName: '暖益科技有限公司',
+  companyLogoUrl: '/api/v1/miniapp/companies/company-api/logo/file',
   salaryMode: 'negotiable',
   salaryMin: 0,
   salaryMax: 100000,
@@ -55,6 +57,7 @@ const negotiableViewModel = mapMiniappJob(negotiableJob);
 assert.equal(negotiableViewModel.id, 'job-api-negotiable');
 assert.equal(negotiableViewModel.title, '客服专员');
 assert.equal(negotiableViewModel.companyName, '暖益科技有限公司');
+assert.equal(negotiableViewModel.companyLogoUrl, buildMpRequestURL(negotiableJob.companyLogoUrl));
 assert.equal(negotiableViewModel.workDistrict, '西湖区');
 assert.equal(negotiableViewModel.workAddress, '浙江省杭州市西湖区暖益路 88 号');
 assert.equal(negotiableViewModel.salaryRange, '面议');
@@ -153,6 +156,7 @@ const detailViewModel = mapMiniappJobDetailResponse({
 });
 assert.equal(detailViewModel?.id, 'job-api-range');
 assert.equal(detailViewModel?.salaryRange, '5000-8000元');
+assert.equal(detailViewModel?.companyLogoUrl, buildMpRequestURL(rangeJob.companyLogoUrl));
 
 const multilineDetailViewModel = mapMiniappJob({
   ...rangeJob,
