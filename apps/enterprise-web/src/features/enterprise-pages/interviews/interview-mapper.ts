@@ -38,8 +38,7 @@ export function fromEnterpriseInterviewListItemDto(dto: EnterpriseInterviewListI
         : undefined,
     status: dto.status,
     statusSource: formatInterviewStatusSource(latestHistory?.sourceType),
-    latestActionSummary: resolveInterviewLatestActionSummary(dto.status, latestHistory?.remark),
-    owner: fieldGapPolicy.ownerLabelFallback,
+    contactName: dto.contactName,
     round: fieldGapPolicy.roundLabelFallback,
   };
 }
@@ -60,7 +59,6 @@ export function fromEnterpriseInterviewDetailDto(dto: EnterpriseInterviewDetailD
     candidateName: dto.candidate?.name ?? '未命名求职者',
     jobTitle: dto.job?.title ?? '未命名职位',
     companyName: dto.company?.companyName ?? fieldGapPolicy.companyLabelFallback,
-    owner: fieldGapPolicy.ownerLabelFallback,
     interviewerName: dto.contactName
       ?? fieldGapPolicy.interviewerLabelFallback,
     interviewerMobile: dto.contactPhone
@@ -125,15 +123,6 @@ function formatInterviewStatusSource(sourceType: InterviewStatusHistoryDto['sour
 
 function buildInterviewHistoryContent(status: InterviewStatus): string {
   return `面试状态更新为${interviewStatusLabelMap[status]}。`;
-}
-
-function resolveInterviewLatestActionSummary(status: InterviewStatus, latestNote: string | undefined): string {
-  const normalizedLatestNote = latestNote?.trim();
-  if (normalizedLatestNote) {
-    return normalizedLatestNote;
-  }
-
-  return interviewStatusMeta[status].description;
 }
 
 function formatInterviewDateTime(value: string | undefined): string {

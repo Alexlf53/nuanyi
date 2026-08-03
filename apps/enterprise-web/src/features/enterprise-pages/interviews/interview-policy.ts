@@ -20,7 +20,6 @@ export const interviewMethodOptions: Array<{ value: InterviewMethod; label: stri
 
 const interviewApiFieldGapPolicy: InterviewApiFieldGapPolicy = {
   roundLabelFallback: '未填写',
-  ownerLabelFallback: '企业招聘负责人',
   interviewerLabelFallback: '未填写',
   interviewerPhoneFallback: '未填写',
   companyLabelFallback: '未填写',

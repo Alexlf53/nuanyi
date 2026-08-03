@@ -90,7 +90,6 @@ function applyInterviewStatusFeedback(
       ? {
         ...row,
         status: nextStatus,
-        latestActionSummary: interviewStatusMeta[nextStatus].description,
       }
       : row
   ));

@@ -32,8 +32,7 @@ export interface InterviewRecord {
   locationSummary?: string;
   status: InterviewStatus;
   statusSource: string;
-  latestActionSummary: string;
-  owner: string;
+  contactName?: string;
   round: string;
 }
 
@@ -95,7 +94,6 @@ export interface InterviewDetail {
   candidateName: string;
   jobTitle: string;
   companyName: string;
-  owner: string;
   interviewerName: string;
   interviewerMobile: string;
   method: InterviewMethod;
@@ -115,7 +113,6 @@ export interface InterviewDetail {
 
 export interface InterviewApiFieldGapPolicy {
   roundLabelFallback: string;
-  ownerLabelFallback: string;
   interviewerLabelFallback: string;
   interviewerPhoneFallback: string;
   companyLabelFallback: string;
