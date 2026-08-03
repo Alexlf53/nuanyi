@@ -1152,7 +1152,7 @@ a {
 .enterprise-delivery-drawer-footer-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 8px;
 }
 

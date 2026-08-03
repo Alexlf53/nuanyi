@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Drawer,
+  Empty,
   Flex,
   Form,
   Input,
@@ -20,11 +21,10 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   createEnterpriseInterviewSessionContext,
   executeEnterpriseInterviewAction,
-  getInterviewApiFieldGapPolicy,
+  getInterviewActionDescriptors,
   getInterviewActionRefreshWarningMessage,
   getInterviewActionSuccessMessage,
   getInterviewDetail,
-  getInterviewReinviteFormGapPolicy,
   listInterviewRecords,
   type InterviewActionDescriptor,
   type InterviewDetail,
@@ -37,17 +37,22 @@ import {
   createInterviewColumns,
   buildInterviewStatusTabItems,
   interviewInitialQuery,
-  renderInterviewActionButtons,
   renderInterviewFilterForm,
   renderInterviewTableEmpty,
 } from './interviews/interviews-management-board.config';
 import { buildInterviewActionStateKey } from './interviews/interview-action-row';
 import { InterviewDetailSections } from './interviews/interview-detail-sections';
 import { InterviewDetailStateShell } from './interviews/interview-detail-state-shell';
+import { InterviewActionRow } from './interviews/interview-action-row';
 import { InterviewStatusPanel } from './interviews/interview-status-panel';
 import { normalizeEnterpriseListFilter, resetEnterpriseListFilter } from './filters/enterprise-list-filter-adapter';
 import { useEnterpriseListRequestSequence } from './list-request-sequence';
 import { interviewStatusLabelMap, interviewStatusMeta } from '@nuanyi/shared-kernel';
+import {
+  getTalentSearchResume,
+  type TalentSearchResumeRecord,
+} from './talent-search/talent-search-resume-adapter';
+import { TalentSearchResumeContent } from './talent-search/talent-search-resume-drawer';
 
 function getReadableBoardError(error: unknown, defaultMessage: string) {
   if (!(error instanceof Error)) {
@@ -111,8 +116,6 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   const [queryForm] = Form.useForm<InterviewListQuery>();
   const [resultForm] = Form.useForm<InterviewResultFormValues>();
   const sessionContext = useMemo(() => createEnterpriseInterviewSessionContext(session), [session]);
-  const fieldGapPolicy = useMemo(() => getInterviewApiFieldGapPolicy(), []);
-  const reinviteFormGapPolicy = useMemo(() => getInterviewReinviteFormGapPolicy(), []);
   const [interviewRows, setInterviewRows] = useState<InterviewRecord[]>([]);
   const [pageInfo, setPageInfo] = useState({ page: 1, pageSize: 5, total: 0 });
   const [submittedQuery, setSubmittedQuery] = useState<InterviewListQuery>(interviewInitialQuery);
@@ -121,6 +124,9 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailInterview, setDetailInterview] = useState<InterviewDetail>();
+  const [detailResume, setDetailResume] = useState<TalentSearchResumeRecord>();
+  const [detailResumeLoading, setDetailResumeLoading] = useState(false);
+  const [detailResumeErrorMessage, setDetailResumeErrorMessage] = useState<string>();
   const [listErrorMessage, setListErrorMessage] = useState<string>();
   const [detailErrorMessage, setDetailErrorMessage] = useState<string>();
   const [activeInterviewId, setActiveInterviewId] = useState<string>();
@@ -135,6 +141,9 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
     onExecute: handleInterviewAction,
     onOpenDetail: (interviewId) => void openDetailDrawer(interviewId),
   });
+  const detailCancelActions = detailInterview
+    ? getInterviewActionDescriptors(detailInterview.status).filter((action) => action.key === 'cancel_invitation')
+    : [];
 
   async function loadInterviews(query: InterviewListQuery = interviewInitialQuery) {
     const requestId = beginRequest();
@@ -169,9 +178,13 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
     setDetailOpen(true);
     setDetailLoading(true);
     setDetailInterview(undefined);
+    setDetailResume(undefined);
+    setDetailResumeErrorMessage(undefined);
     setDetailErrorMessage(undefined);
     try {
-      setDetailInterview(await getInterviewDetail(interviewId, sessionContext));
+      const detail = await getInterviewDetail(interviewId, sessionContext);
+      setDetailInterview(detail);
+      void loadDetailResume(detail.candidateId);
     } catch (error) {
       const readableError = getReadableBoardError(error, '面试详情暂不可用，请稍后重试');
       setDetailInterview(undefined);
@@ -180,6 +193,16 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
     } finally {
       setDetailLoading(false);
     }
+  }
+
+  function loadDetailResume(candidateId: string) {
+    setDetailResumeLoading(true);
+    setDetailResume(undefined);
+    setDetailResumeErrorMessage(undefined);
+    return getTalentSearchResume(candidateId)
+      .then(setDetailResume)
+      .catch((error: Error) => setDetailResumeErrorMessage(error.message))
+      .finally(() => setDetailResumeLoading(false));
   }
 
   async function refreshInterviewsAndDetail(nextInterviewId?: string) {
@@ -402,10 +425,21 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
         open={detailOpen}
         width={760}
         destroyOnHidden
+        footer={detailInterview && detailCancelActions.length ? (
+          <InterviewActionRow
+            actions={detailCancelActions}
+            interviewId={detailInterview.interviewId}
+            runningActionKey={runningActionKey}
+            onExecute={handleInterviewAction}
+            variant="footer"
+          />
+        ) : null}
         onClose={() => {
           setDetailOpen(false);
           setActiveInterviewId(undefined);
           setDetailInterview(undefined);
+          setDetailResume(undefined);
+          setDetailResumeErrorMessage(undefined);
           setDetailErrorMessage(undefined);
         }}
       >
@@ -418,23 +452,22 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
             : refreshInterviewsAndDetail())}
         >
           {detailInterview ? (
-            <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-              <InterviewDetailSections
-                detail={detailInterview}
-                fieldGapPolicy={fieldGapPolicy}
-                reinviteFormGapPolicy={reinviteFormGapPolicy}
-              />
-
-              <div className="enterprise-delivery-drawer-actions">
-                <Button onClick={() => setDetailOpen(false)}>关闭</Button>
-                {renderInterviewActionButtons({
-                  status: detailInterview.status,
-                  interviewId: detailInterview.interviewId,
-                  runningActionKey,
-                  onExecute: handleInterviewAction,
-                })}
-              </div>
-            </Space>
+            <Tabs
+              defaultActiveKey="resume"
+              items={[{
+                key: 'resume',
+                label: '简历详情',
+                children: detailResumeLoading ? <Typography.Text type="secondary">简历详情加载中...</Typography.Text> : detailResumeErrorMessage ? (
+                  <Empty description={detailResumeErrorMessage}>
+                    <Button onClick={() => void loadDetailResume(detailInterview.candidateId)}>重试</Button>
+                  </Empty>
+                ) : detailResume ? <TalentSearchResumeContent resume={detailResume} /> : <Empty description="暂无简历详情" />,
+              }, {
+                key: 'arrangement',
+                label: '面试安排',
+                children: <InterviewDetailSections detail={detailInterview} />,
+              }]}
+            />
           ) : null}
         </InterviewDetailStateShell>
       </Drawer>

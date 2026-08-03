@@ -26,9 +26,9 @@ export const interviewStatusOptions: Array<{ value: 'pending_confirmation' | 'pe
 ];
 
 export const interviewMethodOptions: Array<{ value: InterviewMethod; label: string }> = [
-  { value: 'video', label: '线上视频' },
-  { value: 'onsite', label: '到店面试' },
-  { value: 'phone', label: '电话沟通' },
+  { value: 'video', label: '线上面试' },
+  { value: 'onsite', label: '现场面试' },
+  { value: 'phone', label: '电话面试' },
 ];
 
 const reinvitableInterviewStatuses = new Set<InterviewStatus>([

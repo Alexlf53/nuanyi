@@ -47,7 +47,8 @@ function getInterviewTimelineContent(item: InterviewTimelineItem) {
     <Space direction="vertical" size={2}>
       <Typography.Text>{item.content}</Typography.Text>
       <Typography.Text type="secondary">{`状态：${statusChange}`}</Typography.Text>
-      <Typography.Text type="secondary">{`来源：${item.source} | 操作人：${item.operator}`}</Typography.Text>
+      <Typography.Text type="secondary">来源：{item.source}</Typography.Text>
+      {item.operator ? <Typography.Text type="secondary">操作人：{item.operator}</Typography.Text> : null}
       {item.occurredAt ? (
         <Typography.Text type="secondary">{`时间：${item.occurredAt}`}</Typography.Text>
       ) : null}
