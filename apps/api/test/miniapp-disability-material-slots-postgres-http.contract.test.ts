@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
 import type { Prisma } from '@prisma/client';
+import sharp from 'sharp';
 import { materialUploadErrorCodes } from '@nuanyi/shared-kernel';
 import { AppModule } from '../src/app.module';
 import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
@@ -15,8 +16,8 @@ type Preparation = { fileId: string; fileName: string; mimeType: string; fileSiz
 type Material = { fileId: string; materialType?: string; fileName: string; mimeType?: string; fileSize?: number };
 type Current = { status: string; auditTaskId?: string | null; materials: Material[]; statusHistory: Array<{ toStatus: string }> };
 
-const pngBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-const jpegBytes = Buffer.from([255, 216, 255, 224, 0, 16, 74, 70, 73, 70]);
+let pngBytes: Buffer;
+let jpegBytes: Buffer;
 const webpBytes = Buffer.from([82, 73, 70, 70, 4, 0, 0, 0, 87, 69, 66, 80]);
 const pdfBytes = Buffer.from('%PDF-1.7');
 
@@ -77,6 +78,8 @@ async function uploadAndCommit(baseUrl: string, token: string, materialType: str
 }
 
 async function main() {
+  pngBytes = await sharp({ create: { width: 1, height: 1, channels: 4, background: 'white' } }).png().toBuffer();
+  jpegBytes = await sharp({ create: { width: 1, height: 1, channels: 3, background: 'white' } }).jpeg().toBuffer();
   const suffix = randomUUID();
   const userA = `miniapp-material-a-${suffix}`;
   const userB = `miniapp-material-b-${suffix}`;
@@ -103,7 +106,7 @@ async function main() {
     }
 
     const frontPreparation = await request<ApiSuccess<Preparation>>(first.baseUrl, '/api/v1/miniapp/disability-certification/upload-preparations', {
-      method: 'POST', headers: headers(sessionA.token), body: JSON.stringify({ materialType: 'certificate_front', fileName: 'front.png', mimeType: 'image/png', fileSize: pngBytes.length }),
+      method: 'POST', headers: headers(sessionA.token), body: JSON.stringify({ materialType: 'certificate_front', fileName: 'front.png', mimeType: 'image/png', fileSize: pdfBytes.length }),
     });
     assert.equal(frontPreparation.status, 201, JSON.stringify(frontPreparation.body));
     assert.deepEqual(frontPreparation.body.data.allowedMimeTypes, ['image/jpeg', 'image/png']);
