@@ -4,6 +4,7 @@ import {
   mapMiniappApplicationRecordPage,
   type MiniappApplicationRecordPageDto,
 } from '../src/adapters/miniapp-application-record-mapper.ts';
+import { buildMpRequestURL } from '../src/adapters/mp-request.ts';
 import {
   getApplicationRecordData,
   mergeApplicationRecordsFromApi,
@@ -21,6 +22,7 @@ function createPage(applicationIds: string[], page: number, totalItems: number):
         jobId: `job-${applicationId}`,
         jobGroupId: `group-${applicationId}`,
         title: `职位 ${applicationId}`,
+        companyLogoUrl: `/api/v1/miniapp/companies/company-${applicationId}/logo/file`,
       },
       company: {
         companyId: `company-${applicationId}`,
@@ -48,6 +50,10 @@ assert.equal(firstPage.pagination.page, 1);
 assert.equal(firstPage.pagination.pageSize, 2);
 assert.equal(firstPage.pagination.totalItems, 3);
 assert.equal(firstPage.pagination.hasMore, true);
+assert.equal(
+  firstPage.items[0]?.job.companyLogoUrl,
+  buildMpRequestURL('/api/v1/miniapp/companies/company-application-1/logo/file'),
+);
 
 mergeApplicationRecordsFromApi(firstPage.items, { append: false });
 assert.deepEqual(getApplicationRecordData().applicationScene.items.map((item) => item.id), ['application-1', 'application-2']);
