@@ -16,6 +16,7 @@ const resume = ref<ResumeCenterViewModel | undefined>();
 const jobExpectations = ref<StoredJobExpectation[]>([]);
 const loading = ref(true);
 const avatarUrl = ref<string>();
+const skipNextShowRefresh = ref(false);
 const { largeTextEnabled } = useLargeText();
 const loadingStateCopy: RuntimeStateCopy = {
   state: 'loading',
@@ -41,15 +42,28 @@ async function loadResume() {
   loading.value = true;
   const [currentResume, expectations] = await Promise.all([loadCurrentResume(), loadJobExpectations()]);
   resume.value = currentResume;
-  avatarUrl.value = currentResume?.avatar
-    ? await loadMiniappProfileAvatarImage(currentResume.avatar)
-    : undefined;
   jobExpectations.value = expectations;
   loading.value = false;
+
+  avatarUrl.value = undefined;
+  if (currentResume?.avatar) {
+    void loadMiniappProfileAvatarImage(currentResume.avatar).then((nextAvatarUrl) => {
+      avatarUrl.value = nextAvatarUrl;
+    });
+  }
 }
 
-onLoad(loadResume);
+onLoad(() => {
+  skipNextShowRefresh.value = true;
+  void loadResume();
+});
+
 onShow(() => {
+  if (skipNextShowRefresh.value) {
+    skipNextShowRefresh.value = false;
+    return;
+  }
+
   void loadResume();
 });
 

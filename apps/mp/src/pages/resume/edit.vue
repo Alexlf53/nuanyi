@@ -138,9 +138,15 @@ async function loadResume() {
   loading.value = true;
   const currentResume = await loadCurrentResume();
   resume.value = currentResume;
-  avatarImageUrl.value = currentResume?.avatar ? await loadMiniappProfileAvatarImage(currentResume.avatar) : undefined;
   hydrateForms(currentResume);
   loading.value = false;
+
+  avatarImageUrl.value = undefined;
+  if (currentResume?.avatar) {
+    void loadMiniappProfileAvatarImage(currentResume.avatar).then((nextAvatarUrl) => {
+      avatarImageUrl.value = nextAvatarUrl;
+    });
+  }
 }
 
 onLoad((query) => {
