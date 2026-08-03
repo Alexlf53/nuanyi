@@ -1,13 +1,14 @@
 'use client';
 
 import { requestAdminJson } from '../shared/admin-api-client';
+import type { InterviewStatus } from '@nuanyi/shared-kernel';
 import { interviewAdminActionEndpoints, interviewAdminApiBasePath, interviewAdminApiEndpoints } from './interview-admin-policy';
 
 export type AdminInterviewApiListItemDto = {
   interviewId: string;
   applicationId?: string;
   deliveryId?: string;
-  status: string;
+  status: InterviewStatus;
   interviewTime?: string;
   interviewMethod?: string;
   interviewAddress?: string;
@@ -23,7 +24,7 @@ export type AdminInterviewApiListItemDto = {
   statusHistory?: Array<{
     historyId: string;
     fromStatus?: string;
-    toStatus: string;
+    toStatus: InterviewStatus;
     sourceType: 'candidate' | 'enterprise' | 'platform' | 'system';
     operatorId?: string;
     remark?: string;
@@ -98,7 +99,7 @@ export type AdminInterviewListPageDto = {
 
 export type AdminInterviewListQuery = {
   keyword?: string;
-  status?: string;
+  status?: InterviewStatus | 'all';
   page: number;
   pageSize: number;
 };
@@ -116,7 +117,7 @@ export type AdminInterviewResultRequestDto = {
 };
 
 export type AdminInterviewSetStatusRequestDto = {
-  status: string;
+  status: InterviewStatus;
   remark?: string;
 };
 

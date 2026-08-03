@@ -2,7 +2,7 @@ import { InterviewStatus } from '@nuanyi/shared-kernel';
 import type { AdminActionResultViewModel } from '../shared/admin-rbac-viewmodel-seams';
 import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 
-export type AdminInterviewDisplayTab = 'pending_confirmation' | 'pending_interview' | 'passed' | 'not_passed' | 'exception';
+export type AdminInterviewDisplayTab = InterviewStatus;
 
 export type AdminInterviewActionKey =
   | 'cancel'
@@ -116,11 +116,11 @@ export type AdminInterviewFollowupPayload = {
 export type AdminInterviewSetStatusPayload = {
   interviewId: string;
   status:
-    | InterviewStatus.PendingInterview
+    | InterviewStatus.PendingConfirmation
+    | InterviewStatus.Accepted
     | InterviewStatus.Passed
     | InterviewStatus.NotPassed
     | InterviewStatus.Rejected
-    | InterviewStatus.Cancelled
-    | InterviewStatus.Expired;
+    | InterviewStatus.Cancelled;
   remark?: string;
 };
