@@ -220,6 +220,20 @@ function toInterviewResultSummary(
 export function toMiniappApplicationDetail(application: ApplicationRecord) {
   return {
     ...toMiniappApplicationListItem(application),
+    ...(application.latestInterview ? {
+      interview: {
+        interviewId: application.latestInterview.interviewId,
+        status: application.latestInterview.status,
+        interviewTime: application.latestInterview.interviewTime,
+        interviewMethod: application.latestInterview.interviewMethod,
+        interviewLink: application.latestInterview.interviewLink,
+        interviewLocation: application.latestInterview.interviewLocation,
+        contactName: application.latestInterview.contactName,
+        contactMobile: application.latestInterview.contactMobile,
+        remark: application.latestInterview.remark,
+        updatedAt: application.latestInterview.updatedAt,
+      },
+    } : {}),
     statusHistory: application.statusHistory,
   };
 }

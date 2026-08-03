@@ -583,10 +583,17 @@ async function runMiniappApplicationCreateContract() {
   const invited = await enterpriseService.inviteInterview(
     { companyId: 'company-demo-1', accountId: 'enterprise-account-1' },
     created.applicationId,
-    { interviewTime: '2026-07-09T10:00:00.000Z', interviewMethod: 'online' },
+    {
+      interviewTime: '2026-07-09T10:00:00.000Z',
+      interviewMethod: 'online',
+      interviewLink: 'https://meeting.example.com/miniapp-application',
+      contactName: '招聘专员',
+      contactMobile: '13800000001',
+      remark: '请提前十分钟进入会议。',
+    },
   );
   const interviewId = invited.interview?.interviewId as string;
-  const invitedApplicationDetail = applicationService.getDetail(
+  const invitedApplicationDetail = await applicationService.getDetail(
     { userId: 'user-apply-ready' },
     created.applicationId,
   );
@@ -594,6 +601,18 @@ async function runMiniappApplicationCreateContract() {
     invitedApplicationDetail.status,
     ApplicationStatus.InterviewInvited,
   );
+  assert.deepEqual(invitedApplicationDetail.interview, {
+    interviewId,
+    status: InterviewStatus.PendingConfirmation,
+    interviewTime: '2026-07-09T10:00:00.000Z',
+    interviewMethod: 'online',
+    interviewLink: 'https://meeting.example.com/miniapp-application',
+    interviewLocation: undefined,
+    contactName: '招聘专员',
+    contactMobile: '13800000001',
+    remark: '请提前十分钟进入会议。',
+    updatedAt: invited.interview?.updatedAt,
+  });
 
   const accepted = await miniappInterviewController.accept(
     interviewId,
@@ -604,6 +623,11 @@ async function runMiniappApplicationCreateContract() {
     accepted.data.interview.status,
     InterviewStatus.PendingInterview,
   );
+  const acceptedApplicationDetail = await applicationService.getDetail(
+    { userId: 'user-apply-ready' },
+    created.applicationId,
+  );
+  assert.equal(acceptedApplicationDetail.interview?.status, InterviewStatus.PendingInterview);
 
   const enterpriseInterviewDetail = await enterpriseInterviewController.get(
     interviewId,
