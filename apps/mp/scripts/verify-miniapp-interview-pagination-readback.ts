@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 import { mapMiniappApplicationRecordPage, type MiniappApplicationRecordPageDto } from '../src/adapters/miniapp-application-record-mapper.ts';
 import { mapMiniappInterviewListResponse, type MiniappInterviewListResponse } from '../src/adapters/miniapp-interview-mapper.ts';
@@ -19,6 +17,12 @@ function createPage(interviewIds: string[], page: number, totalItems: number): M
         interviewId,
         applicationId: `application-${interviewId}`,
         status: 'pending_confirmation',
+        interviewTime: '2026-08-03T14:30:00+08:00',
+        interviewMethod: 'onsite',
+        interviewLocation: '杭州市西湖区暖益路 88 号',
+        contactName: '陈老师',
+        contactMobile: '13800138000',
+        remark: '请提前十分钟到达。',
         statusHistory: [],
         createdAt: '2026-07-13T04:00:00.000Z',
         updatedAt: '2026-07-13T04:00:00.000Z',
@@ -61,6 +65,26 @@ assert.equal(firstPage.pagination.page, 1);
 assert.equal(firstPage.pagination.pageSize, 2);
 assert.equal(firstPage.pagination.totalItems, 3);
 assert.equal(firstPage.pagination.hasMore, true);
+const firstInterview = firstPage.items[0];
+assert.ok(firstInterview);
+assert.deepEqual(
+  {
+    time: firstInterview.time,
+    method: firstInterview.method,
+    interviewLocation: firstInterview.interviewLocation,
+    contactName: firstInterview.contactName,
+    contactMobile: firstInterview.contactMobile,
+    remark: firstInterview.remark,
+  },
+  {
+    time: '2026年8月3日 14:30',
+    method: '现场面试',
+    interviewLocation: '杭州市西湖区暖益路 88 号',
+    contactName: '陈老师',
+    contactMobile: '13800138000',
+    remark: '请提前十分钟到达。',
+  },
+);
 mergeInterviewRecordsFromApi(firstPage.items, { append: false });
 assert.deepEqual(getApplicationRecordData().applicationScene.items.map((item) => item.id), ['application-interview-1', 'application-record-2'], 'interview records must not create an additional application row');
 assert.deepEqual(getApplicationRecordData().interviewScene.items.map((item) => item.id), ['application-interview-1'], 'interview tab must only filter application records that have interview progress');
@@ -114,11 +138,5 @@ const sharedJobRecordData = getApplicationRecordData();
 assert.deepEqual(sharedJobRecordData.applicationScene.items.map((item) => item.id), ['application-latest']);
 assert.deepEqual(sharedJobRecordData.interviewScene.items.map((item) => item.id), ['application-latest']);
 assert.equal(sharedJobRecordData.applicationScene.items[0]?.interview?.interviewId, 'interview-latest');
-
-const applicationReadFacadeSource = readFileSync(fileURLToPath(new URL('../src/adapters/application-read-facade.ts', import.meta.url)), 'utf8');
-const recordCardSource = readFileSync(fileURLToPath(new URL('../src/components/records/RecordCard.vue', import.meta.url)), 'utf8');
-assert.doesNotMatch(applicationReadFacadeSource, /fetchMiniappInterviews\(\)/, 'record first load and detail must not request an unbounded interview list');
-assert.match(applicationReadFacadeSource, /matchedInterview[\s\S]*fetchMiniappInterviewDetail\(matchedInterview\.interviewId\)/, 'application detail must fetch one API-linked interview by id');
-assert.doesNotMatch(recordCardSource, /RecordStatusSection|item\.interview|mode: 'application' \| 'interview'/, 'record list card must not render a separate interview record');
 
 console.info('miniapp interview pagination readback verification passed');

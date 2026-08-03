@@ -25,7 +25,7 @@ defineProps<{
       <text class="application-summary-card__salary">{{ application.job.salaryRange }}</text>
     </view>
     <text class="application-summary-card__summary">当前进度：{{ application.statusText }}</text>
-    <text v-if="application.interview" class="application-summary-card__interview-summary">
+    <text v-if="application.interview?.time" class="application-summary-card__interview-summary">
       面试结果：{{ application.interview.statusView.label }} · {{ application.interview.time }}
     </text>
     <view class="application-summary-card__status">

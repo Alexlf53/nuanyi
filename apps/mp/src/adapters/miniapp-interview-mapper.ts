@@ -1,3 +1,4 @@
+import type { EnterpriseInterviewMethod } from '@nuanyi/shared-kernel';
 import { getInterviewStatusView } from './miniapp-interview-status';
 import { mapMiniappJob, type MiniappJobDto } from './miniapp-job-mapper';
 import type {
@@ -40,18 +41,15 @@ export interface MiniappInterviewDto {
   applicationId: string;
   status: InterviewStatus;
   interviewTime?: string;
-  interviewMethod?: string;
-  interviewAddress?: string;
+  interviewMethod?: EnterpriseInterviewMethod;
+  interviewLink?: string;
+  interviewLocation?: string;
   contactName?: string;
   contactMobile?: string;
   remark?: string;
   statusHistory: MiniappInterviewStatusHistoryDto[];
   createdAt: string;
   updatedAt: string;
-  scheduledAt?: string;
-  contactMethod?: string;
-  addressOrLink?: string;
-  contactPhone?: string;
   job: MiniappJobDto;
   company: MiniappInterviewCompanyDto;
 }
@@ -75,12 +73,13 @@ export interface MiniappInterviewViewModel {
   status: InterviewStatus;
   statusView: InterviewStatusView;
   job: ApplicationRecord['job'];
-  time: string;
-  method: string;
-  addressOrLink: string;
-  contactName: string;
-  contactPhone: string;
-  remark: string;
+  time?: string;
+  method?: string;
+  interviewLink?: string;
+  interviewLocation?: string;
+  contactName?: string;
+  contactMobile?: string;
+  remark?: string;
   createdAt: string;
   updatedAt: string;
   statusHistory: Array<{
@@ -111,19 +110,21 @@ function unwrapResponse<T>(response: ApiResponseDto<T> | T): T {
     : response;
 }
 
-function formatDisplayTime(value?: string) {
-  if (!value) {
-    return '时间待企业同步';
-  }
-
+function formatDisplayTime(value: string) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
   const pad = (input: number) => String(input).padStart(2, '0');
 
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function formatInterviewMethod(method?: EnterpriseInterviewMethod) {
+  if (!method) return undefined;
+
+  return {
+    online: '线上面试',
+    onsite: '现场面试',
+    phone: '电话面试',
+  }[method];
 }
 
 function sourceText(
@@ -157,13 +158,13 @@ export function mapMiniappInterview(
     status: input.status,
     statusView,
     job: mapMiniappJob(input.job),
-    time: formatDisplayTime(input.scheduledAt ?? input.interviewTime),
-    method: input.contactMethod ?? input.interviewMethod ?? '方式待企业同步',
-    addressOrLink:
-      input.addressOrLink ?? input.interviewAddress ?? '地点/链接待企业同步',
-    contactName: input.contactName ?? '联系人待同步',
-    contactPhone: input.contactPhone ?? input.contactMobile ?? '电话待同步',
-    remark: input.remark ?? statusView.description,
+    time: input.interviewTime ? formatDisplayTime(input.interviewTime) : undefined,
+    method: formatInterviewMethod(input.interviewMethod),
+    interviewLink: input.interviewLink,
+    interviewLocation: input.interviewLocation,
+    contactName: input.contactName,
+    contactMobile: input.contactMobile,
+    remark: input.remark,
     createdAt: input.createdAt,
     updatedAt: input.updatedAt,
     statusHistory: statusHistory.map((item) => ({
@@ -240,9 +241,10 @@ export function createApplicationRecordFromInterview(
       statusView: interview.statusView,
       time: interview.time,
       method: interview.method,
-      addressOrLink: interview.addressOrLink,
+      interviewLink: interview.interviewLink,
+      interviewLocation: interview.interviewLocation,
       contactName: interview.contactName,
-      contactPhone: interview.contactPhone,
+      contactMobile: interview.contactMobile,
       remark: interview.remark,
       updatedAt: interview.updatedAt,
       statusHistory: interview.statusHistory,
@@ -285,9 +287,10 @@ export function mergeApplicationRecordWithInterview(
       statusView: interview.statusView,
       time: interview.time,
       method: interview.method,
-      addressOrLink: interview.addressOrLink,
+      interviewLink: interview.interviewLink,
+      interviewLocation: interview.interviewLocation,
       contactName: interview.contactName,
-      contactPhone: interview.contactPhone,
+      contactMobile: interview.contactMobile,
       remark: interview.remark,
       updatedAt: interview.updatedAt,
       statusHistory: interview.statusHistory,

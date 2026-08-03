@@ -4,24 +4,19 @@ import { onLoad } from '@dcloudio/uni-app';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import EntityAvatar from '@/components/EntityAvatar.vue';
 import JobCard from '@/components/JobCard.vue';
-import ApplicationInterviewSection from '@/components/applications/ApplicationInterviewSection.vue';
 import ApplicationTimeline from '@/components/applications/ApplicationTimeline.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { loadApplicationDetailWithState } from '@/adapters/application-adapter';
-import { acceptInterviewInvitation, rejectInterviewInvitation } from '@/adapters/interview-adapter';
-import { navigateToMiniappPage, showMockToast } from '@/adapters/mp-navigation';
+import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import type { ApplicationRecord, RuntimeStateCopy } from '@/types/models';
-import type { InterviewAction } from './application-detail-view';
 
 const application = ref<ApplicationRecord>();
 const { largeTextEnabled } = useLargeText();
 const applicationId = ref<string>();
-const focusInterview = ref(false);
 const loadingDetail = ref(false);
 const detailNotice = ref('');
 const detailError = ref('');
-const actionSubmitting = ref<InterviewAction | ''>('');
 const snapshotOnly = ref(false);
 const pageTitle = computed(() => snapshotOnly.value ? '职位快照' : '投递详情');
 const jobLocationStaticMap = '/static/jobs/job-location-static-map.jpg';
@@ -50,7 +45,6 @@ const errorCopy: RuntimeStateCopy = {
 
 onLoad((query) => {
   applicationId.value = typeof query?.id === 'string' ? query.id : undefined;
-  focusInterview.value = query?.focus === 'interview';
   snapshotOnly.value = query?.view === 'snapshot';
   uni.setNavigationBarTitle({ title: pageTitle.value });
   void refreshApplicationDetail();
@@ -71,39 +65,6 @@ async function refreshApplicationDetail(apiNotice = '') {
   detailError.value = result.source === 'error' ? result.notice ?? errorCopy.description : '';
 }
 
-async function submitInterviewAction(action: InterviewAction) {
-  const interview = application.value?.interview;
-  if (actionSubmitting.value || interview?.status !== 'pending_confirmation') {
-    return;
-  }
-
-  actionSubmitting.value = action;
-  detailNotice.value = '';
-  detailError.value = '';
-  const result = action === 'accept'
-    ? await acceptInterviewInvitation(applicationId.value, interview.interviewId)
-    : await rejectInterviewInvitation(applicationId.value, interview.interviewId);
-
-  if (result.data) application.value = result.data;
-  detailNotice.value = result.source === 'api'
-    ? action === 'accept'
-      ? '已提交参加确认，状态会回流为待面试。'
-      : '已提交拒绝反馈，状态会回流为已拒绝。'
-    : result.notice ?? '';
-
-  if (result.source === 'api') {
-    showMockToast(result.message);
-    detailNotice.value = action === 'accept' ? '已确认参加面试，最新状态已同步为待面试。' : '已拒绝面试邀约，最新状态已同步为已拒绝。';
-    await refreshApplicationDetail('已同步最新面试进展。');
-    uni.$emit('records-data-changed');
-    actionSubmitting.value = '';
-    return;
-  }
-
-  detailError.value = result.notice ?? (action === 'accept' ? '接受面试暂时没有提交成功，请稍后重试。' : '拒绝面试暂时没有提交成功，请稍后重试。');
-  actionSubmitting.value = '';
-  showMockToast(result.message);
-}
 </script>
 
 <template>
@@ -158,13 +119,6 @@ async function submitInterviewAction(action: InterviewAction) {
         <view class="application-detail__record ny-card" role="region" aria-label="投递记录">
           <text class="ny-section-title">投递记录</text>
           <ApplicationTimeline :timeline="application.timeline" />
-          <ApplicationInterviewSection
-            :action-submitting="actionSubmitting"
-            :application="application"
-            :focused="focusInterview"
-            @accept="submitInterviewAction('accept')"
-            @reject="submitInterviewAction('reject')"
-          />
         </view>
         <BottomActionBar aria-label="投递详情操作" primary-text="查看职位快照" @primary="openJobSnapshot" />
       </template>
@@ -195,17 +149,11 @@ async function submitInterviewAction(action: InterviewAction) {
   padding: 32rpx;
 }
 
-.application-detail__record :deep(.application-timeline),
-.application-detail__record :deep(.application-interview-section) {
+.application-detail__record :deep(.application-timeline) {
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
-}
-
-.application-detail__record :deep(.application-interview-section) {
-  border-top: 1rpx solid var(--ny-color-border);
-  padding-top: 20rpx;
 }
 
 .application-detail__snapshot-body {
