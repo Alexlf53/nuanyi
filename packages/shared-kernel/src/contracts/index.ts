@@ -247,6 +247,7 @@ export type PublicJobSort = (typeof publicJobSortOptions)[number];
 
 export const jobCatalogRelevanceLevels = [
   'exact_leaf',
+  'title_match',
   'same_level_2',
   'same_level_1',
   'unrelated',
@@ -256,6 +257,7 @@ export type JobCatalogRelevanceLevel = (typeof jobCatalogRelevanceLevels)[number
 
 export const publicJobRecommendationReasonCodes = [
   'EXPECTED_JOB_EXACT_LEAF',
+  'EXPECTED_JOB_TITLE_MATCH',
   'EXPECTED_JOB_SAME_LEVEL_2',
   'EXPECTED_JOB_SAME_LEVEL_1',
   'EXPECTED_CITY_EXACT',

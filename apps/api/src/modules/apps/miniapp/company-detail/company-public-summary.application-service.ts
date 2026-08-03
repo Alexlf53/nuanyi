@@ -34,14 +34,16 @@ export class MiniappCompanyPublicSummaryApplicationService {
       ? []
       : await this.prisma.file.findMany({
         where: { id: { in: logoIds }, ownerType: 'company', purpose: 'company_logo' },
-        select: { id: true, ownerId: true, publicUrl: true },
+        select: { id: true, ownerId: true },
       });
-    const logoUrlById = new Map(files.map((file) => [file.id, file.publicUrl]));
+    const logoById = new Map(files.map((file) => [file.id, file]));
 
     return new Map(latestTasks.map((task) => [task.companyId, {
       companyId: task.companyId,
       companyName: task.companyName,
-      ...(task.logoFileId && logoUrlById.get(task.logoFileId) ? { companyLogoUrl: logoUrlById.get(task.logoFileId) } : {}),
+      ...(task.logoFileId && logoById.get(task.logoFileId)?.ownerId === task.companyId
+        ? { companyLogoUrl: `/api/v1/miniapp/companies/${encodeURIComponent(task.companyId)}/logo/file` }
+        : {}),
       ...(task.companySize ? { companyScale: task.companySize } : {}),
       ...(task.industry ? { companyIndustry: task.industry } : {}),
     }]));
