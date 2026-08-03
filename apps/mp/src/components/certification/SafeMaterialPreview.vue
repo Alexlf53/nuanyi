@@ -57,6 +57,7 @@ function isImageMaterial(item: DisabilityCertificationPendingViewModel['required
       <view v-for="item in uploadedItems(card)" :key="item.fileId" class="safe-material-preview__item">
         <view v-if="isImageMaterial(item)" class="safe-material-preview__preview" @tap="emit('preview', item)">
           <image v-if="previewPath(item.fileId)" class="safe-material-preview__image" :src="previewPath(item.fileId)" mode="aspectFill" />
+          <text v-else class="safe-material-preview__placeholder">图片材料</text>
         </view>
         <view class="safe-material-preview__actions">
           <button v-if="readOnly" class="safe-material-preview__action" @tap="emit('preview', item)">查看</button>
@@ -80,8 +81,9 @@ function isImageMaterial(item: DisabilityCertificationPendingViewModel['required
 .safe-material-preview__add, .safe-material-preview__action { min-width: 88rpx; margin: 0; padding: 0 20rpx; border-radius: var(--ny-radius-control); color: var(--ny-color-primary); background: transparent; font-size: var(--ny-font-assist-size); line-height: 64rpx; white-space: nowrap; }
 .safe-material-preview__add::after, .safe-material-preview__action::after { border: 0; }
 .safe-material-preview__item { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding: 16rpx; border-radius: var(--ny-radius-control); background: var(--ny-color-filter-bg); }
-.safe-material-preview__preview { width: 180rpx; height: 132rpx; overflow: hidden; border-radius: 12rpx; background: var(--ny-color-filter-bg); }
+.safe-material-preview__preview { display: flex; width: 180rpx; height: 132rpx; align-items: center; justify-content: center; overflow: hidden; border-radius: 12rpx; background: var(--ny-color-filter-bg); }
 .safe-material-preview__image { display: block; width: 100%; height: 100%; }
+.safe-material-preview__placeholder { color: var(--ny-color-text-muted); font-size: var(--ny-font-tag-size); }
 .safe-material-preview__actions { flex-shrink: 0; gap: 8rpx; }
 .safe-material-preview__action.is-danger { color: #d9363e; }
 </style>

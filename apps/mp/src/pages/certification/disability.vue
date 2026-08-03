@@ -24,7 +24,6 @@ import { buildMpRequestURL } from '@/adapters/mp-request';
 import { downloadMiniappFile, uploadMiniappPreparedFile } from '@/adapters/miniapp-file-upload';
 import { validateMiniappCertificationMaterial } from '@/adapters/miniapp-image-upload-format';
 import {
-  getDisabilityCertificationMaterialPreviewMode,
   previewDisabilityCertificationMaterial,
 } from '@/adapters/disability-certification-material-preview';
 import { fetchMiniappCurrentResume } from '@/adapters/miniapp-resume-api';
@@ -46,15 +45,16 @@ async function refreshCertificationView() {
   loading.value = true;
   try {
     view.value = await loadDisabilityCertificationView();
-    await hydrateMaterialPreviewPaths();
-    if (!disabilityType.value || !disabilityLevel.value) {
+    disabilityType.value = view.value.disabilityType ?? '';
+    disabilityLevel.value = view.value.disabilityLevel ?? '';
+    if (view.value.status.key !== 'approved' && (!disabilityType.value || !disabilityLevel.value)) {
       const resume = await fetchMiniappCurrentResume();
       if (!resume) throw new Error('简历资料暂不可用');
       if (!disabilityType.value) {
-        disabilityType.value = view.value.disabilityType || (resume.disabilityInfo.disabilityType === '残疾类别待补充' ? '' : resume.disabilityInfo.disabilityType);
+        disabilityType.value = resume.disabilityInfo.disabilityType === '残疾类别待补充' ? '' : resume.disabilityInfo.disabilityType;
       }
       if (!disabilityLevel.value) {
-        disabilityLevel.value = view.value.disabilityLevel || (resume.disabilityInfo.disabilityLevel === '等级待补充' ? '' : resume.disabilityInfo.disabilityLevel);
+        disabilityLevel.value = resume.disabilityInfo.disabilityLevel === '等级待补充' ? '' : resume.disabilityInfo.disabilityLevel;
       }
     }
   } catch {
@@ -62,23 +62,6 @@ async function refreshCertificationView() {
   } finally {
     loading.value = false;
   }
-}
-
-async function hydrateMaterialPreviewPaths() {
-  const previewPaths: Record<string, string> = {};
-
-  await Promise.all(view.value.requiredMaterials.map(async (material) => {
-    if (!material.fileId || getDisabilityCertificationMaterialPreviewMode(material.fileName ?? '', material.mimeType) === 'document') return;
-    const feedback = await handleDisabilityCertificationMaterialAction(material);
-    if (feedback.type !== 'view-material') return;
-    previewPaths[material.fileId] = await downloadMiniappFile(
-      feedback.request.url,
-      'protected',
-      feedback.request.header,
-    );
-  }));
-
-  materialPreviewPaths.value = previewPaths;
 }
 
 function chooseCertificationFile(materialType: DisabilityCertificationMaterialType): Promise<SelectedFile | undefined> {
