@@ -304,13 +304,6 @@ export const interviewStatusMeta: Record<
     isTerminal: true,
     description: '本轮面试已取消；企业可再次发起新一轮面试邀约。',
   },
-  [InterviewStatus.Expired]: {
-    value: InterviewStatus.Expired,
-    label: '已超时',
-    tone: 'warning',
-    isTerminal: true,
-    description: '求职者超时未确认本轮面试；企业可再次发起新一轮面试邀约。',
-  },
   [InterviewStatus.Passed]: {
     value: InterviewStatus.Passed,
     label: '面试通过',

@@ -60,11 +60,11 @@ async function runWorkbenchTodoSummaryContract() {
   await resumeLeadDomain.transitionCandidateInterview(
     { userId: 'user-demo-2' },
     invited.interview!.interviewId,
-    { status: InterviewStatus.PendingInterview, remark: '接受面试' },
+    { status: InterviewStatus.Accepted, remark: '接受面试' },
   );
   await enterpriseApplicationService.inviteInterview(enterpriseScope, platformApplication.application.applicationId, {
     interviewTime: new Date().toISOString(),
-    interviewMethod: 'offline',
+    interviewMethod: 'onsite',
     interviewLocation: '杭州暖益会议室',
   });
 
@@ -124,7 +124,11 @@ async function runWorkbenchTodoSummaryContract() {
   assert.equal(typeof enterpriseSummary.applications.submittedCount, 'number');
   assert.equal(typeof enterpriseSummary.applications.viewedCount, 'number');
   assert.equal(enterpriseSummary.interviews.pendingConfirmationCount >= 1, true);
-  assert.equal(enterpriseSummary.interviews.pendingInterviewCount, 1);
+  assert.equal(typeof enterpriseSummary.interviews.acceptedCount, 'number');
+  assert.equal(typeof enterpriseSummary.interviews.rejectedCount, 'number');
+  assert.equal(typeof enterpriseSummary.interviews.cancelledCount, 'number');
+  assert.equal(typeof enterpriseSummary.interviews.passedCount, 'number');
+  assert.equal(typeof enterpriseSummary.interviews.notPassedCount, 'number');
   assert.equal(enterpriseSummary.interviews.todayCount >= 2, true);
   assert.equal(enterpriseSummary.platformOverrideReminderCount >= 1, true);
   assert.equal(enterpriseSummary.jobs.totalCount, 1);

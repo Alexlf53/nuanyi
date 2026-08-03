@@ -163,7 +163,6 @@ async function runInterviewStateMachineContract() {
 
   for (const status of [
     InterviewStatus.Rejected,
-    InterviewStatus.Expired,
     InterviewStatus.Cancelled,
     InterviewStatus.NotPassed,
   ]) {
@@ -187,14 +186,6 @@ async function runInterviewStateMachineContract() {
     status: InterviewStatus.Rejected,
   });
   assert.equal(rejected.status, InterviewStatus.Rejected);
-
-  const expiredPathDomain = createDomain();
-  await expiredPathDomain.markEnterpriseApplicationViewed(scope, 'application-demo-1', { remark: '准备超时路径' });
-    const { interview: expiredInterview } = await expiredPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', { interviewMethod: 'phone' });
-  const expired = await expiredPathDomain.transitionInterview(scope, expiredInterview.interviewId, {
-    status: InterviewStatus.Expired,
-  });
-  assert.equal(expired.status, InterviewStatus.Expired);
 
   const cancelledPathDomain = createDomain();
   await cancelledPathDomain.markEnterpriseApplicationViewed(scope, 'application-demo-1', { remark: '准备取消路径' });
@@ -602,14 +593,6 @@ async function runInterviewPersistenceBoundaryContract() {
   await rejectedPathDomain.transitionInterview(enterpriseScope, rejectedInterview.interviewId, {
     status: InterviewStatus.Rejected,
   });
-  const exceptionPage = rejectedPathDomain.listEnterpriseInterviews(enterpriseScope, {
-    statusGroup: 'exception',
-    page: 1,
-    pageSize: 10,
-  });
-  assert.equal(exceptionPage.items[0]?.interview.status, InterviewStatus.Rejected);
-  assert.equal(exceptionPage.statusCounts.exception >= 1, true);
-
   const miniappPage = domain.listCandidateInterviews({ userId: 'user-demo-1' }, { page: 1, pageSize: 10 });
   assert.equal(miniappPage.items[0]?.application.userId, 'user-demo-1');
 }

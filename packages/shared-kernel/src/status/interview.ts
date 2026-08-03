@@ -3,7 +3,6 @@ export enum InterviewStatus {
   Accepted = 'accepted',
   Rejected = 'rejected',
   Cancelled = 'cancelled',
-  Expired = 'expired',
   Passed = 'passed',
   NotPassed = 'not_passed',
 }

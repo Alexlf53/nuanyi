@@ -168,12 +168,6 @@ export const applicationReadPrismaInclude = {
 
 export const applicationReadPrismaOrderBy = { updatedAt: 'desc' } as const;
 
-const EXCEPTION_INTERVIEW_STATUSES: readonly InterviewStatus[] = [
-  InterviewStatus.Rejected,
-  InterviewStatus.Cancelled,
-  InterviewStatus.Expired,
-];
-
 export function buildEnterpriseInterviewReadWhere(
   companyId: string,
   filter: InterviewReadFilter,
@@ -527,8 +521,8 @@ function buildInterviewReadWhere(
 
   if (filter.status) {
     where.status = filter.status;
-  } else if (filter.statusGroup === 'exception') {
-    where.status = { in: EXCEPTION_INTERVIEW_STATUSES };
+  } else {
+    where.status = { in: Object.values(InterviewStatus) };
   }
 
   if (filter.method) {

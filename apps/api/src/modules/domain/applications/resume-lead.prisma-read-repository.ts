@@ -280,7 +280,6 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
     const statusCountsWhere = buildEnterpriseInterviewReadWhere(companyId, {
       ...filter,
       status: undefined,
-      statusGroup: undefined,
     });
     const { skip, take } = createResumeLeadReadPaginationPlan(pagination);
     const [rows, total, statusRows] = await Promise.all([

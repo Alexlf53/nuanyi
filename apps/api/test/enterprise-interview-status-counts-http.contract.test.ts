@@ -14,7 +14,7 @@ type ListBody = {
     items: Array<{ interviewId: string; status: InterviewStatus; statusHistory?: Array<{ operatorName?: string; operatorId?: string }> }>;
     pagination: { page: number; pageSize: number; totalItems: number; totalPages: number };
     statusCounts: {
-      all: number; pending_confirmation: number; accepted: number; passed: number; not_passed: number; exception: number;
+      all: number; pending_confirmation: number; accepted: number; rejected: number; cancelled: number; passed: number; not_passed: number;
     };
   };
 };
@@ -63,7 +63,7 @@ async function seed(prisma: PrismaService, companyId: string, suffix: string, st
   const interviewIds: string[] = [];
   for (const [index, status] of statuses.entries()) {
     const interviewTime = new Date(`2026-07-${String(index + 1).padStart(2, '0')}T10:00:00.000Z`);
-    const interviewMethod = [InterviewStatus.PendingConfirmation, InterviewStatus.Passed, InterviewStatus.Rejected, InterviewStatus.Expired].includes(status)
+    const interviewMethod = [InterviewStatus.PendingConfirmation, InterviewStatus.Passed, InterviewStatus.Rejected].includes(status)
       ? 'online'
       : status === InterviewStatus.Cancelled
         ? 'phone'
@@ -116,7 +116,7 @@ async function main() {
     const adminB = await enterpriseToken(runtime.prisma, runtime.baseUrl, companyB, true);
     const denied = await enterpriseToken(runtime.prisma, runtime.baseUrl, companyA, false);
     accountIds.push(adminA.accountId, adminB.accountId, denied.accountId);
-    const seededA = await seed(runtime.prisma, companyA, `${suffix}-a`, [InterviewStatus.PendingConfirmation, InterviewStatus.Accepted, InterviewStatus.Passed, InterviewStatus.NotPassed, InterviewStatus.Rejected, InterviewStatus.Cancelled, InterviewStatus.Expired]);
+    const seededA = await seed(runtime.prisma, companyA, `${suffix}-a`, [InterviewStatus.PendingConfirmation, InterviewStatus.Accepted, InterviewStatus.Passed, InterviewStatus.NotPassed, InterviewStatus.Rejected, InterviewStatus.Cancelled]);
     await runtime.prisma.interviewStatusHistory.create({
       data: {
         id: `interview-count-history-${suffix}`,
@@ -146,9 +146,9 @@ async function main() {
     assert.equal(first.status, 200, JSON.stringify(first.body));
     assert.equal(first.body.data.pagination.page, 1);
     assert.equal(first.body.data.pagination.pageSize, 1);
-    assert.equal(first.body.data.pagination.totalItems, 7);
-    assert.equal(first.body.data.pagination.totalPages, 7);
-    assert.deepEqual(first.body.data.statusCounts, { all: 7, pending_confirmation: 1, accepted: 1, passed: 1, not_passed: 1, exception: 3 });
+    assert.equal(first.body.data.pagination.totalItems, 6);
+    assert.equal(first.body.data.pagination.totalPages, 6);
+    assert.deepEqual(first.body.data.statusCounts, { all: 6, pending_confirmation: 1, accepted: 1, rejected: 1, cancelled: 1, passed: 1, not_passed: 1 });
     const second = await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?keyword=%E5%AE%A2%E6%9C%8D&page=2&pageSize=1', { headers: headersA });
     assert.equal(second.status, 200);
     assert.deepEqual(second.body.data.statusCounts, first.body.data.statusCounts);
@@ -156,33 +156,10 @@ async function main() {
     assert.equal(tab.status, 200);
     assert.equal(tab.body.data.pagination.totalItems, 1);
     assert.deepEqual(tab.body.data.statusCounts, first.body.data.statusCounts);
-    const exceptionTab = await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?statusGroup=exception&page=1&pageSize=2', { headers: headersA });
-    assert.equal(exceptionTab.status, 200, JSON.stringify(exceptionTab.body));
-    assert.equal(exceptionTab.body.data.pagination.totalItems, 3);
-    assert.equal(exceptionTab.body.data.pagination.totalPages, 2);
-    assert.equal(exceptionTab.body.data.items.every((item) => [InterviewStatus.Rejected, InterviewStatus.Cancelled, InterviewStatus.Expired].includes(item.status)), true);
-    assert.deepEqual(exceptionTab.body.data.statusCounts, first.body.data.statusCounts);
-    const exceptionSecondPage = await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?statusGroup=exception&page=2&pageSize=2', { headers: headersA });
-    assert.equal(exceptionSecondPage.status, 200, JSON.stringify(exceptionSecondPage.body));
-    assert.equal(exceptionSecondPage.body.data.items.length, 1);
-    assert.equal([InterviewStatus.Rejected, InterviewStatus.Cancelled, InterviewStatus.Expired].includes(exceptionSecondPage.body.data.items[0]?.status), true);
-    assert.deepEqual(exceptionSecondPage.body.data.statusCounts, first.body.data.statusCounts);
-    const filteredException = await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?statusGroup=exception&keyword=%E5%AE%A2%E6%9C%8D&method=online&startDate=2026-07-01&endDate=2026-07-05&page=1&pageSize=20', { headers: headersA });
-    assert.equal(filteredException.status, 200, JSON.stringify(filteredException.body));
-    assert.deepEqual(filteredException.body.data.items.map((item) => item.status), [InterviewStatus.Rejected]);
-    assert.deepEqual(filteredException.body.data.statusCounts, {
-      all: 3,
-      pending_confirmation: 1,
-      accepted: 0,
-      passed: 1,
-      not_passed: 0,
-      exception: 1,
-    });
-    assert.equal((await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?status=passed&statusGroup=exception&page=1&pageSize=20', { headers: headersA })).status, 400);
     const isolated = await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?page=1&pageSize=20', { headers: { authorization: `Bearer ${adminB.token}` } });
     assert.equal(isolated.status, 200);
     assert.equal(isolated.body.data.pagination.totalItems, 1);
-    assert.deepEqual(isolated.body.data.statusCounts, { all: 1, pending_confirmation: 0, accepted: 1, passed: 0, not_passed: 0, exception: 0 });
+    assert.deepEqual(isolated.body.data.statusCounts, { all: 1, pending_confirmation: 0, accepted: 1, rejected: 0, cancelled: 0, passed: 0, not_passed: 0 });
   } finally {
     await runtime.prisma.interviewStatusHistory.deleteMany({ where: { id: { contains: suffix } } });
     await runtime.prisma.interview.deleteMany({ where: { id: { contains: suffix } } });
