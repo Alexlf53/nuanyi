@@ -119,7 +119,10 @@ export class EnterpriseCandidateJobSearchRepository {
           ${matchScore} AS "matchScore",
           "candidateJobCatalogLeafId",
           "candidateJobCatalogLevel1Name",
-          "candidateJobCatalogLevel2Name"
+          "candidateJobCatalogLevel2Name",
+          "matchedJobCatalogLeafId",
+          "matchedJobCatalogLevel1Name",
+          "matchedJobCatalogLevel2Name"
         FROM ranked_candidates
         WHERE "candidateRank" = 1
         ORDER BY ${order}
