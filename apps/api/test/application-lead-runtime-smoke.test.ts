@@ -269,7 +269,7 @@ async function main() {
         },
       ),
     );
-    assert.equal(accepted.interview.status, 'pending_interview');
+    assert.equal(accepted.interview.status, 'accepted');
 
     const persistedAuditor = assertSuccess<{ accountId: string }>(
       await requestJson<ApiSuccess<{ accountId: string }> | ApiFailure>(
