@@ -130,6 +130,18 @@ const invitationDetail: MiniappApplicationRecordDetailDto = {
       remark: '企业发起面试邀约',
       createdAt: '2026-08-03T04:00:00.000Z',
     },
+    {
+      historyId: 'history-pending-confirmation',
+      toStatus: 'pending_confirmation',
+      sourceType: 'enterprise',
+      createdAt: '2026-08-03T05:00:00.000Z',
+    },
+    {
+      historyId: 'history-passed',
+      toStatus: 'passed',
+      sourceType: 'enterprise',
+      createdAt: '2026-08-03T06:00:00.000Z',
+    },
   ],
 };
 const invitationView = mapMiniappApplicationRecordDetail(invitationDetail);
@@ -139,6 +151,17 @@ assert.deepEqual(invitationView.timeline.map((item) => ({
 })), [
   { statusText: '已投递', hasInvitationView: false },
   { statusText: '已邀约面试', hasInvitationView: true },
+  { statusText: '待求职者接受面试', hasInvitationView: false },
+  { statusText: '面试通过', hasInvitationView: false },
+]);
+assert.deepEqual(invitationView.timeline.map((item) => ({
+  sourceText: item.sourceText,
+  remark: item.remark,
+})), [
+  { sourceText: '系统记录', remark: '求职者已成功投递，等待企业处理。' },
+  { sourceText: '企业', remark: '企业发起面试邀约' },
+  { sourceText: '企业', remark: '企业已发出面试邀约，等待求职者接受或拒绝。' },
+  { sourceText: '企业', remark: '恭喜，面试通过' },
 ]);
 assert.deepEqual(invitationView.interview, {
   interviewId: 'interview-invited',
@@ -147,7 +170,7 @@ assert.deepEqual(invitationView.interview, {
   statusView: {
     label: '待确认',
     tone: 'warning',
-    description: '企业已发出面试邀约，等待你确认是否参加。',
+    description: '企业已发出面试邀约，等待求职者接受或拒绝。',
     canRespond: true,
     isTerminal: false,
   },
@@ -183,7 +206,7 @@ const invitationInterview: MiniappInterviewViewModel = {
 mergeInterviewRecordsFromApi([invitationInterview], { append: false });
 assert.deepEqual(
   getApplicationRecordDetail('application-invited')?.timeline.map((item) => item.statusText),
-  ['已投递', '已邀约面试'],
+  ['已投递', '已邀约面试', '待求职者接受面试', '面试通过'],
   '详情必须保留完整投递时间线，不能被面试列表状态覆盖',
 );
 

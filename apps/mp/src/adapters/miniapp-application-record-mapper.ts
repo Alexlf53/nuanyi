@@ -1,7 +1,7 @@
 import {
   ApplicationStatus,
   applicationStatusMeta,
-  type InterviewStatus,
+  InterviewStatus,
   interviewStatusMeta,
   type StatusMeta,
   type EnterpriseInterviewMethod,
@@ -145,6 +145,17 @@ function sourceText(sourceType?: ApplicationSourceType) {
   return sourceType ? sourceMap[sourceType] : '系统记录';
 }
 
+function timelineSourceText(sourceType: ApplicationSourceType) {
+  const sourceMap: Record<ApplicationSourceType, string> = {
+    candidate: '求职者',
+    enterprise: '企业',
+    platform: '平台客服',
+    system: '系统记录',
+  };
+
+  return sourceMap[sourceType];
+}
+
 function statusView(status: TimelineStatus): {
   label: string;
   tone: ApplicationStatusTone;
@@ -243,12 +254,20 @@ export function mapMiniappApplicationRecordDetail(
         ? timeline.map((item) => {
             const view = statusView(item.toStatus);
             const hasInvitationView = item.toStatus === ApplicationStatus.InterviewInvited;
+            const statusText = item.toStatus === InterviewStatus.PendingConfirmation
+              ? '待求职者接受面试'
+              : hasInvitationView
+                ? '已邀约面试'
+                : view.label;
+            const remark = item.remark ?? (item.toStatus === InterviewStatus.Passed
+              ? '恭喜，面试通过'
+              : view.description);
             return {
               id: item.historyId,
               time: formatTimelineTime(item.createdAt),
-              statusText: hasInvitationView ? '已邀约面试' : view.label,
-              sourceText: sourceText(item.sourceType),
-              remark: item.remark ?? view.description,
+              statusText,
+              sourceText: timelineSourceText(item.sourceType),
+              remark,
               hasInvitationView,
             };
           })
