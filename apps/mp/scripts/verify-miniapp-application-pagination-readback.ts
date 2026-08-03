@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 
 import {
+  mapMiniappApplicationRecordDetail,
   mapMiniappApplicationRecordPage,
+  type MiniappApplicationRecordDetailDto,
   type MiniappApplicationRecordPageDto,
 } from '../src/adapters/miniapp-application-record-mapper.ts';
 import { buildMpRequestURL } from '../src/adapters/mp-request.ts';
@@ -96,5 +98,64 @@ assert.deepEqual(
   ['application-latest'],
   'records for the same job must retain only the latest application for detail navigation',
 );
+
+const invitationDetail: MiniappApplicationRecordDetailDto = {
+  ...createPage(['application-invited'], 1, 1).items[0]!,
+  status: 'interview_invited',
+  interview: {
+    interviewId: 'interview-invited',
+    status: 'pending_confirmation',
+    interviewTime: '2026-08-04T14:30:00+08:00',
+    interviewMethod: 'onsite',
+    interviewLocation: '杭州市西湖区暖益路 88 号',
+    contactName: '陈老师',
+    contactMobile: '13800138000',
+    remark: '请提前十分钟到达。',
+    updatedAt: '2026-08-03T04:00:00.000Z',
+  },
+  statusHistory: [
+    {
+      historyId: 'history-submitted',
+      toStatus: 'submitted',
+      sourceType: 'system',
+      createdAt: '2026-08-02T04:00:00.000Z',
+    },
+    {
+      historyId: 'history-invited',
+      toStatus: 'interview_invited',
+      sourceType: 'enterprise',
+      remark: '企业发起面试邀约',
+      createdAt: '2026-08-03T04:00:00.000Z',
+    },
+  ],
+};
+const invitationView = mapMiniappApplicationRecordDetail(invitationDetail);
+assert.deepEqual(invitationView.timeline.map((item) => ({
+  statusText: item.statusText,
+  hasInvitationView: item.hasInvitationView,
+})), [
+  { statusText: '已投递', hasInvitationView: false },
+  { statusText: '已邀约面试', hasInvitationView: true },
+]);
+assert.deepEqual(invitationView.interview, {
+  interviewId: 'interview-invited',
+  roundIndex: 1,
+  status: 'pending_confirmation',
+  statusView: {
+    label: '待确认',
+    tone: 'warning',
+    description: '企业已发出面试邀约，等待你确认是否参加。',
+    canRespond: true,
+    isTerminal: false,
+  },
+  time: '2026-08-04T14:30:00+08:00',
+  method: 'onsite',
+  interviewLink: undefined,
+  interviewLocation: '杭州市西湖区暖益路 88 号',
+  contactName: '陈老师',
+  contactMobile: '13800138000',
+  remark: '请提前十分钟到达。',
+  updatedAt: '2026-08-03T04:00:00.000Z',
+});
 
 console.info('miniapp application pagination readback verification passed');

@@ -193,11 +193,8 @@ export function mapMiniappApplicationRecordDetail(
   dto: MiniappApplicationRecordDetailDto,
 ): ApplicationRecord {
   const base = mapMiniappApplicationRecordListItem(dto);
-  const timeline = [...dto.statusHistory].sort(
-    (left, right) =>
-      new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
-  );
-  const latestHistory = timeline[0];
+  const timeline = dto.statusHistory;
+  const latestHistory = timeline[timeline.length - 1];
 
   return {
     ...base,
@@ -212,12 +209,13 @@ export function mapMiniappApplicationRecordDetail(
         roundIndex: 1,
         status: dto.interview.status,
         statusView: getInterviewStatusView(dto.interview.status),
-        time: dto.interview.interviewTime ?? '',
-        method: dto.interview.interviewMethod ?? '',
-        addressOrLink: dto.interview.interviewLink ?? dto.interview.interviewLocation ?? '',
-        contactName: dto.interview.contactName ?? '',
-        contactPhone: dto.interview.contactMobile ?? '',
-        remark: dto.interview.remark ?? '',
+        time: dto.interview.interviewTime,
+        method: dto.interview.interviewMethod,
+        interviewLink: dto.interview.interviewLink,
+        interviewLocation: dto.interview.interviewLocation,
+        contactName: dto.interview.contactName,
+        contactMobile: dto.interview.contactMobile,
+        remark: dto.interview.remark,
         updatedAt: dto.interview.updatedAt,
       },
     } : {}),
@@ -225,12 +223,15 @@ export function mapMiniappApplicationRecordDetail(
       timeline.length > 0
         ? timeline.map((item) => {
             const view = statusView(item.toStatus);
+            const hasInvitationView = item.toStatus === ApplicationStatus.InterviewInvited
+              && dto.interview?.status === 'pending_confirmation';
             return {
               id: item.historyId,
               time: formatTimelineTime(item.createdAt),
-              statusText: view.label,
+              statusText: hasInvitationView ? '已邀约面试' : view.label,
               sourceText: sourceText(item.sourceType),
               remark: item.remark ?? view.description,
+              hasInvitationView,
             };
           })
         : base.timeline,
