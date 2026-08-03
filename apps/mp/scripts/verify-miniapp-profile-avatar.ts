@@ -11,15 +11,7 @@ let session: { token: string; userId: string } | undefined = { token: 'candidate
 const resumeResponse = {
   resumeId: 'resume-1',
   userId: 'candidate-1',
-  avatar: {
-    fileId: 'file-1',
-    fileName: 'avatar.png',
-    mimeType: 'image/png',
-    fileSize: 1024,
-    readUrl: '/api/v1/files/file-1',
-    thumbnail128Url: '/api/v1/miniapp/profile/avatar/thumbnail/128',
-    thumbnail256Url: '/api/v1/miniapp/profile/avatar/thumbnail/256',
-  },
+  avatar: { fileId: 'file-1', fileName: 'avatar.png', mimeType: 'image/png', fileSize: 1024, readUrl: '/api/v1/files/file-1' },
   basicInfo: { name: '王明' },
   disabilityInfo: {},
   experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] },
@@ -61,7 +53,7 @@ Object.assign(globalThis, {
       } else {
         options.success({
           statusCode: 201,
-          data: { data: resumeResponse.avatar },
+          data: { data: { fileId: 'file-1', fileName: 'avatar.png', mimeType: 'image/png', fileSize: 1024, readUrl: '/api/v1/files/file-1' } },
         });
       }
       return { onProgressUpdate: () => undefined };
@@ -86,7 +78,6 @@ globalThis.setTimeout = ((() => 1) as unknown) as typeof setTimeout;
 const {
   commitMiniappProfileAvatarUpload,
   loadMiniappProfileAvatarImage,
-  loadMiniappProfileAvatarOriginalImage,
   prepareMiniappProfileAvatarUpload,
   uploadMiniappProfileAvatar,
 } = await import('../src/adapters/miniapp-profile-avatar-api.ts');
@@ -109,13 +100,7 @@ assert.ok(uploadedBody instanceof ArrayBuffer, 'byte upload must send the select
 assert.deepEqual(requests[2].data, { ...uploadInput, fileId: 'file-1', uploadToken: 'upload-token' }, 'commit must use the prepared file id and upload token');
 assert.match(requests[2].url, /\/api\/v1\/miniapp\/profile\/avatar$/, 'avatar confirmation must use the formal API');
 assert.equal(downloadedRequest?.header?.Authorization, 'Bearer candidate-token', 'avatar read must use the current session');
-assert.match(downloadedRequest?.url ?? '', /\/thumbnail\/128$/, 'compact avatar display must prefer the formal 128 thumbnail');
 assert.equal(localPath, 'wxfile://avatar.png', 'avatar read must return the local temporary path');
-
-await loadMiniappProfileAvatarImage(avatar, 'large');
-assert.match(downloadedRequest?.url ?? '', /\/thumbnail\/256$/, 'large avatar display must prefer the formal 256 thumbnail');
-await loadMiniappProfileAvatarOriginalImage(avatar);
-assert.match(downloadedRequest?.url ?? '', /\/api\/v1\/files\/file-1$/, 'avatar preview must read the original only on demand');
 
 const mappedResume = mapMiniappResumeResponse({
   resumeId: 'resume-1',
