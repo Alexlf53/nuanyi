@@ -193,11 +193,8 @@ export function mapMiniappApplicationRecordDetail(
   dto: MiniappApplicationRecordDetailDto,
 ): ApplicationRecord {
   const base = mapMiniappApplicationRecordListItem(dto);
-  const timeline = [...dto.statusHistory].sort(
-    (left, right) =>
-      new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
-  );
-  const latestHistory = timeline[0];
+  const timeline = dto.statusHistory;
+  const latestHistory = timeline[timeline.length - 1];
 
   return {
     ...base,

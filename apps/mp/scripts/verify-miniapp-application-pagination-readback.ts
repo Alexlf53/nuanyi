@@ -115,17 +115,17 @@ const invitationDetail: MiniappApplicationRecordDetailDto = {
   },
   statusHistory: [
     {
+      historyId: 'history-submitted',
+      toStatus: 'submitted',
+      sourceType: 'system',
+      createdAt: '2026-08-02T04:00:00.000Z',
+    },
+    {
       historyId: 'history-invited',
       toStatus: 'interview_invited',
       sourceType: 'enterprise',
       remark: '企业发起面试邀约',
       createdAt: '2026-08-03T04:00:00.000Z',
-    },
-    {
-      historyId: 'history-submitted',
-      toStatus: 'submitted',
-      sourceType: 'system',
-      createdAt: '2026-08-02T04:00:00.000Z',
     },
   ],
 };
@@ -134,8 +134,8 @@ assert.deepEqual(invitationView.timeline.map((item) => ({
   statusText: item.statusText,
   hasInvitationView: item.hasInvitationView,
 })), [
-  { statusText: '已邀约面试', hasInvitationView: true },
   { statusText: '已投递', hasInvitationView: false },
+  { statusText: '已邀约面试', hasInvitationView: true },
 ]);
 assert.deepEqual(invitationView.interview, {
   interviewId: 'interview-invited',
