@@ -13,6 +13,7 @@ import { fetchMiniappCompanyDetail } from './miniapp-company-detail-api';
 
 export interface CompanyDetailViewModel {
   companyId: string;
+  logoUrl?: string;
   logoReadUrl?: string;
   addressDetail: string;
   workSchedule: string[];
@@ -32,6 +33,13 @@ export async function loadCompanyDetail(companyId: string): Promise<CompanyDetai
 export function mapCompanyDetail(dto: PublicCompanyDetailContentDto): CompanyDetailViewModel {
   return {
     companyId: dto.companyId,
+    logoUrl: dto.logoThumbnail256Url
+      ? buildMpRequestURL(dto.logoThumbnail256Url)
+      : dto.logoThumbnail128Url
+        ? buildMpRequestURL(dto.logoThumbnail128Url)
+        : dto.logoReadUrl
+          ? buildMpRequestURL(dto.logoReadUrl)
+          : undefined,
     logoReadUrl: dto.logoReadUrl ? buildMpRequestURL(dto.logoReadUrl) : undefined,
     addressDetail: dto.address?.trim() ?? '',
     workSchedule: mapWorkSchedule(dto.workSchedule),

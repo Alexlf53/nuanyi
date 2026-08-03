@@ -30,15 +30,31 @@ function notifyAvatarReadFailure() {
   }, AVATAR_READ_FAILURE_TOAST_DURATION);
 }
 
-export async function loadMiniappProfileAvatarImage(avatar: MiniappProfileAvatarDto): Promise<string | undefined> {
+function getAvatarDisplayReadUrl(avatar: MiniappProfileAvatarDto, size: 'compact' | 'large') {
+  if (size === 'large') {
+    return avatar.thumbnail256Url ?? avatar.thumbnail128Url ?? avatar.readUrl;
+  }
+
+  return avatar.thumbnail128Url ?? avatar.thumbnail256Url ?? avatar.readUrl;
+}
+
+async function loadMiniappProfileAvatarImageByUrl(readUrl: string): Promise<string | undefined> {
   try {
-    return await downloadMiniappFile(buildMpRequestURL(avatar.readUrl), 'protected', createMiniappSessionHeader());
+    return await downloadMiniappFile(buildMpRequestURL(readUrl), 'protected', createMiniappSessionHeader());
   } catch {
     if (hasMiniappSession()) {
       notifyAvatarReadFailure();
     }
     return undefined;
   }
+}
+
+export function loadMiniappProfileAvatarImage(avatar: MiniappProfileAvatarDto, size: 'compact' | 'large' = 'compact') {
+  return loadMiniappProfileAvatarImageByUrl(getAvatarDisplayReadUrl(avatar, size));
+}
+
+export function loadMiniappProfileAvatarOriginalImage(avatar: MiniappProfileAvatarDto) {
+  return loadMiniappProfileAvatarImageByUrl(avatar.readUrl);
 }
 
 export async function prepareMiniappProfileAvatarUpload(data: PrepareMiniappProfileAvatarUploadRequestDto) {

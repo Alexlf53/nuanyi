@@ -10,11 +10,14 @@ import RuntimeState from '@/components/RuntimeState.vue';
 import { clearMiniappSession } from '@/adapters/miniapp-session';
 import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
 import { loadProfileOverviewWithCertificationStatus, mergeCertificationStatus } from '@/adapters/profile-adapter';
+import { loadMiniappProfileAvatarOriginalImage } from '@/adapters/miniapp-profile-avatar-api';
 import { runMockNavigation } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import type { ProfileAction, ProfileOverview, RuntimeStateCopy } from '@/types/models';
+import type { MiniappProfileAvatarDto } from '@nuanyi/shared-kernel';
 
 const profile = ref<ProfileOverview>();
+const profileAvatar = ref<MiniappProfileAvatarDto>();
 const commonActions: ProfileAction[] = [
   { id: 'online-resume', label: '在线简历', target: { type: 'resume' } },
   { id: 'attachment-resume', label: '附件简历', target: { type: 'resume', section: 'attachment' } },
@@ -69,8 +72,9 @@ async function refreshProfileRuntime() {
     description: '正在同步个人资料和求职概览，请稍候。'
   };
   try {
-    const { profile: nextProfile, avatarUrl, certification } = await loadProfileOverviewWithCertificationStatus();
+    const { profile: nextProfile, avatar, avatarUrl, certification } = await loadProfileOverviewWithCertificationStatus();
     profile.value = nextProfile;
+    profileAvatar.value = avatar;
     profileRuntimeCopy.value = undefined;
     if (avatarUrl) {
       void avatarUrl.then((nextAvatarUrl) => {
@@ -118,7 +122,14 @@ function handleSettingTap(item: (typeof settings)[number]) {
 }
 
 function previewAvatar() {
-  if (profile.value?.avatarUrl) uni.previewImage({ current: profile.value.avatarUrl, urls: [profile.value.avatarUrl] });
+  const avatar = profileAvatar.value;
+  if (!avatar) return;
+
+  void loadMiniappProfileAvatarOriginalImage(avatar).then((originalImageUrl) => {
+    if (originalImageUrl) {
+      uni.previewImage({ current: originalImageUrl, urls: [originalImageUrl] });
+    }
+  });
 }
 
 </script>

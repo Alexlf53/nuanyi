@@ -1,10 +1,12 @@
 import { loadDisabilityCertificationView } from './disability-certification-adapter';
 import { fetchMiniappCurrentResume } from './miniapp-resume-api';
 import { loadMiniappProfileAvatarImage } from './miniapp-profile-avatar-api';
+import type { MiniappProfileAvatarDto } from '@nuanyi/shared-kernel';
 import type { DisabilityCertificationPendingViewModel, ProfileOverview, ResumeCenterViewModel } from '@/types/models';
 
 export interface ProfileOverviewLoadResult {
   profile: ProfileOverview;
+  avatar?: MiniappProfileAvatarDto;
   avatarUrl?: Promise<string | undefined>;
   certification: Promise<DisabilityCertificationPendingViewModel>;
 }
@@ -72,6 +74,7 @@ export async function loadProfileOverviewWithCertificationStatus(): Promise<Prof
 
   return {
     profile: createProfileOverview(resume),
+    avatar: resume.avatar,
     avatarUrl,
     certification: loadDisabilityCertificationView()
   };

@@ -89,7 +89,7 @@ function previewAlbumImage(current: string) {
     <template v-else-if="detail">
       <view class="company-detail-page__hero ny-card">
         <view class="company-detail-page__hero-header">
-          <EntityAvatar :image-url="detail.logoReadUrl" kind="company" :name="companyName" shape="rounded" size="large" />
+          <EntityAvatar :image-url="detail.logoUrl" kind="company" :name="companyName" shape="rounded" size="large" />
           <view class="company-detail-page__identity">
             <text class="company-detail-page__title">{{ companyName }}</text>
             <text v-if="companyMeta" class="company-detail-page__meta">{{ companyMeta }}</text>

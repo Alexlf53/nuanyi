@@ -4,11 +4,12 @@ import { onLoad, onShow } from '@dcloudio/uni-app';
 import EntityAvatar from '@/components/EntityAvatar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { loadCurrentResume } from '@/adapters/resume-adapter';
-import { loadMiniappProfileAvatarImage } from '@/adapters/miniapp-profile-avatar-api';
+import { loadMiniappProfileAvatarImage, loadMiniappProfileAvatarOriginalImage } from '@/adapters/miniapp-profile-avatar-api';
 import { loadJobExpectations } from '@/adapters/job-expectation-store';
 import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import type { ResumeCenterViewModel, RuntimeStateCopy } from '@/types/models';
+import type { MiniappProfileAvatarDto } from '@nuanyi/shared-kernel';
 import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
 import { createResumeDisplayData } from './resume-display';
 
@@ -16,6 +17,7 @@ const resume = ref<ResumeCenterViewModel | undefined>();
 const jobExpectations = ref<StoredJobExpectation[]>([]);
 const loading = ref(true);
 const avatarUrl = ref<string>();
+const avatar = ref<MiniappProfileAvatarDto>();
 const skipNextShowRefresh = ref(false);
 const { largeTextEnabled } = useLargeText();
 const loadingStateCopy: RuntimeStateCopy = {
@@ -42,12 +44,13 @@ async function loadResume() {
   loading.value = true;
   const [currentResume, expectations] = await Promise.all([loadCurrentResume(), loadJobExpectations()]);
   resume.value = currentResume;
+  avatar.value = currentResume?.avatar;
   jobExpectations.value = expectations;
   loading.value = false;
 
   avatarUrl.value = undefined;
   if (currentResume?.avatar) {
-    void loadMiniappProfileAvatarImage(currentResume.avatar).then((nextAvatarUrl) => {
+    void loadMiniappProfileAvatarImage(currentResume.avatar, 'large').then((nextAvatarUrl) => {
       avatarUrl.value = nextAvatarUrl;
     });
   }
@@ -75,6 +78,17 @@ function openResumeEditor(section: string, action: 'edit' | 'add' = 'edit', inde
 function openJobExpectations() {
   navigateToMiniappPage('/pages/jobs/expectations');
 }
+
+function previewAvatar() {
+  const currentAvatar = avatar.value;
+  if (!currentAvatar) return;
+
+  void loadMiniappProfileAvatarOriginalImage(currentAvatar).then((originalImageUrl) => {
+    if (originalImageUrl) {
+      uni.previewImage({ current: originalImageUrl, urls: [originalImageUrl] });
+    }
+  });
+}
 </script>
 
 <template>
@@ -85,7 +99,7 @@ function openJobExpectations() {
 
     <template v-else-if="resumeDisplay">
       <view class="resume-page__profile ny-card" role="button" tabindex="0" aria-label="编辑个人信息" @tap="openResumeEditor('basic')">
-        <EntityAvatar @tap.stop kind="user" :image-url="avatarUrl" :name="profileName" shape="circle" size="large" />
+        <EntityAvatar @tap.stop="previewAvatar" kind="user" :image-url="avatarUrl" :name="profileName" shape="circle" size="large" />
         <view class="resume-page__profile-main">
           <view class="resume-page__profile-head">
             <view class="resume-page__profile-copy">
