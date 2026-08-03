@@ -20,10 +20,6 @@ import {
   isPendingInterviewDisplayStatus,
 } from './interview-policy';
 
-export function mapEnterpriseInterviewDtoForTypecheck(dto: EnterpriseInterviewDetailDto): InterviewDetail {
-  return fromEnterpriseInterviewDetailDto(dto);
-}
-
 export function fromEnterpriseInterviewListItemDto(dto: EnterpriseInterviewListItemDto): InterviewRecord {
   const interviewId = dto.interviewId;
   if (!interviewId) {
@@ -148,7 +144,7 @@ function fromInterviewStatusHistoryDto(history: InterviewStatusHistoryDto): Inte
     fromStatus: history.fromStatus,
     status: history.toStatus,
     source: formatInterviewStatusSource(history.sourceType),
-    operator: undefined,
+    operator: history.operatorName,
     occurredAt: formatInterviewDateTime(history.createdAt),
     content: history.remark?.trim() || buildInterviewHistoryContent(history.toStatus),
   };

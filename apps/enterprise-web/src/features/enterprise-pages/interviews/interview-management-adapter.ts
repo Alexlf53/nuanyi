@@ -46,7 +46,6 @@ export {
   isReinvitableInterviewStatus,
   isPendingInterviewDisplayStatus,
 } from './interview-policy';
-export { mapEnterpriseInterviewDtoForTypecheck } from './interview-mapper';
 export {
   buildEnterpriseInterviewApiListQuery,
 } from './interview-api-client';
