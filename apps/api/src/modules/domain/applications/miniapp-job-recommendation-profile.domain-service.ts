@@ -57,6 +57,7 @@ export class MiniappJobRecommendationProfileDomainService {
       expectedJobCatalogLevel1Name,
       expectedJobCatalogLevel2Name,
       expectedJobCatalogLeafName,
+      expectedJobTitle: expectation.jobCatalogLeafName,
       expectedCities,
       expectedProvinces,
       highestEducation: resume?.basicInfo.highestEducation,

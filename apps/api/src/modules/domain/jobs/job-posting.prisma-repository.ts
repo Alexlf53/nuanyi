@@ -618,10 +618,13 @@ function createRecommendationRelevanceSql(profile: NonNullable<PublishedJobPageI
   return Prisma.sql`
     CASE
       WHEN job."jobCatalogLeafId" = ${profile.expectedJobCatalogLeafId} THEN 0
+      WHEN REGEXP_REPLACE(job."title", '\\s+', '', 'g') = ${profile.expectedJobTitle.replace(/\s+/g, '')}
+        OR REGEXP_REPLACE(job."title", '\\s+', '', 'g') LIKE ${`%${profile.expectedJobTitle.replace(/\s+/g, '')}%`}
+        OR ${profile.expectedJobTitle.replace(/\s+/g, '')} LIKE '%' || REGEXP_REPLACE(job."title", '\\s+', '', 'g') || '%' THEN 1
       WHEN leaf."level1Name" = ${profile.expectedJobCatalogLevel1Name}
-        AND leaf."level2Name" = ${profile.expectedJobCatalogLevel2Name} THEN 1
-      WHEN leaf."level1Name" = ${profile.expectedJobCatalogLevel1Name} THEN 2
-      ELSE 3
+        AND leaf."level2Name" = ${profile.expectedJobCatalogLevel2Name} THEN 2
+      WHEN leaf."level1Name" = ${profile.expectedJobCatalogLevel1Name} THEN 3
+      ELSE 4
     END
   `;
 }

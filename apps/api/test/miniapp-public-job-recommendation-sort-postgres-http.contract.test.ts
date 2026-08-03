@@ -428,7 +428,7 @@ async function main() {
           id: jobIds.sameLevel1,
           companyId: `company-c-${suffix}`,
           companyName: '杭州暖益科技 C',
-          title: `${titlePrefix}-同大类岗位`,
+          title: `${titlePrefix}-客服 经理`,
           jobCatalogLeafId: catalogLeafIds.productManager,
           standardJobCode: null,
           standardJobName: '产品经理',
@@ -514,8 +514,8 @@ async function main() {
     assert.equal(personalized.status, 200, JSON.stringify(personalized.body));
     assert.deepEqual(personalized.body.data.items.map((item) => item.jobId), [
       jobIds.exact,
-      jobIds.sameLevel2,
       jobIds.sameLevel1,
+      jobIds.sameLevel2,
       jobIds.unrelatedRecent,
       jobIds.userBExact,
       jobIds.recentOnly,
@@ -523,8 +523,8 @@ async function main() {
     assert.equal(personalized.body.data.items.some((item) => item.jobId === jobIds.draft), false);
     assert.deepEqual(personalized.body.data.items.map((item) => item.recommendationRelevance), [
       'exact_leaf',
+      'title_match',
       'same_level_2',
-      'same_level_1',
       'unrelated',
       'unrelated',
       'unrelated',
@@ -534,15 +534,15 @@ async function main() {
       { code: 'EXPECTED_CITY_EXACT', label: '工作城市符合期望' },
     ]);
     assert.deepEqual(personalized.body.data.items[1].recommendationReasons, [
+      { code: 'EXPECTED_JOB_TITLE_MATCH', label: '职位名称与期望匹配' },
+      { code: 'EXPECTED_CITY_PROVINCE', label: '工作地点位于期望省份' },
+    ]);
+    assert.deepEqual(personalized.body.data.items[2].recommendationReasons, [
       { code: 'EXPECTED_JOB_SAME_LEVEL_2', label: '职位与期望同细分方向' },
       { code: 'EXPECTED_CITY_EXACT', label: '工作城市符合期望' },
     ]);
-    assert.deepEqual(personalized.body.data.items[2].recommendationReasons, [
-      { code: 'EXPECTED_JOB_SAME_LEVEL_1', label: '职位与期望同大类' },
-      { code: 'EXPECTED_CITY_PROVINCE', label: '工作地点位于期望省份' },
-    ]);
     assert.match(personalized.body.data.items[0].distanceText ?? '', /^\d+(\.\d+)?(米|千米)$/);
-    assert.equal(personalized.body.data.items[2]?.jobId, jobIds.sameLevel1);
+    assert.equal(personalized.body.data.items[1]?.jobId, jobIds.sameLevel1);
     assert.equal(personalized.body.data.items[3]?.jobId, jobIds.unrelatedRecent);
 
     const secondPage = await request<ApiSuccess<PublicJobListResponse> | ApiFailure>(
@@ -551,7 +551,7 @@ async function main() {
       { headers: authHeaders(sessionA.token, sessionA.userId) },
     );
     assert.equal(secondPage.status, 200, JSON.stringify(secondPage.body));
-    assert.deepEqual(secondPage.body.data.items.map((item) => item.jobId), [jobIds.sameLevel1, jobIds.unrelatedRecent]);
+    assert.deepEqual(secondPage.body.data.items.map((item) => item.jobId), [jobIds.sameLevel2, jobIds.unrelatedRecent]);
     assert.equal(secondPage.body.data.pagination.totalItems, 6);
     assert.equal(secondPage.body.data.pagination.totalPages, 3);
 
@@ -582,7 +582,7 @@ async function main() {
       { headers: authHeaders(sessionA.token, sessionB.userId) },
     );
     assert.equal(forgedHeader.status, 200, JSON.stringify(forgedHeader.body));
-    assert.deepEqual(forgedHeader.body.data.items.map((item) => item.jobId), [jobIds.exact, jobIds.sameLevel2]);
+    assert.deepEqual(forgedHeader.body.data.items.map((item) => item.jobId), [jobIds.exact, jobIds.sameLevel1]);
 
     const sessionBPage = await request<ApiSuccess<PublicJobListResponse> | ApiFailure>(
       runtime.baseUrl,
