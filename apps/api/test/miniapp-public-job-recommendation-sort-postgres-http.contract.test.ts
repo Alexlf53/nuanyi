@@ -398,7 +398,7 @@ async function main() {
           id: jobIds.exact,
           companyId: `company-a-${suffix}`,
           companyName: '杭州暖益科技 A',
-          title: `  ${titlePrefix}-客服经理-精确匹配岗位  `,
+          title: `  ${titlePrefix}-客服 经 理-精确匹配岗位  `,
           jobCatalogLeafId: catalogLeafIds.customerManager,
           standardJobCode: null,
           standardJobName: '客服经理',

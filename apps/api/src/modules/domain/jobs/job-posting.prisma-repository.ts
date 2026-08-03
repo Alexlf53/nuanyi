@@ -540,8 +540,9 @@ function createPublishedRawWhere(input: PublishedJobPageInput, baseWhere?: Prism
   const disabilityLevelFilter = input.disabilityLevel
     ? Prisma.sql`AND job."disabilityLevel" = ANY(${createTextArraySql(getDisabilityLevelsAtOrBelow(input.disabilityLevel))})`
     : Prisma.empty;
-  const currentExpectationTitleFilter = input.currentExpectationTitle
-    ? Prisma.sql`AND BTRIM(job."title") LIKE ${`%${input.currentExpectationTitle}%`}`
+  const normalizedCurrentExpectationTitle = input.currentExpectationTitle?.replace(/\s+/g, '');
+  const currentExpectationTitleFilter = normalizedCurrentExpectationTitle
+    ? Prisma.sql`AND REGEXP_REPLACE(job."title", '\\s+', '', 'g') LIKE ${`%${normalizedCurrentExpectationTitle}%`}`
     : Prisma.empty;
 
   return Prisma.sql`

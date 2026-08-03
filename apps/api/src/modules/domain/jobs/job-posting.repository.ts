@@ -244,7 +244,8 @@ function matchesPublicJobSearchQuery(job: JobPostingRecord, query: PublishedJobP
     (!query.companySize || job.companySize === query.companySize) &&
     (!query.disabilityType || job.disabilityType === query.disabilityType) &&
     disabilityLevelMatches &&
-    (!query.currentExpectationTitle || job.title.trim().includes(query.currentExpectationTitle))
+    (!query.currentExpectationTitle ||
+      job.title.replace(/\s+/g, '').includes(query.currentExpectationTitle.replace(/\s+/g, '')))
   );
 }
 
