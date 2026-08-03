@@ -24,7 +24,7 @@ function notifyAvatarReadFailure() {
     return;
   }
 
-  uni.showToast({ title: '网络繁忙，刷新重试', icon: 'none' });
+  uni.showToast({ title: '头像读取失败，请刷新重试', icon: 'none' });
   avatarReadFailureToastTimer = setTimeout(() => {
     avatarReadFailureToastTimer = undefined;
   }, AVATAR_READ_FAILURE_TOAST_DURATION);
@@ -42,7 +42,7 @@ export async function loadMiniappProfileAvatarImage(avatar: MiniappProfileAvatar
 }
 
 export async function prepareMiniappProfileAvatarUpload(data: PrepareMiniappProfileAvatarUploadRequestDto) {
-  const response = await mpRequest<ApiResponse<FileUploadPreparationDto>>({ path: `${MINIAPP_PROFILE_AVATAR_PATH}/prepare`, auth: 'protected', method: 'POST', data, header: createMiniappSessionHeader(), errorTitle: '头像上传失败', preserveErrorMessage: true });
+  const response = await mpRequest<ApiResponse<FileUploadPreparationDto>>({ path: `${MINIAPP_PROFILE_AVATAR_PATH}/prepare`, auth: 'protected', method: 'POST', data, header: createMiniappSessionHeader(), errorTitle: '头像上传准备失败', preserveErrorMessage: true, notifyError: false });
   return unwrap(response, '头像上传准备失败');
 }
 
@@ -51,6 +51,6 @@ export async function uploadMiniappProfileAvatar(prepared: FileUploadPreparation
 }
 
 export async function commitMiniappProfileAvatarUpload(data: CommitMiniappProfileAvatarUploadRequestDto) {
-  const response = await mpRequest<ApiResponse<MiniappProfileAvatarDto>>({ path: MINIAPP_PROFILE_AVATAR_PATH, auth: 'protected', method: 'POST', data, header: createMiniappSessionHeader(), errorTitle: '头像上传失败', preserveErrorMessage: true });
+  const response = await mpRequest<ApiResponse<MiniappProfileAvatarDto>>({ path: MINIAPP_PROFILE_AVATAR_PATH, auth: 'protected', method: 'POST', data, header: createMiniappSessionHeader(), errorTitle: '头像登记失败', preserveErrorMessage: true, notifyError: false });
   return unwrap(response, '头像登记失败');
 }

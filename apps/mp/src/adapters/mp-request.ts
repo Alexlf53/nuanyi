@@ -14,6 +14,7 @@ interface MpRequestOptions {
   timeoutMs?: number;
   errorTitle?: string;
   preserveErrorMessage?: boolean;
+  notifyError?: boolean;
 }
 
 function normalizeBaseURL(baseURL: string) {
@@ -62,7 +63,9 @@ export function mpRequest<T>(options: MpRequestOptions): Promise<T> {
         const errorTitle = options.preserveErrorMessage
           ? resolveResponseErrorTitle(response.data, fallbackTitle)
           : fallbackTitle;
-        showRequestError(errorTitle);
+        if (options.notifyError !== false) {
+          showRequestError(errorTitle);
+        }
         if (response.statusCode === 401 && options.auth === 'protected') {
           recoverMiniappSessionFrom401();
         }
@@ -70,7 +73,9 @@ export function mpRequest<T>(options: MpRequestOptions): Promise<T> {
       },
       fail: () => {
         const errorTitle = resolveMpRequestErrorTitle(options.errorTitle);
-        showRequestError(errorTitle);
+        if (options.notifyError !== false) {
+          showRequestError(errorTitle);
+        }
         reject(createMiniappRequestError(errorTitle));
       }
     });

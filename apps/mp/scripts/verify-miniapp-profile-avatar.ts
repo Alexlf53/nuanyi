@@ -121,7 +121,7 @@ const editorResume = await loadCurrentResume();
 assert.equal(editorResume?.basicInfo.name, '王明', 'editor resume data must remain available when the avatar file cannot be downloaded');
 assert.equal(await loadMiniappProfileAvatarImage(avatar), undefined, 'failed avatar download must fall back to the avatar placeholder');
 assert.equal(await loadMiniappProfileAvatarImage(avatar), undefined, 'repeated avatar failures must remain non-blocking');
-assert.deepEqual(toasts, ['网络繁忙，刷新重试'], 'avatar download failure must show one unified retry toast');
+assert.deepEqual(toasts, ['头像读取失败，请刷新重试'], 'avatar download failure must show one stage-specific retry toast');
 
 const profile = await getProfileOverview();
 assert.equal(profile.name, '王明', 'profile data must remain available when the avatar file cannot be downloaded');
@@ -133,16 +133,17 @@ downloadStatusCode = 401;
 registerMiniappSession401Recovery(() => { session = undefined; });
 assert.equal(await loadMiniappProfileAvatarImage(avatar), undefined, '401 avatar download must still stop image rendering');
 assert.equal(session, undefined, '401 avatar download must preserve the registered session recovery');
-assert.deepEqual(toasts, ['网络繁忙，刷新重试'], '401 recovery must not add a duplicate network retry toast');
+assert.deepEqual(toasts, ['头像读取失败，请刷新重试'], '401 recovery must not add a duplicate read retry toast');
 
 session = { token: 'candidate-token', userId: 'candidate-1' };
 avatarPrepareError = '头像图片大小无效';
+const toastCountBeforePrepareFailure = toasts.length;
 await assert.rejects(
   () => prepareMiniappProfileAvatarUpload(uploadInput),
   /头像图片大小无效/,
   'avatar upload preparation must retain the API error message',
 );
-assert.equal(toasts.at(-1), '头像图片大小无效', 'avatar upload preparation must show the API error message');
+assert.equal(toasts.length, toastCountBeforePrepareFailure, 'avatar preparation feedback must be owned by the upload page');
 
 globalThis.setTimeout = originalSetTimeout;
 

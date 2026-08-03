@@ -383,6 +383,10 @@ function showError(title: string) {
   uni.showToast({ title, icon: 'none' });
 }
 
+function getAvatarUploadFailureMessage(stage: string, error: unknown) {
+  return `${stage}：${error instanceof Error ? error.message : '请重试'}`;
+}
+
 function chooseAvatar() {
   return new Promise<{ filePath: string; fileName: string; mimeType: 'image/jpeg' | 'image/png'; fileSize: number } | undefined>((resolve, reject) => uni.chooseImage({
     count: 1,
@@ -408,18 +412,49 @@ function chooseAvatar() {
 }
 
 async function handleUploadAvatar() {
+  let selected: Awaited<ReturnType<typeof chooseAvatar>>;
   try {
-    const selected = await chooseAvatar();
+    selected = await chooseAvatar();
     if (!selected) return;
-    const prepared = await prepareMiniappProfileAvatarUpload(selected);
-    await uploadMiniappProfileAvatar(prepared, selected.filePath);
-    const avatar = await commitMiniappProfileAvatarUpload({ ...selected, fileId: prepared.fileId, uploadToken: prepared.uploadToken });
-    avatarImageUrl.value = await loadMiniappProfileAvatarImage(avatar);
-    await loadResume();
-    uni.$emit('profile-overview-changed');
   } catch (error) {
-    showError(error instanceof Error ? error.message : '头像上传失败，请重试');
+    showError(getAvatarUploadFailureMessage('头像选择失败', error));
+    return;
   }
+
+  let prepared: Awaited<ReturnType<typeof prepareMiniappProfileAvatarUpload>>;
+  try {
+    prepared = await prepareMiniappProfileAvatarUpload(selected);
+  } catch (error) {
+    showError(getAvatarUploadFailureMessage('头像上传准备失败', error));
+    return;
+  }
+
+  try {
+    await uploadMiniappProfileAvatar(prepared, selected.filePath);
+  } catch (error) {
+    showError(getAvatarUploadFailureMessage('头像二进制上传失败', error));
+    return;
+  }
+
+  let avatar: Awaited<ReturnType<typeof commitMiniappProfileAvatarUpload>>;
+  try {
+    avatar = await commitMiniappProfileAvatarUpload({ ...selected, fileId: prepared.fileId, uploadToken: prepared.uploadToken });
+  } catch (error) {
+    showError(getAvatarUploadFailureMessage('头像登记失败', error));
+    return;
+  }
+
+  avatarImageUrl.value = selected.filePath;
+  if (resume.value) {
+    resume.value = { ...resume.value, avatar };
+  }
+  uni.$emit('profile-overview-changed');
+  uni.showToast({ title: '头像上传成功', icon: 'none' });
+  void loadMiniappProfileAvatarImage(avatar).then((nextAvatarUrl) => {
+    if (nextAvatarUrl) {
+      avatarImageUrl.value = nextAvatarUrl;
+    }
+  });
 }
 
 async function submitSave(payload: SaveMiniappResumeRequestDto, successText = '已保存', reloadAfterSave = true) {
