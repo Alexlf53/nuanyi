@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { EnterpriseCandidateByJobListResponseDto } from '@nuanyi/shared-kernel';
 
-import { toTalentJobSearchResult } from './talent-job-search-api';
+import { buildTalentJobSearchQuery, toTalentJobSearchResult } from './talent-job-search-api';
 
 const response: EnterpriseCandidateByJobListResponseDto = {
   items: [{
@@ -35,7 +35,7 @@ const response: EnterpriseCandidateByJobListResponseDto = {
     standardJobName: '客服专员',
     updatedAt: '2026-07-31T10:00:00.000Z',
   }],
-  activeJobId: 'job-1',
+  selectedJobIds: ['job-1'],
   activeSort: 'match',
 };
 
@@ -46,4 +46,17 @@ test('职位人才推荐保留服务端目录职位选项和相关度顺序', ()
   assert.deepEqual(result.jobOptions, response.jobOptions);
   assert.equal(result.jobOptions[0]?.jobCatalogLeafId, 'catalog-3');
   assert.equal(result.jobOptions[0]?.standardJobCode, '411001');
+});
+
+test('职位人才推荐为多选职位生成重复 query 参数', () => {
+  const params = buildTalentJobSearchQuery({
+    jobIds: ['job-1', 'job-2'],
+    keyword: '客服',
+    sort: 'match',
+    page: 1,
+    pageSize: 10,
+  });
+
+  assert.deepEqual(params.getAll('jobIds'), ['job-1', 'job-2']);
+  assert.equal(params.get('keyword'), '客服');
 });

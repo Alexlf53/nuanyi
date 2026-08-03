@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Card, Empty, Form, Input, Space, Table, Tabs, message } from 'antd';
+import { Button, Card, Empty, Form, Input, Select, Space, Table, message } from 'antd';
 import type { ColumnsType, TableProps } from 'antd/es/table';
 import type { EnterpriseCandidateByJobOptionDto } from '@nuanyi/shared-kernel';
 import { useEffect, useRef, useState } from 'react';
@@ -37,7 +37,7 @@ export function TalentJobSearchBoard() {
   const [form] = Form.useForm<Pick<TalentJobSearchQuery, 'keyword'>>();
   const [rows, setRows] = useState<TalentJobSearchRecord[]>([]);
   const [jobOptions, setJobOptions] = useState<EnterpriseCandidateByJobOptionDto[]>([]);
-  const [activeJobId, setActiveJobId] = useState<string>();
+  const [selectedJobIds, setSelectedJobIds] = useState<string[]>([]);
   const [sort, setSort] = useState<TalentJobSearchQuery['sort']>('match');
   const queryRef = useRef<TalentJobSearchQuery>(initialQuery);
   const [pageInfo, setPageInfo] = useState({ page: 1, pageSize: 10, total: 0 });
@@ -59,12 +59,12 @@ export function TalentJobSearchBoard() {
       if (!isLatestRequest(requestId)) return;
       queryRef.current = {
         ...nextQuery,
-        jobId: result.activeJobId ?? nextQuery.jobId,
+        jobIds: result.selectedJobIds,
         sort: result.activeSort,
       };
       setRows(result.items);
       setJobOptions(result.jobOptions);
-      setActiveJobId(result.activeJobId ?? nextQuery.jobId);
+      setSelectedJobIds(result.selectedJobIds);
       setSort(result.activeSort);
       setPageInfo({ page: result.page, pageSize: result.pageSize, total: result.total });
     } catch (error) {
@@ -133,12 +133,16 @@ export function TalentJobSearchBoard() {
             </div>
           </Form>
         </Card>
-        <Card className="enterprise-list-card" title="已上架职位">
+        <Card className="enterprise-list-card" title="人才推荐">
           {jobOptions.length > 0 ? (
-            <Tabs
-              activeKey={activeJobId}
-              items={jobOptions.map((job) => ({ key: job.jobId, label: job.title }))}
-              onChange={(jobId) => void load({ ...queryRef.current, jobId, page: 1 })}
+            <Select
+              allowClear
+              mode="multiple"
+              options={jobOptions.map((job) => ({ value: job.jobId, label: job.title }))}
+              placeholder="全部已上架职位"
+              style={{ width: '100%', marginBottom: 16 }}
+              value={selectedJobIds}
+              onChange={(jobIds) => void load({ ...queryRef.current, jobIds, page: 1 })}
             />
           ) : null}
           <Table

@@ -29,7 +29,7 @@ export function toTalentJobSearchResult(payload: EnterpriseCandidateByJobListRes
     total: payload.pagination.totalItems,
     totalPages: payload.pagination.totalPages,
     jobOptions: payload.jobOptions,
-    activeJobId: payload.activeJobId,
+    selectedJobIds: payload.selectedJobIds,
     activeSort: payload.activeSort,
   };
 }
@@ -41,11 +41,12 @@ export function buildTalentJobSearchQuery(query: TalentJobSearchQuery): URLSearc
     pageSize: String(query.pageSize ?? 10),
   });
 
-  for (const [key, value] of Object.entries(query)) {
-    if (typeof value !== 'string' || !value.trim() || ['sort', 'page', 'pageSize'].includes(key)) {
-      continue;
-    }
-    params.set(key, value.trim());
+  if (query.keyword?.trim()) {
+    params.set('keyword', query.keyword.trim());
+  }
+
+  for (const jobId of query.jobIds ?? []) {
+    params.append('jobIds', jobId);
   }
 
   return params;

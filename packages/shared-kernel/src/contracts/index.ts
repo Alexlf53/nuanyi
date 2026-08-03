@@ -1961,7 +1961,7 @@ export interface EnterpriseCandidateQueryDto {
 
 export interface EnterpriseCandidateByJobQueryDto {
   keyword?: string;
-  jobId?: string;
+  jobIds?: string | string[];
   sort?: 'match' | 'updated_at';
   page?: number | string;
   pageSize?: number | string;
@@ -2073,7 +2073,7 @@ export interface EnterpriseCandidateByJobListResponseDto {
     totalPages: number;
   };
   jobOptions: EnterpriseCandidateByJobOptionDto[];
-  activeJobId?: string;
+  selectedJobIds: string[];
   activeSort: 'match' | 'updated_at';
 }
 
