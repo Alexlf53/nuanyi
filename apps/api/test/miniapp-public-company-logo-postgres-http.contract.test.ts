@@ -97,6 +97,8 @@ async function main() {
   const noLogoCompanyId = `public-company-no-logo-${suffix}`;
   const invalidMaterialCompanyId = `public-company-invalid-logo-${suffix}`;
   const pendingCompanyId = `public-company-pending-logo-${suffix}`;
+  const legacyCompanyId = `public-company-legacy-logo-${suffix}`;
+  const legacyLogoFileId = `file-${legacyCompanyId}`;
   const runtime = await boot();
 
   try {
@@ -104,10 +106,26 @@ async function main() {
     const logo = await createStoredCompanyFile(runtime, companyId, 'company_logo', logoBytes);
     const invalidMaterial = await createStoredCompanyFile(runtime, invalidMaterialCompanyId, 'business_license', logoBytes);
     const pendingLogo = await createStoredCompanyFile(runtime, pendingCompanyId, 'company_logo', logoBytes);
+    await runtime.prisma.file.create({
+      data: {
+        id: legacyLogoFileId,
+        fileName: 'legacy-logo.png',
+        mimeType: 'image/png',
+        fileSize: logoBytes.length,
+        publicUrl: `/materials/dev/${legacyCompanyId}/legacy-logo.png`,
+        ownerType: 'company',
+        ownerId: legacyCompanyId,
+        purpose: 'company_logo',
+      },
+    });
+    await runtime.prisma.materialContent.create({
+      data: { fileId: legacyLogoFileId, bytes: logoBytes, mimeType: 'image/png' },
+    });
     await createCompanyOnboarding(runtime.prisma, companyId, 'approved', logo.fileId);
     await createCompanyOnboarding(runtime.prisma, noLogoCompanyId, 'approved');
     await createCompanyOnboarding(runtime.prisma, invalidMaterialCompanyId, 'approved', invalidMaterial.fileId);
     await createCompanyOnboarding(runtime.prisma, pendingCompanyId, 'platform_pending', pendingLogo.fileId);
+    await createCompanyOnboarding(runtime.prisma, legacyCompanyId, 'approved', legacyLogoFileId);
 
     const detail = await requestJson<{ success: true; data: PublicCompanyDetail }>(runtime.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}`);
     assert.equal(detail.status, 200, JSON.stringify(detail.body));
@@ -127,6 +145,16 @@ async function main() {
       assert.equal(await runtime.prisma.materialThumbnail.count({ where: { fileId: logo.fileId, width } }), 1);
     }
 
+    const legacyDetail = await requestJson<{ success: true; data: PublicCompanyDetail }>(runtime.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(legacyCompanyId)}`);
+    assert.equal(legacyDetail.status, 200, JSON.stringify(legacyDetail.body));
+    assert.equal(legacyDetail.body.data.logoFileId, legacyLogoFileId);
+    assert.equal(typeof legacyDetail.body.data.logoReadUrl, 'string');
+    assert.equal('logoThumbnail128Url' in legacyDetail.body.data, false);
+    assert.equal('logoThumbnail256Url' in legacyDetail.body.data, false);
+    const legacyRead = await fetch(`${runtime.baseUrl}${legacyDetail.body.data.logoReadUrl}`);
+    assert.equal(legacyRead.status, 200);
+    assert.deepEqual(Buffer.from(await legacyRead.arrayBuffer()), logoBytes);
+
     const noLogo = await requestJson<{ success: true; data: PublicCompanyDetail }>(runtime.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(noLogoCompanyId)}`);
     assert.equal(noLogo.status, 200, JSON.stringify(noLogo.body));
     assert.equal('logoFileId' in noLogo.body.data, false);
@@ -145,15 +173,17 @@ async function main() {
     const pendingRead = await requestJson<ApiError>(runtime.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(pendingCompanyId)}/logo/file`);
     assert.equal(pendingRead.status, 404, JSON.stringify(pendingRead.body));
   } finally {
-    await runtime.prisma.file.deleteMany({ where: { ownerId: { in: [companyId, invalidMaterialCompanyId, pendingCompanyId] } } });
+    await runtime.prisma.file.deleteMany({ where: { ownerId: { in: [companyId, invalidMaterialCompanyId, pendingCompanyId, legacyCompanyId] } } });
     await runtime.prisma.materialContent.deleteMany({ where: { fileId: { startsWith: `file-${companyId}` } } });
     await runtime.prisma.materialContent.deleteMany({ where: { fileId: { startsWith: `file-${invalidMaterialCompanyId}` } } });
     await runtime.prisma.materialContent.deleteMany({ where: { fileId: { startsWith: `file-${pendingCompanyId}` } } });
     await runtime.prisma.materialThumbnail.deleteMany({ where: { fileId: { startsWith: `file-${companyId}` } } });
     await runtime.prisma.materialThumbnail.deleteMany({ where: { fileId: { startsWith: `file-${invalidMaterialCompanyId}` } } });
     await runtime.prisma.materialThumbnail.deleteMany({ where: { fileId: { startsWith: `file-${pendingCompanyId}` } } });
+    await runtime.prisma.materialContent.deleteMany({ where: { fileId: legacyLogoFileId } });
+    await runtime.prisma.materialThumbnail.deleteMany({ where: { fileId: legacyLogoFileId } });
     await runtime.prisma.devMaterialUploadSession.deleteMany({ where: { userId: { in: [companyId, invalidMaterialCompanyId, pendingCompanyId] } } });
-    await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId: { in: [companyId, noLogoCompanyId, invalidMaterialCompanyId, pendingCompanyId] } } });
+    await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId: { in: [companyId, noLogoCompanyId, invalidMaterialCompanyId, pendingCompanyId, legacyCompanyId] } } });
     await runtime.app.close();
   }
 }

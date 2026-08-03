@@ -35,21 +35,21 @@ export class MiniappCompanyPublicDetailApplicationService {
 
   async get(companyId: string): Promise<PublicCompanyDetailContentDto> {
     const publicCompany = await this.requirePublicCompany(companyId);
-    const [contentWithAddress, albumItems, logoFileId] = await Promise.all([
+    const [contentWithAddress, albumItems, logoFile] = await Promise.all([
       this.contentRepository.findWithFallbackAddress(publicCompany.companyId),
       this.albumRepository.listByCompanyId(publicCompany.companyId),
-      this.findPublicLogoFileId(publicCompany),
+      this.findPublicLogoFile(publicCompany),
     ]);
     const { content, address } = contentWithAddress;
     if (!address) throw publicCompanyNotFound();
 
     return {
       companyId: publicCompany.companyId,
-      ...(logoFileId ? {
-        logoFileId,
+      ...(logoFile ? {
+        logoFileId: logoFile.fileId,
         logoReadUrl: `/api/v1/miniapp/companies/${encodeURIComponent(publicCompany.companyId)}/logo/file`,
-        logoThumbnail128Url: `/api/v1/miniapp/companies/${encodeURIComponent(publicCompany.companyId)}/logo/thumbnail/128`,
-        logoThumbnail256Url: `/api/v1/miniapp/companies/${encodeURIComponent(publicCompany.companyId)}/logo/thumbnail/256`,
+        ...(logoFile.thumbnailWidths.has(128) ? { logoThumbnail128Url: `/api/v1/miniapp/companies/${encodeURIComponent(publicCompany.companyId)}/logo/thumbnail/128` } : {}),
+        ...(logoFile.thumbnailWidths.has(256) ? { logoThumbnail256Url: `/api/v1/miniapp/companies/${encodeURIComponent(publicCompany.companyId)}/logo/thumbnail/256` } : {}),
       } : {}),
       address,
       workSchedule: (content?.workSchedule as unknown as CompanyWorkScheduleDto | null) ?? null,
@@ -135,6 +135,16 @@ export class MiniappCompanyPublicDetailApplicationService {
     if (!file) return null;
     const content = await this.prisma.materialContent.findUnique({ where: { fileId: file.id }, select: { fileId: true } });
     return content ? file.id : null;
+  }
+
+  private async findPublicLogoFile(company: { companyId: string; logoFileId: string | null }): Promise<{ fileId: string; thumbnailWidths: Set<number> } | null> {
+    const fileId = await this.findPublicLogoFileId(company);
+    if (!fileId) return null;
+    const thumbnails = await this.prisma.materialThumbnail.findMany({
+      where: { fileId, width: { in: [128, 256] } },
+      select: { width: true },
+    });
+    return { fileId, thumbnailWidths: new Set(thumbnails.map((thumbnail) => thumbnail.width)) };
   }
 
   private toAlbumItem(

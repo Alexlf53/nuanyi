@@ -37,7 +37,7 @@ export class MiniappProfileAvatarApplicationService {
       where: { fileId: file.id, width: { in: [128, 256] } },
       select: { width: true },
     });
-    return content && thumbnails.length === 2 ? toAvatarDto(file) : null;
+    return content ? toAvatarDto(file, new Set(thumbnails.map((thumbnail) => thumbnail.width))) : null;
   }
 
   async prepareUpload(
@@ -114,7 +114,7 @@ export class MiniappProfileAvatarApplicationService {
         }
         return currentFile;
       });
-      return toAvatarDto(file);
+      return toAvatarDto(file, new Set([128, 256]));
     } catch (error) {
       await this.materialAccessService.releaseConsumedDevMaterial(uploadToken);
       throw error;
@@ -181,14 +181,14 @@ function normalizeText(value: unknown, message: string): string {
   return normalized;
 }
 
-function toAvatarDto(file: { id: string; fileName: string; mimeType: string | null; fileSize: number | null }): MiniappProfileAvatarDto {
+function toAvatarDto(file: { id: string; fileName: string; mimeType: string | null; fileSize: number | null }, thumbnailWidths: Set<number>): MiniappProfileAvatarDto {
   return {
     fileId: file.id,
     fileName: file.fileName,
     mimeType: file.mimeType ?? '',
     fileSize: file.fileSize ?? 0,
     readUrl: '/api/v1/miniapp/profile/avatar/file',
-    thumbnail128Url: '/api/v1/miniapp/profile/avatar/thumbnail/128',
-    thumbnail256Url: '/api/v1/miniapp/profile/avatar/thumbnail/256',
+    ...(thumbnailWidths.has(128) ? { thumbnail128Url: '/api/v1/miniapp/profile/avatar/thumbnail/128' } : {}),
+    ...(thumbnailWidths.has(256) ? { thumbnail256Url: '/api/v1/miniapp/profile/avatar/thumbnail/256' } : {}),
   };
 }

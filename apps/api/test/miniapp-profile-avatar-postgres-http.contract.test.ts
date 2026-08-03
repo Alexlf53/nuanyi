@@ -208,9 +208,10 @@ async function main() {
     assert.equal(replacementFile.status, 200);
     assert.deepEqual(Buffer.from(await replacementFile.arrayBuffer()), pngBytes);
 
+    const legacyAvatarFileId = `miniapp-profile-avatar-legacy-${userB}`;
     await first.prisma.file.create({
       data: {
-        id: `miniapp-profile-avatar-legacy-${userB}`,
+        id: legacyAvatarFileId,
         fileName: 'legacy-avatar.png',
         mimeType: 'image/png',
         fileSize: 4,
@@ -220,15 +221,22 @@ async function main() {
         purpose: 'profile_avatar',
       },
     });
+    await first.prisma.materialContent.create({
+      data: { fileId: legacyAvatarFileId, bytes: pngBytes, mimeType: 'image/png' },
+    });
     const otherResume = await requestJson<ApiSuccess<{ avatar: Avatar | null }>>(first.baseUrl, '/api/v1/miniapp/resume/current', {
       headers: headers(sessionB.token),
     });
     assert.equal(otherResume.status, 200);
-    assert.equal(otherResume.body.data.avatar, null);
-    const otherRead = await requestJson<ApiError>(first.baseUrl, '/api/v1/miniapp/profile/avatar/file', {
+    assert.equal(otherResume.body.data.avatar?.fileId, legacyAvatarFileId);
+    assert.equal(otherResume.body.data.avatar?.readUrl, '/api/v1/miniapp/profile/avatar/file');
+    assert.equal('thumbnail128Url' in (otherResume.body.data.avatar ?? {}), false);
+    assert.equal('thumbnail256Url' in (otherResume.body.data.avatar ?? {}), false);
+    const otherRead = await fetch(`${first.baseUrl}/api/v1/miniapp/profile/avatar/file`, {
       headers: headers(sessionB.token),
     });
-    assert.equal(otherRead.status, 404);
+    assert.equal(otherRead.status, 200);
+    assert.deepEqual(Buffer.from(await otherRead.arrayBuffer()), pngBytes);
 
     const anonymousRead = await requestJson<ApiError>(first.baseUrl, '/api/v1/miniapp/profile/avatar/file');
     assert.equal(anonymousRead.status, 401);

@@ -1404,8 +1404,8 @@ export interface MiniappProfileAvatarDto {
   mimeType: string;
   fileSize: number;
   readUrl: string;
-  thumbnail128Url: string;
-  thumbnail256Url: string;
+  thumbnail128Url?: string;
+  thumbnail256Url?: string;
 }
 
 export interface MiniappResumeDto {
