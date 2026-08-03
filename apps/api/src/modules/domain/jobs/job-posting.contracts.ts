@@ -79,6 +79,7 @@ export interface PublicJobViewerLocation {
 }
 
 export type PublishedJobPageInput = PublicJobSearchQueryDto & {
+  currentExpectationTitle?: string;
   viewerLocation?: PublicJobViewerLocation;
   recommendationProfile?: PublicJobRecommendationProfile | null;
 };

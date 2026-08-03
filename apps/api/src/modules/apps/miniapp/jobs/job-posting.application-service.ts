@@ -246,7 +246,10 @@ export class MiniappJobPostingApplicationService {
       throw createAuthHttpException(401, 'AUTH_MINIAPP_SESSION_REQUIRED', '小程序登录状态必填');
     }
     const session = this.miniappSessionService.fromRequestContext(requestContext);
-    const currentAddress = await this.resumeLeadDomainService.getCurrentAddress({ userId: session.userId });
+    const [currentAddress, recommendationProfile] = await Promise.all([
+      this.resumeLeadDomainService.getCurrentAddress({ userId: session.userId }),
+      this.recommendationProfileDomainService.getCurrent({ userId: session.userId }),
+    ]);
     if (!currentAddress?.address) {
       throw nearbyAddressRequiredException();
     }
@@ -255,6 +258,7 @@ export class MiniappJobPostingApplicationService {
     }
     return {
       ...input,
+      currentExpectationTitle: recommendationProfile?.expectedJobTitle,
       viewerLocation: {
         longitude: currentAddress.longitude,
         latitude: currentAddress.latitude,
@@ -289,9 +293,11 @@ export class MiniappJobPostingApplicationService {
       throw createAuthHttpException(401, 'AUTH_MINIAPP_SESSION_REQUIRED', '小程序登录状态必填');
     }
     const session = this.miniappSessionService.fromRequestContext(requestContext);
+    const recommendationProfile = await this.recommendationProfileDomainService.getCurrent({ userId: session.userId });
     return {
       ...input,
-      recommendationProfile: await this.recommendationProfileDomainService.getCurrent({ userId: session.userId }),
+      currentExpectationTitle: recommendationProfile?.expectedJobTitle,
+      recommendationProfile,
       viewerLocation: await this.toDetailViewerLocation(requestContext),
     };
   }
@@ -300,9 +306,19 @@ export class MiniappJobPostingApplicationService {
     input: PublicJobSearchQueryDto,
     requestContext?: RequestContext,
   ): Promise<PublishedJobPageInput> {
+    if (!requestContext) {
+      return input;
+    }
+
+    const session = this.miniappSessionService.fromRequestContext(requestContext);
+    const [recommendationProfile, viewerLocation] = await Promise.all([
+      this.recommendationProfileDomainService.getCurrent({ userId: session.userId }),
+      this.toDetailViewerLocation(requestContext),
+    ]);
     return {
       ...input,
-      viewerLocation: await this.toDetailViewerLocation(requestContext),
+      currentExpectationTitle: recommendationProfile?.expectedJobTitle,
+      viewerLocation,
     };
   }
 
