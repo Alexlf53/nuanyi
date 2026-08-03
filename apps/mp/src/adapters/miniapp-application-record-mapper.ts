@@ -2,9 +2,10 @@ import {
   ApplicationStatus,
   applicationStatusMeta,
 } from '@nuanyi/shared-kernel';
+import { getInterviewStatusView } from './miniapp-interview-status';
 import { mapMiniappJob, type MiniappJobDto } from './miniapp-job-mapper';
 import type { ApplicationCreateViewModel } from './miniapp-application-mapper';
-import type { ApplicationRecord, ApplicationStatusTone } from '@/types/models';
+import type { ApplicationRecord, ApplicationStatusTone, InterviewStatus } from '@/types/models';
 
 type ApplicationSourceType = 'enterprise' | 'platform' | 'system';
 
@@ -38,6 +39,18 @@ export interface MiniappApplicationRecordListItemDto {
 }
 
 export interface MiniappApplicationRecordDetailDto extends MiniappApplicationRecordListItemDto {
+  interview?: {
+    interviewId: string;
+    status: InterviewStatus;
+    interviewTime?: string;
+    interviewMethod?: string;
+    interviewLink?: string;
+    interviewLocation?: string;
+    contactName?: string;
+    contactMobile?: string;
+    remark?: string;
+    updatedAt: string;
+  };
   statusHistory: Array<{
     historyId: string;
     fromStatus?: ApplicationStatus | string;
@@ -193,6 +206,21 @@ export function mapMiniappApplicationRecordDetail(
       ? sourceText(latestHistory.sourceType)
       : base.statusSourceText,
     latestRemark: latestHistory?.remark ?? base.latestRemark,
+    ...(dto.interview ? {
+      interview: {
+        interviewId: dto.interview.interviewId,
+        roundIndex: 1,
+        status: dto.interview.status,
+        statusView: getInterviewStatusView(dto.interview.status),
+        time: dto.interview.interviewTime ?? '',
+        method: dto.interview.interviewMethod ?? '',
+        addressOrLink: dto.interview.interviewLink ?? dto.interview.interviewLocation ?? '',
+        contactName: dto.interview.contactName ?? '',
+        contactPhone: dto.interview.contactMobile ?? '',
+        remark: dto.interview.remark ?? '',
+        updatedAt: dto.interview.updatedAt,
+      },
+    } : {}),
     timeline:
       timeline.length > 0
         ? timeline.map((item) => {

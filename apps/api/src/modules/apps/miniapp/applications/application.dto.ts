@@ -64,6 +64,18 @@ export interface MiniappApplicationRecordListItemDto {
 }
 
 export interface MiniappApplicationRecordDetailDto extends MiniappApplicationRecordListItemDto {
+  interview?: {
+    interviewId: string;
+    status: string;
+    interviewTime?: string;
+    interviewMethod?: string;
+    interviewLink?: string;
+    interviewLocation?: string;
+    contactName?: string;
+    contactMobile?: string;
+    remark?: string;
+    updatedAt: string;
+  };
   statusHistory: Array<{
     historyId: string;
     fromStatus?: string;
