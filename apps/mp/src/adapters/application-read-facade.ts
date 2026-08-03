@@ -6,7 +6,7 @@ import {
   mergeInterviewRecordsFromApi,
   upsertApplicationRecordFromApi,
 } from './miniapp-application-record-store';
-import { fetchMiniappInterviewDetail, fetchMiniappInterviews } from './miniapp-interview-api';
+import { fetchMiniappInterviews } from './miniapp-interview-api';
 import { MiniappRequestError } from './mp-request-error';
 import type { ApplicationRecord, ListScene } from '@/types/models';
 
@@ -159,11 +159,6 @@ export async function loadApplicationDetailWithState(applicationId?: string): Pr
     } else {
       const applicationPage = await fetchMiniappApplicationRecords();
       mergeApplicationRecordsFromApi(applicationPage.items, { append: false });
-    }
-
-    const matchedInterview = getApplicationDetail(applicationId)?.interview;
-    if (matchedInterview?.interviewId) {
-      mergeInterviewRecordsFromApi([await fetchMiniappInterviewDetail(matchedInterview.interviewId)]);
     }
 
     return {

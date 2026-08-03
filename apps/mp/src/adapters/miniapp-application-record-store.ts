@@ -1,10 +1,28 @@
-import { recordRuntimeCopy } from './mp-fixture';
 import {
   createApplicationRecordFromInterview,
   mergeApplicationRecordWithInterview,
   type MiniappInterviewViewModel
 } from './miniapp-interview-mapper';
-import type { ApplicationRecord } from '@/types/models';
+import type { ApplicationRecord, ListRuntimeCopy } from '@/types/models';
+
+const recordRuntimeCopy: ListRuntimeCopy = {
+  loading: {
+    state: 'loading',
+    title: '正在加载记录',
+    description: '正在同步你的投递和面试记录，请稍候。',
+  },
+  empty: {
+    state: 'empty',
+    title: '暂无记录',
+    description: '当前分类还没有记录，有新的投递或面试进展后会在这里展示。',
+  },
+  error: {
+    state: 'error',
+    title: '记录暂时加载失败',
+    description: '当前网络或服务状态不稳定，稍后可重试刷新。',
+    actionText: '重试',
+  },
+};
 
 const apiApplicationRecords: ApplicationRecord[] = [];
 const apiInterviewRecords: ApplicationRecord[] = [];

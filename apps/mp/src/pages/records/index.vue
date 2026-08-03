@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { onHide, onLoad, onShow, onTabItemTap } from '@dcloudio/uni-app';
+import InterviewArrangementDialog from '@/components/applications/InterviewArrangementDialog.vue';
 import RecordCard from '@/components/records/RecordCard.vue';
 import RecordDateFilter from '@/components/records/RecordDateFilter.vue';
 import RecordTabs from '@/components/records/RecordTabs.vue';
@@ -12,6 +13,9 @@ import { useLargeText } from '@/composables/useLargeText';
 import { getApplicationDetailUrl, recordTabs, type RecordTab } from './record-view';
 import { createRecordRefreshFeedback } from './record-refresh-feedback';
 import { useRecordCenterController } from './useRecordCenterController';
+import { acceptInterviewInvitation, rejectInterviewInvitation } from '@/adapters/interview-adapter';
+import type { ApplicationRecord } from '@/types/models';
+import type { InterviewAction } from '@/pages/applications/application-detail-view';
 
 const activeTab = ref<RecordTab>('全部');
 const tabs = recordTabs;
@@ -48,6 +52,8 @@ const emptyCopy = computed(() => hasLoadedRecords.value && !recordLoading.value 
   description: '暂无数据',
 } : undefined);
 const refreshFeedback = createRecordRefreshFeedback();
+const interviewArrangement = ref<ApplicationRecord>();
+const interviewActionSubmitting = ref<InterviewAction | ''>('');
 let refreshSuccessTimer: ReturnType<typeof setTimeout> | undefined;
 let recordsNeedRefresh = true;
 
@@ -102,6 +108,34 @@ function loadMoreRecords() {
 
 function openDetail(applicationId: string) {
   navigateToMiniappPage(getApplicationDetailUrl(applicationId));
+}
+
+function openInterviewArrangement(application: ApplicationRecord) {
+  interviewArrangement.value = application;
+}
+
+function closeInterviewArrangement() {
+  interviewArrangement.value = undefined;
+}
+
+async function submitInterviewAction(action: InterviewAction) {
+  const application = interviewArrangement.value;
+  const interview = application?.interview;
+  if (!application || !interview || interviewActionSubmitting.value) return;
+
+  interviewActionSubmitting.value = action;
+  const result = action === 'accept'
+    ? await acceptInterviewInvitation(application.id, interview.interviewId)
+    : await rejectInterviewInvitation(application.id, interview.interviewId);
+  interviewActionSubmitting.value = '';
+
+  if (result.source === 'api') {
+    recordData.value = getRecordData();
+    closeInterviewArrangement();
+    uni.$emit('records-data-changed');
+  }
+
+  uni.showToast({ title: result.message, icon: 'none' });
 }
 
 function changeTab(tab: RecordTab) {
@@ -171,7 +205,9 @@ function applyDateRange(range: { startDate?: string; endDate?: string }) {
               v-for="item in group.items"
               :key="item.record.id"
               :item="item.record"
+              :show-interview-arrangement="activeTab === '面试' && item.record.interview?.status === 'pending_confirmation'"
               @tap="openDetail(item.record.id)"
+              @view-interview="openInterviewArrangement(item.record)"
             />
           </view>
         </view>
@@ -194,6 +230,14 @@ function applyDateRange(range: { startDate?: string; endDate?: string }) {
         </view>
       </view>
     </scroll-view>
+    <InterviewArrangementDialog
+      v-if="interviewArrangement"
+      :application="interviewArrangement"
+      :submitting-action="interviewActionSubmitting"
+      @accept="submitInterviewAction('accept')"
+      @close="closeInterviewArrangement"
+      @reject="submitInterviewAction('reject')"
+    />
   </view>
 </template>
 

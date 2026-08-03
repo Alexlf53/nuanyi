@@ -124,12 +124,13 @@ export interface ApplicationRecord {
     roundIndex: number;
     status: InterviewStatus;
     statusView: InterviewStatusView;
-    time: string;
-    method: string;
-    addressOrLink: string;
-    contactName: string;
-    contactPhone: string;
-    remark: string;
+    time?: string;
+    method?: string;
+    interviewLink?: string;
+    interviewLocation?: string;
+    contactName?: string;
+    contactMobile?: string;
+    remark?: string;
     updatedAt?: string;
     statusHistory?: Array<{
       id: string;

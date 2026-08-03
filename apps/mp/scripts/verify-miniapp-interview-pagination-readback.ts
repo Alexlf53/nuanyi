@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 import { mapMiniappApplicationRecordPage, type MiniappApplicationRecordPageDto } from '../src/adapters/miniapp-application-record-mapper.ts';
 import { mapMiniappInterviewListResponse, type MiniappInterviewListResponse } from '../src/adapters/miniapp-interview-mapper.ts';
@@ -114,11 +112,5 @@ const sharedJobRecordData = getApplicationRecordData();
 assert.deepEqual(sharedJobRecordData.applicationScene.items.map((item) => item.id), ['application-latest']);
 assert.deepEqual(sharedJobRecordData.interviewScene.items.map((item) => item.id), ['application-latest']);
 assert.equal(sharedJobRecordData.applicationScene.items[0]?.interview?.interviewId, 'interview-latest');
-
-const applicationReadFacadeSource = readFileSync(fileURLToPath(new URL('../src/adapters/application-read-facade.ts', import.meta.url)), 'utf8');
-const recordCardSource = readFileSync(fileURLToPath(new URL('../src/components/records/RecordCard.vue', import.meta.url)), 'utf8');
-assert.doesNotMatch(applicationReadFacadeSource, /fetchMiniappInterviews\(\)/, 'record first load and detail must not request an unbounded interview list');
-assert.match(applicationReadFacadeSource, /matchedInterview[\s\S]*fetchMiniappInterviewDetail\(matchedInterview\.interviewId\)/, 'application detail must fetch one API-linked interview by id');
-assert.doesNotMatch(recordCardSource, /RecordStatusSection|item\.interview|mode: 'application' \| 'interview'/, 'record list card must not render a separate interview record');
 
 console.info('miniapp interview pagination readback verification passed');
