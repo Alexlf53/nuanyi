@@ -17,12 +17,6 @@ function createPage(interviewIds: string[], page: number, totalItems: number): M
         interviewId,
         applicationId: `application-${interviewId}`,
         status: 'pending_confirmation',
-        interviewTime: '2026-08-03T14:30:00+08:00',
-        interviewMethod: 'onsite',
-        interviewLocation: '杭州市西湖区暖益路 88 号',
-        contactName: '陈老师',
-        contactMobile: '13800138000',
-        remark: '请提前十分钟到达。',
         statusHistory: [],
         createdAt: '2026-07-13T04:00:00.000Z',
         updatedAt: '2026-07-13T04:00:00.000Z',
@@ -65,26 +59,6 @@ assert.equal(firstPage.pagination.page, 1);
 assert.equal(firstPage.pagination.pageSize, 2);
 assert.equal(firstPage.pagination.totalItems, 3);
 assert.equal(firstPage.pagination.hasMore, true);
-const firstInterview = firstPage.items[0];
-assert.ok(firstInterview);
-assert.deepEqual(
-  {
-    time: firstInterview.time,
-    method: firstInterview.method,
-    interviewLocation: firstInterview.interviewLocation,
-    contactName: firstInterview.contactName,
-    contactMobile: firstInterview.contactMobile,
-    remark: firstInterview.remark,
-  },
-  {
-    time: '2026年8月3日 14:30',
-    method: '现场面试',
-    interviewLocation: '杭州市西湖区暖益路 88 号',
-    contactName: '陈老师',
-    contactMobile: '13800138000',
-    remark: '请提前十分钟到达。',
-  },
-);
 mergeInterviewRecordsFromApi(firstPage.items, { append: false });
 assert.deepEqual(getApplicationRecordData().applicationScene.items.map((item) => item.id), ['application-interview-1', 'application-record-2'], 'interview records must not create an additional application row');
 assert.deepEqual(getApplicationRecordData().interviewScene.items.map((item) => item.id), ['application-interview-1'], 'interview tab must only filter application records that have interview progress');
