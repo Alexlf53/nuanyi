@@ -330,6 +330,24 @@ function runInterviewPrismaMapperContract() {
       updatedAt: now,
       statusHistory: [
         {
+          id: 'application-history-prisma-0',
+          fromStatus: null,
+          toStatus: ApplicationStatus.Submitted,
+          sourceType: 'system',
+          operatorId: null,
+          remark: '已投递',
+          createdAt: new Date(now.getTime() - 120_000),
+        },
+        {
+          id: 'application-history-prisma-0-5',
+          fromStatus: ApplicationStatus.Submitted,
+          toStatus: ApplicationStatus.Viewed,
+          sourceType: 'enterprise',
+          operatorId: 'enterprise-account-1',
+          remark: '企业已查看',
+          createdAt: new Date(now.getTime() - 60_000),
+        },
+        {
           id: 'application-history-prisma-1',
           fromStatus: ApplicationStatus.Viewed,
           toStatus: ApplicationStatus.InterviewInvited,
@@ -347,15 +365,23 @@ function runInterviewPrismaMapperContract() {
   assert.equal(mapped.interview.statusHistory[0]?.historyId, 'interview-history-prisma-1');
   assert.equal(mapped.application.applicationId, 'application-prisma-1');
   assert.equal(mapped.application.resumeSnapshot.basicInfo.name, '秦小暖');
-  assert.equal(mapped.application.statusHistory[0]?.toStatus, ApplicationStatus.InterviewInvited);
+  assert.deepEqual(
+    mapped.application.statusHistory.map((item) => item.toStatus),
+    [ApplicationStatus.Submitted, ApplicationStatus.Viewed, ApplicationStatus.InterviewInvited],
+  );
 
   assert.deepEqual(interviewReadPrismaInclude, {
     application: {
       include: {
         statusHistory: true,
+        interviews: {
+          take: 1,
+          orderBy: { updatedAt: 'desc' },
+          include: { statusHistory: true },
+        },
       },
     },
-    statusHistory: true,
+    statusHistory: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
   });
   assert.deepEqual(interviewReadPrismaOrderBy, { updatedAt: 'desc' });
   assert.deepEqual(buildEnterpriseInterviewReadWhere('company-prisma-1', {}), {
@@ -958,6 +984,11 @@ async function runInterviewPrismaReadAdapterContract() {
     application: {
       include: {
         statusHistory: true,
+        interviews: {
+          take: 1,
+          orderBy: { updatedAt: 'desc' },
+          include: { statusHistory: true },
+        },
       },
     },
     followRecords: true,
@@ -965,7 +996,7 @@ async function runInterviewPrismaReadAdapterContract() {
   assert.deepEqual(applicationLeadReadPrismaOrderBy, { updatedAt: 'desc' });
   assert.deepEqual(applicationReadPrismaInclude, {
     resumeAttachments: true,
-    statusHistory: true,
+    statusHistory: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
     interviews: {
       take: 1,
       orderBy: { updatedAt: 'desc' },
