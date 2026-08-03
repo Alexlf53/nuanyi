@@ -55,6 +55,9 @@ export interface MiniappJobDto {
   companyId?: string | null;
   companyName?: string | null;
   companyLogoUrl?: string | null;
+  logoReadUrl?: string | null;
+  logoThumbnail128Url?: string | null;
+  logoThumbnail256Url?: string | null;
   companyScale?: string | null;
   companyScaleText?: string | null;
   companyIndustry?: string | null;
@@ -268,7 +271,12 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
   const accessibilityTags = normalizeTexts(dto.accessibilityTags);
   const welfareTags = normalizeTexts(dto.welfareTags ?? dto.benefits);
   const company = dto.company;
-  const companyLogoUrl = firstText(dto.companyLogoUrl);
+  const companyLogoUrl = firstText(
+    dto.logoThumbnail256Url,
+    dto.logoThumbnail128Url,
+    dto.logoReadUrl,
+    dto.companyLogoUrl,
+  );
   const city = firstText(dto.city, dto.province) ?? '地区待同步';
   const district = firstText(dto.workDistrict, dto.district) ?? '';
   const address = firstText(dto.workAddress, dto.address) ?? '详细地址待同步';
