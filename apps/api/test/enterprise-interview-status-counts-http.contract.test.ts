@@ -11,7 +11,7 @@ import { PrismaService } from '../src/modules/foundation/database/prisma.service
 type ListBody = {
   success: boolean;
   data: {
-    items: Array<{ interviewId: string; status: InterviewStatus }>;
+    items: Array<{ interviewId: string; status: InterviewStatus; statusHistory?: Array<{ operatorName?: string; operatorId?: string }> }>;
     pagination: { page: number; pageSize: number; totalItems: number; totalPages: number };
     statusCounts: {
       all: number; pending_confirmation: number; pending_interview: number; passed: number; not_passed: number; exception: number;
@@ -38,6 +38,8 @@ async function enterpriseToken(prisma: PrismaService, baseUrl: string, companyId
       surface: 'enterprise', accountKey: `interview-count-${randomUUID()}`,
       phone: `1${String(Date.now() + Math.floor(Math.random() * 999)).slice(-10)}`,
       passwordHash: password.passwordHash, passwordSalt: password.passwordSalt, status: 'active', companyId,
+      displayName: withRole ? '面试操作员' : undefined,
+      certifiedCompanyName: withRole ? '面试统计企业' : undefined,
     },
   });
   if (withRole) {
@@ -71,6 +73,7 @@ async function seed(prisma: PrismaService, companyId: string, suffix: string, st
       companyName: '面试统计企业', jobId: job.id, jobGroupId: job.jobGroupId, jobTitle: job.title,
       resumeSnapshotId: `interview-count-resume-${suffix}-${index}`,
       resumeSnapshot: { resumeId: `interview-count-resume-${suffix}-${index}`, userId: `interview-count-user-${suffix}-${index}`, basicInfo: { name: '统计候选人' }, disabilityInfo: {}, jobExpectations: [], experienceSummary: { educationExperiences: [], workExperiences: [], skills: [] }, accessibilityTags: [], attachments: [], completenessScore: 0, missingRequiredFields: [], updatedAt: new Date().toISOString() },
+      jobSnapshot: { jobId: job.id, title: job.title, address: '测试路 1 号' },
       status: 'submitted', statusSource: 'system', submittedAt: new Date(),
     } });
     const interview = await prisma.interview.create({
@@ -99,13 +102,44 @@ async function main() {
   const runtime = await boot();
   const accountIds: string[] = [];
   try {
+    await Promise.all([companyA, companyB].map((companyId) => runtime.prisma.companyOnboardingAuditTask.create({
+      data: {
+        id: `interview-count-onboarding-${companyId}`,
+        auditType: 'company_onboarding', companyId, adminMobile: '13800000000', companyName: '面试统计企业',
+        unifiedSocialCreditCode: `USCC-${companyId}`, legalPersonName: '测试法人', companyNature: '有限责任公司',
+        industry: '互联网', registeredAddress: '测试地址', accessibilityTags: [], recruitmentContactName: '招聘联系人',
+        recruitmentContactMobile: '13900000000', authStatus: 'approved', status: 'approved', submittedAt: new Date(),
+        latestUpdatedAt: new Date(), uniqueKey: `interview-count-onboarding-key-${companyId}`,
+      },
+    })));
     const adminA = await enterpriseToken(runtime.prisma, runtime.baseUrl, companyA, true);
     const adminB = await enterpriseToken(runtime.prisma, runtime.baseUrl, companyB, true);
     const denied = await enterpriseToken(runtime.prisma, runtime.baseUrl, companyA, false);
     accountIds.push(adminA.accountId, adminB.accountId, denied.accountId);
-    await seed(runtime.prisma, companyA, `${suffix}-a`, [InterviewStatus.PendingConfirmation, InterviewStatus.PendingInterview, InterviewStatus.Passed, InterviewStatus.NotPassed, InterviewStatus.Rejected, InterviewStatus.Cancelled, InterviewStatus.Expired]);
+    const seededA = await seed(runtime.prisma, companyA, `${suffix}-a`, [InterviewStatus.PendingConfirmation, InterviewStatus.PendingInterview, InterviewStatus.Passed, InterviewStatus.NotPassed, InterviewStatus.Rejected, InterviewStatus.Cancelled, InterviewStatus.Expired]);
+    await runtime.prisma.interviewStatusHistory.create({
+      data: {
+        id: `interview-count-history-${suffix}`,
+        interviewId: seededA.interviewIds[0],
+        toStatus: InterviewStatus.PendingConfirmation,
+        sourceType: 'enterprise',
+        operatorId: adminA.accountId,
+        remark: '企业操作员更新',
+      },
+    });
     await seed(runtime.prisma, companyB, `${suffix}-b`, [InterviewStatus.PendingInterview]);
     const headersA = { authorization: `Bearer ${adminA.token}` };
+    const detail = await request<{ success: boolean; data: { statusHistory: Array<{ operatorName?: string; operatorId?: string }> } }>(runtime.baseUrl, `/api/v1/enterprise/interviews/${seededA.interviewIds[0]}`, { headers: headersA });
+    assert.equal(detail.status, 200, JSON.stringify(detail.body));
+    assert.deepEqual(detail.body.data.statusHistory[0], {
+      historyId: `interview-count-history-${suffix}`,
+      toStatus: InterviewStatus.PendingConfirmation,
+      sourceType: 'enterprise',
+      operatorName: '面试操作员',
+      remark: '企业操作员更新',
+      createdAt: detail.body.data.statusHistory[0]?.createdAt,
+    });
+    assert.equal('operatorId' in detail.body.data.statusHistory[0], false);
     assert.equal((await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?page=1&pageSize=1')).status, 401);
     assert.equal((await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?page=1&pageSize=1', { headers: { authorization: `Bearer ${denied.token}` } })).status, 403);
     const first = await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?keyword=%E5%AE%A2%E6%9C%8D&page=1&pageSize=1', { headers: headersA });
@@ -150,9 +184,11 @@ async function main() {
     assert.equal(isolated.body.data.pagination.totalItems, 1);
     assert.deepEqual(isolated.body.data.statusCounts, { all: 1, pending_confirmation: 0, pending_interview: 1, passed: 0, not_passed: 0, exception: 0 });
   } finally {
+    await runtime.prisma.interviewStatusHistory.deleteMany({ where: { id: { contains: suffix } } });
     await runtime.prisma.interview.deleteMany({ where: { id: { contains: suffix } } });
     await runtime.prisma.application.deleteMany({ where: { id: { contains: suffix } } });
     await runtime.prisma.job.deleteMany({ where: { id: { contains: suffix } } });
+    await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId: { in: [companyA, companyB] } } });
     await runtime.prisma.authSession.deleteMany({ where: { accountId: { in: accountIds } } });
     await runtime.prisma.rbacAccountRole.deleteMany({ where: { accountId: { in: accountIds } } });
     await runtime.prisma.authAccount.deleteMany({ where: { id: { in: accountIds } } });

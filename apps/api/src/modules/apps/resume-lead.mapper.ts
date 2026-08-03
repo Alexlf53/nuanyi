@@ -226,7 +226,7 @@ export function toMiniappApplicationDetail(application: ApplicationRecord) {
 
 export function toInterviewActionResult(interview: ApplicationInterviewRecord) {
   return {
-    interview,
+    interview: toInterviewOutput(interview),
   };
 }
 
@@ -235,8 +235,15 @@ export function toReinviteInterviewResult(
   interview: ApplicationInterviewRecord,
 ) {
   return {
-    previousInterview,
-    interview,
+    previousInterview: toInterviewOutput(previousInterview),
+    interview: toInterviewOutput(interview),
+  };
+}
+
+function toInterviewOutput(interview: ApplicationInterviewRecord) {
+  return {
+    ...interview,
+    statusHistory: interview.statusHistory.map(({ operatorId: _, ...history }) => history),
   };
 }
 
@@ -406,7 +413,7 @@ export function toAdminLeadDetail(
           contactName: application.latestInterview.contactName,
           contactMobile: application.latestInterview.contactMobile,
           remark: application.latestInterview.remark,
-          statusHistory: application.latestInterview.statusHistory,
+          statusHistory: application.latestInterview.statusHistory.map(({ operatorId: _, ...history }) => history),
           createdAt: application.latestInterview.createdAt,
           updatedAt: application.latestInterview.updatedAt,
         }
@@ -434,7 +441,7 @@ function toInterviewReadBase(
     contactName: interview.contactName,
     contactMobile: interview.contactMobile,
     remark: interview.remark,
-    statusHistory: interview.statusHistory,
+    statusHistory: interview.statusHistory.map(({ operatorId: _, ...history }) => history),
     createdAt: interview.createdAt,
     updatedAt: interview.updatedAt,
     scheduledAt: interview.interviewTime,

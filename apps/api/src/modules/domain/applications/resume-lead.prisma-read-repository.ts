@@ -10,6 +10,7 @@ import {
   InterviewReadModel,
 } from './resume-lead.contracts';
 import {
+  attachInterviewStatusHistoryOperatorNames,
   attachLeadFollowOperatorNames,
   applicationLeadReadPrismaInclude,
   applicationLeadReadPrismaOrderBy,
@@ -267,7 +268,7 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
       orderBy: interviewReadPrismaOrderBy,
     });
 
-    return rows.map(mapPrismaInterviewReadRowToReadModel);
+    return this.mapInterviewReadRows(rows);
   }
 
   async listEnterpriseInterviewReadPage(
@@ -299,7 +300,7 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
     ]);
 
     return {
-      items: rows.map(mapPrismaInterviewReadRowToReadModel),
+      items: await this.mapInterviewReadRows(rows),
       total,
       statusCounts: Object.fromEntries(statusRows.flatMap((row) => row.status ? [[row.status, row._count._all]] : [])),
     };
@@ -311,7 +312,7 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
       include: interviewReadPrismaInclude,
     });
 
-    return row ? mapPrismaInterviewReadRowToReadModel(row) : null;
+    return row ? (await this.mapInterviewReadRows([row]))[0] ?? null : null;
   }
 
   async listCandidateInterviewReadModels(userId: string, filter: InterviewReadFilter): Promise<InterviewReadModel[]> {
@@ -321,7 +322,7 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
       orderBy: interviewReadPrismaOrderBy,
     });
 
-    return rows.map(mapPrismaInterviewReadRowToReadModel);
+    return this.mapInterviewReadRows(rows);
   }
 
   async getCandidateInterviewReadModel(userId: string, interviewId: string): Promise<InterviewReadModel | null> {
@@ -330,7 +331,7 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
       include: interviewReadPrismaInclude,
     });
 
-    return row ? mapPrismaInterviewReadRowToReadModel(row) : null;
+    return row ? (await this.mapInterviewReadRows([row]))[0] ?? null : null;
   }
 
   async listAdminInterviewReadModels(filter: InterviewReadFilter): Promise<InterviewReadModel[]> {
@@ -340,7 +341,7 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
       orderBy: interviewReadPrismaOrderBy,
     });
 
-    return rows.map(mapPrismaInterviewReadRowToReadModel);
+    return this.mapInterviewReadRows(rows);
   }
 
   async getAdminInterviewReadModel(interviewId: string): Promise<InterviewReadModel | null> {
@@ -349,7 +350,7 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
       include: interviewReadPrismaInclude,
     });
 
-    return row ? mapPrismaInterviewReadRowToReadModel(row) : null;
+    return row ? (await this.mapInterviewReadRows([row]))[0] ?? null : null;
   }
 
   async listAdminLeadReadModels(
@@ -437,6 +438,16 @@ export class ResumeLeadPrismaReadRepository implements ResumeLeadPrismaReadRepos
     );
 
     return rows.map((row) => attachLeadFollowOperatorNames(mapPrismaApplicationLeadReadRowToReadModel(row), operatorNames));
+  }
+
+  private async mapInterviewReadRows(rows: PrismaInterviewReadRowLike[]): Promise<InterviewReadModel[]> {
+    const operatorIds = [...new Set(rows.flatMap((row) => row.statusHistory.map((history) => history.operatorId).filter((id): id is string => Boolean(id && id !== 'system'))))];
+    const accounts = await this.prisma.authAccount.findMany({
+      where: { id: { in: operatorIds } },
+      select: { id: true, displayName: true },
+    });
+    const operatorNames = new Map(accounts.flatMap((account) => account.displayName ? [[account.id, account.displayName] as const] : []));
+    return rows.map((row) => attachInterviewStatusHistoryOperatorNames(mapPrismaInterviewReadRowToReadModel(row), operatorNames));
   }
 
   async getEnterpriseResumeAttachment(companyId: string, attachmentId: string) {

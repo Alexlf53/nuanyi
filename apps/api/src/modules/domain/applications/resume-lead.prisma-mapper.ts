@@ -228,6 +228,22 @@ export function mapPrismaInterviewReadRowToReadModel(row: PrismaInterviewReadRow
   };
 }
 
+export function attachInterviewStatusHistoryOperatorNames(
+  model: InterviewReadModel,
+  operatorNames: ReadonlyMap<string, string>,
+): InterviewReadModel {
+  return {
+    ...model,
+    interview: {
+      ...model.interview,
+      statusHistory: model.interview.statusHistory.map((history) => {
+        const operatorName = history.operatorId === 'system' ? '系统' : history.operatorId ? operatorNames.get(history.operatorId) : undefined;
+        return operatorName ? { ...history, operatorName } : history;
+      }),
+    },
+  };
+}
+
 export function buildEnterpriseApplicationReadWhere(
   companyId: string,
   filter: EnterpriseApplicationQueryDto,
