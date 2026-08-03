@@ -1,6 +1,7 @@
 import {
   ApplicationStatus,
   applicationStatusMeta,
+  interviewStatusMeta,
   type EnterpriseInterviewMethod,
 } from '@nuanyi/shared-kernel';
 import { getInterviewStatusView } from './miniapp-interview-status';
@@ -8,11 +9,12 @@ import { mapMiniappJob, type MiniappJobDto } from './miniapp-job-mapper';
 import type { ApplicationCreateViewModel } from './miniapp-application-mapper';
 import type { ApplicationRecord, ApplicationStatusTone, InterviewStatus } from '@/types/models';
 
-type ApplicationSourceType = 'enterprise' | 'platform' | 'system';
+type ApplicationSourceType = 'candidate' | 'enterprise' | 'platform' | 'system';
+type ApplicationStatusValue = `${ApplicationStatus}`;
 
 export interface MiniappApplicationRecordListItemDto {
   applicationId: string;
-  status: ApplicationStatus | string;
+  status: ApplicationStatusValue;
   statusSource?: ApplicationSourceType;
   latestRemark?: string;
   submittedAt: string;
@@ -54,8 +56,8 @@ export interface MiniappApplicationRecordDetailDto extends MiniappApplicationRec
   };
   statusHistory: Array<{
     historyId: string;
-    fromStatus?: ApplicationStatus | string;
-    toStatus: ApplicationStatus | string;
+    fromStatus?: ApplicationStatusValue | InterviewStatus;
+    toStatus: ApplicationStatusValue | InterviewStatus;
     sourceType: ApplicationSourceType;
     operatorId?: string;
     remark?: string;
@@ -127,6 +129,7 @@ function formatInterviewMethod(method?: EnterpriseInterviewMethod) {
 
 function sourceText(sourceType?: ApplicationSourceType) {
   const sourceMap: Record<ApplicationSourceType, string> = {
+    candidate: '求职者',
     enterprise: '企业反馈',
     platform: '平台客服',
     system: '系统记录',
@@ -135,28 +138,21 @@ function sourceText(sourceType?: ApplicationSourceType) {
   return sourceType ? sourceMap[sourceType] : '系统记录';
 }
 
-function statusView(status: ApplicationStatus | string): {
+function statusView(status: ApplicationStatusValue | InterviewStatus): {
   label: string;
   tone: ApplicationStatusTone;
   description: string;
 } {
-  const meta = applicationStatusMeta[status as ApplicationStatus];
-
-  if (meta) {
-    return {
-      label:
-        status === ApplicationStatus.PlatformFollowing
-          ? '进度同步中'
-          : meta.label,
-      tone: meta.tone as ApplicationStatusTone,
-      description: meta.description,
-    };
-  }
+  const meta = applicationStatusMeta[status as ApplicationStatus]
+    ?? interviewStatusMeta[status as keyof typeof interviewStatusMeta];
 
   return {
-    label: '进度已更新',
-    tone: 'info',
-    description: '投递进度已更新，请查看详情。',
+    label:
+      status === ApplicationStatus.PlatformFollowing
+        ? '进度同步中'
+        : meta.label,
+    tone: meta.tone as ApplicationStatusTone,
+    description: meta.description,
   };
 }
 
@@ -243,8 +239,7 @@ export function mapMiniappApplicationRecordDetail(
       timeline.length > 0
         ? timeline.map((item) => {
             const view = statusView(item.toStatus);
-            const hasInvitationView = item.toStatus === ApplicationStatus.InterviewInvited
-              && dto.interview?.status === 'pending_confirmation';
+            const hasInvitationView = item.toStatus === ApplicationStatus.InterviewInvited;
             return {
               id: item.historyId,
               time: formatTimelineTime(item.createdAt),

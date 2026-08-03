@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
+import { InterviewStatus } from '@nuanyi/shared-kernel';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { loadApplicationDetailWithState } from '@/adapters/application-adapter';
 import { acceptInterviewInvitation, rejectInterviewInvitation } from '@/adapters/interview-adapter';
@@ -23,7 +24,13 @@ const loadingCopy: RuntimeStateCopy = {
 };
 
 const interview = computed(() => application.value?.interview);
-const canRespond = computed(() => interview.value?.status === 'pending_confirmation');
+const canRespond = computed(() => interview.value?.statusView.canRespond);
+const responseStatus = computed(() => {
+  const current = interview.value;
+  return current?.status === InterviewStatus.Accepted || current?.status === InterviewStatus.Rejected
+    ? current.statusView.label
+    : '';
+});
 
 onLoad((query) => {
   applicationId.value = typeof query?.id === 'string' ? query.id : undefined;
@@ -109,6 +116,7 @@ async function submit(action: InterviewAction) {
           @tap="submit('accept')"
         >{{ submittingAction === 'accept' ? '正在接受...' : '接受面试' }}</button>
       </view>
+      <view v-else-if="responseStatus" class="interview-arrangement-page__response-status" role="status">{{ responseStatus }}</view>
     </template>
   </view>
 </template>
@@ -164,6 +172,23 @@ async function submit(action: InterviewAction) {
   min-height: 140rpx;
   background: var(--ny-color-card-bg);
   box-shadow: 0 -6rpx 18rpx rgba(15, 23, 42, 0.06);
+  padding: 12rpx var(--ny-page-padding-x) calc(12rpx + env(safe-area-inset-bottom));
+}
+
+.interview-arrangement-page__response-status {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  min-height: 112rpx;
+  align-items: center;
+  justify-content: center;
+  background: var(--ny-color-card-bg);
+  color: var(--ny-color-text-secondary);
+  font-size: var(--ny-font-body-size);
+  font-weight: 800;
   padding: 12rpx var(--ny-page-padding-x) calc(12rpx + env(safe-area-inset-bottom));
 }
 

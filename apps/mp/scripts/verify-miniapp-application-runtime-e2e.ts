@@ -200,7 +200,7 @@ async function scenario(baseUrl: string, enterprise: Session, label: string, ind
     assert.equal((await interviewList(baseUrl, candidate)).items.some((item) => item.interviewId === invitation.interviewId), true);
     assert.equal((await interviewDetail(baseUrl, candidate, invitation.interviewId)).status, 'pending_confirmation');
     const result = await interviewAction(baseUrl, candidate, invitation.interviewId, action);
-    assert.equal(result.interview.status, action === 'accept' ? 'pending_interview' : 'rejected');
+    assert.equal(result.interview.status, action === 'accept' ? 'accepted' : 'rejected');
     assert.equal((await interviewDetail(baseUrl, candidate, invitation.interviewId)).status, result.interview.status);
     assert.ok((await messages(baseUrl, candidate)).items.some((item) => item.relatedType === 'interview' && item.relatedId === invitation.interviewId));
   }

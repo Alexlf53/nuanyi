@@ -1,17 +1,8 @@
-import type { JobCatalogRelevanceLevel } from '@nuanyi/shared-kernel';
+import type { InterviewStatus as SharedInterviewStatus, JobCatalogRelevanceLevel } from '@nuanyi/shared-kernel';
 
 export type ApplicationStatusTone = 'info' | 'warning' | 'success' | 'error' | 'muted';
 export type ListRuntimeState = 'ready' | 'loading' | 'empty' | 'error';
-export type InterviewStatus =
-  | 'pending_confirmation'
-  | 'accepted'
-  | 'rejected'
-  | 'cancelled'
-  | 'expired'
-  | 'pending_interview'
-  | 'completed'
-  | 'passed'
-  | 'not_passed';
+export type InterviewStatus = `${SharedInterviewStatus}`;
 
 export interface InterviewStatusView {
   label: string;
@@ -105,7 +96,7 @@ export interface ApplicationRecord {
   statusTone: ApplicationStatusTone;
   submittedAt: string;
   updatedAt: string;
-  statusSource?: 'enterprise' | 'platform' | 'system';
+  statusSource?: 'candidate' | 'enterprise' | 'platform' | 'system';
   statusSourceText?: string;
   latestRemark?: string;
   resumeSnapshotCompletion?: {
