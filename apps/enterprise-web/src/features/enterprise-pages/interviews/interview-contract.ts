@@ -100,13 +100,14 @@ export interface InterviewTimelineItem {
   fromStatus?: InterviewStatus;
   status: InterviewStatus;
   source: string;
-  operator: string;
+  operator?: string;
   content: string;
   occurredAt?: string;
 }
 
 export interface InterviewDetail {
   interviewId: string;
+  candidateId: string;
   candidateName: string;
   jobTitle: string;
   companyName: string;

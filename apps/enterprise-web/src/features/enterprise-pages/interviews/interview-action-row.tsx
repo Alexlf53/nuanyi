@@ -14,9 +14,10 @@ export function InterviewActionRow(input: {
   runningActionKey?: string;
   onExecute: (interviewId: string, action: InterviewActionDescriptor) => Promise<void>;
   prefix?: ReactNode;
+  variant?: 'footer' | 'list';
 }) {
   return (
-    <div className="enterprise-interview-action-row">
+    <div className={input.variant === 'footer' ? 'enterprise-delivery-drawer-footer-actions' : 'enterprise-interview-action-row'}>
       {input.prefix}
       {input.actions.map((action) => {
         const permission = resolveEnterpriseInterviewActionPermission(action);
@@ -24,7 +25,7 @@ export function InterviewActionRow(input: {
         return (
           <Tooltip key={action.key} title={permission.disabledReason}>
             <Button
-              type="link"
+              type={input.variant === 'footer' ? 'primary' : 'link'}
               danger={action.danger}
               disabled={!permission.enabled || Boolean(input.runningActionKey)}
               loading={input.runningActionKey === buildInterviewActionStateKey(input.interviewId, action)}

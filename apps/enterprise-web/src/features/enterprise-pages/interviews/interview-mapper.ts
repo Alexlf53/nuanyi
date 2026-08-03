@@ -20,10 +20,6 @@ import {
   isPendingInterviewDisplayStatus,
 } from './interview-policy';
 
-export function mapEnterpriseInterviewDtoForTypecheck(dto: EnterpriseInterviewDetailDto): InterviewDetail {
-  return fromEnterpriseInterviewDetailDto(dto);
-}
-
 export function fromEnterpriseInterviewListItemDto(dto: EnterpriseInterviewListItemDto): InterviewRecord {
   const interviewId = dto.interviewId;
   if (!interviewId) {
@@ -64,6 +60,7 @@ export function fromEnterpriseInterviewDetailDto(dto: EnterpriseInterviewDetailD
 
   return {
     interviewId,
+    candidateId: dto.candidate.userId,
     candidateName: dto.candidate?.name ?? '未命名求职者',
     jobTitle: dto.job?.title ?? '未命名职位',
     companyName: dto.company?.companyName ?? fieldGapPolicy.companyLabelFallback,
@@ -147,7 +144,7 @@ function fromInterviewStatusHistoryDto(history: InterviewStatusHistoryDto): Inte
     fromStatus: history.fromStatus,
     status: history.toStatus,
     source: formatInterviewStatusSource(history.sourceType),
-    operator: history.operatorId ?? '系统记录',
+    operator: history.operatorName,
     occurredAt: formatInterviewDateTime(history.createdAt),
     content: history.remark?.trim() || buildInterviewHistoryContent(history.toStatus),
   };
