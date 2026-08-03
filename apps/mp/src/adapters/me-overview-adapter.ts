@@ -20,7 +20,7 @@ function buildApplicationItem(records: ApplicationRecord[]): ProfileTodoSummaryI
 function buildInterviewItem(records: ApplicationRecord[]): ProfileTodoSummaryItem {
   const pendingConfirm = records.filter((item) => item.interview?.status === InterviewStatus.PendingConfirmation).length;
   const pendingInterview = records.filter((item) => item.interview?.status === InterviewStatus.Accepted).length;
-  const resultCount = records.filter((item) => item.interview && interviewStatusMeta[item.interview.status as InterviewStatus].isTerminal).length;
+  const resultCount = records.filter((item) => item.interview && interviewStatusMeta[item.interview.status].isTerminal).length;
 
   return {
     id: 'interviews',

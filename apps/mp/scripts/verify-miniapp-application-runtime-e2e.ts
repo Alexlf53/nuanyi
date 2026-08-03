@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import '../../api/node_modules/reflect-metadata/Reflect.js';
 import { NestFactory } from '../../api/node_modules/@nestjs/core/index.js';
 import { AppModule } from '../../api/src/app.module';
+import type { JobCatalogTreeDto } from '@nuanyi/shared-kernel';
 
 interface ApiSuccess<T> { success: true; data: T; }
 interface ApiFailure { success?: false; error?: { code?: string; message?: string } | string; message?: string; }
@@ -100,20 +101,24 @@ async function saveCompleteResume(baseUrl: string, session: Session, phone: stri
     method: 'PUT', headers: bearer(session.token), body: JSON.stringify({
       basicInfo: { name, mobile: phone, gender: '女', birthMonth: '1993-09', highestEducation: '大专', workYears: '1-3年' },
       disabilityInfo: { disabilityType: '肢体残疾', disabilityLevel: '三级', disabilityAuthStatus: 'approved' },
-      educationExperiences: [{ school: '杭州职业技术学院', degree: '大专', major: '电子商务' }],
+      educationExperiences: [{ school: '杭州职业技术学院', degree: '大专', major: '电子商务', startMonth: '2020-09', endMonth: '2023-06' }],
       workExperiences: [], skills: ['普通话', '电脑操作'], accessibilityTags: ['无障碍办公'],
     }),
   }));
   assert.equal(resume.userId, session.userId);
   assert.deepEqual(resume.completion.missingItems, []);
+  const catalog = assertSuccess<JobCatalogTreeDto>(await requestJson<ApiSuccess<JobCatalogTreeDto> | ApiFailure>(baseUrl, '/api/v1/miniapp/job-catalog/tree', {
+    headers: bearer(session.token),
+  }));
+  const jobCatalogLeafId = catalog.categories[0].categories[0].leaves[0].id;
   assertSuccess(await requestJson<ApiSuccess<unknown> | ApiFailure>(baseUrl, '/api/v1/miniapp/job-expectations', {
     method: 'POST',
     headers: bearer(session.token),
     body: JSON.stringify({
-      standardJobCode: 'OCC-CS-001',
-      provinceCode: '330000',
+      jobCatalogLeafId,
+      provinceCode: '33',
       provinceName: '浙江省',
-      cityCode: '330100',
+      cityCode: '3301',
       cityName: '杭州市',
       salaryMin: 5000,
       salaryMax: 8000,

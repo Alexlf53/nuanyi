@@ -1,3 +1,4 @@
+import { InterviewStatus } from '@nuanyi/shared-kernel';
 import type { ListRuntimeCopy, MessageItem } from '@/types/models';
 import { getInterviewStatusView } from '@/adapters/miniapp-interview-status';
 import type { MiniappInterviewViewModel } from '@/adapters/miniapp-interview-mapper';
@@ -8,8 +9,8 @@ export const messages: MessageItem[] = [
     type: '面试通知',
     title: '你收到益达科技的面试邀请',
     summary: '第一轮线上面试已发出，请在投递详情查看安排。',
-    interviewStatus: 'pending_confirmation',
-    interviewStatusView: getInterviewStatusView('pending_confirmation'),
+    interviewStatus: InterviewStatus.PendingConfirmation,
+    interviewStatusView: getInterviewStatusView(InterviewStatus.PendingConfirmation),
     createdAt: '10:15',
     unread: true,
     relatedObjectText: '无障碍产品经理',

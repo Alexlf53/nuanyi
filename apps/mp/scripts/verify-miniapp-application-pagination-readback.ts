@@ -107,7 +107,7 @@ const invitationDetail: MiniappApplicationRecordDetailDto = {
   status: 'interview_invited',
   interview: {
     interviewId: 'interview-invited',
-    status: 'cancelled',
+    status: 'pending_confirmation',
     interviewTime: '2026-08-04T14:30:00+08:00',
     interviewMethod: 'onsite',
     interviewLocation: '杭州市西湖区暖益路 88 号',
@@ -130,20 +130,6 @@ const invitationDetail: MiniappApplicationRecordDetailDto = {
       remark: '企业发起面试邀约',
       createdAt: '2026-08-03T04:00:00.000Z',
     },
-    {
-      historyId: 'history-accepted',
-      toStatus: 'accepted',
-      sourceType: 'candidate',
-      remark: '求职者接受面试邀约',
-      createdAt: '2026-08-03T05:00:00.000Z',
-    },
-    {
-      historyId: 'history-cancelled',
-      toStatus: 'cancelled',
-      sourceType: 'enterprise',
-      remark: '企业取消本轮面试',
-      createdAt: '2026-08-03T06:00:00.000Z',
-    },
   ],
 };
 const invitationView = mapMiniappApplicationRecordDetail(invitationDetail);
@@ -153,19 +139,17 @@ assert.deepEqual(invitationView.timeline.map((item) => ({
 })), [
   { statusText: '已投递', hasInvitationView: false },
   { statusText: '已邀约面试', hasInvitationView: true },
-  { statusText: '已接受', hasInvitationView: false },
-  { statusText: '已取消', hasInvitationView: false },
 ]);
 assert.deepEqual(invitationView.interview, {
   interviewId: 'interview-invited',
   roundIndex: 1,
-  status: 'cancelled',
+  status: 'pending_confirmation',
   statusView: {
-    label: '已取消',
-    tone: 'muted',
-    description: '本轮面试已取消；企业可再次发起新一轮面试邀约。',
-    canRespond: false,
-    isTerminal: true,
+    label: '待确认',
+    tone: 'warning',
+    description: '企业已发出面试邀约，等待你确认是否参加。',
+    canRespond: true,
+    isTerminal: false,
   },
   time: '2026年8月4日 14:30',
   method: '现场面试',
@@ -182,14 +166,14 @@ mergeApplicationRecordsFromApi([invitationView], { append: false });
 const invitationInterview: MiniappInterviewViewModel = {
   interviewId: 'interview-invited',
   applicationId: 'application-invited',
-  status: 'cancelled',
+  status: 'pending_confirmation',
   statusView: invitationView.interview!.statusView,
   job: invitationView.job,
   createdAt: '2026-08-03T04:00:00.000Z',
   updatedAt: '2026-08-03T04:00:00.000Z',
   statusHistory: [{
     id: 'interview-history-pending',
-    toStatus: 'cancelled',
+    toStatus: 'pending_confirmation',
     statusView: invitationView.interview!.statusView,
     sourceText: '企业反馈',
     remark: '企业发起面试邀约',
@@ -199,7 +183,7 @@ const invitationInterview: MiniappInterviewViewModel = {
 mergeInterviewRecordsFromApi([invitationInterview], { append: false });
 assert.deepEqual(
   getApplicationRecordDetail('application-invited')?.timeline.map((item) => item.statusText),
-  ['已投递', '已邀约面试', '已接受', '已取消'],
+  ['已投递', '已邀约面试'],
   '详情必须保留完整投递时间线，不能被面试列表状态覆盖',
 );
 

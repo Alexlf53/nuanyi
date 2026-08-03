@@ -1,20 +1,27 @@
 import {
   ApplicationStatus,
   applicationStatusMeta,
+  type InterviewStatus,
   interviewStatusMeta,
+  type StatusMeta,
   type EnterpriseInterviewMethod,
 } from '@nuanyi/shared-kernel';
 import { getInterviewStatusView } from './miniapp-interview-status';
 import { mapMiniappJob, type MiniappJobDto } from './miniapp-job-mapper';
 import type { ApplicationCreateViewModel } from './miniapp-application-mapper';
-import type { ApplicationRecord, ApplicationStatusTone, InterviewStatus } from '@/types/models';
+import type { ApplicationRecord, ApplicationStatusTone } from '@/types/models';
 
 type ApplicationSourceType = 'candidate' | 'enterprise' | 'platform' | 'system';
-type ApplicationStatusValue = `${ApplicationStatus}`;
+type TimelineStatus = ApplicationStatus | InterviewStatus;
+
+const timelineStatusMeta: Record<TimelineStatus, StatusMeta> = {
+  ...applicationStatusMeta,
+  ...interviewStatusMeta,
+};
 
 export interface MiniappApplicationRecordListItemDto {
   applicationId: string;
-  status: ApplicationStatusValue;
+  status: ApplicationStatus;
   statusSource?: ApplicationSourceType;
   latestRemark?: string;
   submittedAt: string;
@@ -56,8 +63,8 @@ export interface MiniappApplicationRecordDetailDto extends MiniappApplicationRec
   };
   statusHistory: Array<{
     historyId: string;
-    fromStatus?: ApplicationStatusValue | InterviewStatus;
-    toStatus: ApplicationStatusValue | InterviewStatus;
+    fromStatus?: TimelineStatus;
+    toStatus: TimelineStatus;
     sourceType: ApplicationSourceType;
     operatorId?: string;
     remark?: string;
@@ -138,20 +145,16 @@ function sourceText(sourceType?: ApplicationSourceType) {
   return sourceType ? sourceMap[sourceType] : '系统记录';
 }
 
-function statusView(status: ApplicationStatusValue | InterviewStatus): {
+function statusView(status: TimelineStatus): {
   label: string;
   tone: ApplicationStatusTone;
   description: string;
 } {
-  const meta = applicationStatusMeta[status as ApplicationStatus]
-    ?? interviewStatusMeta[status as keyof typeof interviewStatusMeta];
+  const meta = timelineStatusMeta[status];
 
   return {
-    label:
-      status === ApplicationStatus.PlatformFollowing
-        ? '进度同步中'
-        : meta.label,
-    tone: meta.tone as ApplicationStatusTone,
+    label: meta.label,
+    tone: meta.tone,
     description: meta.description,
   };
 }
