@@ -72,7 +72,7 @@ export class MiniappInterviewApplicationService {
     interviewId: string,
     body: InterviewActionRequestDto | undefined,
   ): Promise<InterviewActionResultDto> {
-    return this.transition(scope, interviewId, InterviewStatus.PendingInterview, body);
+    return this.transition(scope, interviewId, InterviewStatus.Accepted, body);
   }
 
   async reject(
@@ -86,7 +86,7 @@ export class MiniappInterviewApplicationService {
   private async transition(
     scope: { userId: string | undefined },
     interviewId: string,
-    status: InterviewStatus.PendingInterview | InterviewStatus.Rejected,
+    status: InterviewStatus.Accepted | InterviewStatus.Rejected,
     body: InterviewActionRequestDto | undefined,
   ): Promise<InterviewActionResultDto> {
     try {
@@ -98,8 +98,8 @@ export class MiniappInterviewApplicationService {
       await this.stationMessageService.push({
         userId: detail.application.userId,
         type: 'interview',
-        title: status === InterviewStatus.PendingInterview ? '您已接受面试邀约' : '您已拒绝面试邀约',
-        summary: status === InterviewStatus.PendingInterview ? '面试状态已更新为待面试。' : '面试状态已更新为已拒绝。',
+        title: status === InterviewStatus.Accepted ? '您已接受面试邀约' : '您已拒绝面试邀约',
+        summary: status === InterviewStatus.Accepted ? '面试状态已更新为已接受。' : '面试状态已更新为已拒绝。',
         relatedType: 'interview',
         relatedId: interview.interviewId,
       });

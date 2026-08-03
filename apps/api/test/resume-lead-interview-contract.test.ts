@@ -92,9 +92,10 @@ function miniappRequest(userId = 'user-demo-1') {
     requestContext: createRequestContext({
       source: 'miniapp',
       actor: {
-        actorId: userId,
-        actorType: 'miniapp_user',
-        userId,
+      actorId: userId,
+      actorType: 'miniapp_user',
+      accountId: `miniapp-account-${userId}`,
+      userId,
       },
     }),
   };
@@ -128,12 +129,12 @@ async function runInterviewStateMachineContract() {
   assert.equal(interview.statusHistory.at(-1)?.toStatus, InterviewStatus.PendingConfirmation);
 
   const accepted = await domain.transitionInterview(scope, interview.interviewId, {
-    status: InterviewStatus.PendingInterview,
+    status: InterviewStatus.Accepted,
     remark: '求职者接受邀约',
   });
-  assert.equal(accepted.status, InterviewStatus.PendingInterview);
+  assert.equal(accepted.status, InterviewStatus.Accepted);
   assert.equal(accepted.statusHistory.at(-1)?.fromStatus, InterviewStatus.PendingConfirmation);
-  assert.equal(accepted.statusHistory.at(-1)?.toStatus, InterviewStatus.PendingInterview);
+  assert.equal(accepted.statusHistory.at(-1)?.toStatus, InterviewStatus.Accepted);
 
   const passed = await domain.transitionInterview(scope, interview.interviewId, {
     status: InterviewStatus.Passed,
@@ -143,7 +144,7 @@ async function runInterviewStateMachineContract() {
 
   const reinvited = await domain.reinviteEnterpriseApplicationInterview(scope, interview.interviewId, {
     interviewTime: '2026-07-08T10:00:00.000Z',
-    interviewMethod: 'offline',
+    interviewMethod: 'onsite',
     interviewLocation: '杭州市西湖区暖益路 1 号',
     remark: '发起第二轮面试',
   });
@@ -169,11 +170,11 @@ async function runInterviewStateMachineContract() {
     const { nextDomain, pendingInterview: nextInterview } = await createPendingInterview();
 
     if (status === InterviewStatus.NotPassed) {
-      await nextDomain.transitionInterview(scope, nextInterview.interviewId, { status: InterviewStatus.PendingInterview });
+      await nextDomain.transitionInterview(scope, nextInterview.interviewId, { status: InterviewStatus.Accepted });
     }
 
     const terminal = await nextDomain.transitionInterview(scope, nextInterview.interviewId, { status });
-    const nextRound = await nextDomain.reinviteEnterpriseApplicationInterview(scope, terminal.interviewId, {});
+    const nextRound = await nextDomain.reinviteEnterpriseApplicationInterview(scope, terminal.interviewId, { interviewMethod: 'phone' });
 
     assert.equal(nextRound.previousInterview.status, status);
     assert.equal(nextRound.interview.status, InterviewStatus.PendingConfirmation);
@@ -207,7 +208,7 @@ async function runInterviewStateMachineContract() {
   await notPassedPathDomain.markEnterpriseApplicationViewed(scope, 'application-demo-1', { remark: '准备暂未通过路径' });
     const { interview: notPassedInterview } = await notPassedPathDomain.inviteEnterpriseApplicationInterview(scope, 'application-demo-1', { interviewMethod: 'phone' });
   await notPassedPathDomain.transitionInterview(scope, notPassedInterview.interviewId, {
-    status: InterviewStatus.PendingInterview,
+    status: InterviewStatus.Accepted,
   });
   const notPassed = await notPassedPathDomain.transitionInterview(scope, notPassedInterview.interviewId, {
     status: InterviewStatus.NotPassed,
@@ -215,7 +216,7 @@ async function runInterviewStateMachineContract() {
   assert.equal(notPassed.status, InterviewStatus.NotPassed);
 
   await assert.rejects(
-    () => domain.reinviteEnterpriseApplicationInterview(scope, reinvited.interview.interviewId, {}),
+    () => domain.reinviteEnterpriseApplicationInterview(scope, reinvited.interview.interviewId, { interviewMethod: 'phone' }),
     /Interview reinvite is not available/,
   );
 }
@@ -242,6 +243,7 @@ async function runInterviewActionsHttpContract() {
   );
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
+  await enterpriseApplicationService.markViewed(enterpriseScope, 'application-demo-1', { remark: '准备企业邀约' });
   const invited = await enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
@@ -258,10 +260,10 @@ async function runInterviewActionsHttpContract() {
     { remark: '求职者接受' },
   );
   assert.equal(accepted.success, true);
-  assert.equal(accepted.data.interview.status, InterviewStatus.PendingInterview);
+  assert.equal(accepted.data.interview.status, InterviewStatus.Accepted);
   assert.equal(accepted.data.interview.statusHistory.at(-1)?.sourceType, 'candidate');
 
-  const completed = await enterpriseController.complete(
+  const completed = await enterpriseController.markPassed(
     interviewId,
     enterpriseRequest('company-demo-1', 'enterprise-account-1'),
     { remark: '面试结束' },
@@ -273,7 +275,8 @@ async function runInterviewActionsHttpContract() {
     enterpriseRequest('company-demo-1', 'enterprise-account-1'),
     {
       scheduledAt: '2026-07-08T10:00:00.000Z',
-      contactMethod: 'offline',
+      contactMethod: 'onsite',
+      interviewLocation: '杭州暖益会议室',
       remark: '二面',
     },
   );
@@ -281,7 +284,7 @@ async function runInterviewActionsHttpContract() {
   assert.equal(reinvited.data.interview.status, InterviewStatus.PendingConfirmation);
 
   await assert.rejects(
-    () => enterpriseController.complete(reinvited.data.interview.interviewId, enterpriseRequest('company-demo-1', 'enterprise-account-1'), {}),
+    () => enterpriseController.markPassed(reinvited.data.interview.interviewId, enterpriseRequest('company-demo-1', 'enterprise-account-1'), {}),
     BadRequestException,
   );
   await assert.rejects(
@@ -310,7 +313,8 @@ async function runInterviewActionsHttpContract() {
     new MiniappInterviewApplicationService(rejectDomain, rejectMessageService),
     new MiniappSessionService(),
   );
-  const rejectInvite = await rejectEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  await rejectEnterpriseService.markViewed(enterpriseScope, 'application-demo-1', { remark: '准备拒绝邀约' });
+  const rejectInvite = await rejectEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', { interviewMethod: 'phone' });
   const rejected = await rejectMiniappController.reject(
     rejectInvite.interview?.interviewId as string,
     miniappRequest('user-demo-1'),
@@ -331,9 +335,10 @@ async function runInterviewActionsHttpContract() {
     new EnterpriseInterviewApplicationService(notPassedDomain, notPassedMessageService),
     new EnterpriseSessionService(),
   );
-  const notPassedInvite = await notPassedEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', {});
+  await notPassedEnterpriseService.markViewed(enterpriseScope, 'application-demo-1', { remark: '准备暂未通过邀约' });
+  const notPassedInvite = await notPassedEnterpriseService.inviteInterview(enterpriseScope, 'application-demo-1', { interviewMethod: 'phone' });
   const notPassedInterviewId = notPassedInvite.interview?.interviewId as string;
-  await notPassedDomain.transitionInterview(enterpriseScope, notPassedInterviewId, { status: InterviewStatus.PendingInterview });
+  await notPassedDomain.transitionInterview(enterpriseScope, notPassedInterviewId, { status: InterviewStatus.Accepted });
   const notPassed = await notPassedController.markNotPassed(
     notPassedInterviewId,
     enterpriseRequest('company-demo-1', 'enterprise-account-1'),
@@ -364,6 +369,7 @@ async function runInterviewE2ESmokeContract() {
   );
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
+  await enterpriseApplicationService.markViewed(enterpriseScope, 'application-demo-1', { remark: '准备企业邀约' });
   const invited = await enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
@@ -373,12 +379,12 @@ async function runInterviewE2ESmokeContract() {
   const interviewId = invited.interview?.interviewId as string;
 
   const accepted = await miniappInterviewController.accept(interviewId, miniappRequest('user-demo-1'), { remark: '接受邀约' });
-  assert.equal(accepted.data.interview.status, InterviewStatus.PendingInterview);
+  assert.equal(accepted.data.interview.status, InterviewStatus.Accepted);
   const enterpriseAcceptedDetail = await enterpriseInterviewController.get(
     interviewId,
     enterpriseRequest('company-demo-1', 'enterprise-account-1'),
   );
-  assert.equal(enterpriseAcceptedDetail.data.status, InterviewStatus.PendingInterview);
+  assert.equal(enterpriseAcceptedDetail.data.status, InterviewStatus.Accepted);
   assert.equal(enterpriseAcceptedDetail.data.statusHistory.at(-1)?.sourceType, 'candidate');
 
   const passed = await enterpriseInterviewController.markPassed(
@@ -408,10 +414,11 @@ async function runInterviewE2ESmokeContract() {
     new MiniappInterviewApplicationService(rejectedDomain, rejectedMessageService),
     new MiniappSessionService(),
   );
+  await rejectedEnterpriseApplicationService.markViewed(enterpriseScope, 'application-demo-1', { remark: '准备拒绝邀约' });
   const rejectedInvite = await rejectedEnterpriseApplicationService.inviteInterview(
     enterpriseScope,
     'application-demo-1',
-    {},
+    { interviewMethod: 'phone' },
   );
   const rejectedInterviewId = rejectedInvite.interview?.interviewId as string;
   const rejected = await rejectedMiniappInterviewController.reject(rejectedInterviewId, miniappRequest('user-demo-1'), {
@@ -437,10 +444,11 @@ async function runInterviewE2ESmokeContract() {
     new MiniappInterviewApplicationService(notPassedDomain, notPassedMessageService),
     new MiniappSessionService(),
   );
+  await notPassedEnterpriseApplicationService.markViewed(enterpriseScope, 'application-demo-1', { remark: '准备暂未通过邀约' });
   const notPassedInvite = await notPassedEnterpriseApplicationService.inviteInterview(
     enterpriseScope,
     'application-demo-1',
-    {},
+    { interviewMethod: 'phone' },
   );
   const notPassedInterviewId = notPassedInvite.interview?.interviewId as string;
   await notPassedMiniappInterviewController.accept(notPassedInterviewId, miniappRequest('user-demo-1'), { remark: '接受后未通过' });
@@ -477,6 +485,7 @@ async function runInterviewReadHttpContract() {
   const adminController = new AdminInterviewController(new AdminInterviewApplicationService(domain));
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
+  await enterpriseApplicationService.markViewed(enterpriseScope, 'application-demo-1', { remark: '准备企业邀约' });
   const invited = await enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
@@ -541,13 +550,13 @@ async function runInterviewReadHttpContract() {
 
   await miniappController.accept(interviewId, miniappRequest('user-demo-1'), { remark: '接受邀约' });
   const enterpriseAcceptedDetail = await enterpriseController.get(interviewId, enterpriseRequest('company-demo-1', 'enterprise-account-1'));
-  assert.equal(enterpriseAcceptedDetail.data.status, InterviewStatus.PendingInterview);
+  assert.equal(enterpriseAcceptedDetail.data.status, InterviewStatus.Accepted);
   assert.equal(enterpriseAcceptedDetail.data.statusHistory.at(-1)?.sourceType, 'candidate');
   const adminAcceptedDetail = await adminController.get(interviewId, adminRequest('admin-demo-1'));
-  assert.equal(adminAcceptedDetail.data.status, InterviewStatus.PendingInterview);
+  assert.equal(adminAcceptedDetail.data.status, InterviewStatus.Accepted);
   assert.equal(adminAcceptedDetail.data.statusHistory.at(-1)?.sourceType, 'candidate');
   const miniappAcceptedDetail = await miniappController.get(interviewId, miniappRequest('user-demo-1'));
-  assert.equal(miniappAcceptedDetail.data.status, InterviewStatus.PendingInterview);
+  assert.equal(miniappAcceptedDetail.data.status, InterviewStatus.Accepted);
 
   await assert.rejects(
     () => enterpriseController.list(enterpriseRequest('company-demo-1', 'enterprise-account-1'), { status: 'no_show' }),
@@ -573,9 +582,11 @@ async function runInterviewPersistenceBoundaryContract() {
   const enterpriseApplicationService = new EnterpriseApplicationApplicationService(domain);
   const enterpriseScope = { companyId: 'company-demo-1', accountId: 'enterprise-account-1' };
 
+  await enterpriseApplicationService.markViewed(enterpriseScope, 'application-demo-1', { remark: '准备企业邀约' });
   const invited = await enterpriseApplicationService.inviteInterview(enterpriseScope, 'application-demo-1', {
     interviewTime: '2026-07-04T10:00:00.000Z',
     interviewMethod: 'online',
+    interviewLink: 'https://meeting.example.com/persistence-contract',
   });
 
   const enterprisePage = domain.listEnterpriseInterviews(enterpriseScope, {

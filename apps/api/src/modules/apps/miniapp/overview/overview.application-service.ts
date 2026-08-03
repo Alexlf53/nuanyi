@@ -27,7 +27,7 @@ export class MiniappOverviewApplicationService {
       applications: {
         totalCount: applications.length,
         pendingConfirmationInterviewCount: interviews.filter((item) => item.interview.status === InterviewStatus.PendingConfirmation).length,
-        pendingInterviewCount: interviews.filter((item) => item.interview.status === InterviewStatus.PendingInterview).length,
+        acceptedInterviewCount: interviews.filter((item) => item.interview.status === InterviewStatus.Accepted).length,
       },
       messages: {
         unreadCount: await this.stationMessageService.unreadCount(userId),

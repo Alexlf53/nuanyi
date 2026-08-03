@@ -311,20 +311,6 @@ export const interviewStatusMeta: Record<
     isTerminal: true,
     description: '求职者超时未确认本轮面试；企业可再次发起新一轮面试邀约。',
   },
-  [InterviewStatus.PendingInterview]: {
-    value: InterviewStatus.PendingInterview,
-    label: '待面试',
-    tone: 'info',
-    isTerminal: false,
-    description: '求职者已接受邀约，等待面试发生。',
-  },
-  [InterviewStatus.Completed]: {
-    value: InterviewStatus.Completed,
-    label: '已完成',
-    tone: 'success',
-    isTerminal: false,
-    description: '本轮面试已完成，等待企业录入面试结果。',
-  },
   [InterviewStatus.Passed]: {
     value: InterviewStatus.Passed,
     label: '面试通过',

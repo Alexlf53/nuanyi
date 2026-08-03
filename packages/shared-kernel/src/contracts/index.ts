@@ -1630,21 +1630,13 @@ export interface InviteEnterpriseApplicationInterviewRequestDto {
 
 export const interviewTransitionTargets = {
   [InterviewStatus.PendingConfirmation]: [
-    InterviewStatus.PendingInterview,
+    InterviewStatus.Accepted,
     InterviewStatus.Rejected,
     InterviewStatus.Expired,
     InterviewStatus.Cancelled,
   ],
   [InterviewStatus.Accepted]: [
-    InterviewStatus.PendingInterview,
     InterviewStatus.Cancelled,
-  ],
-  [InterviewStatus.PendingInterview]: [
-    InterviewStatus.Cancelled,
-    InterviewStatus.Passed,
-    InterviewStatus.NotPassed,
-  ],
-  [InterviewStatus.Completed]: [
     InterviewStatus.Passed,
     InterviewStatus.NotPassed,
   ],
@@ -1844,7 +1836,7 @@ export interface EnterpriseInterviewListItemDto extends InterviewReadBaseDto {
 export interface EnterpriseInterviewStatusCountsDto {
   all: number;
   pending_confirmation: number;
-  pending_interview: number;
+  accepted: number;
   passed: number;
   not_passed: number;
   exception: number;
@@ -2203,7 +2195,7 @@ export interface EnterpriseWorkbenchSummaryDto {
   };
   interviews: {
     pendingConfirmationCount: number;
-    pendingInterviewCount: number;
+    acceptedCount: number;
     todayCount: number;
   };
   platformOverrideReminderCount: number;
@@ -2231,7 +2223,7 @@ export interface AdminWorkbenchSummaryDto {
   interviews: {
     totalCount: number;
     pendingConfirmationCount: number;
-    pendingInterviewCount: number;
+    acceptedCount: number;
   };
   abnormalStatusCount: number;
 }
@@ -2240,7 +2232,7 @@ export interface MiniappOverviewSummaryDto {
   applications: {
     totalCount: number;
     pendingConfirmationInterviewCount: number;
-    pendingInterviewCount: number;
+    acceptedInterviewCount: number;
   };
   messages: {
     unreadCount: number;

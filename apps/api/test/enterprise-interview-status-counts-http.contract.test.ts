@@ -14,7 +14,7 @@ type ListBody = {
     items: Array<{ interviewId: string; status: InterviewStatus; statusHistory?: Array<{ operatorName?: string; operatorId?: string }> }>;
     pagination: { page: number; pageSize: number; totalItems: number; totalPages: number };
     statusCounts: {
-      all: number; pending_confirmation: number; pending_interview: number; passed: number; not_passed: number; exception: number;
+      all: number; pending_confirmation: number; accepted: number; passed: number; not_passed: number; exception: number;
     };
   };
 };
@@ -116,7 +116,7 @@ async function main() {
     const adminB = await enterpriseToken(runtime.prisma, runtime.baseUrl, companyB, true);
     const denied = await enterpriseToken(runtime.prisma, runtime.baseUrl, companyA, false);
     accountIds.push(adminA.accountId, adminB.accountId, denied.accountId);
-    const seededA = await seed(runtime.prisma, companyA, `${suffix}-a`, [InterviewStatus.PendingConfirmation, InterviewStatus.PendingInterview, InterviewStatus.Passed, InterviewStatus.NotPassed, InterviewStatus.Rejected, InterviewStatus.Cancelled, InterviewStatus.Expired]);
+    const seededA = await seed(runtime.prisma, companyA, `${suffix}-a`, [InterviewStatus.PendingConfirmation, InterviewStatus.Accepted, InterviewStatus.Passed, InterviewStatus.NotPassed, InterviewStatus.Rejected, InterviewStatus.Cancelled, InterviewStatus.Expired]);
     await runtime.prisma.interviewStatusHistory.create({
       data: {
         id: `interview-count-history-${suffix}`,
@@ -127,7 +127,7 @@ async function main() {
         remark: '企业操作员更新',
       },
     });
-    await seed(runtime.prisma, companyB, `${suffix}-b`, [InterviewStatus.PendingInterview]);
+    await seed(runtime.prisma, companyB, `${suffix}-b`, [InterviewStatus.Accepted]);
     const headersA = { authorization: `Bearer ${adminA.token}` };
     const detail = await request<{ success: boolean; data: { statusHistory: Array<{ operatorName?: string; operatorId?: string }> } }>(runtime.baseUrl, `/api/v1/enterprise/interviews/${seededA.interviewIds[0]}`, { headers: headersA });
     assert.equal(detail.status, 200, JSON.stringify(detail.body));
@@ -148,7 +148,7 @@ async function main() {
     assert.equal(first.body.data.pagination.pageSize, 1);
     assert.equal(first.body.data.pagination.totalItems, 7);
     assert.equal(first.body.data.pagination.totalPages, 7);
-    assert.deepEqual(first.body.data.statusCounts, { all: 7, pending_confirmation: 1, pending_interview: 1, passed: 1, not_passed: 1, exception: 3 });
+    assert.deepEqual(first.body.data.statusCounts, { all: 7, pending_confirmation: 1, accepted: 1, passed: 1, not_passed: 1, exception: 3 });
     const second = await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?keyword=%E5%AE%A2%E6%9C%8D&page=2&pageSize=1', { headers: headersA });
     assert.equal(second.status, 200);
     assert.deepEqual(second.body.data.statusCounts, first.body.data.statusCounts);
@@ -173,7 +173,7 @@ async function main() {
     assert.deepEqual(filteredException.body.data.statusCounts, {
       all: 3,
       pending_confirmation: 1,
-      pending_interview: 0,
+      accepted: 0,
       passed: 1,
       not_passed: 0,
       exception: 1,
@@ -182,7 +182,7 @@ async function main() {
     const isolated = await request<ListBody>(runtime.baseUrl, '/api/v1/enterprise/interviews?page=1&pageSize=20', { headers: { authorization: `Bearer ${adminB.token}` } });
     assert.equal(isolated.status, 200);
     assert.equal(isolated.body.data.pagination.totalItems, 1);
-    assert.deepEqual(isolated.body.data.statusCounts, { all: 1, pending_confirmation: 0, pending_interview: 1, passed: 0, not_passed: 0, exception: 0 });
+    assert.deepEqual(isolated.body.data.statusCounts, { all: 1, pending_confirmation: 0, accepted: 1, passed: 0, not_passed: 0, exception: 0 });
   } finally {
     await runtime.prisma.interviewStatusHistory.deleteMany({ where: { id: { contains: suffix } } });
     await runtime.prisma.interview.deleteMany({ where: { id: { contains: suffix } } });

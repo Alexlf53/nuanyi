@@ -80,8 +80,8 @@ export interface MiniappApplicationRecordDetailDto extends MiniappApplicationRec
     historyId: string;
     fromStatus?: string;
     toStatus: string;
-    sourceType: 'enterprise' | 'platform' | 'system';
-    operatorId?: string;
+    sourceType: 'candidate' | 'enterprise' | 'platform' | 'system';
+    operatorName?: string;
     remark?: string;
     createdAt: string;
   }>;

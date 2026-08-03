@@ -88,8 +88,6 @@ export type EnterpriseRbacP0RouteKey =
   | 'enterprise.interviews.list'
   | 'enterprise.interviews.detail'
   | 'enterprise.interviews.cancel'
-  | 'enterprise.interviews.markPending'
-  | 'enterprise.interviews.complete'
   | 'enterprise.interviews.markPassed'
   | 'enterprise.interviews.markNotPassed'
   | 'enterprise.interviews.reinvite'
@@ -242,8 +240,6 @@ export const ENTERPRISE_RBAC_P0_ROUTE_PERMISSIONS = {
   'enterprise.interviews.list': [EnterprisePermissionCode.InterviewView],
   'enterprise.interviews.detail': [EnterprisePermissionCode.InterviewView],
   'enterprise.interviews.cancel': [EnterprisePermissionCode.InterviewUpdate],
-  'enterprise.interviews.markPending': [EnterprisePermissionCode.InterviewUpdate],
-  'enterprise.interviews.complete': [EnterprisePermissionCode.InterviewUpdate],
   'enterprise.interviews.markPassed': [EnterprisePermissionCode.InterviewUpdate],
   'enterprise.interviews.markNotPassed': [EnterprisePermissionCode.InterviewUpdate],
   'enterprise.interviews.reinvite': [
@@ -357,8 +353,6 @@ const WRITE_ACTION_ROUTE_KEYS = [
   'enterprise.applications.markNotSuitable',
   'enterprise.applications.inviteInterview',
   'enterprise.interviews.cancel',
-  'enterprise.interviews.markPending',
-  'enterprise.interviews.complete',
   'enterprise.interviews.markPassed',
   'enterprise.interviews.markNotPassed',
   'enterprise.interviews.reinvite',

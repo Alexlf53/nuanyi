@@ -72,7 +72,8 @@ export class ResumeLeadInterviewDomainService {
     input: TransitionInterviewRequestDto,
   ): Promise<ApplicationInterviewRecord> {
     const userId = this.requireUserScope(scope);
-    const interview = await this.getCandidateInterviewForWrite(userId, interviewId);
+    const model = await this.getCandidateInterviewForWrite(userId, interviewId);
+    const interview = model.interview;
 
     const nextStatus = normalizeCandidateInterviewStatus(input.status);
 
@@ -83,6 +84,7 @@ export class ResumeLeadInterviewDomainService {
     return this.saveInterviewTransition(interview, nextStatus, {
       sourceType: 'candidate',
       operatorId: userId,
+      operatorName: model.application.resumeSnapshot.basicInfo.name,
       remark: input.remark,
     });
   }
@@ -500,7 +502,7 @@ export class ResumeLeadInterviewDomainService {
     return this.repository.listInterviewsByApplicationId(applicationId).length + 1;
   }
 
-  private getCandidateInterview(userId: string, interviewId: string): ApplicationInterviewRecord {
+  private getCandidateInterview(userId: string, interviewId: string): { interview: ApplicationInterviewRecord; application: ApplicationRecord } {
     const interview = this.repository.getInterviewById(interviewId);
 
     if (!interview) {
@@ -512,13 +514,13 @@ export class ResumeLeadInterviewDomainService {
       throw new Error('Interview not found');
     }
 
-    return interview;
+    return { interview, application };
   }
 
   private async getCandidateInterviewForWrite(
     userId: string,
     interviewId: string,
-  ): Promise<ApplicationInterviewRecord> {
+  ): Promise<{ interview: ApplicationInterviewRecord; application: ApplicationRecord }> {
     if (this.readRepository) {
       const model = await this.readRepository.getCandidateInterviewReadModel(userId, interviewId);
 
@@ -526,7 +528,7 @@ export class ResumeLeadInterviewDomainService {
         throw new Error('Interview not found');
       }
 
-      return model.interview;
+      return model;
     }
 
     return this.getCandidateInterview(userId, interviewId);
@@ -538,6 +540,7 @@ export class ResumeLeadInterviewDomainService {
     input: {
       sourceType: 'candidate' | 'enterprise' | 'platform' | 'system';
       operatorId?: string;
+      operatorName?: string;
       remark?: string;
     },
   ): Promise<ApplicationInterviewRecord> {
@@ -554,6 +557,7 @@ export class ResumeLeadInterviewDomainService {
           toStatus: status,
           sourceType: input.sourceType,
           operatorId: input.operatorId,
+          operatorName: input.operatorName,
           remark: input.remark,
           createdAt: now,
         },
@@ -675,7 +679,7 @@ function toInterviewStatusCounts(input: Record<string, number> = {}): Enterprise
   return {
     all: Object.values(input).reduce((total, count) => total + count, 0),
     pending_confirmation: input[InterviewStatus.PendingConfirmation] ?? 0,
-    pending_interview: input[InterviewStatus.PendingInterview] ?? 0,
+    accepted: input[InterviewStatus.Accepted] ?? 0,
     passed: input[InterviewStatus.Passed] ?? 0,
     not_passed: input[InterviewStatus.NotPassed] ?? 0,
     exception: EXCEPTION_INTERVIEW_STATUSES.reduce(
@@ -733,28 +737,22 @@ function requireFollowNote(note: string | undefined): string {
 }
 
 function normalizeCandidateInterviewStatus(status: InterviewStatus): InterviewStatus {
-  return status === InterviewStatus.Accepted ? InterviewStatus.PendingInterview : status;
+  return status;
 }
 
 function normalizeEnterpriseInterviewStatus(status: InterviewStatus): InterviewStatus {
-  if (status === InterviewStatus.Completed) {
-    throw new Error('Interview transition is not available');
-  }
-
   return status;
 }
 
 function normalizeAdminInterviewStatus(
   status: InterviewStatus,
 ):
-  | InterviewStatus.PendingInterview
   | InterviewStatus.Rejected
   | InterviewStatus.Cancelled
   | InterviewStatus.Expired
   | InterviewStatus.Passed
   | InterviewStatus.NotPassed {
   if (
-    status === InterviewStatus.PendingInterview ||
     status === InterviewStatus.Rejected ||
     status === InterviewStatus.Cancelled ||
     status === InterviewStatus.Expired ||

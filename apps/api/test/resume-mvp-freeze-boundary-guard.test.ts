@@ -24,8 +24,6 @@ const resumeMvpInterviewStatuses = [
   InterviewStatus.Rejected,
   InterviewStatus.Cancelled,
   InterviewStatus.Expired,
-  InterviewStatus.PendingInterview,
-  InterviewStatus.Completed,
   InterviewStatus.Passed,
   InterviewStatus.NotPassed,
 ] as const;

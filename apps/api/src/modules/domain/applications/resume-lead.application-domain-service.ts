@@ -858,8 +858,8 @@ export function validateEnterpriseInterviewInviteInput(input: InviteEnterpriseAp
     throw new BadRequestException('面试方式必须为 online、onsite 或 phone');
   }
 
-  const linkProvided = Object.hasOwn(input, 'interviewLink');
-  const locationProvided = Object.hasOwn(input, 'interviewLocation');
+  const linkProvided = input.interviewLink !== undefined;
+  const locationProvided = input.interviewLocation !== undefined;
   const hasLink = Boolean(input.interviewLink?.trim());
   const hasLocation = Boolean(input.interviewLocation?.trim());
 

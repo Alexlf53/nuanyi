@@ -9,7 +9,10 @@ import { createPasswordHash } from '../src/modules/foundation/auth/auth.reposito
 
 type ResponseBody = {
   success: boolean;
-  data?: { interview?: { interviewId?: string; interviewMethod?: string; interviewLink?: string; interviewLocation?: string } };
+  data?: {
+    interview?: { interviewId?: string; interviewMethod?: string; interviewLink?: string; interviewLocation?: string; status?: string; statusHistory?: Array<{ toStatus: string; operatorName?: string }> };
+    statusHistory?: Array<{ toStatus: string; operatorName?: string }>;
+  };
   error?: { code?: string; message?: string };
 };
 
@@ -56,6 +59,23 @@ async function main() {
   });
   assert.equal(login.status, 201, JSON.stringify(login.body));
   const token = (login.body as ResponseBody & { token: string }).token;
+  const candidateUserId = `interview-mode-user-${suffix}`;
+  const candidatePassword = createPasswordHash('CandidateInterview2026');
+  const candidatePhone = `139${String(Date.now()).slice(-8)}`;
+  const candidateAccount = await prisma.authAccount.create({
+    data: {
+      surface: 'miniapp', accountKey: `interview-mode-candidate-${suffix}`, phone: candidatePhone,
+      passwordHash: candidatePassword.passwordHash, passwordSalt: candidatePassword.passwordSalt,
+      status: 'active', userId: candidateUserId, displayName: '合同候选人',
+    },
+  });
+  const miniappAccountIds = [candidateAccount.id];
+  const candidateLogin = await request(baseUrl, '/api/v1/miniapp/auth/login/password', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ phone: candidatePhone, password: 'CandidateInterview2026' }),
+  });
+  assert.equal(candidateLogin.status, 201, JSON.stringify(candidateLogin.body));
+  const candidateToken = (candidateLogin.body as ResponseBody & { token: string }).token;
   const job = await prisma.job.create({
     data: {
       id: `interview-mode-job-${suffix}`, jobGroupId: `interview-mode-group-${suffix}`, companyId,
@@ -99,8 +119,18 @@ async function main() {
     assert.equal(online.body.data?.interview?.interviewLocation, undefined);
     const interviewId = online.body.data?.interview?.interviewId;
     assert.ok(interviewId);
-    const pending = await request(baseUrl, `/api/v1/enterprise/interviews/${interviewId}/actions/mark-pending-interview`, { method: 'POST', headers, body: '{}' });
-    assert.equal(pending.status, 201, JSON.stringify(pending.body));
+    const removedPendingRoute = await request(baseUrl, `/api/v1/enterprise/interviews/${interviewId}/actions/mark-pending-interview`, { method: 'POST', headers, body: '{}' });
+    assert.equal(removedPendingRoute.status, 404, JSON.stringify(removedPendingRoute.body));
+    const accepted = await request(baseUrl, `/api/v1/miniapp/interviews/${interviewId}/actions/accept`, {
+      method: 'POST', headers: { authorization: `Bearer ${candidateToken}`, 'content-type': 'application/json' }, body: '{}',
+    });
+    assert.equal(accepted.status, 201, JSON.stringify(accepted.body));
+    assert.equal(accepted.body.data?.interview?.status, 'accepted');
+    assert.equal(accepted.body.data?.interview?.statusHistory?.at(-1)?.operatorName, '合同候选人');
+    const applicationDetail = await request(baseUrl, `/api/v1/miniapp/applications/${application.id}`, { headers: { authorization: `Bearer ${candidateToken}` } });
+    assert.equal(applicationDetail.status, 200, JSON.stringify(applicationDetail.body));
+    assert.deepEqual(applicationDetail.body.data?.statusHistory?.map((history) => history.toStatus), ['viewed', 'interview_invited', 'pending_confirmation', 'accepted']);
+    assert.equal(applicationDetail.body.data?.statusHistory?.at(-1)?.operatorName, '合同候选人');
     const passed = await request(baseUrl, `/api/v1/enterprise/interviews/${interviewId}/actions/mark-passed`, { method: 'POST', headers, body: '{}' });
     assert.equal(passed.status, 201, JSON.stringify(passed.body));
     const invalidReinvite = await request(baseUrl, `/api/v1/enterprise/interviews/${interviewId}/actions/reinvite`, { method: 'POST', headers, body: JSON.stringify({ contactMethod: 'online', interviewLocation: '不合法现场地址' }) });
@@ -125,6 +155,36 @@ async function main() {
     assert.equal(phone.body.data?.interview?.interviewLocation, undefined);
     const invalid = await request(baseUrl, `/api/v1/enterprise/applications/${phoneId}/actions/invite-interview`, { method: 'POST', headers, body: JSON.stringify({ interviewMethod: 'phone', interviewLink: 'https://invalid.example.com' }) });
     assert.equal(invalid.status, 400, JSON.stringify(invalid.body));
+    const rejectedId = await createVariant('rejected');
+    const rejectedInvite = await request(baseUrl, `/api/v1/enterprise/applications/${rejectedId}/actions/invite-interview`, { method: 'POST', headers, body: JSON.stringify({ interviewMethod: 'phone' }) });
+    assert.equal(rejectedInvite.status, 201, JSON.stringify(rejectedInvite.body));
+    const rejectedInterviewId = rejectedInvite.body.data?.interview?.interviewId;
+    assert.ok(rejectedInterviewId);
+    const rejectedUserId = `interview-mode-user-rejected-${suffix}`;
+    const rejectedPassword = createPasswordHash('RejectedInterview2026');
+    const rejectedPhone = `138${String(Date.now() + 1).slice(-8)}`;
+    const rejectedAccount = await prisma.authAccount.create({ data: {
+      surface: 'miniapp', accountKey: `interview-mode-rejected-${suffix}`, phone: rejectedPhone,
+      passwordHash: rejectedPassword.passwordHash, passwordSalt: rejectedPassword.passwordSalt,
+      status: 'active', userId: rejectedUserId, displayName: '拒绝候选人',
+    } });
+    miniappAccountIds.push(rejectedAccount.id);
+    const rejectedLogin = await request(baseUrl, '/api/v1/miniapp/auth/login/password', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ phone: rejectedPhone, password: 'RejectedInterview2026' }),
+    });
+    assert.equal(rejectedLogin.status, 201, JSON.stringify(rejectedLogin.body));
+    const rejected = await request(baseUrl, `/api/v1/miniapp/interviews/${rejectedInterviewId}/actions/reject`, {
+      method: 'POST', headers: { authorization: `Bearer ${(rejectedLogin.body as ResponseBody & { token: string }).token}`, 'content-type': 'application/json' }, body: '{}',
+    });
+    assert.equal(rejected.status, 201, JSON.stringify(rejected.body));
+    assert.equal(rejected.body.data?.interview?.status, 'rejected');
+    assert.equal(rejected.body.data?.interview?.statusHistory?.at(-1)?.operatorName, '合同候选人');
+    const rejectedCancel = await request(baseUrl, `/api/v1/enterprise/interviews/${rejectedInterviewId}/actions/cancel`, { method: 'POST', headers, body: '{}' });
+    assert.equal(rejectedCancel.status, 400, JSON.stringify(rejectedCancel.body));
+    const rejectedReinvite = await request(baseUrl, `/api/v1/enterprise/interviews/${rejectedInterviewId}/actions/reinvite`, { method: 'POST', headers, body: JSON.stringify({ contactMethod: 'phone' }) });
+    assert.equal(rejectedReinvite.status, 201, JSON.stringify(rejectedReinvite.body));
+    assert.equal(rejectedReinvite.body.data?.interview?.status, 'pending_confirmation');
   } finally {
     await prisma.interviewStatusHistory.deleteMany({ where: { interview: { applicationId: { in: applicationIds } } } });
     await prisma.interview.deleteMany({ where: { applicationId: { in: applicationIds } } });
@@ -134,6 +194,8 @@ async function main() {
     await prisma.rbacAccountRole.deleteMany({ where: { accountId: account.id } });
     await prisma.authSession.deleteMany({ where: { accountId: account.id } });
     await prisma.authAccount.delete({ where: { id: account.id } });
+    await prisma.authSession.deleteMany({ where: { accountId: { in: miniappAccountIds } } });
+    await prisma.authAccount.deleteMany({ where: { id: { in: miniappAccountIds } } });
     await prisma.companyOnboardingAuditTask.delete({ where: { id: `interview-mode-onboarding-${suffix}` } });
     await app.close();
   }

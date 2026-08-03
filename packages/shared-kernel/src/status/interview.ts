@@ -4,8 +4,6 @@ export enum InterviewStatus {
   Rejected = 'rejected',
   Cancelled = 'cancelled',
   Expired = 'expired',
-  PendingInterview = 'pending_interview',
-  Completed = 'completed',
   Passed = 'passed',
   NotPassed = 'not_passed',
 }

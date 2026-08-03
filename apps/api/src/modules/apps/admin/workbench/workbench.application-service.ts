@@ -51,7 +51,7 @@ export class AdminWorkbenchApplicationService {
       interviews: {
         totalCount: interviewTotal,
         pendingConfirmationCount: interviewCounts[InterviewStatus.PendingConfirmation] ?? 0,
-        pendingInterviewCount: interviewCounts[InterviewStatus.PendingInterview] ?? 0,
+        acceptedCount: interviewCounts[InterviewStatus.Accepted] ?? 0,
       },
       abnormalStatusCount: [InterviewStatus.Rejected, InterviewStatus.Cancelled, InterviewStatus.Expired]
         .reduce((sum, status) => sum + (interviewCounts[status] ?? 0), 0),

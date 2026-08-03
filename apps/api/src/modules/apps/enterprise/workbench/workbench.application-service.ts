@@ -44,7 +44,7 @@ export class EnterpriseWorkbenchApplicationService {
       },
       interviews: {
         pendingConfirmationCount: interviewCounts[InterviewStatus.PendingConfirmation] ?? 0,
-        pendingInterviewCount: interviewCounts[InterviewStatus.PendingInterview] ?? 0,
+        acceptedCount: interviewCounts[InterviewStatus.Accepted] ?? 0,
         todayCount,
       },
       platformOverrideReminderCount: platformOverrideCount,

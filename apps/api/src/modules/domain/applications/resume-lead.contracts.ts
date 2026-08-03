@@ -97,6 +97,7 @@ export interface ApplicationStatusHistoryRecord {
   toStatus: ApplicationStatus;
   sourceType: 'enterprise' | 'platform' | 'system';
   operatorId?: string;
+  operatorName?: string;
   remark?: string;
   createdAt: string;
 }

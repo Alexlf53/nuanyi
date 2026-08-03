@@ -49,26 +49,6 @@ export class EnterpriseInterviewController {
     return ok(await this.interviewService.cancel(enterpriseScope(request, this.enterpriseSessionService), interviewId, body));
   }
 
-  @Post(':interviewId/actions/mark-pending-interview')
-  @RequireRoutePermission('enterprise.interviews.markPending')
-  async markPendingInterview(
-    @Param('interviewId') interviewId: string,
-    @Req() request: { requestContext: RequestContext },
-    @Body() body: InterviewActionRequestDto,
-  ): Promise<ApiResponseDto<InterviewActionResultDto>> {
-    return ok(await this.interviewService.markPendingInterview(enterpriseScope(request, this.enterpriseSessionService), interviewId, body));
-  }
-
-  @Post(':interviewId/actions/complete')
-  @RequireRoutePermission('enterprise.interviews.complete')
-  async complete(
-    @Param('interviewId') interviewId: string,
-    @Req() request: { requestContext: RequestContext },
-    @Body() body: InterviewActionRequestDto,
-  ): Promise<ApiResponseDto<InterviewActionResultDto>> {
-    return ok(await this.interviewService.complete(enterpriseScope(request, this.enterpriseSessionService), interviewId, body));
-  }
-
   @Post(':interviewId/actions/mark-passed')
   @RequireRoutePermission('enterprise.interviews.markPassed')
   async markPassed(

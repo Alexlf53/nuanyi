@@ -218,6 +218,28 @@ function toInterviewResultSummary(
 }
 
 export function toMiniappApplicationDetail(application: ApplicationRecord) {
+  const interviewHistory = application.latestInterview?.statusHistory.map((history) => ({
+    historyId: history.historyId,
+    fromStatus: history.fromStatus,
+    toStatus: history.toStatus,
+    sourceType: history.sourceType,
+    ...(history.operatorName ? { operatorName: history.operatorName } : {}),
+    ...(history.sourceType === 'candidate' && application.resumeSnapshot.basicInfo.name
+      ? { operatorName: application.resumeSnapshot.basicInfo.name }
+      : {}),
+    remark: history.remark,
+    createdAt: history.createdAt,
+  })) ?? [];
+  const statusHistory = [...application.statusHistory.map((history) => ({
+    historyId: history.historyId,
+    fromStatus: history.fromStatus,
+    toStatus: history.toStatus,
+    sourceType: history.sourceType,
+    operatorName: history.operatorName,
+    remark: history.remark,
+    createdAt: history.createdAt,
+  })), ...interviewHistory].sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+
   return {
     ...toMiniappApplicationListItem(application),
     ...(application.latestInterview ? {
@@ -234,7 +256,7 @@ export function toMiniappApplicationDetail(application: ApplicationRecord) {
         updatedAt: application.latestInterview.updatedAt,
       },
     } : {}),
-    statusHistory: application.statusHistory,
+    statusHistory,
   };
 }
 
@@ -455,7 +477,18 @@ function toInterviewReadBase(
     contactName: interview.contactName,
     contactMobile: interview.contactMobile,
     remark: interview.remark,
-    statusHistory: interview.statusHistory.map(({ operatorId: _, ...history }) => history),
+    statusHistory: interview.statusHistory.map((history) => ({
+      historyId: history.historyId,
+      fromStatus: history.fromStatus,
+      toStatus: history.toStatus,
+      sourceType: history.sourceType,
+      ...(history.operatorName ? { operatorName: history.operatorName } : {}),
+      ...(history.sourceType === 'candidate' && application.resumeSnapshot.basicInfo.name
+        ? { operatorName: application.resumeSnapshot.basicInfo.name }
+        : {}),
+      remark: history.remark,
+      createdAt: history.createdAt,
+    })),
     createdAt: interview.createdAt,
     updatedAt: interview.updatedAt,
     scheduledAt: interview.interviewTime,
