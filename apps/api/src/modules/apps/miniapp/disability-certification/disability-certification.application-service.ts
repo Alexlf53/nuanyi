@@ -55,12 +55,12 @@ export class MiniappDisabilityCertificationApplicationService {
   async getCurrent(requestContext: RequestContext): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
     try {
       const session = this.miniappSessionService.fromRequestContext(requestContext);
-      const task = await this.domainService.getCurrentByUserId(session.userId);
+      const task = await this.domainService.getCurrentReadByUserId(session.userId);
 
       return task
-        ? await this.toCurrent(task, task.status === AuditStatus.Rejected
+        ? this.toCurrentWithStatusHistory(task, task.status === AuditStatus.Rejected
           ? await this.ensureRejectedMaterials(session.userId, task)
-          : undefined)
+          : undefined, task.statusHistory)
         : createNotSubmittedCurrent(await this.draftRepository.list(session.userId));
     } catch (error) {
       mapDisabilityCertificationDomainError(error);
@@ -223,6 +223,18 @@ export class MiniappDisabilityCertificationApplicationService {
     task: DisabilityCertificationAuditTask,
     draftMaterials?: Awaited<ReturnType<DisabilityCertificationMaterialDraftRepository['list']>>,
   ): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
+    return this.toCurrentWithStatusHistory(
+      task,
+      draftMaterials,
+      await this.domainService.getStatusHistory(task.auditTaskId),
+    );
+  }
+
+  private toCurrentWithStatusHistory(
+    task: DisabilityCertificationAuditTask,
+    draftMaterials: Awaited<ReturnType<DisabilityCertificationMaterialDraftRepository['list']>> | undefined,
+    statusHistory: Awaited<ReturnType<DisabilityCertificationDomainService['getStatusHistory']>>,
+  ): MiniappDisabilityCertificationCurrentResponseDto {
     const statusMeta = toMiniappStatusMeta(task.status);
 
     return {
@@ -244,7 +256,7 @@ export class MiniappDisabilityCertificationApplicationService {
       reviewedAt: task.reviewedAt,
       rejectReason: task.rejectReason,
       latestUpdatedAt: task.latestUpdatedAt,
-      statusHistory: await this.domainService.getStatusHistory(task.auditTaskId),
+      statusHistory,
     };
   }
 }

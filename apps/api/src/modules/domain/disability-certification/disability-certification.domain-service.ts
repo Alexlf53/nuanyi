@@ -7,6 +7,7 @@ import {
   DisabilityCertificationAuditLogsResult,
   DisabilityCertificationAuditQuery,
   DisabilityCertificationAuditTask,
+  DisabilityCertificationCurrentReadTask,
   DisabilityCertificationSubmittedAuditTask,
   DisabilityCertificationLogOperations,
   DisabilityCertificationOperationLogEntry,
@@ -90,6 +91,10 @@ export class DisabilityCertificationDomainService {
 
   async getCurrentByUserId(userId: string | undefined): Promise<DisabilityCertificationAuditTask | null> {
     return this.repository.findLatestByUserId(this.requireUserId(userId));
+  }
+
+  async getCurrentReadByUserId(userId: string | undefined): Promise<DisabilityCertificationCurrentReadTask | null> {
+    return this.repository.findCurrentReadByUserId(this.requireUserId(userId));
   }
 
   async submit(input: SubmitDisabilityCertificationInput): Promise<DisabilityCertificationAuditTask> {

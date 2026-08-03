@@ -50,6 +50,10 @@ export interface DisabilityCertificationAuditTask {
   riskResult: string | null;
 }
 
+export interface DisabilityCertificationCurrentReadTask extends DisabilityCertificationAuditTask {
+  statusHistory: DisabilityCertificationStatusHistoryEntry[];
+}
+
 export interface DisabilityCertificationSubmittedAuditTask
   extends Omit<DisabilityCertificationAuditTask, 'applicant'> {
   applicant: DisabilityCertificationApplicantSnapshot & { realName: string };

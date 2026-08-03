@@ -13,7 +13,7 @@ type ApiSuccess<T> = { success: true; data: T };
 type ApiError = { success: false; error: { code: string; message: string } };
 type Preparation = { fileId: string; fileName: string; mimeType: string; fileSize: number; uploadToken: string; uploadUrl: string; headers: Record<string, string> };
 type Material = { fileId: string; materialType?: string; fileName: string; mimeType?: string; fileSize?: number };
-type Current = { status: string; auditTaskId?: string | null; materials: Material[] };
+type Current = { status: string; auditTaskId?: string | null; materials: Material[]; statusHistory: Array<{ toStatus: string }> };
 
 const pngBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const jpegBytes = Buffer.from([255, 216, 255, 224, 0, 16, 74, 70, 73, 70]);
@@ -170,6 +170,16 @@ async function main() {
     assert.equal(anonymousRead.status, 401, JSON.stringify(anonymousRead.body));
     const crossRead = await request<ApiError>(first.baseUrl, `/api/v1/materials/${officialFileId}/miniapp`, { headers: headers(sessionB.token) });
     assert.equal(crossRead.status, 403, JSON.stringify(crossRead.body));
+
+    await first.prisma.disabilityCertificationApplication.update({
+      where: { auditTaskId: submitted.body.data.certification.auditTaskId! },
+      data: { status: 'approved', reviewedAt: new Date() },
+    });
+    const approved = await request<ApiSuccess<Current>>(first.baseUrl, '/api/v1/miniapp/disability-certification/current', { headers: headers(sessionA.token) });
+    assert.equal(approved.status, 200, JSON.stringify(approved.body));
+    assert.equal(approved.body.data.status, 'approved');
+    assert.equal(approved.body.data.materials.length, 6);
+    assert.equal(approved.body.data.statusHistory.at(-1)?.toStatus, 'platform_pending');
 
     await first.prisma.disabilityCertificationApplication.update({
       where: { auditTaskId: submitted.body.data.certification.auditTaskId! },

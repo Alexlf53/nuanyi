@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { AuditStatus } from '@nuanyi/shared-kernel';
-import { DisabilityCertificationAuditTask, DisabilityCertificationAuditType } from './disability-certification.contracts';
+import { DisabilityCertificationAuditTask, DisabilityCertificationAuditType, DisabilityCertificationCurrentReadTask } from './disability-certification.contracts';
 import type {
   DisabilityCertificationRepositoryListQuery,
   DisabilityCertificationRepositoryListResult,
@@ -65,6 +65,15 @@ export const disabilityCertificationPrismaOrderBy = [
   { latestUpdatedAt: 'desc' },
   { id: 'desc' },
 ] as const;
+
+const disabilityCertificationCurrentPrismaInclude = {
+  materials: {
+    orderBy: { uploadedAt: 'desc' },
+  },
+  statusHistory: {
+    orderBy: { createdAt: 'asc' },
+  },
+} as const;
 
 type DisabilityCertificationPrismaWhereCondition = Record<string, unknown>;
 
@@ -146,6 +155,21 @@ export class DisabilityCertificationPrismaRepository implements DisabilityCertif
     });
 
     return row ? mapPrismaDisabilityCertificationRowToTask(row) : null;
+  }
+
+  async findCurrentReadByUserId(userId: string): Promise<DisabilityCertificationCurrentReadTask | null> {
+    const row = await this.prisma.disabilityCertificationApplication.findFirst({
+      where: {
+        userId,
+        auditType: DisabilityCertificationAuditType,
+      },
+      include: disabilityCertificationCurrentPrismaInclude,
+      orderBy: disabilityCertificationPrismaOrderBy,
+    });
+    if (!row) return null;
+
+    const task = mapPrismaDisabilityCertificationRowToTask({ ...row, operationLogs: [] });
+    return { ...task, statusHistory: task.statusHistory };
   }
 
   async findMaterialAccessById(materialId: string) {
