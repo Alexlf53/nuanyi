@@ -26,12 +26,12 @@ type InterviewFollowupFormValues = {
 
 type InterviewStatusFormValues = {
   status:
-    | InterviewStatus.PendingInterview
+    | InterviewStatus.PendingConfirmation
+    | InterviewStatus.Accepted
     | InterviewStatus.Passed
     | InterviewStatus.NotPassed
     | InterviewStatus.Rejected
-    | InterviewStatus.Cancelled
-    | InterviewStatus.Expired;
+    | InterviewStatus.Cancelled;
   remark?: string;
 };
 
@@ -507,12 +507,12 @@ export function InterviewsPage() {
           >
             <Select
               options={[
-                { value: InterviewStatus.PendingInterview, label: '待面试' },
+                { value: InterviewStatus.PendingConfirmation, label: '待确认' },
+                { value: InterviewStatus.Accepted, label: '已接受' },
                 { value: InterviewStatus.Passed, label: '通过' },
                 { value: InterviewStatus.NotPassed, label: '未通过' },
                 { value: InterviewStatus.Rejected, label: '已拒绝' },
                 { value: InterviewStatus.Cancelled, label: '已取消' },
-                { value: InterviewStatus.Expired, label: '已超时' },
               ]}
             />
           </Form.Item>

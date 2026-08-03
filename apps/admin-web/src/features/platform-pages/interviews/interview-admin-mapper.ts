@@ -16,14 +16,6 @@ import {
   INTERVIEW_READINESS_MESSAGE,
 } from './interview-admin-policy';
 
-const interviewDisplayStatusLabelMap: Record<AdminInterviewDisplayTab, string> = {
-  pending_confirmation: '待确认',
-  pending_interview: '待面试',
-  passed: '通过',
-  not_passed: '未通过',
-  exception: '异常',
-};
-
 const emptyDeliverySummary = {
   applicationStatusLabel: '未提供',
   leadStatusLabel: '未提供',
@@ -79,7 +71,7 @@ function mapTimeline(detail: AdminInterviewApiDetailDto) {
   const statusTimeline = (detail.statusHistory ?? []).map((item) => ({
     key: item.historyId,
     time: formatAdminDateTime(item.createdAt),
-    title: `状态更新：${getInterviewStatusBadge(toInterviewStatus(item.toStatus)).label}`,
+    title: `状态更新：${getInterviewStatusBadge(item.toStatus).label}`,
     summary: [toSourceLabel(item.sourceType), item.remark].filter(Boolean).join(' / '),
   }));
 
@@ -94,58 +86,10 @@ function mapTimeline(detail: AdminInterviewApiDetailDto) {
 }
 
 export function toDisplayStatus(status: InterviewStatus): AdminInterviewDisplayTab {
-  if (status === InterviewStatus.PendingConfirmation) return 'pending_confirmation';
-  if (
-    status === InterviewStatus.Accepted ||
-    status === InterviewStatus.PendingInterview ||
-    status === InterviewStatus.Completed
-  ) {
-    return 'pending_interview';
-  }
-  if (status === InterviewStatus.Passed) return 'passed';
-  if (status === InterviewStatus.NotPassed) return 'not_passed';
-  return 'exception';
-}
-
-export function toInterviewStatus(status: string): InterviewStatus {
-  const candidates = new Set(Object.values(InterviewStatus));
-  if (candidates.has(status as InterviewStatus)) {
-    return status as InterviewStatus;
-  }
-  throw new Error(`暂不支持的面试状态：${status}`);
+  return status;
 }
 
 export function getInterviewStatusBadge(status: InterviewStatus): AdminStatusBadgeMeta {
-  const displayStatus = toDisplayStatus(status);
-  if (displayStatus === 'pending_interview') {
-    return {
-      label: '待面试',
-      tone: 'info',
-      description: '已接受或已完成但待记录结果的面试统一归到待面试。',
-    };
-  }
-  if (displayStatus === 'passed') {
-    return {
-      label: '通过',
-      tone: 'success',
-      description: '本轮面试结果为通过。',
-    };
-  }
-  if (displayStatus === 'not_passed') {
-    return {
-      label: '未通过',
-      tone: 'muted',
-      description: '本轮面试结果为未通过。',
-    };
-  }
-  if (displayStatus === 'exception') {
-    return {
-      label: '异常',
-      tone: 'warning',
-      description: '已拒绝、已取消、已超时统一归为异常。',
-    };
-  }
-
   const meta = interviewStatusMeta[status];
   return {
     label: meta.label,
@@ -155,8 +99,8 @@ export function getInterviewStatusBadge(status: InterviewStatus): AdminStatusBad
 }
 
 export function buildInterviewActionViewModel(status: InterviewStatus): AdminInterviewActionViewModel {
-  const canRecordResult = status === InterviewStatus.Completed;
-  const canComplete = status === InterviewStatus.PendingInterview || status === InterviewStatus.Accepted;
+  const canRecordResult = status === InterviewStatus.Accepted;
+  const canComplete = false;
   return {
     ...buildAdminRealActionResultViewModel({
       actionExecuted: false,
@@ -175,7 +119,7 @@ export function buildInterviewActionViewModel(status: InterviewStatus): AdminInt
 }
 
 export function toInterviewDetailViewModel(detail: AdminInterviewApiDetailDto): AdminInterviewDetailViewModel {
-  const status = toInterviewStatus(detail.status);
+  const status = detail.status;
   const latestNote = detail.latestRemark ?? detail.latestFollowupSummary ?? detail.remark ?? '暂无最新跟进';
 
   return {
@@ -256,13 +200,10 @@ export function buildInterviewListViewModel(
         { value: 'all', label: '全部状态' },
         { value: InterviewStatus.PendingConfirmation, label: '待确认' },
         { value: InterviewStatus.Accepted, label: '已接受' },
-        { value: InterviewStatus.PendingInterview, label: '待面试' },
-        { value: InterviewStatus.Completed, label: '已完成待记录结果' },
         { value: InterviewStatus.Passed, label: '通过' },
         { value: InterviewStatus.NotPassed, label: '未通过' },
         { value: InterviewStatus.Rejected, label: '已拒绝' },
         { value: InterviewStatus.Cancelled, label: '已取消' },
-        { value: InterviewStatus.Expired, label: '已超时' },
       ],
       companies: Array.from(new Set(details.map((row) => row.companyName))).map((label) => ({ value: label, label })),
       jobs: Array.from(new Set(details.map((row) => row.jobTitle))).map((label) => ({ value: label, label })),
