@@ -3,6 +3,7 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
+import { JobStatus } from '@nuanyi/shared-kernel';
 
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/modules/foundation/database/prisma.service';
@@ -91,6 +92,41 @@ async function createStoredCompanyFile(
   return preparation;
 }
 
+async function createPublishedJob(runtime: Awaited<ReturnType<typeof boot>>, companyId: string, companyName: string, title: string) {
+  const now = new Date();
+  return runtime.prisma.job.create({
+    data: {
+      id: `public-company-logo-job-${randomUUID()}`,
+      jobGroupId: `public-company-logo-group-${randomUUID()}`,
+      companyId,
+      companyName,
+      title,
+      salaryMode: 'range',
+      salaryMin: 8000,
+      salaryMax: 12000,
+      salaryMonths: 12,
+      headcount: 1,
+      experienceRequirement: '1-3年',
+      educationRequirement: '大专',
+      tags: [],
+      accessibilityTags: [],
+      description: '职位 Logo 缩略图合同职位',
+      province: '浙江省',
+      city: '杭州市',
+      district: '西湖区',
+      address: '职位 Logo 合同路 1 号',
+      latitude: 30.2,
+      longitude: 120.1,
+      coordinateSystem: 'BD-09',
+      status: JobStatus.Published,
+      publishedAt: now,
+      latestUpdatedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    },
+  });
+}
+
 async function main() {
   const suffix = randomUUID();
   const companyId = `public-company-logo-${suffix}`;
@@ -99,6 +135,8 @@ async function main() {
   const pendingCompanyId = `public-company-pending-logo-${suffix}`;
   const legacyCompanyId = `public-company-legacy-logo-${suffix}`;
   const legacyLogoFileId = `file-${legacyCompanyId}`;
+  const newLogoJobTitle = `职位 Logo 新图-${suffix}`;
+  const legacyLogoJobTitle = `职位 Logo 历史图-${suffix}`;
   const runtime = await boot();
 
   try {
@@ -126,6 +164,8 @@ async function main() {
     await createCompanyOnboarding(runtime.prisma, invalidMaterialCompanyId, 'approved', invalidMaterial.fileId);
     await createCompanyOnboarding(runtime.prisma, pendingCompanyId, 'platform_pending', pendingLogo.fileId);
     await createCompanyOnboarding(runtime.prisma, legacyCompanyId, 'approved', legacyLogoFileId);
+    const newLogoJob = await createPublishedJob(runtime, companyId, '公开 Logo 企业', newLogoJobTitle);
+    const legacyLogoJob = await createPublishedJob(runtime, legacyCompanyId, '公开 Logo 企业', legacyLogoJobTitle);
 
     const detail = await requestJson<{ success: true; data: PublicCompanyDetail }>(runtime.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}`);
     assert.equal(detail.status, 200, JSON.stringify(detail.body));
@@ -155,6 +195,30 @@ async function main() {
     assert.equal(legacyRead.status, 200);
     assert.deepEqual(Buffer.from(await legacyRead.arrayBuffer()), logoBytes);
 
+    const jobs = await requestJson<{ success: true; data: { items: PublicCompanyDetail[] } }>(runtime.baseUrl, `/api/v1/miniapp/jobs?keyword=${encodeURIComponent('职位 Logo')}`);
+    assert.equal(jobs.status, 200, JSON.stringify(jobs.body));
+    const listedNewJob = jobs.body.data.items.find((item) => item.companyId === companyId);
+    const listedLegacyJob = jobs.body.data.items.find((item) => item.companyId === legacyCompanyId);
+    assert.equal(listedNewJob?.logoReadUrl, `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}/logo/file`);
+    assert.equal(listedNewJob?.logoThumbnail128Url, `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}/logo/thumbnail/128`);
+    assert.equal(listedNewJob?.logoThumbnail256Url, `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}/logo/thumbnail/256`);
+    assert.equal(listedLegacyJob?.logoReadUrl, `/api/v1/miniapp/companies/${encodeURIComponent(legacyCompanyId)}/logo/file`);
+    assert.equal('logoThumbnail128Url' in (listedLegacyJob ?? {}), false);
+    assert.equal('logoThumbnail256Url' in (listedLegacyJob ?? {}), false);
+
+    const newJobDetail = await requestJson<{ success: true; data: PublicCompanyDetail }>(runtime.baseUrl, `/api/v1/miniapp/jobs/${newLogoJob.id}`);
+    assert.equal(newJobDetail.status, 200, JSON.stringify(newJobDetail.body));
+    assert.equal(newJobDetail.body.data.logoReadUrl, listedNewJob?.logoReadUrl);
+    assert.equal(newJobDetail.body.data.logoThumbnail128Url, listedNewJob?.logoThumbnail128Url);
+    assert.equal(newJobDetail.body.data.logoThumbnail256Url, listedNewJob?.logoThumbnail256Url);
+    const jobThumbnail = await fetch(`${runtime.baseUrl}${newJobDetail.body.data.logoThumbnail128Url}`);
+    assert.equal(jobThumbnail.status, 200);
+    const legacyJobDetail = await requestJson<{ success: true; data: PublicCompanyDetail }>(runtime.baseUrl, `/api/v1/miniapp/jobs/${legacyLogoJob.id}`);
+    assert.equal(legacyJobDetail.status, 200, JSON.stringify(legacyJobDetail.body));
+    assert.equal(legacyJobDetail.body.data.logoReadUrl, listedLegacyJob?.logoReadUrl);
+    assert.equal('logoThumbnail128Url' in legacyJobDetail.body.data, false);
+    assert.equal('logoThumbnail256Url' in legacyJobDetail.body.data, false);
+
     const noLogo = await requestJson<{ success: true; data: PublicCompanyDetail }>(runtime.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(noLogoCompanyId)}`);
     assert.equal(noLogo.status, 200, JSON.stringify(noLogo.body));
     assert.equal('logoFileId' in noLogo.body.data, false);
@@ -173,6 +237,7 @@ async function main() {
     const pendingRead = await requestJson<ApiError>(runtime.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(pendingCompanyId)}/logo/file`);
     assert.equal(pendingRead.status, 404, JSON.stringify(pendingRead.body));
   } finally {
+    await runtime.prisma.job.deleteMany({ where: { companyId: { in: [companyId, legacyCompanyId] } } });
     await runtime.prisma.file.deleteMany({ where: { ownerId: { in: [companyId, invalidMaterialCompanyId, pendingCompanyId, legacyCompanyId] } } });
     await runtime.prisma.materialContent.deleteMany({ where: { fileId: { startsWith: `file-${companyId}` } } });
     await runtime.prisma.materialContent.deleteMany({ where: { fileId: { startsWith: `file-${invalidMaterialCompanyId}` } } });

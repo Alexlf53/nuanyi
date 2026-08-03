@@ -15,6 +15,9 @@ export interface MiniappJobPostingDto {
   companyId: string;
   companyName: string;
   companyLogoUrl?: string;
+  logoReadUrl?: string;
+  logoThumbnail128Url?: string;
+  logoThumbnail256Url?: string;
   companyScale?: string;
   companyIndustry?: string;
   salaryMode: JobSalaryMode;
