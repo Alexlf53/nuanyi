@@ -289,7 +289,7 @@ export class JobPostingPrismaRepository implements JobPostingPrismaRepositoryPor
     if (input.sort === 'recommended') {
       return this.listPublishedRecommendedPage(input);
     }
-    if (input.companyNature || input.companySize) {
+    if (input.companyNature || input.companySize || input.currentExpectationTitle) {
       return this.listPublishedLatestPage(input);
     }
     const where = createPublishedJobWhere(input);
@@ -540,6 +540,10 @@ function createPublishedRawWhere(input: PublishedJobPageInput, baseWhere?: Prism
   const disabilityLevelFilter = input.disabilityLevel
     ? Prisma.sql`AND job."disabilityLevel" = ANY(${createTextArraySql(getDisabilityLevelsAtOrBelow(input.disabilityLevel))})`
     : Prisma.empty;
+  const normalizedCurrentExpectationTitle = input.currentExpectationTitle?.replace(/\s+/g, '');
+  const currentExpectationTitleFilter = normalizedCurrentExpectationTitle
+    ? Prisma.sql`AND REGEXP_REPLACE(job."title", '\\s+', '', 'g') LIKE ${`%${normalizedCurrentExpectationTitle}%`}`
+    : Prisma.empty;
 
   return Prisma.sql`
     ${baseWhere ?? Prisma.sql`
@@ -557,6 +561,7 @@ function createPublishedRawWhere(input: PublishedJobPageInput, baseWhere?: Prism
       ${companyFilter}
       ${disabilityTypeFilter}
       ${disabilityLevelFilter}
+      ${currentExpectationTitleFilter}
   `;
 }
 

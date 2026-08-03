@@ -227,7 +227,7 @@ function comparePublicRecommendedJobPostingRecords(
   return comparePublicJobPostingRecords(left, right);
 }
 
-function matchesPublicJobSearchQuery(job: JobPostingRecord, query: PublicJobSearchQueryDto) {
+function matchesPublicJobSearchQuery(job: JobPostingRecord, query: PublishedJobPageInput) {
   const keyword = query.keyword?.toLocaleLowerCase();
   const salaryMatches = !query.salaryRange || matchesSalaryRange(job, query.salaryRange);
   const disabilityLevelMatches = !query.disabilityLevel || matchesDisabilityLevel(job, query.disabilityLevel);
@@ -243,7 +243,9 @@ function matchesPublicJobSearchQuery(job: JobPostingRecord, query: PublicJobSear
     (!query.companyNature || job.companyNature === query.companyNature) &&
     (!query.companySize || job.companySize === query.companySize) &&
     (!query.disabilityType || job.disabilityType === query.disabilityType) &&
-    disabilityLevelMatches
+    disabilityLevelMatches &&
+    (!query.currentExpectationTitle ||
+      job.title.replace(/\s+/g, '').includes(query.currentExpectationTitle.replace(/\s+/g, '')))
   );
 }
 

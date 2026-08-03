@@ -398,7 +398,7 @@ async function main() {
           id: jobIds.exact,
           companyId: `company-a-${suffix}`,
           companyName: '杭州暖益科技 A',
-          title: `${titlePrefix}-精确匹配岗位`,
+          title: `  ${titlePrefix}-客服 经 理-精确匹配岗位  `,
           jobCatalogLeafId: catalogLeafIds.customerManager,
           standardJobCode: null,
           standardJobName: '客服经理',
@@ -413,7 +413,7 @@ async function main() {
           id: jobIds.sameLevel2,
           companyId: `company-b-${suffix}`,
           companyName: '杭州暖益科技 B',
-          title: `${titlePrefix}-同细分方向岗位`,
+          title: `${titlePrefix}-客服经理-同细分方向岗位`,
           jobCatalogLeafId: catalogLeafIds.customerSupervisor,
           standardJobCode: null,
           standardJobName: '客服主管',
@@ -428,7 +428,7 @@ async function main() {
           id: jobIds.sameLevel1,
           companyId: `company-c-${suffix}`,
           companyName: '杭州暖益科技 C',
-          title: `${titlePrefix}-客服 经理`,
+          title: `${titlePrefix}-客服经理-同大类岗位`,
           jobCatalogLeafId: catalogLeafIds.productManager,
           standardJobCode: null,
           standardJobName: '产品经理',
@@ -442,7 +442,7 @@ async function main() {
           id: jobIds.unrelatedRecent,
           companyId: `company-d-${suffix}`,
           companyName: '宁波暖益科技 D',
-          title: `${titlePrefix}-非同类但条件更优岗位`,
+          title: `${titlePrefix}-客服经理-非同类但条件更优岗位`,
           jobCatalogLeafId: catalogLeafIds.warehouseManager,
           standardJobCode: null,
           standardJobName: '仓库经理',
@@ -471,7 +471,7 @@ async function main() {
           id: jobIds.userBExact,
           companyId: `company-f-${suffix}`,
           companyName: '宁波暖益科技 F',
-          title: `${titlePrefix}-用户 B 精确匹配`,
+          title: `${titlePrefix}-运营专员-用户 B 精确匹配`,
           jobCatalogLeafId: catalogLeafIds.operationsSpecialist,
           standardJobCode: null,
           standardJobName: '运营专员',
@@ -485,7 +485,7 @@ async function main() {
           id: jobIds.draft,
           companyId: `company-g-${suffix}`,
           companyName: '草稿企业',
-          title: `${titlePrefix}-草稿岗位`,
+          title: `${titlePrefix}-客服经理-草稿岗位`,
           jobCatalogLeafId: catalogLeafIds.customerManager,
           standardJobCode: null,
           standardJobName: '客服经理',
@@ -514,20 +514,16 @@ async function main() {
     assert.equal(personalized.status, 200, JSON.stringify(personalized.body));
     assert.deepEqual(personalized.body.data.items.map((item) => item.jobId), [
       jobIds.exact,
-      jobIds.sameLevel1,
-      jobIds.sameLevel2,
       jobIds.unrelatedRecent,
-      jobIds.userBExact,
-      jobIds.recentOnly,
+      jobIds.sameLevel2,
+      jobIds.sameLevel1,
     ]);
     assert.equal(personalized.body.data.items.some((item) => item.jobId === jobIds.draft), false);
     assert.deepEqual(personalized.body.data.items.map((item) => item.recommendationRelevance), [
       'exact_leaf',
       'title_match',
-      'same_level_2',
-      'unrelated',
-      'unrelated',
-      'unrelated',
+      'title_match',
+      'title_match',
     ]);
     assert.deepEqual(personalized.body.data.items[0].recommendationReasons, [
       { code: 'EXPECTED_JOB_EXACT_LEAF', label: '职位与期望岗位一致' },
@@ -535,15 +531,15 @@ async function main() {
     ]);
     assert.deepEqual(personalized.body.data.items[1].recommendationReasons, [
       { code: 'EXPECTED_JOB_TITLE_MATCH', label: '职位名称与期望匹配' },
-      { code: 'EXPECTED_CITY_PROVINCE', label: '工作地点位于期望省份' },
+      { code: 'EXPECTED_CITY_EXACT', label: '工作城市符合期望' },
     ]);
     assert.deepEqual(personalized.body.data.items[2].recommendationReasons, [
-      { code: 'EXPECTED_JOB_SAME_LEVEL_2', label: '职位与期望同细分方向' },
+      { code: 'EXPECTED_JOB_TITLE_MATCH', label: '职位名称与期望匹配' },
       { code: 'EXPECTED_CITY_EXACT', label: '工作城市符合期望' },
     ]);
     assert.match(personalized.body.data.items[0].distanceText ?? '', /^\d+(\.\d+)?(米|千米)$/);
-    assert.equal(personalized.body.data.items[1]?.jobId, jobIds.sameLevel1);
-    assert.equal(personalized.body.data.items[3]?.jobId, jobIds.unrelatedRecent);
+    assert.equal(personalized.body.data.items[1]?.jobId, jobIds.unrelatedRecent);
+    assert.equal(personalized.body.data.items[3]?.jobId, jobIds.sameLevel1);
 
     const secondPage = await request<ApiSuccess<PublicJobListResponse> | ApiFailure>(
       runtime.baseUrl,
@@ -551,9 +547,9 @@ async function main() {
       { headers: authHeaders(sessionA.token, sessionA.userId) },
     );
     assert.equal(secondPage.status, 200, JSON.stringify(secondPage.body));
-    assert.deepEqual(secondPage.body.data.items.map((item) => item.jobId), [jobIds.sameLevel2, jobIds.unrelatedRecent]);
-    assert.equal(secondPage.body.data.pagination.totalItems, 6);
-    assert.equal(secondPage.body.data.pagination.totalPages, 3);
+    assert.deepEqual(secondPage.body.data.items.map((item) => item.jobId), [jobIds.sameLevel2, jobIds.sameLevel1]);
+    assert.equal(secondPage.body.data.pagination.totalItems, 4);
+    assert.equal(secondPage.body.data.pagination.totalPages, 2);
 
     const comboPage = await request<ApiSuccess<PublicJobListResponse> | ApiFailure>(
       runtime.baseUrl,
@@ -565,6 +561,34 @@ async function main() {
     assert.equal(comboPage.status, 200, JSON.stringify(comboPage.body));
     assert.deepEqual(comboPage.body.data.items.map((item) => item.jobId), []);
     assert.equal(comboPage.body.data.pagination.totalItems, 1);
+
+    const latestPage = await request<ApiSuccess<PublicJobListResponse> | ApiFailure>(
+      runtime.baseUrl,
+      `/api/v1/miniapp/jobs?sort=latest&keyword=${encodeURIComponent(titlePrefix)}&page=1&pageSize=7`,
+      { headers: authHeaders(sessionA.token, sessionA.userId) },
+    );
+    assert.equal(latestPage.status, 200, JSON.stringify(latestPage.body));
+    assert.deepEqual(latestPage.body.data.items.map((item) => item.jobId), [
+      jobIds.unrelatedRecent,
+      jobIds.exact,
+      jobIds.sameLevel1,
+      jobIds.sameLevel2,
+    ]);
+    assert.equal(latestPage.body.data.pagination.totalItems, 4);
+
+    const nearbyPage = await request<ApiSuccess<PublicJobListResponse> | ApiFailure>(
+      runtime.baseUrl,
+      `/api/v1/miniapp/jobs?sort=nearby&keyword=${encodeURIComponent(titlePrefix)}&page=1&pageSize=7`,
+      { headers: authHeaders(sessionA.token, sessionA.userId) },
+    );
+    assert.equal(nearbyPage.status, 200, JSON.stringify(nearbyPage.body));
+    assert.deepEqual(nearbyPage.body.data.items.map((item) => item.jobId), [
+      jobIds.unrelatedRecent,
+      jobIds.exact,
+      jobIds.sameLevel1,
+      jobIds.sameLevel2,
+    ]);
+    assert.equal(nearbyPage.body.data.pagination.totalItems, 4);
 
     const noExpectation = await request<ApiSuccess<PublicJobListResponse> | ApiFailure>(
       runtime.baseUrl,
@@ -582,7 +606,7 @@ async function main() {
       { headers: authHeaders(sessionA.token, sessionB.userId) },
     );
     assert.equal(forgedHeader.status, 200, JSON.stringify(forgedHeader.body));
-    assert.deepEqual(forgedHeader.body.data.items.map((item) => item.jobId), [jobIds.exact, jobIds.sameLevel1]);
+    assert.deepEqual(forgedHeader.body.data.items.map((item) => item.jobId), [jobIds.exact, jobIds.unrelatedRecent]);
 
     const sessionBPage = await request<ApiSuccess<PublicJobListResponse> | ApiFailure>(
       runtime.baseUrl,
@@ -590,7 +614,7 @@ async function main() {
       { headers: authHeaders(sessionB.token, sessionB.userId) },
     );
     assert.equal(sessionBPage.status, 200, JSON.stringify(sessionBPage.body));
-    assert.deepEqual(sessionBPage.body.data.items.map((item) => item.jobId), [jobIds.userBExact, jobIds.exact]);
+    assert.deepEqual(sessionBPage.body.data.items.map((item) => item.jobId), [jobIds.userBExact]);
   } finally {
     await runtime.prisma.job.deleteMany({ where: { id: { contains: suffix } } });
     await runtime.prisma.miniappJobExpectation.deleteMany({ where: { userId: { in: Object.values(userIds) } } });
