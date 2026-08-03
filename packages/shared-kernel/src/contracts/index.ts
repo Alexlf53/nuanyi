@@ -1688,7 +1688,7 @@ export interface InterviewStatusHistoryDto {
   fromStatus?: InterviewStatus;
   toStatus: InterviewStatus;
   sourceType: 'candidate' | 'enterprise' | 'platform' | 'system';
-  operatorId?: string;
+  operatorName?: string;
   remark?: string;
   createdAt: string;
 }

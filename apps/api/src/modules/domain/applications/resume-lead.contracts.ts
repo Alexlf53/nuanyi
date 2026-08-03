@@ -107,6 +107,7 @@ export interface InterviewStatusHistoryRecord {
   toStatus: InterviewStatus;
   sourceType: 'candidate' | 'enterprise' | 'platform' | 'system';
   operatorId?: string;
+  operatorName?: string;
   remark?: string;
   createdAt: string;
 }
