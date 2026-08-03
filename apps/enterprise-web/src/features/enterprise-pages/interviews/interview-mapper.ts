@@ -14,11 +14,7 @@ import type {
   InterviewRecord,
   InterviewTimelineItem,
 } from './interview-contract';
-import {
-  getInterviewApiFieldGapPolicy,
-  isExceptionInterviewStatus,
-  isPendingInterviewDisplayStatus,
-} from './interview-policy';
+import { getInterviewApiFieldGapPolicy } from './interview-policy';
 
 export function fromEnterpriseInterviewListItemDto(dto: EnterpriseInterviewListItemDto): InterviewRecord {
   const interviewId = dto.interviewId;
@@ -84,44 +80,6 @@ export function fromEnterpriseInterviewDetailDto(dto: EnterpriseInterviewDetailD
       ? dto.statusHistory.map(fromInterviewStatusHistoryDto)
       : [],
   };
-}
-
-export function matchesInterviewQuery(record: InterviewRecord, query: InterviewListQuery): boolean {
-  const keyword = query.keyword?.trim();
-  const matchesKeyword = keyword
-    ? [record.candidateName, record.jobTitle, record.owner].some((value) => value.includes(keyword))
-    : true;
-  const matchesStatus = query.status && query.status !== 'all' ? matchesInterviewDisplayStatus(record.status, query.status) : true;
-  const matchesMethod = query.method && query.method !== 'all' ? record.method === query.method : true;
-
-  return matchesKeyword && matchesStatus && matchesMethod;
-}
-
-function matchesInterviewDisplayStatus(
-  status: InterviewStatus,
-  queryStatus: NonNullable<InterviewListQuery['status']>,
-) {
-  if (queryStatus === 'pending_confirmation') {
-    return status === InterviewStatus.PendingConfirmation;
-  }
-
-  if (queryStatus === 'pending_interview') {
-    return isPendingInterviewDisplayStatus(status);
-  }
-
-  if (queryStatus === 'passed') {
-    return status === InterviewStatus.Passed;
-  }
-
-  if (queryStatus === 'not_passed') {
-    return status === InterviewStatus.NotPassed;
-  }
-
-  if (queryStatus === 'exception') {
-    return isExceptionInterviewStatus(status);
-  }
-
-  return status === queryStatus;
 }
 
 export function normalizeInterviewMethod(value: string | InterviewMethod | undefined): InterviewMethod {

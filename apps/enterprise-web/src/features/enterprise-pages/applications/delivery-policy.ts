@@ -2,6 +2,7 @@ import {
   ApplicationStatus,
   applicationStatusMeta,
   InterviewStatus,
+  interviewStatusLabelMap,
 } from '@nuanyi/shared-kernel';
 
 import type {
@@ -48,11 +49,6 @@ export function getDeliveryDisplayStatus(status: DeliveryStatus): VisibleDeliver
     case ApplicationStatus.InviteTimeout:
     case ApplicationStatus.PlatformFollowing:
       return ApplicationStatus.Viewed;
-    case ApplicationStatus.InterviewPendingUser:
-    case ApplicationStatus.InterviewAccepted:
-    case ApplicationStatus.InterviewRejected:
-    case ApplicationStatus.InterviewCompleted:
-      return ApplicationStatus.InterviewInvited;
     case ApplicationStatus.Submitted:
     case ApplicationStatus.Viewed:
     case ApplicationStatus.NotSuitable:
@@ -78,11 +74,6 @@ export function getDeliveryStatusNote(status: DeliveryStatus): string | undefine
       return '历史提醒：该记录曾因邀约超时被标记，不属于企业端新的简历匹配状态。';
     case ApplicationStatus.PlatformFollowing:
       return '平台协助提醒：该信息只作为当前记录的辅助展示。';
-    case ApplicationStatus.InterviewPendingUser:
-    case ApplicationStatus.InterviewAccepted:
-    case ApplicationStatus.InterviewRejected:
-    case ApplicationStatus.InterviewCompleted:
-      return '历史兼容：邀约后的确认/结果属于面试状态，企业端简历匹配状态统一展示为“已邀约面试”。';
     default:
       return undefined;
   }
@@ -121,10 +112,6 @@ export function getDeliveryActionAvailability(
         invite_interview: { enabled: false, reason: '请先恢复为可继续处理的简历匹配状态' },
       };
     case ApplicationStatus.InterviewInvited:
-    case ApplicationStatus.InterviewPendingUser:
-    case ApplicationStatus.InterviewAccepted:
-    case ApplicationStatus.InterviewRejected:
-    case ApplicationStatus.InterviewCompleted:
       return {
         mark_viewed: { enabled: false, reason: '已进入面试阶段，请在面试流程中继续处理' },
         mark_not_suitable: { enabled: false, reason: '已进入面试阶段，请在面试流程中继续处理' },
@@ -159,33 +146,8 @@ export function getDeliveryActionAvailability(
   }
 }
 
-export function getInterviewStatusLabelForDisplay(status: ApplicationStatus | InterviewStatus): string {
-  switch (status) {
-    case ApplicationStatus.InterviewPendingUser:
-      return '待确认';
-    case ApplicationStatus.InterviewAccepted:
-      return '待面试';
-    case ApplicationStatus.InterviewRejected:
-      return '异常';
-    case ApplicationStatus.InterviewCompleted:
-      return '待面试';
-    case InterviewStatus.PendingConfirmation:
-      return '待确认';
-    case InterviewStatus.Accepted:
-    case InterviewStatus.PendingInterview:
-    case InterviewStatus.Completed:
-      return '待面试';
-    case InterviewStatus.Passed:
-      return '通过';
-    case InterviewStatus.NotPassed:
-      return '未通过';
-    case InterviewStatus.Rejected:
-    case InterviewStatus.Cancelled:
-    case InterviewStatus.Expired:
-      return '异常';
-    default:
-      return '状态待确认';
-  }
+export function getInterviewStatusLabelForDisplay(status: InterviewStatus): string {
+  return interviewStatusLabelMap[status];
 }
 
 export function getDeliveryInterviewStateForDisplay(
@@ -199,16 +161,5 @@ export function getDeliveryInterviewStateForDisplay(
     };
   }
 
-  switch (status) {
-    case ApplicationStatus.InterviewPendingUser:
-    case ApplicationStatus.InterviewAccepted:
-    case ApplicationStatus.InterviewRejected:
-    case ApplicationStatus.InterviewCompleted:
-      return {
-        label: getInterviewStatusLabelForDisplay(status),
-        source: 'application',
-      };
-    default:
-      return undefined;
-  }
+  return undefined;
 }

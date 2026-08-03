@@ -72,11 +72,7 @@ export function buildEnterpriseInterviewApiListQuery(query: InterviewListQuery):
   });
 
   appendTrimmedQueryParam(queryParams, 'keyword', query.keyword);
-  if (query.status === 'exception' || query.statusGroup === 'exception') {
-    queryParams.set('statusGroup', 'exception');
-  } else {
-    appendSelectQueryParam(queryParams, 'status', query.status);
-  }
+  appendSelectQueryParam(queryParams, 'status', query.status);
   appendSelectQueryParam(queryParams, 'method', query.method);
 
   return queryParams;

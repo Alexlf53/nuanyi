@@ -1,7 +1,7 @@
 import { VideoCameraOutlined } from '@ant-design/icons';
 import { Button, Empty, Form, Input, Select, Space, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import type { EnterpriseInterviewStatusCountsDto } from '@nuanyi/shared-kernel';
+import { InterviewStatus, type EnterpriseInterviewStatusCountsDto } from '@nuanyi/shared-kernel';
 
 import {
   getInterviewActionDescriptors,
@@ -22,20 +22,21 @@ import {
 import { EnterpriseSearchCard } from '../filters/enterprise-search-card';
 
 export const interviewInitialQuery: InterviewListQuery = {
-  status: 'pending_interview',
+  status: 'all',
   method: 'all',
 };
 
-export type InterviewStatusTabKey = 'all' | 'pending_confirmation' | 'pending_interview' | 'passed' | 'not_passed' | 'exception';
+export type InterviewStatusTabKey = 'all' | InterviewStatus;
 
 export function buildInterviewStatusTabItems(statusCounts: EnterpriseInterviewStatusCountsDto) {
   const labels: Array<[InterviewStatusTabKey, string]> = [
     ['all', '全部'],
-    ['pending_confirmation', '待确认'],
-    ['pending_interview', '待面试'],
-    ['passed', '面试通过'],
-    ['not_passed', '面试不通过'],
-    ['exception', '异常'],
+    [InterviewStatus.PendingConfirmation, '待确认'],
+    [InterviewStatus.Accepted, '已接受'],
+    [InterviewStatus.Rejected, '已拒绝'],
+    [InterviewStatus.Cancelled, '已取消'],
+    [InterviewStatus.Passed, '面试通过'],
+    [InterviewStatus.NotPassed, '暂未通过'],
   ];
 
   return labels.map(([key, label]) => ({

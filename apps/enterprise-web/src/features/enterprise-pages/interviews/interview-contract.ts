@@ -9,8 +9,7 @@ export interface EnterpriseInterviewSessionContext {
 
 export interface InterviewListQuery {
   keyword?: string;
-  status?: InterviewStatus | 'all' | 'pending_confirmation' | 'pending_interview' | 'passed' | 'not_passed' | 'exception';
-  statusGroup?: 'exception';
+  status?: InterviewStatus | 'all';
   method?: InterviewMethod | 'all';
   page?: number;
   pageSize?: number;
@@ -40,8 +39,6 @@ export interface InterviewRecord {
 
 export type InterviewActionKey =
   | 'cancel_invitation'
-  | 'mark_pending_interview'
-  | 'mark_completed'
   | 'mark_passed'
   | 'mark_not_passed'
   | 'reinvite';
@@ -74,25 +71,12 @@ export interface InterviewResultFormValues {
   remark?: string;
 }
 
-export interface InterviewReinviteFormGapPolicy {
-  mode: 'minimal_api_compatible';
-  summary: string;
-  specPath: string;
-}
-
 export interface InterviewStatusPresentation {
   label: string;
   description: string;
   tone: StatusTone;
   tagColor: string;
   badgeStatus: 'success' | 'processing' | 'default' | 'error' | 'warning';
-}
-
-export interface InterviewSummaryMetric {
-  key: 'today' | 'pending_confirmation' | 'pending_interview' | 'passed' | 'not_passed' | 'exception';
-  title: string;
-  value: number;
-  suffix: string;
 }
 
 export interface InterviewTimelineItem {

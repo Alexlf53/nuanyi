@@ -44,7 +44,7 @@ function toEnterpriseWorkbenchSummaryViewModel(
     + summary.applications.viewedCount;
   const pendingInterviews =
     summary.interviews.pendingConfirmationCount
-    + summary.interviews.pendingInterviewCount;
+    + summary.interviews.acceptedCount;
 
   return {
     raw: summary,

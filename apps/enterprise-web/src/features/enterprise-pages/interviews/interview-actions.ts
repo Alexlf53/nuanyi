@@ -19,8 +19,6 @@ import {
 
 const interviewActionEndpointMap: Record<ExecutableInterviewActionKey, string> = {
   cancel_invitation: 'cancel',
-  mark_pending_interview: 'mark-pending-interview',
-  mark_completed: 'complete',
   mark_passed: 'mark-passed',
   mark_not_passed: 'mark-not-passed',
   reinvite: 'reinvite',
@@ -28,8 +26,6 @@ const interviewActionEndpointMap: Record<ExecutableInterviewActionKey, string> =
 
 const interviewActionSuccessMessageMap: Record<ExecutableInterviewActionKey, string> = {
   cancel_invitation: '已取消邀约',
-  mark_pending_interview: '已转为待面试',
-  mark_completed: '已通过兼容结果入口完成记录',
   mark_passed: '已记录为面试通过',
   mark_not_passed: '已记录为暂未通过',
   reinvite: '已再次发起面试邀约',
@@ -37,8 +33,6 @@ const interviewActionSuccessMessageMap: Record<ExecutableInterviewActionKey, str
 
 const interviewActionRefreshWarningMessageMap: Record<ExecutableInterviewActionKey, string> = {
   cancel_invitation: '已取消邀约，但列表刷新失败，请稍后重试',
-  mark_pending_interview: '已转为待面试，但列表刷新失败，请稍后重试',
-  mark_completed: '已通过兼容结果入口完成记录，但列表刷新失败，请稍后重试',
   mark_passed: '已记录为面试通过，但列表刷新失败，请稍后重试',
   mark_not_passed: '已记录为暂未通过，但列表刷新失败，请稍后重试',
   reinvite: '已再次发起面试邀约，但列表刷新失败，请稍后重试',
@@ -176,7 +170,7 @@ function buildInterviewActionRequestBody(
   actionKey: ExecutableInterviewActionKey,
   formValues?: InterviewResultFormValues,
 ): InterviewActionRequestDto {
-  if (actionKey === 'mark_passed' || actionKey === 'mark_not_passed' || actionKey === 'mark_completed') {
+  if (actionKey === 'mark_passed' || actionKey === 'mark_not_passed') {
     return {
       remark: formValues?.remark?.trim() || undefined,
     };

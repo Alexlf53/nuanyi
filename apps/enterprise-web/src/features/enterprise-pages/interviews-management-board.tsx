@@ -39,6 +39,7 @@ import {
   interviewInitialQuery,
   renderInterviewFilterForm,
   renderInterviewTableEmpty,
+  type InterviewStatusTabKey,
 } from './interviews/interviews-management-board.config';
 import { buildInterviewActionStateKey } from './interviews/interview-action-row';
 import { InterviewDetailSections } from './interviews/interview-detail-sections';
@@ -48,6 +49,7 @@ import { InterviewStatusPanel } from './interviews/interview-status-panel';
 import { normalizeEnterpriseListFilter, resetEnterpriseListFilter } from './filters/enterprise-list-filter-adapter';
 import { useEnterpriseListRequestSequence } from './list-request-sequence';
 import { interviewStatusLabelMap, interviewStatusMeta } from '@nuanyi/shared-kernel';
+import { InterviewStatus } from '@nuanyi/shared-kernel';
 import {
   getTalentSearchResume,
   type TalentSearchResumeRecord,
@@ -208,8 +210,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   async function refreshInterviewsAndDetail(nextInterviewId?: string) {
     const currentQuery: InterviewListQuery = normalizeEnterpriseListFilter({
       keyword: queryForm.getFieldValue('keyword')?.trim(),
-      status: submittedQuery.statusGroup ? undefined : submittedQuery.status ?? 'pending_interview',
-      statusGroup: submittedQuery.statusGroup,
+      status: submittedQuery.status ?? 'all',
       method: queryForm.getFieldValue('method') ?? 'all',
       page: pageInfo.page,
       pageSize: pageInfo.pageSize,
@@ -342,8 +343,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   async function handleSearch(values: InterviewListQuery) {
     await loadInterviews(normalizeEnterpriseListFilter({
       keyword: values.keyword?.trim(),
-      status: submittedQuery.statusGroup ? undefined : submittedQuery.status ?? 'pending_interview',
-      statusGroup: submittedQuery.statusGroup,
+      status: submittedQuery.status ?? 'all',
       method: values.method ?? 'all',
       page: 1,
       pageSize: pageInfo.pageSize,
@@ -356,19 +356,9 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
   }
 
   async function handleStatusTabChange(status: string) {
-    if (status === 'exception') {
-      await loadInterviews({
-        ...submittedQuery,
-        status: undefined,
-        statusGroup: 'exception',
-        page: 1,
-      });
-      return;
-    }
     await loadInterviews({
       ...submittedQuery,
-      status: status as InterviewListQuery['status'],
-      statusGroup: undefined,
+      status: toInterviewStatusTabKey(status),
       page: 1,
     });
   }
@@ -387,7 +377,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
           {statusCounts ? (
             <Tabs
               className="enterprise-list-tabs"
-              activeKey={submittedQuery.statusGroup === 'exception' ? 'exception' : submittedQuery.status ?? 'pending_interview'}
+              activeKey={submittedQuery.status ?? 'all'}
               items={buildInterviewStatusTabItems(statusCounts)}
               onChange={(key) => void handleStatusTabChange(key)}
               style={{ marginBottom: 16 }}
@@ -505,4 +495,24 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
       </Modal>
     </>
   );
+}
+
+function toInterviewStatusTabKey(value: string): InterviewStatusTabKey {
+  switch (value) {
+    case 'all':
+    case 'pending_confirmation':
+      return InterviewStatus.PendingConfirmation;
+    case 'accepted':
+      return InterviewStatus.Accepted;
+    case 'rejected':
+      return InterviewStatus.Rejected;
+    case 'cancelled':
+      return InterviewStatus.Cancelled;
+    case 'passed':
+      return InterviewStatus.Passed;
+    case 'not_passed':
+      return InterviewStatus.NotPassed;
+    default:
+      throw new Error('无效的面试状态筛选');
+  }
 }
