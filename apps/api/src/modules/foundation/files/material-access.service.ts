@@ -41,6 +41,19 @@ export class MaterialAccessService {
     });
   }
 
+  async resolveControlledThumbnailRoute(request: MaterialAccessRouteRequest, width: 128 | 256): Promise<MaterialAccessResolvedRoute> {
+    const decision = await this.policyService.assertCanAccess(request);
+    if (!decision.material) {
+      throw createAuthHttpException(403, 'MATERIAL_ACCESS_PROVIDER_UNCONFIGURED', '材料安全访问服务尚未配置');
+    }
+    const stored = await this.devStorage.readThumbnailByFileId(decision.material.materialId, width);
+    if (stored) return { mode: 'content', bytes: stored.bytes, mimeType: stored.mimeType };
+    throw new NotFoundException({
+      success: false,
+      error: { code: 'MATERIAL_THUMBNAIL_NOT_FOUND', message: '材料缩略图不存在' },
+    });
+  }
+
   async resolvePublishedCompanyAlbumFile(input: { fileId: string }): Promise<MaterialAccessResolvedRoute> {
     return this.resolvePublishedCompanyFile(input.fileId);
   }
@@ -136,5 +149,11 @@ export class MaterialAccessService {
     const material = await this.devStorage.readByFileId(fileId);
     if (!material) throw new NotFoundException({ success: false, error: { code: 'MATERIAL_DEV_FILE_NOT_FOUND', message: '开发态材料不存在' } });
     return material;
+  }
+
+  async readDevMaterialThumbnail(fileId: string, width: 128 | 256) {
+    const thumbnail = await this.devStorage.readThumbnailByFileId(fileId, width);
+    if (!thumbnail) throw new NotFoundException({ success: false, error: { code: 'MATERIAL_THUMBNAIL_NOT_FOUND', message: '材料缩略图不存在' } });
+    return thumbnail;
   }
 }

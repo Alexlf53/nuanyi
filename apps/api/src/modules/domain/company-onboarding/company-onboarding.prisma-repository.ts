@@ -30,6 +30,9 @@ interface CompanyOnboardingPrismaTransaction {
     findUnique(args: Record<string, unknown>): Promise<PrismaFileRow | null>;
     findMany(args: Record<string, unknown>): Promise<PrismaFileRow[]>;
   };
+  materialThumbnail: {
+    findMany(args: Record<string, unknown>): Promise<PrismaMaterialThumbnailRow[]>;
+  };
   companyOnboardingAuditHistory: {
     create(args: Record<string, unknown>): Promise<unknown>;
     findMany(args: Record<string, unknown>): Promise<Array<PrismaCompanyOnboardingAuditHistoryRow>>;
@@ -93,6 +96,11 @@ interface PrismaFileRow {
   createdAt: Date;
 }
 
+interface PrismaMaterialThumbnailRow {
+  fileId: string;
+  width: number;
+}
+
 interface PrismaCompanyOnboardingAuditHistoryRow {
   auditTaskId: string;
   uniqueKey: string;
@@ -146,6 +154,10 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
       ? await this.prisma.file.findMany({ where: { id: { in: logoFileIds } } })
       : [];
     const logoFileById = new Map(logoFiles.map((file) => [file.id, file]));
+    const logoThumbnails = logoFileIds.length > 0
+      ? await this.prisma.materialThumbnail.findMany({ where: { fileId: { in: logoFileIds }, width: { in: [128, 256] } }, select: { fileId: true, width: true } })
+      : [];
+    const logoThumbnailWidthsByFileId = toThumbnailWidthsByFileId(logoThumbnails);
     const tasks = taskRows.map((row) => {
       const task = this.toTaskWithoutFiles(row);
       return {
@@ -153,7 +165,7 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
         company: {
           ...task.company,
           logoFile: row.logoFileId
-            ? this.toCompanyFileAsset(logoFileById.get(row.logoFileId) ?? null, row.companyId, 'company_logo')
+            ? this.toCompanyFileAsset(logoFileById.get(row.logoFileId) ?? null, row.companyId, 'company_logo', logoThumbnailWidthsByFileId.get(row.logoFileId))
             : null,
         },
       };
@@ -450,6 +462,7 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
     file: PrismaFileRow | null,
     companyId: string,
     purpose: 'business_license' | 'company_logo',
+    thumbnailWidths: Set<number> = new Set(),
   ): FileAssetDto {
     if (!file || file.ownerType !== 'company' || file.ownerId !== companyId || file.purpose !== purpose) {
       throw new CompanyOnboardingDomainError(
@@ -464,6 +477,8 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
       mimeType: file.mimeType ?? undefined,
       fileSize: file.fileSize ?? undefined,
       createdAt: file.createdAt.toISOString(),
+      ...(purpose === 'company_logo' && thumbnailWidths.has(128) ? { thumbnail128Url: `/api/v1/materials/${encodeURIComponent(file.id)}/company/thumbnail/128` } : {}),
+      ...(purpose === 'company_logo' && thumbnailWidths.has(256) ? { thumbnail256Url: `/api/v1/materials/${encodeURIComponent(file.id)}/company/thumbnail/256` } : {}),
     };
   }
 
@@ -513,18 +528,31 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
         : null,
       task.logoFileId ? this.prisma.file.findUnique({ where: { id: task.logoFileId } }) : null,
     ]);
+    const logoThumbnailRows = task.logoFileId
+      ? await this.prisma.materialThumbnail.findMany({ where: { fileId: task.logoFileId, width: { in: [128, 256] } }, select: { fileId: true, width: true } })
+      : [];
     const mapped = this.toTaskWithoutFiles(task);
     return {
       ...mapped,
       company: {
         ...mapped.company,
-        logoFile: task.logoFileId ? this.toCompanyFileAsset(logoFile, task.companyId, 'company_logo') : null,
+        logoFile: task.logoFileId ? this.toCompanyFileAsset(logoFile, task.companyId, 'company_logo', toThumbnailWidthsByFileId(logoThumbnailRows).get(task.logoFileId)) : null,
         businessLicenseFile: task.businessLicenseFileId
           ? this.toCompanyFileAsset(businessLicenseFile, task.companyId, 'business_license')
           : null,
       },
     };
   }
+}
+
+function toThumbnailWidthsByFileId(rows: PrismaMaterialThumbnailRow[]): Map<string, Set<number>> {
+  const result = new Map<string, Set<number>>();
+  for (const row of rows) {
+    const widths = result.get(row.fileId) ?? new Set<number>();
+    widths.add(row.width);
+    result.set(row.fileId, widths);
+  }
+  return result;
 }
 
 function createAdminListWhere(query: Omit<CompanyOnboardingAdminListQuery, 'page' | 'pageSize'>): Record<string, unknown> {

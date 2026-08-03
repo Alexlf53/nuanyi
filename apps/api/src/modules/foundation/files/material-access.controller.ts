@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, Headers, Inject, Param, Post, Req, Res } from '@nestjs/common';
+import { BadRequestException, Controller, Delete, Get, Headers, Inject, Param, Post, Req, Res } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../common/dto/api-response.dto';
 import { AdminSessionService } from '../auth/admin-session.service';
 import { EnterpriseSessionService } from '../auth/enterprise-session.service';
@@ -103,6 +103,26 @@ export class MaterialAccessController {
     this.writeResolvedMaterial(response, resolved);
   }
 
+  @Get(':materialId/company/thumbnail/:width')
+  @AllowUnverifiedEnterprise()
+  @RequireRoutePermission('enterprise.companyMaterials.read')
+  async getCompanyProfileThumbnail(
+    @Param('materialId') materialId: string,
+    @Param('width') width: string,
+    @Req() request: { requestContext: RequestContext },
+    @Res() response: RedirectResponse,
+  ): Promise<void> {
+    const session = this.enterpriseSessionService.fromRequestContext(request.requestContext);
+    const resolved = await this.materialAccessService.resolveControlledThumbnailRoute({
+      materialId,
+      actorId: session.accountId ?? session.companyId,
+      actorType: 'enterprise_account',
+      source: 'enterprise',
+      companyId: session.companyId,
+    }, parseThumbnailWidth(width));
+    this.writeResolvedMaterial(response, resolved);
+  }
+
   @Post('uploads/dev/:userId/:fileName')
   async uploadDevMaterial(
     @Param('userId') userId: string,
@@ -131,6 +151,12 @@ export class MaterialAccessController {
     response.setHeader?.('content-length', resolved.bytes.length);
     response.send?.(resolved.bytes);
   }
+}
+
+function parseThumbnailWidth(value: string): 128 | 256 {
+  if (value === '128') return 128;
+  if (value === '256') return 256;
+  throw new BadRequestException('材料缩略图尺寸无效');
 }
 
 async function readRequestBytes(request: AsyncIterable<Buffer | string> | undefined): Promise<Buffer> {

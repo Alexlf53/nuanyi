@@ -12,6 +12,8 @@ type PublicCompanyDetail = {
   companyId: string;
   logoFileId?: string;
   logoReadUrl?: string;
+  logoThumbnail128Url?: string;
+  logoThumbnail256Url?: string;
 };
 
 type ApiError = { success: false; error: { code: string } };
@@ -98,7 +100,7 @@ async function main() {
   const runtime = await boot();
 
   try {
-    const logoBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+    const logoBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
     const logo = await createStoredCompanyFile(runtime, companyId, 'company_logo', logoBytes);
     const invalidMaterial = await createStoredCompanyFile(runtime, invalidMaterialCompanyId, 'business_license', logoBytes);
     const pendingLogo = await createStoredCompanyFile(runtime, pendingCompanyId, 'company_logo', logoBytes);
@@ -111,10 +113,19 @@ async function main() {
     assert.equal(detail.status, 200, JSON.stringify(detail.body));
     assert.equal(detail.body.data.logoFileId, logo.fileId);
     assert.equal(detail.body.data.logoReadUrl, `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}/logo/file`);
+    assert.equal(detail.body.data.logoThumbnail128Url, `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}/logo/thumbnail/128`);
+    assert.equal(detail.body.data.logoThumbnail256Url, `/api/v1/miniapp/companies/${encodeURIComponent(companyId)}/logo/thumbnail/256`);
     const logoRead = await fetch(`${runtime.baseUrl}${detail.body.data.logoReadUrl}`);
     assert.equal(logoRead.status, 200);
     assert.equal(logoRead.headers.get('content-type'), 'image/png');
     assert.deepEqual(Buffer.from(await logoRead.arrayBuffer()), logoBytes);
+    for (const width of [128, 256] as const) {
+      const thumbnail = await fetch(`${runtime.baseUrl}${detail.body.data[width === 128 ? 'logoThumbnail128Url' : 'logoThumbnail256Url']}`);
+      assert.equal(thumbnail.status, 200);
+      assert.equal(thumbnail.headers.get('content-type'), 'image/png');
+      assert.ok(Buffer.from(await thumbnail.arrayBuffer()).length > 0);
+      assert.equal(await runtime.prisma.materialThumbnail.count({ where: { fileId: logo.fileId, width } }), 1);
+    }
 
     const noLogo = await requestJson<{ success: true; data: PublicCompanyDetail }>(runtime.baseUrl, `/api/v1/miniapp/companies/${encodeURIComponent(noLogoCompanyId)}`);
     assert.equal(noLogo.status, 200, JSON.stringify(noLogo.body));
@@ -138,6 +149,9 @@ async function main() {
     await runtime.prisma.materialContent.deleteMany({ where: { fileId: { startsWith: `file-${companyId}` } } });
     await runtime.prisma.materialContent.deleteMany({ where: { fileId: { startsWith: `file-${invalidMaterialCompanyId}` } } });
     await runtime.prisma.materialContent.deleteMany({ where: { fileId: { startsWith: `file-${pendingCompanyId}` } } });
+    await runtime.prisma.materialThumbnail.deleteMany({ where: { fileId: { startsWith: `file-${companyId}` } } });
+    await runtime.prisma.materialThumbnail.deleteMany({ where: { fileId: { startsWith: `file-${invalidMaterialCompanyId}` } } });
+    await runtime.prisma.materialThumbnail.deleteMany({ where: { fileId: { startsWith: `file-${pendingCompanyId}` } } });
     await runtime.prisma.devMaterialUploadSession.deleteMany({ where: { userId: { in: [companyId, invalidMaterialCompanyId, pendingCompanyId] } } });
     await runtime.prisma.companyOnboardingAuditTask.deleteMany({ where: { companyId: { in: [companyId, noLogoCompanyId, invalidMaterialCompanyId, pendingCompanyId] } } });
     await runtime.app.close();

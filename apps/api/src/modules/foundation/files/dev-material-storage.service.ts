@@ -1,4 +1,5 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import sharp from 'sharp';
 import {
   materialUploadErrorCodes,
   miniappImageUploadMaxFileSizeBytes,
@@ -26,6 +27,7 @@ const contentValidatedMimeTypes = [
 ] as const;
 
 type ContentValidatedMimeType = (typeof contentValidatedMimeTypes)[number];
+const thumbnailWidths = [128, 256] as const;
 
 @Injectable()
 export class DevMaterialStorageService {
@@ -44,6 +46,7 @@ export class DevMaterialStorageService {
     this.assertFileSize(bytes.length);
     this.assertWritableSession(session, userId, fileName, bytes.length);
     this.assertDeclaredMimeTypeMatchesContent(session.mimeType, bytes);
+    const thumbnails = await createThumbnails(session.mimeType, bytes);
     await this.prisma.$transaction([
       this.prisma.materialContent.upsert({
         where: { fileId: session.fileId },
@@ -51,6 +54,11 @@ export class DevMaterialStorageService {
         update: { bytes, mimeType: session.mimeType ?? 'application/octet-stream' },
       }),
       this.prisma.devMaterialUploadSession.update({ where: { uploadToken }, data: { uploaded: true } }),
+      ...thumbnails.map((thumbnail) => this.prisma.materialThumbnail.upsert({
+        where: { fileId_width: { fileId: session.fileId, width: thumbnail.width } },
+        create: { fileId: session.fileId, width: thumbnail.width, bytes: thumbnail.bytes, mimeType: thumbnail.mimeType },
+        update: { bytes: thumbnail.bytes, mimeType: thumbnail.mimeType },
+      })),
     ]);
     return { ...session, uploaded: true };
   }
@@ -60,10 +68,16 @@ export class DevMaterialStorageService {
     return content ? { bytes: Buffer.from(content.bytes), mimeType: content.mimeType } : null;
   }
 
+  async readThumbnailByFileId(fileId: string, width: 128 | 256): Promise<{ bytes: Buffer; mimeType: string } | null> {
+    const thumbnail = await this.prisma.materialThumbnail.findUnique({ where: { fileId_width: { fileId, width } } });
+    return thumbnail ? { bytes: Buffer.from(thumbnail.bytes), mimeType: thumbnail.mimeType } : null;
+  }
+
   async delete(uploadToken: string): Promise<void> {
     const session = await this.readUploadSession(uploadToken);
     await this.prisma.$transaction([
       this.prisma.materialContent.deleteMany({ where: { fileId: session.fileId } }),
+      this.prisma.materialThumbnail.deleteMany({ where: { fileId: session.fileId } }),
       this.prisma.devMaterialUploadSession.delete({ where: { uploadToken } }),
     ]);
   }
@@ -136,6 +150,22 @@ export class DevMaterialStorageService {
     if (!userId.trim() || !fileName.trim() || userId.includes('/') || userId.includes('\\') || fileName.includes('/') || fileName.includes('\\')) {
       throw new NotFoundException({ success: false, error: { code: 'MATERIAL_UPLOAD_DEV_INVALID_REQUEST', message: '开发态材料上传请求无效' } });
     }
+  }
+}
+
+async function createThumbnails(mimeType: string | undefined, bytes: Buffer): Promise<Array<{ width: 128 | 256; bytes: Buffer; mimeType: string }>> {
+  if (!mimeType?.startsWith('image/')) return [];
+  try {
+    return await Promise.all(thumbnailWidths.map(async (width) => ({
+      width,
+      bytes: await sharp(bytes).resize(width, width, { fit: 'inside', withoutEnlargement: true }).toBuffer(),
+      mimeType,
+    })));
+  } catch {
+    throw new BadRequestException({
+      success: false,
+      error: { code: materialUploadErrorCodes.FileTypeInvalid, message: '上传文件类型无效' },
+    });
   }
 }
 

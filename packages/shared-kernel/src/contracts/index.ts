@@ -318,6 +318,8 @@ export interface FileReadDto {
   mimeType?: string;
   fileSize?: number;
   createdAt?: string;
+  thumbnail128Url?: string;
+  thumbnail256Url?: string;
 }
 
 /** @deprecated Use FileReadDto for API read responses. */
@@ -363,6 +365,8 @@ export interface PublicCompanyDetailContentDto {
   companyId: string;
   logoFileId?: string;
   logoReadUrl?: string;
+  logoThumbnail128Url?: string;
+  logoThumbnail256Url?: string;
   address: string;
   workSchedule: CompanyWorkScheduleDto | null;
   benefitCodes: CompanyBenefitCode[];
@@ -1400,6 +1404,8 @@ export interface MiniappProfileAvatarDto {
   mimeType: string;
   fileSize: number;
   readUrl: string;
+  thumbnail128Url: string;
+  thumbnail256Url: string;
 }
 
 export interface MiniappResumeDto {

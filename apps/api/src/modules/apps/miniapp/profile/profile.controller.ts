@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Post, Put, Req, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Inject, Param, Post, Put, Req, Res } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import {
   CommitMiniappProfileAvatarUploadRequestDto,
@@ -55,6 +55,20 @@ export class MiniappProfileController {
     response.send(file.bytes);
   }
 
+  @Get('avatar/thumbnail/:width')
+  @RequireRoutePermission('miniapp.profile.avatar.read')
+  async readAvatarThumbnail(
+    @Req() request: { requestContext: RequestContext },
+    @Param('width') width: string,
+    @Res() response: { setHeader(name: string, value: string | number): void; send(body: Buffer): void },
+  ): Promise<void> {
+    const thumbnailWidth = parseThumbnailWidth(width, '头像缩略图尺寸无效');
+    const file = await this.avatarApplicationService.readCurrentThumbnail(request.requestContext, thumbnailWidth);
+    response.setHeader('content-type', file.mimeType);
+    response.setHeader('content-length', file.bytes.length);
+    response.send(file.bytes);
+  }
+
 
   @Get('address')
   @RequireRoutePermission('miniapp.resume.current')
@@ -72,4 +86,10 @@ export class MiniappProfileController {
   ): Promise<ApiResponseDto<MiniappAddressProfileDto>> {
     return ok(await this.resumeApplicationService.saveCurrentAddressProfile({ userId: this.miniappSessionService.fromRequestContext(request.requestContext).userId }, body));
   }
+}
+
+function parseThumbnailWidth(value: string, message: string): 128 | 256 {
+  if (value === '128') return 128;
+  if (value === '256') return 256;
+  throw new BadRequestException(message);
 }

@@ -48,6 +48,8 @@ export class MiniappCompanyPublicDetailApplicationService {
       ...(logoFileId ? {
         logoFileId,
         logoReadUrl: `/api/v1/miniapp/companies/${encodeURIComponent(publicCompany.companyId)}/logo/file`,
+        logoThumbnail128Url: `/api/v1/miniapp/companies/${encodeURIComponent(publicCompany.companyId)}/logo/thumbnail/128`,
+        logoThumbnail256Url: `/api/v1/miniapp/companies/${encodeURIComponent(publicCompany.companyId)}/logo/thumbnail/256`,
       } : {}),
       address,
       workSchedule: (content?.workSchedule as unknown as CompanyWorkScheduleDto | null) ?? null,
@@ -64,6 +66,13 @@ export class MiniappCompanyPublicDetailApplicationService {
     const logoFileId = await this.findPublicLogoFileId(publicCompany);
     if (!logoFileId) throw publicCompanyNotFound();
     return this.materialAccessService.resolvePublishedCompanyLogoFile({ fileId: logoFileId });
+  }
+
+  async readLogoThumbnail(companyId: string, width: 128 | 256) {
+    const publicCompany = await this.requirePublicCompany(companyId);
+    const logoFileId = await this.findPublicLogoFileId(publicCompany);
+    if (!logoFileId) throw publicCompanyNotFound();
+    return this.materialAccessService.readDevMaterialThumbnail(logoFileId, width);
   }
 
   async readAlbumFile(companyId: string, albumItemId: string) {

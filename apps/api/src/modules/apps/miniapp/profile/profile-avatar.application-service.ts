@@ -33,7 +33,11 @@ export class MiniappProfileAvatarApplicationService {
     });
     if (!file) return null;
     const content = await this.prisma.materialContent.findUnique({ where: { fileId: file.id }, select: { fileId: true } });
-    return content ? toAvatarDto(file) : null;
+    const thumbnails = await this.prisma.materialThumbnail.findMany({
+      where: { fileId: file.id, width: { in: [128, 256] } },
+      select: { width: true },
+    });
+    return content && thumbnails.length === 2 ? toAvatarDto(file) : null;
   }
 
   async prepareUpload(
@@ -105,6 +109,7 @@ export class MiniappProfileAvatarApplicationService {
         if (previousAvatarFileIds.length > 0) {
           await tx.file.deleteMany({ where: { id: { in: previousAvatarFileIds } } });
           await tx.materialContent.deleteMany({ where: { fileId: { in: previousAvatarFileIds } } });
+          await tx.materialThumbnail.deleteMany({ where: { fileId: { in: previousAvatarFileIds } } });
           await tx.devMaterialUploadSession.deleteMany({ where: { fileId: { in: previousAvatarFileIds } } });
         }
         return currentFile;
@@ -130,6 +135,18 @@ export class MiniappProfileAvatarApplicationService {
       throw new NotFoundException({ success: false, error: { code: 'MINIAPP_PROFILE_AVATAR_NOT_FOUND', message: '头像不存在' } });
     }
     return this.materialAccessService.readDevMaterial(file.id);
+  }
+
+  async readCurrentThumbnail(requestContext: RequestContext, width: 128 | 256) {
+    const userId = this.miniappSessionService.fromRequestContext(requestContext).userId;
+    const file = await this.prisma.file.findFirst({
+      where: { ownerType: 'user', ownerId: userId, purpose: 'profile_avatar' },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!file) {
+      throw new NotFoundException({ success: false, error: { code: 'MINIAPP_PROFILE_AVATAR_NOT_FOUND', message: '头像不存在' } });
+    }
+    return this.materialAccessService.readDevMaterialThumbnail(file.id, width);
   }
 }
 
@@ -171,5 +188,7 @@ function toAvatarDto(file: { id: string; fileName: string; mimeType: string | nu
     mimeType: file.mimeType ?? '',
     fileSize: file.fileSize ?? 0,
     readUrl: '/api/v1/miniapp/profile/avatar/file',
+    thumbnail128Url: '/api/v1/miniapp/profile/avatar/thumbnail/128',
+    thumbnail256Url: '/api/v1/miniapp/profile/avatar/thumbnail/256',
   };
 }

@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Param, Query, Res } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Inject, Param, Query, Res } from '@nestjs/common';
 import type { PublicCompanyDetailContentDto } from '@nuanyi/shared-kernel';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { RequireRoutePermission } from '../../../foundation/auth/route-permission.decorator';
@@ -32,6 +32,20 @@ export class MiniappCompanyPublicDetailController {
     response.setHeader('content-type', resolved.mimeType);
     response.setHeader('content-length', resolved.bytes.length);
     response.send(resolved.bytes);
+  }
+
+  @Get(':companyId/logo/thumbnail/:width')
+  @RequireRoutePermission('miniapp.companyDetail.logoFile')
+  async logoThumbnail(
+    @Param('companyId') companyId: string,
+    @Param('width') width: string,
+    @Res() response: { setHeader(name: string, value: string | number): void; send(body: Buffer): void },
+  ): Promise<void> {
+    const thumbnailWidth = parseThumbnailWidth(width);
+    const file = await this.service.readLogoThumbnail(companyId, thumbnailWidth);
+    response.setHeader('content-type', file.mimeType);
+    response.setHeader('content-length', file.bytes.length);
+    response.send(file.bytes);
   }
 
   @Get(':companyId/album/:albumItemId/file')
@@ -74,4 +88,10 @@ export class MiniappCompanyPublicDetailController {
     response.setHeader('content-length', resolved.bytes.length);
     response.send(resolved.bytes);
   }
+}
+
+function parseThumbnailWidth(value: string): 128 | 256 {
+  if (value === '128') return 128;
+  if (value === '256') return 256;
+  throw new BadRequestException('企业 Logo 缩略图尺寸无效');
 }

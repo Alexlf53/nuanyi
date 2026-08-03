@@ -3,6 +3,7 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { NestFactory } from '@nestjs/core';
+import sharp from 'sharp';
 
 import { AppModule } from '../src/app.module';
 import { createPasswordHash } from '../src/modules/foundation/auth/auth.repository';
@@ -25,6 +26,8 @@ interface Avatar {
   mimeType: string;
   fileSize: number;
   readUrl: string;
+  thumbnail128Url: string;
+  thumbnail256Url: string;
 }
 
 interface UploadPreparation {
@@ -40,8 +43,7 @@ interface UploadPreparation {
   maxFileSizeBytes: number;
 }
 
-const pngBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-const jpegBytes = Buffer.from([255, 216, 255, 224, 0, 16, 74, 70, 73, 70]);
+const pngBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
 const webpBytes = Buffer.from([82, 73, 70, 70, 4, 0, 0, 0, 87, 69, 66, 80]);
 const pdfBytes = Buffer.from('%PDF-1.7');
 
@@ -87,6 +89,7 @@ async function createSession(prisma: PrismaService, baseUrl: string, userId: str
 }
 
 async function main() {
+  const jpegBytes = await sharp(pngBytes).jpeg().toBuffer();
   const suffix = randomUUID();
   const userA = `miniapp-avatar-a-${suffix}`;
   const userB = `miniapp-avatar-b-${suffix}`;
@@ -161,6 +164,8 @@ async function main() {
       mimeType: 'image/png',
       fileSize: pngBytes.length,
       readUrl: '/api/v1/miniapp/profile/avatar/file',
+      thumbnail128Url: '/api/v1/miniapp/profile/avatar/thumbnail/128',
+      thumbnail256Url: '/api/v1/miniapp/profile/avatar/thumbnail/256',
     });
 
     const removed = await requestJson<ApiError>(first.baseUrl, '/api/v1/miniapp/profile/avatar', {
@@ -178,6 +183,13 @@ async function main() {
     assert.equal(file.status, 200);
     assert.equal(file.headers.get('content-type'), 'image/png');
     assert.deepEqual(Buffer.from(await file.arrayBuffer()), pngBytes);
+    for (const [width, expectedContentType] of [[128, 'image/png'], [256, 'image/png']] as const) {
+      const thumbnail = await fetch(`${first.baseUrl}${committed.body.data[width === 128 ? 'thumbnail128Url' : 'thumbnail256Url']}`, { headers: headers(sessionA.token) });
+      assert.equal(thumbnail.status, 200);
+      assert.equal(thumbnail.headers.get('content-type'), expectedContentType);
+      assert.ok(Buffer.from(await thumbnail.arrayBuffer()).length > 0);
+      assert.equal(await first.prisma.materialThumbnail.count({ where: { fileId: committed.body.data.fileId, width } }), 1);
+    }
 
     const replacement = await prepareUpload(first.baseUrl, sessionA.token, 'avatar-replacement.png', pngBytes);
     const replaced = await requestJson<ApiSuccess<Avatar>>(first.baseUrl, '/api/v1/miniapp/profile/avatar', {
@@ -186,6 +198,7 @@ async function main() {
     assert.equal(replaced.status, 201, JSON.stringify(replaced.body));
     assert.equal(replaced.body.data.fileId, replacement.commitBody.fileId);
     assert.notEqual(replaced.body.data.fileId, committed.body.data.fileId);
+    assert.equal(await first.prisma.materialThumbnail.count({ where: { fileId: committed.body.data.fileId } }), 0);
     const resumeAfterReplacement = await requestJson<ApiSuccess<{ avatar: Avatar | null }>>(first.baseUrl, '/api/v1/miniapp/resume/current', {
       headers: headers(sessionA.token),
     });
@@ -221,6 +234,7 @@ async function main() {
     assert.equal(anonymousRead.status, 401);
     assert.equal(await first.prisma.file.count({ where: { id: replacement.commitBody.fileId, ownerId: userA, purpose: 'profile_avatar' } }), 1);
     assert.equal(await first.prisma.materialContent.count({ where: { fileId: replacement.commitBody.fileId } }), 1);
+    assert.equal(await first.prisma.materialThumbnail.count({ where: { fileId: replacement.commitBody.fileId } }), 2);
 
     await first.app.close();
     second = await boot();
