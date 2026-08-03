@@ -97,6 +97,10 @@
     {
       "path": "pages/applications/detail",
       "style": { "navigationBarTitleText": "投递详情", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black", "backgroundColor": "#F4F5F5" }
+    },
+    {
+      "path": "pages/applications/interview-arrangement",
+      "style": { "navigationBarTitleText": "面试安排", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black", "backgroundColor": "#F4F5F5" }
     }
   ],
   "globalStyle": {
