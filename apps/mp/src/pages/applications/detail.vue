@@ -5,11 +5,14 @@ import BottomActionBar from '@/components/BottomActionBar.vue';
 import EntityAvatar from '@/components/EntityAvatar.vue';
 import JobCard from '@/components/JobCard.vue';
 import ApplicationTimeline from '@/components/applications/ApplicationTimeline.vue';
+import InterviewArrangementDialog from '@/components/applications/InterviewArrangementDialog.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import { loadApplicationDetailWithState } from '@/adapters/application-adapter';
+import { acceptInterviewInvitation, rejectInterviewInvitation } from '@/adapters/interview-adapter';
 import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import type { ApplicationRecord, RuntimeStateCopy } from '@/types/models';
+import type { InterviewAction } from './application-detail-view';
 
 const application = ref<ApplicationRecord>();
 const { largeTextEnabled } = useLargeText();
@@ -18,6 +21,8 @@ const loadingDetail = ref(false);
 const detailNotice = ref('');
 const detailError = ref('');
 const snapshotOnly = ref(false);
+const invitationApplication = ref<ApplicationRecord>();
+const invitationActionSubmitting = ref<InterviewAction | ''>('');
 const pageTitle = computed(() => snapshotOnly.value ? '职位快照' : '投递详情');
 const jobLocationStaticMap = '/static/jobs/job-location-static-map.jpg';
 const snapshotCompanyMeta = computed(() => application.value
@@ -52,6 +57,29 @@ onLoad((query) => {
 
 function openJobSnapshot() {
   navigateToMiniappPage(`/pages/applications/detail?id=${encodeURIComponent(applicationId.value ?? '')}&view=snapshot`);
+}
+
+function openInvitation(record: ApplicationRecord) {
+  invitationApplication.value = record;
+}
+
+function closeInvitation() {
+  invitationApplication.value = undefined;
+}
+
+async function submitInvitationAction(record: ApplicationRecord, action: InterviewAction) {
+  invitationActionSubmitting.value = action;
+  const result = action === 'accept'
+    ? await acceptInterviewInvitation(record.id, record.interview?.interviewId)
+    : await rejectInterviewInvitation(record.id, record.interview?.interviewId);
+  invitationActionSubmitting.value = '';
+
+  if (result.source === 'api') {
+    closeInvitation();
+    await refreshApplicationDetail();
+  }
+
+  uni.showToast({ title: result.message, icon: 'none' });
 }
 
 async function refreshApplicationDetail(apiNotice = '') {
@@ -116,11 +144,18 @@ async function refreshApplicationDetail(apiNotice = '') {
 
       <template v-else>
         <JobCard :interactive="false" :job="application.job" />
-        <view class="application-detail__record ny-card" role="region" aria-label="投递记录">
-          <text class="ny-section-title">投递记录</text>
-          <ApplicationTimeline :timeline="application.timeline" />
+        <view class="application-detail__record ny-card" role="region" aria-label="进度时间线">
+          <ApplicationTimeline :timeline="application.timeline" @view-invitation="openInvitation(application)" />
         </view>
         <BottomActionBar aria-label="投递详情操作" primary-text="查看职位快照" @primary="openJobSnapshot" />
+        <InterviewArrangementDialog
+          v-if="invitationApplication"
+          :application="invitationApplication"
+          :submitting-action="invitationActionSubmitting"
+          @accept="submitInvitationAction(invitationApplication, 'accept')"
+          @close="closeInvitation"
+          @reject="submitInvitationAction(invitationApplication, 'reject')"
+        />
       </template>
     </template>
   </view>

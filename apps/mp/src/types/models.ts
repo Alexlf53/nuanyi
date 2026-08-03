@@ -118,6 +118,7 @@ export interface ApplicationRecord {
     statusText: string;
     sourceText: string;
     remark: string;
+    hasInvitationView?: boolean;
   }>;
   interview?: {
     interviewId?: string;
