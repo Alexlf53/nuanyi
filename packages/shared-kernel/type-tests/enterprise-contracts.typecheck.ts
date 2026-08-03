@@ -199,7 +199,7 @@ const talentKeywordSearchResponse: EnterpriseTalentKeywordSearchResponseDto = {
 
 const candidateByJobQuery: EnterpriseCandidateByJobQueryDto = {
   keyword: '客服',
-  jobId: 'job-1',
+  jobIds: ['job-1', 'job-2'],
   sort: 'match',
   page: 2,
   pageSize: '20',
@@ -234,7 +234,7 @@ const candidateByJobResponse: EnterpriseCandidateByJobListResponseDto = {
       updatedAt: '2026-07-23T10:00:00.000Z',
     },
   ],
-  activeJobId: 'job-1',
+  selectedJobIds: ['job-1', 'job-2'],
   activeSort: 'match',
 };
 

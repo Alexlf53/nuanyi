@@ -31,14 +31,15 @@ export class EnterpriseCandidateByJobApplicationService {
         items: [],
         pagination: toPageMeta(page, pageSize, 0),
         jobOptions: [],
+        selectedJobIds: [],
         activeSort: sort,
       };
     }
 
-    const activeJob = resolveActiveJob(jobOptions, query.jobId);
+    const selectedJobs = resolveSelectedJobs(jobOptions, query.jobIds);
     const result = await this.jobSearchRepository.search({
       companyId,
-      activeJob,
+      jobs: selectedJobs.length > 0 ? selectedJobs : jobOptions,
       keyword: query.keyword,
       sort,
       page,
@@ -55,7 +56,7 @@ export class EnterpriseCandidateByJobApplicationService {
       })),
       pagination: toPageMeta(page, pageSize, result.total),
       jobOptions,
-      activeJobId: activeJob.jobId,
+      selectedJobIds: selectedJobs.map((job) => job.jobId),
       activeSort: sort,
     };
   }
@@ -105,18 +106,28 @@ function normalizePositiveInteger(
   return parsed;
 }
 
-function resolveActiveJob(
+function resolveSelectedJobs(
   jobOptions: EnterpriseCandidateByJobListResponseDto['jobOptions'],
-  requestedJobId: string | undefined,
+  requestedJobIds: string | string[] | undefined,
 ) {
-  if (!requestedJobId?.trim()) {
-    return jobOptions[0]!;
+  const jobIds = requestedJobIds === undefined
+    ? []
+    : Array.isArray(requestedJobIds)
+      ? requestedJobIds
+      : [requestedJobIds];
+  if (jobIds.length === 0) {
+    return [];
   }
 
-  const matched = jobOptions.find((item) => item.jobId === requestedJobId.trim());
-  if (!matched) {
-    throw new BadRequestException('jobId 无效');
+  const selectedIds = new Set(jobIds.map((jobId) => jobId.trim()));
+  if (selectedIds.has('') || selectedIds.size !== jobIds.length) {
+    throw new BadRequestException('jobIds 无效');
   }
 
-  return matched;
+  const selectedJobs = jobOptions.filter((item) => selectedIds.has(item.jobId));
+  if (selectedJobs.length !== selectedIds.size) {
+    throw new BadRequestException('jobIds 无效');
+  }
+
+  return selectedJobs;
 }

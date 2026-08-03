@@ -42,7 +42,7 @@ export type EnterpriseCandidateByJobDetailLookup =
 
 interface CandidateJobSearchInput {
   companyId: string;
-  activeJob: EnterpriseCandidateJobOptionRecord;
+  jobs: EnterpriseCandidateJobOptionRecord[];
   keyword?: string;
   sort: 'match' | 'updated_at';
   page: number;
@@ -93,13 +93,8 @@ export class EnterpriseCandidateJobSearchRepository {
   }
 
   async search(input: CandidateJobSearchInput): Promise<{ items: EnterpriseCandidateJobMatchRow[]; total: number }> {
-    const relevance = createJobCatalogRelevanceSql(input.activeJob);
     const keywordFilter = buildKeywordFilter(input.keyword);
-    const where = Prisma.sql`
-      WHERE ${relevance} < 3
-      ${keywordFilter === Prisma.empty ? Prisma.empty : Prisma.sql`AND ${keywordFilter}`}
-    `;
-    const candidateSet = createCandidateJobMatchSetSql(relevance, where);
+    const candidateSet = createCandidateJobMatchSetSql(input.jobs, keywordFilter);
     const matchScore = createJobCatalogMatchScoreSql(Prisma.raw('"relevanceRank"'));
     const order = Prisma.sql`${matchScore} DESC, "updatedAt" DESC, "candidateId" ASC`;
 
@@ -112,6 +107,9 @@ export class EnterpriseCandidateJobSearchRepository {
         candidateJobCatalogLeafId: string;
         candidateJobCatalogLevel1Name: string;
         candidateJobCatalogLevel2Name: string;
+        matchedJobCatalogLeafId: string;
+        matchedJobCatalogLevel1Name: string;
+        matchedJobCatalogLevel2Name: string;
       }>>(Prisma.sql`
         ${candidateSet}
         SELECT
@@ -142,7 +140,11 @@ export class EnterpriseCandidateJobSearchRepository {
         resume: row.resume,
         updatedAt: row.updatedAt.toISOString(),
         matchScore: Number(row.matchScore),
-        matchType: getRelatedJobCatalogRelevanceLevel(row, input.activeJob),
+        matchType: getRelatedJobCatalogRelevanceLevel(row, {
+          jobCatalogLeafId: row.matchedJobCatalogLeafId,
+          jobCatalogLevel1Name: row.matchedJobCatalogLevel1Name,
+          jobCatalogLevel2Name: row.matchedJobCatalogLevel2Name,
+        }),
       })),
       total: Number(count[0]?.total ?? 0),
     };
@@ -236,22 +238,13 @@ function createJobCatalogMatchScoreSql(relevance: Prisma.Sql) {
   return Prisma.sql`CASE ${relevance} WHEN 0 THEN 3 WHEN 1 THEN 2 WHEN 2 THEN 1 ELSE 0 END`;
 }
 
-function createCandidateJobMatchSetSql(relevance: Prisma.Sql, where: Prisma.Sql) {
+function createCandidateJobMatchSetSql(
+  jobs: EnterpriseCandidateJobOptionRecord[],
+  keywordFilter: Prisma.Sql,
+) {
   return Prisma.sql`
     WITH candidate_matches AS (
-      SELECT
-        cp."userId" AS "candidateId",
-        cp.resume,
-        cp."updatedAt" AS "updatedAt",
-        expectation.id AS "expectationId",
-        ${relevance} AS "relevanceRank",
-        expectation."jobCatalogLeafId" AS "candidateJobCatalogLeafId",
-        leaf."level1Name" AS "candidateJobCatalogLevel1Name",
-        leaf."level2Name" AS "candidateJobCatalogLevel2Name"
-      FROM candidate_profiles cp
-      JOIN "miniapp_job_expectations" expectation ON expectation."userId" = cp."userId" AND expectation."isCurrent" = true
-      JOIN "job_catalog_leaves" leaf ON leaf.id = expectation."jobCatalogLeafId"
-      ${where}
+      ${Prisma.join(jobs.map((job) => createCandidateJobMatchSelectSql(job, keywordFilter)), ' UNION ALL ')}
     ), ranked_candidates AS (
       SELECT *, ROW_NUMBER() OVER (
         PARTITION BY "candidateId"
@@ -259,6 +252,32 @@ function createCandidateJobMatchSetSql(relevance: Prisma.Sql, where: Prisma.Sql)
       ) AS "candidateRank"
       FROM candidate_matches
     )
+  `;
+}
+
+function createCandidateJobMatchSelectSql(
+  job: EnterpriseCandidateJobOptionRecord,
+  keywordFilter: Prisma.Sql,
+) {
+  const relevance = createJobCatalogRelevanceSql(job);
+  return Prisma.sql`
+    SELECT
+      cp."userId" AS "candidateId",
+      cp.resume,
+      cp."updatedAt" AS "updatedAt",
+      expectation.id AS "expectationId",
+      ${relevance} AS "relevanceRank",
+      expectation."jobCatalogLeafId" AS "candidateJobCatalogLeafId",
+      leaf."level1Name" AS "candidateJobCatalogLevel1Name",
+      leaf."level2Name" AS "candidateJobCatalogLevel2Name",
+      ${job.jobCatalogLeafId} AS "matchedJobCatalogLeafId",
+      ${job.jobCatalogLevel1Name} AS "matchedJobCatalogLevel1Name",
+      ${job.jobCatalogLevel2Name} AS "matchedJobCatalogLevel2Name"
+    FROM candidate_profiles cp
+    JOIN "miniapp_job_expectations" expectation ON expectation."userId" = cp."userId" AND expectation."isCurrent" = true
+    JOIN "job_catalog_leaves" leaf ON leaf.id = expectation."jobCatalogLeafId"
+    WHERE ${relevance} < 3
+    ${keywordFilter === Prisma.empty ? Prisma.empty : Prisma.sql`AND ${keywordFilter}`}
   `;
 }
 

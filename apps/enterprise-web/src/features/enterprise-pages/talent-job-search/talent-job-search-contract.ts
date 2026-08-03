@@ -4,7 +4,9 @@ import type {
   EnterpriseCandidateByJobQueryDto,
 } from '@nuanyi/shared-kernel';
 
-export type TalentJobSearchQuery = EnterpriseCandidateByJobQueryDto;
+export type TalentJobSearchQuery = Omit<EnterpriseCandidateByJobQueryDto, 'jobIds'> & {
+  jobIds?: string[];
+};
 export interface TalentJobSearchRecord {
   candidateId: string;
   candidateName: string;
@@ -24,6 +26,6 @@ export interface TalentJobSearchResult {
   total: number;
   totalPages: number;
   jobOptions: EnterpriseCandidateByJobOptionDto[];
-  activeJobId?: string;
+  selectedJobIds: string[];
   activeSort: 'match' | 'updated_at';
 }
