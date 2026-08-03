@@ -1,6 +1,7 @@
 import { loadRecordDataWithState } from './application-adapter';
 import { loadMessagesWithState } from './message-adapter';
-import { InterviewStatus, interviewStatusMeta } from '@nuanyi/shared-kernel';
+import { InterviewStatus } from '@nuanyi/shared-kernel';
+import { getInterviewStatusView } from './miniapp-interview-status';
 import type { ApplicationRecord, ProfileOverview, ProfileTodoSummary, ProfileTodoSummaryItem } from '@/types/models';
 
 function buildApplicationItem(records: ApplicationRecord[]): ProfileTodoSummaryItem {
@@ -20,7 +21,7 @@ function buildApplicationItem(records: ApplicationRecord[]): ProfileTodoSummaryI
 function buildInterviewItem(records: ApplicationRecord[]): ProfileTodoSummaryItem {
   const pendingConfirm = records.filter((item) => item.interview?.status === InterviewStatus.PendingConfirmation).length;
   const pendingInterview = records.filter((item) => item.interview?.status === InterviewStatus.Accepted).length;
-  const resultCount = records.filter((item) => item.interview && interviewStatusMeta[item.interview.status].isTerminal).length;
+  const resultCount = records.filter((item) => item.interview && getInterviewStatusView(item.interview.status).isTerminal).length;
 
   return {
     id: 'interviews',

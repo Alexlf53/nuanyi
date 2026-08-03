@@ -1,14 +1,16 @@
-import { InterviewStatus, interviewStatusMeta } from '@nuanyi/shared-kernel';
-import type { InterviewStatusView } from '@/types/models';
+import { InterviewStatus as SharedInterviewStatus, interviewStatusMeta, type StatusMeta } from '@nuanyi/shared-kernel';
+import type { InterviewStatus, InterviewStatusView } from '@/types/models';
+
+const miniappInterviewStatusMeta: Record<InterviewStatus, StatusMeta> = interviewStatusMeta;
 
 export function getInterviewStatusView(status: InterviewStatus): InterviewStatusView {
-  const meta = interviewStatusMeta[status];
+  const meta = miniappInterviewStatusMeta[status];
 
   return {
     label: meta.label,
     tone: meta.tone,
     description: meta.description,
-    canRespond: status === InterviewStatus.PendingConfirmation,
+    canRespond: status === SharedInterviewStatus.PendingConfirmation,
     isTerminal: meta.isTerminal,
   };
 }

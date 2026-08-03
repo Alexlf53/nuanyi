@@ -56,7 +56,7 @@ async function submit(action: InterviewAction) {
 
   uni.showToast({ title: result.message, icon: 'none' });
   if (result.source === 'api') {
-    uni.navigateBack();
+    await refresh();
   }
 }
 </script>

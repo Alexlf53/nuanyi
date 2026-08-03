@@ -1,12 +1,12 @@
 import type {
-  InterviewStatus,
+  InterviewStatus as SharedInterviewStatus,
   JobCatalogRelevanceLevel,
   StatusTone,
 } from '@nuanyi/shared-kernel';
 
 export type ApplicationStatusTone = StatusTone | 'error';
 export type ListRuntimeState = 'ready' | 'loading' | 'empty' | 'error';
-export type { InterviewStatus };
+export type InterviewStatus = `${SharedInterviewStatus}`;
 
 export interface InterviewStatusView {
   label: string;
