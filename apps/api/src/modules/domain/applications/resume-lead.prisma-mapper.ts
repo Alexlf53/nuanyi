@@ -158,7 +158,7 @@ export const applicationLeadReadPrismaOrderBy = { updatedAt: 'desc' } as const;
 
 export const applicationReadPrismaInclude = {
   resumeAttachments: true,
-  statusHistory: true,
+  statusHistory: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
   interviews: {
     take: 1,
     orderBy: { updatedAt: 'desc' },
