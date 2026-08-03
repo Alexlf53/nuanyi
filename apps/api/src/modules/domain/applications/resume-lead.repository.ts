@@ -567,8 +567,8 @@ export class ResumeLeadRepository implements ResumeLeadRepositoryPort {
 
 function matchesInterviewReadFilter(model: InterviewReadModel, filter: InterviewReadFilter): boolean {
   return (
+    Object.values(InterviewStatus).includes(model.interview.status) &&
     (!filter.status || model.interview.status === filter.status) &&
-    (!filter.statusGroup || isExceptionInterviewStatus(model.interview.status)) &&
     (!filter.method || model.interview.interviewMethod?.toLowerCase() === filter.method) &&
     matchesDateRange(model.interview.interviewTime, filter.startDate, filter.endDate) &&
     matchesKeyword(filter.keyword, [
@@ -585,14 +585,6 @@ function matchesInterviewReadFilter(model: InterviewReadModel, filter: Interview
       model.interview.contactMobile,
       model.interview.remark,
     ])
-  );
-}
-
-function isExceptionInterviewStatus(status: ApplicationInterviewRecord['status']): boolean {
-  return (
-    status === InterviewStatus.Rejected ||
-    status === InterviewStatus.Cancelled ||
-    status === InterviewStatus.Expired
   );
 }
 

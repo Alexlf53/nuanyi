@@ -5,7 +5,6 @@ import {
   EnterpriseInterviewQueryDto,
   EnterpriseInterviewStatusCountsDto,
   InterviewStatus,
-  type InterviewReadStatusGroup,
   InviteEnterpriseApplicationInterviewRequestDto,
   MiniappInterviewQueryDto,
   TransitionInterviewRequestDto,
@@ -30,12 +29,6 @@ import { ResumeLeadPrismaWriteRepositoryPort } from './resume-lead.prisma-write-
 export type EnterpriseInterviewQuery = EnterpriseInterviewQueryDto;
 export type MiniappInterviewQuery = MiniappInterviewQueryDto;
 export type AdminInterviewQuery = AdminInterviewQueryDto;
-
-const EXCEPTION_INTERVIEW_STATUSES: readonly InterviewStatus[] = [
-  InterviewStatus.Rejected,
-  InterviewStatus.Cancelled,
-  InterviewStatus.Expired,
-];
 
 export class ResumeLeadInterviewDomainService {
   constructor(
@@ -161,7 +154,6 @@ export class ResumeLeadInterviewDomainService {
       .listEnterpriseInterviewReadModels(companyId, {
         ...filter,
         status: undefined,
-        statusGroup: undefined,
       });
     const all = applyInterviewStatusFilter(base, filter);
 
@@ -618,36 +610,15 @@ function parseInterviewStatusQuery(status: string | undefined): InterviewStatus 
   throw new Error('Invalid interview status');
 }
 
-function parseInterviewStatusGroupQuery(statusGroup: string | undefined): InterviewReadStatusGroup | undefined {
-  const normalized = normalizeKeyword(statusGroup);
-
-  if (!normalized) {
-    return undefined;
-  }
-
-  if (normalized === 'exception') {
-    return 'exception';
-  }
-
-  throw new Error('Invalid interview status group');
-}
-
 function toInterviewReadFilter(
   query: (EnterpriseInterviewQuery | MiniappInterviewQuery) & {
     method?: string;
-    statusGroup?: string;
   },
 ): InterviewReadFilter {
   const status = parseInterviewStatusQuery(query.status);
-  const statusGroup = parseInterviewStatusGroupQuery(query.statusGroup);
-
-  if (status && statusGroup) {
-    throw new Error('Interview status and statusGroup cannot be combined');
-  }
 
   return {
     status,
-    statusGroup,
     keyword: normalizeKeyword(query.keyword),
     method: normalizeKeyword(query.method),
     startDate: query.startDate,
@@ -664,28 +635,25 @@ function applyInterviewStatusFilter(items: InterviewReadModel[], filter: Intervi
     return items.filter((model) => model.interview.status === filter.status);
   }
 
-  if (filter.statusGroup === 'exception') {
-    return items.filter((model) => isExceptionInterviewStatus(model.interview.status));
-  }
-
   return items;
 }
 
-function isExceptionInterviewStatus(status: InterviewStatus) {
-  return EXCEPTION_INTERVIEW_STATUSES.includes(status);
-}
-
 function toInterviewStatusCounts(input: Record<string, number> = {}): EnterpriseInterviewStatusCountsDto {
+  const pendingConfirmation = input[InterviewStatus.PendingConfirmation] ?? 0;
+  const accepted = input[InterviewStatus.Accepted] ?? 0;
+  const rejected = input[InterviewStatus.Rejected] ?? 0;
+  const cancelled = input[InterviewStatus.Cancelled] ?? 0;
+  const passed = input[InterviewStatus.Passed] ?? 0;
+  const notPassed = input[InterviewStatus.NotPassed] ?? 0;
+
   return {
-    all: Object.values(input).reduce((total, count) => total + count, 0),
-    pending_confirmation: input[InterviewStatus.PendingConfirmation] ?? 0,
-    accepted: input[InterviewStatus.Accepted] ?? 0,
-    passed: input[InterviewStatus.Passed] ?? 0,
-    not_passed: input[InterviewStatus.NotPassed] ?? 0,
-    exception: EXCEPTION_INTERVIEW_STATUSES.reduce(
-      (total, status) => total + (input[status] ?? 0),
-      0,
-    ),
+    all: pendingConfirmation + accepted + rejected + cancelled + passed + notPassed,
+    pending_confirmation: pendingConfirmation,
+    accepted,
+    rejected,
+    cancelled,
+    passed,
+    not_passed: notPassed,
   };
 }
 
@@ -749,13 +717,11 @@ function normalizeAdminInterviewStatus(
 ):
   | InterviewStatus.Rejected
   | InterviewStatus.Cancelled
-  | InterviewStatus.Expired
   | InterviewStatus.Passed
   | InterviewStatus.NotPassed {
   if (
     status === InterviewStatus.Rejected ||
     status === InterviewStatus.Cancelled ||
-    status === InterviewStatus.Expired ||
     status === InterviewStatus.Passed ||
     status === InterviewStatus.NotPassed
   ) {

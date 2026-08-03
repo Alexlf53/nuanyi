@@ -34,7 +34,14 @@ export class AdminWorkbenchApplicationService {
     const disabilityTasks = await this.disabilityDomain.list({ page: 1, pageSize: 1 });
     const pendingJobCount = pendingJobs?.total ?? this.jobDomain.listAuditTasks({ status: JobStatus.PendingAudit }).items.length;
     const leadTotal = Object.values(leadCounts).reduce((sum, count) => sum + count, 0);
-    const interviewTotal = Object.values(interviewCounts).reduce((sum, count) => sum + count, 0);
+    const interviewTotal = [
+      InterviewStatus.PendingConfirmation,
+      InterviewStatus.Accepted,
+      InterviewStatus.Rejected,
+      InterviewStatus.Cancelled,
+      InterviewStatus.Passed,
+      InterviewStatus.NotPassed,
+    ].reduce((sum, status) => sum + (interviewCounts[status] ?? 0), 0);
 
     return {
       audits: {
@@ -52,8 +59,12 @@ export class AdminWorkbenchApplicationService {
         totalCount: interviewTotal,
         pendingConfirmationCount: interviewCounts[InterviewStatus.PendingConfirmation] ?? 0,
         acceptedCount: interviewCounts[InterviewStatus.Accepted] ?? 0,
+        rejectedCount: interviewCounts[InterviewStatus.Rejected] ?? 0,
+        cancelledCount: interviewCounts[InterviewStatus.Cancelled] ?? 0,
+        passedCount: interviewCounts[InterviewStatus.Passed] ?? 0,
+        notPassedCount: interviewCounts[InterviewStatus.NotPassed] ?? 0,
       },
-      abnormalStatusCount: [InterviewStatus.Rejected, InterviewStatus.Cancelled, InterviewStatus.Expired]
+      abnormalStatusCount: [InterviewStatus.Rejected, InterviewStatus.Cancelled]
         .reduce((sum, status) => sum + (interviewCounts[status] ?? 0), 0),
     };
   }

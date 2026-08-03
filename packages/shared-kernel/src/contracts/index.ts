@@ -1679,7 +1679,6 @@ export const interviewTransitionTargets = {
   [InterviewStatus.PendingConfirmation]: [
     InterviewStatus.Accepted,
     InterviewStatus.Rejected,
-    InterviewStatus.Expired,
     InterviewStatus.Cancelled,
   ],
   [InterviewStatus.Accepted]: [
@@ -1688,7 +1687,6 @@ export const interviewTransitionTargets = {
     InterviewStatus.NotPassed,
   ],
   [InterviewStatus.Rejected]: [],
-  [InterviewStatus.Expired]: [],
   [InterviewStatus.Cancelled]: [],
   [InterviewStatus.Passed]: [],
   [InterviewStatus.NotPassed]: [],
@@ -1715,7 +1713,6 @@ export function canReinviteFromInterviewStatus(
 ): boolean {
   return [
     InterviewStatus.Rejected,
-    InterviewStatus.Expired,
     InterviewStatus.Cancelled,
     InterviewStatus.Passed,
     InterviewStatus.NotPassed,
@@ -1745,13 +1742,8 @@ export interface InterviewActionRequestDto {
   interviewLocation?: string;
 }
 
-export const interviewReadStatusGroupOptions = ['exception'] as const;
-export type InterviewReadStatusGroup =
-  (typeof interviewReadStatusGroupOptions)[number];
-
 export interface InterviewReadQueryDto extends DateRangeQuery {
   status?: InterviewStatus | string;
-  statusGroup?: InterviewReadStatusGroup | string;
   keyword?: string;
   method?: string;
   page?: number | string;
@@ -1884,9 +1876,10 @@ export interface EnterpriseInterviewStatusCountsDto {
   all: number;
   pending_confirmation: number;
   accepted: number;
+  rejected: number;
+  cancelled: number;
   passed: number;
   not_passed: number;
-  exception: number;
 }
 
 export interface EnterpriseInterviewListDto {
@@ -2243,6 +2236,10 @@ export interface EnterpriseWorkbenchSummaryDto {
   interviews: {
     pendingConfirmationCount: number;
     acceptedCount: number;
+    rejectedCount: number;
+    cancelledCount: number;
+    passedCount: number;
+    notPassedCount: number;
     todayCount: number;
   };
   platformOverrideReminderCount: number;
@@ -2271,6 +2268,10 @@ export interface AdminWorkbenchSummaryDto {
     totalCount: number;
     pendingConfirmationCount: number;
     acceptedCount: number;
+    rejectedCount: number;
+    cancelledCount: number;
+    passedCount: number;
+    notPassedCount: number;
   };
   abnormalStatusCount: number;
 }
