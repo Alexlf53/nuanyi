@@ -4,7 +4,6 @@ import { PrismaService } from '../../../foundation/database/prisma.service';
 export interface PublicCompanySummary {
   companyId: string;
   companyName: string;
-  companyCertified: boolean;
   companyLogoUrl?: string;
   logoReadUrl?: string;
   logoThumbnail128Url?: string;
@@ -57,7 +56,6 @@ export class MiniappCompanyPublicSummaryApplicationService {
     return new Map(latestTasks.map((task) => [task.companyId, {
       companyId: task.companyId,
       companyName: task.companyName,
-      companyCertified: true,
       ...(task.logoFileId && logoById.get(task.logoFileId)?.ownerId === task.companyId
         ? {
           companyLogoUrl: `/api/v1/miniapp/companies/${encodeURIComponent(task.companyId)}/logo/file`,

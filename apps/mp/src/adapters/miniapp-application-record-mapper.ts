@@ -286,7 +286,6 @@ export function createApplicationRecordFromCreated(
     id: created.applicationId,
     job: mapMiniappJob({
       ...created.job,
-      companyCertified: undefined,
       status: JobStatus.Published,
     }),
     statusText: '已投递',

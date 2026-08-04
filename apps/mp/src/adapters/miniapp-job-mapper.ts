@@ -136,7 +136,7 @@ export function mapMiniappJob(dto: MiniappJobDto): JobSummary {
     companyLogoUrl: companyLogoUrl ? buildMpRequestURL(companyLogoUrl) : undefined,
     companyScale: dto.companyScale ?? '',
     companyIndustry: dto.companyIndustry ?? '',
-    companyCertified: dto.companyCertified,
+    companyCertified: false,
     companyDescription: dto.companyDescription ?? '',
     recommendationRelevance: dto.recommendationRelevance,
     recommendationReasons: normalizeRecommendationReasons(dto.recommendationReasons),
