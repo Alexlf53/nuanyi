@@ -11,7 +11,7 @@ export type CompanyOnboardingReviewStatus =
   | AuditStatus.Approved
   | AuditStatus.Rejected;
 
-export type CompanyOnboardingTabKey = 'pending' | 'all';
+export type CompanyOnboardingTabKey = 'pending' | 'all' | 'approved' | 'rejected';
 
 export type CompanyOnboardingAuditPolicy = {
   enableThirdPartyVerification: boolean;
@@ -171,6 +171,8 @@ export const companyOnboardingDetailSections: Array<{
 export const companyOnboardingTabs: Array<{ key: CompanyOnboardingTabKey; label: string }> = [
   { key: 'pending', label: '待审核' },
   { key: 'all', label: '全部' },
+  { key: 'approved', label: '已通过' },
+  { key: 'rejected', label: '已驳回' },
 ];
 
 export function getCompanyOnboardingStatusLabel(status: CompanyOnboardingReviewStatus) {
@@ -211,6 +213,14 @@ export function filterCompanyOnboardingRows(
 ) {
   if (tabKey === 'pending') {
     return rows.filter((row) => row.status === AuditStatus.PlatformPending);
+  }
+
+  if (tabKey === 'approved') {
+    return rows.filter((row) => row.status === AuditStatus.Approved);
+  }
+
+  if (tabKey === 'rejected') {
+    return rows.filter((row) => row.status === AuditStatus.Rejected);
   }
 
   return rows;
