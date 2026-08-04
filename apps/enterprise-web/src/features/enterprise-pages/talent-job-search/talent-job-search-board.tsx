@@ -133,18 +133,26 @@ export function TalentJobSearchBoard() {
             </div>
           </Form>
         </Card>
-        <Card className="enterprise-list-card" title="人才推荐">
-          {jobOptions.length > 0 ? (
-            <Select
-              allowClear
-              mode="multiple"
-              options={jobOptions.map((job) => ({ value: job.jobId, label: job.title }))}
-              placeholder="全部已上架职位"
-              style={{ width: '100%', marginBottom: 16 }}
-              value={selectedJobIds}
-              onChange={(jobIds) => void load({ ...queryRef.current, jobIds, page: 1 })}
-            />
-          ) : null}
+        <Card
+          className="enterprise-list-card"
+          title={(
+            <Space size={12}>
+              <span>人才推荐</span>
+              {jobOptions.length > 0 ? (
+                <Select
+                  allowClear
+                  maxTagCount="responsive"
+                  mode="multiple"
+                  options={jobOptions.map((job) => ({ value: job.jobId, label: job.title }))}
+                  placeholder="全部已上架职位"
+                  style={{ width: 280, maxWidth: 'calc(100vw - 168px)' }}
+                  value={selectedJobIds}
+                  onChange={(jobIds) => void load({ ...queryRef.current, jobIds, page: 1 })}
+                />
+              ) : null}
+            </Space>
+          )}
+        >
           <Table
             rowKey="candidateId"
             loading={loading}
