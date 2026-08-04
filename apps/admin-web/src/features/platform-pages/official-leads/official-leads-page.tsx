@@ -84,7 +84,7 @@ function OfficialLeadDetailPanel({ detail }: { detail: OfficialLeadDetail }) {
         <Descriptions column={2} size="small">
           {'companyName' in detail ? <Descriptions.Item label="公司名称">{detail.companyName}</Descriptions.Item> : null}
           <Descriptions.Item label="联系人">{detail.contactName}</Descriptions.Item>
-          <Descriptions.Item label="联系电话">{detail.maskedMobile}</Descriptions.Item>
+          <Descriptions.Item label="联系电话">{detail.contactMobile}</Descriptions.Item>
           <Descriptions.Item label="职位/职务">{detail.roleTitle}</Descriptions.Item>
           {'isSelfRegistered' in detail ? <Descriptions.Item label="是否本人求职">{detail.isSelfRegistered}</Descriptions.Item> : null}
           {'disabilityCategory' in detail ? <Descriptions.Item label="残障类别">{detail.disabilityCategory}</Descriptions.Item> : null}

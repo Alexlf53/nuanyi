@@ -244,6 +244,10 @@ export class AdminDisabilityCertificationApplicationService {
   private async toDetail(task: DisabilityCertificationAuditTask): Promise<AdminDisabilityCertificationAuditDetailDto> {
     return {
       ...this.toListItem(task),
+      applicant: {
+        ...this.toApplicant(task),
+        mobile: task.applicant.mobile,
+      },
       certificateValidFrom: task.certificateValidFrom,
       certificateValidTo: task.certificateValidTo,
       statusHistory: await this.domainService.getStatusHistory(task.auditTaskId),

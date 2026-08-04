@@ -55,7 +55,7 @@ function getLatestSourceLabel(detail: AdminInterviewApiDetailDto) {
 
 function getCandidateSummary(detail: AdminInterviewApiDetailDto) {
   const candidate = detail.candidate;
-  return [candidate?.mobileMasked, detail.candidateSummary].filter(Boolean).join(' / ') || '未提供';
+  return [candidate?.mobile ?? candidate?.mobileMasked, detail.candidateSummary].filter(Boolean).join(' / ') || '未提供';
 }
 
 function mapFollowRecords(detail: AdminInterviewApiDetailDto) {

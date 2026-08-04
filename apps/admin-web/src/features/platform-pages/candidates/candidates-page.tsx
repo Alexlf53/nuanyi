@@ -334,6 +334,7 @@ function EntityDetailContent({ kind, detail }: { kind: EntityKind; detail: Entit
 
     return (
       <Space direction="vertical" size={16} className="admin-page-stack">
+        <Card size="small" title="联系方式">{renderFieldList(candidate.contactSummaryItems)}</Card>
         <Card size="small" title="认证摘要">{renderFieldList(candidate.certificationSummaryItems)}</Card>
         <Card size="small" title="投递摘要">{renderFieldList(candidate.applicationSummaryItems)}</Card>
       </Space>

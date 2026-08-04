@@ -20,7 +20,7 @@ export function buildDisabilityCertificationLogDetail(
   return {
     profileFields: [
       { key: 'applicantName', label: '姓名', value: detail.applicantName },
-      { key: 'maskedMobile', label: '手机号', value: detail.maskedMobile },
+      { key: 'mobile', label: '手机号', value: detail.mobile },
       { key: 'maskedCertificateNumber', label: '证件号', value: detail.maskedCertificateNumber, wide: true },
     ],
     logs: [],
@@ -40,7 +40,7 @@ export function buildDisabilityCertificationDetailSections(
       title: '认证人信息',
       fields: [
         { key: 'applicantName', label: '姓名', value: detail.applicantName },
-        { key: 'maskedMobile', label: '手机号', value: detail.maskedMobile },
+        { key: 'mobile', label: '手机号', value: detail.mobile },
       ],
     },
     {

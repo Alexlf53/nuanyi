@@ -649,6 +649,7 @@ export interface DisabilityCertificationApplicantDto {
   userId: string;
   name: string;
   mobileMasked: string;
+  mobile?: string;
   realName?: string;
 }
 
@@ -1922,7 +1923,10 @@ export interface InterviewFollowRecordDto {
   createdAt: string;
 }
 
-export interface AdminInterviewDetailDto extends AdminInterviewListItemDto {
+export interface AdminInterviewDetailDto extends Omit<AdminInterviewListItemDto, 'candidate'> {
+  candidate: InterviewCandidateSummaryDto & {
+    mobile?: string;
+  };
   resumeSnapshot?: MaskedResumeSnapshotDto;
   followRecords: InterviewFollowRecordDto[];
 }
@@ -2315,6 +2319,10 @@ export interface AdminDisabledPersonEntityListItemDto {
 }
 
 export interface AdminDisabledPersonEntityDetailDto extends AdminDisabledPersonEntityListItemDto {
+  contact: {
+    mobile?: string;
+    wechat?: string;
+  };
   latestCertification: {
     auditTaskId: string;
     applicationId: string;

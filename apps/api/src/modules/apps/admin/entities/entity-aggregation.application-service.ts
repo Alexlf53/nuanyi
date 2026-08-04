@@ -19,6 +19,7 @@ import { DisabilityCertificationAuditTask } from '../../../domain/disability-cer
 import { JobPostingDomainService } from '../../../domain/jobs/job-posting.domain-service';
 import { JobPostingRecord } from '../../../domain/jobs/job-posting.contracts';
 import { ApplicationLeadRecord } from '../../../domain/applications/resume-lead.contracts';
+import { CandidateProfilePrismaRepository } from '../../../domain/applications/candidate-profile.prisma-repository';
 import { maskMobile } from '../../resume-lead.mapper';
 import { AdminSessionService } from '../../../foundation/auth/admin-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
@@ -31,6 +32,7 @@ export class AdminEntityAggregationApplicationService {
     @Inject(DisabilityCertificationDomainService) private readonly disabilityDomain: DisabilityCertificationDomainService,
     @Inject(JobPostingDomainService) private readonly jobDomain: JobPostingDomainService,
     @Inject(AdminSessionService) private readonly adminSession: AdminSessionService,
+    @Inject(CandidateProfilePrismaRepository) private readonly candidateProfiles: CandidateProfilePrismaRepository,
   ) {}
 
   async listDisabledPersons(query: AdminEntityAggregationQueryDto, requestContext: RequestContext): Promise<PageResponseDto<AdminDisabledPersonEntityListItemDto>> {
@@ -55,8 +57,14 @@ export class AdminEntityAggregationApplicationService {
     }
     const leads = this.listLeads(requestContext).filter((lead) => lead.userId === task.applicant.userId);
 
+    const resume = await this.candidateProfiles.get(userId);
+
     return {
       ...this.toDisabledPersonListItem(task, leads),
+      contact: {
+        mobile: resume?.basicInfo.mobile,
+        wechat: resume?.basicInfo.wechat,
+      },
       latestCertification: {
         auditTaskId: task.auditTaskId,
         applicationId: task.applicationId,

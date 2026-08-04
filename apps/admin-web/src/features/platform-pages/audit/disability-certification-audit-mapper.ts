@@ -104,6 +104,7 @@ export function mapDetailForDisplay(task: DisabilityCertificationAuditDetailDto)
   return {
     ...row,
     applicantId: task.userId,
+    mobile: task.applicant.mobile ?? task.applicant.mobileMasked,
     certificateIssuedAt: task.certificateValidFrom ?? '-',
     certificateValidUntil: task.certificateValidTo ?? row.certificateValidUntil,
     certificateFileId: firstMaterial?.fileId,
@@ -133,7 +134,7 @@ export function mapLogDetailForDisplay(
   return {
     profileFields: [
       { key: 'applicantName', label: '姓名', value: detail.applicant.realName ?? detail.applicant.name },
-      { key: 'maskedMobile', label: '手机号', value: detail.applicant.mobileMasked },
+      { key: 'mobile', label: '手机号', value: detail.applicant.mobile ?? detail.applicant.mobileMasked },
       { key: 'auditTaskId', label: '审核任务', value: auditTaskId, wide: true },
     ],
     logs: [...logItems, ...historyItems],

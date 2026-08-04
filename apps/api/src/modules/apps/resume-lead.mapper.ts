@@ -341,9 +341,24 @@ export function toAdminInterviewDetail(input: {
   interview: ApplicationInterviewRecord;
   application: ApplicationRecord;
 }) {
+  const resumeSnapshot = toMaskedResumeSnapshot(input.application.resumeSnapshot);
+
   return {
     ...toAdminInterviewListItem(input),
-    resumeSnapshot: toMaskedResumeSnapshot(input.application.resumeSnapshot),
+    candidate: {
+      userId: input.application.userId,
+      name: input.application.resumeSnapshot.basicInfo.name,
+      mobileMasked: maskMobile(input.application.resumeSnapshot.basicInfo.mobile),
+      mobile: input.application.resumeSnapshot.basicInfo.mobile,
+    },
+    resumeSnapshot: {
+      ...resumeSnapshot,
+      basicInfo: {
+        ...resumeSnapshot.basicInfo,
+        mobile: input.application.resumeSnapshot.basicInfo.mobile,
+        wechat: input.application.resumeSnapshot.basicInfo.wechat,
+      },
+    },
     followRecords: input.interview.followRecords ?? [],
   };
 }
