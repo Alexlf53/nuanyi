@@ -11,6 +11,7 @@ const imagePath = ref('');
 const downloadProgress = ref(0);
 const downloading = ref(true);
 const downloadError = ref('');
+const originalImageReady = ref(false);
 let originalDownload: MiniappFileDownload | undefined;
 let previewClosed = false;
 
@@ -41,6 +42,7 @@ async function loadOriginalImage(fileId: string) {
       },
     );
     imagePath.value = await originalDownload.promise;
+    originalImageReady.value = true;
   } catch {
     if (!previewClosed) {
       downloadError.value = '原图加载失败';
@@ -57,18 +59,30 @@ function closePreview() {
   originalDownload?.abort();
   uni.navigateBack();
 }
+
+function handleImageError() {
+  if (originalImageReady.value) {
+    imagePath.value = '';
+    downloadError.value = '高清图片加载失败';
+  }
+}
 </script>
 
 <template>
   <view class="material-preview-page">
     <view class="material-preview-page__topbar">
-      <button class="material-preview-page__close" aria-label="关闭图片预览" @tap="closePreview">关闭</button>
+      <button class="material-preview-page__close" aria-label="关闭图片预览" @tap="closePreview">&#215;</button>
     </view>
     <view class="material-preview-page__canvas">
-      <image v-if="imagePath" class="material-preview-page__image" :src="imagePath" mode="aspectFit" />
+      <image v-if="imagePath" class="material-preview-page__image" :src="imagePath" mode="aspectFit" @error="handleImageError" />
     </view>
-    <view v-if="downloading" class="material-preview-page__progress" role="status" aria-live="polite">
-      <text>正在加载原图 {{ downloadProgress }}%</text>
+    <view v-if="downloading" class="material-preview-page__download-panel" role="status" aria-live="polite">
+      <view class="material-preview-page__download-heading">
+        <view class="material-preview-page__spinner" />
+        <text>正在加载高清图片</text>
+      </view>
+      <text class="material-preview-page__download-copy">关闭预览将取消下载</text>
+      <text class="material-preview-page__percent">{{ downloadProgress }}%</text>
       <view class="material-preview-page__progress-track">
         <view class="material-preview-page__progress-value" :style="{ width: `${downloadProgress}%` }" />
       </view>
@@ -78,14 +92,19 @@ function closePreview() {
 </template>
 
 <style scoped lang="scss">
-.material-preview-page { display: flex; min-height: 100vh; flex-direction: column; background: #000; }
-.material-preview-page__topbar { display: flex; height: calc(88rpx + env(safe-area-inset-top)); align-items: flex-end; justify-content: flex-end; padding: 0 28rpx 12rpx; }
-.material-preview-page__close { min-width: 92rpx; margin: 0; padding: 0 12rpx; color: #fff; background: transparent; font-size: var(--ny-font-assist-size); line-height: 56rpx; }
+.material-preview-page { display: flex; height: 100vh; flex-direction: column; background: #000; }
+.material-preview-page__topbar { display: flex; height: calc(128rpx + env(safe-area-inset-top)); align-items: flex-end; padding: 0 28rpx 20rpx; color: #fff; }
+.material-preview-page__close { display: flex; width: 56rpx; height: 56rpx; min-width: 56rpx; align-items: center; justify-content: center; margin: 0; padding: 0; border-radius: 50%; color: #fff; background: rgba(255, 255, 255, 0.2); font-size: 44rpx; line-height: 56rpx; }
 .material-preview-page__close::after { border: 0; }
 .material-preview-page__canvas { display: flex; min-height: 0; flex: 1; align-items: center; justify-content: center; }
 .material-preview-page__image { width: 100%; height: 100%; }
-.material-preview-page__progress { display: flex; flex-direction: column; gap: 16rpx; padding: 24rpx 40rpx calc(36rpx + env(safe-area-inset-bottom)); color: #fff; font-size: var(--ny-font-assist-size); }
+.material-preview-page__download-panel { display: flex; flex-direction: column; gap: 16rpx; margin: 0 24rpx calc(24rpx + env(safe-area-inset-bottom)); padding: 24rpx; border-radius: var(--ny-radius-card); color: #fff; background: rgba(35, 35, 35, 0.94); font-size: var(--ny-font-assist-size); }
+.material-preview-page__download-heading { display: flex; align-items: center; gap: 12rpx; font-size: var(--ny-font-body-size); font-weight: 700; }
+.material-preview-page__spinner { width: 28rpx; height: 28rpx; border: 4rpx solid rgba(255, 255, 255, 0.32); border-top-color: #10a7a3; border-radius: 50%; animation: material-preview-spin 760ms linear infinite; }
+.material-preview-page__download-copy { color: rgba(255, 255, 255, 0.7); font-size: var(--ny-font-tag-size); }
+.material-preview-page__percent { align-self: flex-end; margin-top: -52rpx; font-size: var(--ny-font-tag-size); }
 .material-preview-page__progress-track { height: 8rpx; overflow: hidden; border-radius: 4rpx; background: rgba(255, 255, 255, 0.28); }
 .material-preview-page__progress-value { height: 100%; border-radius: inherit; background: #10a7a3; transition: width 120ms linear; }
-.material-preview-page__error { padding: 24rpx 40rpx calc(36rpx + env(safe-area-inset-bottom)); color: #fff; font-size: var(--ny-font-assist-size); text-align: center; }
+.material-preview-page__error { margin: 0 24rpx calc(24rpx + env(safe-area-inset-bottom)); padding: 24rpx; border-radius: var(--ny-radius-card); color: #fff; background: rgba(184, 50, 50, 0.88); font-size: var(--ny-font-assist-size); text-align: center; }
+@keyframes material-preview-spin { to { transform: rotate(360deg); } }
 </style>
