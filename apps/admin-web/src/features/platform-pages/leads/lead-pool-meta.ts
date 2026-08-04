@@ -69,7 +69,7 @@ export const leadSourceLabelMap: Record<LeadPoolSource, string> = {
 export type LeadPoolActionKey = 'assign' | 'reassign' | 'unifiedFollowup' | 'complete' | 'view';
 
 export const leadPoolActionMatrix: Record<LeadPoolStatus, readonly LeadPoolActionKey[]> = {
-  pending_assignment: ['assign', 'unifiedFollowup', 'view'],
+  pending_assignment: ['assign', 'view'],
   pending_follow: ['reassign', 'unifiedFollowup', 'view'],
   following: ['unifiedFollowup', 'complete', 'view'],
   completed: ['unifiedFollowup', 'view'],
