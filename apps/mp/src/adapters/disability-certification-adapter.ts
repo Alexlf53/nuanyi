@@ -20,7 +20,7 @@ export type DisabilityCertificationStateActionFeedback =
 
 export type DisabilityCertificationMaterialActionFeedback =
   | { type: 'toast'; title: string }
-  | { type: 'view-material'; request: { url: string; header: Record<string, string> } };
+  | { type: 'view-material'; fileId: string; request: { url: string; header: Record<string, string> } };
 
 const secondaryStateActionToastById: Record<string, string> = {
   not_submitted: '请查看下方资料清单',
@@ -73,7 +73,9 @@ export async function handleDisabilityCertificationMaterialAction(
   if (material.actionKind === 'view_material') {
     const request = createMaterialAccessRequest(material);
 
-    return request ? { type: 'view-material', request } : { type: 'toast', title: '材料查看暂不可用' };
+    return request && material.fileId
+      ? { type: 'view-material', fileId: material.fileId, request }
+      : { type: 'toast', title: '材料查看暂不可用' };
   }
 
   if (material.actionKind !== 'prepare_upload') {

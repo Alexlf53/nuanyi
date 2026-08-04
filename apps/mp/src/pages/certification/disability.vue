@@ -21,7 +21,12 @@ import {
   submitMiniappDisabilityCertification,
 } from '@/adapters/disability-certification-adapter';
 import { buildMpRequestURL } from '@/adapters/mp-request';
-import { downloadMiniappFile, uploadMiniappPreparedFile } from '@/adapters/miniapp-file-upload';
+import { uploadMiniappPreparedFile } from '@/adapters/miniapp-file-upload';
+import {
+  loadMiniappDisabilityMaterialOriginal,
+  loadMiniappDisabilityMaterialThumbnail,
+} from '@/adapters/miniapp-disability-material-cache';
+import { createMiniappSessionHeader } from '@/adapters/miniapp-session';
 import { validateMiniappCertificationMaterial } from '@/adapters/miniapp-image-upload-format';
 import {
   previewDisabilityCertificationMaterial,
@@ -36,7 +41,8 @@ const view = ref<DisabilityCertificationPendingViewModel>(getDisabilityCertifica
 const loading = ref(true);
 const saving = ref(false);
 const busyKey = ref('');
-const materialPreviewPaths = ref<Record<string, string>>({});
+const materialThumbnailPaths = ref<Record<string, string>>({});
+const materialOriginalPaths = ref<Record<string, string>>({});
 const disabilityType = ref('');
 const disabilityLevel = ref('');
 const { largeTextEnabled } = useLargeText();
@@ -45,6 +51,8 @@ async function refreshCertificationView() {
   loading.value = true;
   try {
     view.value = await loadDisabilityCertificationView();
+    materialThumbnailPaths.value = {};
+    void hydrateMaterialThumbnailPaths();
     disabilityType.value = view.value.disabilityType ?? '';
     disabilityLevel.value = view.value.disabilityLevel ?? '';
     if (view.value.status.key !== 'approved' && (!disabilityType.value || !disabilityLevel.value)) {
@@ -62,6 +70,22 @@ async function refreshCertificationView() {
   } finally {
     loading.value = false;
   }
+}
+
+async function hydrateMaterialThumbnailPaths() {
+  const materialSources = view.value.requiredMaterials.flatMap((material) => material.fileId && material.thumbnail128Url
+    ? [{ fileId: material.fileId, thumbnail128Url: material.thumbnail128Url }]
+    : []);
+  const results = await Promise.allSettled(materialSources.map((material) =>
+    loadMiniappDisabilityMaterialThumbnail(material, createMiniappSessionHeader()),
+  ));
+  const nextPaths = { ...materialThumbnailPaths.value };
+  results.forEach((result, index) => {
+    if (result.status === 'fulfilled') {
+      nextPaths[materialSources[index].fileId] = result.value;
+    }
+  });
+  materialThumbnailPaths.value = nextPaths;
 }
 
 function chooseCertificationFile(materialType: DisabilityCertificationMaterialType): Promise<SelectedFile | undefined> {
@@ -108,7 +132,8 @@ async function handleUpload(materialType: DisabilityCertificationMaterialType, r
     const preparation = await prepareMiniappDisabilityCertificationMaterialUpload({ materialType, fileName: selected.name, mimeType: selected.mimeType, fileSize: selected.size });
     await uploadMiniappPreparedFile({ uploadUrl: buildMpRequestURL(preparation.uploadUrl), uploadToken: preparation.uploadToken, headers: preparation.headers, filePath: selected.path });
     view.value = await commitMiniappDisabilityCertificationMaterialUpload({ materialType, fileId: preparation.fileId, fileName: selected.name, mimeType: selected.mimeType, fileSize: selected.size, uploadToken: preparation.uploadToken, replaceFileId });
-    materialPreviewPaths.value = { ...materialPreviewPaths.value, [preparation.fileId]: selected.path };
+    materialThumbnailPaths.value = { ...materialThumbnailPaths.value, [preparation.fileId]: selected.path };
+    materialOriginalPaths.value = { ...materialOriginalPaths.value, [preparation.fileId]: selected.path };
   } catch (uploadError) {
     uni.showToast({ title: uploadError instanceof Error ? uploadError.message : '材料上传失败，请重试', icon: 'none' });
   } finally {
@@ -120,9 +145,12 @@ async function handleRemove(fileId: string) {
   busyKey.value = `remove:${fileId}`;
   try {
     view.value = await deleteMiniappDisabilityCertificationMaterial(fileId);
-    const remainingPreviewPaths = { ...materialPreviewPaths.value };
-    delete remainingPreviewPaths[fileId];
-    materialPreviewPaths.value = remainingPreviewPaths;
+    const remainingThumbnailPaths = { ...materialThumbnailPaths.value };
+    const remainingOriginalPaths = { ...materialOriginalPaths.value };
+    delete remainingThumbnailPaths[fileId];
+    delete remainingOriginalPaths[fileId];
+    materialThumbnailPaths.value = remainingThumbnailPaths;
+    materialOriginalPaths.value = remainingOriginalPaths;
   } catch (removeError) {
     uni.showToast({ title: removeError instanceof Error ? removeError.message : '材料删除失败，请重试', icon: 'none' });
   } finally {
@@ -131,7 +159,7 @@ async function handleRemove(fileId: string) {
 }
 
 async function handlePreview(material: DisabilityCertificationPendingViewModel['requiredMaterials'][number]) {
-  const previewPath = material.fileId ? materialPreviewPaths.value[material.fileId] : undefined;
+  const previewPath = material.fileId ? materialOriginalPaths.value[material.fileId] : undefined;
   if (previewPath) {
     await previewDisabilityCertificationMaterial({
       fileName: material.fileName ?? material.description,
@@ -150,7 +178,8 @@ async function handlePreview(material: DisabilityCertificationPendingViewModel['
   }
 
   try {
-    const filePath = await downloadMiniappFile(feedback.request.url, 'protected', feedback.request.header);
+    const filePath = await loadMiniappDisabilityMaterialOriginal(feedback.fileId, feedback.request);
+    materialOriginalPaths.value = { ...materialOriginalPaths.value, [feedback.fileId]: filePath };
     await previewDisabilityCertificationMaterial({
       fileName: material.fileName ?? material.description,
       mimeType: material.mimeType,
@@ -211,7 +240,7 @@ onLoad(async () => {
           </picker>
         </view>
       </view>
-      <SafeMaterialPreview :materials="view.requiredMaterials" :preview-paths="materialPreviewPaths" :busy-key="busyKey" :disabled="view.actionDisabled" :read-only="view.status.key === 'approved'" @upload="handleUpload" @remove="handleRemove" @preview="handlePreview" />
+      <SafeMaterialPreview :materials="view.requiredMaterials" :preview-paths="materialThumbnailPaths" :busy-key="busyKey" :disabled="view.actionDisabled" :read-only="view.status.key === 'approved'" @upload="handleUpload" @remove="handleRemove" @preview="handlePreview" />
     </template>
     <BottomActionBar v-if="!loading && view.pendingNotice.state !== 'error' && !view.actionDisabled" aria-label="残障认证操作" :primary-text="view.actionText" :primary-disabled="saving || Boolean(busyKey)" @primary="handleSubmit" />
   </view>

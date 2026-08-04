@@ -8,6 +8,7 @@ export interface MiniappSafeDisabilityMaterialSummary {
   mimeType?: string;
   fileSize?: number;
   uploadedAt: string;
+  thumbnail128Url?: string;
 }
 
 export type MiniappMaterialAccessRequest = ReturnType<MiniappMaterialProviderContract['createAccessRequest']>;
@@ -33,6 +34,7 @@ export interface MiniappSafeMaterialView extends MiniappSafeMaterialViewBase {
   mimeType?: string;
   fileSize?: number;
   uploadedAt?: string;
+  thumbnail128Url?: string;
 }
 
 export function mapSyncedMaterialToCertificateMaterialView(
@@ -87,6 +89,7 @@ function createSyncedMaterialView(
     mimeType: material.mimeType,
     fileSize: material.fileSize,
     uploadedAt: material.uploadedAt,
+    thumbnail128Url: material.thumbnail128Url,
   };
 }
 

@@ -240,6 +240,7 @@ export interface DisabilityCertificationPendingViewModel {
     mimeType?: string;
     fileSize?: number;
     uploadedAt?: string;
+    thumbnail128Url?: string;
   }>;
   resubmit?: {
     available: boolean;
