@@ -66,6 +66,7 @@ export function mapDisabilityRegistrationLeadRow(dto: AdminMarketingContactLeadL
 export function mapCompanyOnboardingLeadDetail(dto: AdminMarketingContactLeadDetailDto): CompanyOnboardingOfficialLeadDetail {
   return {
     ...mapCompanyOnboardingLeadRow(dto),
+    contactMobile: dto.phone,
     currentStaff: dto.assignedTo ?? '待分配',
     latestRemark: dto.latestRemark ?? '待跟进',
     completionReason: mapCompletionReason(dto.completionReason),
@@ -81,6 +82,7 @@ export function mapCompanyOnboardingLeadDetail(dto: AdminMarketingContactLeadDet
 export function mapDisabilityRegistrationLeadDetail(dto: AdminMarketingContactLeadDetailDto): DisabilityRegistrationOfficialLeadDetail {
   return {
     ...mapDisabilityRegistrationLeadRow(dto),
+    contactMobile: dto.phone,
     isSelfRegistered: dto.selfJobSeeking ?? '待补充',
     disabilityCategory: dto.disabilityType ?? '待补充',
     disabilityLevel: dto.disabilityLevel ?? '待补充',

@@ -3,7 +3,6 @@ import { onBeforeUnmount, ref } from 'vue';
 import { onLoad, onTabItemTap } from '@dcloudio/uni-app';
 import JobHomeFilters, { type JobHomeSelectedCity } from '@/components/jobs/JobHomeFilters.vue';
 import JobListSection from '@/components/jobs/JobListSection.vue';
-import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import { useLargeText } from '@/composables/useLargeText';
 import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
 import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
@@ -22,9 +21,7 @@ const {
   isLoadingMore,
   loadMoreFailed,
   runtimeState,
-  runtimeMockVisible,
   runtimeCopy,
-  setRuntimeState,
   handleRuntimeAction: runRuntimeAction,
   loadMore,
   refreshFromPullDown,
@@ -152,8 +149,6 @@ onBeforeUnmount(() => {
           </view>
           <text v-else>职位刷新成功</text>
         </view>
-        <RuntimeMockPanel class="jobs-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="职位列表" @change="setRuntimeState" />
-
         <JobListSection
           :jobs="homeData.jobListScene.items"
           :large="largeTextEnabled"

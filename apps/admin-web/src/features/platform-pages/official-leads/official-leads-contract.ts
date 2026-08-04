@@ -40,6 +40,7 @@ export type DisabilityRegistrationOfficialLeadRow = OfficialLeadBase & {
 };
 
 export type CompanyOnboardingOfficialLeadDetail = CompanyOnboardingOfficialLeadRow & {
+  contactMobile: string;
   timeline: Array<{
     key: string;
     time: string;
@@ -49,6 +50,7 @@ export type CompanyOnboardingOfficialLeadDetail = CompanyOnboardingOfficialLeadR
 };
 
 export type DisabilityRegistrationOfficialLeadDetail = DisabilityRegistrationOfficialLeadRow & {
+  contactMobile: string;
   timeline: Array<{
     key: string;
     time: string;

@@ -30,7 +30,7 @@ export class AdminApplicationLeadResumeReadApplicationService {
       }, leadId);
       assertPlatformLeadReadScope(session, lead);
 
-      const resume = await this.talentResumeReadService.get(lead.userId);
+      const resume = await this.talentResumeReadService.get(lead.userId, true);
       return resume.avatarUrl
         ? { ...resume, avatarUrl: `/api/v1/admin/application-leads/${encodeURIComponent(leadId)}/resume/avatar` }
         : resume;

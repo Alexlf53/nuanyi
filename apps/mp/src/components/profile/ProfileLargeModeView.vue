@@ -3,7 +3,7 @@ import EntityAvatar from '@/components/EntityAvatar.vue';
 import ProfileActionGrid from '@/components/profile/ProfileActionGrid.vue';
 import ProfileCertificationEntry from '@/components/profile/ProfileCertificationEntry.vue';
 import ProfileLargeTextSwitch from '@/components/profile/ProfileLargeTextSwitch.vue';
-import type { DisabilityCertificationEntry, MockNavigationTarget, ProfileAction } from '@/types/models';
+import type { DisabilityCertificationEntry, MiniappNavigationTarget, ProfileAction } from '@/types/models';
 
 const { largeTextEnabled, name, avatarText, avatarUrl, certificationEntry, commonActions } = defineProps<{
   largeTextEnabled: boolean;
@@ -15,7 +15,7 @@ const { largeTextEnabled, name, avatarText, avatarUrl, certificationEntry, commo
 }>();
 
 defineEmits<{
-  actionTap: [target: MockNavigationTarget];
+  actionTap: [target: MiniappNavigationTarget];
   accountTap: [];
   avatarTap: [];
   certificationTap: [];

@@ -9,11 +9,10 @@ import {
 } from '@/adapters/job-expectation-store';
 import { setCurrentJobExpectation } from '@/adapters/job-expectation-actions';
 import type { StoredJobExpectation } from '@/adapters/job-expectation-mapper';
-import { navigateToMiniappPage, showMockToast } from '@/adapters/mp-navigation';
-import { useRuntimeMock } from '@/composables/useRuntimeMock';
+import { navigateToMiniappPage, showMiniappToast } from '@/adapters/mp-navigation';
 import { MiniappRequestError } from '@/adapters/mp-request-error';
 import { getNearbyJobDependencyState, readPrimaryAddressWithState } from '@/adapters/address-adapter';
-import type { RuntimeStateCopy } from '@/types/models';
+import type { ListRuntimeState, RuntimeStateCopy } from '@/types/models';
 
 export interface JobHomeCityDraft {
   province?: AdministrativeDivisionDto;
@@ -45,9 +44,22 @@ export function useJobsHomeController() {
   const cityDraft = ref<JobHomeCityDraft>({});
   const cityRequestVersion = ref(0);
 
-  const { runtimeState, runtimeMockVisible, runtimeCopy: baseRuntimeCopy, setRuntimeState, showLoading } = useRuntimeMock(homeData.value.jobListScene.runtimeCopy, {
-    getEmpty: () => homeData.value.jobListScene.items.length === 0
+  const runtimeState = ref<ListRuntimeState>('ready');
+  const baseRuntimeCopy = computed(() => {
+    if (runtimeState.value !== 'ready') {
+      return homeData.value.jobListScene.runtimeCopy[runtimeState.value];
+    }
+
+    return homeData.value.jobListScene.items.length === 0
+      ? homeData.value.jobListScene.runtimeCopy.empty
+      : undefined;
   });
+  function setRuntimeState(state: ListRuntimeState) {
+    runtimeState.value = state;
+  }
+  function showLoading() {
+    runtimeState.value = 'loading';
+  }
   const nearbyDependencyState = ref(getNearbyJobDependencyState());
   const nearbyRuntimeCopy = ref<RuntimeStateCopy>();
   const expectationRuntimeCopy = computed<RuntimeStateCopy | undefined>(() => expectationState.value === 'empty'
@@ -458,7 +470,7 @@ export function useJobsHomeController() {
     }
 
     if (runtimeState.value === 'empty') {
-      showMockToast('当前没有符合条件的职位，稍后下拉刷新再试');
+      showMiniappToast('当前没有符合条件的职位，稍后下拉刷新再试');
       return;
     }
 
@@ -513,9 +525,7 @@ export function useJobsHomeController() {
     refreshState,
     loadMoreFailed,
     runtimeState,
-    runtimeMockVisible,
     runtimeCopy,
-    setRuntimeState,
     handleRuntimeAction,
     loadMore,
     refreshFromPullDown,

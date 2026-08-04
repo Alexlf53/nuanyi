@@ -153,7 +153,6 @@ export interface MessageItem {
   relatedObjectText: string;
   relatedType?: 'application' | 'interview' | string;
   relatedId?: string;
-  mockTarget?: MockNavigationTarget;
 }
 
 export interface DisabilityCertificationEntry {
@@ -162,7 +161,7 @@ export interface DisabilityCertificationEntry {
   pendingCopy: string;
   actionText: string;
   statusTone?: ApplicationStatusTone;
-  target: MockNavigationTarget;
+  target: MiniappNavigationTarget;
 }
 
 export interface ProfileOverview {
@@ -185,7 +184,7 @@ export interface ProfileTodoSummaryItem {
   description: string;
   tone: ApplicationStatusTone;
   actionText: string;
-  target: MockNavigationTarget;
+  target: MiniappNavigationTarget;
 }
 
 export interface ProfileTodoSummary {
@@ -252,7 +251,7 @@ export interface DisabilityCertificationPendingViewModel {
   submitUnavailableText: string;
 }
 
-export type MockNavigationTarget =
+export type MiniappNavigationTarget =
   | { type: 'applicationDetail'; applicationId: string; focus?: 'interview' }
   | { type: 'disabilityCertification' }
   | { type: 'jobDetail'; jobId: string }
@@ -268,7 +267,7 @@ export type MockNavigationTarget =
 export interface ProfileAction {
   id: string;
   label: string;
-  target: MockNavigationTarget;
+  target: MiniappNavigationTarget;
 }
 
 export interface ResumeCenterViewModel {

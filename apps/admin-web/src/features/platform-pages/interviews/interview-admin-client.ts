@@ -43,6 +43,7 @@ export type AdminInterviewApiListItemDto = {
     userId: string;
     name?: string;
     mobileMasked?: string;
+    mobile?: string;
   };
   candidateName?: string;
   candidateSummary?: string;

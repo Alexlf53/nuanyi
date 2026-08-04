@@ -45,6 +45,7 @@ export type DisabilityCertificationAuditRow = {
 
 export type DisabilityCertificationAuditDetail = DisabilityCertificationAuditRow & {
   applicantId: string;
+  mobile: string;
   certificateIssuedAt: string;
   certificateFileId?: string;
   identityProofFileId?: string;

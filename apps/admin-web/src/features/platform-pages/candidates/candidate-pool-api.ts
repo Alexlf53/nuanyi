@@ -59,6 +59,7 @@ export type EntityRowMap = {
 };
 
 export type CandidateEntityDetail = CandidateEntityRow & {
+  contactSummaryItems: Array<{ label: string; value: string }>;
   certificationSummaryItems: Array<{ label: string; value: string }>;
   applicationSummaryItems: Array<{ label: string; value: string }>;
 };
@@ -114,6 +115,10 @@ type AdminDisabledPersonEntityListItemDto = {
 };
 
 type AdminDisabledPersonEntityDetailDto = AdminDisabledPersonEntityListItemDto & {
+  contact: {
+    mobile?: string;
+    wechat?: string;
+  };
   latestCertification: {
     auditTaskId: string;
     applicationId: string;
@@ -338,6 +343,10 @@ function mapCandidateRow(dto: AdminDisabledPersonEntityListItemDto): CandidateEn
 function mapCandidateDetail(dto: AdminDisabledPersonEntityDetailDto): CandidateEntityDetail {
   return {
     ...mapCandidateRow(dto),
+    contactSummaryItems: summarizeRecord(dto.contact, [
+      ['手机号', 'mobile'],
+      ['微信号', 'wechat'],
+    ]),
     certificationSummaryItems: [
       { label: '最近审核任务', value: displayValue(dto.latestAuditTaskId) },
       { label: '残障类别', value: displayValue(dto.disabilityType) },

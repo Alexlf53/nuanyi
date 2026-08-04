@@ -15,7 +15,7 @@ export const leadPoolActionEndpoints = {
 export const LEAD_POOL_ACTION_REAL_API_POLICY = {
   source: 'api',
   refreshDetailSourceOfTruth: 'backend_detail_after_refresh',
-  mockOrPrepareOnlyMayKeepActionDetailAfterRefresh: true,
+  apiActionDetailCanRemainAfterRefresh: true,
 } as const;
 export const LEAD_POOL_RBAC_PERMISSION_DENIED_ERROR_CODE = 'AUTH_PERMISSION_DENIED' as const;
 export const LEAD_POOL_RBAC_FORBIDDEN_ACTION_COPY = '暂无权限执行该操作，请联系管理员' as const;

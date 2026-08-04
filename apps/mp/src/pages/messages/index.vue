@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onReachBottom, onShow } from '@dcloudio/uni-app';
-import RuntimeMockPanel from '@/components/RuntimeMockPanel.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { getInitialMessageState, loadMessagesWithState, readAllMessages, readMessage } from '@/adapters/message-adapter';
-import { navigateMessage, showMockToast } from '@/adapters/mp-navigation';
+import { navigateMessage, showMiniappToast } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
-import { useRuntimeMock } from '@/composables/useRuntimeMock';
-import type { MessageItem } from '@/types/models';
+import type { ListRuntimeState, MessageItem } from '@/types/models';
 
 const messageData = ref(getInitialMessageState());
 const messageNotice = ref('');
@@ -28,9 +26,20 @@ const visibleMessages = computed<MessageItem[]>(() => {
 const canLoadMoreMessages = computed(() => (
   messageData.value.pagination.hasMore
 ));
-const { runtimeState, runtimeMockVisible, runtimeCopy, setRuntimeState, showLoading } = useRuntimeMock(messageData.value.runtimeCopy, {
-  getEmpty: () => visibleMessages.value.length === 0
+const runtimeState = ref<ListRuntimeState>('ready');
+const runtimeCopy = computed(() => {
+  if (runtimeState.value !== 'ready') {
+    return messageData.value.runtimeCopy[runtimeState.value];
+  }
+
+  return visibleMessages.value.length === 0 ? messageData.value.runtimeCopy.empty : undefined;
 });
+function setRuntimeState(state: ListRuntimeState) {
+  runtimeState.value = state;
+}
+function showLoading() {
+  runtimeState.value = 'loading';
+}
 
 onShow(async () => {
   await refreshMessages();
@@ -43,7 +52,7 @@ onReachBottom(() => {
 function selectTab(tab: (typeof tabs)[number]) {
   activeTab.value = tab;
   if (tab !== '全部') {
-    showMockToast(`${tab}分类筛选已切换`);
+    showMiniappToast(`${tab}分类筛选已切换`);
   }
 }
 
@@ -97,7 +106,7 @@ async function openMessage(item: MessageItem) {
     const nextState = await readMessage(item.id, messageData.value);
     if (nextState) messageData.value = { ...messageData.value, ...nextState };
   } catch (error) {
-    showMockToast(error instanceof Error ? error.message : '消息状态更新失败');
+    showMiniappToast(error instanceof Error ? error.message : '消息状态更新失败');
   }
 
   navigateMessage(item);
@@ -119,8 +128,6 @@ async function markAllRead() {
     <scroll-view class="messages-page__tabs" scroll-x>
       <text v-for="tab in tabs" :key="tab" class="messages-page__tab" :class="{ 'is-active': tab === activeTab }" role="tab" tabindex="0" :aria-label="`${tab}${tab === activeTab ? '，已选中' : ''}`" @tap="selectTab(tab)">{{ tab }}</text>
     </scroll-view>
-
-    <RuntimeMockPanel class="messages-page__runtime-panel" :visible="runtimeMockVisible" :value="runtimeState" label="消息列表" @change="setRuntimeState" />
 
     <view v-if="messageLoading" class="messages-page__notice ny-card">
       <text>正在同步消息，请稍候。</text>
