@@ -295,10 +295,11 @@ export class MiniappDisabilityCertificationApplicationService {
     }
     return materials.map((material) => {
       const widths = widthsByFileId.get(material.fileId);
+      const isImage = material.mimeType?.startsWith('image/') === true;
       return {
         ...material,
-        ...(widths?.has(128) ? { thumbnail128Url: `/api/v1/miniapp/disability-certification/materials/${encodeURIComponent(material.fileId)}/thumbnail/128` } : {}),
-        ...(widths?.has(256) ? { thumbnail256Url: `/api/v1/miniapp/disability-certification/materials/${encodeURIComponent(material.fileId)}/thumbnail/256` } : {}),
+        ...(isImage ? { thumbnail128Url: `/api/v1/miniapp/disability-certification/materials/${encodeURIComponent(material.fileId)}/thumbnail/128` } : {}),
+        ...(isImage && widths?.has(256) ? { thumbnail256Url: `/api/v1/miniapp/disability-certification/materials/${encodeURIComponent(material.fileId)}/thumbnail/256` } : {}),
       };
     });
   }

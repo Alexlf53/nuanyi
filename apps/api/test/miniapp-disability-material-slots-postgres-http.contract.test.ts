@@ -193,10 +193,10 @@ async function main() {
     const historicalWithoutThumbnail = await request<ApiSuccess<Current>>(first.baseUrl, '/api/v1/miniapp/disability-certification/current', { headers: headers(sessionA.token) });
     assert.equal(historicalWithoutThumbnail.status, 200, JSON.stringify(historicalWithoutThumbnail.body));
     const historicalMaterial = historicalWithoutThumbnail.body.data.materials.find((item) => item.fileId === officialFileId)!;
-    assert.equal(historicalMaterial.thumbnail128Url, undefined);
+    assert.equal(historicalMaterial.thumbnail128Url, `/api/v1/miniapp/disability-certification/materials/${officialFileId}/thumbnail/128`);
     assert.equal(historicalMaterial.thumbnail256Url, undefined);
 
-    const ownThumbnail = await fetch(`${first.baseUrl}/api/v1/miniapp/disability-certification/materials/${officialFileId}/thumbnail/128`, { headers: headers(sessionA.token) });
+    const ownThumbnail = await fetch(`${first.baseUrl}${historicalMaterial.thumbnail128Url}`, { headers: headers(sessionA.token) });
     assert.equal(ownThumbnail.status, 200);
     assert.equal(ownThumbnail.headers.get('content-type'), 'image/png');
     assert.ok((await ownThumbnail.arrayBuffer()).byteLength > 0);
