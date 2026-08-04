@@ -11,7 +11,8 @@
       "urlCheck": false,
       "minified": true
     },
-    "usingComponents": true
+    "usingComponents": true,
+    "lazyCodeLoading": "requiredComponents"
   },
   "h5": {
     "router": {
