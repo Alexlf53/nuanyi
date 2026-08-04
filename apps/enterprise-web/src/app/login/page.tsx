@@ -19,6 +19,7 @@ import {
 import { EnterpriseCurrentPasswordModal } from '../../features/enterprise-session/enterprise-current-password-modal';
 import { EnterpriseErrorToast } from '../../features/enterprise-shell/enterprise-error-toast';
 import { enterpriseRegistrationUrl } from '../login-marketing-web';
+import { EnterpriseLoginSubmitButton } from './enterprise-login-submit-button';
 import { runEnterpriseLoginOnce } from './login-submit-lock';
 
 type LoginMode = 'password' | 'sms';
@@ -272,14 +273,6 @@ export default function LoginPage() {
         }}
       />
     </main>
-  );
-}
-
-export function EnterpriseLoginSubmitButton({ submitting }: { submitting: boolean }) {
-  return (
-    <Button type="primary" htmlType="submit" block loading={submitting} disabled={submitting}>
-      登录企业端
-    </Button>
   );
 }
 
