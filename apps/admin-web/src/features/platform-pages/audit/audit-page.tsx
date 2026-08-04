@@ -33,6 +33,15 @@ type CompanyOnboardingFilterValues = {
 const { Text } = Typography;
 
 const PLATFORM_PENDING_STATUS: CompanyOnboardingListQuery['status'] = 'platform_pending';
+const APPROVED_STATUS: CompanyOnboardingListQuery['status'] = 'approved';
+const REJECTED_STATUS: CompanyOnboardingListQuery['status'] = 'rejected';
+
+const tabStatus: Record<CompanyOnboardingTabKey, CompanyOnboardingListQuery['status'] | undefined> = {
+  pending: PLATFORM_PENDING_STATUS,
+  all: undefined,
+  approved: APPROVED_STATUS,
+  rejected: REJECTED_STATUS,
+};
 
 const initialListQuery: CompanyOnboardingListQuery = {
   status: PLATFORM_PENDING_STATUS,
@@ -87,12 +96,22 @@ export function AuditPage() {
   const [filterForm] = Form.useForm<CompanyOnboardingFilterValues>();
   const [messageApi, contextHolder] = message.useMessage();
 
-  const activeTabKey: CompanyOnboardingTabKey = listQuery.status === PLATFORM_PENDING_STATUS ? 'pending' : 'all';
+  const activeTabKey: CompanyOnboardingTabKey = listQuery.status === PLATFORM_PENDING_STATUS
+    ? 'pending'
+    : listQuery.status === APPROVED_STATUS
+      ? 'approved'
+      : listQuery.status === REJECTED_STATUS
+        ? 'rejected'
+        : 'all';
   const tabItems = useMemo(() => companyOnboardingTabs.map((tab) => ({
     ...tab,
-    count: tab.key === 'pending'
-      ? listData.statusCounts.platform_pending
-      : Object.values(listData.statusCounts).reduce((total, count) => total + count, 0),
+    count: tab.key === 'all'
+      ? Object.values(listData.statusCounts).reduce((total, count) => total + count, 0)
+      : tab.key === 'pending'
+        ? listData.statusCounts.platform_pending
+        : tab.key === 'approved'
+          ? listData.statusCounts.approved
+          : listData.statusCounts.rejected,
   })), [listData.statusCounts]);
 
   const getListErrorMessage = useCallback((error: unknown) => {
@@ -231,9 +250,10 @@ export function AuditPage() {
   };
 
   const handleTabChange = (key: string) => {
+    const tabKey = key as CompanyOnboardingTabKey;
     const nextQuery = {
       ...listQuery,
-      status: key === 'pending' ? PLATFORM_PENDING_STATUS : undefined,
+      status: tabStatus[tabKey],
       page: 1,
     };
     setListQuery(nextQuery);
