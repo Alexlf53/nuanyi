@@ -625,6 +625,8 @@ export interface DisabilityCertificationMaterialDto {
   mimeType?: string;
   fileSize?: number;
   uploadedAt: string;
+  thumbnail128Url?: string;
+  thumbnail256Url?: string;
 }
 
 export interface DisabilityCertificationAuditMaterialDto {

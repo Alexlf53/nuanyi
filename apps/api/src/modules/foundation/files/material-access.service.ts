@@ -156,4 +156,10 @@ export class MaterialAccessService {
     if (!thumbnail) throw new NotFoundException({ success: false, error: { code: 'MATERIAL_THUMBNAIL_NOT_FOUND', message: '材料缩略图不存在' } });
     return thumbnail;
   }
+
+  async ensureDevMaterialThumbnail(fileId: string, width: 128 | 256) {
+    const thumbnail = await this.devStorage.ensureThumbnailByFileId(fileId, width);
+    if (!thumbnail) throw new NotFoundException({ success: false, error: { code: 'MATERIAL_THUMBNAIL_NOT_FOUND', message: '材料缩略图不存在' } });
+    return thumbnail;
+  }
 }

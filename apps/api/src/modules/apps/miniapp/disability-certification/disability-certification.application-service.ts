@@ -13,6 +13,8 @@ import { DisabilityCertificationAuditTask } from '../../../domain/disability-cer
 import { DisabilityCertificationDomainService } from '../../../domain/disability-certification/disability-certification.domain-service';
 import { MiniappSessionService } from '../../../foundation/auth/miniapp-session.service';
 import { RequestContext } from '../../../foundation/auth/request-context';
+import { createAuthHttpException } from '../../../foundation/auth/auth-error-response';
+import { PrismaService } from '../../../foundation/database/prisma.service';
 import {
   DisabilityCertificationDomainError,
   DisabilityCertificationErrorCode,
@@ -50,6 +52,8 @@ export class MiniappDisabilityCertificationApplicationService {
     private readonly draftRepository: DisabilityCertificationMaterialDraftRepository,
     @Inject(CandidateProfilePrismaRepository)
     private readonly candidateProfiles: CandidateProfileReader,
+    @Inject(PrismaService)
+    private readonly prisma: PrismaService,
   ) {}
 
   async getCurrent(requestContext: RequestContext): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
@@ -58,10 +62,10 @@ export class MiniappDisabilityCertificationApplicationService {
       const task = await this.domainService.getCurrentReadByUserId(session.userId);
 
       return task
-        ? this.toCurrentWithStatusHistory(task, task.status === AuditStatus.Rejected
+        ? await this.toCurrentWithStatusHistory(task, task.status === AuditStatus.Rejected
           ? await this.ensureRejectedMaterials(session.userId, task)
           : undefined, task.statusHistory)
-        : createNotSubmittedCurrent(await this.draftRepository.list(session.userId));
+        : this.toNotSubmittedCurrent(await this.draftRepository.list(session.userId));
     } catch (error) {
       mapDisabilityCertificationDomainError(error);
     }
@@ -170,8 +174,8 @@ export class MiniappDisabilityCertificationApplicationService {
       }
       const materials = await this.draftRepository.list(session.userId);
       return current
-        ? this.toCurrent(current, materials)
-        : createNotSubmittedCurrent(materials);
+        ? await this.toCurrent(current, materials)
+        : this.toNotSubmittedCurrent(materials);
     } catch (error) { mapDisabilityCertificationDomainError(error); }
   }
 
@@ -186,9 +190,19 @@ export class MiniappDisabilityCertificationApplicationService {
       }
       const materials = await this.draftRepository.list(session.userId);
       return current
-        ? this.toCurrent(current, materials)
-        : createNotSubmittedCurrent(materials);
+        ? await this.toCurrent(current, materials)
+        : this.toNotSubmittedCurrent(materials);
     } catch (error) { mapDisabilityCertificationDomainError(error); }
+  }
+
+  async readMaterialThumbnail(requestContext: RequestContext, fileId: string, width: 128 | 256) {
+    const userId = this.miniappSessionService.fromRequestContext(requestContext).userId;
+    const material = await this.prisma.file.findFirst({
+      where: { id: fileId, ownerType: 'user', ownerId: userId, purpose: 'disability_certificate' },
+      select: { id: true },
+    });
+    if (!material) throw createAuthHttpException(403, 'MATERIAL_ACCESS_FORBIDDEN', '无权访问该材料');
+    return this.materialAccessService.ensureDevMaterialThumbnail(material.id, width);
   }
 
   private async ensureEditableMaterials(userId: string): Promise<DisabilityCertificationAuditTask | null> {
@@ -230,12 +244,15 @@ export class MiniappDisabilityCertificationApplicationService {
     );
   }
 
-  private toCurrentWithStatusHistory(
+  private async toCurrentWithStatusHistory(
     task: DisabilityCertificationAuditTask,
     draftMaterials: Awaited<ReturnType<DisabilityCertificationMaterialDraftRepository['list']>> | undefined,
     statusHistory: Awaited<ReturnType<DisabilityCertificationDomainService['getStatusHistory']>>,
-  ): MiniappDisabilityCertificationCurrentResponseDto {
+  ): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
     const statusMeta = toMiniappStatusMeta(task.status);
+    const materials = draftMaterials
+      ? draftMaterials.map(toPublicDraftMaterial)
+      : task.materials.map(toPublicMaterial);
 
     return {
       status: task.status,
@@ -249,15 +266,41 @@ export class MiniappDisabilityCertificationApplicationService {
       certificateNumberMasked: task.certificateNumberMasked,
       certificateValidFrom: task.certificateValidFrom,
       certificateValidTo: task.certificateValidTo,
-      materials: draftMaterials
-        ? draftMaterials.map(toPublicDraftMaterial)
-        : task.materials.map(toPublicMaterial),
+      materials: await this.withThumbnailUrls(materials),
       submittedAt: task.submittedAt,
       reviewedAt: task.reviewedAt,
       rejectReason: task.rejectReason,
       latestUpdatedAt: task.latestUpdatedAt,
       statusHistory,
     };
+  }
+
+  private async toNotSubmittedCurrent(
+    materials: Array<{ id: string; materialType: string; fileName: string; mimeType: string | null; fileSize: number | null; createdAt: Date }>,
+  ): Promise<MiniappDisabilityCertificationCurrentResponseDto> {
+    const current = createNotSubmittedCurrent(materials);
+    return { ...current, materials: await this.withThumbnailUrls(current.materials) };
+  }
+
+  private async withThumbnailUrls(materials: DisabilityCertificationMaterialDto[]): Promise<DisabilityCertificationMaterialDto[]> {
+    const thumbnails = await this.prisma.materialThumbnail.findMany({
+      where: { fileId: { in: materials.map((material) => material.fileId) }, width: { in: [128, 256] } },
+      select: { fileId: true, width: true },
+    });
+    const widthsByFileId = new Map<string, Set<number>>();
+    for (const thumbnail of thumbnails) {
+      const widths = widthsByFileId.get(thumbnail.fileId) ?? new Set<number>();
+      widths.add(thumbnail.width);
+      widthsByFileId.set(thumbnail.fileId, widths);
+    }
+    return materials.map((material) => {
+      const widths = widthsByFileId.get(material.fileId);
+      return {
+        ...material,
+        ...(widths?.has(128) ? { thumbnail128Url: `/api/v1/miniapp/disability-certification/materials/${encodeURIComponent(material.fileId)}/thumbnail/128` } : {}),
+        ...(widths?.has(256) ? { thumbnail256Url: `/api/v1/miniapp/disability-certification/materials/${encodeURIComponent(material.fileId)}/thumbnail/256` } : {}),
+      };
+    });
   }
 }
 

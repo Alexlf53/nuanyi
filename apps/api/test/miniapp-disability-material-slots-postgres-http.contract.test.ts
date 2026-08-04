@@ -13,7 +13,7 @@ import { PrismaService } from '../src/modules/foundation/database/prisma.service
 type ApiSuccess<T> = { success: true; data: T };
 type ApiError = { success: false; error: { code: string; message: string } };
 type Preparation = { fileId: string; fileName: string; mimeType: string; fileSize: number; uploadToken: string; uploadUrl: string; headers: Record<string, string> };
-type Material = { fileId: string; materialType?: string; fileName: string; mimeType?: string; fileSize?: number };
+type Material = { fileId: string; materialType?: string; fileName: string; mimeType?: string; fileSize?: number; uploadedAt: string; thumbnail128Url?: string; thumbnail256Url?: string };
 type Current = { status: string; auditTaskId?: string | null; materials: Material[]; statusHistory: Array<{ toStatus: string }> };
 
 let pngBytes: Buffer;
@@ -22,7 +22,9 @@ const webpBytes = Buffer.from([82, 73, 70, 70, 4, 0, 0, 0, 87, 69, 66, 80]);
 const pdfBytes = Buffer.from('%PDF-1.7');
 
 function assertPublicMaterial(material: Material) {
-  assert.deepEqual(Object.keys(material).sort(), ['fileId', 'fileName', 'fileSize', 'materialType', 'mimeType', 'uploadedAt']);
+  assert.deepEqual(Object.keys(material).sort(), ['fileId', 'fileName', 'fileSize', 'materialType', 'mimeType', 'thumbnail128Url', 'thumbnail256Url', 'uploadedAt']);
+  assert.equal(material.thumbnail128Url, `/api/v1/miniapp/disability-certification/materials/${encodeURIComponent(material.fileId)}/thumbnail/128`);
+  assert.equal(material.thumbnail256Url, `/api/v1/miniapp/disability-certification/materials/${encodeURIComponent(material.fileId)}/thumbnail/256`);
 }
 
 async function boot() {
@@ -145,17 +147,19 @@ async function main() {
     const firstSupplementary = await uploadAndCommit(first.baseUrl, sessionA.token, 'supplementary', 'extra-1.pdf', 'application/pdf');
     assert.equal(firstSupplementary.status, 201, JSON.stringify(firstSupplementary.body));
     const supplementaryId = firstSupplementary.body.data.materials.find((item) => item.materialType === 'supplementary')!.fileId;
+    let removableSupplementaryId = '';
     for (let index = 2; index <= 5; index += 1) {
       const committed = await uploadAndCommit(first.baseUrl, sessionA.token, 'supplementary', `extra-${index}.png`, 'image/png');
       assert.equal(committed.status, 201, JSON.stringify(committed.body));
+      if (index === 2) removableSupplementaryId = committed.body.data.materials.find((item) => item.fileName === 'extra-2.png')!.fileId;
     }
     const overLimit = await uploadAndCommit(first.baseUrl, sessionA.token, 'supplementary', 'extra-6.png', 'image/png');
     assert.equal(overLimit.status, 400, JSON.stringify(overLimit.body));
 
-    const deleted = await request<ApiSuccess<Current>>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${supplementaryId}`, { method: 'DELETE', headers: headers(sessionA.token) });
+    const deleted = await request<ApiSuccess<Current>>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${removableSupplementaryId}`, { method: 'DELETE', headers: headers(sessionA.token) });
     assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
-    assert.equal(deleted.body.data.materials.some((item) => item.fileId === supplementaryId), false);
-    const deletedDraftRead = await request<ApiError>(first.baseUrl, `/api/v1/materials/${supplementaryId}/miniapp`, { headers: headers(sessionA.token) });
+    assert.equal(deleted.body.data.materials.some((item) => item.fileId === removableSupplementaryId), false);
+    const deletedDraftRead = await request<ApiError>(first.baseUrl, `/api/v1/materials/${removableSupplementaryId}/miniapp`, { headers: headers(sessionA.token) });
     assert.equal(deletedDraftRead.status, 404, JSON.stringify(deletedDraftRead.body));
     const crossDelete = await request<ApiError>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${replaced.body.data.materials[0]!.fileId}`, { method: 'DELETE', headers: headers(sessionB.token) });
     assert.equal(crossDelete.status, 400, JSON.stringify(crossDelete.body));
@@ -166,6 +170,7 @@ async function main() {
     assert.equal(submitted.body.data.certification.materials.filter((item) => item.materialType === 'certificate_back').length, 1);
     assert.equal(submitted.body.data.certification.materials.filter((item) => item.materialType === 'supplementary').length, 4);
     const officialFileId = submitted.body.data.certification.materials.find((item) => item.materialType === 'certificate_front')!.fileId;
+    const officialPdfFileId = submitted.body.data.certification.materials.find((item) => item.fileId === supplementaryId)!.fileId;
     const ownRead = await fetch(`${first.baseUrl}/api/v1/materials/${officialFileId}/miniapp`, { headers: headers(sessionA.token) });
     assert.equal(ownRead.status, 200);
     assert.deepEqual(Buffer.from(await ownRead.arrayBuffer()), pngBytes);
@@ -183,6 +188,48 @@ async function main() {
     assert.equal(approved.body.data.status, 'approved');
     assert.equal(approved.body.data.materials.length, 6);
     assert.equal(approved.body.data.statusHistory.at(-1)?.toStatus, 'platform_pending');
+
+    await first.prisma.materialThumbnail.deleteMany({ where: { fileId: officialFileId } });
+    const historicalWithoutThumbnail = await request<ApiSuccess<Current>>(first.baseUrl, '/api/v1/miniapp/disability-certification/current', { headers: headers(sessionA.token) });
+    assert.equal(historicalWithoutThumbnail.status, 200, JSON.stringify(historicalWithoutThumbnail.body));
+    const historicalMaterial = historicalWithoutThumbnail.body.data.materials.find((item) => item.fileId === officialFileId)!;
+    assert.equal(historicalMaterial.thumbnail128Url, undefined);
+    assert.equal(historicalMaterial.thumbnail256Url, undefined);
+
+    const ownThumbnail = await fetch(`${first.baseUrl}/api/v1/miniapp/disability-certification/materials/${officialFileId}/thumbnail/128`, { headers: headers(sessionA.token) });
+    assert.equal(ownThumbnail.status, 200);
+    assert.equal(ownThumbnail.headers.get('content-type'), 'image/png');
+    assert.ok((await ownThumbnail.arrayBuffer()).byteLength > 0);
+    assert.equal(await first.prisma.materialThumbnail.count({ where: { fileId: officialFileId, width: 128 } }), 1);
+    const withGeneratedThumbnail = await request<ApiSuccess<Current>>(first.baseUrl, '/api/v1/miniapp/disability-certification/current', { headers: headers(sessionA.token) });
+    const generatedMaterial = withGeneratedThumbnail.body.data.materials.find((item) => item.fileId === officialFileId)!;
+    assert.equal(generatedMaterial.thumbnail128Url, `/api/v1/miniapp/disability-certification/materials/${officialFileId}/thumbnail/128`);
+    assert.equal(generatedMaterial.thumbnail256Url, undefined);
+
+    const crossThumbnail = await request<ApiError>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${officialFileId}/thumbnail/128`, { headers: headers(sessionB.token) });
+    assert.equal(crossThumbnail.status, 403, JSON.stringify(crossThumbnail.body));
+    assert.equal(crossThumbnail.body.error.code, 'MATERIAL_ACCESS_FORBIDDEN');
+    const pdfMaterial = withGeneratedThumbnail.body.data.materials.find((item) => item.fileId === officialPdfFileId)!;
+    assert.equal(pdfMaterial.thumbnail128Url, undefined);
+    const pdfThumbnail = await request<ApiError>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${officialPdfFileId}/thumbnail/128`, { headers: headers(sessionA.token) });
+    assert.equal(pdfThumbnail.status, 404, JSON.stringify(pdfThumbnail.body));
+    assert.equal(pdfThumbnail.body.error.code, 'MATERIAL_THUMBNAIL_NOT_FOUND');
+
+    const avatarPreparation = await request<ApiSuccess<Preparation>>(first.baseUrl, '/api/v1/miniapp/profile/avatar/prepare', {
+      method: 'POST', headers: headers(sessionA.token), body: JSON.stringify({ fileName: 'avatar.png', mimeType: 'image/png', fileSize: pngBytes.length }),
+    });
+    assert.equal(avatarPreparation.status, 201, JSON.stringify(avatarPreparation.body));
+    const avatarUpload = await fetch(`${first.baseUrl}${avatarPreparation.body.data.uploadUrl}`, {
+      method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-upload-token': avatarPreparation.body.data.headers['x-upload-token'] }, body: pngBytes,
+    });
+    assert.equal(avatarUpload.status, 201);
+    const avatar = await request<ApiSuccess<{ fileId: string }>>(first.baseUrl, '/api/v1/miniapp/profile/avatar', {
+      method: 'POST', headers: headers(sessionA.token), body: JSON.stringify({ fileName: 'avatar.png', mimeType: 'image/png', fileSize: pngBytes.length, fileId: avatarPreparation.body.data.fileId, uploadToken: avatarPreparation.body.data.uploadToken }),
+    });
+    assert.equal(avatar.status, 201, JSON.stringify(avatar.body));
+    const nonCertificationThumbnail = await request<ApiError>(first.baseUrl, `/api/v1/miniapp/disability-certification/materials/${avatar.body.data.fileId}/thumbnail/128`, { headers: headers(sessionA.token) });
+    assert.equal(nonCertificationThumbnail.status, 403, JSON.stringify(nonCertificationThumbnail.body));
+    assert.equal(nonCertificationThumbnail.body.error.code, 'MATERIAL_ACCESS_FORBIDDEN');
 
     await first.prisma.disabilityCertificationApplication.update({
       where: { auditTaskId: submitted.body.data.certification.auditTaskId! },

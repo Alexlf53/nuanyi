@@ -73,6 +73,22 @@ export class DevMaterialStorageService {
     return thumbnail ? { bytes: Buffer.from(thumbnail.bytes), mimeType: thumbnail.mimeType } : null;
   }
 
+  async ensureThumbnailByFileId(fileId: string, width: 128 | 256): Promise<{ bytes: Buffer; mimeType: string } | null> {
+    const existing = await this.readThumbnailByFileId(fileId, width);
+    if (existing) return existing;
+
+    const material = await this.readByFileId(fileId);
+    if (!material || !material.mimeType.startsWith('image/')) return null;
+
+    const thumbnail = await createThumbnail(material.mimeType, material.bytes, width);
+    await this.prisma.materialThumbnail.upsert({
+      where: { fileId_width: { fileId, width } },
+      create: { fileId, width, bytes: thumbnail.bytes, mimeType: thumbnail.mimeType },
+      update: { bytes: thumbnail.bytes, mimeType: thumbnail.mimeType },
+    });
+    return thumbnail;
+  }
+
   async delete(uploadToken: string): Promise<void> {
     const session = await this.readUploadSession(uploadToken);
     await this.prisma.$transaction([
@@ -155,12 +171,16 @@ export class DevMaterialStorageService {
 
 async function createThumbnails(mimeType: string | undefined, bytes: Buffer): Promise<Array<{ width: 128 | 256; bytes: Buffer; mimeType: string }>> {
   if (!mimeType?.startsWith('image/')) return [];
+  return Promise.all(thumbnailWidths.map((width) => createThumbnail(mimeType, bytes, width)));
+}
+
+async function createThumbnail(mimeType: string, bytes: Buffer, width: 128 | 256): Promise<{ width: 128 | 256; bytes: Buffer; mimeType: string }> {
   try {
-    return await Promise.all(thumbnailWidths.map(async (width) => ({
+    return {
       width,
       bytes: await sharp(bytes).resize(width, width, { fit: 'inside', withoutEnlargement: true }).toBuffer(),
       mimeType,
-    })));
+    };
   } catch {
     throw new BadRequestException({
       success: false,

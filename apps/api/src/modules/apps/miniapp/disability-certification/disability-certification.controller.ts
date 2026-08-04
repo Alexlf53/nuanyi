@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Inject, Param, Post, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Inject, Param, Post, Req, Res } from '@nestjs/common';
 import { ApiResponseDto, ok } from '../../../../common/dto/api-response.dto';
 import { MiniappDisabilityCertificationApplicationService } from './disability-certification.application-service';
 import {
@@ -25,6 +25,20 @@ export class MiniappDisabilityCertificationController {
     @Req() request: { requestContext: RequestContext },
   ): Promise<ApiResponseDto<MiniappDisabilityCertificationCurrentResponseDto>> {
     return ok(await this.applicationService.getCurrent(request.requestContext));
+  }
+
+  @Get('materials/:fileId/thumbnail/:width')
+  @RequireRoutePermission('miniapp.disabilityCertification.current')
+  async readMaterialThumbnail(
+    @Req() request: { requestContext: RequestContext },
+    @Param('fileId') fileId: string,
+    @Param('width') width: string,
+    @Res() response: { setHeader(name: string, value: string | number): void; send(body: Buffer): void },
+  ): Promise<void> {
+    const material = await this.applicationService.readMaterialThumbnail(request.requestContext, fileId, parseThumbnailWidth(width));
+    response.setHeader('content-type', material.mimeType);
+    response.setHeader('content-length', material.bytes.length);
+    response.send(material.bytes);
   }
 
   @Post('submissions')
@@ -62,4 +76,10 @@ export class MiniappDisabilityCertificationController {
   ): Promise<ApiResponseDto<MiniappDisabilityCertificationCurrentResponseDto>> {
     return ok(await this.applicationService.deleteMaterial(request.requestContext, fileId));
   }
+}
+
+function parseThumbnailWidth(value: string): 128 | 256 {
+  if (value === '128') return 128;
+  if (value === '256') return 256;
+  throw new BadRequestException('残障认证材料缩略图尺寸无效');
 }
