@@ -1,4 +1,4 @@
-import type { MockNavigationTarget } from '@/types/models';
+import type { MiniappNavigationTarget } from '@/types/models';
 import type { MessageItem } from '@/types/models';
 
 export function navigateToMiniappPage(url: string) {
@@ -25,7 +25,7 @@ export function navigateMessage(item: MessageItem) {
   navigateToMiniappPage('/pages/messages/index');
 }
 
-export function runMockNavigation(target: MockNavigationTarget) {
+export function runMiniappNavigation(target: MiniappNavigationTarget) {
   switch (target.type) {
     case 'applicationDetail':
       navigateToMiniappPage(`/pages/applications/detail?id=${target.applicationId}${target.focus === 'interview' ? '&focus=interview' : ''}`);
@@ -67,6 +67,6 @@ export function runMockNavigation(target: MockNavigationTarget) {
   }
 }
 
-export function showMockToast(title: string) {
+export function showMiniappToast(title: string) {
   uni.showToast({ title, icon: 'none' });
 }

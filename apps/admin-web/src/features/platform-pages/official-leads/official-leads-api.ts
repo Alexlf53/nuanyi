@@ -21,7 +21,7 @@ import {
 } from './official-leads-mapper';
 
 export const OFFICIAL_LEADS_API_PENDING_NOTE =
-  '官网线索只使用真实 API；接口失败时展示错误，不回退本地 mock。' as const;
+  '官网线索只使用真实 API；接口失败时展示错误。' as const;
 
 function mapListRow(kind: OfficialLeadKind, item: AdminMarketingContactLeadListItemDto) {
   return kind === 'company_onboarding' ? mapCompanyOnboardingLeadRow(item) : mapDisabilityRegistrationLeadRow(item);

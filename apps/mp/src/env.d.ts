@@ -3,7 +3,6 @@
 interface ImportMetaEnv {
   readonly DEV: boolean;
   readonly PROD: boolean;
-  readonly VITE_MP_JOB_DATA_SOURCE?: 'mock' | 'api';
   readonly VITE_MP_API_BASE_URL?: string;
   readonly VITE_MP_SESSION_USER_ID?: string;
 }

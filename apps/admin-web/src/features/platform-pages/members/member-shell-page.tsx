@@ -11,12 +11,12 @@ const memberShellCopy = {
   company: {
     title: '公司会员',
     emptyText: '公司会员列表等待 API 契约和真实数据接入',
-    description: '当前只开放菜单和路由壳，不使用本地 mock 会员列表、等级配置或变更记录。',
+    description: '当前只开放菜单和路由壳，不展示本地会员列表、等级配置或变更记录。',
   },
   disability: {
     title: '残疾人会员',
     emptyText: '残疾人会员列表等待 API 契约和真实数据接入',
-    description: '当前只开放菜单和路由壳，不使用本地 mock 会员列表、等级配置或变更记录。',
+    description: '当前只开放菜单和路由壳，不展示本地会员列表、等级配置或变更记录。',
   },
 } as const;
 

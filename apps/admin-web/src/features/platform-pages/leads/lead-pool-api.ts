@@ -62,7 +62,6 @@ export {
   mapApplicationLeadForDisplay,
   toRow,
 } from './lead-pool-mapper';
-export { mockLeadPoolApi } from './lead-pool-mock';
 export {
   LEAD_POOL_ACTION_REAL_API_POLICY,
   LEAD_POOL_API_BASE_PATH,

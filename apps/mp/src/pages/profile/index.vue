@@ -11,7 +11,7 @@ import { clearMiniappSession } from '@/adapters/miniapp-session';
 import { requireMiniappLogin } from '@/adapters/miniapp-auth-gate';
 import { loadProfileOverviewWithCertificationStatus, mergeCertificationStatus } from '@/adapters/profile-adapter';
 import { loadMiniappProfileAvatarOriginalImage } from '@/adapters/miniapp-profile-avatar-api';
-import { runMockNavigation } from '@/adapters/mp-navigation';
+import { runMiniappNavigation } from '@/adapters/mp-navigation';
 import { useLargeText } from '@/composables/useLargeText';
 import type { ProfileAction, ProfileOverview, RuntimeStateCopy } from '@/types/models';
 import type { MiniappProfileAvatarDto } from '@nuanyi/shared-kernel';
@@ -146,10 +146,10 @@ function previewAvatar() {
         :common-actions="commonActions"
         :large-text-enabled="largeTextEnabled"
         :name="profile.name"
-        @action-tap="runMockNavigation"
-        @account-tap="runMockNavigation({ type: 'resume', section: 'basic' })"
+        @action-tap="runMiniappNavigation"
+        @account-tap="runMiniappNavigation({ type: 'resume', section: 'basic' })"
         @avatar-tap="previewAvatar"
-        @certification-tap="runMockNavigation(profile.disabilityCertificationEntry.target)"
+        @certification-tap="runMiniappNavigation(profile.disabilityCertificationEntry.target)"
         @large-text-tap="handleSettingTap({ id: 'large-text', label: '大字模式', target: { type: 'toast', title: '' } })"
         @toggle-large-text="toggleLargeTextMode"
         @logout="handleSettingTap({ id: 'logout', label: '退出登录', target: { type: 'login' } })"
@@ -161,17 +161,17 @@ function previewAvatar() {
         :avatar-text="profile.avatarText"
         :avatar-url="profile.avatarUrl"
         :name="profile.name"
-        @tap="runMockNavigation({ type: 'resume', section: 'basic' })"
+        @tap="runMiniappNavigation({ type: 'resume', section: 'basic' })"
         @avatar-tap="previewAvatar"
       />
       <ProfileCertificationEntry
         :entry="profile.disabilityCertificationEntry"
-        @tap="runMockNavigation(profile.disabilityCertificationEntry.target)"
+        @tap="runMiniappNavigation(profile.disabilityCertificationEntry.target)"
       />
 
       <view class="profile-page__section profile-page__actions-section ny-card">
         <text class="ny-section-title">常用功能</text>
-        <ProfileActionGrid :actions="commonActions" @action-tap="(item) => runMockNavigation(item.target)" />
+        <ProfileActionGrid :actions="commonActions" @action-tap="(item) => runMiniappNavigation(item.target)" />
       </view>
 
       <view class="profile-page__section profile-page__settings-section ny-card">

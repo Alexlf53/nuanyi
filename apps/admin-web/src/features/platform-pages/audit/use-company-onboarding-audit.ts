@@ -37,8 +37,7 @@ type BatchApproveCompanyResult =
   | { company: CompanyOnboardingReviewRow; status: 'approved' }
   | { company: CompanyOnboardingReviewRow; status: 'failed'; errorMessage: string };
 
-// 真实接口 hook 只通过 company-onboarding-api.ts 访问后端；
-// 页面不得再绕过 adapter 读取旧 mock rows 或 dev fixture。
+// 真实接口 hook 只通过 company-onboarding-api.ts 访问后端。
 export function useCompanyOnboardingAudit() {
   const [listData, setListData] = useState<CompanyOnboardingListViewModel>(defaultListData);
   const [lastListQuery, setLastListQuery] = useState<CompanyOnboardingListQuery>({ page: 1, pageSize: 20 });
