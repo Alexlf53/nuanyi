@@ -2,6 +2,7 @@ import {
   ApplicationStatus,
   applicationStatusMeta,
   InterviewStatus,
+  JobStatus,
   interviewStatusMeta,
   type StatusMeta,
   type EnterpriseInterviewMethod,
@@ -283,7 +284,11 @@ export function createApplicationRecordFromCreated(
 
   return {
     id: created.applicationId,
-    job: mapMiniappJob(created.job),
+    job: mapMiniappJob({
+      ...created.job,
+      companyCertified: undefined,
+      status: JobStatus.Published,
+    }),
     statusText: '已投递',
     statusTone: 'info',
     submittedAt,

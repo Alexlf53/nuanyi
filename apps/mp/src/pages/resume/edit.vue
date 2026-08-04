@@ -2,7 +2,13 @@
 import { computed, reactive, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import { resumeEducationOptions, resumeGenderOptions, resumeWorkYearsOptions } from '@nuanyi/shared-kernel';
-import type { ResumeEducation, ResumeGender } from '@nuanyi/shared-kernel';
+import type {
+  ResumeEducation,
+  ResumeGender,
+  ResumeWorkYears,
+  SaveResumeEducationExperienceDto,
+  SaveResumeWorkExperienceDto,
+} from '@nuanyi/shared-kernel';
 import BottomActionBar from '@/components/BottomActionBar.vue';
 import EntityAvatar from '@/components/EntityAvatar.vue';
 import RuntimeState from '@/components/RuntimeState.vue';
@@ -73,8 +79,8 @@ const basicForm = reactive<{
   wechat: string;
   gender: ResumeGender | '';
   birthMonth: string;
-  workYears: string;
-  highestEducation: string;
+  workYears: ResumeWorkYears | '';
+  highestEducation: ResumeEducation | '';
 }>({
   name: '',
   mobile: '',
@@ -90,8 +96,8 @@ const basicFormErrors = reactive({
 });
 
 const genderOptions = [...resumeGenderOptions] as ResumeGender[];
-const workYearsOptions = [...resumeWorkYearsOptions];
-const educationOptions = [...resumeEducationOptions];
+const workYearsOptions = [...resumeWorkYearsOptions] as ResumeWorkYears[];
+const educationOptions = [...resumeEducationOptions] as ResumeEducation[];
 const workEndYearOptions = buildWorkEndYearOptions();
 const workEndPickerYearIndex = ref(0);
 const workEndPickerMonthIndex = ref(0);
@@ -264,33 +270,50 @@ function buildBasicInfoPayload(): ResumeBasicInfoDto {
     wechat: basicForm.wechat.trim(),
     gender: basicForm.gender || undefined,
     birthMonth: basicForm.birthMonth.trim() || undefined,
-    workYears: basicForm.workYears.trim() || undefined,
-    highestEducation: basicForm.highestEducation.trim() || undefined
+    workYears: basicForm.workYears || undefined,
+    highestEducation: basicForm.highestEducation || undefined
   };
 }
 
-function buildWorkPayload(): ResumeExperienceSummaryDto['workExperiences'] {
+function buildWorkPayload(): SaveResumeWorkExperienceDto[] {
   const base = resume.value?.workExperiences ?? [];
   return base.map((item) => ({
     company: item.organization,
     title: item.title === '工作经历' ? '' : item.title,
     description: item.summary === '工作内容待补充' ? '' : item.summary,
     performance: item.performance,
-    startMonth: item.startMonth,
-    endMonth: item.isCurrent ? null : item.endMonth,
+    startMonth: item.startMonth ?? '',
+    endMonth: item.isCurrent ? null : item.endMonth ?? '',
     isCurrent: item.isCurrent ?? false,
   }));
 }
 
-function buildEducationPayload(): ResumeExperienceSummaryDto['educationExperiences'] {
+function buildEducationPayload(): SaveResumeEducationExperienceDto[] {
   const base = resume.value?.educationExperiences ?? [];
-  return base.map((item) => ({
-    school: item.organization,
-    degree: (item.title === '教育经历' ? '' : item.title) as ResumeEducation,
-    major: item.summary === '专业待补充' ? '' : item.summary,
-    startMonth: item.startMonth ?? '',
-    endMonth: item.endMonth ?? '',
-  }));
+  return base.map((item) => {
+    const degree = getEducationDegree(item.title);
+    const common = {
+      school: item.organization,
+      startMonth: item.startMonth ?? '',
+      endMonth: item.endMonth ?? '',
+    };
+    if (degree === '高中') {
+      return { ...common, degree };
+    }
+    return {
+      ...common,
+      degree,
+      major: item.summary === '专业待补充' ? '' : item.summary,
+    };
+  });
+}
+
+function getEducationDegree(value: string): ResumeEducation {
+  const degree = educationOptions.find((option) => option === value);
+  if (!degree) {
+    throw new Error('教育经历学历不合法');
+  }
+  return degree;
 }
 
 function applyWorkDraft(list: ResumeExperienceSummaryDto['workExperiences']) {

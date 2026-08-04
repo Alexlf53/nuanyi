@@ -141,6 +141,7 @@ export class MiniappJobPostingApplicationService {
       standardJobName: job.standardJobName,
       companyId: job.companyId,
       companyName: company?.companyName ?? job.companyName,
+      companyCertified: company?.companyCertified ?? false,
       ...(company?.companyLogoUrl ? { companyLogoUrl: company.companyLogoUrl } : {}),
       ...(company?.logoReadUrl ? { logoReadUrl: company.logoReadUrl } : {}),
       ...(company?.logoThumbnail128Url ? { logoThumbnail128Url: company.logoThumbnail128Url } : {}),

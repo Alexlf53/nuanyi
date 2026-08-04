@@ -1,77 +1,18 @@
 import type { ResumeCenterViewModel, ResumeEditForm } from '@/types/models';
 import type {
-  MiniappProfileAvatarDto,
-  ResumeEducationExperienceDto,
-  ResumeGender,
-  ResumeWorkExperienceDto,
-} from '@nuanyi/shared-kernel';
-import type {
-  PrepareMiniappResumeAttachmentUploadRequestDto,
+  MiniappResumeDto,
   ResumeAttachmentReadDto,
+  SaveMiniappResumeRequestDto,
 } from '@nuanyi/shared-kernel';
 
-export interface MiniappApiResponse<T> {
-  success?: boolean;
-  data?: T;
-  traceId?: string;
-}
-
-export interface ResumeCompletionDto {
-  score: number;
-  missingItems: string[];
-}
-
-export interface ResumeBasicInfoDto {
-  name?: string;
-  mobile?: string;
-  mobileMasked?: string;
-  wechat?: string;
-  gender?: ResumeGender;
-  birthMonth?: string;
-  highestEducation?: string;
-  workYears?: string;
-}
-
-export interface ResumeDisabilityInfoDto {
-  disabilityType?: string;
-  disabilityLevel?: string;
-  disabilityAuthStatus?: string;
-}
-
-export interface ResumeExperienceSummaryDto {
-  educationExperiences: ResumeEducationExperienceDto[];
-  workExperiences: ResumeWorkExperienceDto[];
-  skills: string[];
-}
+export type {
+  MiniappResumeDto,
+  ResumeBasicInfoDto,
+  ResumeExperienceSummaryDto,
+  SaveMiniappResumeRequestDto,
+} from '@nuanyi/shared-kernel';
 
 export type ResumeAttachmentViewDto = ResumeAttachmentReadDto;
-export type CreateResumeAttachmentRequestDto = PrepareMiniappResumeAttachmentUploadRequestDto;
-
-export interface MiniappResumeDto {
-  resumeId: string;
-  userId: string;
-  avatar: MiniappProfileAvatarDto | null;
-  basicInfo: ResumeBasicInfoDto;
-  disabilityInfo: ResumeDisabilityInfoDto;
-  experienceSummary: ResumeExperienceSummaryDto;
-  accessibilityTags: string[];
-  attachments: ResumeAttachmentViewDto[];
-  personalAdvantage?: string;
-  completion?: ResumeCompletionDto;
-  completenessScore?: number;
-  missingRequiredFields?: string[];
-  updatedAt: string;
-}
-
-export interface SaveMiniappResumeRequestDto {
-  basicInfo?: ResumeBasicInfoDto;
-  disabilityInfo?: ResumeDisabilityInfoDto;
-  educationExperiences?: ResumeExperienceSummaryDto['educationExperiences'];
-  workExperiences?: ResumeExperienceSummaryDto['workExperiences'];
-  skills?: string[];
-  accessibilityTags?: string[];
-  personalAdvantage?: string;
-}
 
 export interface ResumeAttachmentViewModel {
   attachmentId: string;
@@ -83,7 +24,6 @@ export interface ResumeAttachmentViewModel {
   downloadUrl?: string;
 }
 
-export type MiniappResumeResponse = MiniappApiResponse<MiniappResumeDto> | MiniappResumeDto;
 
 function firstText(...values: Array<string | null | undefined>) {
   return values.find((value) => typeof value === 'string' && value.trim().length > 0)?.trim();
@@ -135,35 +75,15 @@ function formatBirthMonthToAge(birthMonth?: string) {
   return `${Math.max(new Date().getFullYear() - year, 0)}岁`;
 }
 
-function unwrapResumeResponse(response: MiniappResumeResponse): MiniappResumeDto | undefined {
-  if ('success' in response && response.success === false) {
-    return undefined;
-  }
-
-  if ('data' in response && response.data) {
-    return response.data;
-  }
-
-  return response as MiniappResumeDto;
-}
-
-export function mapMiniappResumeResponse(response: MiniappResumeResponse): ResumeCenterViewModel | undefined {
-  const dto = unwrapResumeResponse(response);
-  if (!dto) {
-    return undefined;
-  }
-
-  const basicInfo = dto.basicInfo ?? {};
-  const completion = dto.completion ?? {
-    score: dto.completenessScore ?? 0,
-    missingItems: dto.missingRequiredFields ?? []
-  };
-  const educationExperiences = dto.experienceSummary?.educationExperiences ?? [];
-  const workExperiences = dto.experienceSummary?.workExperiences ?? [];
-  const attachments = (dto.attachments ?? []).map(mapResumeAttachmentViewModel);
+export function mapMiniappResumeResponse(dto: MiniappResumeDto): ResumeCenterViewModel {
+  const basicInfo = dto.basicInfo;
+  const completion = dto.completion;
+  const educationExperiences = dto.experienceSummary.educationExperiences;
+  const workExperiences = dto.experienceSummary.workExperiences;
+  const attachments = dto.attachments.map(mapResumeAttachmentViewModel);
   const educationCount = educationExperiences.length;
   const workCount = workExperiences.length;
-  const skills = normalizeTexts(dto.experienceSummary?.skills);
+  const skills = normalizeTexts(dto.experienceSummary.skills);
 
   return {
     resumeId: dto.resumeId,
@@ -205,9 +125,9 @@ export function mapMiniappResumeResponse(response: MiniappResumeResponse): Resum
     })),
     skills,
     disabilityInfo: {
-      disabilityType: firstText(dto.disabilityInfo?.disabilityType) ?? '残疾类别待补充',
-      disabilityLevel: firstText(dto.disabilityInfo?.disabilityLevel) ?? '等级待补充',
-      disabilityAuthStatus: firstText(dto.disabilityInfo?.disabilityAuthStatus) ?? '认证状态待同步'
+      disabilityType: firstText(dto.disabilityInfo.disabilityType) ?? '残疾类别待补充',
+      disabilityLevel: firstText(dto.disabilityInfo.disabilityLevel) ?? '等级待补充',
+      disabilityAuthStatus: firstText(dto.disabilityInfo.disabilityAuthStatus) ?? '认证状态待同步'
     },
     latestAttachment: attachments[0],
     summary: {

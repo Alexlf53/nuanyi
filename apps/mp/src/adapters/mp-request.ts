@@ -1,6 +1,7 @@
 import { MP_API_BASE_URL, MP_API_TIMEOUT_MS } from './mp-config';
 import { createMiniappRequestError, MP_REQUEST_DEFAULT_ERROR_TITLE, resolveMpRequestErrorTitle } from './mp-request-error';
 import { recoverMiniappSessionFrom401 } from './miniapp-session-recovery';
+import type { ApiResponse } from '@nuanyi/shared-kernel';
 
 type MpRequestPayload = string | ArrayBuffer | object;
 type MpRequestHeaders = Record<string, string>;
@@ -80,4 +81,12 @@ export function mpRequest<T>(options: MpRequestOptions): Promise<T> {
       }
     });
   });
+}
+
+export async function mpRequestData<T>(options: MpRequestOptions): Promise<T> {
+  const response = await mpRequest<ApiResponse<T>>(options);
+  if (!response.success) {
+    throw new Error(options.errorTitle ?? MP_REQUEST_DEFAULT_ERROR_TITLE);
+  }
+  return response.data;
 }

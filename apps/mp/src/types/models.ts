@@ -57,7 +57,7 @@ export interface JobSummary {
   companyLogoUrl?: string;
   companyScale: string;
   companyIndustry: string;
-  companyCertified: boolean;
+  companyCertified?: boolean;
   companyDescription: string;
   recommendationRelevance?: JobCatalogRelevanceLevel;
   recommendationReasons: string[];

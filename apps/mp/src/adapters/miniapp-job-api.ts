@@ -1,28 +1,26 @@
 import {
   mapMiniappJobDetailResponse,
   mapMiniappJobListPageResponse,
-  type MiniappJobDetailResponse,
   type MiniappJobDto,
+  type MiniappJobPageDto,
   type MiniappJobListPageViewModel,
-  type MiniappJobListResponse
 } from './miniapp-job-mapper';
 import { buildMiniappJobListRequestData, type MiniappJobListQuery } from './miniapp-job-list-query';
 import { createMiniappSessionHeader, hasMiniappSession } from './miniapp-session';
-import { mpRequest } from './mp-request';
+import { mpRequestData } from './mp-request';
 
 export {
   mapMiniappJob,
   mapMiniappJobDetailResponse,
   mapMiniappJobListPageResponse,
-  type MiniappJobDetailResponse,
   type MiniappJobDto,
+  type MiniappJobPageDto,
   type MiniappJobListPageViewModel,
-  type MiniappJobListResponse
 } from './miniapp-job-mapper';
 export type { MiniappJobListQuery } from './miniapp-job-list-query';
 
 export async function fetchMiniappJobPage(query: MiniappJobListQuery = {}): Promise<MiniappJobListPageViewModel> {
-  const response = await mpRequest<MiniappJobListResponse>({
+  const page = await mpRequestData<MiniappJobPageDto>({
     path: '/api/v1/miniapp/jobs',
     auth: 'anonymous',
     header: hasMiniappSession() ? createMiniappSessionHeader() : undefined,
@@ -31,17 +29,17 @@ export async function fetchMiniappJobPage(query: MiniappJobListQuery = {}): Prom
     preserveErrorMessage: true
   });
 
-  return mapMiniappJobListPageResponse(response);
+  return mapMiniappJobListPageResponse(page);
 }
 
 export async function fetchMiniappJobDetail(jobId: string) {
   const sessionHeader = hasMiniappSession() ? createMiniappSessionHeader() : undefined;
-  const response = await mpRequest<MiniappJobDetailResponse | MiniappJobDto>({
+  const job = await mpRequestData<MiniappJobDto>({
     path: `/api/v1/miniapp/jobs/${encodeURIComponent(jobId)}`,
     auth: sessionHeader ? 'protected' : 'anonymous',
     header: sessionHeader,
     errorTitle: '职位详情加载失败'
   });
 
-  return mapMiniappJobDetailResponse(response);
+  return mapMiniappJobDetailResponse(job);
 }

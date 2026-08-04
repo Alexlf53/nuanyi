@@ -300,6 +300,7 @@ export interface MiniappJobPostingDto {
   standardJobName?: string;
   companyId: string;
   companyName: string;
+  companyCertified?: boolean;
   companyLogoUrl?: string;
   logoReadUrl?: string;
   logoThumbnail128Url?: string;
