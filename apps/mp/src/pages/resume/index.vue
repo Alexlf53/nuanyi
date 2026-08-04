@@ -50,7 +50,7 @@ async function loadResume() {
 
   avatarUrl.value = undefined;
   if (currentResume?.avatar) {
-    void loadMiniappProfileAvatarImage(currentResume.avatar, 'large').then((nextAvatarUrl) => {
+    void loadMiniappProfileAvatarImage(currentResume.avatar).then((nextAvatarUrl) => {
       avatarUrl.value = nextAvatarUrl;
     });
   }

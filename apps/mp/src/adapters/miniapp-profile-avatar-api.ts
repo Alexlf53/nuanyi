@@ -5,6 +5,7 @@ import type {
   PrepareMiniappProfileAvatarUploadRequestDto,
 } from '@nuanyi/shared-kernel';
 import { downloadMiniappFile, uploadMiniappPreparedFile } from './miniapp-file-upload';
+import { loadMiniappAvatarThumbnail } from './miniapp-avatar-thumbnail-cache';
 import { createMiniappSessionHeader, hasMiniappSession } from './miniapp-session';
 import { buildMpRequestURL, mpRequest } from './mp-request';
 
@@ -30,14 +31,6 @@ function notifyAvatarReadFailure() {
   }, AVATAR_READ_FAILURE_TOAST_DURATION);
 }
 
-function getAvatarDisplayReadUrl(avatar: MiniappProfileAvatarDto, size: 'compact' | 'large') {
-  if (size === 'large') {
-    return avatar.thumbnail256Url ?? avatar.thumbnail128Url ?? avatar.readUrl;
-  }
-
-  return avatar.thumbnail128Url ?? avatar.thumbnail256Url ?? avatar.readUrl;
-}
-
 async function loadMiniappProfileAvatarImageByUrl(readUrl: string): Promise<string | undefined> {
   try {
     return await downloadMiniappFile(buildMpRequestURL(readUrl), 'protected', createMiniappSessionHeader());
@@ -49,8 +42,15 @@ async function loadMiniappProfileAvatarImageByUrl(readUrl: string): Promise<stri
   }
 }
 
-export function loadMiniappProfileAvatarImage(avatar: MiniappProfileAvatarDto, size: 'compact' | 'large' = 'compact') {
-  return loadMiniappProfileAvatarImageByUrl(getAvatarDisplayReadUrl(avatar, size));
+export async function loadMiniappProfileAvatarImage(avatar: MiniappProfileAvatarDto): Promise<string | undefined> {
+  try {
+    return await loadMiniappAvatarThumbnail(avatar);
+  } catch {
+    if (hasMiniappSession()) {
+      notifyAvatarReadFailure();
+    }
+    return undefined;
+  }
 }
 
 export function loadMiniappProfileAvatarOriginalImage(avatar: MiniappProfileAvatarDto) {
