@@ -499,6 +499,7 @@ export function InterviewsManagementBoard({ session }: { session: EnterpriseSess
 function toInterviewStatusTabKey(value: string): InterviewStatusTabKey {
   switch (value) {
     case 'all':
+      return 'all';
     case 'pending_confirmation':
       return InterviewStatus.PendingConfirmation;
     case 'accepted':
