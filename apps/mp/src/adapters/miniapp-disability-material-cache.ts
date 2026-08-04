@@ -1,5 +1,7 @@
-import { downloadMiniappFile } from './miniapp-file-upload';
+import { downloadMiniappFile, startMiniappFileDownload, type MiniappFileDownload } from './miniapp-file-upload';
 import { buildMpRequestURL } from './mp-request';
+
+export type { MiniappFileDownload } from './miniapp-file-upload';
 
 const MATERIAL_THUMBNAIL_CACHE_KEY_PREFIX = 'ny-miniapp-disability-material-thumbnail';
 const MATERIAL_ORIGINAL_CACHE_KEY_PREFIX = 'ny-miniapp-disability-material-original';
@@ -19,9 +21,14 @@ function saveMaterialFile(tempFilePath: string): Promise<string> {
   });
 }
 
-async function loadCachedMaterialFile(cacheKey: string, url: string, header: Record<string, string>) {
+function getCachedMaterialFile(cacheKey: string) {
   const cachedFilePath = uni.getStorageSync(cacheKey);
-  if (typeof cachedFilePath === 'string' && cachedFilePath) {
+  return typeof cachedFilePath === 'string' && cachedFilePath ? cachedFilePath : undefined;
+}
+
+async function loadCachedMaterialFile(cacheKey: string, url: string, header: Record<string, string>) {
+  const cachedFilePath = getCachedMaterialFile(cacheKey);
+  if (cachedFilePath) {
     return cachedFilePath;
   }
 
@@ -46,9 +53,33 @@ export function loadMiniappDisabilityMaterialOriginal(
   fileId: string,
   request: MiniappMaterialAccessRequest,
 ) {
-  return loadCachedMaterialFile(
-    `${MATERIAL_ORIGINAL_CACHE_KEY_PREFIX}:${fileId}:${request.url}`,
+  return downloadMiniappDisabilityMaterialOriginal(fileId, request).promise;
+}
+
+export function downloadMiniappDisabilityMaterialOriginal(
+  fileId: string,
+  request: MiniappMaterialAccessRequest,
+  onProgress?: (progress: number) => void,
+): MiniappFileDownload {
+  const cacheKey = `${MATERIAL_ORIGINAL_CACHE_KEY_PREFIX}:${fileId}:${request.url}`;
+  const cachedFilePath = getCachedMaterialFile(cacheKey);
+  if (cachedFilePath) {
+    return { promise: Promise.resolve(cachedFilePath), abort: () => undefined };
+  }
+
+  const download = startMiniappFileDownload(
     request.url,
+    'protected',
     request.header,
+    onProgress,
   );
+
+  return {
+    abort: download.abort,
+    promise: download.promise.then(async (tempFilePath) => {
+      const savedFilePath = await saveMaterialFile(tempFilePath);
+      uni.setStorageSync(cacheKey, savedFilePath);
+      return savedFilePath;
+    }),
+  };
 }

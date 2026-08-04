@@ -104,10 +104,20 @@ export function createMiniappMaterialAccessRequest(
     return undefined;
   }
 
+  return createMiniappMaterialAccessRequestByFileId(material.fileId, input);
+}
+
+export function createMiniappMaterialAccessRequestByFileId(
+  fileId: string,
+  input: {
+    baseUrl: string;
+    miniappSessionUserId: string;
+  },
+): MiniappMaterialAccessRequest {
   const baseUrl = input.baseUrl.replace(/\/$/, '');
 
   return {
-    url: `${baseUrl}/api/v1/materials/${encodeURIComponent(material.fileId)}/miniapp`,
+    url: `${baseUrl}/api/v1/materials/${encodeURIComponent(fileId)}/miniapp`,
     header: createMiniappSessionHeader(),
   };
 }

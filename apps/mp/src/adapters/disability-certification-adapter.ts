@@ -1,5 +1,6 @@
 import {
   createMaterialAccessRequest,
+  createMaterialAccessRequestByFileId,
   type SafeDisabilityCertificationMaterialView
 } from './disability-certification-upload-adapter';
 import {
@@ -46,6 +47,10 @@ export {
 
 export function getDisabilityCertificationReadFailureView() {
   return createDisabilityCertificationReadFailureView();
+}
+
+export function getDisabilityCertificationMaterialReadRequest(fileId: string) {
+  return createMaterialAccessRequestByFileId(fileId);
 }
 
 export function getDisabilityCertificationStateActionFeedback(

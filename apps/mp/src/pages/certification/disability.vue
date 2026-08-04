@@ -30,7 +30,9 @@ import { createMiniappSessionHeader } from '@/adapters/miniapp-session';
 import { validateMiniappCertificationMaterial } from '@/adapters/miniapp-image-upload-format';
 import {
   previewDisabilityCertificationMaterial,
+  getDisabilityCertificationMaterialPreviewMode,
 } from '@/adapters/disability-certification-material-preview';
+import { navigateToMiniappPage } from '@/adapters/mp-navigation';
 import { fetchMiniappCurrentResume } from '@/adapters/miniapp-resume-api';
 import type { DisabilityCertificationPendingViewModel } from '@/types/models';
 import { useLargeText } from '@/composables/useLargeText';
@@ -159,6 +161,20 @@ async function handleRemove(fileId: string) {
 }
 
 async function handlePreview(material: DisabilityCertificationPendingViewModel['requiredMaterials'][number]) {
+  const feedback = await handleDisabilityCertificationMaterialAction(material);
+  if (feedback.type === 'toast') {
+    uni.showToast({ title: feedback.title, icon: 'none' });
+    return;
+  }
+
+  if (getDisabilityCertificationMaterialPreviewMode(material.fileName ?? material.description, material.mimeType) === 'image') {
+    const thumbnailPath = materialOriginalPaths.value[feedback.fileId] ?? materialThumbnailPaths.value[feedback.fileId] ?? '';
+    navigateToMiniappPage(
+      `/pages/certification/material-preview?fileId=${encodeURIComponent(feedback.fileId)}&fileName=${encodeURIComponent(material.fileName ?? material.description)}&thumbnailPath=${encodeURIComponent(thumbnailPath)}`,
+    );
+    return;
+  }
+
   const previewPath = material.fileId ? materialOriginalPaths.value[material.fileId] : undefined;
   if (previewPath) {
     await previewDisabilityCertificationMaterial({
@@ -168,12 +184,6 @@ async function handlePreview(material: DisabilityCertificationPendingViewModel['
       previewImage: uni.previewImage,
       openDocument: uni.openDocument,
     });
-    return;
-  }
-
-  const feedback = await handleDisabilityCertificationMaterialAction(material);
-  if (feedback.type === 'toast') {
-    uni.showToast({ title: feedback.title, icon: 'none' });
     return;
   }
 

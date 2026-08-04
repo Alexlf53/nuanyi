@@ -1,6 +1,10 @@
 import { recoverMiniappSessionFrom401 } from './miniapp-session-recovery';
 
 export type MiniappFileRequestAuth = 'protected' | 'anonymous';
+export interface MiniappFileDownload {
+  promise: Promise<string>;
+  abort(): void;
+}
 
 export interface MiniappFileUploadPreparation {
   fileId: string;
@@ -55,15 +59,35 @@ export async function uploadMiniappPreparedFile(input: MiniappPreparedFileUpload
   });
 }
 
+export function startMiniappFileDownload(
+  url: string,
+  auth: MiniappFileRequestAuth,
+  header: Record<string, string>,
+  onProgress?: (progress: number) => void,
+): MiniappFileDownload {
+  let task: ReturnType<typeof uni.downloadFile>;
+  const promise = new Promise<string>((resolve, reject) => {
+    task = uni.downloadFile({
+      url,
+      header,
+      success: ({ statusCode, tempFilePath }) => {
+        if (statusCode === 401 && auth === 'protected') {
+          recoverMiniappSessionFrom401();
+        }
+        if (statusCode >= 200 && statusCode < 300 && tempFilePath) {
+          resolve(tempFilePath);
+          return;
+        }
+        reject(new Error('附件下载失败'));
+      },
+      fail: () => reject(new Error('附件下载失败')),
+    });
+    task.onProgressUpdate(({ progress }: { progress: number }) => onProgress?.(progress));
+  });
+
+  return { promise, abort: () => task.abort() };
+}
+
 export function downloadMiniappFile(url: string, auth: MiniappFileRequestAuth, header: Record<string, string>): Promise<string> {
-  return new Promise((resolve, reject) => uni.downloadFile({ url, header, success: ({ statusCode, tempFilePath }) => {
-    if (statusCode === 401 && auth === 'protected') {
-      recoverMiniappSessionFrom401();
-    }
-    if (statusCode >= 200 && statusCode < 300 && tempFilePath) {
-      resolve(tempFilePath);
-      return;
-    }
-    reject(new Error('附件下载失败'));
-  }, fail: () => reject(new Error('附件下载失败')) }));
+  return startMiniappFileDownload(url, auth, header).promise;
 }

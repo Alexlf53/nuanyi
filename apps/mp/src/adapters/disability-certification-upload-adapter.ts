@@ -1,5 +1,5 @@
 import { disabilityCertificationMaterialRequirements } from './disability-certification-material-schema';
-import { createMiniappMaterialAccessRequest, mapSyncedMaterialToCertificateMaterialView, type MiniappMaterialAccessRequest, type MiniappSafeMaterialView } from './disability-certification-material-view';
+import { createMiniappMaterialAccessRequest, createMiniappMaterialAccessRequestByFileId, mapSyncedMaterialToCertificateMaterialView, type MiniappMaterialAccessRequest, type MiniappSafeMaterialView } from './disability-certification-material-view';
 import { getMiniappSessionContext } from './miniapp-session';
 import { MP_API_BASE_URL } from './mp-config';
 import type { MiniappDisabilityCertificationMaterialDto } from './miniapp-disability-certification-api';
@@ -26,4 +26,9 @@ export function createSafeDisabilityCertificationMaterialViews(materials: Miniap
 export function createMaterialAccessRequest(material: SafeDisabilityCertificationMaterialView): MiniappMaterialAccessRequest | undefined {
   const session = getMiniappSessionContext();
   return createMiniappMaterialAccessRequest(material, { baseUrl: MP_API_BASE_URL, miniappSessionUserId: session.userId });
+}
+
+export function createMaterialAccessRequestByFileId(fileId: string): MiniappMaterialAccessRequest {
+  const session = getMiniappSessionContext();
+  return createMiniappMaterialAccessRequestByFileId(fileId, { baseUrl: MP_API_BASE_URL, miniappSessionUserId: session.userId });
 }
