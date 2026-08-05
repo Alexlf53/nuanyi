@@ -6,13 +6,13 @@ import type { Key } from 'react';
 import {
   canApproveCompany,
 } from './audit.model';
-import type { CompanyOnboardingReviewRow } from './audit.model';
 import {
   companyOnboardingApi,
   getSafeCompanyOnboardingAuditErrorMessage,
 } from './company-onboarding-api';
 import type {
   CompanyOnboardingAuditLogDetail,
+  CompanyOnboardingListItem,
   CompanyOnboardingListQuery,
   CompanyOnboardingListViewModel,
 } from './company-onboarding-api';
@@ -34,15 +34,15 @@ const defaultListData: CompanyOnboardingListViewModel = {
 };
 
 type BatchApproveCompanyResult =
-  | { company: CompanyOnboardingReviewRow; status: 'approved' }
-  | { company: CompanyOnboardingReviewRow; status: 'failed'; errorMessage: string };
+  | { company: CompanyOnboardingListItem; status: 'approved' }
+  | { company: CompanyOnboardingListItem; status: 'failed'; errorMessage: string };
 
 // 真实接口 hook 只通过 company-onboarding-api.ts 访问后端。
 export function useCompanyOnboardingAudit() {
   const [listData, setListData] = useState<CompanyOnboardingListViewModel>(defaultListData);
   const [lastListQuery, setLastListQuery] = useState<CompanyOnboardingListQuery>({ page: 1, pageSize: 20 });
   const [selectedRowKeys, setSelectedRowKeys] = useState<Key[]>([]);
-  const [rejectingCompany, setRejectingCompany] = useState<CompanyOnboardingReviewRow | null>(null);
+  const [rejectingCompany, setRejectingCompany] = useState<CompanyOnboardingListItem | null>(null);
   const [selectedLogDetail, setSelectedLogDetail] = useState<CompanyOnboardingAuditLogDetail | null>(null);
   const [selectedLogCompanyKey, setSelectedLogCompanyKey] = useState<string | null>(null);
   const [logErrorMessage, setLogErrorMessage] = useState<string | null>(null);
@@ -137,7 +137,7 @@ export function useCompanyOnboardingAudit() {
     setLogErrorMessage(null);
   };
 
-  const approveCompany = async (company: CompanyOnboardingReviewRow) => {
+  const approveCompany = async (company: CompanyOnboardingListItem) => {
     const result = await companyOnboardingApi.approve({ reviewId: company.key });
     await reloadRows();
     setRejectingCompany(null);

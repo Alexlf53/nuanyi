@@ -12,19 +12,20 @@ import {
   canRejectCompany,
   getCompanyOnboardingStatusMeta,
 } from './audit.model';
-import type { CompanyOnboardingReviewRow, CompanyOnboardingReviewStatus } from './audit.model';
+import type { CompanyOnboardingReviewStatus } from './audit.model';
+import type { CompanyOnboardingListItem } from './company-onboarding-api';
 
 const { Text } = Typography;
 export const COMPANY_AUDIT_STATUS_RENDER_MODE = 'dot_text' as const;
 export const COMPANY_AUDIT_TABLE_SCROLL_X = 1420;
 
 type CompanyAuditTableProps = {
-  rows: CompanyOnboardingReviewRow[];
+  rows: CompanyOnboardingListItem[];
   loading?: boolean;
   selectedRowKeys: Key[];
   onSelectRows: (keys: Key[]) => void;
-  onLog: (company: CompanyOnboardingReviewRow) => void;
-  onApprove: (company: CompanyOnboardingReviewRow) => void;
+  onLog: (company: CompanyOnboardingListItem) => void;
+  onApprove: (company: CompanyOnboardingListItem) => void;
   onReject: (companyKey: string) => void;
   pagination: TablePaginationConfig;
   onPageChange: (pagination: TablePaginationConfig) => void;
@@ -47,7 +48,7 @@ export function CompanyAuditTable({
     <AdminStatusBadge {...getCompanyOnboardingStatusMeta(status)} strong />
   );
 
-  const columns: ColumnsType<CompanyOnboardingReviewRow> = [
+  const columns: ColumnsType<CompanyOnboardingListItem> = [
     {
       title: '公司全称',
       dataIndex: 'companyName',

@@ -132,12 +132,14 @@ export type CompanyOnboardingListItem = Pick<
   | 'submittedAt'
   | 'submittedDate'
   | 'status'
+  | 'industry'
+  | 'companyNature'
 >;
 
 export type CompanyOnboardingDetail = CompanyOnboardingReviewRow;
 
 export type CompanyOnboardingListViewModel = {
-  items: CompanyOnboardingDetail[];
+  items: CompanyOnboardingListItem[];
   pagination: {
     page: number;
     pageSize: number;
@@ -326,8 +328,7 @@ function getRiskResult(task: CompanyOnboardingAuditTaskDto) {
   return task.riskResult ?? 'P0 企业入驻不进入风控复核';
 }
 
-function toCompanyOnboardingRow(task: CompanyOnboardingAuditTaskDto): CompanyOnboardingReviewRow {
-  const fallback = '详情中查看';
+function toCompanyOnboardingRow(task: CompanyOnboardingAuditTaskDto): CompanyOnboardingListItem {
   const auditPolicy = getAuditPolicy(task);
 
   return {
@@ -335,27 +336,13 @@ function toCompanyOnboardingRow(task: CompanyOnboardingAuditTaskDto): CompanyOnb
     companyName: task.companyName,
     companyShortName: task.companyShortName,
     creditCode: task.unifiedSocialCreditCode,
-    logoFileName: getFileName(task.logoFile, '未上传企业 Logo'),
-    logoMaterialId: getFileMaterialId(task.logoFile),
     industry: task.industry ? getCompanyIndustry(task.industry) : '其他',
     companyNature: task.companyNature ? getCompanyNature(task.companyNature) : '其他',
-    registeredAddress: fallback,
-    accessibilityTags: getSupportedAccessibilityTags(),
     recruitmentContactName: task.recruitmentContactName,
     recruitmentContactMobile: task.recruitmentContactMobile,
-    wechatId: fallback,
-    contactEmail: fallback,
     submittedAt: formatAdminDateTime(task.submittedAt),
     submittedDate: getSubmittedDate(task.submittedAt),
     status: getAuditStatus(task, auditPolicy),
-    legalPerson: fallback,
-    businessLicenseFileName: fallback,
-    businessLicenseMaterialId: undefined,
-    auditPolicy,
-    auditPolicySummary: getCompanyOnboardingAuditPolicySummary(auditPolicy),
-    thirdPartyResult: getThirdPartyResult(task, auditPolicy),
-    riskResult: getRiskResult(task),
-    rejectReason: task.rejectReason,
   };
 }
 

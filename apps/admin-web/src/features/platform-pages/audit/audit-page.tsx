@@ -13,7 +13,8 @@ import { CompanyAuditTable } from './company-audit-table';
 import {
   companyOnboardingTabs,
 } from './audit.model';
-import type { CompanyOnboardingReviewRow, CompanyOnboardingTabKey } from './audit.model';
+import type { CompanyOnboardingTabKey } from './audit.model';
+import type { CompanyOnboardingListItem } from './company-onboarding-api';
 import {
   CompanyOnboardingApiError,
   getSafeCompanyOnboardingAuditErrorMessage,
@@ -173,7 +174,7 @@ export function AuditPage() {
     }
   }, [isLogDrawerOpen, logErrorMessage, messageApi]);
 
-  const handleApproveCompany = async (company: CompanyOnboardingReviewRow) => {
+  const handleApproveCompany = async (company: CompanyOnboardingListItem) => {
     try {
       const approvedCompany = await approveCompany(company);
 
@@ -185,7 +186,7 @@ export function AuditPage() {
     }
   };
 
-  const openApproveConfirm = (company: CompanyOnboardingReviewRow) => {
+  const openApproveConfirm = (company: CompanyOnboardingListItem) => {
     modalApi.confirm({
       title: '确认通过公司入驻审核？',
       content: `通过后，公司「${company.companyShortName}」将回到列表继续处理已通过任务。`,
