@@ -42,6 +42,7 @@ const miniappHeaders = (token: string, userId: string) => ({
 
 async function boot() {
   assert.ok(process.env.DATABASE_URL, 'DATABASE_URL is required');
+  process.env.NODE_ENV = 'test';
   process.env.NUNYI_API_SESSION_SOURCE_MODE = 'real';
   process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED = '1';
   process.env.NUNYI_API_LOCATION_GEOCODING_PROVIDER = 'mock';

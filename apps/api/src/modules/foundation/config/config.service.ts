@@ -31,6 +31,9 @@ export class AppConfigService {
   get locationGeocodingProvider(): 'baidu' | 'mock' | 'disabled' {
     const value = process.env.NUNYI_API_LOCATION_GEOCODING_PROVIDER?.trim().toLowerCase();
     if (value === 'mock') {
+      if (process.env.NODE_ENV !== 'test') {
+        throw new Error('NUNYI_API_LOCATION_GEOCODING_PROVIDER=mock 仅允许在测试环境使用');
+      }
       return 'mock';
     }
     if (value === 'disabled') {
@@ -47,6 +50,9 @@ export class AppConfigService {
   get locationStaticMapProvider(): 'baidu' | 'mock' | 'disabled' {
     const value = process.env.NUNYI_API_LOCATION_STATIC_MAP_PROVIDER?.trim().toLowerCase();
     if (value === 'mock') {
+      if (process.env.NODE_ENV !== 'test') {
+        throw new Error('NUNYI_API_LOCATION_STATIC_MAP_PROVIDER=mock 仅允许在测试环境使用');
+      }
       return 'mock';
     }
     if (value === 'disabled') {
