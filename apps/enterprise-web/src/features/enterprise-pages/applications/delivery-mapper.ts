@@ -19,7 +19,6 @@ import {
   deliveryWorkYearsOptions,
   getDeliveryDisplayStatus,
   getDeliveryInterviewStateForDisplay,
-  getDeliveryStatusNote,
 } from './delivery-policy';
 
 export type DeliveryApiStatusSource = EnterpriseApplicationListItemDto['statusSource'];
@@ -111,39 +110,21 @@ export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto
     deliveryId: applicationId,
     jobId: dto.job.jobId,
     candidateId: resumeSummary.userId,
-    candidateName: resumeSummary.name ?? '未命名求职者',
-    mobile: resumeSummary.mobileMasked ?? '暂无联系方式',
-    maskedMobile: resumeSummary.mobileMasked ?? '联系方式未授权',
-    gender: '详情中查看',
-    wechat: '详情中查看',
-    birthMonth: '详情中查看',
-    city: expectedCities.join(' ') || '待填写',
+    candidateName: resumeSummary.name ?? '',
+    maskedMobile: resumeSummary.mobileMasked ?? '',
+    city: expectedCities.join(' '),
     resumeEducation: normalizeDeliveryHighestEducation(resumeSummary.highestEducation),
     resumeExperience: normalizeDeliveryWorkYears(resumeSummary.workYears),
-    disabilityInfo: '详情中查看',
-    disabilityType: '详情中查看',
-    disabilityLevel: '详情中查看',
-    certificationStatus: '详情中查看',
-    expectedPosition: resumeSummary.jobExpectationTitle ?? '未填写',
-    expectedCity: expectedCities.join('、') || '未填写',
-    expectedSalary: '未填写',
-    expectedIndustries: [],
-    jobTitle: dto.job?.title ?? '未命名职位',
-    jobCity: '详情中查看',
-    jobSalary: '详情中查看',
+    expectedPosition: resumeSummary.jobExpectationTitle ?? '',
+    expectedCity: expectedCities.join('、'),
+    jobTitle: dto.job.title,
     status,
     interviewStatus: dto.interviewStatus,
     interviewState,
     availableActions: resolveDeliveryAvailableActions(dto.availableActions),
     statusSource: formatStatusSource(dto.statusSource),
-    owner: '企业',
     submittedAt: formatDeliveryTime(dto.submittedAt),
     updatedAt: formatDeliveryTime(dto.updatedAt),
-    accessibilityTags: [],
-    skills: [],
-    contactVisibilityNote: '联系方式按授权脱敏展示。',
-    latestNote: '真实状态历史同步后展示。',
-    statusNote: getDeliveryStatusNote(rawStatus),
     statusHistorySummary: [],
     interviewResultSummary: dto.interviewResultSummary
       ? {
@@ -157,13 +138,8 @@ export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto
 
 export function fromEnterpriseApplicationDetailDto(dto: DeliveryApiDetailDto): DeliveryDetailRecord {
   const record = fromEnterpriseApplicationListItemDto(dto);
-  const latestHistory = dto.statusHistory?.[dto.statusHistory.length - 1];
-
   return {
     ...record,
-    latestNote: latestHistory?.remark ?? '暂无最新备注。',
-    latestInterviewRemark: dto.interviewStatus ? latestHistory?.remark : undefined,
-    statusNote: getDeliveryStatusNote(dto.status ?? ApplicationStatus.Submitted),
     statusHistorySummary: (dto.statusHistory ?? []).map((item) => ({
       historyId: item.historyId ?? `${item.createdAt ?? 'history'}-${item.toStatus ?? 'status'}`,
       fromStatus: item.fromStatus ? getReadableDeliveryStatus(item.fromStatus) : '初始状态',
