@@ -35,6 +35,12 @@ as_nuanyi() {
   runuser -u nuanyi -- "$@"
 }
 
+as_nuanyi_in() {
+  local working_directory="$1"
+  shift
+  runuser -u nuanyi -- env HOME=/home/nuanyi bash -c 'cd "$1"; shift; exec "$@"' -- "$working_directory" "$@"
+}
+
 release_link_for() {
   case "$1" in
     api) printf '%s\n' "$ROOT_DIR/api-live" ;;
@@ -76,11 +82,11 @@ build_target() {
   local target="$2"
 
   case "$target" in
-    api) as_nuanyi pnpm --dir "$release_dir" --filter @nuanyi/api build ;;
-    enterprise) as_nuanyi pnpm --dir "$release_dir" --filter @nuanyi/enterprise-web build ;;
-    admin) as_nuanyi pnpm --dir "$release_dir" --filter @nuanyi/admin-web build ;;
+    api) as_nuanyi_in "$release_dir" pnpm --filter @nuanyi/api build ;;
+    enterprise) as_nuanyi_in "$release_dir" pnpm --filter @nuanyi/enterprise-web build ;;
+    admin) as_nuanyi_in "$release_dir" pnpm --filter @nuanyi/admin-web build ;;
     marketing)
-      as_nuanyi pnpm --dir "$release_dir" --filter @nuanyi/marketing-web build
+      as_nuanyi_in "$release_dir" pnpm --filter @nuanyi/marketing-web build
       test -f "$release_dir/apps/marketing-web/dist/index.html"
       ;;
     all)
@@ -104,7 +110,7 @@ reuse_or_install_dependencies() {
     return
   fi
 
-  as_nuanyi pnpm --dir "$release_dir" install --frozen-lockfile
+  as_nuanyi_in "$release_dir" pnpm install --frozen-lockfile
 }
 
 prepare_next_cache() {
@@ -197,7 +203,7 @@ run_migrations() {
   set -a
   source /etc/nuanyi/api.env
   set +a
-  as_nuanyi env DATABASE_URL="$DATABASE_URL" pnpm --dir "$release_dir" db:deploy
+  as_nuanyi_in "$release_dir" env DATABASE_URL="$DATABASE_URL" pnpm db:deploy
 }
 
 targets_for() {
