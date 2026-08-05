@@ -25,7 +25,7 @@ require_root() {
 }
 
 require_source_repo() {
-  if [[ ! -d "$SOURCE_REPO/.git" ]]; then
+  if [[ ! -e "$SOURCE_REPO/.git" ]]; then
     echo "Missing source repository at $SOURCE_REPO" >&2
     exit 1
   fi
@@ -284,7 +284,7 @@ rollback() {
   local release_dir="$2"
 
   require_source_repo
-  if [[ ! -d "$release_dir/.git" ]]; then
+  if [[ ! -e "$release_dir/.git" ]]; then
     echo "Invalid release directory: $release_dir" >&2
     exit 1
   fi

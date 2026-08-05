@@ -21,6 +21,8 @@ test('发布脚本为四端维护独立运行链接', () => {
   assert.doesNotMatch(releaseScript, /LIVE_LINK=/);
   assert.match(releaseScript, /switch_target_to_release/);
   assert.match(releaseScript, /restore_targets/);
+  assert.match(releaseScript, /\[\[ ! -e "\$SOURCE_REPO\/\.git" \]\]/);
+  assert.doesNotMatch(releaseScript, /\[\[ ! -d "\$SOURCE_REPO\/\.git" \]\]/);
 });
 
 test('systemd 服务分别指向对应的运行链接', () => {
