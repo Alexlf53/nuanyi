@@ -88,6 +88,10 @@ type CompanyOnboardingRequestInit = RequestInit & {
   sessionContext: CompanyOnboardingSessionContext;
 };
 
+type CompanyOnboardingNotFoundRequestInit = CompanyOnboardingRequestInit & {
+  allowNotFound: true;
+};
+
 export type CompanyOnboardingApiSubmitInput = Omit<
   CompanyOnboardingApiAuditProfile,
   'companyId' | 'auditTaskId' | 'authStatus' | 'submittedAt' | 'reviewedAt' | 'rejectReason' | 'rejectedFields'
@@ -442,10 +446,18 @@ function getCompanyProfileEndpoint(): string {
   return `${companyProfileEndpoint}?_=${Date.now()}`;
 }
 
+function requestCompanyOnboarding<T>(
+  path: string,
+  init: CompanyOnboardingNotFoundRequestInit,
+): Promise<T | null>;
+function requestCompanyOnboarding<T>(
+  path: string,
+  init: CompanyOnboardingRequestInit,
+): Promise<T>;
 async function requestCompanyOnboarding<T>(
   path: string,
   init: CompanyOnboardingRequestInit,
-): Promise<T> {
+): Promise<T | null> {
   // Pages must use this adapter boundary instead of issuing onboarding requests directly.
   const { allowNotFound, sessionContext, ...requestInit } = init;
   let payload: CompanyOnboardingApiResponse<T>;
@@ -457,7 +469,7 @@ async function requestCompanyOnboarding<T>(
     });
   } catch (error) {
     if (allowNotFound && error instanceof EnterpriseApiError && error.status === 404) {
-      return null as T;
+      return null;
     }
     throw error;
   }
