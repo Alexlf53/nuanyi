@@ -25,6 +25,8 @@ test("Care keeps the contact API and core content", () => {
   assert.match(source, /该手机号已注册/);
   assert.doesNotMatch(source, /手机号已注册公司端/);
   assert.doesNotMatch(source, /手机号已注册小程序/);
+  assert.doesNotMatch(source, /企业要招人，平台要审核，求职者要等反馈/);
+  assert.doesNotMatch(source, /填写信息后，我们会协助您对接合适机会/);
 });
 
 test("Care jobseeker selections start without a business value", () => {

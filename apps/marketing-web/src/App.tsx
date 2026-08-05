@@ -265,11 +265,6 @@ function CareIntro() {
             <br />
             <span className="text-[#F46F45]">不能只停在发岗位</span>
           </h2>
-          <p className="mt-7 max-w-xl text-sm leading-8 text-[#5A6A63] md:text-base">
-            企业要招人，平台要审核，求职者要等反馈。
-            <br />
-            暖益把这些动作放在同一条线上，少一点来回问，多一点确定的下一步。
-          </p>
           <a
             className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#F46F45] px-6 py-3 text-sm font-black text-white shadow-[0_12px_24px_rgba(244,111,69,0.22)] transition-colors duration-200 hover:bg-[#E45F39]"
             href="#care-services"
@@ -423,7 +418,6 @@ function CareContact() {
       <div className="mx-auto max-w-6xl">
         <div className="mb-10 text-center">
           <h2 className="text-3xl font-black tracking-[0.12em] text-[#F46F45] md:text-4xl">联系我们</h2>
-          <p className="mt-4 text-sm font-bold text-[#5A6A63]">填写信息后，我们会协助您对接合适机会</p>
         </div>
         {submitSucceeded ? (
           <div className="flex min-h-[360px] items-center justify-center rounded-2xl bg-white px-6 text-center shadow-[0_16px_34px_rgba(80,95,86,0.10)] md:min-h-[420px] md:px-8">
