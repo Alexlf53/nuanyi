@@ -3,6 +3,7 @@ import {
   AuditLogWriteEventEnvelope,
   AuditLogWriteResult,
   AuditLogWriterPort,
+  InProcessAuditLogWriter,
   createAuditLogWriteEventEnvelope,
   createAuditLogWriterDiagnostic,
 } from './audit-log-writer';
@@ -22,13 +23,13 @@ type AuditLogOrderByInput = { operatedAt?: 'asc' | 'desc'; id?: 'asc' | 'desc' }
 type AuditLogCreateData = Omit<AuditLogPrismaRow, 'id'>;
 
 export interface AuditLogPrismaDelegate {
-  create(args: { data: AuditLogCreateData }): Promise<unknown>;
+  create(args: { data: AuditLogCreateData }): Promise<any>;
   findMany(args: { where?: AuditLogWhereInput; orderBy?: AuditLogOrderByInput[]; skip?: number; take?: number }): Promise<AuditLogPrismaRow[]>;
   count(args: { where?: AuditLogWhereInput }): Promise<number>;
 }
 
 export interface AuditLogPrismaClient {
-  auditLog?: AuditLogPrismaDelegate;
+  auditLog: AuditLogPrismaDelegate;
 }
 
 export interface AuditLogPrismaRow {
@@ -114,37 +115,21 @@ export class PrismaAuditLogWriter implements AuditLogWriterPort {
 }
 
 export function createAuditLogWriterProvider(
-  prisma: unknown,
+  prisma: AuditLogPrismaClient,
   env: Record<string, string | undefined> = process.env,
-): AuditLogWriterPort | null {
+): AuditLogWriterPort {
   const mode = env.NUNYI_API_AUDIT_LOG_WRITER?.trim().toLowerCase();
 
   if (mode === 'memory') {
-    return null;
+    if (env.NODE_ENV === 'test') return new InProcessAuditLogWriter();
+    throw new Error('Audit log memory writer is only available in tests');
   }
 
   if (!env.DATABASE_URL?.trim()) {
-    return null;
-  }
-
-  if (!isAuditLogPrismaClient(prisma)) {
-    return null;
+    throw new Error('Audit log persistence requires DATABASE_URL outside tests');
   }
 
   return new PrismaAuditLogWriter({ auditLog: prisma.auditLog });
-}
-
-function isAuditLogPrismaClient(value: unknown): value is { auditLog: AuditLogPrismaDelegate } {
-  if (!value || typeof value !== 'object') {
-    return false;
-  }
-
-  const delegate = (value as AuditLogPrismaClient).auditLog;
-  return Boolean(
-    delegate &&
-      typeof delegate.create === 'function' &&
-      typeof delegate.findMany === 'function',
-  );
 }
 
 function toPrismaCreateData(envelope: AuditLogWriteEventEnvelope) {
