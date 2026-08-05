@@ -22,7 +22,9 @@ test('发布脚本为四端维护独立运行链接', () => {
   assert.match(releaseScript, /switch_target_to_release/);
   assert.match(releaseScript, /restore_targets/);
   assert.match(releaseScript, /as_nuanyi_in/);
+  assert.match(releaseScript, /getent passwd nuanyi/);
   assert.match(releaseScript, /cd "\$1"; shift; exec "\$@"/);
+  assert.doesNotMatch(releaseScript, /HOME=\/home\/nuanyi/);
   assert.doesNotMatch(releaseScript, /pnpm --dir "\$release_dir"/);
   assert.match(releaseScript, /\[\[ ! -e "\$SOURCE_REPO\/\.git" \]\]/);
   assert.doesNotMatch(releaseScript, /\[\[ ! -d "\$SOURCE_REPO\/\.git" \]\]/);

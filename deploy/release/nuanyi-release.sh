@@ -37,8 +37,10 @@ as_nuanyi() {
 
 as_nuanyi_in() {
   local working_directory="$1"
+  local home_directory
   shift
-  runuser -u nuanyi -- env HOME=/home/nuanyi bash -c 'cd "$1"; shift; exec "$@"' -- "$working_directory" "$@"
+  home_directory="$(getent passwd nuanyi | cut -d: -f6)"
+  runuser -u nuanyi -- env HOME="$home_directory" bash -c 'cd "$1"; shift; exec "$@"' -- "$working_directory" "$@"
 }
 
 release_link_for() {
