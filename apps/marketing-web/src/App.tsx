@@ -6,9 +6,8 @@ const MARKETING_CONTACT_ENDPOINT =
 const ERROR_MESSAGE = "提交失败，请稍后重试";
 const PHONE_ALREADY_REGISTERED_MESSAGE = "该手机号已注册，请检查";
 const loginLinks = [
-  { label: "小程序", href: "#care-contact", external: false },
-  { label: "企业端", href: "http://127.0.0.1:3000", external: true },
-  { label: "平台端", href: "http://127.0.0.1:3003", external: true },
+  { label: "企业端", href: "https://qiye.alexlf.ccwu.cc/login", external: true },
+  { label: "平台端", href: "https://pingtai.alexlf.ccwu.cc/login", external: true },
 ];
 
 function normalizePhone(value: string) {

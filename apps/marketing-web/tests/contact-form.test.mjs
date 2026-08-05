@@ -4,12 +4,13 @@ import { readFileSync } from "node:fs";
 
 const appPath = new URL("../src/App.tsx", import.meta.url);
 
-test("Care header keeps the three product entries", () => {
+test("Care header keeps only the two web login entries", () => {
   const source = readFileSync(appPath, "utf8");
 
-  assert.match(source, /href: "#care-contact"/);
-  assert.match(source, /href: "http:\/\/127\.0\.0\.1:3000"/);
-  assert.match(source, /href: "http:\/\/127\.0\.0\.1:3003"/);
+  assert.match(source, /href: "https:\/\/qiye\.alexlf\.ccwu\.cc\/login"/);
+  assert.match(source, /href: "https:\/\/pingtai\.alexlf\.ccwu\.cc\/login"/);
+  assert.doesNotMatch(source, /label: "小程序", href: "#care-contact"/);
+  assert.doesNotMatch(source, /http:\/\/127\.0\.0\.1:300[03]/);
 });
 
 test("contact form replaces fields with a concise success state after submission", () => {
