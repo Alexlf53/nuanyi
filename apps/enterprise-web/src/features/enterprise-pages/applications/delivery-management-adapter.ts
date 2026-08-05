@@ -37,7 +37,6 @@ export {
   getDeliveryDisplayStatus,
   resolveDeliveryStatusMeta,
   getDeliveryStatusNote,
-  getDeliveryActionAvailability,
   getDeliveryInterviewStateForDisplay,
 } from './delivery-policy';
 export {

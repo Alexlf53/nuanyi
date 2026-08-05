@@ -11,7 +11,6 @@ import type {
   EnterpriseDeliverySessionContext,
 } from './delivery-contract';
 import { fromEnterpriseApplicationActionResultDto } from './delivery-mapper';
-import { getDeliveryActionAvailability } from './delivery-policy';
 import {
   ensureEnterpriseDeliverySessionContext,
   requestEnterpriseDeliveryApi,
@@ -79,12 +78,12 @@ export function buildDeliveryActionRequest(
 }
 
 export async function prepareEnterpriseDeliveryAction(
-  delivery: Pick<DeliveryRecord, 'deliveryId' | 'status' | 'availableActions'>,
+  delivery: Pick<DeliveryRecord, 'deliveryId' | 'availableActions'>,
   actionType: DeliveryActionType,
   sessionContext?: EnterpriseDeliverySessionContext,
   formValues?: DeliveryInterviewInviteFormValues,
 ): Promise<DeliveryActionFeedback> {
-  const actionState = delivery.availableActions?.[actionType] ?? getDeliveryActionAvailability(delivery.status)[actionType];
+  const actionState = delivery.availableActions[actionType];
   if (!actionState.enabled) {
     return {
       actionType,

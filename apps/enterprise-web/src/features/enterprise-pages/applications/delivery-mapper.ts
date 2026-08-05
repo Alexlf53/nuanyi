@@ -17,7 +17,6 @@ import type {
 import {
   deliveryHighestEducationOptions,
   deliveryWorkYearsOptions,
-  getDeliveryActionAvailability,
   getDeliveryDisplayStatus,
   getDeliveryInterviewStateForDisplay,
   getDeliveryStatusNote,
@@ -135,7 +134,7 @@ export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto
     status,
     interviewStatus: dto.interviewStatus,
     interviewState,
-    availableActions: resolveDeliveryAvailableActions(rawStatus, dto.availableActions),
+    availableActions: resolveDeliveryAvailableActions(dto.availableActions),
     statusSource: formatStatusSource(dto.statusSource),
     owner: '企业',
     submittedAt: formatDeliveryTime(dto.submittedAt),
@@ -192,51 +191,30 @@ export function fromEnterpriseApplicationActionResultDto(dto: EnterpriseApplicat
 }
 
 function resolveDeliveryAvailableActions(
-  status: DeliveryStatus,
-  availableActions: DeliveryApiAvailableAction[] | undefined,
+  availableActions: DeliveryApiAvailableAction[],
 ): Record<DeliveryActionType, DeliveryActionState> {
-  if (!availableActions?.length) {
-    return getDeliveryActionAvailability(status);
-  }
-
-  const fallback = getDeliveryActionAvailability(status);
-  const normalized = createDisabledDeliveryActions(fallback);
-
-  for (const action of availableActions) {
-    const actionType = normalizeDeliveryActionType(action.action);
-    if (!actionType) {
-      continue;
-    }
-
-    normalized[actionType] = action.enabled
-      ? { enabled: true }
-      : { enabled: false, reason: action.disabledReason ?? fallback[actionType].reason };
-  }
-
-  return normalized;
-}
-
-function normalizeDeliveryActionType(value: string | undefined): DeliveryActionType | undefined {
-  switch (value) {
-    case 'mark_not_suitable':
-    case 'mark_viewed':
-    case 'cancel':
-    case 'invite_interview':
-      return value;
-    default:
-      return undefined;
-  }
-}
-
-function createDisabledDeliveryActions(
-  fallback: Record<DeliveryActionType, DeliveryActionState>,
-): Record<DeliveryActionType, DeliveryActionState> {
+  const actionByType = new Map(availableActions.map((action) => [action.action, action]));
   return {
-    mark_viewed: { enabled: false, reason: fallback.mark_viewed.reason ?? '当前状态暂不可执行该操作' },
-    mark_not_suitable: { enabled: false, reason: fallback.mark_not_suitable.reason ?? '当前状态暂不可执行该操作' },
-    cancel: { enabled: false, reason: fallback.cancel.reason ?? '当前状态暂不可执行该操作' },
-    invite_interview: { enabled: false, reason: fallback.invite_interview.reason ?? '当前状态暂不可执行该操作' },
+    mark_viewed: toDeliveryActionState(requireDeliveryAvailableAction(actionByType, 'mark_viewed')),
+    mark_not_suitable: toDeliveryActionState(requireDeliveryAvailableAction(actionByType, 'mark_not_suitable')),
+    cancel: toDeliveryActionState(requireDeliveryAvailableAction(actionByType, 'cancel')),
+    invite_interview: toDeliveryActionState(requireDeliveryAvailableAction(actionByType, 'invite_interview')),
   };
+}
+
+function requireDeliveryAvailableAction(
+  actions: Map<DeliveryActionType, DeliveryApiAvailableAction>,
+  actionType: DeliveryActionType,
+): DeliveryApiAvailableAction {
+  const action = actions.get(actionType);
+  if (!action) {
+    throw new Error(`投递接口缺少 ${actionType} 动作状态`);
+  }
+  return action;
+}
+
+function toDeliveryActionState(action: DeliveryApiAvailableAction): DeliveryActionState {
+  return action.enabled ? { enabled: true } : { enabled: false, reason: action.disabledReason };
 }
 
 function formatStatusSource(source: DeliveryApiStatusSource | undefined): string {

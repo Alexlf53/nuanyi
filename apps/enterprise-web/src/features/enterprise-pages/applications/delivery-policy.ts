@@ -6,8 +6,6 @@ import {
 } from '@nuanyi/shared-kernel';
 
 import type {
-  DeliveryActionState,
-  DeliveryActionType,
   DeliveryRecordInterviewState,
   DeliveryStatus,
   VisibleDeliveryStatus,
@@ -76,73 +74,6 @@ export function getDeliveryStatusNote(status: DeliveryStatus): string | undefine
       return '平台协助提醒：该信息只作为当前记录的辅助展示。';
     default:
       return undefined;
-  }
-}
-
-export function getDeliveryActionAvailability(
-  status: DeliveryStatus,
-): Record<DeliveryActionType, DeliveryActionState> {
-  const disabledByDefault = {
-    mark_viewed: { enabled: false },
-    mark_not_suitable: { enabled: false },
-    cancel: { enabled: false },
-    invite_interview: { enabled: false },
-  } satisfies Record<DeliveryActionType, DeliveryActionState>;
-
-  switch (status) {
-    case ApplicationStatus.Submitted:
-      return {
-        mark_viewed: { enabled: true },
-        mark_not_suitable: { enabled: false, reason: '请先查看简历' },
-        cancel: { enabled: true },
-        invite_interview: { enabled: false, reason: '请先查看简历' },
-      };
-    case ApplicationStatus.Viewed:
-      return {
-        mark_viewed: { enabled: false, reason: '当前已是企业已查看状态' },
-        mark_not_suitable: { enabled: true },
-        cancel: { enabled: false, reason: '仅待查看投递可取消' },
-        invite_interview: { enabled: true },
-      };
-    case ApplicationStatus.NotSuitable:
-      return {
-        mark_viewed: { enabled: false, reason: '当前已是不合适状态' },
-        mark_not_suitable: { enabled: false, reason: '当前已是不合适状态' },
-        cancel: { enabled: true },
-        invite_interview: { enabled: false, reason: '请先恢复为可继续处理的简历匹配状态' },
-      };
-    case ApplicationStatus.InterviewInvited:
-      return {
-        mark_viewed: { enabled: false, reason: '已进入面试阶段，请在面试流程中继续处理' },
-        mark_not_suitable: { enabled: false, reason: '已进入面试阶段，请在面试流程中继续处理' },
-        cancel: { enabled: false, reason: '已进入面试阶段，请在面试流程中继续处理' },
-        invite_interview: { enabled: false, reason: '已存在面试邀约或面试记录' },
-      };
-    case ApplicationStatus.Processing:
-      return {
-        mark_viewed: { enabled: false, reason: '历史兼容状态，等待系统返回可执行操作' },
-        mark_not_suitable: { enabled: false, reason: '历史兼容状态，等待系统返回可执行操作' },
-        cancel: { enabled: false, reason: '历史兼容状态，等待系统返回可执行操作' },
-        invite_interview: { enabled: false, reason: '历史兼容状态，等待系统返回可执行操作' },
-      };
-    case ApplicationStatus.Cancelled:
-      return {
-        mark_viewed: { enabled: false, reason: '当前投递已取消' },
-        mark_not_suitable: { enabled: false, reason: '当前投递已取消' },
-        cancel: { enabled: false, reason: '当前投递已取消' },
-        invite_interview: { enabled: false, reason: '当前投递已取消' },
-      };
-    case ApplicationStatus.CompanyTimeout:
-    case ApplicationStatus.InviteTimeout:
-    case ApplicationStatus.PlatformFollowing:
-      return {
-        mark_viewed: { enabled: false, reason: '当前为历史兼容催办状态，等待系统返回可执行操作' },
-        mark_not_suitable: { enabled: false, reason: '当前为历史兼容催办状态，等待系统返回可执行操作' },
-        cancel: { enabled: false, reason: '当前为历史兼容催办状态，等待系统返回可执行操作' },
-        invite_interview: { enabled: false, reason: '当前为历史兼容催办状态，等待系统返回可执行操作' },
-      };
-    default:
-      return disabledByDefault;
   }
 }
 
