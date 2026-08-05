@@ -1,4 +1,11 @@
-import type { ApplicationStatus, InterviewStatus, LeadFollowRecordDto } from '@nuanyi/shared-kernel';
+import type {
+  AdminApplicationLeadDetailDto,
+  AdminApplicationLeadListItemDto,
+  ApplicationLeadSource,
+  ApplicationStatus,
+  InterviewStatus,
+  LeadFollowRecordDto,
+} from '@nuanyi/shared-kernel';
 
 export type LeadPoolStatus = 'pending_assignment' | 'pending_follow' | 'following' | 'completed';
 
@@ -6,12 +13,7 @@ export type DeliveryStatus = ApplicationStatus;
 
 export type LeadPoolInterviewStatus = InterviewStatus;
 
-export type LeadPoolSource =
-  | 'candidate_apply'
-  | 'enterprise_invite'
-  | 'miniapp_delivery'
-  | 'platform_record'
-  | 'operation_recommend';
+export type LeadPoolSource = ApplicationLeadSource;
 
 export type LeadPoolCompletionReason = 'candidate_not_interested' | 'company_not_match' | 'position_closed' | 'other';
 
@@ -154,69 +156,5 @@ export type LeadPoolApiAdapter = {
   assign(payload: LeadPoolAssignPayload): Promise<LeadPoolDetail>;
 };
 
-export type ApplicationLeadDto = {
-  leadId: string;
-  applicationId: string;
-  userId?: string;
-  companyId?: string;
-  jobId?: string;
-  candidateName?: string;
-  candidate?: {
-    name?: string;
-    mobile?: string;
-    maskedMobile?: string;
-    mobileMasked?: string;
-    education?: string;
-    experience?: string;
-    expectedCity?: string;
-    expectedRole?: string;
-    accessibilityNeeds?: string[];
-    resumeCompleteness?: number | string;
-  };
-  mobile?: string;
-  maskedMobile?: string;
-  mobileMasked?: string;
-  phone?: string;
-  idCardNumber?: string;
-  disabilityCertificateNumber?: string;
-  privateAttachmentUrl?: string;
-  attachmentResumeUrl?: string;
-  jobTitle?: string;
-  job?: {
-    title?: string;
-    salary?: string;
-    address?: string;
-    accessibilityTags?: string[];
-  };
-  companyName?: string;
-  company?: {
-    name?: string;
-    companyName?: string;
-  };
-  city?: string;
-  leadStatus?: string;
-  deliveryStatus?: string;
-  applicationStatus?: string;
-  interviewStatus?: string;
-  source?: string;
-  appliedAt?: string;
-  createdAt?: string;
-  updatedAt?: string;
-  latestUpdatedAt?: string;
-  statusEnteredAt?: string;
-  statusStartedAt?: string;
-  statusDurationHours?: number;
-  statusDurationDays?: number;
-  statusDurationLabel?: string;
-  currentStaff?: string;
-  assignedTo?: string;
-  assignedStaffName?: string;
-  completionReason?: string;
-  resumeSummary?: Partial<LeadPoolDetail['resumeSummary']>;
-  deliveryRecord?: LeadPoolDetail['deliveryRecord'];
-  deliveryRecords?: LeadPoolDetail['deliveryRecord'];
-  followRecords?: LeadFollowRecordDto[];
-  followUpRecords?: LeadFollowRecordDto[];
-  operationLogs?: LeadPoolDetail['operationLogs'];
-  latestInterview?: LeadPoolDetail['latestInterview'];
-};
+export type ApplicationLeadDto = AdminApplicationLeadListItemDto &
+  Partial<Pick<AdminApplicationLeadDetailDto, 'resumeSummary' | 'followRecords' | 'followUpRecords' | 'latestInterview'>>;

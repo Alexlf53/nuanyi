@@ -61,9 +61,6 @@ export const interviewStatusLabelMap: Record<LeadPoolInterviewStatus, string> = 
 export const leadSourceLabelMap: Record<LeadPoolSource, string> = {
   candidate_apply: '求职者投递',
   enterprise_invite: '企业邀约',
-  miniapp_delivery: '小程序投递',
-  platform_record: '平台代录',
-  operation_recommend: '运营推荐',
 };
 
 export type LeadPoolActionKey = 'assign' | 'reassign' | 'unifiedFollowup' | 'complete' | 'view';

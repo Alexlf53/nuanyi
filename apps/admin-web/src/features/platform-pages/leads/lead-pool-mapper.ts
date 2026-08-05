@@ -14,6 +14,7 @@ import type {
   LeadPoolSource,
   LeadPoolStatus,
 } from './lead-pool-contract';
+import { LeadPoolApiError } from './lead-pool-policy';
 
 export function toRow(detail: LeadPoolDetail): LeadPoolRow {
   return {
@@ -58,69 +59,59 @@ function maskMobile(value?: string) {
   return '未授权展示';
 }
 
-function toLeadStatus(value?: string): LeadPoolStatus {
-  if (value === 'pending_assignment' || value === DeliveryLeadStatus.New) {
-    return 'pending_assignment';
-  }
-  if (value === 'pending_follow' || value === DeliveryLeadStatus.PendingFollow) {
-    return 'pending_follow';
-  }
-  if (
-    value === 'following' ||
-    value === 'contacted' ||
-    value === DeliveryLeadStatus.ContactedUser ||
-    value === DeliveryLeadStatus.WaitingCompany ||
-    value === DeliveryLeadStatus.CompanyTimeout ||
-    value === DeliveryLeadStatus.CompanyUrged ||
-    value === DeliveryLeadStatus.NextFollowScheduled
-  ) {
-    return 'following';
-  }
-  if (value === 'completed' || value === 'done' || value === DeliveryLeadStatus.Done) {
-    return 'completed';
+function toLeadStatus(value: DeliveryLeadStatus): LeadPoolStatus {
+  switch (value) {
+    case DeliveryLeadStatus.PendingAssignment:
+    case DeliveryLeadStatus.New:
+      return 'pending_assignment';
+    case DeliveryLeadStatus.PendingFollow:
+      return 'pending_follow';
+    case DeliveryLeadStatus.Following:
+    case DeliveryLeadStatus.ContactedUser:
+    case DeliveryLeadStatus.UserUnreachable:
+    case DeliveryLeadStatus.UserConfirmedNeed:
+    case DeliveryLeadStatus.UserNotLooking:
+    case DeliveryLeadStatus.WaitingCompany:
+    case DeliveryLeadStatus.CompanyTimeout:
+    case DeliveryLeadStatus.InviteTimeout:
+    case DeliveryLeadStatus.CompanyUrged:
+    case DeliveryLeadStatus.CompanyFeedbackReceived:
+    case DeliveryLeadStatus.StatusOverridden:
+    case DeliveryLeadStatus.NextFollowScheduled:
+    case DeliveryLeadStatus.RiskFlagged:
+      return 'following';
+    case DeliveryLeadStatus.Completed:
+    case DeliveryLeadStatus.Done:
+      return 'completed';
   }
 
-  return 'pending_assignment';
+  throw new LeadPoolApiError(`接口返回未知线索状态：${value}`, 502);
 }
 
-function toApplicationStatus(value?: string): DeliveryStatus {
-  if (Object.values(ApplicationStatus).some((status) => status === value)) {
-    return value as DeliveryStatus;
+function toApplicationStatus(value: ApplicationStatus): DeliveryStatus {
+  if (!Object.values(ApplicationStatus).includes(value)) {
+    throw new LeadPoolApiError(`接口返回未知投递状态：${value}`, 502);
   }
 
-  if (value === 'delivered') {
-    return ApplicationStatus.Submitted;
-  }
-  if (value === 'matched') {
-    return ApplicationStatus.Viewed;
-  }
-  if (value === 'not_matched') {
-    return ApplicationStatus.NotSuitable;
-  }
-
-  return ApplicationStatus.Submitted;
+  return value;
 }
 
-function toInterviewStatus(value?: string): LeadPoolInterviewStatus | undefined {
+function toInterviewStatus(value?: InterviewStatus): LeadPoolInterviewStatus | undefined {
   if (Object.values(InterviewStatus).some((status) => status === value)) {
-    return value as LeadPoolInterviewStatus;
-  }
-
-  return undefined;
-}
-
-function toLeadSource(value?: string): LeadPoolSource {
-  if (
-    value === 'candidate_apply' ||
-    value === 'enterprise_invite' ||
-    value === 'miniapp_delivery' ||
-    value === 'platform_record' ||
-    value === 'operation_recommend'
-  ) {
     return value;
   }
 
-  return 'candidate_apply';
+  if (value !== undefined) {
+    throw new LeadPoolApiError(`接口返回未知面试状态：${value}`, 502);
+  }
+}
+
+function toLeadSource(value: LeadPoolSource): LeadPoolSource {
+  if (value === 'candidate_apply' || value === 'enterprise_invite') {
+    return value;
+  }
+
+  throw new LeadPoolApiError(`接口返回未知线索来源：${value}`, 502);
 }
 
 function getStringArray(value?: string[]) {
@@ -213,47 +204,39 @@ export function isResumeMatchingSlaOverdue(applicationStatus: DeliveryStatus, st
 }
 
 export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPoolDetail {
-  const candidate = lead.candidate ?? {};
-  const job = lead.job ?? {};
-  const appliedAt = formatAdminDateTime(lead.appliedAt ?? lead.createdAt);
-  const updatedAt = formatAdminDateTime(lead.latestUpdatedAt ?? lead.updatedAt ?? lead.appliedAt ?? lead.createdAt);
-  const statusEnteredAt = formatAdminDateTime(lead.statusEnteredAt ?? lead.statusStartedAt ?? lead.latestUpdatedAt ?? lead.updatedAt ?? lead.appliedAt ?? lead.createdAt);
-  const applicationStatus = toApplicationStatus(lead.applicationStatus ?? lead.deliveryStatus);
+  const candidate = lead.candidate;
+  const job = lead.job;
+  const appliedAt = formatAdminDateTime(lead.createdAt);
+  const updatedAt = formatAdminDateTime(lead.latestUpdatedAt);
+  const statusEnteredAt = formatAdminDateTime(lead.statusStartedAt);
+  const applicationStatus = toApplicationStatus(lead.applicationStatus);
   const statusDurationHours = getStatusDurationHours(
     statusEnteredAt,
     updatedAt,
-    typeof lead.statusDurationDays === 'number' ? lead.statusDurationDays * 24 : lead.statusDurationHours,
+    lead.statusDurationDays * 24,
   );
-  const resumeSummary = lead.resumeSummary ?? {};
+  const resumeSummary = lead.resumeSummary;
 
   return {
     key: lead.leadId,
     leadId: lead.leadId,
     applicationId: lead.applicationId,
-    candidateName: toNonEmptyText(lead.candidateName ?? candidate.name, '未命名求职者'),
-    maskedMobile: maskMobile(
-      lead.mobileMasked ??
-      lead.maskedMobile ??
-      candidate.mobileMasked ??
-      candidate.maskedMobile ??
-      lead.mobile ??
-      lead.phone ??
-      candidate.mobile,
-    ),
-    jobTitle: toNonEmptyText(lead.jobTitle ?? job.title, '未命名职位'),
-    companyName: toNonEmptyText(lead.companyName ?? lead.company?.companyName ?? lead.company?.name, '未命名公司'),
-    city: toNonEmptyText(lead.city ?? candidate.expectedCity),
+    candidateName: toNonEmptyText(candidate.name, '未命名求职者'),
+    maskedMobile: maskMobile(candidate.mobileMasked),
+    jobTitle: toNonEmptyText(job.title, '未命名职位'),
+    companyName: toNonEmptyText(lead.company.companyName, '未命名公司'),
+    city: '-',
     leadStatus: toLeadStatus(lead.leadStatus),
     applicationStatus,
-    interviewStatus: toInterviewStatus(lead.interviewStatus),
+    interviewStatus: toInterviewStatus(lead.latestInterview?.status),
     source: toLeadSource(lead.source),
     appliedAt,
     updatedAt,
     statusEnteredAt,
     statusDurationHours,
-    statusDurationLabel: toNonEmptyText(lead.statusDurationLabel, formatDurationLabel(statusDurationHours)),
+    statusDurationLabel: formatDurationLabel(statusDurationHours),
     isResumeSlaOverdue: isResumeMatchingSlaOverdue(applicationStatus, statusDurationHours),
-    currentStaff: toNonEmptyText(lead.currentStaff ?? lead.assignedTo ?? lead.assignedStaffName, '待分配'),
+    currentStaff: toNonEmptyText(lead.assignedTo, '待分配'),
     completionReason: lead.completionReason,
     latestInterview: lead.latestInterview
       ? {
@@ -262,21 +245,21 @@ export function mapApplicationLeadForDisplay(lead: ApplicationLeadDto): LeadPool
         }
       : undefined,
     resumeSummary: {
-      education: toNonEmptyText(resumeSummary.education ?? candidate.education),
-      experience: toNonEmptyText(resumeSummary.experience ?? candidate.experience),
-      expectedCity: toNonEmptyText(resumeSummary.expectedCity ?? candidate.expectedCity ?? lead.city),
-      expectedRole: toNonEmptyText(resumeSummary.expectedRole ?? candidate.expectedRole),
-      accessibilityNeeds: getStringArray(resumeSummary.accessibilityNeeds ?? candidate.accessibilityNeeds),
-      completeness: toNonEmptyText(resumeSummary.completeness ?? candidate.resumeCompleteness),
+      education: toNonEmptyText(resumeSummary?.basicInfo.highestEducation),
+      experience: toNonEmptyText(resumeSummary?.basicInfo.workYears),
+      expectedCity: toNonEmptyText(resumeSummary?.jobExpectations[0]?.cityName),
+      expectedRole: toNonEmptyText(resumeSummary?.jobExpectations[0]?.standardJobName),
+      accessibilityNeeds: getStringArray(resumeSummary?.accessibilityTags),
+      completeness: resumeSummary ? String(resumeSummary.completenessScore) : '-',
       attachmentResume: '附件简历需具备简历查看权限后访问',
     },
-    deliveryRecord: lead.deliveryRecord ?? lead.deliveryRecords ?? [],
+    deliveryRecord: [],
     jobInfo: {
-      salary: toNonEmptyText(job.salary),
-      address: toNonEmptyText(job.address),
-      accessibilityTags: getStringArray(job.accessibilityTags),
+      salary: '-',
+      address: '-',
+      accessibilityTags: [],
     },
     followRecords: mapFollowRecords(lead.followUpRecords ?? lead.followRecords),
-    operationLogs: lead.operationLogs ?? [],
+    operationLogs: [],
   };
 }
