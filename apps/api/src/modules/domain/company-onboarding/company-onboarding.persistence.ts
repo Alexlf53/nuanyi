@@ -1,8 +1,8 @@
-import { createCompanyOnboardingPrismaRepositoryFromUnknown } from './company-onboarding.prisma-repository';
+import { CompanyOnboardingPrismaClient, CompanyOnboardingPrismaRepository } from './company-onboarding.prisma-repository';
 import { CompanyOnboardingRepository } from './company-onboarding.repository';
 
 export function createCompanyOnboardingRepositoryProviderForMode(
-  prisma: unknown,
+  prisma: CompanyOnboardingPrismaClient,
   env: Record<string, string | undefined> = process.env,
 ): { repository: CompanyOnboardingRepository; provider: 'memory' | 'prisma' } {
   if (env.NODE_ENV === 'test') {
@@ -16,13 +16,5 @@ export function createCompanyOnboardingRepositoryProviderForMode(
     throw new Error('Company onboarding requires DATABASE_URL outside tests');
   }
 
-  const prismaRepository = createCompanyOnboardingPrismaRepositoryFromUnknown(prisma);
-  if (prismaRepository) {
-    return {
-      repository: prismaRepository,
-      provider: 'prisma',
-    };
-  }
-
-  throw new Error('Company onboarding Prisma delegates are incomplete');
+  return { repository: new CompanyOnboardingPrismaRepository(prisma), provider: 'prisma' };
 }
