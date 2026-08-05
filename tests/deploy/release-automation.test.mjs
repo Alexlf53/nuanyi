@@ -21,6 +21,9 @@ test('发布脚本为四端维护独立运行链接', () => {
   assert.doesNotMatch(releaseScript, /LIVE_LINK=/);
   assert.match(releaseScript, /switch_target_to_release/);
   assert.match(releaseScript, /restore_targets/);
+  assert.match(releaseScript, /preflight_target/);
+  assert.match(releaseScript, /dependency-cache/);
+  assert.match(releaseScript, /cp -al/);
   assert.match(releaseScript, /as_nuanyi_in/);
   assert.match(releaseScript, /getent passwd nuanyi/);
   assert.match(releaseScript, /cd "\$1"; shift; exec "\$@"/);
@@ -56,5 +59,7 @@ test('本机入口安装运行时文件，并提供按端回滚', () => {
   assert.match(clientScript, /deploy\/systemd\/nuanyi-enterprise\.service/);
   assert.match(clientScript, /deploy\/systemd\/nuanyi-admin\.service/);
   assert.match(clientScript, /rollback <api\|enterprise\|admin\|marketing\|all> <release-directory>/);
+  assert.match(clientScript, /preflight <api\|enterprise\|admin\|marketing\|all>/);
+  assert.match(clientScript, /\$REMOTE_RELEASE_SCRIPT preflight \$target/);
   assert.match(clientScript, /Local main differs from origin\/main; push first/);
 });

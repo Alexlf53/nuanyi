@@ -4,6 +4,7 @@ set -Eeuo pipefail
 ROOT_DIR="${NUNYI_ROOT_DIR:-/srv/nuanyi}"
 SOURCE_REPO="${NUNYI_SOURCE_REPO:-$ROOT_DIR/live}"
 RELEASES_DIR="$ROOT_DIR/releases"
+DEPENDENCY_CACHE_DIR="$ROOT_DIR/dependency-cache"
 LOCK_FILE="${NUNYI_RELEASE_LOCK_FILE:-/run/lock/nuanyi-release.lock}"
 
 usage() {
@@ -11,6 +12,7 @@ usage() {
 Usage:
   nuanyi-release deploy <api|enterprise|admin|marketing|all> <commit> [--migrate]
   nuanyi-release rollback <api|enterprise|admin|marketing|all> <release-directory>
+  nuanyi-release preflight <api|enterprise|admin|marketing|all>
   nuanyi-release status
 
 The command must run as root on the demo server. Failed releases are retained.
@@ -79,6 +81,52 @@ release_id_for() {
   printf '%s-%s' "$(date +%Y%m%d-%H%M%S)" "${commit:0:8}"
 }
 
+validate_target() {
+  case "$1" in
+    api|enterprise|admin|marketing|all) ;;
+    *) echo "Unknown deployment target: $1" >&2; exit 1 ;;
+  esac
+}
+
+preflight_target() {
+  local target="$1"
+
+  require_source_repo
+  validate_target "$target"
+  id -u nuanyi >/dev/null
+  command -v curl >/dev/null
+  command -v tar >/dev/null
+  command -v sha256sum >/dev/null
+  as_nuanyi_in "$SOURCE_REPO" node --version >/dev/null
+  as_nuanyi_in "$SOURCE_REPO" pnpm --version >/dev/null
+  test -w "$ROOT_DIR"
+  test -r "$ROOT_DIR/releases"
+
+  case "$target" in
+    api)
+      test -r /etc/nuanyi/api.env
+      systemctl show nuanyi-api.service -p WorkingDirectory --value | grep -Fx "$ROOT_DIR/api-live" >/dev/null
+      ;;
+    enterprise)
+      test -r /etc/nuanyi/enterprise.env
+      systemctl show nuanyi-enterprise.service -p WorkingDirectory --value | grep -Fx "$ROOT_DIR/enterprise-live" >/dev/null
+      ;;
+    admin)
+      test -r /etc/nuanyi/admin.env
+      systemctl show nuanyi-admin.service -p WorkingDirectory --value | grep -Fx "$ROOT_DIR/admin-live" >/dev/null
+      ;;
+    marketing)
+      nginx -T 2>/dev/null | grep -F "root $ROOT_DIR/marketing-live;" >/dev/null
+      ;;
+    all)
+      preflight_target api
+      preflight_target enterprise
+      preflight_target admin
+      preflight_target marketing
+      ;;
+  esac
+}
+
 build_target() {
   local release_dir="$1"
   local target="$2"
@@ -101,9 +149,36 @@ build_target() {
   esac
 }
 
+dependency_cache_path() {
+  local release_dir="$1"
+  local lock_hash node_version
+
+  lock_hash="$(sha256sum "$release_dir/pnpm-lock.yaml" | awk '{print $1}')"
+  node_version="$(as_nuanyi_in "$release_dir" node --version | tr -d 'v')"
+  printf '%s/%s-node-%s\n' "$DEPENDENCY_CACHE_DIR" "$lock_hash" "$node_version"
+}
+
+populate_dependency_cache() {
+  local cache_path="$1"
+  local release_dir="$2"
+
+  as_nuanyi mkdir -p "$cache_path"
+  as_nuanyi cp -al "$release_dir/node_modules" "$cache_path/node_modules"
+}
+
 install_dependencies() {
   local release_dir="$1"
+  local cache_path
+
+  cache_path="$(dependency_cache_path "$release_dir")"
+  if [[ -d "$cache_path/node_modules" ]]; then
+    as_nuanyi cp -al "$cache_path/node_modules" "$release_dir/node_modules"
+    echo "Reused dependency cache $(basename "$cache_path")"
+    return
+  fi
+
   as_nuanyi_in "$release_dir" pnpm install --frozen-lockfile
+  populate_dependency_cache "$cache_path" "$release_dir"
 }
 
 prepare_next_cache() {
@@ -234,7 +309,7 @@ deploy() {
   local migrate="$3"
   local api_previous enterprise_previous admin_previous marketing_previous commit release_dir
 
-  require_source_repo
+  preflight_target "$target"
   api_previous="$(current_release_for api)"
   enterprise_previous="$(current_release_for enterprise)"
   admin_previous="$(current_release_for admin)"
@@ -322,6 +397,11 @@ main() {
     rollback)
       [[ $# -eq 3 ]] || { usage >&2; exit 1; }
       rollback "$2" "$3"
+      ;;
+    preflight)
+      [[ $# -eq 2 ]] || { usage >&2; exit 1; }
+      preflight_target "$2"
+      echo "Preflight passed for target=$2"
       ;;
     status) [[ $# -eq 1 ]] || { usage >&2; exit 1; }; status ;;
     *) usage >&2; exit 1 ;;

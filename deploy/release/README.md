@@ -29,6 +29,12 @@ scripts/deploy-production.sh deploy admin
 scripts/deploy-production.sh deploy marketing
 ```
 
+发布前可单独检查：
+
+```bash
+scripts/deploy-production.sh preflight all
+```
+
 ## 查看
 
 ```bash
