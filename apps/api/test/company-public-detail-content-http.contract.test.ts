@@ -27,6 +27,7 @@ type PublicDetail = {
 };
 
 async function boot(): Promise<{ app: INestApplication; baseUrl: string; prisma: PrismaService; materials: MaterialAccessService }> {
+  process.env.NODE_ENV = 'test';
   process.env.NUNYI_API_LOCATION_STATIC_MAP_PROVIDER = 'mock';
   resetMockLocationStaticMapProviderState();
   const app = await NestFactory.create(AppModule, { logger: false });
