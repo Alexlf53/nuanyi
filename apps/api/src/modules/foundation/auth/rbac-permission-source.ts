@@ -77,25 +77,25 @@ export interface RbacPermissionSourcePort {
 
 interface RbacPrismaClient {
   authAccount: {
-    findFirst(args: Record<string, unknown>): Promise<RbacAuthAccountRow | null>;
+    findFirst(args?: any): Promise<any>;
   };
   rbacPermission: {
-    upsert(args: Record<string, unknown>): Promise<unknown>;
+    upsert(args?: any): Promise<any>;
   };
   rbacRole: {
-    create(args: Record<string, unknown>): Promise<unknown>;
-    update(args: Record<string, unknown>): Promise<unknown>;
-    delete(args: Record<string, unknown>): Promise<unknown>;
-    findMany(args: Record<string, unknown>): Promise<RbacRoleRow[]>;
-    findFirst(args: Record<string, unknown>): Promise<RbacRoleRow | null>;
-    count(args: Record<string, unknown>): Promise<number>;
-    upsert(args: Record<string, unknown>): Promise<unknown>;
+    create(args?: any): Promise<any>;
+    update(args?: any): Promise<any>;
+    delete(args?: any): Promise<any>;
+    findMany(args?: any): Promise<any>;
+    findFirst(args?: any): Promise<any>;
+    count(args?: any): Promise<number>;
+    upsert(args?: any): Promise<any>;
   };
   rbacRolePermission: {
-    deleteMany(args: Record<string, unknown>): Promise<unknown>;
-    createMany(args: Record<string, unknown>): Promise<unknown>;
+    deleteMany(args?: any): Promise<any>;
+    createMany(args?: any): Promise<any>;
   };
-  $transaction<T>(callback: (tx: RbacPrismaClient) => Promise<T>): Promise<T>;
+  $transaction: any;
 }
 
 interface RbacRoleRow {
@@ -380,9 +380,9 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
       return [];
     }
     return account.roleBindings
-      .map((binding) => binding.role)
-      .filter((role) => role.surface === input.surface && (input.surface !== 'enterprise' || !role.companyId || role.companyId === input.companyId))
-      .sort((left, right) => left.code.localeCompare(right.code))
+      .map((binding: { role: RbacRoleRow }) => binding.role)
+      .filter((role: RbacRoleRow) => role.surface === input.surface && (input.surface !== 'enterprise' || !role.companyId || role.companyId === input.companyId))
+      .sort((left: RbacRoleRow, right: RbacRoleRow) => left.code.localeCompare(right.code))
       .map(mapRoleRow);
   }
 
@@ -399,7 +399,7 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
       return null;
     }
 
-    await this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx: RbacPrismaClient) => {
       await tx.rbacRolePermission.deleteMany({ where: { roleId: role.id } });
       await tx.rbacRolePermission.createMany({
         data: permissionCodes.map((permissionCode) => ({
@@ -434,7 +434,7 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
       return null;
     }
 
-    await this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx: RbacPrismaClient) => {
       await tx.rbacRole.update({
         where: { id: role.id },
         data: {
@@ -471,7 +471,7 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
       companyId?: string;
     },
   ): Promise<RbacRoleRecord> {
-    const created = await this.prisma.$transaction(async (tx) => {
+    const created = await this.prisma.$transaction(async (tx: RbacPrismaClient) => {
       const roleId = `${surface}:${input.roleId}`;
       await tx.rbacRole.create({
         data: {
@@ -551,45 +551,17 @@ export class PrismaRbacPermissionSource implements RbacPermissionSourcePort {
 }
 
 export function createRbacPermissionSourceProviderForMode(
-  prisma: unknown,
+  prisma: RbacPrismaClient,
   env: Record<string, string | undefined> = process.env,
 ): RbacPermissionSourcePort {
   if (!env.DATABASE_URL?.trim()) {
-    return new InMemoryRbacPermissionSource();
+    if (env.NODE_ENV === 'test' && env.NUNYI_API_PERSISTENCE_MODE === 'memory') {
+      return new InMemoryRbacPermissionSource();
+    }
+    throw new Error('RBAC persistence requires DATABASE_URL outside tests');
   }
 
-  const client = createRbacPrismaClientFromUnknown(prisma);
-  if (!client) {
-    throw new Error('RBAC Prisma delegates are incomplete');
-  }
-
-  return new PrismaRbacPermissionSource(client);
-}
-
-function createRbacPrismaClientFromUnknown(value: unknown): RbacPrismaClient | null {
-  if (!value || typeof value !== 'object') {
-    return null;
-  }
-
-  const candidate = value as {
-    authAccount?: unknown;
-    rbacPermission?: unknown;
-    rbacRole?: unknown;
-    rbacRolePermission?: unknown;
-    $transaction?: unknown;
-  };
-
-  if (
-    typeof candidate.$transaction === 'function' &&
-    hasAuthAccountDelegate(candidate.authAccount) &&
-    hasUpsertDelegate(candidate.rbacPermission) &&
-    hasRbacRoleDelegate(candidate.rbacRole) &&
-    hasRolePermissionDelegate(candidate.rbacRolePermission)
-  ) {
-    return candidate as RbacPrismaClient;
-  }
-
-  return null;
+  return new PrismaRbacPermissionSource(prisma);
 }
 
 function toRoleRecord(role: {
@@ -656,35 +628,6 @@ function mapRoleSurfaceToAccountSurface(surface: RbacPermissionSurface): 'admin'
 
 function buildActiveRoleFilter() {
   return { status: 'active' as const };
-}
-
-function hasUpsertDelegate(value: unknown): value is { upsert(args: Record<string, unknown>): Promise<unknown> } {
-  return Boolean(value) && typeof value === 'object' && typeof (value as { upsert?: unknown }).upsert === 'function';
-}
-
-function hasAuthAccountDelegate(value: unknown): value is RbacPrismaClient['authAccount'] {
-  return Boolean(value) && typeof value === 'object' && typeof (value as { findFirst?: unknown }).findFirst === 'function';
-}
-
-function hasRbacRoleDelegate(value: unknown): value is RbacPrismaClient['rbacRole'] {
-  return (
-    hasUpsertDelegate(value) &&
-    typeof (value as { create?: unknown }).create === 'function' &&
-    typeof (value as { update?: unknown }).update === 'function' &&
-    typeof (value as { delete?: unknown }).delete === 'function' &&
-    typeof (value as { findMany?: unknown }).findMany === 'function' &&
-    typeof (value as { findFirst?: unknown }).findFirst === 'function' &&
-    typeof (value as { count?: unknown }).count === 'function'
-  );
-}
-
-function hasRolePermissionDelegate(value: unknown): value is RbacPrismaClient['rbacRolePermission'] {
-  return (
-    Boolean(value) &&
-    typeof value === 'object' &&
-    typeof (value as { deleteMany?: unknown }).deleteMany === 'function' &&
-    typeof (value as { createMany?: unknown }).createMany === 'function'
-  );
 }
 
 function isProtectedRole(surface: RbacPermissionSurface, roleId: string): boolean {
