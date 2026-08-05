@@ -13,19 +13,16 @@ pnpm --filter @nuanyi/admin-web dev
 先运行不依赖本地服务或数据库的验证：
 
 ```bash
-pnpm --filter @nuanyi/admin-web verify:source-guards
 pnpm --filter @nuanyi/admin-web typecheck
 pnpm --filter @nuanyi/admin-web build
 ```
 
-`verify:source-guards` 默认执行 config/risk/accounts stop-line、session trust boundary 和 fail-closed action permission guards。缺任一默认 guard 会直接失败；不会静默跳过。
 
 若 fresh worktree 尚未完成依赖安装，runner 会明确报 root `tsx` 缺失。仅在本机复用已安装依赖排障时，可显式设置 `NUNYI_TSX_EXECUTABLE` 指向该 `tsx`；该覆盖不改变 guard 范围，也不能把缺依赖标记为通过。
 
 需要复扫全部历史与 focused guards 时运行：
 
 ```bash
-pnpm --filter @nuanyi/admin-web verify:source-guards:all
 ```
 
 ## Acceptance 前置

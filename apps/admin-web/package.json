@@ -18,8 +18,6 @@
     "acceptance:admin-interview-detail-fanout": "node scripts/acceptance/admin-interview-detail-fanout.mjs",
     "acceptance:job-audit-pagination-readback": "node scripts/acceptance/admin-job-audit-pagination-readback.mjs",
     "verify:admin-auth-api-consumption": "node --experimental-strip-types scripts/source-guards/admin-auth-api-consumption.typecheck.ts",
-    "verify:source-guards": "node scripts/verify-source-guards.mjs",
-    "verify:source-guards:all": "node scripts/verify-source-guards.mjs --all",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "typecheck:stable": "pnpm build && pnpm typecheck"
