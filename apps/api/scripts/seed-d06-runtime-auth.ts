@@ -17,6 +17,12 @@ const adminPhone = process.env.NUNYI_D06_ADMIN_PHONE ?? '13700006003';
 const jobTitle = process.env.NUNYI_D06_JOB_TITLE ?? 'D06 本地 E2E 已发布职位';
 
 function assertLocalDevelopmentDatabase(): void {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('D06 local seed is disabled in production');
+  }
+  if (process.env.NUNYI_LOCAL_DEV_SEED !== '1') {
+    throw new Error('NUNYI_LOCAL_DEV_SEED=1 is required for D06 local seed');
+  }
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error('DATABASE_URL is required for D06 local seed');
   const url = new URL(databaseUrl);

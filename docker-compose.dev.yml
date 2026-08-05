@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-nuanyi_mvp}
       POSTGRES_USER: ${POSTGRES_USER:-nuanyi}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nuanyi_dev_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
       TZ: Asia/Shanghai
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
