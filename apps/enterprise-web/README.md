@@ -33,12 +33,9 @@ pnpm --filter @nuanyi/enterprise-web lint
 pnpm --filter @nuanyi/enterprise-web typecheck
 pnpm --filter @nuanyi/enterprise-web build
 pnpm --filter @nuanyi/enterprise-web test:protection
-pnpm --filter @nuanyi/enterprise-web verify:source-guards
 pnpm --filter @nuanyi/enterprise-web verify:rbac-api-readback
 pnpm --filter @nuanyi/enterprise-web verify:auth-api-consumption
 ```
-
-`verify:source-guards` 从 `apps/enterprise-web` 目录执行其脚本链；单个 `scripts/*.mjs` 也应在该目录运行，保证相对路径正确。
 
 ## 手动验收入口
 
