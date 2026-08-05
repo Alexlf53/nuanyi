@@ -1,5 +1,4 @@
 import { InterviewStatus, interviewStatusMeta } from '@nuanyi/shared-kernel';
-import { buildAdminRealActionResultViewModel } from '../shared/admin-rbac-viewmodel-seams';
 import { formatAdminDateTime } from '../shared/admin-date-time';
 import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 import type {
@@ -102,13 +101,11 @@ export function buildInterviewActionViewModel(status: InterviewStatus): AdminInt
   const canRecordResult = status === InterviewStatus.Accepted;
   const canComplete = false;
   return {
-    ...buildAdminRealActionResultViewModel({
-      actionExecuted: false,
-      disabledReason: canRecordResult || canComplete ? null : INTERVIEW_ACTION_DISABLED_REASON,
-      refreshNeeded: false,
-      safeMessage: null,
-      auditEvidenceSummary: null,
-    }),
+    actionExecuted: false,
+    auditEvidenceSummary: null,
+    disabledReason: canRecordResult || canComplete ? null : INTERVIEW_ACTION_DISABLED_REASON,
+    refreshNeeded: false,
+    safeMessage: null,
     canCancel: false,
     canReschedule: false,
     canMarkArrived: false,

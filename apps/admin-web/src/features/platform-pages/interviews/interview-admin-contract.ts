@@ -1,5 +1,4 @@
 import { InterviewStatus } from '@nuanyi/shared-kernel';
-import type { AdminActionResultViewModel } from '../shared/admin-rbac-viewmodel-seams';
 import type { AdminStatusBadgeMeta } from '../shared/admin-status-badge';
 
 export type AdminInterviewDisplayTab = InterviewStatus;
@@ -12,7 +11,12 @@ export type AdminInterviewActionKey =
   | 'recordResult'
   | 'reinvite';
 
-export type AdminInterviewActionViewModel = AdminActionResultViewModel & {
+export type AdminInterviewActionViewModel = {
+  actionExecuted: boolean;
+  auditEvidenceSummary: string | null;
+  disabledReason: string | null;
+  refreshNeeded: boolean;
+  safeMessage: string | null;
   canCancel: boolean;
   canReschedule: boolean;
   canMarkArrived: boolean;
