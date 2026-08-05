@@ -40,7 +40,7 @@ as_nuanyi_in() {
   local home_directory
   shift
   home_directory="$(getent passwd nuanyi | cut -d: -f6)"
-  runuser -u nuanyi -- env HOME="$home_directory" bash -c 'cd "$1"; shift; exec "$@"' -- "$working_directory" "$@"
+  runuser -u nuanyi -- env HOME="$home_directory" CI=true bash -c 'cd "$1"; shift; exec "$@"' -- "$working_directory" "$@"
 }
 
 release_link_for() {
@@ -101,17 +101,8 @@ build_target() {
   esac
 }
 
-reuse_or_install_dependencies() {
+install_dependencies() {
   local release_dir="$1"
-  local dependency_source="$2"
-
-  if [[ -d "$dependency_source/node_modules" ]] \
-    && cmp -s "$dependency_source/pnpm-lock.yaml" "$release_dir/pnpm-lock.yaml"; then
-    as_nuanyi ln -s "$dependency_source/node_modules" "$release_dir/node_modules"
-    echo "Reused node_modules from $(basename "$dependency_source")"
-    return
-  fi
-
   as_nuanyi_in "$release_dir" pnpm install --frozen-lockfile
 }
 
@@ -241,15 +232,13 @@ deploy() {
   local target="$1"
   local requested_commit="$2"
   local migrate="$3"
-  local api_previous enterprise_previous admin_previous marketing_previous dependency_source commit release_dir
+  local api_previous enterprise_previous admin_previous marketing_previous commit release_dir
 
   require_source_repo
   api_previous="$(current_release_for api)"
   enterprise_previous="$(current_release_for enterprise)"
   admin_previous="$(current_release_for admin)"
   marketing_previous="$(current_release_for marketing)"
-  dependency_source="$api_previous"
-
   as_nuanyi git -C "$SOURCE_REPO" fetch origin main
   commit="$(as_nuanyi git -C "$SOURCE_REPO" rev-parse "${requested_commit}^{commit}")"
   if ! as_nuanyi git -C "$SOURCE_REPO" merge-base --is-ancestor "$commit" origin/main; then
@@ -259,7 +248,7 @@ deploy() {
 
   release_dir="$RELEASES_DIR/$(release_id_for "$commit")"
   as_nuanyi git -C "$SOURCE_REPO" worktree add --detach "$release_dir" "$commit"
-  reuse_or_install_dependencies "$release_dir" "$dependency_source"
+  install_dependencies "$release_dir"
 
   if [[ "$target" == 'enterprise' || "$target" == 'all' ]]; then
     prepare_next_cache "$enterprise_previous" "$release_dir" enterprise-web

@@ -24,6 +24,10 @@ test('发布脚本为四端维护独立运行链接', () => {
   assert.match(releaseScript, /as_nuanyi_in/);
   assert.match(releaseScript, /getent passwd nuanyi/);
   assert.match(releaseScript, /cd "\$1"; shift; exec "\$@"/);
+  assert.match(releaseScript, /CI=true/);
+  assert.match(releaseScript, /install_dependencies/);
+  assert.doesNotMatch(releaseScript, /reuse_or_install_dependencies/);
+  assert.doesNotMatch(releaseScript, /Reused node_modules/);
   assert.doesNotMatch(releaseScript, /HOME=\/home\/nuanyi/);
   assert.doesNotMatch(releaseScript, /pnpm --dir "\$release_dir"/);
   assert.match(releaseScript, /\[\[ ! -e "\$SOURCE_REPO\/\.git" \]\]/);
