@@ -74,22 +74,19 @@ function resolveProviderDecision(
 } {
   const mode = resolvePersistenceMode(env);
 
-  if (mode === 'memory') {
+  if (env.NODE_ENV === 'test' && mode === 'memory') {
     return {
       provider: 'memory',
       reason: 'persistence mode forces memory',
     };
   }
 
-  if (!isPersistenceDatabaseConfigured(env)) {
-    if (mode === 'prisma') {
-      throw new Error('DATABASE_URL is required when NUNYI_API_PERSISTENCE_MODE=prisma');
-    }
+  if (mode === 'memory') {
+    throw new Error('Resume lead memory persistence is only available in tests');
+  }
 
-    return {
-      provider: 'memory',
-      reason: 'DATABASE_URL is not configured',
-    };
+  if (!isPersistenceDatabaseConfigured(env)) {
+    throw new Error('Resume lead persistence requires DATABASE_URL outside tests');
   }
 
   const repository = kind === 'read'
@@ -105,12 +102,5 @@ function resolveProviderDecision(
 
   const reason = `${kind} Prisma delegates are incomplete`;
 
-  if (mode === 'prisma') {
-    throw new Error(reason);
-  }
-
-  return {
-    provider: 'memory',
-    reason,
-  };
+  throw new Error(reason);
 }

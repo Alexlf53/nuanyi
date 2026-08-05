@@ -65,7 +65,7 @@ export function createDisabilityCertificationRepositoryProviderForMode(
 ): DisabilityCertificationProviderDecision {
   const mode = resolveDisabilityCertificationPersistenceMode(env);
 
-  if (mode === 'memory') {
+  if (env.NODE_ENV === 'test' && mode === 'memory') {
     return {
       provider: 'memory',
       token: DisabilityCertificationRepository,
@@ -74,17 +74,12 @@ export function createDisabilityCertificationRepositoryProviderForMode(
     };
   }
 
-  if (!env.DATABASE_URL?.trim()) {
-    if (mode === 'prisma') {
-      throw new Error('DATABASE_URL is required when NUNYI_API_PERSISTENCE_MODE=prisma');
-    }
+  if (mode === 'memory') {
+    throw new Error('Disability certification memory persistence is only available in tests');
+  }
 
-    return {
-      provider: 'memory',
-      token: DisabilityCertificationRepository,
-      repository: new DisabilityCertificationRepository(),
-      reason: 'DATABASE_URL is not configured',
-    };
+  if (!env.DATABASE_URL?.trim()) {
+    throw new Error('Disability certification requires DATABASE_URL outside tests');
   }
 
   const prismaRepository = createDisabilityCertificationPrismaRepositoryProviderFromUnknown(prisma);
@@ -96,16 +91,7 @@ export function createDisabilityCertificationRepositoryProviderForMode(
     };
   }
 
-  if (mode === 'prisma') {
-    throw new Error('Disability certification Prisma delegates are incomplete');
-  }
-
-  return {
-    provider: 'memory',
-    token: DisabilityCertificationRepository,
-    repository: new DisabilityCertificationRepository(),
-    reason: 'Disability certification Prisma delegates are incomplete',
-  };
+  throw new Error('Disability certification Prisma delegates are incomplete');
 }
 
 export function createDisabilityCertificationPrismaRepositoryProviderFromUnknown(

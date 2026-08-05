@@ -6,11 +6,15 @@ export function createMarketingContactLeadRepositoryProviderForMode(
   prisma: unknown,
   env: Record<string, string | undefined> = process.env,
 ): { repository: MarketingContactLeadRepositoryPort; provider: 'memory' | 'prisma' } {
-  if (!env.DATABASE_URL?.trim()) {
+  if (env.NODE_ENV === 'test') {
     return {
       repository: new MarketingContactLeadRepository(),
       provider: 'memory',
     };
+  }
+
+  if (!env.DATABASE_URL?.trim()) {
+    throw new Error('Marketing contact leads require DATABASE_URL outside tests');
   }
 
   const prismaRepository = createMarketingContactLeadPrismaRepositoryFromUnknown(prisma);
@@ -21,8 +25,5 @@ export function createMarketingContactLeadRepositoryProviderForMode(
     };
   }
 
-  return {
-    repository: new MarketingContactLeadRepository(),
-    provider: 'memory',
-  };
+  throw new Error('Marketing contact lead Prisma delegates are incomplete');
 }
