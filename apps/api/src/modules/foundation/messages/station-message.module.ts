@@ -11,7 +11,19 @@ import { PrismaService } from '../database/prisma.service';
     {
       provide: StationMessageService,
       inject: [PrismaService, StationMessageRepository, StationMessagePrismaRepository],
-      useFactory: (prisma, inMemory, persistent) => new StationMessageService(process.env.DATABASE_URL ? persistent : inMemory),
+      useFactory: (
+        _prisma: PrismaService,
+        inMemory: StationMessageRepository,
+        persistent: StationMessagePrismaRepository,
+      ) => {
+        if (process.env.NODE_ENV === 'test' && process.env.NUNYI_API_PERSISTENCE_MODE === 'memory') {
+          return new StationMessageService(inMemory);
+        }
+        if (!process.env.DATABASE_URL?.trim()) {
+          throw new Error('Station message persistence requires DATABASE_URL outside tests');
+        }
+        return new StationMessageService(persistent);
+      },
     },
   ],
   exports: [StationMessageService],
