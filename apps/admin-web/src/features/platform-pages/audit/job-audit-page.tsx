@@ -422,16 +422,14 @@ export function JobAuditPage() {
         setReviewingJobAuditTaskId(rejectingJob.auditTaskId);
         try {
           await jobAuditApi.reject(rejectingJob.auditTaskId, values.reason);
-          messageApi.warning(`${rejectingJob.jobTitle} 已驳回`);
+          messageApi.success('驳回操作成功');
           setRejectingJob(null);
           setIsDetailOpen(false);
           rejectForm.resetFields();
           await refreshAuditState();
         } catch (error) {
-          if (error instanceof JobAuditApiError) {
-            messageApi.error(getReviewErrorMessage(error));
-            void refreshAuditState(false);
-          }
+          messageApi.error(getReviewErrorMessage(error));
+          void refreshAuditState(false);
         } finally {
           setReviewingJobAuditTaskId(null);
         }
