@@ -3,7 +3,6 @@ import { Module } from '@nestjs/common';
 import {
   AUDIT_LOG_WRITER,
   AUDIT_LOG_WRITER_DIAGNOSTIC,
-  InProcessAuditLogWriter,
 } from './audit-log-writer';
 import { PrismaService } from '../database/prisma.service';
 import { DatabaseModule } from '../database/database.module';
@@ -15,13 +14,13 @@ import { createAuditLogWriterProvider } from './audit-log.prisma-writer';
     {
       provide: AUDIT_LOG_WRITER,
       inject: [PrismaService],
-      useFactory: (prisma: PrismaService) => createAuditLogWriterProvider(prisma) ?? new InProcessAuditLogWriter(),
+      useFactory: (prisma: PrismaService) => createAuditLogWriterProvider(prisma),
     },
     {
       provide: AUDIT_LOG_WRITER_DIAGNOSTIC,
       inject: [PrismaService],
       useFactory: (prisma: PrismaService) =>
-        (createAuditLogWriterProvider(prisma) ?? new InProcessAuditLogWriter()).getDiagnostic(),
+        createAuditLogWriterProvider(prisma).getDiagnostic(),
     },
   ],
   exports: [AUDIT_LOG_WRITER, AUDIT_LOG_WRITER_DIAGNOSTIC],
