@@ -33,7 +33,6 @@ pnpm --filter @nuanyi/enterprise-web lint
 pnpm --filter @nuanyi/enterprise-web typecheck
 pnpm --filter @nuanyi/enterprise-web build
 pnpm --filter @nuanyi/enterprise-web test:protection
-pnpm --filter @nuanyi/enterprise-web verify:rbac-api-readback
 pnpm --filter @nuanyi/enterprise-web verify:auth-api-consumption
 ```
 
