@@ -3,7 +3,7 @@
 import { Image, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { requestAdminResponse } from '../shared/admin-api-client';
-import { buildAdminMaterialAccessHref } from '../shared/admin-safe-material-preview';
+import { buildAdminMaterialAccessHref } from '../shared/admin-material-access';
 
 const { Text } = Typography;
 
