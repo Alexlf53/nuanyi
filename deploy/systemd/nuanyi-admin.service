@@ -1,0 +1,17 @@
+[Unit]
+Description=Nuanyi Admin Web
+After=network.target nuanyi-api.service
+
+[Service]
+Type=simple
+User=nuanyi
+WorkingDirectory=/srv/nuanyi/admin-live
+EnvironmentFile=/etc/nuanyi/admin.env
+Environment=PORT=3003
+ExecStart=/usr/bin/env pnpm --dir /srv/nuanyi/admin-live --filter @nuanyi/admin-web start --hostname 127.0.0.1 --port 3003
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -12,6 +12,7 @@
 - `apps/api`：暖益后端 API 初始化工程（NestJS + Prisma）。
 - `prisma/`：数据库 schema 与迁移基线。
 - `docker-compose.dev.yml`：本地 PostgreSQL / Redis 启动配置。
+- `deploy/release/README.md`：演示服务器首次初始化、日常发布和回滚入口。
 - `DESIGN.md`：暖益小程序 UI 设计规范。
 - `CONTRIBUTING.md`：协作、分支、提交和文件管理约定。
 - `agent.md`：项目协作过程中的 agent 说明。

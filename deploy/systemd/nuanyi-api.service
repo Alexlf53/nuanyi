@@ -1,0 +1,16 @@
+[Unit]
+Description=Nuanyi API
+After=network.target
+
+[Service]
+Type=simple
+User=nuanyi
+WorkingDirectory=/srv/nuanyi/api-live
+EnvironmentFile=/etc/nuanyi/api.env
+ExecStart=/usr/bin/env pnpm --dir /srv/nuanyi/api-live --filter @nuanyi/api start
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+[Unit]
+Description=Nuanyi Enterprise Web
+After=network.target nuanyi-api.service
+
+[Service]
+Type=simple
+User=nuanyi
+WorkingDirectory=/srv/nuanyi/enterprise-live
+EnvironmentFile=/etc/nuanyi/enterprise.env
+Environment=PORT=3002
+ExecStart=/usr/bin/env pnpm --dir /srv/nuanyi/enterprise-live --filter @nuanyi/enterprise-web start --hostname 127.0.0.1 --port 3002
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
