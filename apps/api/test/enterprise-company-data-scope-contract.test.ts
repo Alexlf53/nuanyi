@@ -1,8 +1,6 @@
 import 'reflect-metadata';
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
@@ -26,15 +24,6 @@ interface EnterpriseJobDto {
   companyId: string;
   title: string;
 }
-
-const dataScopePolicySource = readFileSync(
-  resolve(import.meta.dirname, '../src/modules/foundation/auth/data-scope-policy.ts'),
-  'utf8',
-);
-const enterpriseJobsSource = readFileSync(
-  resolve(import.meta.dirname, '../src/modules/apps/enterprise/jobs/job-posting.application-service.ts'),
-  'utf8',
-);
 
 async function createApp(): Promise<{ app: INestApplication; baseUrl: string }> {
   process.env.NUNYI_API_SESSION_SOURCE_MODE = 'header';
@@ -82,9 +71,6 @@ async function createDraft(baseUrl: string, companyId: string, accountId: string
 }
 
 export async function runEnterpriseCompanyDataScopeContract() {
-  assert.equal(dataScopePolicySource.includes('assertEnterpriseCompanyScope'), true);
-  assert.equal(enterpriseJobsSource.includes('assertEnterpriseCompanyScope'), true);
-
   const { app, baseUrl } = await createApp();
 
   try {

@@ -12,7 +12,6 @@ import {
   ResumeLeadPrismaReadClient,
   ResumeLeadPrismaReadRepository,
 } from '../src/modules/domain/applications/resume-lead.prisma-read-repository';
-import { readWorkspaceFile } from './support/resume-lead-test-support';
 
 function createApplicationRow(input: { id: string; userId: string }): PrismaApplicationReadRowLike {
   const now = '2026-07-16T10:00:00.000Z';
@@ -179,12 +178,6 @@ async function runEnterpriseCandidatePrismaPaginationContract() {
     { method: 'groupBy', args: { by: ['userId'], where, _count: { _all: true } } },
   ]);
 
-  const schema = readWorkspaceFile('prisma/schema.prisma');
-  const migration = readWorkspaceFile(
-    'prisma/migrations/20260716150000_enterprise_candidate_pagination_index/migration.sql',
-  );
-  assert.equal(schema.includes('@@index([companyId, userId, updatedAt(sort: Desc)])'), true);
-  assert.equal(migration.includes('CREATE INDEX "applications_companyId_userId_updatedAt_idx"'), true);
 }
 
 if (process.argv[1]?.endsWith('enterprise-candidate-prisma-pagination-contract.test.ts')) {

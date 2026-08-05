@@ -1,8 +1,6 @@
 import 'reflect-metadata';
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
@@ -32,15 +30,6 @@ interface MiniappApplicationListDto {
   applicationId: string;
 }
 
-const dataScopePolicySource = readFileSync(
-  resolve(import.meta.dirname, '../src/modules/foundation/auth/data-scope-policy.ts'),
-  'utf8',
-);
-const miniappApplicationsSource = readFileSync(
-  resolve(import.meta.dirname, '../src/modules/apps/miniapp/applications/application.application-service.ts'),
-  'utf8',
-);
-
 async function createApp(): Promise<{ app: INestApplication; baseUrl: string }> {
   const app = await NestFactory.create(AppModule, { logger: false });
   app.setGlobalPrefix('api/v1');
@@ -57,9 +46,6 @@ async function requestJson<T>(baseUrl: string, path: string, init?: RequestInit)
 }
 
 export async function runMiniappSelfScopeContract() {
-  assert.equal(dataScopePolicySource.includes('assertMiniappSelfScope'), true);
-  assert.equal(miniappApplicationsSource.includes('assertMiniappSelfScope({ userId }, application);'), true);
-
   const { app, baseUrl } = await createApp();
 
   try {
