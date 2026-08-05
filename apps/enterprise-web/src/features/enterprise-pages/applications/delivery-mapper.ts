@@ -1,5 +1,6 @@
 import {
   ApplicationStatus,
+  getEnterpriseApplicationActionDisabledReason,
   type EnterpriseApplicationActionResultDto,
   type EnterpriseApplicationAvailableActionDto,
   type EnterpriseApplicationDetailDto,
@@ -121,7 +122,7 @@ export function fromEnterpriseApplicationListItemDto(dto: DeliveryApiListItemDto
     status,
     interviewStatus: dto.interviewStatus,
     interviewState,
-    availableActions: resolveDeliveryAvailableActions(dto.availableActions),
+    availableActions: resolveDeliveryAvailableActions(dto.availableActions, rawStatus),
     statusSource: formatStatusSource(dto.statusSource),
     submittedAt: formatDeliveryTime(dto.submittedAt),
     updatedAt: formatDeliveryTime(dto.updatedAt),
@@ -166,30 +167,31 @@ export function fromEnterpriseApplicationActionResultDto(dto: EnterpriseApplicat
   };
 }
 
-function resolveDeliveryAvailableActions(
+export function resolveDeliveryAvailableActions(
   availableActions: DeliveryApiAvailableAction[],
+  status: ApplicationStatus,
 ): Record<DeliveryActionType, DeliveryActionState> {
   const actionByType = new Map(availableActions.map((action) => [action.action, action]));
   return {
-    mark_viewed: toDeliveryActionState(requireDeliveryAvailableAction(actionByType, 'mark_viewed')),
-    mark_not_suitable: toDeliveryActionState(requireDeliveryAvailableAction(actionByType, 'mark_not_suitable')),
-    cancel: toDeliveryActionState(requireDeliveryAvailableAction(actionByType, 'cancel')),
-    invite_interview: toDeliveryActionState(requireDeliveryAvailableAction(actionByType, 'invite_interview')),
+    mark_viewed: toDeliveryActionState(actionByType.get('mark_viewed'), status, 'mark_viewed'),
+    mark_not_suitable: toDeliveryActionState(actionByType.get('mark_not_suitable'), status, 'mark_not_suitable'),
+    cancel: toDeliveryActionState(actionByType.get('cancel'), status, 'cancel'),
+    invite_interview: toDeliveryActionState(actionByType.get('invite_interview'), status, 'invite_interview'),
   };
 }
 
-function requireDeliveryAvailableAction(
-  actions: Map<DeliveryActionType, DeliveryApiAvailableAction>,
+function toDeliveryActionState(
+  action: DeliveryApiAvailableAction | undefined,
+  status: ApplicationStatus,
   actionType: DeliveryActionType,
-): DeliveryApiAvailableAction {
-  const action = actions.get(actionType);
+): DeliveryActionState {
   if (!action) {
-    throw new Error(`投递接口缺少 ${actionType} 动作状态`);
+    return {
+      enabled: false,
+      reason: getEnterpriseApplicationActionDisabledReason(status, actionType),
+    };
   }
-  return action;
-}
 
-function toDeliveryActionState(action: DeliveryApiAvailableAction): DeliveryActionState {
   return action.enabled ? { enabled: true } : { enabled: false, reason: action.disabledReason };
 }
 
