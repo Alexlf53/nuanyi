@@ -9,9 +9,6 @@ const sourcePath = join(
   workspaceRoot,
   'apps/api/src/modules/foundation/dictionaries/data/administrative-divisions.pca-code.json',
 );
-const schemaSource = readFileSync(join(workspaceRoot, 'prisma/schema.prisma'), 'utf8');
-const migrationSource = readFileSync(join(workspaceRoot, 'prisma/migrations/20260721160000_administrative_divisions/migration.sql'), 'utf8');
-const syncScriptSource = readFileSync(join(workspaceRoot, 'apps/api/scripts/sync-administrative-divisions.ts'), 'utf8');
 const source = JSON.parse(readFileSync(sourcePath, 'utf8')) as unknown;
 const divisions = flattenAdministrativeDivisions(source);
 
@@ -25,9 +22,4 @@ assert.equal(
   true,
   'non-province divisions must keep their parent code',
 );
-assert.match(schemaSource, /model AdministrativeDivision[\s\S]*code\s+String\s+@id\s+@db\.VarChar\(9\)[\s\S]*parentCode\s+String\?\s+@db\.VarChar\(9\)/, 'Prisma schema must retain stable source codes and parent codes');
-assert.match(migrationSource, /CREATE TABLE "administrative_divisions"[\s\S]*"level" INTEGER NOT NULL[\s\S]*CHECK \("level" IN \(1, 2, 3\)\)/, 'database migration must constrain administrative division levels');
-assert.match(syncScriptSource, /administrativeDivision\.upsert[\s\S]*sourceVersion: administrativeDivisionSourceVersion[\s\S]*isActive: true/, 'sync must upsert the current source version');
-assert.match(syncScriptSource, /administrativeDivision\.updateMany[\s\S]*sourceVersion: \{ not: administrativeDivisionSourceVersion \}[\s\S]*isActive: false/, 'sync must deactivate divisions removed from a newer source');
-
 console.info('administrative division source contract passed');

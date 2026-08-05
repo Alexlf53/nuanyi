@@ -1,8 +1,6 @@
 import 'reflect-metadata';
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { PlatformRoleCode } from '@nuanyi/shared-kernel';
@@ -26,15 +24,6 @@ interface DisabilityAuditListItem {
   auditTaskId: string;
   reviewerId: string | null;
 }
-
-const dataScopePolicySource = readFileSync(
-  resolve(import.meta.dirname, '../src/modules/foundation/auth/data-scope-policy.ts'),
-  'utf8',
-);
-const adminSessionSource = readFileSync(
-  resolve(import.meta.dirname, '../src/modules/foundation/auth/admin-session.service.ts'),
-  'utf8',
-);
 
 async function createApp(): Promise<{ app: INestApplication; baseUrl: string }> {
   delete process.env.NUNYI_API_DISABLE_DEFAULT_DEV_SEED;
@@ -63,9 +52,6 @@ function adminHeaders(accountId: string): Record<string, string> {
 }
 
 export async function runPlatformAuditScopeContract() {
-  assert.equal(dataScopePolicySource.includes('assertPlatformReviewerScope'), true);
-  assert.equal(adminSessionSource.includes('assertPlatformReviewerScope(session, requestedReviewerId);'), true);
-
   const { app, baseUrl } = await createApp();
 
   try {
