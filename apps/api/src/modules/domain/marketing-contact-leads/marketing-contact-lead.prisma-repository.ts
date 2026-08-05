@@ -45,28 +45,23 @@ type PrismaMarketingContactLeadFollowRow = {
   createdAt: Date;
 };
 
+type PrismaDelegate = {
+  create(...args: any[]): Promise<any>;
+  update(...args: any[]): Promise<any>;
+  findMany(...args: any[]): Promise<any[]>;
+  findFirst(...args: any[]): Promise<any>;
+  count(...args: any[]): Promise<number>;
+  groupBy(...args: any[]): Promise<any[]>;
+};
+
 interface PrismaMarketingContactLeadTransaction {
-  marketingContactLead: {
-    update(args: Record<string, unknown>): Promise<unknown>;
-  };
-  marketingContactLeadFollowRecord: {
-    create(args: Record<string, unknown>): Promise<unknown>;
-  };
+  marketingContactLead: PrismaDelegate;
+  marketingContactLeadFollowRecord: PrismaDelegate;
 }
 
-type PrismaMarketingContactLeadClient = {
-  marketingContactLead: {
-    create(args: Record<string, unknown>): Promise<unknown>;
-    findMany(args: Record<string, unknown>): Promise<unknown[]>;
-    findFirst(args: Record<string, unknown>): Promise<unknown | null>;
-    count(args: Record<string, unknown>): Promise<number>;
-    groupBy(
-      args: Record<string, unknown>,
-    ): Promise<Array<{ status: string; _count: { _all: number } }>>;
-  };
-  $transaction<T>(
-    callback: (tx: PrismaMarketingContactLeadTransaction) => Promise<T>,
-  ): Promise<T>;
+export type PrismaMarketingContactLeadClient = {
+  marketingContactLead: PrismaDelegate;
+  $transaction: any;
 };
 
 const include = {
@@ -134,7 +129,7 @@ export class MarketingContactLeadPrismaRepository implements MarketingContactLea
     lead: MarketingContactLeadRecord,
     followRecord?: MarketingContactLeadFollowRecord,
   ): Promise<MarketingContactLeadRecord> {
-    await this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx: PrismaMarketingContactLeadTransaction) => {
       await tx.marketingContactLead.update({
         where: { id: lead.leadId },
         data: toLeadUpdateData(lead),
@@ -156,16 +151,6 @@ export function createMarketingContactLeadPrismaRepository(
   prisma: PrismaMarketingContactLeadClient | null | undefined,
 ): MarketingContactLeadRepositoryPort | null {
   return prisma ? new MarketingContactLeadPrismaRepository(prisma) : null;
-}
-
-export function createMarketingContactLeadPrismaRepositoryFromUnknown(
-  prisma: unknown,
-): MarketingContactLeadRepositoryPort | null {
-  if (!isMarketingContactLeadPrismaClient(prisma)) {
-    return null;
-  }
-
-  return new MarketingContactLeadPrismaRepository(prisma);
 }
 
 function mapLeadRow(
@@ -270,25 +255,6 @@ function toFollowRecordCreateData(
     operatorId: followRecord.operatorId,
     createdAt: followRecord.createdAt,
   };
-}
-
-function isMarketingContactLeadPrismaClient(
-  prisma: unknown,
-): prisma is PrismaMarketingContactLeadClient {
-  const candidate = prisma as
-    | Partial<PrismaMarketingContactLeadClient>
-    | undefined;
-
-  return Boolean(
-    candidate &&
-    typeof candidate.$transaction === 'function' &&
-    candidate.marketingContactLead &&
-    typeof candidate.marketingContactLead.create === 'function' &&
-    typeof candidate.marketingContactLead.findMany === 'function' &&
-    typeof candidate.marketingContactLead.findFirst === 'function' &&
-    typeof candidate.marketingContactLead.count === 'function' &&
-    typeof candidate.marketingContactLead.groupBy === 'function',
-  );
 }
 
 function createWhere(

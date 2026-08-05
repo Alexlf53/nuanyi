@@ -14,39 +14,24 @@ import { toFileCreateData } from '../../foundation/files/file-metadata.prisma-wr
 
 export const COMPANY_ONBOARDING_PRISMA_REPOSITORY = Symbol('COMPANY_ONBOARDING_PRISMA_REPOSITORY');
 
+type PrismaDelegate = {
+  create(...args: any[]): Promise<any>;
+  update(...args: any[]): Promise<any>;
+  upsert(...args: any[]): Promise<any>;
+  findFirst(...args: any[]): Promise<any>;
+  findUnique(...args: any[]): Promise<any>;
+  findMany(...args: any[]): Promise<any[]>;
+  count(...args: any[]): Promise<number>;
+  groupBy(...args: any[]): Promise<any[]>;
+};
+
 interface CompanyOnboardingPrismaTransaction {
-  companyOnboardingAuditTask: {
-    create(args: Record<string, unknown>): Promise<unknown>;
-    update(args: Record<string, unknown>): Promise<unknown>;
-    upsert(args: Record<string, unknown>): Promise<Record<string, unknown>>;
-    findFirst(args: Record<string, unknown>): Promise<Record<string, unknown> | null>;
-    findUnique(args: Record<string, unknown>): Promise<Record<string, unknown> | null>;
-    findMany(args: Record<string, unknown>): Promise<Array<Record<string, unknown>>>;
-    count(args: Record<string, unknown>): Promise<number>;
-    groupBy(args: Record<string, unknown>): Promise<Array<{ status: string; _count: { _all: number } }>>;
-  };
-  file: {
-    upsert(args: Record<string, unknown>): Promise<unknown>;
-    findUnique(args: Record<string, unknown>): Promise<PrismaFileRow | null>;
-    findMany(args: Record<string, unknown>): Promise<PrismaFileRow[]>;
-  };
-  materialThumbnail: {
-    findMany(args: Record<string, unknown>): Promise<PrismaMaterialThumbnailRow[]>;
-  };
-  companyOnboardingAuditHistory: {
-    create(args: Record<string, unknown>): Promise<unknown>;
-    findMany(args: Record<string, unknown>): Promise<Array<PrismaCompanyOnboardingAuditHistoryRow>>;
-    count(args: Record<string, unknown>): Promise<number>;
-    groupBy(args: Record<string, unknown>): Promise<Array<PrismaAuditTaskCountRow>>;
-  };
-  companyOnboardingOperationLog: {
-    create(args: Record<string, unknown>): Promise<unknown>;
-    count(args: Record<string, unknown>): Promise<number>;
-    groupBy(args: Record<string, unknown>): Promise<Array<PrismaAuditTaskCountRow>>;
-  };
-  companyMemberProfile: {
-    upsert(args: Record<string, unknown>): Promise<unknown>;
-  };
+  companyOnboardingAuditTask: PrismaDelegate;
+  file: PrismaDelegate;
+  materialThumbnail: PrismaDelegate;
+  companyOnboardingAuditHistory: PrismaDelegate;
+  companyOnboardingOperationLog: PrismaDelegate;
+  companyMemberProfile: PrismaDelegate;
 }
 
 interface PrismaCompanyOnboardingAuditTaskRow {
@@ -118,7 +103,7 @@ interface PrismaAuditTaskCountRow {
 }
 
 export interface CompanyOnboardingPrismaClient extends CompanyOnboardingPrismaTransaction {
-  $transaction<T>(callback: (tx: CompanyOnboardingPrismaTransaction) => Promise<T>): Promise<T>;
+  $transaction: any;
 }
 
 export class CompanyOnboardingPrismaRepository extends CompanyOnboardingRepository {
@@ -199,7 +184,7 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
 
   override async savePending(task: Omit<CompanyOnboardingAuditTask, 'auditTaskId'>): Promise<CompanyOnboardingAuditTask> {
     const nextTaskId = `company-onboarding-audit-${randomUUID()}`;
-    const result = await this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx: CompanyOnboardingPrismaTransaction) => {
       const previous = await tx.companyOnboardingAuditTask.findUnique({
         where: { companyId: task.company.companyId },
         select: { id: true, status: true },
@@ -313,7 +298,7 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
   }
 
   override async saveReview(task: CompanyOnboardingAuditTask): Promise<CompanyOnboardingAuditTask> {
-    await this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx: CompanyOnboardingPrismaTransaction) => {
       await tx.companyOnboardingAuditTask.update({
         where: { id: task.auditTaskId },
         data: {
@@ -395,7 +380,7 @@ export class CompanyOnboardingPrismaRepository extends CompanyOnboardingReposito
     auditHistory: CompanyOnboardingAuditHistoryEntry,
     operationLog: CompanyOnboardingOperationLogEntry,
   ): Promise<CompanyOnboardingAuditTask> {
-    await this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx: CompanyOnboardingPrismaTransaction) => {
       await tx.companyOnboardingAuditTask.update({
         where: { id: task.auditTaskId },
         data: {
@@ -639,40 +624,4 @@ function toExistingFileWriteData(input: Parameters<typeof toFileCreateData>[0]):
     delete data.publicUrl;
   }
   return data;
-}
-
-export function createCompanyOnboardingPrismaRepositoryFromUnknown(
-  prisma: unknown,
-): CompanyOnboardingPrismaRepository | null {
-  const candidate = prisma as Partial<CompanyOnboardingPrismaClient> | undefined;
-  if (
-    !candidate ||
-    typeof candidate.$transaction !== 'function' ||
-    !candidate.companyOnboardingAuditTask ||
-    typeof candidate.companyOnboardingAuditTask.create !== 'function' ||
-    typeof candidate.companyOnboardingAuditTask.upsert !== 'function' ||
-    typeof candidate.companyOnboardingAuditTask.findFirst !== 'function' ||
-    typeof candidate.companyOnboardingAuditTask.findMany !== 'function' ||
-    typeof candidate.companyOnboardingAuditTask.count !== 'function' ||
-    typeof candidate.companyOnboardingAuditTask.groupBy !== 'function' ||
-    !candidate.file ||
-    typeof candidate.file.upsert !== 'function' ||
-    typeof candidate.file.findUnique !== 'function' ||
-    typeof candidate.file.findMany !== 'function' ||
-    !candidate.companyOnboardingAuditHistory ||
-    typeof candidate.companyOnboardingAuditHistory.create !== 'function' ||
-    typeof candidate.companyOnboardingAuditHistory.findMany !== 'function' ||
-    typeof candidate.companyOnboardingAuditHistory.count !== 'function' ||
-    typeof candidate.companyOnboardingAuditHistory.groupBy !== 'function' ||
-    !candidate.companyOnboardingOperationLog ||
-    typeof candidate.companyOnboardingOperationLog.create !== 'function' ||
-    typeof candidate.companyOnboardingOperationLog.count !== 'function' ||
-    typeof candidate.companyOnboardingOperationLog.groupBy !== 'function' ||
-    !candidate.companyMemberProfile ||
-    typeof candidate.companyMemberProfile.upsert !== 'function'
-  ) {
-    return null;
-  }
-
-  return new CompanyOnboardingPrismaRepository(candidate as CompanyOnboardingPrismaClient);
 }
