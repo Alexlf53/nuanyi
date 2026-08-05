@@ -238,7 +238,7 @@ export function AuditPage() {
         const rejectedCompany = await rejectCompany(values.reason);
 
         if (rejectedCompany) {
-          messageApi.warning(`${rejectedCompany.companyShortName} 已驳回`);
+          messageApi.warning(`${rejectedCompany.companyName} 已驳回`);
           await refreshRows(listQuery);
         }
       })

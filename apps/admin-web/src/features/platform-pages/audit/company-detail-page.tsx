@@ -206,7 +206,7 @@ export function CompanyDetailPage() {
         setIsSubmitting(true);
         try {
           await companyOnboardingApi.reject({ reviewId: company.key, reason: values.reason });
-          messageApi.warning(`${company.companyShortName} 已驳回`);
+          messageApi.warning(`${company.companyName} 已驳回`);
           setIsRejectOpen(false);
           rejectForm.resetFields();
           router.push('/audit/company-onboarding');
