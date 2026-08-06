@@ -40,6 +40,31 @@ install_release_script() {
   ssh_server 'install -m 0755 /tmp/nuanyi-release /usr/local/sbin/nuanyi-release'
 }
 
+install_runtime_unit() {
+  local target="$1"
+
+  case "$target" in
+    api)
+      copy_to_server deploy/systemd/nuanyi-api.service /tmp/nuanyi-api.service
+      ssh_server 'install -m 0644 /tmp/nuanyi-api.service /etc/systemd/system/nuanyi-api.service && systemctl daemon-reload'
+      ;;
+    enterprise)
+      copy_to_server deploy/systemd/nuanyi-enterprise.service /tmp/nuanyi-enterprise.service
+      ssh_server 'install -m 0644 /tmp/nuanyi-enterprise.service /etc/systemd/system/nuanyi-enterprise.service && systemctl daemon-reload'
+      ;;
+    admin)
+      copy_to_server deploy/systemd/nuanyi-admin.service /tmp/nuanyi-admin.service
+      ssh_server 'install -m 0644 /tmp/nuanyi-admin.service /etc/systemd/system/nuanyi-admin.service && systemctl daemon-reload'
+      ;;
+    marketing) ;;
+    all)
+      install_runtime_unit api
+      install_runtime_unit enterprise
+      install_runtime_unit admin
+      ;;
+  esac
+}
+
 require_main_at_origin() {
   [[ -z "$(git status --porcelain)" ]] || { echo 'Working tree is not clean; commit or stash changes before deployment.' >&2; exit 1; }
   [[ "$(git branch --show-current)" == 'main' ]] || { echo 'Deployment must start from main.' >&2; exit 1; }
@@ -58,6 +83,7 @@ deploy() {
   require_ssh_key
   require_main_at_origin
   install_release_script
+  install_runtime_unit "$target"
   commit="$(git rev-parse HEAD)"
   ssh_server "$REMOTE_RELEASE_SCRIPT preflight $target"
   ssh_server "$REMOTE_RELEASE_SCRIPT deploy $target $commit $migrate"

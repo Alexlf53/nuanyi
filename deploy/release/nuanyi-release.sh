@@ -4,7 +4,6 @@ set -Eeuo pipefail
 ROOT_DIR="${NUNYI_ROOT_DIR:-/srv/nuanyi}"
 SOURCE_REPO="${NUNYI_SOURCE_REPO:-$ROOT_DIR/live}"
 RELEASES_DIR="$ROOT_DIR/releases"
-DEPENDENCY_CACHE_DIR="$ROOT_DIR/dependency-cache"
 LOCK_FILE="${NUNYI_RELEASE_LOCK_FILE:-/run/lock/nuanyi-release.lock}"
 
 usage() {
@@ -149,36 +148,9 @@ build_target() {
   esac
 }
 
-dependency_cache_path() {
-  local release_dir="$1"
-  local lock_hash node_version
-
-  lock_hash="$(sha256sum "$release_dir/pnpm-lock.yaml" | awk '{print $1}')"
-  node_version="$(as_nuanyi_in "$release_dir" node --version | tr -d 'v')"
-  printf '%s/%s-node-%s\n' "$DEPENDENCY_CACHE_DIR" "$lock_hash" "$node_version"
-}
-
-populate_dependency_cache() {
-  local cache_path="$1"
-  local release_dir="$2"
-
-  as_nuanyi mkdir -p "$cache_path"
-  as_nuanyi cp -al "$release_dir/node_modules" "$cache_path/node_modules"
-}
-
 install_dependencies() {
   local release_dir="$1"
-  local cache_path
-
-  cache_path="$(dependency_cache_path "$release_dir")"
-  if [[ -d "$cache_path/node_modules" ]]; then
-    as_nuanyi cp -al "$cache_path/node_modules" "$release_dir/node_modules"
-    echo "Reused dependency cache $(basename "$cache_path")"
-    return
-  fi
-
   as_nuanyi_in "$release_dir" pnpm install --frozen-lockfile
-  populate_dependency_cache "$cache_path" "$release_dir"
 }
 
 prepare_next_cache() {
