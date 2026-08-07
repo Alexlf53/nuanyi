@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, CircleX, Menu, X } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, CircleX, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const MARKETING_CONTACT_ENDPOINT =
@@ -27,27 +27,22 @@ async function getSubmitErrorMessage(response: Response) {
   return response.status === 409 ? PHONE_ALREADY_REGISTERED_MESSAGE : ERROR_MESSAGE;
 }
 
-const businessCards = [
+const platformCards = [
   {
-    id: "enterprise",
-    eyebrow: "企业服务",
-    title: "企业包容招聘工作台",
-    body: "企业把岗位发出来，暖益帮忙补齐岗位要求、工作环境和沟通记录。候选人来了，招聘团队能直接看进度。",
-    points: ["岗位发布", "投递看板", "面试记录"],
+    number: "01",
+    eyebrow: "暖益科技",
+    title: "数字化就业服务平台",
+    body: "连接残障求职者、就业机会与社会服务资源，以数字化能力沉淀服务信息，支撑更精准的岗位匹配与持续服务。",
+    points: ["就业资源连接", "数字化岗位匹配", "服务过程沉淀"],
+    color: "#0B9EA2",
   },
   {
-    id: "platform",
-    eyebrow: "平台服务",
-    title: "平台审核与客服协同",
-    body: "平台侧负责审核、催办和代录。谁处理过、卡在哪里、下一步找谁，都能查到。",
-    points: ["职位审核", "客服跟进", "操作留痕"],
-  },
-  {
-    id: "miniapp",
-    eyebrow: "求职服务",
-    title: "求职者小程序体验",
-    body: "求职者在小程序里看岗位、投简历、等通知。岗位要求说清楚，反馈也别消失。",
-    points: ["岗位浏览", "简历维护", "进度提醒"],
+    number: "02",
+    eyebrow: "新翼途",
+    title: "企业专业服务平台",
+    body: "面向企业提供残障人才对接、合规用工咨询与用工管理等专业服务，让招聘需求得到更完整的承接。",
+    points: ["人才招聘对接", "合规用工咨询", "用工协同管理"],
+    color: "#F46F45",
   },
 ];
 
@@ -67,84 +62,78 @@ const audienceCards = [
 ];
 
 const workflowSteps = [
-  "企业发布岗位",
-  "平台审核上架",
-  "求职者小程序投递",
-  "客服跟进与代录",
-  "面试反馈沉淀",
+  "企业需求对接",
+  "岗位与服务审核",
+  "人岗精准匹配",
+  "面试与入职协同",
+  "持续服务支持",
 ];
 
 const caseCards = [
   {
-    title: "居家客服外呼",
-    tag: "电话沟通",
-    image: "https://kcdn.yishengdaojia.cn/20220902_service-jy-1.png",
-    body: "企业把回访名单导入暖益，客服按话术外呼，结果当天回填。适合行动不便、能稳定接听和记录的求职者。",
+    id: 1,
+    name: "段*伟",
+    role: "停车数据审核",
+    story: "先天肌无力的段*伟，父亲去世、母亲失业，\n家庭基本无收入。通过停车数据审核，\n每月收入超过5000元，完全满足日常生活。",
+    image: "/case-duan-wei-parking-audit.jpg",
   },
   {
-    title: "在线接待与跟进",
-    tag: "微信运营",
-    image: "https://kcdn.yishengdaojia.cn/20220902_service-jy-2.png",
-    body: "把微信咨询、客户提醒和简单答疑拆成班次。平台看得到响应时间，企业也能看到每一条跟进。",
+    id: 2,
+    name: "赵*琪",
+    role: "手语翻译",
+    story: "因小时候医疗事故，轻度言语残疾的赵*琪，\n不懈努力，任职手语翻译，月收入6000多元。\n帮家中分担妹妹上学压力，重拾生活希望。",
+    image: "/case-zhao-qi-sign-language.jpg",
   },
   {
-    title: "后台信息录入",
-    tag: "资料处理",
-    image: "https://kcdn.yishengdaojia.cn/20220902_service-jy-3.png",
-    body: "照片、表单、订单信息由专人录入和核对。任务清楚，节奏可控，适合做事细、打字熟练的人。",
+    id: 3,
+    name: "王*乐",
+    role: "保安",
+    story: "王*乐，初中毕业，是一位轻度智力残疾人，\n曾参加家政、保安培训，也有半年停车管理经验。\n暖益科技帮助他入职保安岗位，重拾生活希望。",
+    image: "/case-wang-le-security.jpg",
   },
   {
-    title: "纸质材料整理",
-    tag: "线下协作",
-    image: "https://kcdn.yishengdaojia.cn/20220902_service-jy-4.png",
-    body: "档案编号、表格核对、票据整理这些活，可以交给服务站集中承接。暖益记录交付进度，方便结算。",
+    id: 4,
+    name: "张*",
+    role: "居家远程工作",
+    story: "左手肢体残疾的张*，仅右手能勉强活动，\n曾难以找到合适工作。暖益科技帮助他，\n获得人生第一份工作，仅凭一只手就能胜任。",
+    image: "/case-zhang-remote-work.jpg",
   },
 ];
 
 const careNavItems = [
-  { label: "首页", href: "#care-home" },
   { label: "求职案例", href: "#care-cases" },
   { label: "业务简介", href: "#care-services" },
   { label: "联系我们", href: "#care-contact" },
 ];
 
-const careServices = businessCards.map((card, index) => ({
-  ...card,
-  number: `0${index + 1}`,
-  barColor: ["#F46F45", "#8BC34A", "#64CFC8"][index],
-  image: ["/care-service-enterprise.png", "/care-service-platform.png", "/care-service-miniapp.png"][index],
-}));
+const heroSlides = [
+  { alt: "坐轮椅的职场女性穿过城市人行桥", src: "/marketing-hero-commute.jpg" },
+  { alt: "企业与求职者进行职业沟通", src: "/marketing-hero-conversation.jpg" },
+  { alt: "设计师在庭院工作室中准备材料", src: "/marketing-hero-urban-journey.jpg" },
+];
 
-function CareLogo() {
+function CareLogo({ tone }: { tone: "dark" | "light" }) {
   return (
-    <a className="flex items-center gap-3" href="/">
-      <span className="grid h-9 w-9 grid-cols-3 gap-0.5 rounded-full bg-white p-1 shadow-[0_8px_18px_rgba(70,90,80,0.08)]" aria-hidden="true">
-        {["#F46F45", "#8BC34A", "#64CFC8", "#F5BE4E", "#A98BD2", "#64CFC8", "#F46F45", "#8BC34A", "#F5BE4E"].map(
-          (color, index) => (
-            <span className="h-1.5 w-1.5 rounded-full" key={`${color}-${index}`} style={{ backgroundColor: color }} />
-          ),
-        )}
-      </span>
-      <span>
-        <span className="block text-sm font-black tracking-[0.16em] text-[#2E4039]">暖益科技</span>
-        <span className="block text-[10px] font-bold text-[#7C8D83]">包容招聘服务平台</span>
-      </span>
+    <a className={`text-xl font-black sm:text-2xl ${tone === "dark" ? "text-white" : "text-[#0B63F6]"}`} href="#care-home">
+      暖益科技
     </a>
   );
 }
 
-function CareHeader() {
+function CareHeader({ compact = false, tone }: { compact?: boolean; tone: "dark" | "light" }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
+  const navigationText = tone === "dark" ? "text-white/80 hover:text-white" : "text-[#46564F] hover:text-[#1F2F2A]";
+  const mobileButton = tone === "dark" ? "bg-white/15 text-white backdrop-blur-sm" : "bg-[#EEF0F1] text-[#1F2F2A]";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#EFECE4] bg-white/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-10">
-        <CareLogo />
-        <nav className="hidden items-center gap-8 lg:flex">
+    <header className="absolute inset-x-0 top-0 z-40">
+      <div className={`flex h-[72px] items-center px-5 sm:px-8 ${compact ? "mx-auto max-w-[760px] justify-between lg:max-w-none lg:justify-center lg:gap-9 lg:px-0" : "w-full justify-between lg:px-9"}`}>
+        <CareLogo tone={tone} />
+        <nav className={`hidden items-center ${compact ? "gap-6" : "gap-8"} lg:flex`}>
           {careNavItems.map((item) => (
             <a
-              className="text-sm font-bold text-[#46564F] transition-colors duration-200 hover:text-[#F46F45]"
+              className={`text-sm font-bold transition-colors duration-200 ${navigationText}`}
               href={item.href}
               key={item.label}
             >
@@ -154,7 +143,7 @@ function CareHeader() {
           <div className="relative inline-flex">
             <button
               aria-expanded={loginOpen}
-              className="text-sm font-bold text-[#46564F] transition-colors duration-200 hover:text-[#F46F45]"
+              className={`text-sm font-bold transition-colors duration-200 ${navigationText}`}
               type="button"
               onClick={() => setLoginOpen((current) => !current)}
             >
@@ -183,7 +172,7 @@ function CareHeader() {
         <button
           aria-expanded={mobileOpen}
           aria-label={mobileOpen ? "关闭菜单" : "打开菜单"}
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F5F3ED] text-[#2E4039] lg:hidden"
+          className={`flex h-11 w-11 items-center justify-center rounded-full lg:hidden ${mobileButton}`}
           type="button"
           onClick={() => setMobileOpen((current) => !current)}
         >
@@ -228,26 +217,50 @@ function CareHeader() {
 }
 
 function CareHero() {
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      setActiveSlide((current) => (current + 1) % heroSlides.length);
+    }, 5000);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
+
   return (
-    <section className="bg-[#FAFAF7] px-4 pb-16 pt-5 sm:px-6 lg:px-8" id="care-home">
-      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[28px] bg-white shadow-[0_20px_48px_rgba(80,95,86,0.12)]">
-        <div className="relative h-[560px] overflow-hidden md:h-[660px]">
-          <img
-            alt="暖益包容招聘服务沟通场景"
-            className="h-full w-full object-cover"
-            src="/care-hero-banner.png"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-white/92 via-white/45 to-white/5" />
-          <div className="absolute left-8 top-10 z-10 flex items-center gap-2 rounded-[999px] bg-white/70 px-3 py-6 backdrop-blur-[2px] md:left-12 md:top-16 md:px-3.5 md:py-7">
-            <p className="vertical-rl text-3xl font-black leading-[1.45] tracking-[0.12em] text-[#1F2F2A] md:text-5xl">
-              让招聘
-              <span className="text-[#F46F45]">真实可达</span>
-            </p>
-            <p className="vertical-rl text-base font-bold leading-8 tracking-[0.2em] text-[#51645C] md:text-xl">
-              服务残障就业与包容招聘
-            </p>
-          </div>
+    <section className="relative min-h-[100svh] overflow-hidden bg-[#0D1B19]" data-care-screen id="care-home">
+      <CareHeader tone="dark" />
+      {heroSlides.map((slide, index) => (
+        <img
+          alt={slide.alt}
+          className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-1000 ease-in-out ${
+            index === activeSlide ? "opacity-100" : "opacity-0"
+          }`}
+          key={slide.src}
+          src={slide.src}
+        />
+      ))}
+      <div className="absolute inset-0 bg-gradient-to-r from-[#0D1B19]/48 via-[#0D1B19]/18 to-transparent" />
+      <div className="relative min-h-[100svh]">
+        <div className="absolute bottom-[20svh] left-0 w-full pl-[clamp(1.5rem,3vw,4rem)] pr-6">
+          <h1 className="text-3xl font-black leading-[1.14] text-white sm:text-4xl md:whitespace-nowrap md:text-5xl lg:text-5xl xl:text-[3.5rem]">
+            残障就业第一流量入口
+          </h1>
         </div>
+        <a
+          aria-label="查看下一部分"
+          className="absolute bottom-6 left-1/2 grid h-20 w-10 -translate-x-1/2 place-items-center text-white/45 transition-colors duration-200 hover:text-white/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+          href="#care-cases"
+          title="查看下一部分"
+        >
+          <svg aria-hidden="true" className="care-scroll-cue h-16 w-5" fill="none" viewBox="0 0 20 64">
+            <path d="M10 0V54M5 49l5 5 5-5" stroke="currentColor" strokeWidth="1.75" />
+          </svg>
+        </a>
       </div>
     </section>
   );
@@ -255,15 +268,18 @@ function CareHero() {
 
 function CareIntro() {
   return (
-    <section className="bg-white px-5 py-20 sm:px-8 lg:px-10" id="care-enterprise">
+    <section className="bg-white px-5 py-20 sm:px-8 lg:px-10" data-care-screen id="care-enterprise">
       <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
         <div>
           <span className="care-dot-mark mb-8 block" />
           <h2 className="text-4xl font-black leading-[1.2] tracking-[-0.02em] text-[#1F2F2A] md:text-5xl">
-            招聘这件事
+            公益价值与专业服务
             <br />
-            <span className="text-[#F46F45]">不能只停在发岗位</span>
+            <span className="text-[#F46F45]">可以形成就业闭环</span>
           </h2>
+          <p className="mt-6 max-w-md text-base leading-8 text-[#5A6A63]">
+            暖益同时服务残障求职者与企业用工需求，让就业机会、专业支持与后续服务能够持续衔接。
+          </p>
           <a
             className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#F46F45] px-6 py-3 text-sm font-black text-white shadow-[0_12px_24px_rgba(244,111,69,0.22)] transition-colors duration-200 hover:bg-[#E45F39]"
             href="#care-services"
@@ -288,7 +304,7 @@ function CareIntro() {
 
 function CareBusinessOverview() {
   return (
-    <section className="relative overflow-hidden bg-[#FAFAF7] px-5 py-20 sm:px-8 lg:px-10" id="care-services">
+    <section className="relative overflow-hidden bg-[#FAFAF7] px-5 py-20 sm:px-8 lg:px-10" data-care-screen id="care-services">
       <div className="care-dots absolute left-8 top-24 h-64 w-64 opacity-50" />
       <div className="mx-auto max-w-7xl">
         <div className="mx-auto max-w-3xl text-center">
@@ -303,36 +319,33 @@ function CareBusinessOverview() {
           ))}
         </div>
         <div className="mt-16 grid gap-7 md:grid-cols-3">
-          {careServices.map((service, index) => (
+          {platformCards.map((platform) => (
             <article
-              className={`overflow-hidden rounded-2xl bg-white shadow-[0_16px_34px_rgba(80,95,86,0.10)] ${index === 1 ? "md:mt-12" : ""} ${index === 2 ? "md:mt-5" : ""}`}
-              id={`care-${service.id}`}
-              key={service.title}
+              className="relative overflow-hidden rounded-2xl bg-white p-7 shadow-[0_16px_34px_rgba(80,95,86,0.10)] md:col-span-3 md:grid md:grid-cols-[150px_1fr_0.85fr] md:gap-8 md:p-9"
+              key={platform.title}
             >
-              <div className="relative h-72 overflow-hidden">
-                <img alt={service.title} className="h-full w-full object-cover" src={service.image} />
-                <span className="absolute right-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-black text-[#46564F]">
-                  {service.number}
+              <div className="flex items-start justify-between md:block">
+                <span className="text-5xl font-black text-[#E9EEEA]">{platform.number}</span>
+                <span
+                  className="mt-4 inline-flex rounded-sm px-3 py-1.5 text-sm font-black text-white"
+                  style={{ backgroundColor: platform.color }}
+                >
+                  {platform.eyebrow}
                 </span>
               </div>
-              <div className="px-5 pb-6">
-                <div
-                  className="relative -mt-7 w-fit rounded-sm px-4 py-2 text-sm font-black text-white"
-                  style={{ backgroundColor: service.barColor }}
-                >
-                  {service.eyebrow}
-                </div>
-                <h3 className="mt-6 text-2xl font-black leading-tight text-[#1F2F2A]">{service.title}</h3>
-                <p className="mt-4 text-sm leading-7 text-[#5A6A63]">{service.body}</p>
-                <ul className="mt-7 grid gap-3 text-sm font-bold text-[#46564F]">
-                  {service.points.map((point) => (
-                    <li className="flex items-center gap-3" key={point}>
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#64CFC8]" />
-                      {point}
-                    </li>
-                  ))}
-                </ul>
+              <div className="mt-7 md:mt-0">
+                <h3 className="text-2xl font-black leading-tight text-[#1F2F2A]">{platform.title}</h3>
+                <p className="mt-4 max-w-xl text-sm leading-7 text-[#5A6A63]">{platform.body}</p>
               </div>
+              <ul className="mt-7 grid gap-3 border-t border-[#EEEAE1] pt-6 text-sm font-bold text-[#46564F] md:mt-0 md:border-l md:border-t-0 md:pl-8 md:pt-0">
+                {platform.points.map((point) => (
+                  <li className="flex items-center gap-3" key={point}>
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#64CFC8]" />
+                    {point}
+                  </li>
+                ))}
+              </ul>
+              <span className="pointer-events-none absolute bottom-0 left-0 h-1 w-full" style={{ backgroundColor: platform.color }} />
             </article>
           ))}
         </div>
@@ -352,32 +365,95 @@ function CareBusinessOverview() {
 }
 
 function CareCases() {
+  const [activeCase, setActiveCase] = useState(0);
+  const [storyVisible, setStoryVisible] = useState(false);
+
+  function changeCase(offset: number) {
+    setActiveCase((current) => current + offset);
+    setStoryVisible(false);
+  }
+
   return (
-    <section className="relative overflow-hidden bg-white px-5 py-20 sm:px-8 lg:px-10" id="care-cases">
-      <div className="absolute left-8 top-20 h-20 w-20 rounded-full bg-[#F46F45]/18" />
-      <div className="absolute bottom-24 right-12 h-24 w-24 rounded-full bg-[#A98BD2]/35" />
-      <div className="care-dots absolute bottom-16 left-12 h-72 w-72 opacity-40" />
-      <div className="mx-auto max-w-7xl">
-        <h2 className="text-center text-3xl font-black tracking-[0.12em] text-[#F46F45] md:text-4xl">求职案例</h2>
-        <div className="mt-14 grid gap-6 lg:grid-cols-2">
-          {caseCards.map((caseItem, index) => (
-            <article className="grid overflow-hidden rounded-2xl bg-white shadow-[0_16px_34px_rgba(80,95,86,0.10)] md:grid-cols-[0.9fr_1.1fr]" key={caseItem.title}>
-              <div className="h-64 overflow-hidden md:h-full">
-                <img alt={caseItem.title} className="h-full w-full object-cover" src={caseItem.image} />
-              </div>
-              <div className="relative p-6">
-                <span
-                  className="absolute right-6 top-6 h-5 w-5 rounded-full"
-                  style={{ backgroundColor: ["#64CFC8", "#F46F45", "#8BC34A", "#A98BD2"][index] }}
-                />
-                <p className="w-fit rounded-full bg-[#FAFAF7] px-3 py-1 text-xs font-bold text-[#7C8D83]">
-                  {caseItem.tag}
-                </p>
-                <h3 className="mt-8 text-2xl font-black leading-tight text-[#1F2F2A]">{caseItem.title}</h3>
-                <p className="mt-5 text-sm leading-7 text-[#5A6A63]">{caseItem.body}</p>
-              </div>
-            </article>
-          ))}
+    <section className="relative flex min-h-[100svh] flex-col justify-center overflow-hidden bg-white" data-care-screen id="care-cases">
+      <CareHeader compact tone="light" />
+      <div className="w-full pt-[72px]">
+        <div className="mx-auto max-w-3xl px-5 text-center sm:px-8">
+          <h2 className="text-3xl font-black text-[#1F2F2A] md:text-4xl">求职案例</h2>
+          <p className="mt-4 text-sm leading-6 text-[#5A6A63] sm:text-base">丰富职位库，需求精准匹配</p>
+        </div>
+
+        <div className="mt-12 overflow-hidden lg:mt-16">
+          <div className={`care-case-track care-case-track-${activeCase} flex gap-4 transition-transform duration-700 ease-out`}>
+            {caseCards.map((caseItem, index) => {
+              const isActive = index === activeCase;
+
+              return (
+                <article
+                  aria-expanded={isActive && storyVisible}
+                  className="relative h-[520px] w-[88vw] shrink-0 cursor-pointer overflow-hidden rounded-lg bg-[#D9DDDF] shadow-[0_16px_40px_rgba(31,47,42,0.12)] outline-none transition-shadow duration-300 hover:shadow-[0_20px_48px_rgba(31,47,42,0.16)] focus-visible:ring-2 focus-visible:ring-[#1F2F2A] focus-visible:ring-inset lg:w-[50vw]"
+                  key={caseItem.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    if (isActive) {
+                      setStoryVisible((current) => !current);
+                    } else {
+                      setActiveCase(index);
+                      setStoryVisible(true);
+                    }
+                  }}
+                  onFocus={() => {
+                    setActiveCase(index);
+                    setStoryVisible(true);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setStoryVisible((current) => !current);
+                    }
+                  }}
+                  onMouseEnter={() => isActive && setStoryVisible(true)}
+                  onMouseLeave={() => isActive && setStoryVisible(false)}
+                >
+                  {caseItem.image ? (
+                    <img alt={`${caseItem.name}${caseItem.role}案例`} className="absolute inset-0 h-full w-full object-cover" src={caseItem.image} />
+                  ) : (
+                    <div aria-label="案例图片待补充" className="absolute inset-0 bg-[#D9DDDF]" role="img" />
+                  )}
+                  <div className={`absolute inset-y-0 left-0 z-10 w-[68%] bg-[linear-gradient(90deg,rgba(248,249,248,0.94)_0%,rgba(248,249,248,0.94)_82%,rgba(248,249,248,0)_100%)] transition-[width] duration-500 sm:w-[58%] ${isActive && storyVisible ? "lg:w-[45%]" : "lg:w-[30%]"}`}>
+                    <div className="absolute left-8 right-8 top-1/2 -translate-y-1/2 sm:left-10 sm:right-10 lg:left-12 lg:right-12">
+                      <p className="text-3xl font-black text-[#1F2F2A] sm:text-4xl">{caseItem.name}</p>
+                      <p className="mt-3 text-base text-[#5A6A63] sm:text-lg">{caseItem.role}</p>
+                    </div>
+                    <p className={`absolute left-8 right-8 top-[calc(50%+88px)] max-w-[340px] whitespace-pre-line text-sm leading-7 text-[#46564F] transition-[opacity,transform] duration-300 sm:left-10 sm:right-10 sm:text-base sm:leading-8 lg:left-12 lg:right-12 ${isActive && storyVisible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}>
+                      {caseItem.story}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-7 flex justify-end gap-3 pr-6 sm:pr-9 lg:pr-12">
+          <button
+            aria-label="查看上一个案例"
+            className="grid h-10 w-10 place-items-center border border-[#AAB4B0] text-[#1F2F2A] transition-colors duration-200 hover:bg-[#1F2F2A] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F2F2A] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#1F2F2A]"
+            disabled={activeCase === 0}
+            type="button"
+            onClick={() => changeCase(-1)}
+          >
+            <ChevronLeft aria-hidden="true" className="h-5 w-5" strokeWidth={1.5} />
+          </button>
+          <button
+            aria-label="查看下一个案例"
+            className="grid h-10 w-10 place-items-center border border-[#AAB4B0] text-[#1F2F2A] transition-colors duration-200 hover:bg-[#1F2F2A] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F2F2A] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#1F2F2A]"
+            disabled={activeCase === caseCards.length - 1}
+            type="button"
+            onClick={() => changeCase(1)}
+          >
+            <ChevronRight aria-hidden="true" className="h-5 w-5" strokeWidth={1.5} />
+          </button>
         </div>
       </div>
     </section>
@@ -391,7 +467,7 @@ function CareContact() {
   const [submitting, setSubmitting] = useState(false);
 
   return (
-    <section className="relative overflow-hidden bg-[#FAFAF7] px-5 py-20 sm:px-8 lg:px-10" id="care-contact">
+    <section className="relative overflow-hidden bg-[#FAFAF7] px-5 py-20 sm:px-8 lg:px-10" data-care-screen id="care-contact">
       {dialogMessage ? (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-5 pt-[20vh]" role="presentation">
           <section aria-labelledby="contact-submit-dialog-title" aria-modal="true" className="w-full max-w-[416px] overflow-hidden rounded-lg bg-white shadow-[0_12px_32px_rgba(0,0,0,0.18)]" role="dialog">
@@ -651,9 +727,101 @@ function CareVariant() {
     });
   }, []);
 
+  useEffect(() => {
+    const screens = Array.from(document.querySelectorAll<HTMLElement>("[data-care-screen]"));
+    let activeScreen = screens.reduce((closestIndex, screen, index) => {
+      return Math.abs(screen.offsetTop - window.scrollY) < Math.abs(screens[closestIndex].offsetTop - window.scrollY) ? index : closestIndex;
+    }, 0);
+    let locked = false;
+    let wheelDelta = 0;
+    let touchStartY = 0;
+    let resetWheelTimer: number | undefined;
+
+    const nearestScreen = () => {
+      return screens.reduce((closestIndex, screen, index) => {
+        return Math.abs(screen.offsetTop - window.scrollY) < Math.abs(screens[closestIndex].offsetTop - window.scrollY) ? index : closestIndex;
+      }, 0);
+    };
+
+    const moveScreen = (direction: -1 | 1) => {
+      if (locked) {
+        return;
+      }
+
+      const nextScreen = Math.min(Math.max(activeScreen + direction, 0), screens.length - 1);
+
+      if (nextScreen === activeScreen) {
+        return;
+      }
+
+      activeScreen = nextScreen;
+      locked = true;
+      screens[activeScreen].scrollIntoView({ behavior: "smooth", block: "start" });
+      window.setTimeout(() => {
+        locked = false;
+      }, 700);
+    };
+
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+
+      if (locked) {
+        return;
+      }
+
+      wheelDelta += event.deltaY;
+      window.clearTimeout(resetWheelTimer);
+      resetWheelTimer = window.setTimeout(() => {
+        wheelDelta = 0;
+      }, 120);
+
+      if (Math.abs(wheelDelta) < 48) {
+        return;
+      }
+
+      moveScreen(wheelDelta > 0 ? 1 : -1);
+      wheelDelta = 0;
+    };
+
+    const onTouchStart = (event: TouchEvent) => {
+      touchStartY = event.touches[0].clientY;
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      event.preventDefault();
+    };
+
+    const onTouchEnd = (event: TouchEvent) => {
+      const touchOffset = touchStartY - event.changedTouches[0].clientY;
+
+      if (Math.abs(touchOffset) >= 48) {
+        moveScreen(touchOffset > 0 ? 1 : -1);
+      }
+    };
+
+    const onScroll = () => {
+      if (!locked) {
+        activeScreen = nearestScreen();
+      }
+    };
+
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.clearTimeout(resetWheelTimer);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
   return (
-    <main className="min-h-screen bg-[#FAFAF7] font-sans text-[#1F2F2A]">
-      <CareHeader />
+    <main className="min-h-screen bg-[#FAFAF7] text-[#1F2F2A]">
       <CareHero />
       <CareCases />
       <CareBusinessOverview />

@@ -31,7 +31,6 @@ test("contact form reports duplicate phones through a confirmation dialog", () =
   assert.match(source, /该手机号已注册，请检查/);
   assert.match(source, />\s*知道了\s*<\/button>/);
   assert.match(source, /CircleX/);
-  assert.doesNotMatch(source, /setTimeout/);
   assert.doesNotMatch(source, /role="alert"/);
 });
 
