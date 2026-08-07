@@ -74,28 +74,28 @@ const caseCards = [
     id: 1,
     name: "段*伟",
     role: "停车数据审核",
-    story: "先天肌无力的段*伟，父亲去世、母亲失业，\n家庭基本无收入。通过停车数据审核，\n每月收入超过5000元，完全满足日常生活。",
+    story: "先天肌无力的段*伟，父亲去世、母亲失业，家庭基本无收入。通过停车数据审核，每月收入超过5000元，完全满足日常生活。",
     image: "/case-duan-wei-parking-audit.jpg",
   },
   {
     id: 2,
     name: "赵*琪",
     role: "手语翻译",
-    story: "因小时候医疗事故，轻度言语残疾的赵*琪，\n不懈努力，任职手语翻译，月收入6000多元。\n帮家中分担妹妹上学压力，重拾生活希望。",
+    story: "因小时候医疗事故，轻度言语残疾的赵*琪，不懈努力，任职手语翻译，月收入6000多元。帮家中分担妹妹上学压力，重拾生活希望。",
     image: "/case-zhao-qi-sign-language.jpg",
   },
   {
     id: 3,
     name: "王*乐",
     role: "保安",
-    story: "王*乐，初中毕业，是一位轻度智力残疾人，\n曾参加家政、保安培训，也有半年停车管理经验。\n暖益科技帮助他入职保安岗位，重拾生活希望。",
+    story: "王*乐，初中毕业，是一位轻度智力残疾人，曾参加家政、保安培训，也有半年停车管理经验。暖益科技帮助他入职保安岗位，重拾生活希望。",
     image: "/case-wang-le-security.jpg",
   },
   {
     id: 4,
     name: "张*",
     role: "居家远程工作",
-    story: "左手肢体残疾的张*，仅右手能勉强活动，\n曾难以找到合适工作。暖益科技帮助他，\n获得人生第一份工作，仅凭一只手就能胜任。",
+    story: "左手肢体残疾的张*，仅右手能勉强活动，曾难以找到合适工作。暖益科技帮助他获得人生第一份工作，仅凭一只手就能胜任。",
     image: "/case-zhang-remote-work.jpg",
   },
 ];
@@ -218,6 +218,7 @@ function CareHeader({ compact = false, tone }: { compact?: boolean; tone: "dark"
 
 function CareHero() {
   const [activeSlide, setActiveSlide] = useState(0);
+  const [heroImageReadySource, setHeroImageReadySource] = useState("");
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -231,19 +232,28 @@ function CareHero() {
     return () => window.clearInterval(intervalId);
   }, []);
 
+  useEffect(() => {
+    const preloadTimer = window.setTimeout(() => {
+      const nextSlide = heroSlides[(activeSlide + 1) % heroSlides.length];
+      new Image().src = nextSlide.src;
+    }, 2500);
+
+    return () => window.clearTimeout(preloadTimer);
+  }, [activeSlide]);
+
+  const activeHeroSlide = heroSlides[activeSlide];
+
   return (
     <section className="relative min-h-[100svh] overflow-hidden bg-[#0D1B19]" data-care-screen id="care-home">
       <CareHeader tone="dark" />
-      {heroSlides.map((slide, index) => (
-        <img
-          alt={slide.alt}
-          className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-1000 ease-in-out ${
-            index === activeSlide ? "opacity-100" : "opacity-0"
-          }`}
-          key={slide.src}
-          src={slide.src}
-        />
-      ))}
+      <img
+        alt=""
+        className={`absolute inset-0 h-full w-full object-cover object-center ${heroImageReadySource === activeHeroSlide.src ? "care-hero-slide opacity-100" : "opacity-0"}`}
+        fetchPriority="high"
+        key={activeHeroSlide.src}
+        onLoad={() => setHeroImageReadySource(activeHeroSlide.src)}
+        src={activeHeroSlide.src}
+      />
       <div className="absolute inset-0 bg-gradient-to-r from-[#0D1B19]/48 via-[#0D1B19]/18 to-transparent" />
       <div className="relative min-h-[100svh]">
         <div className="absolute bottom-[20svh] left-0 w-full pl-[clamp(1.5rem,3vw,4rem)] pr-6">
@@ -386,6 +396,7 @@ function CareCases() {
           <div className={`care-case-track care-case-track-${activeCase} flex gap-4 transition-transform duration-700 ease-out`}>
             {caseCards.map((caseItem, index) => {
               const isActive = index === activeCase;
+              const shouldLoadImage = Math.abs(index - activeCase) <= 1;
 
               return (
                 <article
@@ -415,8 +426,14 @@ function CareCases() {
                   onMouseEnter={() => isActive && setStoryVisible(true)}
                   onMouseLeave={() => isActive && setStoryVisible(false)}
                 >
-                  {caseItem.image ? (
-                    <img alt={`${caseItem.name}${caseItem.role}案例`} className="absolute inset-0 h-full w-full object-cover" src={caseItem.image} />
+                  {caseItem.image && shouldLoadImage ? (
+                    <img
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover"
+                      decoding="async"
+                      loading="lazy"
+                      src={caseItem.image}
+                    />
                   ) : (
                     <div aria-label="案例图片待补充" className="absolute inset-0 bg-[#D9DDDF]" role="img" />
                   )}
@@ -425,7 +442,7 @@ function CareCases() {
                       <p className="text-3xl font-black text-[#1F2F2A] sm:text-4xl">{caseItem.name}</p>
                       <p className="mt-3 text-base text-[#5A6A63] sm:text-lg">{caseItem.role}</p>
                     </div>
-                    <p className={`absolute left-8 right-8 top-[calc(50%+88px)] max-w-[340px] whitespace-pre-line text-sm leading-7 text-[#46564F] transition-[opacity,transform] duration-300 sm:left-10 sm:right-10 sm:text-base sm:leading-8 lg:left-12 lg:right-12 ${isActive && storyVisible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}>
+                    <p className={`absolute left-8 right-8 top-[calc(50%+88px)] max-w-[340px] text-sm leading-7 text-[#46564F] transition-[opacity,transform] duration-300 sm:left-10 sm:right-10 sm:text-base sm:leading-8 lg:left-12 lg:right-12 ${isActive && storyVisible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}>
                       {caseItem.story}
                     </p>
                   </div>
@@ -733,9 +750,22 @@ function CareVariant() {
       return Math.abs(screen.offsetTop - window.scrollY) < Math.abs(screens[closestIndex].offsetTop - window.scrollY) ? index : closestIndex;
     }, 0);
     let locked = false;
+    let transitionFinished = false;
     let wheelDelta = 0;
     let touchStartY = 0;
     let resetWheelTimer: number | undefined;
+    let unlockTimer: number | undefined;
+
+    const scheduleUnlock = () => {
+      if (!transitionFinished) {
+        return;
+      }
+
+      window.clearTimeout(unlockTimer);
+      unlockTimer = window.setTimeout(() => {
+        locked = false;
+      }, 180);
+    };
 
     const nearestScreen = () => {
       return screens.reduce((closestIndex, screen, index) => {
@@ -756,9 +786,12 @@ function CareVariant() {
 
       activeScreen = nextScreen;
       locked = true;
+      transitionFinished = false;
+      wheelDelta = 0;
       screens[activeScreen].scrollIntoView({ behavior: "smooth", block: "start" });
       window.setTimeout(() => {
-        locked = false;
+        transitionFinished = true;
+        scheduleUnlock();
       }, 700);
     };
 
@@ -766,11 +799,14 @@ function CareVariant() {
       event.preventDefault();
 
       if (locked) {
+        wheelDelta = 0;
+        scheduleUnlock();
         return;
       }
 
       wheelDelta += event.deltaY;
       window.clearTimeout(resetWheelTimer);
+      window.clearTimeout(unlockTimer);
       resetWheelTimer = window.setTimeout(() => {
         wheelDelta = 0;
       }, 120);
@@ -812,6 +848,7 @@ function CareVariant() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.clearTimeout(resetWheelTimer);
+      window.clearTimeout(unlockTimer);
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchmove", onTouchMove);

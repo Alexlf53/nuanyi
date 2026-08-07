@@ -78,8 +78,26 @@
     transform-origin: center;
   }
 
+  @keyframes care-hero-slide-in {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  .care-hero-slide {
+    animation: care-hero-slide-in 700ms ease-out;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .care-scroll-cue {
+      animation: none;
+    }
+
+    .care-hero-slide {
       animation: none;
     }
 

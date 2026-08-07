@@ -26,6 +26,14 @@ test("Care keeps the contact API and core content", () => {
   assert.match(source, /数字化就业服务平台/);
   assert.match(source, /丰富职位库，需求精准匹配/);
   assert.match(source, /停车数据审核/);
+  assert.doesNotMatch(source, /story: "[^"\\n]*\\n/);
+  assert.doesNotMatch(source, /whitespace-pre-line/);
+  assert.match(source, /new Image\(\)\.src = nextSlide\.src/);
+  assert.match(source, /const shouldLoadImage = Math\.abs\(index - activeCase\) <= 1/);
+  assert.match(source, /loading="lazy"/);
+  assert.match(source, /heroImageReadySource/);
+  assert.match(source, /let transitionFinished = false/);
+  assert.match(source, /scheduleUnlock\(\)/);
   assert.match(source, /\/api\/v1\/marketing\/contact-leads/);
   assert.match(source, /该手机号已注册/);
   assert.doesNotMatch(source, /手机号已注册公司端/);
