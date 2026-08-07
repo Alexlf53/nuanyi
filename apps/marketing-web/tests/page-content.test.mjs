@@ -19,9 +19,9 @@ test("Care keeps the contact API and core content", () => {
 
   assert.match(source, /function CareHeader/);
   assert.match(source, /function CareContact/);
-  assert.match(source, /marketing-hero-commute\.jpg/);
-  assert.match(source, /marketing-hero-conversation\.jpg/);
-  assert.match(source, /marketing-hero-urban-journey\.jpg/);
+  assert.match(source, /marketing-hero-commute\.webp/);
+  assert.match(source, /marketing-hero-conversation\.webp/);
+  assert.match(source, /marketing-hero-urban-journey\.webp/);
   assert.match(source, /残障就业第一流量入口/);
   assert.match(source, /数字化就业服务平台/);
   assert.match(source, /丰富职位库，需求精准匹配/);
@@ -32,6 +32,7 @@ test("Care keeps the contact API and core content", () => {
   assert.match(source, /const shouldLoadImage = Math\.abs\(index - activeCase\) <= 1/);
   assert.match(source, /loading="lazy"/);
   assert.match(source, /heroImageReadySource/);
+  assert.match(source, /type="image\/webp"/);
   assert.match(source, /let transitionFinished = false/);
   assert.match(source, /scheduleUnlock\(\)/);
   assert.match(source, /\/api\/v1\/marketing\/contact-leads/);

@@ -75,28 +75,32 @@ const caseCards = [
     name: "段*伟",
     role: "停车数据审核",
     story: "先天肌无力的段*伟，父亲去世、母亲失业，家庭基本无收入。通过停车数据审核，每月收入超过5000元，完全满足日常生活。",
-    image: "/case-duan-wei-parking-audit.jpg",
+    image: "/case-duan-wei-parking-audit.webp",
+    fallbackImage: "/case-duan-wei-parking-audit.jpg",
   },
   {
     id: 2,
     name: "赵*琪",
     role: "手语翻译",
     story: "因小时候医疗事故，轻度言语残疾的赵*琪，不懈努力，任职手语翻译，月收入6000多元。帮家中分担妹妹上学压力，重拾生活希望。",
-    image: "/case-zhao-qi-sign-language.jpg",
+    image: "/case-zhao-qi-sign-language.webp",
+    fallbackImage: "/case-zhao-qi-sign-language.jpg",
   },
   {
     id: 3,
     name: "王*乐",
     role: "保安",
     story: "王*乐，初中毕业，是一位轻度智力残疾人，曾参加家政、保安培训，也有半年停车管理经验。暖益科技帮助他入职保安岗位，重拾生活希望。",
-    image: "/case-wang-le-security.jpg",
+    image: "/case-wang-le-security.webp",
+    fallbackImage: "/case-wang-le-security.jpg",
   },
   {
     id: 4,
     name: "张*",
     role: "居家远程工作",
     story: "左手肢体残疾的张*，仅右手能勉强活动，曾难以找到合适工作。暖益科技帮助他获得人生第一份工作，仅凭一只手就能胜任。",
-    image: "/case-zhang-remote-work.jpg",
+    image: "/case-zhang-remote-work.webp",
+    fallbackImage: "/case-zhang-remote-work.jpg",
   },
 ];
 
@@ -107,9 +111,9 @@ const careNavItems = [
 ];
 
 const heroSlides = [
-  { alt: "坐轮椅的职场女性穿过城市人行桥", src: "/marketing-hero-commute.jpg" },
-  { alt: "企业与求职者进行职业沟通", src: "/marketing-hero-conversation.jpg" },
-  { alt: "设计师在庭院工作室中准备材料", src: "/marketing-hero-urban-journey.jpg" },
+  { src: "/marketing-hero-commute.webp", fallbackSrc: "/marketing-hero-commute.jpg" },
+  { src: "/marketing-hero-conversation.webp", fallbackSrc: "/marketing-hero-conversation.jpg" },
+  { src: "/marketing-hero-urban-journey.webp", fallbackSrc: "/marketing-hero-urban-journey.jpg" },
 ];
 
 function CareLogo({ tone }: { tone: "dark" | "light" }) {
@@ -246,14 +250,16 @@ function CareHero() {
   return (
     <section className="relative min-h-[100svh] overflow-hidden bg-[#0D1B19]" data-care-screen id="care-home">
       <CareHeader tone="dark" />
-      <img
-        alt=""
-        className={`absolute inset-0 h-full w-full object-cover object-center ${heroImageReadySource === activeHeroSlide.src ? "care-hero-slide opacity-100" : "opacity-0"}`}
-        fetchPriority="high"
-        key={activeHeroSlide.src}
-        onLoad={() => setHeroImageReadySource(activeHeroSlide.src)}
-        src={activeHeroSlide.src}
-      />
+      <picture key={activeHeroSlide.src}>
+        <source srcSet={activeHeroSlide.src} type="image/webp" />
+        <img
+          alt=""
+          className={`absolute inset-0 h-full w-full object-cover object-center ${heroImageReadySource === activeHeroSlide.src ? "care-hero-slide opacity-100" : "opacity-0"}`}
+          fetchPriority="high"
+          onLoad={() => setHeroImageReadySource(activeHeroSlide.src)}
+          src={activeHeroSlide.fallbackSrc}
+        />
+      </picture>
       <div className="absolute inset-0 bg-gradient-to-r from-[#0D1B19]/48 via-[#0D1B19]/18 to-transparent" />
       <div className="relative min-h-[100svh]">
         <div className="absolute bottom-[20svh] left-0 w-full pl-[clamp(1.5rem,3vw,4rem)] pr-6">
@@ -427,13 +433,16 @@ function CareCases() {
                   onMouseLeave={() => isActive && setStoryVisible(false)}
                 >
                   {caseItem.image && shouldLoadImage ? (
-                    <img
-                      alt=""
-                      className="absolute inset-0 h-full w-full object-cover"
-                      decoding="async"
-                      loading="lazy"
-                      src={caseItem.image}
-                    />
+                    <picture>
+                      <source srcSet={caseItem.image} type="image/webp" />
+                      <img
+                        alt=""
+                        className="absolute inset-0 h-full w-full object-cover"
+                        decoding="async"
+                        loading="lazy"
+                        src={caseItem.fallbackImage}
+                      />
+                    </picture>
                   ) : (
                     <div aria-label="案例图片待补充" className="absolute inset-0 bg-[#D9DDDF]" role="img" />
                   )}
