@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-SERVER_HOST="${NUNYI_SERVER_HOST:-root@38.54.88.144}"
-SSH_KEY="${NUNYI_SSH_KEY:-$HOME/.ssh/nuanyi_demo_rsa}"
+SERVER_HOST="${NUNYI_SERVER_HOST:-root@38.54.101.239}"
+SSH_KEY="${NUNYI_SSH_KEY:-$HOME/.ssh/lightnode_rsa}"
 REMOTE_RELEASE_SCRIPT='/usr/local/sbin/nuanyi-release'
 REMOTE_NGINX_CONFIG='/etc/nginx/sites-enabled/nuanyi-demo'
 

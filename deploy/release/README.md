@@ -33,9 +33,9 @@ scripts/deploy-production.sh deploy marketing
 ## 健康检查
 
 ```bash
-curl -fsS https://api.alexlf.ccwu.cc/api/v1/health
-curl -fsSI https://qiye.alexlf.ccwu.cc/login
-curl -fsSI https://pingtai.alexlf.ccwu.cc/login
+curl -fsS https://alexlf.ccwu.cc/api/v1/health
+curl -fsSI https://qy.alexlf.ccwu.cc/login
+curl -fsSI https://pt.alexlf.ccwu.cc/login
 curl -fsSI https://www.alexlf.ccwu.cc/
 ```
 
@@ -53,7 +53,7 @@ scripts/deploy-production.sh deploy admin
 失败日志：
 
 ```bash
-ssh root@38.54.88.144 'journalctl -u nuanyi-api.service -u nuanyi-enterprise.service -u nuanyi-admin.service -n 80 --no-pager'
+ssh root@38.54.101.239 'journalctl -u nuanyi-api.service -u nuanyi-enterprise.service -u nuanyi-admin.service -n 80 --no-pager'
 ```
 
 ## 当前 API 状态

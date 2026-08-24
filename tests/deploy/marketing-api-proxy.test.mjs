@@ -15,9 +15,9 @@ test('四个域名均保留 HTTPS 虚拟主机和 HTTP 跳转', () => {
   const serverBlocks = nginxConfig.split(/^server \{$/m).slice(1);
 
   for (const host of [
-    'api.alexlf.ccwu.cc',
-    'qiye.alexlf.ccwu.cc',
-    'pingtai.alexlf.ccwu.cc',
+    'alexlf.ccwu.cc',
+    'qy.alexlf.ccwu.cc',
+    'pt.alexlf.ccwu.cc',
     'www.alexlf.ccwu.cc',
   ]) {
     const httpServer = serverBlocks.find(
@@ -33,11 +33,11 @@ test('四个域名均保留 HTTPS 虚拟主机和 HTTP 跳转', () => {
     assert.match(httpServer ?? '', /return 301 https:\/\/\$host\$request_uri;/);
     assert.match(
       httpsServer ?? '',
-      /ssl_certificate \/etc\/letsencrypt\/live\/api\.alexlf\.ccwu\.cc\/fullchain\.pem;/,
+      /ssl_certificate \/etc\/letsencrypt\/live\/alexlf\.ccwu\.cc\/fullchain\.pem;/,
     );
     assert.match(
       httpsServer ?? '',
-      /ssl_certificate_key \/etc\/letsencrypt\/live\/api\.alexlf\.ccwu\.cc\/privkey\.pem;/,
+      /ssl_certificate_key \/etc\/letsencrypt\/live\/alexlf\.ccwu\.cc\/privkey\.pem;/,
     );
     assert.match(
       httpsServer ?? '',
